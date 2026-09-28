@@ -19,6 +19,9 @@ The previous frames cover account entry; shared portal; Organization and Project
 | Extension · two instances / switcher open · 380 | `aegEzWMK0b` | Popup 380×600: two named connected instances, selected destination, Organization/Project context, and capture action. Screenshot reviewed; generic instance marks replaced with the original octopus. |
 | Extension · add instance / verify · 380 | `_4s8FzgF29` | Popup 380×600: HTTPS URL, local label, verified Ossie server, sign-in next step, and connection isolation. Screenshot reviewed; footer collision corrected. |
 | Extension · active instance disconnected · 380 | `xleb9jeic5` | Popup 380×600: paused capture, four locally unsaved steps, retry and switch actions, and explicit warning that switching will not move the capture. Screenshot reviewed. |
+| Analytics · document link · no views · desktop | `7eXzNQKsev` | Desktop 1280×800: true zero visits, unset completion/time, theme-swappable chart illustration, copy-link action, and preview/ingestion explanation. Screenshot reviewed. |
+| Analytics · document link · populated · narrow | `j_0YcMifqM` | Narrow 390×844: per-link metrics, progress by step, selected dwell rows, CTA count, and date/link actions. Screenshot reviewed; clipped footer copy was moved into the visible panel. |
+| Analytics · link tracking disabled · desktop | `xQwJbDEUEl` | Desktop 1280×800: uncollected metrics shown as dashes, tracking-off illustration and explanation, settings path, and unresolved policy note. Screenshot reviewed. |
 
 More atlas frames and updated product screens must be added before claiming the canvas is complete. The [screen inventory](screen-inventory.md) is the coverage checklist. Record each completed group and representative frame IDs here, including narrow and contrasting theme variants.
 
