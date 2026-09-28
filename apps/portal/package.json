@@ -12,6 +12,7 @@
     "@ossie/shared": "workspace:*",
     "@ossie/ui": "workspace:*",
     "lucide-react": "^1.22.0",
+    "motion": "^13.4.4",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },
