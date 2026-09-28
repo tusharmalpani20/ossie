@@ -22,6 +22,11 @@ The previous frames cover account entry; shared portal; Organization and Project
 | Analytics · document link · no views · desktop | `7eXzNQKsev` | Desktop 1280×800: true zero visits, unset completion/time, theme-swappable chart illustration, copy-link action, and preview/ingestion explanation. Screenshot reviewed. |
 | Analytics · document link · populated · narrow | `j_0YcMifqM` | Narrow 390×844: per-link metrics, progress by step, selected dwell rows, CTA count, and date/link actions. Screenshot reviewed; clipped footer copy was moved into the visible panel. |
 | Analytics · link tracking disabled · desktop | `xQwJbDEUEl` | Desktop 1280×800: uncollected metrics shown as dashes, tracking-off illustration and explanation, settings path, and unresolved policy note. Screenshot reviewed. |
+| Public reader · link unavailable · Ossie Pop · desktop | `Iy6g23ptRH` | Desktop 1280×800: generic expired/revoked/unknown state without a private title or metadata; separate SVG art and short reduced-motion-aware entrance. Screenshot reviewed. |
+| Public reader · link unavailable · Ossie Pop · narrow | `StCtztwVX5` | Narrow 390×844: same safe copy and actions in one column with reachable footer. Screenshot reviewed. |
+| Document export · PDF rendering · desktop | `vC0ZSZ5nsE` | Desktop 1280×800: published-copy export progress, page/asset status, cancel action, striped motion with reduced-motion fallback. Screenshot reviewed. |
+| Document export · PDF failed · desktop | `8MeiQ8AaSi` | Desktop 1280×800: missing image detail, no partial download, safe retry and export-options actions. Screenshot reviewed; source-safety copy corrected. |
+| Embed · shared content unavailable · 640 | `_y8a1_ZzD2` | 640×360 embed: compact generic unavailable state without private metadata, separate SVG, reduced-motion-aware entrance. Screenshot reviewed. |
 
 More atlas frames and updated product screens must be added before claiming the canvas is complete. The [screen inventory](screen-inventory.md) is the coverage checklist. Record each completed group and representative frame IDs here, including narrow and contrasting theme variants.
 
