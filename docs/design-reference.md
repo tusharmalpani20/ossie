@@ -9,6 +9,9 @@ The previous frames cover account entry; shared portal; Organization and Project
 | New reference | Frame ID | State and verification |
 | --- | --- | --- |
 | UI Atlas · forms and validation · Ossie Pop | `e3GY5vueEQ` | Desktop 1280×835: octopus branding, valid/focus/invalid fields, open select, combobox, radio, checkbox, button variants, save/network/form errors. Screenshot reviewed for fit, hierarchy, contrast, alignment, and realistic copy. |
+| UI Atlas · invalid form and select · narrow | `MUEFjDlK-F` | Narrow 390×844: invitation form error summary, invalid email, open role select, expiry, and reachable actions. Screenshot reviewed. |
+| UI Atlas · six organization themes · same content | `vDZBVt6gLB` | Desktop 1280×940: equal content rendered in Ossie Pop, Confetti, Midnight Signal, Citrus Field, Atelier, and Quiet Current. Screenshot reviewed. |
+| Document · Share / links · Ossie Pop · desktop | `ysFdkAmSzJ` | Desktop 1280×800: tabbed Share dialog, publication status, per-link views and management, another-link form, and explicit policy-proposal note. Screenshot reviewed. |
 
 More atlas frames and updated product screens must be added before claiming the canvas is complete. The [screen inventory](screen-inventory.md) is the coverage checklist. Record each completed group and representative frame IDs here, including narrow and contrasting theme variants.
 
