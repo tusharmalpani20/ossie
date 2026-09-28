@@ -1,13 +1,16 @@
 # Agent guidance
 
-Read `docs/product.md`, `docs/architecture.md`, `docs/design-system.md`, and the relevant plan before implementing a feature. For UI work, also read `docs/design-reference.md` and inspect the relevant populated, empty, narrow, and failure-state frames in the Doop canvas. The frames are static references, not implemented behavior or accepted sharing rules.
+This is the **new Ossie repository**. Do not inherit implementation decisions or skills from the older Ossie repository. Preserve existing work and distinguish design targets from shipped behavior.
 
-## UI components
+Before implementing a feature, read `docs/product.md`, the relevant sections of `docs/product-spec.md`, `docs/authoring-spec.md`, and `docs/distribution-spec.md`, then `docs/architecture.md`. For UI work also read `docs/themes.md`, `docs/component-atlas.md`, `docs/screen-inventory.md`, and `docs/design-reference.md`; inspect the matching Doop populated, empty, narrow, and failure-state frames. Explicit **Open** decisions cannot be converted into security/privacy behavior without resolution.
 
-- Reuse a component already in `packages/ui` before adding another one. Portal and extension must import the same shared primitives.
-- For a missing general-purpose control, check the Neobrutalism shadcn registry first, then the official shadcn registry. Install the suitable component into `packages/ui` using the shadcn CLI and adapt it to Ossie's semantic theme tokens.
-- Create a custom primitive only when neither registry has a suitable component or a specific Ossie interaction requires one. Record the reason in `docs/design-system.md` or the relevant plan. Compose existing components for product-specific layouts instead of duplicating controls.
-- Keep each primitive's variants and styling in one shared implementation. A theme change to a button, select, or other control must propagate across the portal and extension. Avoid screen-specific colors, shadows, and radii.
-- Do not install the entire registry in advance. Add components as a real screen needs them.
+## UI components and brand
 
-Use small, focused commits. Run `bun run check` for code changes and keep credentials out of Git.
+- Reuse a component already in `packages/ui` before adding another. Portal and extension import the same shared primitives.
+- For a missing general-purpose control, check the Neobrutalism shadcn registry first, then official shadcn. Install the suitable component into `packages/ui` and adapt it to semantic tokens. Create a custom primitive only when neither registry meets the interaction; record the reason.
+- Keep variants and styling in one shared implementation. Changing a Button, Select, Radio, Combobox, or error style in one place must affect every application surface.
+- Follow the control anatomy, invalid form treatment, open option panels, keyboard behavior, and narrow layouts in `docs/component-atlas.md` and Doop atlas frames.
+- Use the original purple octopus in `docs/brand/` for app branding/icons. Use separate theme-swappable SVGs for empty states. The default is bold, colorful, and purple-led; six Organization themes are defined in `docs/themes.md`.
+- Install dependencies when the feature actually uses them. Do not add AI features. Remotion is optional until its license is resolved for open-source self-hosted distribution.
+
+Use small focused commits. Run `bun run check` for code changes, compare browser-visible work against Doop at desktop/narrow widths, and keep credentials out of Git.
