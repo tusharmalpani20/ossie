@@ -8,7 +8,7 @@ Read in this order:
 2. [Capture and authoring](authoring-spec.md): extension, Media Library, Documents, Demos, editor and reader details. The [extension contract](extension-spec.md) expands multi-instance connection, capture states, recovery, and privacy. The [Demo authoring contract](demo-authoring-spec.md) expands the stage, inspector, navigation, and playback states.
 3. [Distribution](distribution-spec.md): publication, links, embeds, exports, analytics, self-hosting preparation, and Remotion license boundary. The [distribution interaction contract](distribution-flows.md) expands controls, states, counting, and recovery.
 4. [Architecture](architecture.md): current repo/runtime choices. The [self-hosting contract](self-hosting-spec.md) defines deployment configuration, health, backup, restore, and operator-state requirements.
-5. [Themes](themes.md), [design system](design-system.md), and [component atlas](component-atlas.md): original octopus, six themes, fonts, shared controls, invalid forms, select/combobox open states, motion.
+5. [Themes](themes.md), [appearance flow](appearance-flow.md), [design system](design-system.md), and [component atlas](component-atlas.md): original octopus, six themes, font and preview/save states, shared controls, invalid forms, select/combobox open states, motion.
 6. [Screen inventory](screen-inventory.md) and [Doop design reference](design-reference.md): required states, viewports, flow proofs, and live canvas mapping.
 
 **Open decisions** are explicitly marked. Sharing, public access, retention, and privacy decisions must be settled before their secure implementation. No AI product features are in scope.

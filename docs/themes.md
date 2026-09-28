@@ -1,6 +1,6 @@
 # Ossie brand and organization themes
 
-Status: initial six-theme design target. These are distinct systems, not six hue swaps. An Organization Admin selects a preset and a compatible display/body font pair, previews it on portal, editor, public reader, embed, and extension, then saves. The selected theme is inherited by Project content unless a future explicit override is approved. Public Publications must preserve a stable visual snapshot of the theme used at publish time; an Admin theme change should not silently alter already shared material until publication behavior is settled.
+Status: initial six-theme design target. These are distinct systems, not six hue swaps. An Organization Admin selects a preset and a compatible display/body font pair, previews it on portal, editor, public reader, embed, and extension, then saves. The selected theme is inherited by Project content unless a future explicit override is approved. Public Publications must preserve a stable visual snapshot of the theme used at publish time; an Admin theme change should not silently alter already shared material until publication behavior is settled. The detailed setting states and save contract are in [appearance-flow.md](appearance-flow.md).
 
 ## Brand stays constant
 
