@@ -25,6 +25,7 @@ const server = Bun.serve({
       }
     },
     "/assets/*": { dir: `${distPath}/assets` },
+    "/brand/*": { dir: `${distPath}/brand` },
   },
   async fetch(request) {
     const path = new URL(request.url).pathname;
