@@ -4,6 +4,8 @@ Status: target behavior and screen contract, not shipped functionality. All cont
 
 ## Capture and extension
 
+The [extension contract](extension-spec.md) specifies the multi-instance state machine, destination binding, validation, recovery, and popup/side-panel screen states in more detail.
+
 ### Connection to multiple Ossie instances
 
 The extension maintains a list of explicitly added Ossie deployments, each identified by normalized origin and a user-chosen label. The user can add an instance URL, verify that it is an Ossie server over HTTPS (localhost development is an explicit exception), sign in to that instance, switch active instance, and remove it. Credentials and Project lists are isolated by instance. Display the active instance and Organization/Project before recording; never silently upload a capture to another instance. Removing an instance clears its local credentials and unsaved capture state only after a consequence warning. An unreachable instance has retry and switch-instance paths. Host permission is requested for the active tab at capture time, with clear restricted-page handling.
