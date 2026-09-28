@@ -48,6 +48,8 @@ The previous frames cover account entry; shared portal; Organization and Project
 | Demo draft · access denied · Ossie Pop · desktop | `A_bvnn4E7x` | Desktop 1280×800: private title, screenshots, and editor are replaced by a generic permission state, theme-swappable lock SVG, and Projects/Organization recovery. Screenshot reviewed and technical copy removed. |
 | Demo draft · access denied · Ossie Pop · narrow | `XnIjlOgH-h` | Narrow 390×844: the same safe state in one column with reachable actions and no private metadata. Screenshot reviewed for fit and legibility. |
 | Demo editor · screen loading · Ossie Pop · desktop | `0WaxD5LN3A` | Desktop 1280×800: known Screen title and rail selection, stage-sized screenshot skeleton, unavailable overlay controls, loading explanation, and reduced-motion fallback. Screenshot reviewed for fit and hierarchy. |
+| Demo editor · screenshot failed · Ossie Pop · desktop | `jgR2wEgIuU` | Desktop 1280×800: named Screen stays selected; failed media replaces the stage image, Retrying/Replacement paths remain available, guide geometry is retained, and publication waits for verification. Screenshot reviewed. |
+| Demo editor · screenshot failed · Ossie Pop · narrow | `gigdG3XG1l` | Narrow 390×844: selected Screen, compact media failure, recovery sheet with Retry/Replace actions and retained-guide warning. Screenshot reviewed after transient asset/font rendering settled. |
 
 More atlas frames and updated product screens must be added before claiming the canvas is complete. The [screen inventory](screen-inventory.md) is the coverage checklist. Record each completed group and representative frame IDs here, including narrow and contrasting theme variants.
 
