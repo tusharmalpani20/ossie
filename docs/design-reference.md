@@ -36,6 +36,7 @@ The previous frames cover account entry; shared portal; Organization and Project
 | Instance status · degraded · operator proposal · narrow | `UBe2JJTSAx` | Narrow 390×844: three actionable failures, run-checks action, distinct other-check status, and safe diagnostic copy. Screenshot reviewed and whitespace tightened. |
 | Demo editor · selected hotspot · Ossie Pop · desktop | `w-6mmqzx3Q` | Desktop 1280×800: three-pane chapter rail, captured stage, selected guide hotspot, destination choices, accessibility label, placement, and safe delete/done actions. Screenshot reviewed for fit and hierarchy. |
 | Demo editor · hotspot inspector · Ossie Pop · narrow | `RCUXPbjq_w` | Narrow 390×844: horizontal screen rail, scaled stage, selected hotspot, and bottom inspector sheet with reachable action. Screenshot reviewed for fit and legibility. |
+| Demo editor · no screens · Ossie Pop · desktop | `J2uVMzYGvy` | Desktop 1280×800: blank stage, Project Media Library/capture paths, theme-swappable SVG art, disabled stage tools and preview/publish, and first-screen action. Screenshot reviewed for fit, hierarchy, and legibility. |
 
 More atlas frames and updated product screens must be added before claiming the canvas is complete. The [screen inventory](screen-inventory.md) is the coverage checklist. Record each completed group and representative frame IDs here, including narrow and contrasting theme variants.
 
