@@ -52,6 +52,9 @@ The previous frames cover account entry; shared portal; Organization and Project
 | Demo editor · screenshot failed · Ossie Pop · narrow | `gigdG3XG1l` | Narrow 390×844: selected Screen, compact media failure, recovery sheet with Retry/Replace actions and retained-guide warning. Screenshot reviewed after transient asset/font rendering settled. |
 | Extension · remove instance with unsaved capture · 380 | `jTTx3H_Pi5` | Popup 380×600: named Team staging origin, four unsaved local steps, credential/cache loss, explicit no-transfer warning, and Keep/Remove & Discard actions. Screenshot reviewed for fit and destructive clarity. |
 | Extension side panel · ready and recent · Ossie Pop · 420 | `xmoVHi0_WK` | Side panel 420×800: original octopus, selected instance/Organization/Project, Document/Demo capture choice, supported tab, scoped recents, and portal path. Screenshot reviewed and recent-item clipping corrected. |
+| Extension · selected instance needs sign-in · 380 | `-FispL3quP` | Popup 380×600: verified Team staging origin, sign-in action without presuming the auth handoff mechanism, separate Ossie local connection, and theme-swappable lock art. Screenshot reviewed. |
+| Extension · selected instance needs sign-in · 320 | `RPOy9d6drF` | Narrow popup 320×568: same selected-instance sign-in state with no clipped controls. Screenshot reviewed. |
+| Extension side panel · tab permission denied · 420 | `I-KuuFyrYl` | Side panel 420×800: denied access to a synthetic tab, retry/choose-tab recovery, no captured steps, retained instance/Organization/Project destination, and scoped recents. Screenshot reviewed. |
 
 More atlas frames and updated product screens must be added before claiming the canvas is complete. The [screen inventory](screen-inventory.md) is the coverage checklist. Record each completed group and representative frame IDs here, including narrow and contrasting theme variants.
 
