@@ -10,7 +10,7 @@ Component sourcing order: reuse `packages/ui`; check the Neobrutalism shadcn reg
 
 ## Brand and illustration
 
-The original source assets are in `docs/brand/`: mascot, horizontal lockup, app icon, and brand sheet. Preserve the recognizable purple octopus in all themes. Runtime use should generate small optimized derivatives, not load the 1.4 MB source into a compact header. The mascot is a brand mark, not the illustration for every empty state. Empty states use separate, theme-swappable SVGs with meaningful names and decorative/accessibility treatment recorded in [themes.md](themes.md).
+The original source assets are in `docs/brand/`: mascot, horizontal lockup, app icon, and brand sheet. Preserve the recognizable purple octopus in all themes. Runtime use uses smaller optimized derivatives, not the 1.4 MB source in a compact header. The mascot is a brand mark, not the illustration for every empty state. `packages/ui/src/components/ui/empty-state-illustration.tsx` provides separate inline SVGs for projects, documents, demos, media, links, offline, and permission. They consume theme tokens and can later be replaced per preset without changing the consuming screen. This custom component is justified because the art is specific to Ossie's content states, not a general-purpose registry control. Adjacent copy carries the meaning; the SVG is decorative.
 
 ## Typography and motion
 
