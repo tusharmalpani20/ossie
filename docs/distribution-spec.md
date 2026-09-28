@@ -2,6 +2,8 @@
 
 Status: design target. Public-access semantics marked **Open** are proposals until agreed before implementation.
 
+The [distribution interaction contract](distribution-flows.md) details the publish, Link, Embed, export, public-unavailable, and per-link analytics controls and states.
+
 ## Publish and Share
 
 The owner reviews a draft, sees validation errors, then explicitly publishes an immutable snapshot. The Share surface has tabs for **Link**, **Embed**, and **Export**. It clearly separates draft preview from a published link and shows which Publication each link serves. A newly saved draft must never alter a link's content without an explicit publish/repoint action. The Share button opens one focused dialog or narrow sheet, not a full-page form mixed into reader content.

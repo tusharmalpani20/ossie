@@ -1,0 +1,82 @@
+# Distribution and analytics interaction contract
+
+Status: detailed design target, not shipped behavior. This expands [distribution-spec.md](distribution-spec.md) and inherits the role matrix in [product-spec.md](product-spec.md). Public audience, link repointing, analytics privacy, and retention remain **Open**. Screens may depict a proposal but cannot settle those policies.
+
+## One consistent object path
+
+`Document or Demo → mutable Draft → immutable Publication → one or more Shared Links → public reader or embed → per-link analytics`.
+
+A Link records one Project, one Publication, an internal name, independent access/tracking settings, creator, creation time, status, and a distinct unguessable public token. The token is never the ULID. An Embed presents that Link and shares its authorization and analytics identity. A Draft save does not mutate the Publication or any Link. Export chooses an explicit source: Publication by default; an authorized Draft only when clearly labelled unpublished.
+
+Only an Organization Admin or Project Owner can publish/unpublish and manage Links. Project Members can edit drafts and view Project analytics under the current role proposal, but cannot create or revoke public Links. Public viewers see only Link-authorized Publication content. Every server read of Publication media, Link settings, export output, and analytics must enforce tenant/Project scope; screen visibility is not authorization.
+
+## Publish workflow
+
+| State | Visible content and action | Result or recovery |
+| --- | --- | --- |
+| Draft incomplete | Numbered validation list for title, content, media, Demo destinations, accessibility, and any policy-required field | Each item opens the exact editor location; Publish disabled until fixed |
+| Draft valid | Snapshot summary: title/type, step or screen count, media count, Organization theme/font snapshot, audience implications, changed-since-last-publication indicator | Explicit **Publish**; no auto-publish on Save |
+| Publishing | Progress and a non-ambiguous pending state; duplicate submissions blocked | Retry safely after failure; no phantom Publication |
+| Published | Publication identity/time, link status, next action to create or manage a Link | Saving the Draft later leaves this Publication intact |
+| Newer Draft | Mark that the working Draft differs from the latest Publication | Preview the Draft; publish a new immutable snapshot |
+| Permission removed | Explain lost publishing authority without erasing local unsaved edits | Return to editor or contact Project Owner |
+
+Before confirmation, the user can inspect the public reader/embedded appearance with analytics disabled. The confirmation names the target Document or Demo and states that a Publication is immutable. If a new Publication is created, the UI must not automatically retarget old Links while repoint policy is **Open**. An unpublish action's effect on existing Links and historical analytics is **Open** and needs a separate confirmation design before implementation.
+
+## Share dialog and Link management
+
+One focused Share dialog (narrow sheet) contains **Link**, **Embed**, and **Export** tabs. Keep title, published-copy status, and Link context visible across tabs. If no Publication exists, show Publish first and disable public Link/Embed creation with a reason; an authorized Draft export remains a separate labelled action. When the user lacks management permission, show read-only link details or an explicit permission state rather than inactive unlabeled controls.
+
+| Link control | Form or list behavior | Validation and feedback |
+| --- | --- | --- |
+| Internal name | Required, editable label used in reporting, not public reader title | Empty/duplicate-at-Project-scope handling; preserve entered text after error |
+| Publication | Show exact immutable content target and publish time | No silent switch when a newer Draft exists |
+| Audience | Public or Organization-only is a proposal pending access decision | Explain who can open before Create; never imply a private mode is implemented until enforced |
+| Expiry | Optional date/time with instance time zone made clear | Reject past dates; show link expiry both in list and detail |
+| Tracking | Per-link status only if enabled by deployment policy | Explain that off means no recoverable historical visit data; consent policy remains Open |
+| Create | Pending, created URL, copy feedback | Server/network error preserves values; no duplicate Link on retry |
+| Copy/Open | Copy full instance-based public URL; open the actual reader | Confirm copy; handle clipboard denial with selectable URL |
+| Rename | Internal label only; token and Publication unchanged | Optimistic label must roll back on failure |
+| Duplicate | New independently named Link and token to a chosen Publication | Confirm copied settings before Create; no shared analytics history |
+| Revoke | Named destructive confirmation including embed impact | Pending/retry; old token unavailable afterward, analytics history access policy remains Open |
+
+The list needs true empty, filtered empty, loading, error/retry, active, expired, revoked, and no-permission states. Show a meaningful status and absolute expiry alongside relative time. Multiple Links for one Publication remain separate rows and analytics identities. A revoked Link should never be silently revived; restoring access requires a newly created token unless policy explicitly changes.
+
+## Public reader and unavailable states
+
+A valid Link opens its immutable Publication with the Organization theme/font snapshot, reader mode, accessible media, and only viewer-safe actions. Public pages do not show editor controls, internal Link name, internal IDs, audit details, or Project membership. Document reader uses Contents/step navigation; Demo reader uses clear Start, next/back, chapter jump, completion, and exit behavior. The exact public URL shape and authentication for Organization-only viewers remain **Open**.
+
+For unknown, expired, revoked, or unauthorized tokens, return a safe generic unavailable view. It can say that a link may have expired or been turned off, but must not reveal which case applies, a private title, owner identity, screenshot, or metadata. Provide Back and a neutral Ossie destination. The embed uses the same access decision and a compact generic unavailable state. Public error pages should not make analytics events for content that never loaded.
+
+## Embed configurator and test
+
+Embed tab operates on a chosen Link and its Publication. It shows an actual preview, responsive width/default aspect ratio, optional fixed dimensions, accessible iframe title, theme/chrome preview, and a copyable code snippet. Validate width/height against a usable minimum and warn if a fixed width will overflow the preview. On narrow screens, preview and controls stack. A test action opens the same Link in an isolated view without changing its access policy.
+
+The host website's origin does not authorize the viewer. A revoked/expired Link must stop working in the iframe. Display blocked framing, mixed-content, unavailable Link, and offline states with reason-specific owner guidance in the configurator, while the visitor-facing embed remains generic. Demo overlay/popup launcher code stays optional until a secure maintained loader exists. Embed code must escape attributes and include a descriptive iframe title. Content Security Policy and allowed frame parents require an explicit implementation decision; do not treat a Doop preview as proof that third-party embedding works.
+
+## Export options and jobs
+
+Export defaults to the selected Publication and shows its timestamp. An editor can choose Draft only through a visibly separate unpublished option. Document PDF options: page size, orientation, cover/Contents, screenshot captions, source links, theme colors/backgrounds, and output filename preview. HTML/Markdown must package or embed media and explain the resulting file/folder format. DOCX is later. Demo link/embed are primary; video/GIF remain optional and must not pretend to preserve interactive hotspots. Remotion is not a required dependency while its license remains unresolved.
+
+| Export state | Required display | Action |
+| --- | --- | --- |
+| Configuring | Source, format, relevant options, estimated output | Export |
+| Rendering | Stage, numeric or honest indeterminate progress, output name, whether it is safe to leave | Cancel if supported |
+| Success | File ready, size/format, exact download action and repeat option | Download / Done |
+| Failure | Specific user-actionable cause when known, no partial-file ambiguity, unchanged source | Retry idempotently / return to options |
+| Permission lost | Source and reason Export is unavailable | Return; do not expose the file URL |
+| Missing referenced media | Identify the media usage to an authorized editor only | Check media; retry after repair, never omit silently |
+
+One export request must not create duplicate downloads on retry. Temporary export files inherit Project access and have a documented retention/cleanup period before implementation. A failed export does not alter Draft, Publication, Link, or Media Asset references.
+
+## Per-link analytics UI and counting
+
+Date range applies to one Link by default. Label Link, Publication, content type, public status, and time zone together. Project/content summaries aggregate Links only with a visible explanation, so teams do not confuse a Link's 328 views with the Document total. Editor previews, Doop tests, crawler prefetches, and blocked Link loads are excluded. A successful reader or embed load is a view; anonymous sessions are estimates, not people. No raw typed values, screenshots of visitors, IP identity, or recipient names appear in analytics.
+
+Show Views, Unique sessions, completion numerator/denominator, furthest-step distribution, foreground dwell, CTA clicks, and coarse source only when each signal is collected. Use **0** for measured zero and **— / Not collected** for tracking off or unsupported metrics. Dwell pauses for hidden tabs and is capped against idle inflation. A drop-off bar means highest reached step, not a deliberate decision to leave. When data is delayed, state the expected delay instead of inventing zeros.
+
+Per-link states: populated; new Link/no views; loading; ingestion delayed; partial data; error/retry; tracking disabled; no permission; revoked Link with historical data; expired Link; narrow. Exports of analytics (such as CSV) stay behind the unresolved privacy/role decision. Tracking cannot be enabled retroactively to recover past visits.
+
+## Screen references and proof
+
+Current reviewed Doop references are indexed in [design-reference.md](design-reference.md), including Share tabs, per-link populated/empty/off analytics, public unavailable desktop/narrow, compact embed unavailable, and PDF rendering/failure. These static frames establish composition and copy only. A real browser must verify focus order, screen-reader status messages, 200% zoom, reduced motion, iframe behavior, link authorization, export downloads, and analytics event boundaries with synthetic fixtures.
