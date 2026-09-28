@@ -16,6 +16,9 @@ The previous frames cover account entry; shared portal; Organization and Project
 | Document · Share / embed · Ossie Pop · desktop | `RHVYlXoe4Z` | Desktop 1280×800: iframe preview, dimensions, accessible title, copyable code, and explicit policy-proposal note. Screenshot reviewed and spacing corrected. |
 | Document · Share / export · Ossie Pop · desktop | `TXk4udItu7` | Desktop 1280×800: PDF, HTML, and Markdown options; later DOCX; PDF controls and output preview. Screenshot reviewed and typography/fit corrected. |
 | Document · Share / links · Ossie Pop · narrow | `yfggLDDKG2` | Narrow 390×844: published-copy context, two active links with analytics and revoke controls, link creation fields, and reachable footer action. Screenshot reviewed for fit and legibility. |
+| Extension · two instances / switcher open · 380 | `aegEzWMK0b` | Popup 380×600: two named connected instances, selected destination, Organization/Project context, and capture action. Screenshot reviewed; generic instance marks replaced with the original octopus. |
+| Extension · add instance / verify · 380 | `_4s8FzgF29` | Popup 380×600: HTTPS URL, local label, verified Ossie server, sign-in next step, and connection isolation. Screenshot reviewed; footer collision corrected. |
+| Extension · active instance disconnected · 380 | `xleb9jeic5` | Popup 380×600: paused capture, four locally unsaved steps, retry and switch actions, and explicit warning that switching will not move the capture. Screenshot reviewed. |
 
 More atlas frames and updated product screens must be added before claiming the canvas is complete. The [screen inventory](screen-inventory.md) is the coverage checklist. Record each completed group and representative frame IDs here, including narrow and contrasting theme variants.
 
