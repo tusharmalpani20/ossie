@@ -1,0 +1,37 @@
+# Screen inventory and acceptance matrix
+
+This inventory connects product specs to **Doop design frames**. A frame is a static visual contract, not an implementation claim. Every area needs realistic content and separate states where the composition changes. Desktop reference: 1280×800; narrow: 390×844; extension popup: 380×600 and 320×568. At 200% zoom, the same flow must remain usable.
+
+## Shared state set
+
+For each collection or route, check: populated, true empty, filtered empty, loading, fetch error/retry, permission denied, and narrow. For every form: pristine, focused, invalid, pending, success, server/network error, and narrow. For every destructive action: entry, confirmation with named target/consequence, pending, failure, and completion. For editor: blank, populated, selected item, add, reorder, media edit, unsaved/save failed, history, preview, publish validation, and narrow. For public surfaces: available, expired, revoked, unavailable, and embed error. Use visible labels and specific synthetic data.
+
+## Map
+
+| Area | Screens and key interactions | States and viewport emphasis |
+| --- | --- | --- |
+| Component atlas | Buttons, inputs/textarea, validation summary, select open/options, combobox search, radio, checkbox, switch, upload, date/time, menu, dialog/sheet, toast/banner, skeleton/progress, table, tabs, stepper | Desktop and narrow; default/focus/invalid/disabled/loading/open/selected/destructive; six-theme comparison |
+| Entry | Sign up, sign in, create Organization, accept copied invitation, unavailable invite | Desktop/narrow; first-run, field errors, bad credentials, duplicate account, pending, offline |
+| Shell | Organization switcher, Project context, nav drawer, account menu, global page loading | Desktop/narrow; multiple Organizations, no Projects, permission removed |
+| Organization | Overview, members, invitation link create/copy/revoke, role change, settings, theme/font preview | Desktop/narrow; empty/populated/loading/error/permission, pending and destructive |
+| Projects | Project library, create, home, members, add, ownership transfer, settings, archive/delete | Desktop/narrow; empty/populated/filter empty/loading/error/permission/destructive |
+| Media | Library grid/list, detail and usages, upload/select from library, capture asset, rename/alt, protected delete | Desktop/narrow; empty/populated/upload progress/retry/invalid type/permission/referenced asset |
+| Documents | Library, blank editor, populated editor with outline, add block menu, step inspector, image annotation, history, preview, publish validation, reader | Desktop/narrow; save pending/failure, missing media, permission, delete confirmation; reader scroll/slides and unavailable |
+| Demos | Library, blank editor, chapter rail, selected screen stage, hotspot inspector, CTA action, reorder, history, preview, publish validation, guided playback | Desktop/narrow; capture failure, broken destination, save failure, permission, delete; reader completion/unavailable |
+| Distribution | Publish, link create, links list/detail, Share tabs, embed configurator and test, export, link revoke | Desktop/narrow; no links, link ready, expiry/revoked, export progress/error, permission |
+| Analytics | Project overview, content summary, per-link detail, step dwell/funnel, CTA, session list if allowed | Desktop/narrow; no views, tracking off, ingestion delay, loading/error, revoked link history, restricted detail |
+| Extension | Instance add/verify/login/switch/remove, Organization/Project selection, popup ready/recording/paused/review/save, side panel recents | 380/320 popup and side panel; no instance, disconnected, no eligible Project, restricted tab, denied host access, interrupted capture, save retry |
+| Self-host settings | Instance public URL, media/storage status, session keys readiness, backup/restore guidance | Admin/operator only; healthy, missing config, storage full, database unavailable |
+
+## Required flow proofs
+
+1. **First run:** sign up → create Organization → empty Projects → create Project → empty Documents/Demos/Media.
+2. **Organization collaboration:** Admin creates copied invitation → new user accepts after sign-in/up → appears in member list → Project Owner adds member → permission change/removal states.
+3. **Document:** capture in extension → saved screenshots appear in Media Library → create/edit blocks → direct annotate → audit event → draft preview → publish → create link → public reader → link analytics → revoke.
+4. **Demo:** capture or upload screenshots → chapter/screen ordering → place hotspot/CTA on stage → inspector destination/appearance → preview → publish → share/embed → guided completion → per-link analytics.
+5. **Safety and resilience:** invalid form, offline/error, stale save, restricted tab, revoked link, referenced media deletion, and destructive confirmation.
+6. **Multi-instance extension:** add two local/test instances → switch selected instance → Project lists remain isolated → capture clearly targets one instance.
+
+## Doop review discipline
+
+Use the existing 142 frames as prior state/reference; update those that still match the specification and add new frames for uncovered states. The earlier text-wordmark/cream-only guidance is superseded by the octopus and six themes. Each new or significant edited frame must be screenshot-reviewed for fit, spacing, hierarchy, contrast, alignment, realism, and original branding. Maintain an index of frame IDs and coverage in `docs/design-reference.md` as groups are completed. Do not claim full coverage until the frame inventory has been checked against this table.
