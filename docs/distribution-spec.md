@@ -51,4 +51,6 @@ Analytics UI: Project overview; per-Document/Demo summary; per-Link detail with 
 
 ## Self-hosting preparation
 
+The [self-hosting contract](self-hosting-spec.md) expands deployment configuration, operator health, backups, tenant isolation, failure states, and release proof.
+
 One deployment can configure public base URL, database URL, local media root, signing/session keys, allowed extension origins, and trusted proxy behavior. Publish a documented install/migration/backup/restore path before calling the app self-hostable. Organization records remain isolated on all server queries and object storage paths. Extension settings accept an instance URL and discover that instance's capabilities; no hard-coded Ossie cloud endpoint. Generated link/embed URLs use that instance's configured public base URL. Local file storage is the first implementation, with a future adapter boundary for object storage; no cloud account is required.
