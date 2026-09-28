@@ -1,31 +1,24 @@
-# Ossie screen design reference
+# Ossie Doop design reference
 
-The [Ossie Doop canvas](http://localhost:4300/c/nfLcJbOMIl) holds the first complete set of product screen designs. It is a **design reference**, not a claim that these screens or behaviors are implemented. Read the canvas guideline **Ossie design reference** before using a frame. Each frame has a state and viewport in its name; many also include an actor/action/state strip. The frames use standalone synthetic scenarios, so project names may differ between lanes.
+The [Ossie Doop canvas](http://localhost:4300/c/nfLcJbOMIl) contains static product designs. They are **visual references**, not implemented behavior or settled sharing policy. Read the canvas guideline `ossie-design-reference` before editing frames. The earlier 142 frames cover a broad first pass but use the now-superseded restrained cream/text-wordmark direction. The original purple octopus, six Organization themes, component atlas, and richer publication/analytics/extension flows are the current direction.
 
-## Screen map
+## Current frame coverage
 
-| Area | Screens and interaction states | Viewports |
+The previous frames cover account entry; shared portal; Organization and Project members/settings; Media Library; shared links; Document and Demo libraries, editors, readers, previews, history, and error/destructive states; and extension capture popup states at desktop/narrow sizes. Treat them as layout and state evidence only. They need review and visual updates to match [themes.md](themes.md), [component-atlas.md](component-atlas.md), and [screen-inventory.md](screen-inventory.md).
+
+| New reference | Frame ID | State and verification |
 | --- | --- | --- |
-| Account and organization entry | Sign up, sign in, create organization, accept invitation, unavailable invitation | Desktop and narrow; unavailable state |
-| Shared portal | Organization switcher, project list populated/empty, create project, project home populated/empty, loading, load error, access denied | Desktop and narrow |
-| Organization administration | Members populated/empty, create and copy invitation link, permission state, revoke confirmation, organization settings, remove member confirmation | Desktop and narrow where applicable |
-| Project administration | Members populated/empty, add member, member permission state, project settings, ownership transfer, remove member confirmation | Desktop and narrow where applicable |
-| Media library | Populated/empty library, media detail, upload progress and retry | Desktop and narrow |
-| Shared links | Populated/empty list and create link flow | Desktop and narrow |
-| Documents | Populated/empty library, blank and populated editor, direct image annotation, insertion between cards, edit history, preview, public reader, share proposal, PDF export, loading/error/permission states, delete confirmation | Desktop and narrow where applicable |
-| Demos | Populated/empty/loading library, blank and populated editor, direct click-target placement, edit history, preview, public guided reader, share proposal, permission/capture/link errors, delete confirmation | Desktop and narrow where applicable |
-| Browser extension | Signed out, project choice, no eligible project, ready, capturing, paused, captured-step review, finish/save, loading, permission and retry errors | 380px popup and 320px narrow popup |
+| UI Atlas · forms and validation · Ossie Pop | `e3GY5vueEQ` | Desktop 1280×835: octopus branding, valid/focus/invalid fields, open select, combobox, radio, checkbox, button variants, save/network/form errors. Screenshot reviewed for fit, hierarchy, contrast, alignment, and realistic copy. |
 
-## How to use the designs
+More atlas frames and updated product screens must be added before claiming the canvas is complete. The [screen inventory](screen-inventory.md) is the coverage checklist. Record each completed group and representative frame IDs here, including narrow and contrasting theme variants.
 
-1. Start with `docs/product.md`, `docs/architecture.md`, and `docs/design-system.md`; the Doop canvas adds screen composition and interaction examples.
-2. Find the populated and empty frames for the area being built. Check its narrow frame and the related loading, error, permission, and destructive states.
-3. Build with the shared primitives and semantic tokens in `packages/ui`. Keep colors, radius, shadows, and control variants centralized so later organization themes can replace the first neobrutalist theme.
-   Use the lowercase text wordmark `ossie.` consistently across the portal, editor, reader, and extension.
-4. Check behavior in a real browser at desktop and narrow widths. The frames are static and do not prove keyboard behavior, data persistence, authorization, or capture behavior.
+## Use in implementation
 
-## Decisions still open
+1. Read [product-spec.md](product-spec.md), [authoring-spec.md](authoring-spec.md), [distribution-spec.md](distribution-spec.md), [themes.md](themes.md), and [component-atlas.md](component-atlas.md) for the relevant flow.
+2. Find a populated, empty, narrow, loading/error, permission, and destructive frame as applicable. If the frame still carries old style or ambiguous rules, update it to current guidance before treating it as visual authority.
+3. Build with shared controls and semantic tokens from `packages/ui`. The original octopus asset is in `docs/brand/`; empty-state art is separate theme-swappable SVG.
+4. Verify actual behavior in a browser. Doop does not prove keyboard operation, persistence, authorization, capture, or analytics.
 
-- Sharing frames are **proposals**. Settle the draft-to-published flow and public-link access rules before implementing them.
-- Do not infer account profiles, password reset, concurrent edit locking, or email delivery from the designs; those are outside the first build.
-- Use synthetic names, screenshots, and URLs in implementation examples and tests.
+## Open policy decisions
+
+Public access, draft-to-Publication mechanics, retention, and analytics privacy remain open as marked in the specifications. A polished frame cannot silently settle them. No email invitations, profiles, password reset, edit locking, or AI features are in the current scope.
