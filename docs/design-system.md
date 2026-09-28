@@ -1,11 +1,23 @@
 # Design system
 
-The first Ossie theme is neobrutalist. The Button, Select, and Attachment components are sourced from the Neobrutalism shadcn registry and live once in `packages/ui`. Base UI provides their interaction behavior. Portal and extension import those same components.
+Ossie starts with the vibrant **Ossie Pop** theme, led by the original purple octopus. It offers six genuinely different Organization themes; see [themes.md](themes.md) for exact recipes and the publication appearance rule. The six-theme system is a design target. The code currently contains a single scaffold theme and a few controls, so future work must not treat the specification as shipped behavior.
 
-The semantic CSS variables in `packages/ui/src/styles/globals.css` are the single source for colors, radius, shadows, and type weights. Components use those tokens rather than owning a palette. Future Organization themes will supply another named token set; product surfaces will select the active theme based on the current Organization. The initial scaffold uses the neobrutalist default and does not yet persist theme selection.
+## Single source of components and tokens
 
-When a screen needs a control, first reuse the existing component in `packages/ui`. If it is missing, check the Neobrutalism shadcn registry, then the official shadcn registry. Install a suitable component with the shadcn CLI into `packages/ui`, export it from that package, and map its styling to the semantic tokens. Do not create separate Portal and extension copies. Keep component variants and styles in the shared implementation; application layouts may have their own composition styles.
+`packages/ui` owns all shared primitives and semantic tokens. Portal and extension import the same components. Changes to Button, Select, or any other shared control must propagate from that single implementation. Product layouts compose primitives; they do not reimplement their styling. Use CSS variables for theme colors, typography, geometry, shadows, and motion, with one named preset selector/provider at the application boundary. Do not write a hex color into one screen to fix a missing token.
 
-Create a custom primitive only when neither registry offers a suitable component or Ossie needs a specific interaction the available components cannot support. Document that reason here or in the relevant plan before building it. Add registry components as screens require them rather than installing every possible component up front.
+Component sourcing order: reuse `packages/ui`; check the Neobrutalism shadcn registry; check official shadcn; install a suitable component into `packages/ui`; build a custom primitive only when those cannot meet an Ossie-specific interaction, and record why. Do not preinstall the entire registry. Base UI supplies interaction behavior for current primitives. The [component atlas](component-atlas.md) defines anatomy and state behavior; Doop `UI Atlas · ...` frames illustrate it. Every control must cover focus, keyboard, error, disabled/permission, loading, and narrow composition where applicable.
 
-References: [Neobrutalism components](https://www.neobrutalism.dev/docs), [shadcn/ui monorepos](https://ui.shadcn.com/docs/monorepo), [Base UI](https://base-ui.com/react/overview/about).
+## Brand and illustration
+
+The original source assets are in `docs/brand/`: mascot, horizontal lockup, app icon, and brand sheet. Preserve the recognizable purple octopus in all themes. Runtime use should generate small optimized derivatives, not load the 1.4 MB source into a compact header. The mascot is a brand mark, not the illustration for every empty state. Empty states use separate, theme-swappable SVGs with meaningful names and decorative/accessibility treatment recorded in [themes.md](themes.md).
+
+## Typography and motion
+
+Starting fonts: Bricolage Grotesque for display, DM Sans for body. Self-host font files through Fontsource packages rather than relying on Google Fonts at runtime, so self-hosted installations work offline. Use the fonts' declared license with bundled attribution. Theme-specific pairings are listed in `themes.md`; install them when corresponding preset implementations ship. Use Motion for React for interruptible stage/overlay/layout transitions when needed and CSS for simple control feedback. Respect reduced motion. Avoid animations that delay work or distract from screenshots.
+
+## Verification
+
+Compare actual browser implementation with the atlas and representative Doop screens at desktop, 390px, extension 380/320px, and 200% zoom. Verify keyboard and screen-reader labels, contrast for every theme, long translated text, loading/errors, and reduced motion. Doop frames are static design references and cannot prove behavior or authorization.
+
+References: [Neobrutalism components](https://www.neobrutalism.dev/docs), [shadcn/ui monorepos](https://ui.shadcn.com/docs/monorepo), [Base UI](https://base-ui.com/react/overview/about), [Fontsource Bricolage Grotesque](https://fontsource.org/fonts/bricolage-grotesque/install), [Motion for React](https://motion.dev/docs/react-installation).
