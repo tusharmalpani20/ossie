@@ -1,7 +1,7 @@
 html, body, #root { min-width: 340px; min-height: 410px; }
 .extension-popup { padding: 22px; }
 .extension-brand { display: flex; align-items: center; gap: 9px; font-weight: 850; font-size: 18px; }
-.extension-mark { display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid var(--ink); border-radius: 6px; background: var(--accent); box-shadow: 2px 2px 0 var(--ink); }
+.extension-mark { display: block; width: 28px; height: 28px; border-radius: 6px; object-fit: cover; }
 .extension-icon { display: grid; place-items: center; width: 52px; height: 52px; margin-top: 35px; background: var(--surface); border: 2px solid var(--ink); border-radius: var(--radius); box-shadow: var(--shadow); }
 .extension-popup h1 { font-size: 28px; line-height: 1.1; margin: 20px 0 12px; letter-spacing: -.04em; }
 .extension-popup p { line-height: 1.5; margin-bottom: 24px; color: var(--muted-ink); }

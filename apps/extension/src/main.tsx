@@ -8,7 +8,7 @@ import "./popup.css";
 function Popup() {
   return (
     <main className="extension-popup">
-      <div className="extension-brand"><span className="extension-mark">O</span> Ossie</div>
+      <div className="extension-brand"><img className="extension-mark" src="/icons/ossie-48.png" alt="" /> Ossie</div>
       <span className="extension-icon"><Camera size={24} aria-hidden="true" /></span>
       <h1>Show the steps,<br />not just the result.</h1>
       <p>Capture setup is coming next. Open the portal to prepare your workspace.</p>
