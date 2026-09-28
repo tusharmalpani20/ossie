@@ -47,6 +47,7 @@ The previous frames cover account entry; shared portal; Organization and Project
 | Demo editor · member cannot publish · Ossie Pop · desktop | `WyVBRh5_UD` | Desktop 1280×800: Project Member can edit and preview the Draft, while Publish is disabled with role explanation and Project members route. Screenshot reviewed; draft/publication copy corrected across related editor frames. |
 | Demo draft · access denied · Ossie Pop · desktop | `A_bvnn4E7x` | Desktop 1280×800: private title, screenshots, and editor are replaced by a generic permission state, theme-swappable lock SVG, and Projects/Organization recovery. Screenshot reviewed and technical copy removed. |
 | Demo draft · access denied · Ossie Pop · narrow | `XnIjlOgH-h` | Narrow 390×844: the same safe state in one column with reachable actions and no private metadata. Screenshot reviewed for fit and legibility. |
+| Demo editor · screen loading · Ossie Pop · desktop | `0WaxD5LN3A` | Desktop 1280×800: known Screen title and rail selection, stage-sized screenshot skeleton, unavailable overlay controls, loading explanation, and reduced-motion fallback. Screenshot reviewed for fit and hierarchy. |
 
 More atlas frames and updated product screens must be added before claiming the canvas is complete. The [screen inventory](screen-inventory.md) is the coverage checklist. Record each completed group and representative frame IDs here, including narrow and contrasting theme variants.
 
