@@ -1,0 +1,82 @@
+# Demo authoring and playback interaction contract
+
+Status: detailed design target, not shipped behavior. This expands [authoring-spec.md](authoring-spec.md). The first release is a screenshot-based, guided Demo made from Project Media Assets; it has no AI copy, voice, video avatar, or generated interaction.
+
+## Demo data and editing boundaries
+
+A Demo belongs to exactly one Project and has a mutable Draft, zero or more immutable Publications, audit events, title, summary, optional cover, current theme inherited from its Organization for editing, ordered Chapters, ordered Screens, and ordered Overlays per Screen. A Screen references one immutable Project Media Asset and records intrinsic width/height plus presentation crop or fit settings. An Overlay stores type, text/accessibility labels, normalized target geometry, trigger, destination, visual style, and enabled state where relevant. A Draft edit is not visible through existing Shared Links until a separate Publish decision creates a new Publication.
+
+The editor must show **what will happen to a viewer**. The selected Screen and Overlay have one source of truth for stage geometry and inspector values. Updating either updates the other; there is no hidden second set of coordinates. Target geometry is relative to the source image bounds, clamped on resize/crop changes, and preserved across editor zoom. A viewer at a different viewport must see the hotspot attached to the same captured target rather than a fixed page pixel.
+
+## Ways to begin
+
+| Start path | First state | Result |
+| --- | --- | --- |
+| New blank Demo | Title/summary prompt and a real empty stage | Add screenshot from Project Media Library, upload, or capture |
+| Save extension capture as Demo | Review ordered captured Screens and destination Project | Each screenshot enters that Project's Media Library; Demo Screen references asset ID |
+| Add to an existing Draft | Choose an authorized Demo in the same Project and destination Chapter/position | New Screens insert at the chosen position; existing Publication is unchanged |
+| Duplicate Demo | Name a new Draft and copy references safely | Project boundaries and media usage references remain accurate |
+
+The blank editor should offer a primary **Add first screen** action, not a disabled canvas full of controls. A missing/unreadable Screen asset shows a repair action to authorized editors and blocks publishing; it is never silently omitted.
+
+## Desktop and narrow composition
+
+Desktop has a fixed header, compact editing toolbar, left Chapter/Screen rail, central screenshot stage, and contextual inspector. Header shows Demo title, Draft/Publication status, saving/saved/error, Preview, Publish/Share where permitted, and a menu for rename, duplicate, history, and delete. The rail groups Screens by Chapter, displays numbered thumbnails and title, and has Add Screen controls at chapter boundaries and at the end. Stage scales the capture without changing normalized overlay geometry; zoom is for editing, not a content mutation. The inspector only shows controls valid for the selection.
+
+At 390px, keep the stage readable and the active Screen obvious. The rail becomes a horizontal thumbnail strip or an accessible Screen/Chapter picker; the inspector becomes a sheet with its own scroll area and fixed Save/Close actions. Do not shrink all three desktop columns into a tiny view. When a sheet opens, focus moves to its heading or first field; closing returns focus to the selected overlay or rail item. Dragging has a keyboard alternative, and touch targets remain at least 44px.
+
+## Screen and Chapter operations
+
+Add Screen options: capture a new browser step; select an existing Project asset; upload a new screenshot; duplicate the selected Screen; create an optional welcome/finish card from ordinary editor controls. Show the target Chapter and insertion position before confirming. Each saved upload enters the Media Library. A selected Screen supports rename/caption, replace screenshot, crop/fit, duplicate, move, and delete. Replace prompts whether existing overlays should be kept and previews coordinate impact; an overlay that no longer fits needs correction before Publish. Delete names the Screen and warns about inbound destinations from other Screens and whether a Publication still references its media; it does not delete the Media Asset automatically.
+
+Reordering Screens updates displayed step numbering and **validates** explicit destinations. A destination by durable Screen ID must keep pointing to its intended Screen; a “next Screen” destination follows the new sequence. Moving between Chapters updates the Contents rail and chapter entry point. Empty Chapter removal must not leave a broken jump. Undo/redo applies to authoring operations within the editing session when supported; persisted history remains separate from undo.
+
+## Overlay types and inspector
+
+| Type | Stage treatment | Inspector fields and validation |
+| --- | --- | --- |
+| Guide bubble/hotspot | Anchored bubble or marker near a screenshot target, with visible selected handles | Title/body, target, placement, pointer visibility, trigger, destination, accessible text |
+| Highlight | Bounded outline/scrim around target | Target geometry, visual intensity/color token, optional tooltip text; maintain screenshot legibility |
+| Text note | Readable caption on stage | Rich text subset, placement, contrast, accessible text; no script/HTML injection |
+| CTA button | Clear call-to-action within Demo frame | Button text, next/Screen/Chapter/URL/end destination, theme style, accessible name |
+| Chapter jump | Navigation prompt or control | Existing Chapter destination and label; prevent deleted destination |
+| URL jump | Explicit outbound action | Absolute HTTPS URL or allowed localhost test URL, target behavior, safe rel, readable destination copy |
+
+An Overlay's target is drawn and resized on the stage with visible handles. Keyboard users can select it, move by arrow keys, resize with documented modifiers or numeric fields, and exit manipulation. “Precise position” is an advanced inspector fallback, not the primary edit path. The stage must show when an overlay is outside safe bounds or covers essential screenshot content. Inspector tabs/sections: Content, Action, Position, Appearance, Accessibility. Do not show unsupported timing, voiceover, or AI controls.
+
+Destination selector is a mutually exclusive group: next Screen; specific Screen; Chapter; external URL; complete Demo. The conditional target field appears only for the chosen destination. In edit mode, the chosen destination and current resolved target must be shown together. Invalid or deleted destinations get an inline error and an item in Publish validation. CTA and hotspot preview use the same navigation logic as the public reader.
+
+## Toolbar and autosave
+
+The default toolbar focuses on Add Screen, Guide, Highlight, Text, CTA, Zoom, and Preview; specialized tools appear only when the selected asset/overlay supports them. Icon-only tools need labels/tooltips and a persistent selected state. One stage interaction mode is active at a time: select, place target, or adjust crop. Escape cancels placement without deleting existing overlays. Selected screenshot/overlay is visible in rail, stage, and inspector with a matching label.
+
+Autosave after an editing pause and on navigation. Show **Saving…**, **Saved**, **Unsaved changes**, and **Save failed** as distinct states. On failure, keep edits on screen, offer Retry, and warn before leaving. A stale save must never overwrite someone else's persisted work silently while locking is deferred. Record a truthful Audit Event for each persisted operation, including actor, object, time, and concise change summary.
+
+## Preview, publication, and viewing
+
+Preview plays the current Draft in a clearly labelled non-public route and does not create public analytics events. It tests start, next/back, Chapter jump, CTA, exit, and completion with keyboard and touch. The author can return to the same selected Screen. Publishing validates title, start Screen, all referenced media, hotspot accessibility text, outbound URL format, every destination, and a reachable completion path. The list of failures links to exact Screens/Overlays. Only Organization Admin or Project Owner may Publish under the current role matrix.
+
+A Publication captures ordered Chapters, Screens, Overlays, media references, and theme snapshot. Guided public playback has a welcome state where configured, a visible progress/step label, previous/next control, Chapter navigation where enabled, a clear external-link indication, and a completion/restart state. In an embed, the viewer has an obvious close/exit path and keyboard focus does not become trapped in the iframe. Narrow playback adapts bubble placement and button size instead of scaling the desktop bubble until unreadable.
+
+## States and failure handling
+
+| Situation | Show | Recovery |
+| --- | --- | --- |
+| Empty Demo | No screenshot stage, useful empty illustration, Add first Screen | Upload, select media, or capture |
+| Screen loading | Stage-shaped skeleton and current Screen title | Wait; retry on fetch failure |
+| Capture/upload failed | Reason and whether local source remains | Retry without duplicate Media Asset |
+| Missing media | Broken asset warning attached to Screen, not a blank stage | Replace or restore referenced asset; block Publish |
+| No edit permission | Read-only composition and role explanation | Return to Project or request access |
+| Placement cancelled | Existing Overlays untouched | Select another tool |
+| Target out of bounds | Stage outline and inspector error | Drag/keyboard nudge or reset position |
+| Broken destination | Specific Overlay/Screen named in error and Publish checklist | Choose valid destination |
+| Save failed/offline | Local edits remain visibly unsaved | Retry; leave confirmation |
+| Delete Screen | Named confirmation with inbound links and media usage note | Cancel or confirm and repair routes |
+| Publish pending/failed | Explicit pending state, no phantom Publication | Retry after resolving cause |
+| Public Link unavailable | Generic viewer-safe state without private Demo details | Ask sharer for current Link |
+
+## Open decisions and proof
+
+**Open:** whether a Demo permits timed auto-advance in the first release; whether a Project Member may delete a Demo; any per-Demo override of Organization theme; exact undo depth and long-term restoration retention; audio and video export policy. The current editor should not imply those capabilities are already included.
+
+Before implementation is accepted, use synthetic Screens at two source aspect ratios and test drag/resize, keyboard movement, stage zoom, replacement/crop, Chapter reorder, broken destination validation, offline save, permission loss, Draft preview, Publish, desktop/narrow playback, and media reference protection. Compare browser behavior to the indexed Doop frames. A static screenshot is composition evidence only.

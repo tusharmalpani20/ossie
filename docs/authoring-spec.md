@@ -44,6 +44,8 @@ Published reader has compact brand/title/action header, title and summary, metad
 
 ## Demo
 
+The [Demo authoring contract](demo-authoring-spec.md) specifies Chapter/Screen/Overlay operations, three-pane and narrow editing, stage-to-inspector synchronization, destinations, failure recovery, and playback in greater detail.
+
 ### Structure
 
 A Demo has title, summary, cover, ordered chapters and screens, draft/publication status, theme override if allowed, and audit history. Each screen references a Project Media Asset and stores intrinsic capture dimensions, duration if timed, and ordered overlays. Overlay types: hotspot/guide bubble, highlighted target, text annotation, CTA/button, chapter jump, and optional form-free URL jump. Each interaction defines target coordinates relative to the screen, trigger (click or timed where supported), destination (next screen, chapter, external URL, or end), and accessible text. Prevent orphaned destinations when reordering/deleting screens.
