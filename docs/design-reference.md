@@ -21,6 +21,7 @@ The [Ossie Doop canvas](http://localhost:4300/c/nfLcJbOMIl) holds the first comp
 1. Start with `docs/product.md`, `docs/architecture.md`, and `docs/design-system.md`; the Doop canvas adds screen composition and interaction examples.
 2. Find the populated and empty frames for the area being built. Check its narrow frame and the related loading, error, permission, and destructive states.
 3. Build with the shared primitives and semantic tokens in `packages/ui`. Keep colors, radius, shadows, and control variants centralized so later organization themes can replace the first neobrutalist theme.
+   Use the lowercase text wordmark `ossie.` consistently across the portal, editor, reader, and extension.
 4. Check behavior in a real browser at desktop and narrow widths. The frames are static and do not prove keyboard behavior, data persistence, authorization, or capture behavior.
 
 ## Decisions still open
