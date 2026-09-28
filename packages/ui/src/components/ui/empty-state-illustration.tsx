@@ -1,0 +1,90 @@
+import type { SVGProps } from "react";
+
+export type EmptyStateKind =
+  | "projects"
+  | "documents"
+  | "demos"
+  | "media"
+  | "links"
+  | "offline"
+  | "permission";
+
+type Props = Omit<SVGProps<SVGSVGElement>, "children"> & {
+  kind: EmptyStateKind;
+};
+
+/** Decorative product art. Text beside the image must explain the empty state. */
+export function EmptyStateIllustration({ kind, ...props }: Props) {
+  const primary = "var(--main)";
+  const soft = "var(--secondary-background)";
+  const ink = "var(--foreground)";
+  const spark = "var(--eyebrow)";
+
+  return (
+    <svg
+      viewBox="0 0 180 132"
+      fill="none"
+      aria-hidden="true"
+      focusable="false"
+      data-ossie-illustration={kind}
+      {...props}
+    >
+      <rect x="8" y="8" width="164" height="116" rx="22" fill={soft} />
+      <circle cx="148" cy="31" r="10" fill={spark} />
+      <path d="M30 112h120" stroke={ink} strokeOpacity=".28" strokeWidth="2" strokeLinecap="round" />
+
+      {kind === "projects" && (
+        <>
+          <rect x="38" y="44" width="46" height="57" rx="7" fill={primary} stroke={ink} strokeWidth="2" />
+          <rect x="93" y="32" width="49" height="69" rx="7" fill="var(--surface)" stroke={ink} strokeWidth="2" />
+          <path d="M51 59h20M51 70h14M106 50h22M106 62h16M106 74h22" stroke={ink} strokeWidth="2.5" strokeLinecap="round" />
+        </>
+      )}
+      {kind === "documents" && (
+        <>
+          <path d="M54 28h57l20 20v56H54z" fill="var(--surface)" stroke={ink} strokeWidth="2.5" strokeLinejoin="round" />
+          <path d="M111 28v20h20M68 62h47M68 72h37M68 82h47" stroke={ink} strokeWidth="2.5" strokeLinecap="round" />
+          <circle cx="120" cy="96" r="16" fill={primary} stroke={ink} strokeWidth="2" />
+          <path d="M113 96h14M120 89v14" stroke="var(--main-foreground)" strokeWidth="3" strokeLinecap="round" />
+        </>
+      )}
+      {kind === "demos" && (
+        <>
+          <rect x="31" y="35" width="118" height="69" rx="8" fill="var(--surface)" stroke={ink} strokeWidth="2.5" />
+          <rect x="41" y="45" width="98" height="49" rx="4" fill={soft} stroke={ink} strokeOpacity=".35" />
+          <path d="m81 56 24 14-24 14z" fill={primary} stroke={ink} strokeWidth="2" strokeLinejoin="round" />
+          <circle cx="133" cy="48" r="9" fill={spark} stroke={ink} strokeWidth="2" />
+        </>
+      )}
+      {kind === "media" && (
+        <>
+          <rect x="36" y="43" width="84" height="59" rx="6" fill="var(--surface)" stroke={ink} strokeWidth="2.5" />
+          <path d="m43 90 20-22 15 15 11-12 24 24" stroke={primary} strokeWidth="5" strokeLinejoin="round" />
+          <circle cx="62" cy="58" r="6" fill={spark} />
+          <rect x="106" y="31" width="38" height="51" rx="5" fill={soft} stroke={ink} strokeWidth="2" />
+        </>
+      )}
+      {kind === "links" && (
+        <>
+          <path d="M78 53 67 64a17 17 0 0 0 24 24l13-13M102 80l11-11a17 17 0 0 0-24-24L76 58" stroke={primary} strokeWidth="10" strokeLinecap="round" />
+          <path d="M79 74 101 52" stroke={ink} strokeWidth="3" strokeLinecap="round" />
+        </>
+      )}
+      {kind === "offline" && (
+        <>
+          <path d="M43 66a67 67 0 0 1 94 0M61 84a41 41 0 0 1 58 0" stroke={primary} strokeWidth="8" strokeLinecap="round" />
+          <circle cx="90" cy="100" r="7" fill={primary} />
+          <path d="m48 35 84 74" stroke={ink} strokeWidth="5" strokeLinecap="round" />
+        </>
+      )}
+      {kind === "permission" && (
+        <>
+          <rect x="56" y="60" width="68" height="47" rx="7" fill="var(--surface)" stroke={ink} strokeWidth="2.5" />
+          <path d="M70 61V49a20 20 0 0 1 40 0v12" stroke={primary} strokeWidth="8" strokeLinecap="round" />
+          <circle cx="90" cy="81" r="6" fill={primary} />
+          <path d="M90 86v8" stroke={primary} strokeWidth="4" strokeLinecap="round" />
+        </>
+      )}
+    </svg>
+  );
+}
