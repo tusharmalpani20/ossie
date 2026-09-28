@@ -44,6 +44,9 @@ The previous frames cover account entry; shared portal; Organization and Project
 | Demo playback · complete · Ossie Pop · desktop | `HUhquYwZaT` | Desktop 1280×800: original octopus, full progress, chapter summary, Restart and Close actions, and reduced-motion-aware entrance. Screenshot reviewed for fit and visual hierarchy. |
 | Demo playback · complete · Ossie Pop · narrow | `3hF_pd6RKF` | Narrow 390×844: the same completion, summary, and actions in one column. Screenshot reviewed and vertical balance corrected. |
 | Demo editor · delete screen · Ossie Pop · desktop | `kAD5e9jhor` | Desktop 1280×800: named destructive dialog, two inbound destinations needing repair, retained Project Media Asset, unchanged existing Publications, and Cancel/Delete actions. Screenshot reviewed for fit and legibility. |
+| Demo editor · member cannot publish · Ossie Pop · desktop | `WyVBRh5_UD` | Desktop 1280×800: Project Member can edit and preview the Draft, while Publish is disabled with role explanation and Project members route. Screenshot reviewed; draft/publication copy corrected across related editor frames. |
+| Demo draft · access denied · Ossie Pop · desktop | `A_bvnn4E7x` | Desktop 1280×800: private title, screenshots, and editor are replaced by a generic permission state, theme-swappable lock SVG, and Projects/Organization recovery. Screenshot reviewed and technical copy removed. |
+| Demo draft · access denied · Ossie Pop · narrow | `XnIjlOgH-h` | Narrow 390×844: the same safe state in one column with reachable actions and no private metadata. Screenshot reviewed for fit and legibility. |
 
 More atlas frames and updated product screens must be added before claiming the canvas is complete. The [screen inventory](screen-inventory.md) is the coverage checklist. Record each completed group and representative frame IDs here, including narrow and contrasting theme variants.
 
