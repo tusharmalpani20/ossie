@@ -1,6 +1,6 @@
 # Agent guidance
 
-Read `docs/product.md`, `docs/architecture.md`, `docs/design-system.md`, and the relevant plan before implementing a feature.
+Read `docs/product.md`, `docs/architecture.md`, `docs/design-system.md`, and the relevant plan before implementing a feature. For UI work, also read `docs/design-reference.md` and inspect the relevant populated, empty, narrow, and failure-state frames in the Doop canvas. The frames are static references, not implemented behavior or accepted sharing rules.
 
 ## UI components
 
