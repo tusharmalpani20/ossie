@@ -27,6 +27,9 @@ The previous frames cover account entry; shared portal; Organization and Project
 | Document export · PDF rendering · desktop | `vC0ZSZ5nsE` | Desktop 1280×800: published-copy export progress, page/asset status, cancel action, striped motion with reduced-motion fallback. Screenshot reviewed. |
 | Document export · PDF failed · desktop | `8MeiQ8AaSi` | Desktop 1280×800: missing image detail, no partial download, safe retry and export-options actions. Screenshot reviewed; source-safety copy corrected. |
 | Embed · shared content unavailable · 640 | `_y8a1_ZzD2` | 640×360 embed: compact generic unavailable state without private metadata, separate SVG, reduced-motion-aware entrance. Screenshot reviewed. |
+| Document reader · published · Ossie Pop · desktop | `2OCpXeiz13` | Desktop 1280×800: octopus header, Contents rail, progress, tip, and large synthetic screenshot step. Screenshot reviewed. |
+| Document reader · published · Ossie Pop · narrow | `1iBO46gPnG` | Narrow 390×844: collapsed Contents entry, readable first step, accessible action placement, and screenshot card. Screenshot reviewed. |
+| Document reader · published · Midnight Signal · desktop | `vOYnp97MBH` | Desktop 1280×800: same content in a distinct dark layout with Sora/Manrope, restrained accents, Contents rail, and legible light screenshot. Screenshot reviewed. |
 
 More atlas frames and updated product screens must be added before claiming the canvas is complete. The [screen inventory](screen-inventory.md) is the coverage checklist. Record each completed group and representative frame IDs here, including narrow and contrasting theme variants.
 
