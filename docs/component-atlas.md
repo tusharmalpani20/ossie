@@ -1,0 +1,71 @@
+# Ossie component and form-state atlas
+
+This is the **single visual/behavior reference for agents building controls**. It is a design contract, not a claim that every control exists in code. Review it with `themes.md` and the matching Doop atlas frames before implementation. Reuse `packages/ui` first; then install from Neobrutalism shadcn or official shadcn into `packages/ui`; create a custom primitive only for an unmet Ossie interaction. Portal, editor, reader, and extension must import the same control implementations. Change a Button or Select once and every surface follows.
+
+## Shared foundations
+
+- Control height: compact 36px, default 44px, large 52px; touch targets at least 44×44px even if the visible icon is smaller. Field width follows layout, never a fixed desktop width on narrow screens.
+- Labels are above controls and never replaced by placeholder text. Required indicator is text/symbol with accessible explanation. Help appears below label or field; errors appear directly below the affected control and are linked with `aria-describedby`. Group errors anchor to the group legend.
+- All text and interactive states use semantic theme tokens: surface, foreground, muted, border, focus, accent, success, warning, danger, disabled, and shadow. Theme recipes may change border/radius/shadow character, but states and affordances remain recognizable.
+- Default, hover, focus-visible, pressed, selected, disabled, loading, success, invalid, readonly, and permission-denied states are documented where meaningful. Hover-only behavior cannot carry information. Disabled controls show a reason nearby when non-obvious.
+- Icon-only controls need an accessible name and tooltip for sighted users. Every menu/option has keyboard behavior, visible focus, and a non-color selection cue.
+- Motion is brief and purposeful: 120–180ms control feedback, 180–260ms menus/sheets; opacity and transform rather than layout jumps. Reduced-motion preference removes translation/scale and nonessential looping.
+
+## Form anatomy and validation
+
+Field order: label + optional required mark → help/constraint → control → inline error or success. Submit row follows all fields. Validate required fields on submit and format after blur or a reasonable editing pause; never show red errors before the user interacts. On submit, focus the first invalid field and show a compact form-level error summary linking to invalid fields when there are several. Keep values and focus context on server errors. Show pending on the submit action and prevent duplicate submission without blanking the form.
+
+| State | Treatment and copy example |
+| --- | --- |
+| Pristine | Neutral border, useful example placeholder, no validation judgment. |
+| Focused | Tokenized ring with 3:1 visible contrast; label remains visible. |
+| Valid after edit | Optional small check/text; do not turn the whole form green. |
+| Required error | Danger border plus icon and text: “Enter a project name.” |
+| Format error | “Enter a valid email address.” State the fix, not “Invalid input.” |
+| Constraint error | “Use 3–80 characters.” Retain entered value and show relevant limit. |
+| Cross-field error | Attach to the affected pair: “Passwords do not match.” |
+| Server conflict | “A project with this name already exists in this organization.” Offer edit. |
+| Network/server failure | Non-field banner with Retry; never mislabel as a field validation error. |
+| Permission failure | Explain the role needed and offer back/navigation; do not display a usable submit action. |
+| Saving | Button spinner + “Saving…”; keep fields readable, announce status politely. |
+
+Danger text is paired with icon/label and never conveyed by red alone. Errors must meet contrast targets in every theme. An error does not replace help text when both are useful. Long localized error text may wrap to two or more lines without clipping.
+
+## Control inventory
+
+| Primitive | Visual anatomy, behavior, and specific states |
+| --- | --- |
+| Button | Primary solid accent, secondary surface, tertiary/ghost, danger, and link variants; default/hover/pressed/focus/disabled/loading. Icon may lead or trail with 8px gap. One primary action per dialog or surface. Destructive action names the verb (“Delete Document”). Spinner preserves width. |
+| Icon button | Same state tokens as Button; 44px target; tooltip, accessible name, selected/pressed if toggling. Ellipsis opens an action menu rather than hiding critical actions on mobile. |
+| Text input | Label, help, prefix/suffix slots, clear control only when useful, invalid/readonly/disabled/loading states. Search adds search icon, clear, result count, and no-results state. Password adds show/hide with accessible label. |
+| Textarea | Same states as input, visible multiline affordance, character limit/counter where constrained, resize or autosize without covering adjacent controls. |
+| Select | Trigger looks like a field with selected value and chevron. Open panel has theme surface, clear edge/shadow, minimum trigger width, selected checkmark, hover and keyboard-active highlight, grouped headings where needed, and an empty/unavailable state. Arrow keys move, Enter selects, Escape closes, typeahead finds. Long labels wrap or truncate with full accessible name. Invalid style applies to trigger; error lives below. On narrow screens, use a sheet when a popover cannot fit. |
+| Combobox | Input + disclosure with suggestions. Distinguish typed query from committed value. Panel includes search, loading, no matches, create-new only when allowed, selected check, and clear. Keyboard Up/Down/Enter/Escape; escape restores committed value if appropriate. Multi-select renders removable chips with accessible removal. |
+| Checkbox | Square control + label + optional description, checked/unchecked/indeterminate, focus, disabled, invalid-group. Clickable label. Use for independent multiple choices and “Apply to all steps.” |
+| Radio group | Circular choices with group legend, optional descriptions, one selected at a time, keyboard arrow navigation, selected marker plus background/border cue. Use for mutually exclusive destinations, link audience, viewing mode. |
+| Switch | Immediate on/off setting with persistent label and current state announced; confirm first if toggling has irreversible effects. Do not use for form choices whose effect waits for Save. |
+| Attachment/file picker | Drop zone plus Browse and Select from Media Library; accepted types/size, drag-over, upload progress, success, file error/retry, remove; never rely on drag alone. Selected filename and size visible. |
+| Date/time picker | Labeled input with calendar trigger, timezone and expiry meaning, invalid past date, keyboard date entry, clear if optional. |
+| Slider/range | Use only for continuous values such as image zoom; numeric readout and keyboard increments; min/max labels. Avoid for precise coordinates without a paired value. |
+| Tabs | Clear active indicator, focus, keyboard navigation, overflow on narrow. Share/Embed/Export are peers; preserve unsaved form data on tab switch or warn. |
+| Segmented control | 2–3 short mutually exclusive options such as Scroll/Slides; selected border/fill and check where space allows. Narrow layout wraps or becomes select. |
+| Menu and context menu | Trigger with accessible name; panel aligned to trigger, keyboard navigation, separators, icons, destructive item last and danger text. Permission-hidden actions should not be replaced by unexplained dead items. |
+| Dialog and sheet | Title states action/object; short consequence copy; close and cancel; focus trap/return; Escape except during an irreversibly pending action; scroll inside at narrow sizes. Destructive dialog shows named target, primary danger button, pending/error state. |
+| Toast and inline banner | Toast confirms transient success such as link copied; banner carries persistent save/network errors with action. Announce through appropriate live region. Never make toast the only record of a failed operation. |
+| Tooltip and popover | Tooltip is supplemental, not essential instructions. Popover has explicit dismissal and focus behavior. No nested popover traps in editor. |
+| Skeleton/progress | Skeleton mirrors final shape with no distracting loop under reduced motion. Progress conveys bytes or stages when known; indeterminate state says what is happening. |
+| Table/list row | Header or label structure, sortable columns with direction, selection, keyboard target, loading/empty/error row, narrow card translation. Row actions visible on focus and accessible without hover. |
+| Breadcrumb, pagination, stepper | Current position stated in text; links remain keyboard navigable. Document and Demo progress uses step number plus title, not color alone. |
+
+## Product-specific controls
+
+- **Organization/Project switcher:** searchable grouped combobox with instance context in extension. Show current selection, recent items, no access, loading, and stale selection after membership removal. Switching Project during capture requires Save/Discard/Cancel.
+- **Block insertion:** between-block plus button reveals a labeled menu with Step, Tip, Alert, Capture, Header, GIF, and text options. The inserted block receives focus and the outline updates. On narrow screens the menu becomes a bottom sheet.
+- **Image annotation toolbar:** mode choices highlight/arrow/box/blur/crop, zoom, undo/redo, alt text, and Save/Cancel. Show handles and high-contrast selection; offer keyboard nudge and equivalent controls. Changes are non-destructive.
+- **Demo hotspot inspector:** destination radio group (next, screen/chapter, URL, end), conditional target field, button label, position, style, and accessible text. Invalid destination marks the specific field and prevents Publish.
+- **Share link row:** status, audience, expiry, publication, views, copy, open, analytics, revoke. Revocation confirmation explicitly mentions embeds.
+- **Theme/font picker:** named preset cards with preview on representative controls and reader, selected indicator, contrast status, and Save/Cancel. Organization Admin only; preview is local until saved and applies immediately after save.
+
+## Atlas frames and implementation proof
+
+Maintain Doop frames titled `UI Atlas · ...` for desktop and narrow: (1) buttons/inputs and form errors, (2) select open/combobox/radio/checkbox, (3) dialogs, banners, upload and loading, (4) six-theme comparison. Every implementation slice should compare the actual browser render against the matching atlas state. `bun run check` and browser keyboard/zoom review verify behavior; Doop frames are visual references only.
