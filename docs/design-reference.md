@@ -31,6 +31,9 @@ The previous frames cover account entry; shared portal; Organization and Project
 | Document reader · published · Ossie Pop · narrow | `1iBO46gPnG` | Narrow 390×844: collapsed Contents entry, readable first step, accessible action placement, and screenshot card. Screenshot reviewed. |
 | Document reader · published · Midnight Signal · desktop | `vOYnp97MBH` | Desktop 1280×800: same content in a distinct dark layout with Sora/Manrope, restrained accents, Contents rail, and legible light screenshot. Screenshot reviewed. |
 | UI Atlas · upload, dialogs, and loading · Ossie Pop | `a6GKor2wn8` | Desktop 1280×900: Project media upload/progress/error, date and time zone, switch, slider, textarea, reading-mode segment, named revoke dialog, skeleton, toast, and persistent banners. Screenshot reviewed; animated progress/skeleton have reduced-motion fallback. |
+| Instance status · healthy · operator proposal · desktop | `ru7X9awvkk` | Desktop 1280×800: separate operator navigation, public-origin and service health, safe non-secret values, and recovery guidance. Screenshot reviewed; operator authorization remains an open decision. |
+| Instance status · degraded · operator proposal · desktop | `7tj8d_i3c7` | Desktop 1280×800: database unreachable, local media low, public-origin mismatch, affected dependent routes, and recovery actions without exposing secrets. Screenshot reviewed. |
+| Instance status · degraded · operator proposal · narrow | `UBe2JJTSAx` | Narrow 390×844: three actionable failures, run-checks action, distinct other-check status, and safe diagnostic copy. Screenshot reviewed and whitespace tightened. |
 
 More atlas frames and updated product screens must be added before claiming the canvas is complete. The [screen inventory](screen-inventory.md) is the coverage checklist. Record each completed group and representative frame IDs here, including narrow and contrasting theme variants.
 
