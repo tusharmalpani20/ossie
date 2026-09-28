@@ -66,7 +66,8 @@ A Publication captures ordered Chapters, Screens, Overlays, media references, an
 | Screen loading | Stage-shaped skeleton and current Screen title | Wait; retry on fetch failure |
 | Capture/upload failed | Reason and whether local source remains | Retry without duplicate Media Asset |
 | Missing media | Broken asset warning attached to Screen, not a blank stage | Replace or restore referenced asset; block Publish |
-| No edit permission | Read-only composition and role explanation | Return to Project or request access |
+| Project Member cannot publish | Keep Draft editing available; hide or disable Publish with the role explanation | Ask a Project Owner or Organization Admin to publish |
+| Project access denied or lost during editing | Replace the private Draft, screenshot, and title with a safe access screen; do not offer a read-only Draft | Return to Projects, switch Organization, or ask for Project access |
 | Placement cancelled | Existing Overlays untouched | Select another tool |
 | Target out of bounds | Stage outline and inspector error | Drag/keyboard nudge or reset position |
 | Broken destination | Specific Overlay/Screen named in error and Publish checklist | Choose valid destination |
