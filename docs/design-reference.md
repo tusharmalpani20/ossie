@@ -40,6 +40,7 @@ The previous frames cover account entry; shared portal; Organization and Project
 | Demo editor · broken destination · Ossie Pop · desktop | `04Dmd3gold` | Desktop 1280×800: deleted destination called out on hotspot and inspector, proposed replacement, publish checklist, blocked publication, and explicit promise that existing links are unchanged. Screenshot reviewed and option selection corrected. |
 | Demo playback · published · Ossie Pop · desktop | `7kLrK0qqke` | Desktop 1280×800: published guide context, selected target attached to a synthetic captured screen, anchored instruction, progress, previous/skip/close controls, and reduced-motion-aware entrance. Screenshot reviewed and target alignment corrected. |
 | Demo playback · published · Ossie Pop · narrow | `V_P_Ui8sU0` | Narrow 390×844: readable target and instruction on separate surfaces, progress, previous/skip/close controls, and reduced-motion-aware entrance. Screenshot reviewed and target/footer fit corrected. |
+| Demo editor · save failed · Ossie Pop · desktop | `I996E9IQYN` | Desktop 1280×800: visible unsaved status, persistent retry banner, preserved stage/inspector edits, and disabled Publish until a save succeeds. Screenshot reviewed for fit, recovery clarity, and action hierarchy. |
 
 More atlas frames and updated product screens must be added before claiming the canvas is complete. The [screen inventory](screen-inventory.md) is the coverage checklist. Record each completed group and representative frame IDs here, including narrow and contrasting theme variants.
 
