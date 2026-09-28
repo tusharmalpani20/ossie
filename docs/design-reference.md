@@ -41,6 +41,9 @@ The previous frames cover account entry; shared portal; Organization and Project
 | Demo playback · published · Ossie Pop · desktop | `7kLrK0qqke` | Desktop 1280×800: published guide context, selected target attached to a synthetic captured screen, anchored instruction, progress, previous/skip/close controls, and reduced-motion-aware entrance. Screenshot reviewed and target alignment corrected. |
 | Demo playback · published · Ossie Pop · narrow | `V_P_Ui8sU0` | Narrow 390×844: readable target and instruction on separate surfaces, progress, previous/skip/close controls, and reduced-motion-aware entrance. Screenshot reviewed and target/footer fit corrected. |
 | Demo editor · save failed · Ossie Pop · desktop | `I996E9IQYN` | Desktop 1280×800: visible unsaved status, persistent retry banner, preserved stage/inspector edits, and disabled Publish until a save succeeds. Screenshot reviewed for fit, recovery clarity, and action hierarchy. |
+| Demo playback · complete · Ossie Pop · desktop | `HUhquYwZaT` | Desktop 1280×800: original octopus, full progress, chapter summary, Restart and Close actions, and reduced-motion-aware entrance. Screenshot reviewed for fit and visual hierarchy. |
+| Demo playback · complete · Ossie Pop · narrow | `3hF_pd6RKF` | Narrow 390×844: the same completion, summary, and actions in one column. Screenshot reviewed and vertical balance corrected. |
+| Demo editor · delete screen · Ossie Pop · desktop | `kAD5e9jhor` | Desktop 1280×800: named destructive dialog, two inbound destinations needing repair, retained Project Media Asset, unchanged existing Publications, and Cancel/Delete actions. Screenshot reviewed for fit and legibility. |
 
 More atlas frames and updated product screens must be added before claiming the canvas is complete. The [screen inventory](screen-inventory.md) is the coverage checklist. Record each completed group and representative frame IDs here, including narrow and contrasting theme variants.
 
