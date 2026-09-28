@@ -13,6 +13,9 @@ The previous frames cover account entry; shared portal; Organization and Project
 | UI Atlas · six organization themes · same content | `vDZBVt6gLB` | Desktop 1280×940: equal content rendered in Ossie Pop, Confetti, Midnight Signal, Citrus Field, Atelier, and Quiet Current. Screenshot reviewed. |
 | Document · Share / links · Ossie Pop · desktop | `ysFdkAmSzJ` | Desktop 1280×800: tabbed Share dialog, publication status, per-link views and management, another-link form, and explicit policy-proposal note. Screenshot reviewed. |
 | Analytics · document link · populated · desktop | `X8IV39wL_c` | Desktop 1280×800: link-specific views, anonymous sessions, completion, foreground dwell, furthest-step bars, CTA clicks, and metric definitions. Screenshot reviewed. |
+| Document · Share / embed · Ossie Pop · desktop | `RHVYlXoe4Z` | Desktop 1280×800: iframe preview, dimensions, accessible title, copyable code, and explicit policy-proposal note. Screenshot reviewed and spacing corrected. |
+| Document · Share / export · Ossie Pop · desktop | `TXk4udItu7` | Desktop 1280×800: PDF, HTML, and Markdown options; later DOCX; PDF controls and output preview. Screenshot reviewed and typography/fit corrected. |
+| Document · Share / links · Ossie Pop · narrow | `yfggLDDKG2` | Narrow 390×844: published-copy context, two active links with analytics and revoke controls, link creation fields, and reachable footer action. Screenshot reviewed for fit and legibility. |
 
 More atlas frames and updated product screens must be added before claiming the canvas is complete. The [screen inventory](screen-inventory.md) is the coverage checklist. Record each completed group and representative frame IDs here, including narrow and contrasting theme variants.
 
