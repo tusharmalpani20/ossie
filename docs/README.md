@@ -4,7 +4,7 @@ These documents specify the **new Ossie product**. They do not inherit the older
 
 Read in this order:
 
-1. [Product direction](product.md), [detailed product specification](product-spec.md), and [membership flow](membership-flow.md): purpose, roles, entities, permissions, invitations, ownership, entry, Projects, open decisions.
+1. [Product direction](product.md), [detailed product specification](product-spec.md), [membership flow](membership-flow.md), and [Project Settings flow](project-settings-flow.md): purpose, roles, entities, permissions, invitations, ownership, entry, Projects, settings, open decisions.
 2. [Capture and authoring](authoring-spec.md): extension, Media Library, Documents, Demos, editor and reader details. The [extension contract](extension-spec.md) expands multi-instance connection, capture states, recovery, and privacy. The [Demo authoring contract](demo-authoring-spec.md) expands the stage, inspector, navigation, and playback states.
 3. [Distribution](distribution-spec.md): publication, links, embeds, exports, analytics, self-hosting preparation, and Remotion license boundary. The [distribution interaction contract](distribution-flows.md) expands controls, states, counting, and recovery.
 4. [Architecture](architecture.md): current repo/runtime choices. The [self-hosting contract](self-hosting-spec.md) defines deployment configuration, health, backup, restore, and operator-state requirements.
