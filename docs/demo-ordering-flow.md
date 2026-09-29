@@ -8,6 +8,8 @@ An authorized editor can move a Screen within its Chapter, move it to another Ch
 
 The example reference moves **Open workspace** from Chapter 1, Screen 2 to Chapter 2 after **Review setup**. The source asset, hotspot, instruction, normalized target geometry, accessible text, and durable Screen ID remain attached to Open workspace. Chapter 1 becomes Welcome → Choose template. Chapter 2 becomes Review setup → Open workspace → Invite teammates → Finish. The editor updates visible numbering and the active selection together after a confirmed save.
 
+A separate Chapter-order example moves **Explore** from third to second, after **Create** and before **Invite**. Its two Screens and every Screen's Overlay and Media Asset reference stay inside Explore. The editor keeps the currently selected Open workspace Screen in Create. Its “Next screen” now resolves to Review setup, the first Screen in Explore, while an explicit jump to Invite still targets the Invite Chapter. The already published sequence does not change. This example deliberately leaves the first Chapter in place because the start-Screen rule is still an open product decision.
+
 ## Navigation consequences
 
 | Relationship | Move behavior | Review and validation |
@@ -17,6 +19,8 @@ The example reference moves **Open workspace** from Chapter 1, Screen 2 to Chapt
 | Chapter jump | Keeps pointing to the durable Chapter; its first Screen may change when Screens move | Recompute the Chapter entry point and show the resolved title; flag an empty or missing destination |
 | Previous/back playback | Follows the ordered viewer path, subject to actual visited path where branching exists | Preview the moved Draft and test both directions |
 | Published Link | Continues to serve its existing immutable Publication | A Draft move never changes shared playback; new order requires a new Publication |
+
+Chapter reordering changes the global sequence of its child Screens, not Chapter or Screen IDs. The chooser must name the current and proposed Chapter positions, the first Screen of the moved Chapter, and every boundary “next screen” target that changes. It must not detach Screens from their Chapter or rewrite explicit Chapter/Screen destinations. A saved result updates the Chapter rail or narrow picker, selected Screen context, resolved next target, and audit record together. The same pending, definite-failure, unknown-outcome, and access rules below apply to Chapter moves; do not reuse a Screen-move label when a whole Chapter moves.
 
 Reject moves that would put a Screen outside its Project or leave an invalid Chapter relationship. Run destination and reachability validation after every confirmed reorder; name the exact Overlay or Chapter jump if the move exposes a broken route. A broken route blocks a new Publication, while the editor retains the moved Draft so it can be repaired. Do not auto-rewrite a deliberate explicit destination merely to make validation pass. The Project Media Asset remains protected while referenced by this Draft or an existing Publication.
 
@@ -34,6 +38,6 @@ Dragging must announce the picked item, destination, and result. Keyboard Move, 
 
 ## Open boundaries and proof
 
-**Open:** the exact in-session undo depth, stale-edit conflict resolution while locking is deferred, and whether empty Chapters are retained or removed. These do not change the Screen-ID versus sequence distinction above.
+**Open:** the exact in-session undo depth, stale-edit conflict resolution while locking is deferred, whether empty Chapters are retained or removed, and whether the Demo start Screen is an explicit durable selection or derives from the first Chapter. These do not change the Screen-ID versus sequence distinction above. Moving the first Chapter needs a separate consequence preview once the start rule is settled.
 
 Before implementation acceptance, verify with synthetic captures at two aspect ratios: within-Chapter and cross-Chapter moves, keyboard/touch chooser, Screen-ID and next-screen destinations, Chapter entry points, saved/error/unknown states, Audit Event, media reference protection, preview navigation, immutable existing Links, and desktop/narrow plus zoom/reduced-motion behavior.
