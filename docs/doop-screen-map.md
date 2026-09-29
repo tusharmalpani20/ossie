@@ -278,3 +278,9 @@ All four screenshots were reviewed after edits. The no-instance illustration is 
 ## Reviewed extension side-panel recent-list states
 - Ready/populated `xmoVHi0_WK` (420×800) and new `mLUu-LM9k5` (320×844) keep instance, Organization, Project, supported tab, and capture action visible. The 420 reference was rechecked after sans font fallback and 44px primary action fixes.
 - True empty `gNMU85RGhl` (420) / `hAuqaTxmED` (320) shows no recent items without disabling capture; the card uses a separate token-driven SVG, while the original octopus remains in the brand header. Loading `EGNJVIgQw-` (420) / `dVSxlsrZht` (320) uses skeleton rows and a reduced-motion fallback without claiming zero results. Request failed `792jC9FvYu` (420) / `7v1yOHxQbI` (320) keeps capture available, distinguishes failed read from empty, and offers a 44px Retry recent items action. All new frames were screenshot reviewed at their target widths for fit, spacing, hierarchy, contrast, alignment, and realistic copy.
+
+## Reviewed narrow extension side-panel capture journey
+- Recording `P6mtIWHZrP`, step review `ZnfBexRmB-`, save interrupted `9-8xppCCEf`, and confirmed save `4zud99-_wu` are 320×844 pairings for existing 420px states `ZaEn8Xq2pV`, `TwL6wYsiqf`, `iTaOtVYBCk`, and `JhCL-aWKF8`. Each retains the fixed instance/Project destination, local-versus-confirmed status, and primary recovery or next action. The narrow review strip has an explicit horizontal-scroll cue; both widths have 44px footer actions. All eight state renders were screenshot reviewed for fit and claim accuracy.
+
+## Reviewed Document empty-editor overline cleanup
+- Empty Working Draft `5uM2q_lH5L` (1280×800) no longer repeats “Document setup” above the functional “Before you publish” inspector heading; screenshot rechecked. The narrow counterpart `bm8FgbAFrB` did not contain that overline.
