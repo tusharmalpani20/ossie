@@ -1,0 +1,77 @@
+# Membership, invitations, and ownership
+
+Status: design target for the new Ossie product. This expands [product-spec.md](product-spec.md); it does not claim implementation. Choices labeled **Open** remain unresolved. No email sender or external identity provider is required.
+
+## Boundaries and vocabulary
+
+- One deployment hosts multiple Organizations. A User can belong to several Organizations; membership in one grants no visibility into another.
+- An Organization has Admin and Member roles. A Project belongs to one Organization and has exactly one Owner plus zero or more direct Project Members.
+- A Project Owner and every Project Member must also be an active member of its Organization. Organization Admins inherit management access to all Projects without being added to each Project's direct member list.
+- A copied invitation link is an **Organization** invitation. It does not automatically enroll the invitee in a Project. A Project Owner can add an existing Organization Member from the Project's Members page.
+- Shared Links to published Documents and Demos have their own audience rules. Neither Organization nor Project membership is a substitute for checking a Shared Link's access policy.
+
+## Permission checks
+
+| Action | Allowed actor | Required result |
+| --- | --- | --- |
+| Create/copy/revoke Organization invitation | Organization Admin | Invitation belongs only to the active Organization and deployment. |
+| Change an Organization member's Admin/Member role | Organization Admin | Never leave the Organization with zero Admins. |
+| Remove an Organization member | Organization Admin | End their direct Project memberships and Organization access; handle owned Projects first. |
+| Add/remove direct Project Member | Project Owner or Organization Admin | Candidate must be an active member of the same Organization. |
+| Transfer Project ownership | Project Owner or Organization Admin | New Owner must be an active member of the same Organization; Project always has one Owner. |
+| See Organization members and invitation administration | Organization Admin | An ordinary Organization Member sees only the navigation needed for their own accessible Projects. |
+
+All checks happen on the server for reads, mutations, media, exports, and analytics. Hiding a control is presentation, not authorization. After a role or membership change, open screens refresh their effective access and stop showing private data they can no longer read. An Organization switch clears the selected Project and applies that Organization's theme.
+
+## Copied invitation flow
+
+1. Admin opens Organization Members → Invitations → Create link. The form names the recipient role (Member or Admin), explains that Ossie will **not** send email, and presents any expiry/use controls selected by the eventual policy.
+2. Validate before creating: role required, expiry valid if supplied, Admin still authorized, and active Organization present. Keep entered values on a server or network error. Pending creation disables duplicate submission.
+3. On success, show the newly created URL once with Copy link and a non-color copied confirmation. Also show role, creator, creation time, status, expiry if applicable, and where the link leads. Warn the Admin to share it privately.
+4. The list distinguishes ready, used or exhausted, expired, revoked, and unavailable status. A revoke confirmation names the invitation and explains that unopened copies will stop working; a pending/error state keeps the row visible.
+5. Opening the URL checks deployment and token state before displaying private Organization details. Unknown, wrong-deployment, expired, exhausted, or revoked links use a generic unavailable page that does not reveal Organization name or roster.
+6. A visitor signs up or signs in and returns to the invitation. Show the Organization, invited role, deployment, and explicit Accept/Decline. An already signed-in User does not silently join. The accept mutation must recheck token validity and current membership, including races with revoke or another accept.
+7. On acceptance, create or update the Organization membership according to the settled invitation policy, switch to that Organization, and show its empty or accessible Projects. Do not automatically grant Project membership. Decline returns to the User's current Organization or Projects without joining.
+
+**Open:** token single-use versus reusable, default/max expiry, whether an existing membership can be promoted through a link, whether role can be edited after issuance, and how many outstanding links are allowed. The current design proposal is a single-use, expiring, revocable token. Screens must label proposal choices; implementation must wait for a decision.
+
+## Organization Members page
+
+- Populated rows show name, email, Admin/Member role, active status, joined date, and number of Projects owned. Keep the active Organization visible. Search uses a filtered-empty state distinct from an Organization with no other members.
+- The creator appears as an Admin. The last Admin row explains why demotion/removal is unavailable. If another Admin exists, role change and removal are available through named actions.
+- Change-role confirmation names the person, current and new roles, and the resulting administrative access. Recheck last-Admin and current actor authority on submit. On success, update the row and access indicators; on failure, preserve the dialog selection and show an inline or persistent error.
+- Removing an Organization member lists Projects they own. If any exist, require ownership transfer for each before removal; do not guess a replacement or silently orphan a Project. A removal confirmation then names the person and states that Organization and direct Project access end. Existing authored Documents, Demos, Media Assets, Publications, and Shared Links remain Project-owned.
+- An ordinary Member sees a read-only or restricted state without invitation or role actions. A User removed while viewing the page sees a generic access state with no private roster, counts, or Organization settings.
+
+## Project Members page
+
+- The direct list shows one Owner and each Member, plus an explanation that Organization Admins have inherited access. Search and an empty/filtered state do not imply the Project lacks an Owner.
+- Add-member picker searches active Organization Members without direct membership. An Admin with inherited access is not offered as a redundant Project Member choice. The chosen person is added as a Project Member; ownership is a separate flow.
+- A Project Owner or Organization Admin can remove a direct Member. Confirmation names the person and Project, explains that Project Draft and Media access ends, and says Project content and existing published links remain. Failure leaves membership unchanged and the dialog open for retry.
+- A Project Owner cannot be removed through the Member removal action. Transfer ownership first. Transfer selects an active Organization member and confirms that the recipient becomes the one Owner. Existing content and links are not republished. The current screen proposal leaves the previous Owner as a direct Member.
+- Removing someone from the Organization also removes their direct Project memberships. If they own a Project, ownership must be transferred first. Apply and verify the Organization removal atomically enough that no Project is left ownerless.
+
+**Open:** whether the previous Project Owner remains a direct Member after transfer, or loses direct membership. The current design proposal retains them as Member; implementation must wait for this permission decision.
+
+## State and feedback matrix
+
+| Surface | Required visible states and recovery |
+| --- | --- |
+| Members collections | Loading skeleton that does not claim zero members; populated; true empty where meaningful; search with zero matches and clear-filter action; request error with Retry; generic permission denied. |
+| Invitation form | Pristine, focused, required/format error, role selected/open, pending, success with copy, copy failure/manual select, server conflict, network retry, and disabled-by-permission. |
+| Invitation link | Ready, copied, used/exhausted if policy selects usage limits, expired, revoked, revoke pending/error, and privacy-safe unavailable for visitor. |
+| Acceptance | Signed-out return path, signed-in pending decision, accepting, accepted, declined, already member, expired/revoked during acceptance, and wrong-deployment/unavailable. |
+| Role/ownership/member mutation | Entry, named consequence confirmation, pending, server/network error without closing, success reflected in list, and stale-authority failure if another Admin changes access first. |
+
+For narrow screens, members become stacked cards, forms become one column, and confirmation dialogs become sheets with scrollable content and reachable actions. Labels and errors follow [component-atlas.md](component-atlas.md). Focus moves to the first invalid field or the opened dialog; Escape/Cancel returns focus to its trigger. Loading and reduced-motion states cannot remove essential labels or actions.
+
+## Data relationships and audit
+
+- Organization Membership references User and Organization. Direct Project Membership references User and Project; its Organization is derived and checked against the parent Project.
+- Invitation references its deployment and Organization, creator, intended role, token digest, creation/revocation/expiry/use state, and accepting User when applicable. The raw token is shown only in the copied URL and must not appear in audit text or logs.
+- Ownership transfer changes the Project Owner and direct memberships as one consistent operation. A last-Admin demotion, last-Owner removal, cross-Organization candidate, stale invitation, or unauthorized mutation fails without a partial role change.
+- Record administrative actor, target, Organization/Project, action, timestamp, and outcome for role, invitation, and ownership changes. **Open:** whether this lives in a general Organization activity log and its retention policy. Document/Demo content audit remains a separate required history.
+
+## Evidence before implementation is called complete
+
+Use [screen-inventory.md](screen-inventory.md) and [design-reference.md](design-reference.md) for reviewed Doop frames. Browser verification must cover two Organizations on one deployment, sign-up and sign-in return to an invitation, copied-link acceptance, an Admin role change, last-Admin guard, Project Member add/remove, Owner transfer, stale permission, narrow reflow, keyboard dialog/combobox operation, and cross-tenant read/mutation rejection.

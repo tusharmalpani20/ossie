@@ -67,6 +67,8 @@ Organization Admins can change Project ownership even if not listed on the Proje
 
 **Open:** invitation single-use versus reusable links, expiry defaults, and whether role can be changed after link creation. Default design proposal: single-use, expiring, revocable token, because manual sharing otherwise widens access silently.
 
+The [membership flow](membership-flow.md) details copied invitation states, Organization/Project membership transitions, guards, recovery, and the additional open question of the former Project Owner's access after transfer.
+
 ## Project flows
 
 Project list supports populated, empty, loading, error, search, and permission states. Project creation asks for name and optional description; creator becomes Owner. Project home shows Documents, Demos, media, shared links, recent activity, and a single clear create/capture action. Members page supports add existing Organization member, transfer ownership, remove member, and unavailable-user state. The add-member picker shows eligible Organization Members who do not already have direct Project membership; Organization Admins already have inherited access and are not redundant add-member choices. Ownership transfer is a separate flow that may select an eligible Organization member. A project scoped navigation path must make the active Project obvious.
