@@ -1,0 +1,51 @@
+# Document screenshot annotation flow
+
+Status: product-design contract for the new Ossie application. The [desktop and narrow Doop references](design-reference.md) are static screens, not evidence of shipped interaction. This flow refines the Document Step editor in [authoring-spec.md](authoring-spec.md).
+
+## Scope and data relationship
+
+The annotation workbench opens from a selected Step with a Project Media Asset screenshot. The original capture and its stored binary remain unchanged. A Step references that asset and owns an ordered set of presentation marks plus screenshot alt text. Other Steps that reuse the asset do not inherit these marks unless the author explicitly copies them. Replacing the Step screenshot requires a deliberate choice about preserving or clearing marks; never silently map coordinates onto a different image. An existing Publication continues to use its immutable saved state until a new Publication is made.
+
+Store each mark's type, order, geometry relative to the source screenshot dimensions, presentation properties, and accessible label where applicable. Preserve source width/height and orientation so marks scale with zoom, reader width, export, and embeds. Clamp new and moved marks to image bounds. Crop changes the Step's presented viewport, not the original Project Media Asset. Blur is a visual mark; it must never be described as secure removal of sensitive source material. Capture should avoid secrets before saving, and true redaction policy remains a separate decision.
+
+## Open, edit, and save
+
+1. **Open:** `Annotate image` on a Step opens the workbench with its exact screenshot and previously saved marks. Show Document/Step context and the original-asset relationship. If the Step has no screenshot, offer capture, upload, and Project Media Library selection before opening tools.
+2. **Choose a tool:** Highlight, Arrow, Box, Blur, and Crop are explicit labeled choices. The selected mode is visible. Drawing on the image creates one selected mark; selecting an existing mark switches the contextual controls to that mark. The image remains zoomable without changing stored geometry.
+3. **Edit directly:** Drag the selected mark; resize with visible handles. Touch handles need practical hit targets. Keep the selected mark visually distinct from unselected marks, and show its accessible label/description. Provide Undo/Redo for the current editing session, plus a named Remove action for the selected mark. Removing one mark does not remove the screenshot.
+4. **Fine adjustment:** Arrow keys move the selected mark by a small increment; Shift + arrows use a larger increment. An explicit resize key combination and on-screen nudge buttons support people who cannot drag. An advanced disclosure may expose precise source-relative coordinates, but raw numbers are not the primary editing path.
+5. **Save:** `Save annotations` commits the staged marks and alt text to the Working Draft. During the request, show pending state and prevent duplicate submission. On confirmed success, return to the same Step with the rendered annotations and updated saved status. The Document audit record identifies actor, time, Step, and concise mark/media changes. Cancel with unsaved changes asks whether to discard them. A failed save retains staged marks for retry.
+
+## Workbench controls
+
+| Control | Visible behavior | Keyboard and accessibility |
+| --- | --- | --- |
+| Screenshot stage | Show the complete source image by default with fit/zoom controls; never stretch the aspect ratio. Selected marks have high-contrast edges and handles. | The stage and each mark have accessible names. Zoom, selection, drag alternatives, and focus order work without a pointer. |
+| Mark toolbar | Highlight/Arrow/Box/Blur/Crop remain mutually clear. Tool choice does not itself create a mark. | Every tool has text or an accessible name, a visible selected state, and focus treatment. |
+| Mark inspector | Show contextual label, appearance, position controls, and Remove for the selected mark. Hide controls that do not affect that mark type. | Label fields are associated with errors. Nudge buttons have directional names; focus returns to the selected mark after an adjustment or removal. |
+| Alt text | Edit the Step screenshot description in context with the visible image. | Give actionable validation next to the field without relying on placeholder text. A mark's label and the screenshot's alt text have distinct purposes. |
+| Undo/Redo | Reflect actual available local history; disabled when there is no action in that direction. | Shortcuts and buttons agree. Announce the result without forcing focus away from the stage. |
+| Save/Cancel | Keep one clear primary save action in each viewport and an explicit way to leave. | Announce pending, confirmed, and failed outcomes; guard against accidental loss of staged changes. |
+
+## State and recovery matrix
+
+| State | Required screen behavior |
+| --- | --- |
+| Initial loading | Keep authorized Document/Step context; show an image-sized skeleton and disabled tools until the screenshot and marks are known. Do not claim there are zero marks during loading. |
+| Image failed or missing | Explain that the screenshot cannot load, keep Step text available, and offer Retry or select another Project Media Asset. Do not show a blank image as though it were editable. |
+| No marks | Show the image and tool invitation, with Undo and Remove disabled. This is different from a missing screenshot. |
+| Mark selected | Show type, high-contrast bounds/handles, contextual label, nudge, Remove, and available Undo/Redo. |
+| Invalid mark or alt text | Preserve the drawn work; identify the exact field/mark and explain the correction. Do not silently clip a mark into a misleading shape. |
+| Save pending | Keep the staged image visible, announce progress, and prevent repeated Save or conflicting screenshot replacement. |
+| Definite save failure | Keep all staged changes locally, show a persistent error and Retry, and do not claim the Draft or Publication changed. |
+| Save outcome unknown | Do not assume success or failure. Refresh the authoritative Step/mark state before allowing another mutation; keep a safe local recovery copy until compared. |
+| Access removed | Stop editing and withhold private screenshot/mark data after authorization fails; navigate to a generic restricted state without leaking Project metadata. |
+| Leave with unsaved marks | Name the affected Step and offer Stay, Discard, and Save where possible. Do not collapse an unsaved edit silently. |
+
+## Viewports and reader effect
+
+Desktop uses a large stage with a tool rail and contextual inspector. Narrow screens use a full-width image stage, a compact labeled tool row, and a reachable inspector sheet; its direct manipulation and keyboard/touch alternatives remain available. At 200% zoom the flow must reflow without hiding Save or the selected mark controls. Motion can explain mark selection and sheet entrance but honors reduced-motion settings.
+
+Draft preview, published reader, embed, and export render the saved Step marks in the same relative locations at their own image sizes. The public reader exposes the result and alt text, never editing handles, original unmodified capture access, or private metadata. A draft annotation edit does not alter an existing Publication or the analytics of its links.
+
+**Open before implementation:** exact supported blur/redaction guarantee and crop interaction with mark coordinates; whether an empty screenshot alt text can be explicitly marked decorative; and the server's concurrency rule for simultaneous edits to the same Step. These choices must be settled without making the media source mutable or weakening Publication immutability.

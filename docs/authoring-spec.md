@@ -36,6 +36,8 @@ The editor uses a focused document canvas, Contents/outline rail on desktop, con
 
 A selected Step exposes title/body, screenshot replacement/removal, source URL, annotation entry, image alt text, and a contextual preview. Screenshots are edited directly on the image: choose highlight, arrow, box, blur, or crop; drag and resize handles, keyboard nudge, zoom, undo/redo, clear, and save. Coordinates are relative to the source dimensions; numeric precision can be available as an advanced inspector but must not be the only path. Do not reproduce the old editor's large raw x/y/width/height form as the primary interaction. Empty screenshot area offers upload/select from Project Library/capture. Validate source URL and alt text; annotate on both desktop and narrow touch layouts.
 
+The [Document screenshot annotation flow](document-annotation-flow.md) defines the mark/asset relationship, workbench controls, save and recovery states, accessibility, and reader effect in detail.
+
 Autosave after an editing pause and on explicit navigation. A failed save keeps local edits visible, marks them unsaved, and offers retry. Leaving with unresolved changes asks for confirmation. Audit history shows actor, action, object, time, and concise before/after summary; selecting a record previews the historical state. Restoring creates a new audit event rather than erasing history. Preview uses the reader composition but clearly marks draft and suppresses public analytics.
 
 ### Reader
