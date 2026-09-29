@@ -271,3 +271,6 @@ All four screenshots were reviewed after edits. The no-instance illustration is 
 
 ## Reviewed empty Demo editor pairing
 - Blank Demo Draft `J2uVMzYGvy` (1280×800) no longer shows the decorative “New Demo · No screens yet” overline. Its action targets are 44px and font fallbacks stay sans when web fonts are unavailable. New narrow pairing `6yfE-vtokJ` (390×844) keeps Project Media Library, upload, and extension capture paths visible; Preview and Publish remain unavailable until a Screen exists. The theme-swappable stage SVG is distinct from the original Ossie octopus. Both renders were screenshot reviewed for fit, hierarchy, spacing, contrast, alignment, and realistic content.
+
+## Reviewed Demo first-Screen upload failure
+- `ZF0Bwko7d5` (1280×800) / `xLkAgZduyt` (390×844) show a failed initial screenshot upload without a phantom Screen or Media Asset. The file remains selected in this illustrated browser state, Retry upload is primary, and users can choose another file or Project Media Asset. Preview/Publish stay unavailable. The failure illustration uses a theme-swappable SVG and the original octopus remains in the brand header. Both widths were screenshot reviewed after swapping the misleading play glyph for a failure mark.
