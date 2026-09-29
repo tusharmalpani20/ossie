@@ -6,9 +6,9 @@ The canvas spans a very large area. Open the [START HERE frame](http://localhost
 
 ## Current frame coverage
 
-The previous frames cover account entry; shared portal; Organization and Project members/settings; Media Library; shared links; Document and Demo libraries, editors, readers, previews, history, and error/destructive states; and extension capture popup states at desktop/narrow sizes. Treat them as layout and state evidence only. They need review and visual updates to match [themes.md](themes.md), [component-atlas.md](component-atlas.md), and [screen-inventory.md](screen-inventory.md).
+The previous frames cover account entry; shared portal; Organization and Project members/settings; Media Library; shared links; Document and Demo libraries, editors, readers, previews, history, and error/destructive states; and extension capture popup states at desktop/narrow sizes. They are historical layout evidence, not current visual references. Review and restyle one only if a later task chooses to reuse it; the indexed screenshot-reviewed frames below carry the current direction.
 
-Decorative eyebrow cleanup has begun in the current Document editor and reader, Demo editor and player, Extension ready panel, Project home, publication review, and Organization appearance references. The reviewed frames use headings, breadcrumbs, status badges, and progress text for context. This is a targeted pass; other frames still need the same visual check before final approval.
+The current primary routes were checked for decorative eyebrow text. Redundant overlines were removed from the Document and Demo empty editors and earlier reviewed reader, player, extension, Project, publication, and appearance references. Functional labels such as Organization, Project, and Recording tab remain because they identify controls or state. Historical frames are outside the current visual contract; any future use requires a fresh screenshot review.
 
 | New reference | Frame ID | State and verification |
 | --- | --- | --- |
