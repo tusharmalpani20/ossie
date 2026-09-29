@@ -69,7 +69,7 @@ Organization Admins can change Project ownership even if not listed on the Proje
 
 ## Project flows
 
-Project list supports populated, empty, loading, error, search, and permission states. Project creation asks for name and optional description; creator becomes Owner. Project home shows Documents, Demos, media, shared links, recent activity, and a single clear create/capture action. Members page supports add existing Organization member, transfer ownership, remove member, and unavailable-user state. A project scoped navigation path must make the active Project obvious.
+Project list supports populated, empty, loading, error, search, and permission states. Project creation asks for name and optional description; creator becomes Owner. Project home shows Documents, Demos, media, shared links, recent activity, and a single clear create/capture action. Members page supports add existing Organization member, transfer ownership, remove member, and unavailable-user state. The add-member picker shows eligible Organization Members who do not already have direct Project membership; Organization Admins already have inherited access and are not redundant add-member choices. Ownership transfer is a separate flow that may select an eligible Organization member. A project scoped navigation path must make the active Project obvious.
 
 **Open:** Project archive/delete retention and whether one User can own unlimited Projects. Designs include confirmation and dependency warnings; do not implement irreversible deletion until retention is settled.
 
