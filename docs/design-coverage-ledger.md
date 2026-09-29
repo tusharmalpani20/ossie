@@ -1,6 +1,6 @@
 # Design coverage ledger
 
-Status: current static-design audit of the **new Ossie** direction, checked against the Doop canvas on 29 September 2026. The canvas contains **757 frames**. That total includes historical explorations, alternatives, and superseded cream/text-wordmark screens; it is not a count of approved routes or implemented features. Use [design-reference.md](design-reference.md) and the canvas guidelines `ossie-screen-map`, `ossie-screen-map-2`, and `ossie-screen-map-3` to find screenshot-reviewed frames by ID.
+Status: current static-design audit of the **new Ossie** direction, checked against the Doop canvas on 29 September 2026. The canvas contains **759 frames**. That total includes historical explorations, alternatives, and superseded cream/text-wordmark screens; it is not a count of approved routes or implemented features. Use [design-reference.md](design-reference.md) and the canvas guidelines `ossie-screen-map`, `ossie-screen-map-2`, and `ossie-screen-map-3` to find screenshot-reviewed frames by ID.
 
 The [Doop canvas](http://localhost:4300/c/nfLcJbOMIl) is a visual contract. Static screenshots cannot verify keyboard behavior, virtualized search, permissions, network recovery, animation timing, or persistence in the application. Those require implementation and browser verification. The original octopus remains the brand mark; empty-state illustrations are separate, theme-swappable SVGs. Decorative eyebrow text should be removed from current product frames; older evidence may still contain it.
 

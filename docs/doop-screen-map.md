@@ -257,3 +257,7 @@ All four screenshots were reviewed after edits. The no-instance illustration is 
 - Add existing Organization member: desktop `C-rWSGHYaN`, narrow `dBlAz3HEfJ`; pending `RjnJZI8YLz` / `r8lyUWOsoR`; stale-candidate rejection `Whm2dPCoMg` / `wXXNGWumrY`; confirmed Priya added `lbzu_UP60W` / `U63HFBXXZI`.
 - Remove Leo: confirmation `MPd0jg5cMn` / `I3_NUwBsdz`; pending `AeU-1r7Vvz` / `pqZs_-vvl6`; stale-authority rejection `FrTwRnaAHF` / `MpbcId9ab9`; confirmed removed `nuQ-uhwQ2a` / `4k_4yzbbK5`. Existing content and published links remain. All new/edited frames screenshot reviewed; narrow confirmation eyebrow removed.
 - Organization appearance narrow theme preview `J8A-WhvGSC` had its decorative overline removed; heading and Settings navigation remain. Screenshot rechecked.
+
+## Reviewed UI Atlas cleanup and narrow controls
+- Desktop form/validation `e3GY5vueEQ`, advanced selection `tyVs5A8fgw`, upload/dialog/loading `a6GKor2wn8`, and six-theme comparison `vDZBVt6gLB` had decorative overline labels removed; advanced-selection headings gained a sans fallback when the web font is unavailable. Narrow invalid/select `MUEFjDlK-F` lost its decorative overline and frame metadata. All five screenshots rechecked.
+- New 390×844 controls: combobox, selected chips, radio, checkbox, and switch `PqLU6UK1WF`; upload progress/error, expiry, loading, destructive dialog, and toast `Dc6xm_pXb_`. Both screenshot reviewed after 44px target and progress-bar fixes. Static frames define appearance; keyboard and upload behavior require implementation proof.
