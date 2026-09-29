@@ -44,6 +44,8 @@ The [Document screenshot annotation flow](document-annotation-flow.md) defines t
 
 Autosave after an editing pause and on explicit navigation. A failed save keeps local edits visible, marks them unsaved, and offers retry. Leaving with unresolved changes asks for confirmation. Audit history shows actor, action, object, time, and concise before/after summary; selecting a record previews the historical state. Restoring creates a new audit event rather than erasing history. Preview uses the reader composition but clearly marks draft and suppresses public analytics.
 
+The [Document history flow](document-history-flow.md) specifies searchable Audit Events, read-only historical preview, whole-Draft restore confirmation and recovery, protected media references, and the retention/permission/concurrency decisions still Open.
+
 ### Reader
 
 Published reader has compact brand/title/action header, title and summary, metadata, sticky Contents rail on desktop and an accessible Contents drawer on narrow, large screenshot cards, numbered steps, tips and alerts, progress indicator, previous/next section navigation, and share/print where allowed. Viewing modes may include Scroll and Slides; Movie requires a defined export/playback path. Source links open safely in a new tab. Reader never exposes edit controls to public viewers. Alt text, captions, keyboard navigation, zoomed images, and reduced motion are first-class.
