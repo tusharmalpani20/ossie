@@ -28,6 +28,7 @@ Start in Scroll unless the Shared Link explicitly stores an agreed viewing-mode 
 - An unavailable image inside an otherwise authorized Publication shows a named media error, alt/caption if known, and retry. It must not display an unrelated capture or leak a direct asset URL. A blocked link or revoked Publication is a whole-reader unavailable state.
 - At 390px width, use one content column, a collapsed Contents entry, full-width Step cards, and a bottom or in-flow Previous/Next pair with both labels visible. At desktop, keep rail and content aligned and avoid a giant gap below a short screenshot. At 200% zoom, reader actions, drawer, and image zoom reflow without essential horizontal scrolling.
 - Focus rings, non-color-only active states, alt text, annotation descriptions, source-link destination hints, and reduced-motion alternatives apply to both modes. A Step change may use a short transition, but focus and reading order must settle immediately; reduced motion removes the transition.
+- Opening image zoom moves focus into a labeled dialog/full-screen view and keeps the current Step beneath it. Show Zoom in, Zoom out, Reset, and Close as labeled controls with the current scale. On narrow screens, start with a useful target/annotation in view and allow pan without losing the annotation's alignment. Keyboard users can pan with arrow keys while zoom owns focus; Escape/Close returns focus to the image trigger at the same reader position. Provide the image description and annotation text outside the bitmap.
 
 ## Analytics and sharing boundary
 
