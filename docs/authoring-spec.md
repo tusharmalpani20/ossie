@@ -30,6 +30,8 @@ A Document has title, summary, cover/icon, optional tags, ordered sections, orde
 
 Library: list/grid toggle if useful, search, status Draft/Published, sort newest/name, create blank, open/edit, preview, share, duplicate, and delete where allowed. True empty state leads to Capture or New Document. Filtered empty state clears filters. Show owner/editor and modified time; do not show opaque IDs as user-facing labels.
 
+The initial Document-library request shows bounded result-shaped skeletons and withholds counts and pagination until the authorized response arrives. A Project with no Documents shows first-action Capture and New blank Document choices, plus a note that captures become Project Media Assets; it does not show a search no-match message. A failed list request shows a persistent Retry and no invented zero count, stale range, or false empty state. If Project access is removed, replace the list and Project context with a generic restricted screen, omit Document titles and Project identity, and route to available Projects. The same distinctions and reachable actions apply at narrow widths.
+
 ### Editor
 
 The editor uses a focused document canvas, Contents/outline rail on desktop, contextual inspector for a selected block, and compact outline sheet on narrow screens. Header shows title, draft/publication status, saving/saved/error indicator, preview, publish/share, and overflow for rename, duplicate, history, and delete. Title and summary edit inline. Between every block, an Add control opens Step, Tip, Alert, Capture, Header, GIF, and relevant text choices. Insertion happens at that exact position. Blocks support reorder, duplicate, delete, and accessible keyboard alternatives to drag. Empty draft shows a real first-action state.
