@@ -2,11 +2,13 @@
 
 The [Ossie Doop canvas](http://localhost:4300/c/nfLcJbOMIl) contains static product designs. They are **visual references**, not implemented behavior or settled sharing policy. Read the canvas guideline `ossie-design-reference` before editing frames. The earlier 142 frames cover a broad first pass but use the now-superseded restrained cream/text-wordmark direction. The original purple octopus, six Organization themes, component atlas, and richer publication/analytics/extension flows are the current direction.
 
-The canvas spans a very large area. Open the [START HERE frame](http://localhost:4300/c/nfLcJbOMIl?frame=U0jPN1RCle) directly, then open **Layers** on the left, find a flow by name, select a frame, and press **Enter** to zoom to it. **Fit** tries to include all 276 widely spaced frames at its 8% minimum and can land on empty space; it is not a reliable navigation control for this canvas. The direct start-frame link was visually verified in the live browser.
+The canvas spans a very large area. Open the [START HERE frame](http://localhost:4300/c/nfLcJbOMIl?frame=U0jPN1RCle) directly, then open **Layers** on the left, find a flow by name, select a frame, and press **Enter** to zoom to it. **Fit** tries to include hundreds of widely spaced frames at its 8% minimum and can land on empty space; it is not a reliable navigation control for this canvas. The direct start-frame link was visually verified in the live browser.
 
 ## Current frame coverage
 
 The previous frames cover account entry; shared portal; Organization and Project members/settings; Media Library; shared links; Document and Demo libraries, editors, readers, previews, history, and error/destructive states; and extension capture popup states at desktop/narrow sizes. Treat them as layout and state evidence only. They need review and visual updates to match [themes.md](themes.md), [component-atlas.md](component-atlas.md), and [screen-inventory.md](screen-inventory.md).
+
+Decorative eyebrow cleanup has begun in the current Document editor and reader, Demo editor and player, Extension ready panel, Project home, publication review, and Organization appearance references. The reviewed frames use headings, breadcrumbs, status badges, and progress text for context. This is a targeted pass; other frames still need the same visual check before final approval.
 
 | New reference | Frame ID | State and verification |
 | --- | --- | --- |
