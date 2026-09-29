@@ -43,7 +43,7 @@ The capture session freezes its instance, Organization, Project, content type, a
 | Needs sign-in | Sign in to selected instance | Switch/add instance | Origin and sign-in requirement |
 | No eligible Project | Open portal or choose another Organization | Switch instance | Permission or empty Project explanation |
 | Ready | Start Document capture or choose Demo capture | Change destination; open side panel | Instance, Organization, Project, tab title, capture type |
-| Requesting permission | Wait/cancel | Retry after denial | Which tab/site is requested |
+| Requesting permission | Wait for the browser prompt | Help with site access; dismiss the prompt in the browser | Which tab/site is requested; selected destination; no captured steps yet |
 | Recording | Finish | Pause, cancel, review count | Step count, target, local unsaved status |
 | Paused | Resume | Finish, cancel | Existing steps remain visible; no new events |
 | Reviewing | Save to new/existing authorized draft | Reorder, delete, redact, retake where supported | Screenshots, candidate labels, warnings, destination |
