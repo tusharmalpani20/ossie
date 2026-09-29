@@ -68,6 +68,7 @@ The previous frames cover account entry; shared portal; Organization and Project
 | Organization appearance · six themes · admin · desktop | `o5PGR5Og1M` | Desktop 1280×920: all six preset cards, original octopus, theme-aware SVG document art, current versus staged Midnight Signal, compatible Sora/Manrope pair, representative Portal preview, Publication impact, and Save/Cancel. Screenshot reviewed for fit and hierarchy. |
 | Organization appearance · theme preview · admin · narrow | `J8A-WhvGSC` | Narrow 390×844: compact six-preset grid, separate current/preview marks, font pair, selected Portal preview with surface switcher, stable-Publication note, and reachable sticky Save/Cancel. Screenshot reviewed. |
 | Organization appearance · member read-only · narrow | `2lMueanczM` | Narrow 390×844: active Ossie Pop and font pair, role explanation, preview-only control sample, no edit/Save controls, and Projects recovery. Screenshot reviewed. |
+| Organization appearance · save failed · admin · desktop | `ykZf_ANgY2` | Desktop 1280×920: persistent save-error banner, staged Midnight Signal and Sora/Manrope preserved, current Ossie Pop unchanged, Cancel preview and Retry save. Screenshot reviewed for fit and error clarity. |
 
 More atlas frames and updated product screens must be added before claiming the canvas is complete. The [screen inventory](screen-inventory.md) is the coverage checklist. Record each completed group and representative frame IDs here, including narrow and contrasting theme variants.
 
