@@ -274,3 +274,7 @@ All four screenshots were reviewed after edits. The no-instance illustration is 
 
 ## Reviewed Demo first-Screen upload failure
 - `ZF0Bwko7d5` (1280×800) / `xLkAgZduyt` (390×844) show a failed initial screenshot upload without a phantom Screen or Media Asset. The file remains selected in this illustrated browser state, Retry upload is primary, and users can choose another file or Project Media Asset. Preview/Publish stay unavailable. The failure illustration uses a theme-swappable SVG and the original octopus remains in the brand header. Both widths were screenshot reviewed after swapping the misleading play glyph for a failure mark.
+
+## Reviewed extension side-panel recent-list states
+- Ready/populated `xmoVHi0_WK` (420×800) and new `mLUu-LM9k5` (320×844) keep instance, Organization, Project, supported tab, and capture action visible. The 420 reference was rechecked after sans font fallback and 44px primary action fixes.
+- True empty `gNMU85RGhl` (420) / `hAuqaTxmED` (320) shows no recent items without disabling capture; the card uses a separate token-driven SVG, while the original octopus remains in the brand header. Loading `EGNJVIgQw-` (420) / `dVSxlsrZht` (320) uses skeleton rows and a reduced-motion fallback without claiming zero results. Request failed `792jC9FvYu` (420) / `7v1yOHxQbI` (320) keeps capture available, distinguishes failed read from empty, and offers a 44px Retry recent items action. All new frames were screenshot reviewed at their target widths for fit, spacing, hierarchy, contrast, alignment, and realistic copy.
