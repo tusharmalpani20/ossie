@@ -32,7 +32,7 @@ Use ULIDs for durable IDs. The installed PostgreSQL `pgx_ulid` type/generator is
 
 ## Permission matrix
 
-Legend: A = Organization Admin; O = Project Owner; M = Project Member; U = Organization Member without Project membership; V = public viewer with an authorized link. A user can be A and O/M; apply the strongest applicable permission.
+Legend: A = Organization Admin; O = Project Owner; M = Project Member; U = Organization Member without Project membership; V = public viewer with an authorized link; ? = permission still open for decision. A user can be A and O/M; apply the strongest applicable permission.
 
 | Action | A | O | M | U | V |
 | --- | :---: | :---: | :---: | :---: | :---: |
@@ -46,9 +46,10 @@ Legend: A = Organization Admin; O = Project Owner; M = Project Member; U = Organ
 | Add or remove Project Members | ✓ | ✓ | — | — | — |
 | Create/edit Documents and Demos | ✓ | ✓ | ✓ | — | — |
 | Upload media or save captured media | ✓ | ✓ | ✓ | — | — |
-| Delete unreferenced Project media | ✓ | ✓ | ✓ | — | — |
+| Request deletion of a Document/Demo Draft | ✓ | ✓ | ? | — | — |
+| Delete unreferenced Project media | ✓ | ✓ | ? | — | — |
 | Publish, unpublish, or manage Shared Links | ✓ | ✓ | — | — | — |
-| View Project analytics and audit history | ✓ | ✓ | ✓ | — | — |
+| View Project analytics and audit history | ✓ | ✓ | ? | — | — |
 | View authorized published content | ✓ | ✓ | ✓ | — | ✓ |
 
 Organization Admins can change Project ownership even if not listed on the Project. A Project Owner must remain an Organization member. Removing a user from an Organization also ends their Project memberships and sessions for that tenant. An Organization must retain at least one Admin; a Project must retain one Owner. Reject attempts that break either invariant. Membership and authorization checks are server-side for every route and media request, including exports and analytic details.
