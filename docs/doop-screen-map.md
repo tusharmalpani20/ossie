@@ -261,3 +261,6 @@ All four screenshots were reviewed after edits. The no-instance illustration is 
 ## Reviewed UI Atlas cleanup and narrow controls
 - Desktop form/validation `e3GY5vueEQ`, advanced selection `tyVs5A8fgw`, upload/dialog/loading `a6GKor2wn8`, and six-theme comparison `vDZBVt6gLB` had decorative overline labels removed; advanced-selection headings gained a sans fallback when the web font is unavailable. Narrow invalid/select `MUEFjDlK-F` lost its decorative overline and frame metadata. All five screenshots rechecked.
 - New 390×844 controls: combobox, selected chips, radio, checkbox, and switch `PqLU6UK1WF`; upload progress/error, expiry, loading, destructive dialog, and toast `Dc6xm_pXb_`. Both screenshot reviewed after 44px target and progress-bar fixes. Static frames define appearance; keyboard and upload behavior require implementation proof.
+
+## Reviewed extension host-permission recovery
+- Missing site access uses `Pd8lxuc768` (380×600) and `nfwrg2qAUh` (320×568): selected instance/Project retained, no captured steps claimed, Review site access then retry or choose another tab. This is distinct from protected/restricted-tab references `Nh9MXIfrw6` / `oGmShN7seE`, where granting host access may not help. Both new screenshots reviewed for fit and 44px recovery actions.

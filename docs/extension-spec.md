@@ -70,7 +70,8 @@ The Project Media Library receives each saved screenshot as a Project Media Asse
 | Server unreachable | Instance label/origin and whether local steps exist | Retry same instance; inspect URL; switch active instance without moving capture |
 | Incompatible server | Detected capability/version mismatch without exposing internals | Use compatible server; keep prior connections |
 | Signed out/session expired | Selected instance and destination no longer authorized | Sign in again to that instance; preserve local steps |
-| Tab restricted or permission denied | Which tab could not be captured and why when known | Open supported page; retry permission |
+| Host permission needed or denied | The selected site, with no steps falsely claimed as captured | Review browser site-access settings; request permission when supported; retry or choose another tab; retain instance and Project |
+| Protected or restricted tab | Browser/internal page or policy restriction; host permission may not resolve it | Open a supported page; retain instance and Project; do not imply that granting site access can capture protected pages |
 | Project permission removed | Original Project and unsaved capture count | Request access; discard; no silent alternate Project |
 | Storage full/quota exceeded | Whether device or instance storage is affected | Free space; retry; safe local export only if designed |
 | Network drops during save | Which assets/steps remain pending | Retry idempotently; review; do not show Published |
