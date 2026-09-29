@@ -42,6 +42,10 @@ Store each mark's type, order, geometry relative to the source screenshot dimens
 | Access removed | Stop editing and withhold private screenshot/mark data after authorization fails; navigate to a generic restricted state without leaking Project metadata. |
 | Leave with unsaved marks | Name the affected Step and offer Stay, Discard, and Save where possible. Do not collapse an unsaved edit silently. |
 
+For an informative screenshot with blank alt text, keep the selected mark and other staged edits visible. Show a form-level summary linked to the alt-text field and an inline correction such as “Describe the screenshot and highlighted References entry.” Mark the field invalid and disable Save until corrected. Do not treat this as a network failure or discard the drawn work. Whether a screenshot can be explicitly marked decorative remains Open.
+
+After a confirmed authorization failure, replace the workbench with a generic restricted screen. Remove the screenshot preview, Step title, Project name, mark fields, and editing actions from view; do not expose them in recovery copy or navigation. Offer a route to available Projects and explain that an Organization Admin can restore access. The UI cannot promise that a local save completed after access was removed.
+
 ## Viewports and reader effect
 
 Desktop uses a large stage with a tool rail and contextual inspector. Narrow screens use a full-width image stage, a compact labeled tool row, and a reachable inspector sheet; its direct manipulation and keyboard/touch alternatives remain available. At 200% zoom the flow must reflow without hiding Save or the selected mark controls. Motion can explain mark selection and sheet entrance but honors reduced-motion settings.
