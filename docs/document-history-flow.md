@@ -15,6 +15,19 @@ This is a **design target**, not shipped behavior. The editor's **History** acti
 2. Before confirmation, compare the selected historical point with the current Draft. Name the Document, selected event time/actor, number and kind of affected changes, and consequence for unsaved local edits. If the current Draft has unsaved changes, offer Save/Discard/Cancel before proceeding; do not overwrite them silently. Missing protected media, lost edit permission, or stale history prevents confirmation with a specific resolution path.
 3. Confirming creates a new Draft state and a new Audit Event naming the restoration source and actor. Show a pending state that blocks repeat submission. On confirmed success, return to the editor with the restored content and a clear saved status; offer View history. On definite failure, retain the current Draft and selection with Retry. On unknown outcome, fetch authoritative Draft/history state before another restore.
 
+### Restore state presentation
+
+| State | What the person sees | Available action and invariant |
+| --- | --- | --- |
+| Reviewing | Document and selected actor/time, current-versus-selected Draft comparison, whole-Draft consequence, unsaved-edit consequence, and separate Publication note. | Cancel or Restore. The primary action is withheld while protected media, current edit permission, or an authoritative comparison is unresolved. |
+| Pending | A named in-progress status beside the selected point and requested Draft state. The previous Draft is not labeled saved or restored yet. | Disable repeat Restore and editing actions that could race this operation. Announce status without relying only on a spinner; stop animation for reduced-motion preference. |
+| Confirmed success | Saved Working Draft, restored content and Step order, actor/time of restore, and path to the newly recorded Audit Event. | Open editor or View history. Older events and all existing Publications remain unchanged. |
+| Definite failure | A specific message that the restore was not applied; retain the current Draft and selected historical point. Do not imply a new Audit Event exists. | Retry or Cancel. A new attempt still rechecks authority and current Draft state. |
+| Outcome unknown | State plainly that a response was lost and either Draft state may be current. Show last-known and requested state as such, not as confirmed facts. | Check authoritative Draft/history status. Withhold repeat Restore and editing until the result is resolved; do not turn this into a generic Retry error. |
+| Access removed | Clear the Document title, event detail, actor, historical media, and restore controls from the current view. | Return to accessible Projects or switch Organization. Public readers and embeds never enter this flow. |
+
+On narrow screens, the confirmation, pending, failure, and unknown-result states occupy a full-width sheet with an explicit heading and reachable actions. The access-removed state is a standalone page so private history is not left visible behind a sheet. Move focus into an opened confirmation or result dialog, announce the heading/status, and restore focus to a still-authorized control when it closes. If the former trigger is no longer authorized, move focus to the first safe recovery action.
+
 ## Safety and access
 
 - History is Project-private. A viewer of a public link or embed never receives history, drafts, original capture URLs, or actor identities from this flow. Losing Project access removes historical content from view and routes to an available Project without leaking its name or events.
