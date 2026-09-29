@@ -46,6 +46,10 @@ For an informative screenshot with blank alt text, keep the selected mark and ot
 
 After a confirmed authorization failure, replace the workbench with a generic restricted screen. Remove the screenshot preview, Step title, Project name, mark fields, and editing actions from view; do not expose them in recovery copy or navigation. Offer a route to available Projects and explain that an Organization Admin can restore access. The UI cannot promise that a local save completed after access was removed.
 
+While the image and saved annotations first load, use an image-sized skeleton and keep mark tools, Undo/Redo, and Save disabled. Keep authorized Step context and a route back to its editor. Show no mark count until the saved state is known. Once loading confirms an image with no marks, render that image normally, invite the first direct placement, and keep Undo, Remove, and Save disabled until the author changes something. A failed image load uses the separate recovery state above.
+
+Leaving with unsaved marks opens a named confirmation for the affected Step. **Stay** returns to the staged work; **Discard marks** abandons only that session's unsaved annotation edits; **Save and leave** starts the save and navigates only after confirmed success. If saving fails or its outcome is unknown, keep the author in the recovery flow and do not imply that the Working Draft or any existing Publication changed.
+
 ## Viewports and reader effect
 
 Desktop uses a large stage with a tool rail and contextual inspector. Narrow screens use a full-width image stage, a compact labeled tool row, and a reachable inspector sheet; its direct manipulation and keyboard/touch alternatives remain available. At 200% zoom the flow must reflow without hiding Save or the selected mark controls. Motion can explain mark selection and sheet entrance but honors reduced-motion settings.
