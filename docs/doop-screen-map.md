@@ -1,0 +1,258 @@
+# Doop screen map additions
+
+These are the screenshot-reviewed additions to [design-reference.md](design-reference.md) on the [Ossie canvas](http://localhost:4300/c/nfLcJbOMIl). The frame IDs are static visual references, not implemented behavior or settled policy. The first canvas guideline `ossie-screen-map` contains older navigation notes; use [design-coverage-ledger.md](design-coverage-ledger.md) for current coverage and open boundaries.
+
+<!-- Canvas guideline: ossie-screen-map-2 -->
+
+# Ossie screen map — continuation
+
+The original `ossie-screen-map` and `/home/tm/Desktop/software/ossie/docs/design-reference.md` index prior frames. Static Doop frames specify visual/interaction targets; they do not prove implementation. Read `ossie-design-reference` for tokens, mascot, themes, and review rules.
+
+## Reviewed Document reader frames
+- Zoom: desktop `g9CmuhjSMm`, narrow `1aMBAI9-0P`; target remains visible and the image can pan.
+- Slides first: desktop `pjijVdpEEa`, narrow `DXqOQ7zeQ3`.
+- Slides final: desktop `vZD4Qwg99W`, narrow `qUyjYPF0ox`.
+- Post-Finish completion: desktop `RLPKYhEx4k`, narrow `3ZSUBjSR_I`.
+
+These use the original octopus, and completion art is a separate theme-swappable SVG. Every frame was screenshot reviewed. See `docs/document-reader-flow.md` for behavior and open analytics/access policy.
+## Reviewed Document publication results
+- Publishing pending: desktop `C9doXOfxKd`, narrow `gGmlsWDvJc`.
+- Confirmed new Publication: desktop `ha4N0EkTP8`, narrow `HHo0Q-Z9FL`.
+- Definite media-read rejection: desktop `jU8bQm7Jq8`, narrow `Ox6ykoKkzA`.
+
+These frames keep existing Links on their current immutable target and separate Publish from creating a public Link. Unknown server outcome: desktop `67YuQjcu2Y`, narrow `-EQZC0nflC`; offers status reconciliation before retry. Draft deletion policy remains open. Screenshots were reviewed in both widths.
+## Reviewed Document publication recovery
+- Publish authority removed after review: desktop `z98k1nAnyt`, narrow `CzgmkVCe-z`; Draft editing remains authorized in this example, no new Publication is claimed.
+- Return from validation Review to exact invalid field: desktop `F3L2K4Qdia`, narrow `TR_20p30PM`; Step 3 alt-text error and Step 4 media issue stay visible.
+
+These are static design states; see `docs/distribution-flows.md` for revalidation and permission semantics. Both pairs were screenshot reviewed.
+## Reviewed Demo Screen move
+- Cross-Chapter move chooser: desktop `858seankQ9`, narrow `ySDG-bkfMv`.
+- Confirmed saved result: desktop `looXAzcNyq`, narrow `J2mRVJ4t5u`.
+
+The chooser compares current/new positions and names viewer navigation effects. The saved frames show the selected Screen, numbering, next-screen target, and unchanged existing Publication. Every frame was screenshot reviewed. See `docs/demo-ordering-flow.md` for the contract.
+## Reviewed Demo Screen move recovery
+- Saving: desktop `PUQzaJFKVK`, narrow `Ft6u9NXrYZ`.
+- Definite server rejection: desktop `jJsC0pIGOs`, narrow `vSDa_2hm0n`.
+- Unknown result after connection loss: desktop `VqCUWXws1F`, narrow `kE29DyvgrG`.
+
+The old order stays visible during Save. A confirmed rejection retains the proposed destination and offers Retry. An unknown outcome withholds repeat Move and Publish until a read-only order check. All six were screenshot reviewed; `docs/demo-ordering-flow.md` defines behavior.
+## Reviewed Demo Chapter reorder
+- Move Explore from third to second Chapter: desktop `OcoAcG_lXC`, narrow `2Fgtvnaq5c`.
+- Confirmed saved order Create → Explore → Invite: desktop `sTmhIDFSBE`, narrow `B3Y_InCcYt`.
+
+The two Explore Screens and media/overlays remain attached. Open workspace's boundary Next target becomes Review setup; explicit Invite jumps remain attached to Invite. The first Chapter stays Create while start-Screen semantics remain open. All four were screenshot reviewed; see `docs/demo-ordering-flow.md`.
+## Reviewed Demo access removal
+- Editor access removed: desktop `nqJz1FIyAO`, narrow `bZe-HM6-Jl`. The private Demo, capture, Project, and Organization context are hidden; generic routes and original octopus remain.
+- Existing library denied frames `3DXBGZo_eP` and `YXYbNkAAHj` were corrected in place to remove private Organization/Project names and project-scoped navigation. All four were screenshot reviewed again.
+
+Use `docs/demo-authoring-spec.md` for the permission boundary; do not infer data safety from a static frame alone.
+## Reviewed Demo Chapter reorder recovery
+- Saving: desktop `PrTMu_3iz1`, narrow `AK_wRPCEX9`.
+- Definite server rejection: desktop `7hFROtIVok`, narrow `6VbMNolZP6`.
+- Unknown result after connection loss: desktop `qA-xrXbis7`, narrow `PR8qWSHolz`.
+
+The pending pair retains the last confirmed order and disables duplicate actions. The rejected pair shows a server-confirmed non-save and preserves the proposed position for review. The unknown pair withholds Move, Preview, and Publish until a read-only status check. Existing published links remain immutable. All six were screenshot reviewed; see `docs/demo-ordering-flow.md`.
+## Reviewed Demo CTA Action and picker
+- Chapter destination: desktop `6NZ5lMhQw3`, narrow `NG7kqoyXFn`.
+- Invalid external URL with inline error and Publish checklist: desktop `5viLK8mchf`, narrow `B4TQVAarPn`.
+- Specific Screen picker open: desktop `y7l5VcN3_f`, narrow `0_VAKTnRaE`.
+
+The five mutually exclusive destination options, conditional target, selected/resolved target, and accessible label/style are visible where relevant. The Screen picker uses Chapter groups and a bounded search view; a static frame cannot prove virtualization or keyboard behavior. All six were screenshot reviewed.
+
+## Reviewed Demo Project Media selection
+- Project scoped selected screenshot: desktop `4Jzrb91_wR`, narrow `NS7-zlMOkG`.
+- Search no matches with 18 underlying Project screenshots: desktop `6mgQbybk3i`, narrow `3LfcSXpzce`.
+
+The selection names Chapter/position, immutable original, existing usage, and unchanged Publication. The filtered empty state retains query and filters, clears selection, and disables Add. Empty art is a separate theme-swappable SVG. All four were screenshot reviewed.
+## Reviewed private Demo Draft preview
+- Desktop `WmgBv00eHE`, narrow `xW2NKL9tlp`.
+
+Both expose viewer navigation while clearly marking the Draft as private, unpublished, and excluded from public Link analytics. Return goes to the selected editor Screen. The original octopus and reduced-motion behavior are retained. Both screenshots were reviewed.
+## Reviewed Demo history
+- Populated saved-change list: desktop `4YR40UYOXa`, narrow `pjh4ItqHoQ`.
+- Selected Chapter reorder event: desktop `W-XY1ylWNW`, narrow `ql9CZnaE85`.
+- No recorded edits: desktop `qgyhMGZ28x`, narrow `C9jRh8Q2Dy`.
+- Search with no matches: desktop `1APiye09io`, narrow `reHbG9Sxzu`.
+- Loading: desktop `CprbbVbvrS`, narrow `cPL7dTcvBs`.
+- Failed read: desktop `4OipmQKnYT`, narrow `GnXKJGQoF4`.
+
+These are read-only Audit Event views. The selected detail lists the preserved Chapter/Screen relationship; it does not offer restore or replay. Search retains its query and shows zero matches separately from the 42 saved changes. Failed reads do not imply a changed Draft. Existing Publications remain separate. All twelve frames were screenshot reviewed. See `docs/demo-authoring-spec.md` and `docs/document-history-flow.md` for analogous behavior.
+## Reviewed Demo publication review
+- Ready to Publish: desktop `jHZwFWcjK8`, narrow `IqUDOGRJ45`.
+- Validation blockers: desktop `XbmBsMZM_J`, narrow `jvh7Dg-yyS`.
+
+The ready state names the Demo, seven Screens, three Chapters, seven available Project screenshots, saved Draft, and theme/font snapshot. It explains that Publish creates an immutable Publication, not a public Link, and existing Links retain their target. Blockers link to the exact hotspot, CTA, and Screen media while Publish is disabled. All four frames were screenshot reviewed. Static frames do not prove validation or authorization.
+## Reviewed Demo publication outcomes
+- Pending: desktop `boX9UcyrH1`, narrow `tgSjybX6po`.
+- Confirmed new Publication: desktop `JSuAFsBcgd`, narrow `rFQ9h4-zT9`.
+- Definite Project Media read failure: desktop `JeNDpZmoCB`, narrow `hTbz-TuXsN`.
+- Unknown result after connection loss: desktop `8HEdL6YYo7`, narrow `NMsWQV9NFE`.
+
+Pending blocks duplicate Publish. Confirmed success identifies the immutable copy and explicit Share next action without creating a public Link. Definite rejection returns to Screen 5's Media Asset and states that no new Publication or Link exists. Unknown outcome withholds repeat Publish until read-only status reconciliation. Existing Links keep their current Publication throughout. All eight were screenshot reviewed.
+## Reviewed Demo Screen deletion
+- Named confirmation: desktop `kAD5e9jhor` (decorative eyebrow removed in place), narrow `GUpmlRtI4F`.
+- Pending save: desktop `xFqbnpAD9P`, narrow `C3xL77CMen`.
+- Confirmed saved deletion: desktop `xu-vxQIdIx`, narrow `-t9Ct4cTrk`.
+- Definite server rejection: desktop `7pfTrT3Jbc`, narrow `iNMDqsjM5T`.
+- Unknown outcome after connection loss: desktop `rgva-oc6ve`, narrow `Fb3uQ7LZXJ`.
+
+The confirmation names Screen 2, two inbound Guide/CTA destinations, the retained Project screenshot, and unchanged existing Publications. Pending retains last confirmed order and prevents duplicate deletion. Confirmed success shows the five-Screen order, selects the successor, and blocks Publish until both routes are repaired. Definite failure keeps six Screens; unknown outcome requires read-only reconciliation before edits or Publish. All states were screenshot reviewed.
+## Reviewed Demo Link creation
+- Valid form: desktop `avxxEkcyT9`, narrow `8C0-61b_yd`.
+- Invalid name and past expiry: desktop `RJtvbGsgNY`, narrow `v6A4W9sMG2`.
+- Pending request: desktop `U3WmQNp6GX`, narrow `4HuzNk-yz9`.
+- Confirmed created Link: desktop `VAPotfIfPe`, narrow `oRcl12IRSQ`.
+- Definite server rejection: desktop `eWdLWaTeVP`, narrow `B3A9yVtLWR`.
+- Unknown result after connection loss: desktop `6QgFFfldKJ`, narrow `u_rTTCRK2k`.
+
+The Link is bound to the published seven-Screen Demo, with an internal name, Public audience proposal, optional expiry, and per-Link tracking subject to deployment policy. Invalid forms keep values and show a summary plus field errors. Pending blocks duplicate creation; a confirmed rejection preserves input; an uncertain result performs read-only status reconciliation before any retry. Created Link shows a synthetic instance URL and zero separate views, with Copy requiring explicit feedback after action. The synthetic URL does not settle public URL shape. All twelve frames were screenshot reviewed; the narrow form omits a duplicate Publication field while retaining the Publication summary.
+## Reviewed Link copy feedback
+- Clipboard success: desktop `T81-VG9VDr`, narrow `HHSYOsugdq`.
+- Clipboard denied: desktop `od6GZMdDJ5`, narrow `qAZD6AgsvA`.
+
+Success follows a confirmed Copy action; denied leaves the active Link and selectable full synthetic URL intact with manual copy guidance. No Link settings or analytics change. All four frames were screenshot reviewed.
+## Reviewed Link revocation
+- Named destructive confirmation: desktop `o5Gk6UvNga`, narrow `RXavmjHtc9`.
+- Pending revocation: desktop `S_uRvmsOVK`, narrow `IIBbQ605mh`.
+- Confirmed revoked: desktop `sTwGXkddmY`, narrow `k9dU-jYU_O`.
+- Definite server rejection: desktop `QHwb_yP5c4`, narrow `aMm2gseqYX`.
+- Unknown result after connection loss: desktop `X92E6XlJi1`, narrow `eZvU-ZD5DR`.
+
+The confirmation explains that readers and embeds using this Link become unavailable after success, while the immutable Demo and other Links remain. Pending/unknown do not claim access has ended and prohibit a blind repeat; the desktop list says Last confirmed Active. Confirmed success shows Revoked in the list and requires a new token to share again. Definite rejection leaves the Link Active. Historical analytics retention is left as an open policy in the written specification rather than promised in product copy. All ten frames were screenshot reviewed.
+## Reviewed Demo iframe embed configuration
+- Responsive iframe ready: desktop `UfpbECISjN`, narrow `7WL7ofkn1K`.
+- Fixed width below minimum: desktop `bzvYAcX_At`, narrow `iUZK3CzeZ5`.
+- Owner-facing framing blocked: desktop `jqBlA8pdFS`, narrow `oltBmjnWAu`.
+
+These bind Embed to the selected Link and immutable seven-Screen Demo Publication, with responsive/fixed choices, a viewer preview, width/height, descriptive iframe title, escaped code, Copy, and test actions. Invalid width shows inline and summary errors and disables Copy. Blocked framing distinguishes host policy from Link revocation and provides owner guidance; visitor-safe embed failure remains the existing generic unavailable design. All six frames were screenshot reviewed. Third-party framing still requires runtime verification and CSP/allowed-parent decisions.
+## Reviewed Demo Link analytics
+- Populated per-Link overview: desktop `AL8WPifNow`, narrow `K65u54UQ8T`; narrow foreground Screen time and CTA drill-down `WKWSZgdnGS`.
+- No views: desktop `SP4x5f3BuL`, narrow `BLrP6caTx3`.
+- Loading: desktop `4kucBEeMsA`, narrow `-AzrME3T_E`.
+- Partial ingestion: desktop `BD_1_T9ZiG`, narrow `uq7-mOBAN-`.
+- Request failure: desktop `KsjCK69p9Y`, narrow `QwsRwo9EFh`.
+- Tracking disabled: desktop `D4JcV4jRQg`, narrow `WsIPx5d4bv`.
+
+These distinguish measured zero from unavailable/not collected, show explicit Link and Demo Publication context plus date range/timezone, and make ingest delay and request failure visible. The disabled state shows no numbers or ingestion-delay notice. Populated figures and screenshots are synthetic design fixtures. Doop frames do not prove collection, session logic, analytics privacy, or chart interaction.
+## Reviewed analytics filters and Project rollup
+- Demo Link filters open: desktop `aG-5VctcEu`, narrow `jZe2HUuerR`. The date selection stays scoped to one named Link and shows the time zone; it does not silently combine another Link.
+- Project analytics populated rollup: desktop `FlLKknE2f1`, narrow `9FfnvFyEZ-`. Synthetic results from two tracked Links are summed explicitly: 540 successful view loads, 437 per-Link anonymous session estimates, and no claim of cross-Link visitor deduplication. Rows lead to separate Link analytics. Both frames were screenshot reviewed after CSS correction.
+## Reviewed Project analytics states
+- No tracked Links: desktop `KJnNZOxDhQ`, narrow `TkbCWLMSN0`.
+- Loading: desktop `Y_sRpsWztF`, narrow `-qWLHgwWca`.
+- Request failure: desktop `QHqEW2orQ0`, narrow `EOEckkXFfg`.
+- Access denied: desktop `EMeUN6Dom2`, narrow `anIRQ8zbkS` (replaces the earlier narrow access-denied visual for new work).
+
+Empty offers the publish/Share path with a separate theme-swappable SVG. Loading uses unresolved shapes, not zeroes. Failure withholds unconfirmed totals and provides retry. Denied withholds Project/Link/Publication and metric details, with generic Projects and Organization recovery. All eight frames were screenshot reviewed, including a correction to the permission-state spacing/navigation.
+## Reviewed Extension popup refresh
+- Ready destination and capture choice in Ossie Pop: popup 380×600 `2j4VeLxMZZ`, narrow popup 320×568 `65foU4nPyX`.
+
+These show the original octopus, selected connected instance (with switch affordance), Organization, Project, Document/Demo choice, supported tab, one recent Project item, and portal route. The selected Project is the Media Library destination. Both were screenshot reviewed after compressing spacing to make the recent item visible. The earlier Inter popup frames remain historical functional references. No real extension capture behavior is established by these frames.
+## Reviewed Extension popup connection states
+- Instance switcher open: 380×600 `jpXfGh29O-`, 320×568 `RJSFqW9wJp`.
+- Signed out: 380×600 `sXkGmKUgeC`, 320×568 `6XFN2qqeFV`.
+
+The switcher keeps the current capture context underneath and offers two independently connected saved instances plus an add path. Signed out offers sign-in or self-hosted instance addition and uses conditional local capture-retention copy. No contact, email, or external send is implied. All four frames were screenshot reviewed.
+## Reviewed extension popup instance selection and entry
+- Ready: 380×600 `2j4VeLxMZZ`, 320×568 `65foU4nPyX`.
+- Saved-instance switcher: 380×600 `jpXfGh29O-`, 320×568 `RJSFqW9wJp`.
+- Signed out: 380×600 `sXkGmKUgeC`, 320×568 `6XFN2qqeFV`.
+
+All use Ossie Pop with the original octopus and Bricolage Grotesque/DM Sans. The ready frames were reflowed after the first screenshot exposed a clipped recent item. Switching is explicitly between two connected instances; signed-out text avoids claiming that a local capture exists. Screens are static visual references, not proof of extension APIs or connection flow.
+## Reviewed extension capture and save popup journey
+- Recording: 380×600 `5QDxQpqgaP`, 320×568 `xr6FktuDoY`.
+- Paused: 380×600 `XJ4OkStri3`, 320×568 `QhRUo-_6Gc`.
+- Step review: 380×600 `ZTLKWEFSp5`, 320×568 `5VlQMJKoPx`; synthetic captured screen highlight was corrected to cover the selected control.
+- Save pending: 380×600 `EpOas-n-KO`, 320×568 `dIBKazXyV_`.
+- Save interrupted/unknown Draft outcome: 380×600 `JjBsgeaCEy`, 320×568 `dHT4ppQWVS`.
+- Confirmed saved: 380×600 `CLfPhJSW7F`, 320×568 `-u6Kms8Ib6`.
+
+The instance/Organization/Project destination remains fixed while recording and paused. Review shows three local steps and a selected synthetic capture. Pending blocks repeat Save; interruption requires read-only result reconciliation before retry and retains local steps; confirmed result names the Document Draft and three linked Project Media Assets, with no Publication or Link. All twelve frames were screenshot reviewed; narrow save states were compressed after initial footer overlap.
+## Reviewed extension popup recovery
+- Restricted tab/host access: 380×600 `Nh9MXIfrw6`, 320×568 `oGmShN7seE`; no steps are claimed, fixed destination remains, retry/choose-tab paths are visible.
+- No eligible Project: 380×600 `076hHnnUHt`, 320×568 `I2io-ScZVQ`; connected instance and Organization remain visible, separate theme-swappable folder SVG, Project creation/switch paths, and disabled Start capture.
+
+All four frames were screenshot reviewed; the first 380 Project screenshot used a transient font fallback and was rechecked after the web font loaded.
+## Reviewed extension instance URL flow
+- Pristine: 380×600 `O4tHT-uxK8`, 320×568 `xrmjvqTlEa`.
+- Invalid remote HTTP: 380×600 `xbAkVd5YF5`, 320×568 `c8mtuJnfEF`.
+- Verifying exact origin: 380×600 `tpauD7HdBJ`, 320×568 `KPp2vJLrKh`.
+- Compatible, sign-in still required: 380×600 `zP9uwiktv7`, 320×568 `gqLAC-LcEI`.
+- Incompatible: 380×600 `gjMqcwlw3N`, 320×568 `kieLCBJz2b`.
+- Unreachable: 380×600 `hRbL6EPBdM`, 320×568 `Xj1WBl5bgB`.
+
+Existing Ossie local destination remains selected throughout the add flow. URL validation distinguishes remote HTTPS from localhost development; verification never implies sign-in. Incompatible and unreachable have distinct recovery. All twelve frames were screenshot reviewed, including a narrow-spacing correction for verified/verifying Cancel visibility. The exact discovery endpoint and authentication handoff remain open.
+## Reviewed operator and Document export refinements
+- Instance status healthy desktop `ru7X9awvkk`, degraded desktop `7tj8d_i3c7`, degraded narrow `UBe2JJTSAx`: decorative eyebrow text removed and each screenshot rechecked. Healthy narrow `eOaes2AOpL` shows six safe checks, backup caveat, and no secret values.
+- Document Share → Export narrow sheet `u3RqlEl_ex`: PDF/HTML/Markdown options, published source, page size/orientation, cover/Contents, source links, captions, theme colors, and filename preview. Screenshot reviewed after increasing control legibility.
+- PDF rendering narrow `XwLsG9PVLY`; failed narrow `b3cO-YvQTA`. Both match the existing reviewed desktop job states; the narrow failure footer was fixed so both recovery buttons fit.
+- PDF ready desktop `MN1jPFRutK`, narrow `JcrevrhwnP`: 8 pages, 5 screenshots, 2.4 MB synthetic file receipt, explicit Download and Done, no claim of an automatic download. Both were screenshot reviewed after fixing the footer styles.
+
+The operator frames remain proposals because operator identity/access is open. The export frames are visual contracts only; they do not prove rendering, download, media packaging, or authorization at runtime.
+## Reviewed entry refinements
+- Sign-up current desktop `AeT0Fx_4sD` and narrow `f9v_7vs3gm`, create Organization `L6lLDMj5FU` / `Wk5w01SXE8`, invitation accept `-Pc6Kt3BXu` / `tx0DXQ1IDb`, unavailable invitation `UyZzNYrmq1` / `BurJZQj3Ip`, and sign-in `6eRCguH7oV` / `t2YSZFSfjz` had decorative eyebrow text removed and screenshots rechecked. Narrow sign-in credentials error `J3w3T3xpJP` was also rechecked.
+- Sign-up duplicate email: desktop `igoofRMB-m`, narrow `lSIvmcR9yd`; inline email error, preserved values, and sign-in route.
+- Sign-up pending: desktop `XfSUfDbV2t`, narrow `1YHQo5_08s`; values remain visible and repeat submit is disabled.
+- Offline before sign-up submission: desktop `QBSs4cnoFL`, narrow `a-Uda8b0iO`; entries remain and reconnect action is explicit.
+- Definite account-creation rejection: desktop `-XIJClxn39`, narrow `P5RaRDaiYA`; values remain for retry. A lost response after submission still needs an outcome-check state before another create.
+
+All new entry states were screenshot reviewed for clipping, hierarchy, labels, and narrow composition. Static frames do not prove validation, focus, or network behavior.
+- Sign-up invalid email and mismatched confirmation: desktop `Xi-mcPkxY2`, narrow `e8IPZfuZTY`; compact summary plus per-field errors, preserved values, and visible submit. Screenshot reviewed. Runtime must move focus to the first invalid field.
+## Reviewed operator configuration proposal
+- Missing public origin and session keys: desktop `d781p1-pbF`, narrow `dPbh0ZzdDA`; both distinguish required missing values from healthy database/media and keep secrets, DB URL, and private paths out of the UI. Screenshot reviewed. Operator identity remains an open decision; these are design proposals, not implemented settings or a promise that startup can continue with missing keys.
+- Storage full: desktop `U3R6ZgZePr`, narrow `s1Z8esi_3n`; healthy DB/origin remain distinguishable, capture/upload/export are blocked, referenced media is protected, and recovery requires operator action. Screenshot reviewed. No automatic deletion is implied.
+## Reviewed Media Asset deletion entry
+- Unused Asset named Old export cover, with zero Draft/Revision/Publication references: desktop `1udlFxzUYy`, narrow `10whG944-t`. Confirmation names the Project and removed originals/derivatives; server rechecks references and blocks deletion if usage changes. Both screenshots reviewed. Existing used-asset detail frames `GBsFEu3Nd9` and `KBWDIkeRyp` show Delete unavailable. Pending/rejected/result screens remain to be designed.
+- Media delete pending `1dUG3ZaOdq` / `kk0ifjLVOc`: repeat/cancel actions withheld while reference recheck runs. Newly referenced rejection `Y1gdiaGgiu` / `wEpDChi_-N`: asset retained and View usage offered. Confirmed removal `7PH_pWcdEu` / `0y0-htHvxr`: library receipt and counts updated; referenced originals remain protected. All screenshot reviewed. Unknown server outcome after deletion remains to be designed.
+- Media deletion lost response: desktop `TrPSNtmPIh`, narrow `6AmZhQOtGf`; result remains unconfirmed, repeated Delete is withheld, and a read-only asset-status check is primary. Both screenshots reviewed.
+## Reviewed extension destination pickers
+- Project picker: 380×600 `D3ogwm85S1`, 320×568 `NYHHxdX81s`; only eligible Projects on the selected Organization are shown with fixed capture destination.
+- Organization picker: 380×600 `hcbJycxdUs`, 320×568 `CGOR6INisG`; switching Organization requires a new Project choice, and existing captures never move. Each screenshot reviewed; narrow font loading was rechecked.
+
+---
+
+<!-- Canvas guideline: ossie-screen-map-3 -->
+
+# Ossie screen map — continuation 3
+
+See `ossie-design-reference`, `ossie-screen-map`, and `ossie-screen-map-2` for prior references. Static frames are visual contracts only.
+
+## Extension instance states
+- No instance saved: 380×600 `RHnTObqcAk`, 320×568 `FkzEX53FlO`; Add instance is the only primary action.
+- Selected Ossie local but signed out: 380×600 `sXkGmKUgeC`, 320×568 `6XFN2qqeFV`; corrected in place to name the selected instance and sign-in target. No-instance and signed-out states now differ.
+
+All four screenshots were reviewed after edits. The no-instance illustration is separate from the octopus brand asset and uses theme tokens.
+## Extension destructive connection flow
+- Remove Team staging with four unsaved captured steps: 380×600 `jTTx3H_Pi5` (updated in place to remove decorative overlines), 320×568 `6X349jHeDJ`. The dialog names the instance, warns that unsaved steps cannot move to Ossie local, and offers Keep instance or Remove & discard. Screenshots reviewed; 380 font loading was rechecked.
+## Reviewed Project creation
+- Base create Project `8oi9dqo9PL` / `SxDitG_nvu` had decorative eyebrow text removed and was screenshot rechecked.
+- Required name invalid `9MEAHOZVTw` / `RDRz3h1Bq4`; pending `4dJmWk4eQb` / `uoZWK-87yY`; definite rejection with preserved entries `a8gv9Sny4G` / `cF9fpHKR9y`; unknown result with status check before retry `CsmOyOofuP` / `A9L4aqg0Ot`. All desktop/narrow screenshots reviewed. Server uniqueness, length, and character rules remain open.
+## Reviewed Projects collection recovery
+- Loading `wUtSADAXZ5` / `iiI2d-WdAi` shows no invented counts or active search results.
+- Read failure `SOmfIul7aE` / `fG4qMIjg5b` keeps Organization context and provides a clear retry; button styling was corrected after screenshot review.
+- Access denied `O_0lVEC4es` / `QXYelcBPkU` hides Organization and Project specifics and routes to the user's Organizations. All desktop/narrow screenshots reviewed; web-font fallback was rechecked.
+## Reviewed Organization invitation creation
+- Pending `xS2yNjSN4L` / `XYBoFIf8OH` keeps the selected Member role and seven-day expiry visible while link creation is in progress; repeat creation is disabled.
+- Definite server rejection `g1Dkwi-MJz` / `1gE3vRS30U` preserves selections and offers retry. All four desktop/narrow screenshots reviewed. Invitation expiry and use limits remain marked as design proposals pending a product decision.
+## Reviewed invitation revocation
+- Confirmation `axr4ETw5J8` / `LAgtwLoIVU` had decorative eyebrow text removed and was screenshot rechecked. Pending `vvGBxWxgjt` / `oiWnzFJIMz` disables repeat submission. Unknown result `EG2dJH-Dht` / `sFewtDCDFO` directs the Admin to verify latest status and keep the copied URL private. Confirmed revoked result `vfo6nC6m_0` / `JK7s9UGIRH` updates the list and notes existing members remain. All desktop/narrow screenshots reviewed.
+## Reviewed Organization appearance save
+- Existing six-theme preview `o5PGR5Og1M` / `J8A-WhvGSC` is the starting state; selected Midnight Signal with Sora + Manrope does not affect others until saved.
+- Saving `QDKYzWjQjz` / `0liuYlVTGw` holds the current Ossie Pop state while in flight. Saved `1CKqNcKb6V` / `7mn_DsW2UK` marks Midnight Signal as current and distinguishes existing Publication appearance. Failure `ykZf_ANgY2` / `Dhi6Bkl1if` preserves the preview; narrow layout was compressed to keep the impact note above the fixed action bar. New frames screenshot reviewed.
+## Reviewed Organization settings in current Ossie Pop system
+- Admin base `537Lf8h6UT` / `uXQ3vPSMgU` shows the Organization name, role meanings, and current admins.
+- Required name invalid `VEMIFyklA8` / `LeM9nT5JnL`; save pending `FDW37aw-eD` / `KcgXpBeiGH`; definite rejection preserving the proposed name `YXSYhKl2Z8` / `-O0p9wFvKO`; successful rename with updated workspace context `wQknv0C-Py` / `HyagnqNNCs`; Member read-only `ZpVkm0EWRy` / `CsYJ-r7Ldq`. All desktop/narrow screenshots reviewed and mobile clipping corrected. Historical Northstar Organization settings frames are superseded by this Ossie Pop set.
+## Reviewed self-host backup readiness proposal
+- `UZTBToVfdc` / `3mEfV16tLg` show the backup set (PostgreSQL, referenced local media, private configuration), restore rehearsal, and an explicit unknown restore-test status. Screenshots reviewed and desktop alert/nav corrected. These are design proposals; operator identity/access and backup integration remain open. No secrets, raw paths, or tenant data shown.
+## Reviewed shared shell refresh
+- Organization switcher `-WZCUl0DGZ` / `hq9hDAsfif` replaces historical Northstar references with the current Ossie Pop shell and shows role/count per Organization.
+- Narrow navigation drawer `bOvFdadR4N`; account menu `lm52t505Sz` / `G5s8excmi3`; generic workspace loading `OpyszsZlXB` / `s9bcksTWII`; global access removal `UxN1OAMSzM` / `sue2oB85oe`. These conceal Project content until access is known. All screenshots reviewed.
+- Instance controls denied `jAZs2Doq_H` / `Vqnnx6gORg` hides diagnostics and secret configuration while routing back to available workspace work. These are operator-access proposals pending the access-model decision; both screenshots reviewed.
+- Existing Extension side-panel references `I-KuuFyrYl`, `ZaEn8Xq2pV`, `TwL6wYsiqf`, `iTaOtVYBCk`, and `JhCL-aWKF8` had decorative eyebrow text removed. Their state headings, progress, and action labels now carry context; all five screenshots rechecked.
+## Reviewed Document Link analytics completion
+- Existing populated `X8IV39wL_c` / `j_0YcMifqM`, no views desktop `7eXzNQKsev`, tracking off desktop `xQwJbDEUEl`, loading desktop `-xw_FNSwNc`, partial ingestion desktop `aMHhacWZIY`, and request failed narrow `qWSIl7JYol` had decorative eyebrow text removed and were screenshot rechecked.
+- Added no views narrow `H0IJBcRwg9`, tracking off narrow `7zZCnZddgp`, loading narrow `0hsSXpDTEG`, partial ingestion narrow `KKZCHYph4D`, and request failed desktop `fNZnB1GMzs`. All screenshots reviewed. Zero, uncollected, processing, and failed values remain distinct.
+## Reviewed Project Member add/removal
+- Add existing Organization member: desktop `C-rWSGHYaN`, narrow `dBlAz3HEfJ`; pending `RjnJZI8YLz` / `r8lyUWOsoR`; stale-candidate rejection `Whm2dPCoMg` / `wXXNGWumrY`; confirmed Priya added `lbzu_UP60W` / `U63HFBXXZI`.
+- Remove Leo: confirmation `MPd0jg5cMn` / `I3_NUwBsdz`; pending `AeU-1r7Vvz` / `pqZs_-vvl6`; stale-authority rejection `FrTwRnaAHF` / `MpbcId9ab9`; confirmed removed `nuQ-uhwQ2a` / `4k_4yzbbK5`. Existing content and published links remain. All new/edited frames screenshot reviewed; narrow confirmation eyebrow removed.
