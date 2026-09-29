@@ -1,0 +1,39 @@
+# Demo Chapter and Screen ordering
+
+Status: design contract, not shipped behavior. This expands [demo-authoring-spec.md](demo-authoring-spec.md). Screens in the [Doop reference](design-reference.md) illustrate the flow; they do not prove persistence, authorization, or keyboard behavior.
+
+## User goal and starting point
+
+An authorized editor can move a Screen within its Chapter, move it to another Chapter, or change Chapter order without recreating captured media or rebuilding Overlays. The desktop Chapter rail and narrow Screen picker must show the selected item, its current position, and an explicit **Move** action. A drag handle may provide a quick route, but keyboard and touch users get a chooser with the same destinations. A Screen can also move using Move up/down actions where that is clearer. The destination chooser names both Chapter and insertion position before confirmation.
+
+The example reference moves **Open workspace** from Chapter 1, Screen 2 to Chapter 2 after **Review setup**. The source asset, hotspot, instruction, normalized target geometry, accessible text, and durable Screen ID remain attached to Open workspace. Chapter 1 becomes Welcome → Choose template. Chapter 2 becomes Review setup → Open workspace → Invite teammates → Finish. The editor updates visible numbering and the active selection together after a confirmed save.
+
+## Navigation consequences
+
+| Relationship | Move behavior | Review and validation |
+| --- | --- | --- |
+| Explicit destination to a durable Screen ID | Keeps pointing to that Screen after it moves, even across Chapters | Show its resolved Chapter/title in the inspector; never silently retarget it by ordinal |
+| “Next screen” destination | Resolves to the next Screen in the new sequence | Show the before/after target in the move chooser; recheck terminal Screens and Chapter boundaries |
+| Chapter jump | Keeps pointing to the durable Chapter; its first Screen may change when Screens move | Recompute the Chapter entry point and show the resolved title; flag an empty or missing destination |
+| Previous/back playback | Follows the ordered viewer path, subject to actual visited path where branching exists | Preview the moved Draft and test both directions |
+| Published Link | Continues to serve its existing immutable Publication | A Draft move never changes shared playback; new order requires a new Publication |
+
+Reject moves that would put a Screen outside its Project or leave an invalid Chapter relationship. Run destination and reachability validation after every confirmed reorder; name the exact Overlay or Chapter jump if the move exposes a broken route. A broken route blocks a new Publication, while the editor retains the moved Draft so it can be repaired. Do not auto-rewrite a deliberate explicit destination merely to make validation pass. The Project Media Asset remains protected while referenced by this Draft or an existing Publication.
+
+## Interaction and save states
+
+1. **Entry:** More/Move on the selected Screen opens a modal on desktop or sheet on narrow. Focus moves to the title. The current Chapter/position is read-only, and the proposed destination is separately labelled.
+2. **Choosing:** Chapter and insert-before/after selection update a consequence preview. The selected Screen is excluded as its own destination. The Move button is unavailable until the destination differs and is valid. Cancel/Escape returns focus to the originating Screen without a mutation.
+3. **Pending:** Preserve the current visible editor selection and show that the order is saving; prevent duplicate submissions. A move must be one logical change with one audit event, not a partial Chapter update followed by a separate Screen update.
+4. **Confirmed:** Update Chapter rail or narrow picker, displayed numbers, selected Screen, resolved “next screen” labels, and saved status. Provide a clear undo affordance only if session undo is actually supported. Audit history records actor, Screen ID/title, old/new Chapter and positions, and time.
+5. **Definite failure:** Restore the last confirmed order while preserving the user's proposed destination for retry. Name the actionable cause and do not claim Saved. A server-rejected move cannot alter an existing Publication.
+6. **Unknown outcome:** Reconcile server order before another submit; do not duplicate or invert the move on blind retry. Show the confirmed order or a retryable read error once known.
+7. **Permission removed:** A Project Member with edit permission may move; one who loses Project access cannot see private titles or captures in a recovery screen. Keep local unsaved changes safely only in the editor while access persists; never expose them through a public route.
+
+Dragging must announce the picked item, destination, and result. Keyboard Move, Chapter select, and position select need visible focus, 44px narrow targets, and a predictable return point. Narrow layouts show the destination and consequence without hiding the confirmation action below the viewport. At 200% zoom, the chooser reflows to one column and stays scrollable. Reduced motion removes sheet travel and drag animation without removing status changes.
+
+## Open boundaries and proof
+
+**Open:** the exact in-session undo depth, stale-edit conflict resolution while locking is deferred, and whether empty Chapters are retained or removed. These do not change the Screen-ID versus sequence distinction above.
+
+Before implementation acceptance, verify with synthetic captures at two aspect ratios: within-Chapter and cross-Chapter moves, keyboard/touch chooser, Screen-ID and next-screen destinations, Chapter entry points, saved/error/unknown states, Audit Event, media reference protection, preview navigation, immutable existing Links, and desktop/narrow plus zoom/reduced-motion behavior.

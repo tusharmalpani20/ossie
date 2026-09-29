@@ -31,6 +31,8 @@ Add Screen options: capture a new browser step; select an existing Project asset
 
 Reordering Screens updates displayed step numbering and **validates** explicit destinations. A destination by durable Screen ID must keep pointing to its intended Screen; a “next Screen” destination follows the new sequence. Moving between Chapters updates the Contents rail and chapter entry point. Empty Chapter removal must not leave a broken jump. Undo/redo applies to authoring operations within the editing session when supported; persisted history remains separate from undo.
 
+The [Demo ordering flow](demo-ordering-flow.md) defines the cross-Chapter move chooser, destination consequences, save recovery, audit meaning, keyboard path, and the unresolved undo/concurrency boundaries.
+
 ## Overlay types and inspector
 
 | Type | Stage treatment | Inspector fields and validation |
