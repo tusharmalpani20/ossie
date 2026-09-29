@@ -69,7 +69,9 @@ A Publication captures ordered Chapters, Screens, Overlays, media references, an
 | Capture/upload failed | Reason and whether local source remains | Retry without duplicate Media Asset |
 | Missing media | Broken asset warning attached to Screen, not a blank stage | Replace or restore referenced asset; block Publish |
 | Project Member cannot publish | Keep Draft editing available; hide or disable Publish with the role explanation | Ask a Project Owner or Organization Admin to publish |
-| Project access denied or lost during editing | Replace the private Draft, screenshot, and title with a safe access screen; do not offer a read-only Draft | Return to Projects, switch Organization, or ask for Project access |
+| Project access denied or lost during editing | Replace the private Draft, screenshot, title, Project/Organization names, and editor controls with a safe access screen; do not offer a read-only Draft or claim unsaved work reached the server | Browse available Projects, switch Organization, or ask a Project Owner/Admin for access |
+
+An access-denied Demo library uses the same safe context rule: no previously selected Organization/Project name in its header, breadcrumb, or project-scoped navigation. A denied route may explain that access changed, but must not show a cached capture, Screen title, Draft data, member list, or counts. The original octopus stays as application branding; the lock art is a separate theme-swappable SVG.
 | Placement cancelled | Existing Overlays untouched | Select another tool |
 | Target out of bounds | Stage outline and inspector error | Drag/keyboard nudge or reset position |
 | Broken destination | Specific Overlay/Screen named in error and Publish checklist | Choose valid destination |
