@@ -10,6 +10,7 @@ This is the **single visual/behavior reference for agents building controls**. I
 - Default, hover, focus-visible, pressed, selected, disabled, loading, success, invalid, readonly, and permission-denied states are documented where meaningful. Hover-only behavior cannot carry information. Disabled controls show a reason nearby when non-obvious.
 - Icon-only controls need an accessible name and tooltip for sighted users. Every menu/option has keyboard behavior, visible focus, and a non-color selection cue.
 - Motion is brief and purposeful: 120–180ms control feedback, 180–260ms menus/sheets; opacity and transform rather than layout jumps. Reduced-motion preference removes translation/scale and nonessential looping.
+- Do not add decorative eyebrow or overline text above page and card headings. Put location in breadcrumbs, state in a badge or alert, and the page purpose in its actual heading. Keep semantic labels and section headings.
 
 ## Form anatomy and validation
 
@@ -54,12 +55,13 @@ Danger text is paired with icon/label and never conveyed by red alone. Errors mu
 | Toast and inline banner | Toast confirms transient success such as link copied; banner carries persistent save/network errors with action. Announce through appropriate live region. Never make toast the only record of a failed operation. |
 | Tooltip and popover | Tooltip is supplemental, not essential instructions. Popover has explicit dismissal and focus behavior. No nested popover traps in editor. |
 | Skeleton/progress | Skeleton mirrors final shape with no distracting loop under reduced motion. Progress conveys bytes or stages when known; indeterminate state says what is happening. |
-| Table/list row | Header or label structure, sortable columns with direction, selection, keyboard target, loading/empty/error row, narrow card translation. Row actions visible on focus and accessible without hover. |
-| Breadcrumb, pagination, stepper | Current position stated in text; links remain keyboard navigable. Document and Demo progress uses step number plus title, not color alone. |
+| Table/list row | Header or label structure, sortable columns with direction, selection, keyboard target, loading/empty/error row, narrow card translation. Row actions visible on focus and accessible without hover. Search results use a virtualized row/card renderer with stable focus and announced result position. |
+| Breadcrumb, pagination, stepper | Current position stated in text; links remain keyboard navigable. Main collections show result range, page number, Previous/Next, and page-size choices; narrow controls remain reachable. Document and Demo progress uses step number plus title, not color alone. See [collection navigation](collection-navigation.md). |
 
 ## Product-specific controls
 
 - **Organization/Project switcher:** searchable grouped combobox with instance context in extension. Show current selection, recent items, no access, loading, and stale selection after membership removal. Switching Project during capture requires Save/Discard/Cancel.
+- **Collection search:** visible label, scope, clear action, query-updating status, total matches, and no-match recovery. Search the full authorized collection on the server; pair paginated requests with virtualized result rendering. Preserve filter/sort/query when paging and reset to page one when they change. The full keyboard, accessibility, and recovery contract is in [collection navigation](collection-navigation.md).
 - **Block insertion:** between-block plus button reveals a labeled menu with Step, Tip, Alert, Capture, Header, GIF, and text options. The inserted block receives focus and the outline updates. On narrow screens the menu becomes a bottom sheet.
 - **Image annotation toolbar:** mode choices highlight/arrow/box/blur/crop, zoom, undo/redo, alt text, and Save/Cancel. Show handles and high-contrast selection; offer keyboard nudge and equivalent controls. Changes are non-destructive.
 - **Demo hotspot inspector:** destination radio group (next, screen/chapter, URL, end), conditional target field, button label, position, style, and accessible text. Invalid destination marks the specific field and prevents Publish.
