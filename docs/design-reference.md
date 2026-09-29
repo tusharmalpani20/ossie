@@ -2,6 +2,8 @@
 
 The [Ossie Doop canvas](http://localhost:4300/c/nfLcJbOMIl) contains static product designs. They are **visual references**, not implemented behavior or settled sharing policy. Read the canvas guideline `ossie-design-reference` before editing frames. The earlier 142 frames cover a broad first pass but use the now-superseded restrained cream/text-wordmark direction. The original purple octopus, six Organization themes, component atlas, and richer publication/analytics/extension flows are the current direction.
 
+The canvas spans a very large area. **Fit** now centers the `CANVAS INDEX · Start here · use Layers to find screens` frame (`U0jPN1RCle`), which gives the navigation steps. Open **Layers** on the left, find a flow by name, select a frame, and press **Enter** to zoom to it. Fit at its minimum zoom is for finding the index; it is not a readable view of individual screens. The index was visually verified in the live browser after pressing Fit.
+
 ## Current frame coverage
 
 The previous frames cover account entry; shared portal; Organization and Project members/settings; Media Library; shared links; Document and Demo libraries, editors, readers, previews, history, and error/destructive states; and extension capture popup states at desktop/narrow sizes. Treat them as layout and state evidence only. They need review and visual updates to match [themes.md](themes.md), [component-atlas.md](component-atlas.md), and [screen-inventory.md](screen-inventory.md).
