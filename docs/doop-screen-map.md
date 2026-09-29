@@ -256,3 +256,4 @@ All four screenshots were reviewed after edits. The no-instance illustration is 
 ## Reviewed Project Member add/removal
 - Add existing Organization member: desktop `C-rWSGHYaN`, narrow `dBlAz3HEfJ`; pending `RjnJZI8YLz` / `r8lyUWOsoR`; stale-candidate rejection `Whm2dPCoMg` / `wXXNGWumrY`; confirmed Priya added `lbzu_UP60W` / `U63HFBXXZI`.
 - Remove Leo: confirmation `MPd0jg5cMn` / `I3_NUwBsdz`; pending `AeU-1r7Vvz` / `pqZs_-vvl6`; stale-authority rejection `FrTwRnaAHF` / `MpbcId9ab9`; confirmed removed `nuQ-uhwQ2a` / `4k_4yzbbK5`. Existing content and published links remain. All new/edited frames screenshot reviewed; narrow confirmation eyebrow removed.
+- Organization appearance narrow theme preview `J8A-WhvGSC` had its decorative overline removed; heading and Settings navigation remain. Screenshot rechecked.
