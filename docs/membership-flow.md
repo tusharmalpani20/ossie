@@ -31,9 +31,9 @@ All checks happen on the server for reads, mutations, media, exports, and analyt
 4. The list distinguishes ready, used or exhausted, expired, revoked, and unavailable status. A revoke confirmation names the invitation and explains that unopened copies will stop working. While revocation is pending, keep the row and action context visible. On failure or timeout, show the result as **unconfirmed** until a fresh server read proves ready or revoked; offer Retry and refresh. Never announce success from the click alone.
 5. Opening the URL checks deployment and token state before displaying private Organization details. Unknown, wrong-deployment, expired, exhausted, or revoked links use a generic unavailable page that does not reveal Organization name or roster.
 6. A visitor signs up or signs in and returns to the invitation. Show the Organization, invited role, deployment, and explicit Accept/Decline. An already signed-in User does not silently join. The accept mutation must recheck token validity and current membership, including races with revoke or another accept.
-7. On acceptance, create or update the Organization membership according to the settled invitation policy, switch to that Organization, and show its empty or accessible Projects. Do not automatically grant Project membership. Decline returns to the User's current Organization or Projects without joining.
+7. On acceptance, create a new Organization membership if the User is not already a member, switch to that Organization, and show its empty or accessible Projects. If they already belong, show **Already a member** and do not change their role; an Admin uses member management for that. Do not automatically grant Project membership. Decline returns to the User's current Organization or Projects without joining.
 
-**Accepted:** the token is single-use, expires after seven days, and its role cannot change after issuance. Revoke and create a new link for a different invited role. An Admin can change an accepted member's role through normal role management. Promotion of an existing membership through an invitation and the maximum number of outstanding links remain open. Do not add a product-specific invitation rate limit now.
+**Accepted:** the invitation credential is single-use, expires after seven days, and its role cannot change after issuance. Revoke and create a new link for a different invited role. An invitation never changes an existing membership. An Admin can change that member's role through normal role management. There is no product cap on outstanding invitations and no product-specific invitation rate-limit feature now.
 
 ## Organization Members page
 
@@ -59,7 +59,7 @@ All checks happen on the server for reads, mutations, media, exports, and analyt
 | --- | --- |
 | Members collections | Loading skeleton that does not claim zero members; populated; true empty where meaningful; search with zero matches and clear-filter action; request error with Retry; generic permission denied. |
 | Invitation form | Pristine, focused, required/format error, role selected/open, pending, success with copy, copy failure/manual select, server conflict, network retry, and disabled-by-permission. |
-| Invitation link | Ready, copied, used/exhausted if policy selects usage limits, expired, revoked, revoke pending, unconfirmed failure with Retry/refresh, and privacy-safe unavailable for visitor. |
+| Invitation link | Ready, copied, used, expired, revoked, revoke pending, unconfirmed failure with Retry/refresh, and privacy-safe unavailable for visitor. |
 | Acceptance | Signed-out return path, signed-in pending decision, accepting, accepted, declined, already member, expired/revoked during acceptance, and wrong-deployment/unavailable. |
 | Role/ownership/member mutation | Entry, named consequence confirmation, pending, server/network error without closing, success reflected in list, and stale-authority failure if another Admin changes access first. |
 
@@ -70,7 +70,7 @@ For narrow screens, members become stacked cards, forms become one column, and c
 - Organization Membership references User and Organization. Direct Project Membership references User and Project; its Organization is derived and checked against the parent Project.
 - Invitation references its deployment and Organization, creator, intended role, token digest, creation/revocation/expiry/use state, and accepting User when applicable. The raw token is shown only in the copied URL and must not appear in audit text or logs.
 - Ownership transfer changes the Project Owner and direct memberships as one consistent operation. A last-Admin demotion, last-Owner removal, cross-Organization candidate, stale invitation, or unauthorized mutation fails without a partial role change.
-- Record administrative actor, target, Organization/Project, action, timestamp, and outcome for role, invitation, and ownership changes. **Open:** whether this lives in a general Organization activity log and its retention policy. Document/Demo content audit remains a separate required history.
+- Persist a durable audit record for each meaningful committed role, invitation, and ownership mutation in the same PostgreSQL transaction. Keep it until the owning Organization/Project is purged. A general Organization activity screen is deferred; Document/Demo content audit has its own history viewer.
 
 ## Evidence before implementation is called complete
 
