@@ -1,6 +1,6 @@
 # Distribution and analytics interaction contract
 
-Status: detailed design target, not shipped behavior. This expands [distribution-spec.md](distribution-spec.md) and inherits the role matrix in [product-spec.md](product-spec.md). Public audience, link repointing, analytics privacy, and retention remain **Open**. Screens may depict a proposal but cannot settle those policies.
+Status: detailed design target, not shipped behavior. This expands [distribution-spec.md](distribution-spec.md) and inherits the role matrix in [product-spec.md](product-spec.md). Initial public-link, analytics, and retention choices are settled in [accepted decisions](accepted-decisions-2026-09-30.md); remaining Open items stay deferred.
 
 ## One consistent object path
 
@@ -15,13 +15,13 @@ Only an Organization Admin or Project Owner can publish/unpublish and manage Lin
 | State | Visible content and action | Result or recovery |
 | --- | --- | --- |
 | Draft incomplete | Numbered validation list for title, content, media, Demo destinations, accessibility, and any policy-required field | Each item opens the exact editor location; Publish disabled until fixed |
-| Draft valid | Snapshot summary: title/type, step or screen count, media count, Organization theme/font snapshot, audience implications, changed-since-last-publication indicator | Explicit **Publish**; no auto-publish on Save |
+| Draft valid | Snapshot summary: title/type, step or screen count, media count, public audience implications, changed-since-last-publication indicator | Explicit **Publish**; no auto-publish on Save |
 | Publishing | Progress and a non-ambiguous pending state; duplicate submissions blocked | Retry safely after failure; no phantom Publication |
 | Published | Publication identity/time, link status, next action to create or manage a Link | Saving the Draft later leaves this Publication intact |
 | Newer Draft | Mark that the working Draft differs from the latest Publication | Preview the Draft; publish a new immutable snapshot |
 | Permission removed | Explain lost publishing authority without erasing local unsaved edits | Return to editor or contact Project Owner |
 
-Before confirmation, the user can inspect the public reader/embedded appearance with analytics disabled. The confirmation names the target Document or Demo and states that a Publication is immutable. If a new Publication is created, the UI must not automatically retarget old Links while repoint policy is **Open**. An unpublish action's effect on existing Links and historical analytics is **Open** and needs a separate confirmation design before implementation.
+Before confirmation, the user can inspect the public reader/embedded appearance with analytics disabled. The confirmation names the target Document or Demo and states that a Publication is immutable. A new Publication does not retarget old Links; repointing is deferred. An unpublish action's effect on existing Links and historical analytics remains **Open** and needs a separate confirmation design before implementation.
 
 The pending state must disable another Publish submission and name the Working Draft being copied. After a confirmed success, show the new Publication as a separate result from Link creation, with an explicit Share next action; the saved Draft remains editable and existing Links keep their recorded target. A definite rejection must name the actionable cause for an authorized editor, preserve the saved Draft, and make no claim that a new Publication exists. When the request outcome is unknown because the connection failed after submission, do not claim success or failure or invite an unsafe second submission; first reconcile the server result, then offer the appropriate next action. These are design contracts pending implementation, not evidence that the publishing API exists.
 
@@ -35,7 +35,7 @@ One focused Share dialog (narrow sheet) contains **Link**, **Embed**, and **Expo
 | --- | --- | --- |
 | Internal name | Required, editable label used in reporting, not public reader title | Empty/duplicate-at-Project-scope handling; preserve entered text after error |
 | Publication | Show exact immutable content target and publish time | No silent switch when a newer Draft exists |
-| Audience | Public or Organization-only is a proposal pending access decision | Explain who can open before Create; never imply a private mode is implemented until enforced |
+| Audience | Public only in the initial release | Explain that anyone with the URL can open it while active; do not offer a private mode |
 | Expiry | Optional date/time with instance time zone made clear | Reject past dates; show link expiry both in list and detail |
 | Tracking | Per-link status only if enabled by deployment policy | Explain that off means no recoverable historical visit data; consent policy remains Open |
 | Create | Pending, created URL, copy feedback | Server/network error preserves values; no duplicate Link on retry |
@@ -50,7 +50,7 @@ Rename and Duplicate are Project management actions, so the same server-side Org
 
 ## Public reader and unavailable states
 
-A valid Link opens its immutable Publication with the Organization theme/font snapshot, reader mode, accessible media, and only viewer-safe actions. Public pages do not show editor controls, internal Link name, internal IDs, audit details, or Project membership. Document reader uses Contents/step navigation; Demo reader uses clear Start, next/back, chapter jump, completion, and exit behavior. The exact public URL shape and authentication for Organization-only viewers remain **Open**.
+A valid Link opens its immutable Publication with the Organization's current theme/font, reader mode, accessible media, and only viewer-safe actions. Public pages do not show editor controls, internal Link name, internal IDs, audit details, or Project membership. Document reader uses Contents/step navigation; Demo reader uses clear Start, next/back, chapter jump, completion, and exit behavior. The exact public URL shape remains an implementation decision; Organization-only viewers are deferred.
 
 For unknown, expired, revoked, or unauthorized tokens, return a safe generic unavailable view. It can say that a link may have expired or been turned off, but must not reveal which case applies, a private title, owner identity, screenshot, or metadata. Provide Back and a neutral Ossie destination. The embed uses the same access decision and a compact generic unavailable state. Public error pages should not make analytics events for content that never loaded.
 
@@ -77,9 +77,9 @@ One export request must not create duplicate downloads on retry. Temporary expor
 
 ## Per-link analytics UI and counting
 
-Date range applies to one Link by default. Label Link, Publication, content type, public status, and time zone together. Project/content summaries aggregate Links only with a visible explanation, so teams do not confuse a Link's 328 views with the Document total. Editor previews, Doop tests, crawler prefetches, and blocked Link loads are excluded. A successful reader or embed load is a view; anonymous sessions are estimates, not people. No raw typed values, screenshots of visitors, IP identity, or recipient names appear in analytics.
+Date range applies to one Link by default. Label Link, Publication, content type, public status, and time zone together. Project/content summaries aggregate Links only with a visible explanation, so teams do not confuse a Link's 328 views with the Document total. Editor previews, Doop tests, crawler prefetches, and blocked Link loads are excluded. A successful reader or embed load is a view; a short-lived viewing sequence groups only progress and completion for that visit. No raw typed values, screenshots of visitors, IP identity, recipient names, or persistent visitor profiles appear in analytics.
 
-Show Views, Unique sessions, completion numerator/denominator, furthest-step distribution, foreground dwell, CTA clicks, and coarse source only when each signal is collected. Use **0** for measured zero and **— / Not collected** for tracking off or unsupported metrics. Dwell pauses for hidden tabs and is capped against idle inflation. A drop-off bar means highest reached step, not a deliberate decision to leave. When data is delayed, state the expected delay instead of inventing zeros.
+Show Views, completion numerator/denominator, and furthest-step distribution for each Link. Use **0** for measured zero and **— / Not collected** for tracking off or unsupported metrics. A progress bar means highest reached step, not a deliberate decision to leave. When data is delayed, state the expected delay instead of inventing zeros. Unique sessions, dwell, CTA clicks, coarse source, and session lists are outside the initial scope.
 
 Per-link states: populated; new Link/no views; loading; ingestion delayed; partial data; error/retry; tracking disabled; no permission; revoked Link with historical data; expired Link; narrow. Exports of analytics (such as CSV) stay behind the unresolved privacy/role decision. Tracking cannot be enabled retroactively to recover past visits.
 

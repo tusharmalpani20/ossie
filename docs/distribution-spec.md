@@ -1,16 +1,16 @@
 # Publication, links, embeds, exports, and analytics
 
-Status: design target. Public-access semantics marked **Open** are proposals until agreed before implementation.
+Status: design target. Initial public-link and analytics scope follows [accepted decisions](accepted-decisions-2026-09-30.md); remaining **Open** items are not shipped behavior.
 
 The [distribution interaction contract](distribution-flows.md) details the publish, Link, Embed, export, public-unavailable, and per-link analytics controls and states.
 
 ## Publish and Share
 
-The owner reviews a draft, sees validation errors, then explicitly publishes an immutable snapshot. The Share surface has tabs for **Link**, **Embed**, and **Export**. It clearly separates draft preview from a published link and shows which Publication each link serves. A newly saved draft must never alter a link's content without an explicit publish/repoint action. The Share button opens one focused dialog or narrow sheet, not a full-page form mixed into reader content.
+The owner reviews a draft, sees validation errors, then explicitly publishes an immutable snapshot. The Share surface has tabs for **Link**, **Embed**, and **Export**. It clearly separates draft preview from a published link and shows which Publication each link serves. A newly saved draft never alters an existing link's content; the owner must publish and create a new link for new content. The Share button opens one focused dialog or narrow sheet, not a full-page form mixed into reader content.
 
-Link creation names the link for internal reporting and chooses audience (public or Organization-only proposal), optional expiry, and a per-link tracking toggle if policy allows. Return a URL and copy feedback. Link management lists name, content title, Publication, audience, created by/time, status, expiry, views, and actions: copy, open, rename, revoke, duplicate, and analytics. Revocation is immediate and has a confirmation stating that existing embeds using the link also stop working. Expired/revoked/not-found states share a safe public unavailable page that does not leak private content. Public token values are unguessable and distinct from ULIDs.
+Link creation names the link for internal reporting, uses a public audience, accepts optional expiry, and offers a per-link tracking toggle if policy allows. Return a URL and copy feedback. Link management lists name, content title, Publication, created by/time, status, expiry, views, and actions: copy, open, rename, revoke, duplicate, and analytics. Revocation is immediate and has a confirmation stating that existing embeds using the link also stop working. Expired/revoked/not-found states share a safe public unavailable page that does not leak private content. Public token values are unguessable and distinct from ULIDs.
 
-**Open:** public versus Organization-only policy, password links, link refresh/repoint semantics, expiry default, and whether recipients may reshare. Initial screens must label unresolved choices as proposals in handoff notes; do not imply they are already secure implementation behavior.
+**Accepted for initial scope:** public links only, optional expiry, immediate revocation, and no automatic link repointing when a new Publication is created. Organization-only/password links and republishing/repointing an existing link are deferred. Whether recipients may reshare remains an ordinary consequence of a public URL; no separate recipient permission model is included now.
 
 ## Embedded viewing
 
@@ -32,25 +32,20 @@ Remotion has public templates and a renderer that can support programmatic video
 
 ## Per-link analytics
 
-Track each Shared Link separately, including multiple links to one Publication. A view is a successful public reader/embed load, not an editor preview or crawler prefetch. Session grouping uses a random short-lived identifier; do not collect raw typed input or capture content from recipient pages. Store link ID, Publication ID, anonymous session ID, event type, step/screen ID, timestamp, and optional coarse referrer/embedding origin after privacy review. Avoid IP-based identity in the product analytics model.
+Track each Shared Link separately, including multiple links to one Publication. A view is a successful public reader/embed load, not an editor preview or crawler prefetch. Use only a short-lived visit identifier needed to group progress and completion within that visit; do not create a persistent visitor profile. Store link ID, Publication ID, event type, step/screen ID where applicable, and timestamp. Do not collect typed text, IP-based identity, referrer, or embedding origin for initial analytics.
 
 | Metric | Definition and display |
 | --- | --- |
-| Views | Count of qualifying sessions/loads per link and period; show total and trend. |
-| Unique sessions | Distinct anonymous session IDs in selected period; clearly label as estimate, not people. |
-| Progress / furthest step | Highest Document step or Demo screen reached per session, with count by stage. |
-| Dwell | Foreground-visible time on each step/screen; pause when page hidden, capped to avoid idle inflation. Show median and total where useful. |
-| Completion | Session reaches final step/end state; show numerator/denominator and rate. |
-| Drop-off | Sessions whose furthest step is a given stage; do not equate tab closure with explicit rejection. |
-| CTA clicks | Count by CTA ID and destination type, with link attribution. |
-| Source | Referrer/embedding origin if available and permitted; display Unknown when absent. |
+| Views | Count of qualifying reader/embed loads per link and period; show total and trend. |
+| Progress / furthest step | Highest Document step or Demo screen reached during a short-lived viewing sequence, with count by stage. |
+| Completion | Viewing sequence reaches the final step/end state; show numerator/denominator and rate. |
 
-Analytics UI: Project overview; per-Document/Demo summary; per-Link detail with date range, totals, progress funnel, per-step dwell heat map/table, CTA table, and session list if privacy policy permits. State empty/no views, loading, delayed ingestion, no permission, error/retry, and revoked-link historical data. Explain what each number counts in inline help; allow a CSV export only after privacy and role review. Never infer an exact individual visitor identity from anonymous sessions.
+Analytics UI: Project overview; per-Document/Demo summary; per-Link detail with date range, views, progress funnel, and completion. State empty/no views, loading, delayed ingestion, no permission, error/retry, and revoked-link historical data. Explain what each number counts in inline help. Do not show dwell, CTA, referrer, unique-person, or session-list metrics in the initial UI.
 
-**Open:** retention duration, consent/opt-out policy, embed-origin capture, bot filtering, and whether project Members can see session-level data. Self-hosted operators must be able to set retention and disable collection. Designs should include a tracking-disabled state.
+**Accepted:** retain initial analytics until the Project is purged after its 30-day soft-delete window. Consent/opt-out policy, bot filtering, and whether Project Members may read analytics remain open. Embed-origin capture and session-level reporting are deferred. Designs should include a tracking-disabled state when collection is unavailable or off.
 
 ## Self-hosting preparation
 
-The [self-hosting contract](self-hosting-spec.md) expands deployment configuration, operator health, backups, tenant isolation, failure states, and release proof.
+The [self-hosting contract](self-hosting-spec.md) records deployment configuration and later operational preparation. No operator UI or built-in backup workflow is part of the initial product.
 
 One deployment can configure public base URL, database URL, local media root, signing/session keys, allowed extension origins, and trusted proxy behavior. Publish a documented install/migration/backup/restore path before calling the app self-hostable. Organization records remain isolated on all server queries and object storage paths. Extension settings accept an instance URL and discover that instance's capabilities; no hard-coded Ossie cloud endpoint. Generated link/embed URLs use that instance's configured public base URL. Local file storage is the first implementation, with a future adapter boundary for object storage; no cloud account is required.
