@@ -10,10 +10,10 @@ Ossie is a simple tool for capturing a workflow and turning it into a step-by-st
 - Organization Members can create Projects and manage Projects they own.
 - Each Project has a **Project Owner** and **Project Members**. The Owner manages membership, shared links, and publication. Members can edit Documents and Demos.
 - A Project contains its media library, shared links, Documents, and Demos.
-- Every persisted Document or Demo edit, including autosaves, is recorded in audit history.
+- Meaningful committed Document or Demo edits, including grouped autosaves, are recorded as durable Audit Events. Both editors target live co-editing and presence; actor-scoped Undo remains in browser memory.
 
 ## First build boundary
 
 - Start with an empty new database. Do not migrate old Ossie content.
-- Keep first publication behavior simple. The exact draft-to-published flow and shared-link access rules will be settled before implementing sharing.
-- Editing locks, profiles, and password reset are later work.
+- Publish creates an immutable Publication. A separate public Link, with an editable Project-unique readable slug, points to one Publication. Active Links use the Organization's current publication theme. Expiry and revocation stop access; Draft saves never update a Publication or Link target.
+- Editing locks, profiles, password reset, AI features, and video export are later work. Live collaboration and minimal per-Link analytics are initial targets.

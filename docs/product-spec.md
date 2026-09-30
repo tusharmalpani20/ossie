@@ -1,6 +1,6 @@
 # Ossie product specification
 
-Status: design target for the new Ossie repository. The current application is a scaffold; this document does not claim features are shipped. Decisions marked **Open** require a product decision before implementation. No AI authoring, generated copy, voice, analysis, or agent features belong in this scope.
+Status: design target for the new Ossie repository. The current application is a scaffold; this document does not claim features are shipped. The [2026-10-01 accepted decisions](accepted-decisions-2026-10-01.md) supersede older Open labels; do not infer a new privacy, security, or deletion rule from an older proposal. No AI authoring, generated copy, voice, analysis, or agent features belong in this scope.
 
 ## Product promise and boundaries
 
@@ -86,15 +86,8 @@ The Organization overview shows its Projects, recent Documents/Demos, member cou
 - Device layouts: desktop reference at 1280×800; narrow portal and readers at 390×844; extension popup at 380×600 and 320×568. At 200% zoom, content reflows, actions remain reachable, and no essential controls require horizontal scrolling.
 - Keyboard focus, visible focus ring, labels, help/error relationships, accessible name for every icon action, reduced-motion support, and non-color-only status cues are required across themes.
 
-## Decisions to settle before build-out
+## Settled initial scope
 
-| Decision | Current design proposal | Why it remains open |
-| --- | --- | --- |
-| Public link audience | Public links only; optional expiry and immediate revocation. | **Settled** for initial scope. |
-| Publication lifecycle | Explicit Publish creates immutable snapshot. Repointing an existing link to new content is deferred. | **Settled** for initial scope. |
-| Password protection | Defer beyond the public-link-only initial scope. | No password controls appear in initial Link forms. |
-| Deletion/retention | Immediate access/link invalidation; 30-day soft delete, then Project-owned data purge; restore needs new links. | **Settled** for initial scope; implementation must protect references. |
-| Detailed analytics privacy | Per-link views, step progress, completion; no typed text, IP identity, or persistent visitor profile. | **Settled** for initial collection; consent and other policy details remain open. |
-| Invitation lifetime | Single-use, seven days, fixed role, revocable. | **Settled** for initial scope. |
+Public-only Links may expire and be revoked immediately; no password protection or private audience is offered. Publish creates an immutable snapshot; repointing an existing Link is deferred. Project deletion blocks access and Links immediately, retains restorable data for 30 days, and then purges Project-owned data. A restored Project needs new Links. Analytics collects per-Link views, progress, and completion without typed text, IP-based visitor identity, referrer, persistent visitor profile, session list, toggle, or CSV export. Invitation Links are single-use, valid for seven days, role-fixed, and revocable. External consent or deployment policy remains a release review, not authority to collect more. See [the accepted decisions](accepted-decisions-2026-10-01.md) and the [one-to-one checklist](decision-traceability.md).
 
 See `authoring-spec.md`, `distribution-spec.md`, `component-atlas.md`, `themes.md`, and `screen-inventory.md` for detailed behavior and design references.
