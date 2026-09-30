@@ -1,6 +1,6 @@
 # Historical Doop frame inventory
 
-Status: design archive, not an implementation target. This is the complete list of canvas frames absent from the current [screenshot-reviewed reference index](design-reference.md) at the 1 October 2026 reconciliation. The canvas has 849 frames; 708 are referenced by the current frame index, screen map, Start here guide, or decision trace, and 141 are listed here. Most were created on 28 September; three on 29 September. These older frames may show superseded wording, routes, roles, themes, or states. Their names and dimensions were checked against the live canvas; their inclusion here does **not** claim a fresh screenshot/content review. Use current indexed frames and accepted decisions for implementation.
+Status: design archive, not an implementation target. This is the complete list of canvas frames absent from the current [screenshot-reviewed reference index](design-reference.md) at the 1 October 2026 reconciliation. The canvas has 854 frames; 713 are referenced by the current frame index, screen map, Start here guide, or decision trace, and 141 are listed here. A frame appearing in those current documents can still be explicitly marked historical. Most entries below were created on 28 September; three on 29 September. These older frames may show superseded wording, routes, roles, themes, or states. Their names and dimensions were checked against the live canvas; their inclusion here does **not** claim a fresh screenshot/content review. Use current indexed frames and accepted decisions for implementation.
 
 The canvas `U0jPN1RCle` is a navigation index, not a product screen. The other entries are historical explorations or earlier visual variants. An implementer should not use any of them without first checking the current specification and a current frame for the same feature.
 
@@ -147,4 +147,3 @@ The canvas `U0jPN1RCle` is a navigation index, not a product screen. The other e
 | Project members · error · desktop | `S6YeKHaM1y` | 1280×800 | 2026-09-28 |
 | Project members · error · narrow | `QmBf5MLGbN` | 390×844 | 2026-09-28 |
 | CANVAS INDEX · Start here · use Layers to find screens | `U0jPN1RCle` | 6400×2600 | 2026-09-29 |
-
