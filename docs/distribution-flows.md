@@ -40,11 +40,13 @@ One focused Share dialog (narrow sheet) contains **Link**, **Embed**, and **Expo
 | Tracking | Per-link status only if enabled by deployment policy | Explain that off means no recoverable historical visit data; consent policy remains Open |
 | Create | Pending, created URL, copy feedback | Server/network error preserves values; no duplicate Link on retry |
 | Copy/Open | Copy full instance-based public URL; open the actual reader | Confirm copy; handle clipboard denial with selectable URL |
-| Rename | Internal label only; token and Publication unchanged | Optimistic label must roll back on failure |
-| Duplicate | New independently named Link and token to a chosen Publication | Confirm copied settings before Create; no shared analytics history |
+| Rename | Internal label only; token, Publication, access, and existing view history unchanged | Require a name; roll back an optimistic label on definite failure; reconcile an unknown result before another submission |
+| Duplicate | New independently named Link and token to a chosen Publication | Require a published target; review copied access and expiry before Create; new analytics history starts empty; reconcile an unknown result before another submission |
 | Revoke | Named destructive confirmation including embed impact | Pending/retry; old token unavailable afterward, analytics history access policy remains Open |
 
 The list needs true empty, filtered empty, loading, error/retry, active, expired, revoked, and no-permission states. Show a meaningful status and absolute expiry alongside relative time. Multiple Links for one Publication remain separate rows and analytics identities. A revoked Link should never be silently revived; restoring access requires a newly created token unless policy explicitly changes.
+
+Rename and Duplicate are Project management actions, so the same server-side Organization Admin or Project Owner authorization applies as Create and Revoke. A definite rejection preserves the form and offers a safe retry. If the request may have succeeded but its response was lost, show a checking state and read the latest Link or Link list before allowing another write. The original Link's status must not be replaced by the progress or outcome of a Duplicate request. The [Doop screen map](doop-screen-map.md) pairs these states at desktop and narrow widths; it does not prove idempotency or permission enforcement.
 
 ## Public reader and unavailable states
 
