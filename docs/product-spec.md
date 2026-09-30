@@ -46,15 +46,15 @@ Legend: A = Organization Admin; O = Project Owner; M = Project Member; U = Organ
 | Add or remove Project Members | ✓ | ✓ | — | — | — |
 | Create/edit Documents and Demos | ✓ | ✓ | ✓ | — | — |
 | Upload media or save captured media | ✓ | ✓ | ✓ | — | — |
-| Request deletion of a Document/Demo Draft | ✓ | ✓ | ? | — | — |
-| Delete unreferenced Project media | ✓ | ✓ | ? | — | — |
+| Request deletion of a Document/Demo Draft | ✓ | ✓ | — | — | — |
+| Delete unreferenced Project media | ✓ | ✓ | — | — | — |
 | Publish, unpublish, or manage Shared Links | ✓ | ✓ | — | — | — |
 | View Project analytics and audit history | ✓ | ✓ | ? | — | — |
 | View authorized published content | ✓ | ✓ | ✓ | — | ✓ |
 
 Organization Admins can change Project ownership even if not listed on the Project. A Project Owner must remain an Organization member. Removing a user from an Organization also ends their Project memberships and sessions for that tenant. An Organization must retain at least one Admin; a Project must retain one Owner. Reject attempts that break either invariant. Membership and authorization checks are server-side for every route and media request, including exports and analytic details.
 
-**Open:** whether a Project Member may delete a Document/Demo or remove an unreferenced Media Asset, and whether Members may read all Project analytics versus only content they edit. UI designs show the control and its permission state; implementation awaits this decision.
+**Accepted:** Project Members may edit and upload, but may not delete a Document/Demo or remove Project media. Organization Admins and Project Owners may delete them, subject to protected references and the 30-day soft-delete policy. Whether Members may read Project analytics remains open.
 
 ## Entry and Organization flows
 
@@ -65,15 +65,15 @@ Organization Admins can change Project ownership even if not listed on the Proje
 5. Organization switcher shows organizations the User belongs to and Create Organization. Switching clears Project context and uses the selected Organization's theme.
 6. Admin member management lists identity, role, status, joined date, Projects owned, and permitted actions. Role changes and removal require clear consequence copy and audit.
 
-**Open:** invitation single-use versus reusable links, expiry defaults, and whether role can be changed after link creation. Default design proposal: single-use, expiring, revocable token, because manual sharing otherwise widens access silently.
+**Accepted:** invitation links are single-use, expire after seven days, and fix the chosen role at creation. Revoke and replace a link to invite at another role; an Admin may change a role after acceptance. See [accepted decisions](accepted-decisions-2026-09-30.md).
 
-The [membership flow](membership-flow.md) details copied invitation states, Organization/Project membership transitions, guards, recovery, and the additional open question of the former Project Owner's access after transfer.
+The [membership flow](membership-flow.md) details copied invitation states, Organization/Project membership transitions, guards, recovery, and the accepted former-Owner-to-Member transition.
 
 ## Project flows
 
 The Organization overview shows its Projects, recent Documents/Demos, member count, and a clear Create Project action; counts are scoped to that Organization and do not leak other tenants. Project list supports populated, empty, loading, error, search, pagination, and permission states. Project creation asks for name and optional description; creator becomes Owner. Project overview/home shows Documents, Demos, media, shared links, recent activity, and a single clear create/capture action. Members page supports add existing Organization member, transfer ownership, remove member, and unavailable-user state. The add-member picker shows eligible Organization Members who do not already have direct Project membership; Organization Admins already have inherited access and are not redundant add-member choices. Ownership transfer is a separate flow that may select an eligible Organization member. A project scoped navigation path must make the active Project obvious. Search, pagination, and virtualized result rendering follow [collection navigation](collection-navigation.md).
 
-**Open:** Project archive/delete retention and whether one User can own unlimited Projects. Designs include confirmation and dependency warnings; do not implement irreversible deletion until retention is settled.
+**Accepted for deletion:** a deleted Project immediately blocks access and its Shared Links, remains restorable for 30 days, then is purged with owned data. Restoration requires new sharing links. Archive behavior and whether one User can own unlimited Projects remain open. See [accepted decisions](accepted-decisions-2026-09-30.md).
 
 ## Cross-cutting states and behaviors
 
@@ -89,11 +89,11 @@ The Organization overview shows its Projects, recent Documents/Demos, member cou
 
 | Decision | Current design proposal | Why it remains open |
 | --- | --- | --- |
-| Public link audience | Public link and Organization-only link; optional expiry/revoke. | Earlier product agreement explicitly left access rules open. |
-| Publication lifecycle | Explicit Publish creates immutable snapshot; updating creates another snapshot and link owner chooses whether to repoint existing links. | Avoid silently changing already shared content. |
+| Public link audience | Public links only; optional expiry and immediate revocation. | **Settled** for initial scope. |
+| Publication lifecycle | Explicit Publish creates immutable snapshot. Repointing an existing link to new content is deferred. | **Settled** for initial scope. |
 | Password protection | Defer unless needed for first launch. | Requires secret handling, rate limiting, and recovery UX. |
-| Deletion/retention | Soft delete first, block media deletion while referenced, schedule final cleanup. | Legal and storage retention choices are not yet agreed. |
-| Detailed analytics privacy | Anonymous session IDs, no raw typed values, configurable retention. | Deployment operators need privacy choices. |
-| Invitation lifetime | Single-use expiring token. | Needs owner confirmation before implementation. |
+| Deletion/retention | Immediate access/link invalidation; 30-day soft delete, then Project-owned data purge; restore needs new links. | **Settled** for initial scope; implementation must protect references. |
+| Detailed analytics privacy | Per-link views, step progress, completion; no typed text, IP identity, or persistent visitor profile. | **Settled** for initial collection; consent and other policy details remain open. |
+| Invitation lifetime | Single-use, seven days, fixed role, revocable. | **Settled** for initial scope. |
 
 See `authoring-spec.md`, `distribution-spec.md`, `component-atlas.md`, `themes.md`, and `screen-inventory.md` for detailed behavior and design references.

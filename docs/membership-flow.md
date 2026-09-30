@@ -25,15 +25,15 @@ All checks happen on the server for reads, mutations, media, exports, and analyt
 
 ## Copied invitation flow
 
-1. Admin opens Organization Members → Invitations → Create link. The form names the recipient role (Member or Admin), explains that Ossie will **not** send email, and presents any expiry/use controls selected by the eventual policy.
-2. Validate before creating: role required, expiry valid if supplied, Admin still authorized, and active Organization present. Keep entered values on a server or network error. Pending creation disables duplicate submission.
-3. On success, show the newly created URL once with Copy link and a non-color copied confirmation. Also show role, creator, creation time, status, expiry if applicable, and where the link leads. Warn the Admin to share it privately.
+1. Admin opens Organization Members → Invitations → Create link. The form names the recipient role (Member or Admin), explains that Ossie will **not** send email, and states that the single-use link expires in seven days.
+2. Validate before creating: role required, Admin still authorized, and active Organization present. The expiry is seven days after creation. Keep entered values on a server or network error. Pending creation disables duplicate submission.
+3. On success, show the newly created URL once with Copy link and a non-color copied confirmation. Also show role, creator, creation time, status, seven-day expiry, and where the link leads. Warn the Admin to share it privately.
 4. The list distinguishes ready, used or exhausted, expired, revoked, and unavailable status. A revoke confirmation names the invitation and explains that unopened copies will stop working. While revocation is pending, keep the row and action context visible. On failure or timeout, show the result as **unconfirmed** until a fresh server read proves ready or revoked; offer Retry and refresh. Never announce success from the click alone.
 5. Opening the URL checks deployment and token state before displaying private Organization details. Unknown, wrong-deployment, expired, exhausted, or revoked links use a generic unavailable page that does not reveal Organization name or roster.
 6. A visitor signs up or signs in and returns to the invitation. Show the Organization, invited role, deployment, and explicit Accept/Decline. An already signed-in User does not silently join. The accept mutation must recheck token validity and current membership, including races with revoke or another accept.
 7. On acceptance, create or update the Organization membership according to the settled invitation policy, switch to that Organization, and show its empty or accessible Projects. Do not automatically grant Project membership. Decline returns to the User's current Organization or Projects without joining.
 
-**Open:** token single-use versus reusable, default/max expiry, whether an existing membership can be promoted through a link, whether role can be edited after issuance, and how many outstanding links are allowed. The current design proposal is a single-use, expiring, revocable token. Screens must label proposal choices; implementation must wait for a decision.
+**Accepted:** the token is single-use, expires after seven days, and its role cannot change after issuance. Revoke and create a new link for a different invited role. An Admin can change an accepted member's role through normal role management. Promotion of an existing membership through an invitation and the maximum number of outstanding links remain open. Do not add a product-specific invitation rate limit now.
 
 ## Organization Members page
 
@@ -51,7 +51,7 @@ All checks happen on the server for reads, mutations, media, exports, and analyt
 - A Project Owner cannot be removed through the Member removal action. Transfer ownership first. Transfer selects an active Organization member and confirms that the recipient becomes the one Owner. Existing content and links are not republished. The current screen proposal leaves the previous Owner as a direct Member.
 - Removing someone from the Organization also removes their direct Project memberships. If they own a Project, ownership must be transferred first. Apply and verify the Organization removal atomically enough that no Project is left ownerless.
 
-**Open:** whether the previous Project Owner remains a direct Member after transfer, or loses direct membership. The current design proposal retains them as Member; implementation must wait for this permission decision.
+**Accepted:** the previous Project Owner remains a direct Project Member after transfer.
 
 ## State and feedback matrix
 
