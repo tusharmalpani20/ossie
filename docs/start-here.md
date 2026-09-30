@@ -24,7 +24,7 @@ The exact server-side matrix is in [product-spec.md](product-spec.md#permission-
 
 ## Find the specification and matching screens
 
-Open a Doop frame by appending `?frame=FRAME_ID` to the [Ossie canvas](http://localhost:4300/c/nfLcJbOMIl). IDs below are **entry frames**, not a complete state inventory. For every feature, inspect its desktop/narrow, empty, loading, error, permission, validation, and destructive variants in [design-reference.md](design-reference.md) and [doop-screen-map.md](doop-screen-map.md). A title alone is not proof of rendered content. The [screen inventory](screen-inventory.md) lists the required state matrix. Historical frames are labeled and must not be implemented literally.
+Open a Doop frame by appending `?frame=FRAME_ID` to the [Ossie canvas](http://localhost:4300/c/nfLcJbOMIl). IDs below are **entry frames**, not a complete state inventory. For every feature, inspect its desktop/narrow, empty, loading, error, permission, validation, and destructive variants in [design-reference.md](design-reference.md) and [doop-screen-map.md](doop-screen-map.md). A title alone is not proof of rendered content. The [screen inventory](screen-inventory.md) lists the required state matrix. Earlier designs are named in the [historical frame inventory](historical-doop-frames.md) and must not be implemented literally.
 
 | Feature and reason | Governing behavior | Start with Doop frames | Verify in implementation |
 | --- | --- | --- | --- |
