@@ -4,7 +4,7 @@ Status: detailed design target, not shipped behavior. This expands [authoring-sp
 
 ## Demo data and editing boundaries
 
-A Demo belongs to exactly one Project and has a mutable Draft, zero or more immutable Publications, audit events, title, summary, optional cover, current theme inherited from its Organization for editing, ordered Chapters, ordered Screens, and ordered Overlays per Screen. A Screen references one immutable Project Media Asset and records intrinsic width/height plus presentation crop or fit settings. An Overlay stores type, text/accessibility labels, normalized target geometry, trigger, destination, visual style, and enabled state where relevant. A Draft edit is not visible through existing Shared Links until a separate Publish decision creates a new Publication.
+A Demo belongs to exactly one Project and has a mutable Draft, zero or more immutable Publications, audit events, title, summary, optional cover, current internal Organization theme for editing, ordered Chapters, ordered Screens, and ordered Overlays per Screen. A Screen references one immutable Project Media Asset and records intrinsic width/height plus presentation crop or fit settings. An Overlay stores type, text/accessibility labels, normalized target geometry, click trigger, destination, visual style, and enabled state where relevant. A Draft edit is not visible through existing Shared Links until a separate Publish decision creates a new Publication. Public playback uses the Organization's current publication theme, with no per-Demo override.
 
 The editor must show **what will happen to a viewer**. The selected Screen and Overlay have one source of truth for stage geometry and inspector values. Updating either updates the other; there is no hidden second set of coordinates. Target geometry is relative to the source image bounds, clamped on resize/crop changes, and preserved across editor zoom. A viewer at a different viewport must see the hotspot attached to the same captured target rather than a fixed page pixel.
 
@@ -29,9 +29,9 @@ At 390px, keep the stage readable and the active Screen obvious. The rail become
 
 Add Screen options: capture a new browser step; select an existing Project asset; upload a new screenshot; duplicate the selected Screen; create an optional welcome/finish card from ordinary editor controls. Show the target Chapter and insertion position before confirming. Each saved upload enters the Media Library. A selected Screen supports rename/caption, replace screenshot, crop/fit, duplicate, move, and delete. Replace prompts whether existing overlays should be kept and previews coordinate impact; an overlay that no longer fits needs correction before Publish. Delete names the Screen and warns about inbound destinations from other Screens and whether a Publication still references its media; it does not delete the Media Asset automatically.
 
-Reordering Screens updates displayed step numbering and **validates** explicit destinations. A destination by durable Screen ID must keep pointing to its intended Screen; a “next Screen” destination follows the new sequence. Moving between Chapters updates the Contents rail and chapter entry point. Empty Chapter removal must not leave a broken jump. Undo/redo applies to authoring operations within the editing session when supported; persisted history remains separate from undo.
+Reordering Screens updates displayed step numbering and **validates** explicit destinations. A destination by durable Screen ID must keep pointing to its intended Screen; a “next Screen” destination follows the new sequence. Moving between Chapters updates the Contents rail and chapter entry point. Keep an empty Chapter in the Draft until explicitly deleted; block Publish when navigation would be invalid. Session Undo/Redo covers 100 grouped local editing actions, actor-scoped in collaboration, and remains separate from persisted history.
 
-The [Demo ordering flow](demo-ordering-flow.md) defines the cross-Chapter move chooser, destination consequences, save recovery, audit meaning, keyboard path, and the unresolved undo/concurrency boundaries.
+The [Demo ordering flow](demo-ordering-flow.md) defines the cross-Chapter move chooser, destination consequences, save recovery, audit meaning, and keyboard path. Live co-editing and presence are accepted; its older unresolved undo/concurrency notes are superseded by the [2026-10-01 decisions](accepted-decisions-2026-10-01.md).
 
 ## Overlay types and inspector
 
@@ -52,13 +52,13 @@ Destination selector is a mutually exclusive group: next Screen; specific Screen
 
 The default toolbar focuses on Add Screen, Guide, Highlight, Text, CTA, Zoom, and Preview; specialized tools appear only when the selected asset/overlay supports them. Icon-only tools need labels/tooltips and a persistent selected state. One stage interaction mode is active at a time: select, place target, or adjust crop. Escape cancels placement without deleting existing overlays. Selected screenshot/overlay is visible in rail, stage, and inspector with a matching label.
 
-Autosave after an editing pause and on navigation. Show **Saving…**, **Saved**, **Unsaved changes**, and **Save failed** as distinct states. On failure, keep edits on screen, offer Retry, and warn before leaving. A stale save must never overwrite someone else's persisted work silently while locking is deferred. Record a truthful Audit Event for each persisted operation, including actor, object, time, and concise change summary.
+Autosave after an editing pause and on navigation. Show **Saving…**, **Saved**, **Unsaved changes**, and **Save failed** as distinct states. On failure, keep edits on screen, offer Retry, and warn before leaving. Live co-editing and presence use authenticated Project rooms, ephemeral cursor state, and PostgreSQL-persisted edits; never silently overwrite another editor's work. Record a truthful Audit Event for each persisted operation, including actor, object, time, and concise change summary. Edit locking is deferred.
 
 ## Preview, publication, and viewing
 
 Preview plays the current Draft in a clearly labelled non-public route and does not create public analytics events. It tests start, next/back, Chapter jump, CTA, exit, and completion with keyboard and touch. The author can return to the same selected Screen. Publishing validates title, start Screen, all referenced media, hotspot accessibility text, outbound URL format, every destination, and a reachable completion path. The list of failures links to exact Screens/Overlays. Only Organization Admin or Project Owner may Publish under the current role matrix.
 
-A Publication captures ordered Chapters, Screens, Overlays, and media references. Guided public playback uses the Organization's current theme and font, with a welcome state where configured, a visible progress/step label, previous/next control, Chapter navigation where enabled, a clear external-link indication, and a completion/restart state. In an embed, the viewer has an obvious close/exit path and keyboard focus does not become trapped in the iframe. Narrow playback adapts bubble placement and button size instead of scaling the desktop bubble until unreadable.
+A Publication captures ordered Chapters, Screens, Overlays, and media references. Guided public playback uses the Organization's current **publication** theme and font, with a welcome state when it is the first Screen of the first Chapter, a visible progress/step label, previous/next control, Chapter navigation where enabled, a clear external-link indication, and a defined Finish/completion state. There is no timed auto-advance initially. In an embed, the viewer has an obvious close/exit path and keyboard focus does not become trapped in the iframe. Narrow playback adapts bubble placement and button size instead of scaling the desktop bubble until unreadable.
 
 ## States and failure handling
 
@@ -80,8 +80,8 @@ An access-denied Demo library uses the same safe context rule: no previously sel
 | Publish pending/failed | Explicit pending state, no phantom Publication | Retry after resolving cause |
 | Public Link unavailable | Generic viewer-safe state without private Demo details | Ask sharer for current Link |
 
-## Open decisions and proof
+## Accepted boundaries and proof
 
-**Open:** whether a Demo permits timed auto-advance in the first release; whether a Project Member may delete a Demo; any per-Demo override of Organization theme; exact undo depth and long-term restoration retention; audio and video export policy. The current editor should not imply those capabilities are already included.
+Timed auto-advance and per-Demo theme override are deferred. Project Members cannot delete a Demo; only a Project Owner or Organization Admin can. Undo starts with 100 grouped in-memory actions. Keep restorable Draft history until Project purge. Demo video, audio/video, and GIF export are deferred, with no core Remotion dependency. The current editor must not imply those capabilities are included.
 
 Before implementation is accepted, use synthetic Screens at two source aspect ratios and test drag/resize, keyboard movement, stage zoom, replacement/crop, Chapter reorder, broken destination validation, offline save, permission loss, Draft preview, Publish, desktop/narrow playback, and media reference protection. Compare browser behavior to the indexed Doop frames. A static screenshot is composition evidence only.
