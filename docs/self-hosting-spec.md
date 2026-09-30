@@ -11,23 +11,23 @@ Configuration belongs to the installation, not an Organization theme or Project.
 | Public base URL | Absolute HTTPS origin used for sign-in callbacks, shared Links, Embed code, and extension discovery; localhost exception for development | Origin only; valid/invalid/mismatch with request host |
 | Database URL | PostgreSQL connection and migration target | Connected, migration pending, unreachable; never reveal credentials |
 | Local media root | Durable directory for Project Media Assets and generated output | Writable, low space, full, unavailable; do not reveal private paths to tenant users |
-| Session/signing keys | Protect sessions and public tokens where applicable | Present/rotation needed; never show value or fingerprint publicly |
+| Session credential handling | Opaque database-backed login sessions use independent fully random credentials; invitation and extension one-time codes also use random expiring credentials. A stable environment signing secret is needed only if another signed payload is later introduced. | Future diagnostics may show configuration state without revealing credentials; no scheduled rotation UI now. |
 | Trusted proxy/origins | Correct scheme/host behind reverse proxy, allowed extension origins, and embed frame policy | Effective public origin and allowed policy summary |
 | Mail delivery | Not required for the initial copied-link invitation flow | No mail configuration gate for first launch |
 | Telemetry/analytics | Initial per-link views, step progress, and completion; Project-lifetime retention | Collection status in future diagnostics; no initial operator UI |
-| File/export limits | Media upload, temporary export storage, and job concurrency | Effective limits, used space, warning threshold |
+| File/export limits | Server-enforced deployment-configurable 25 MB default per PNG/JPEG/WebP/GIF upload; access-controlled temporary export storage and job concurrency | Effective limits, used space, warning threshold |
 
-The exact environment variable names and defaults should be documented only after the runtime implements them. An example config must use synthetic values, never local credentials copied from another installation. Startup should fail clearly on a missing critical secret, invalid public URL, incompatible database, or unwritable media root; it must not run with insecure silent defaults in production.
+The exact environment variable names and defaults should be documented only after the runtime implements them. An example config must use synthetic values, never local credentials copied from another installation. Startup should fail clearly on an invalid public URL, incompatible database, unwritable media root, or a secret actually required by an implemented signed payload; it must not require a signing key solely for opaque database sessions or run with insecure silent defaults in production.
 
 ## First start and upgrades
 
-An operator prepares PostgreSQL, a durable media directory, keys, the public origin, and a reverse proxy/TLS endpoint, then runs schema migrations and starts Bun. The first normal user uses the UI to sign up and create an Organization; other users can create their own Organizations on the same deployment. No seeded Organization or old Ossie data is required. Document exact commands, package/runtime versions, health checks, migration behavior, and rollback constraints once implementation exists.
+An operator prepares PostgreSQL, a durable media directory, the public origin, and a reverse proxy/TLS endpoint, then runs schema migrations and starts Bun. A signing secret is configured only if an implemented feature needs one. The first normal user uses the UI to sign up and create an Organization; other users can create their own Organizations on the same deployment. No seeded Organization or old Ossie data is required. Document exact commands, package/runtime versions, health checks, migration behavior, and rollback constraints once implementation exists.
 
 On upgrade, verify the new binary/schema compatibility before switching traffic. Database and media files must be backed up as one consistent recovery point because Drafts, Publications, and Links refer to media IDs. A migration failure should stop startup or enter a safe maintenance state rather than serve mixed schema behavior. Do not report “healthy” merely because the HTTP port responds.
 
 ## Deferred backup and restore preparation
 
-Backup instructions must include PostgreSQL data, local media originals and derived assets, configuration needed to reproduce public URLs, and signing/session keys under operator custody. Never package secrets into a convenience download exposed to an Organization Admin. Restore verification uses synthetic data to confirm:
+Future operator backup instructions must include PostgreSQL data, local media originals and derived assets, configuration needed to reproduce public URLs, and any implemented signing secrets under operator custody. Opaque session records are database data; no separate session-signing key is required. Never package secrets into a convenience download exposed to an Organization Admin. Restore verification uses synthetic data to confirm:
 
 1. Multiple Organizations remain tenant-isolated.
 2. Drafts, audit history, immutable Publications, shared Links, and their media references resolve.
@@ -35,13 +35,13 @@ Backup instructions must include PostgreSQL data, local media originals and deri
 4. Revoked/expired access rules and per-link analytics records remain consistent with retention policy.
 5. The extension can reconnect to the restored instance without silently treating it as a different deployment.
 
-Changing public origin can invalidate existing copied Links and extension connections. A migration/redirect policy for an origin change is **Open** and must be decided before a production move.
+Changing the public base origin can break existing copied Links and extension connections. Initial Ossie provides no automatic migration or redirect. Generate new URLs from the current configured base and require the extension to reconnect explicitly to a changed origin. An operator must plan an external redirect or user communication before a production move; no built-in origin-migration capability is promised.
 
 ## Deferred operator status and settings surface
 
 Only **Organization settings** is part of the initial product UI. Instance status is a deferred operator surface; any existing Doop frame for it is a future proposal. Deployment-wide database, storage, secret, and proxy status must not be leaked to Organization Admins. An operator-only access model remains Open for that later surface.
 
-An operator status page or equivalent diagnostics should show instance label and effective public origin, portal/API health, PostgreSQL connectivity/migration state, local media writability/capacity, session-key readiness, analytics collector state, backup recency if the product truly tracks it, and extension compatibility. Every status has last-check time and a direct action: retry check, view safe setup instructions, or go to the specific operator setting. Status language distinguishes **healthy**, **degraded**, **unconfigured**, **unreachable**, and **checking**. A gray “unknown” value must not appear healthy.
+Any later operator status page or equivalent diagnostics should show instance label and effective public origin, portal/API health, PostgreSQL connectivity/migration state, local media writability/capacity, session-store health, analytics collector state, backup recency if the product truly tracks it, and extension compatibility. Every status has last-check time and a direct action: retry check, view safe setup instructions, or go to the specific operator setting. Status language distinguishes **healthy**, **degraded**, **unconfigured**, **unreachable**, and **checking**. A gray “unknown” value must not appear healthy.
 
 Do not render a raw secret, DB URL, filesystem path, private token, or full environment dump. Copy diagnostic summary omits sensitive fields by default. An Organization theme change cannot edit deployment-wide configuration.
 
@@ -54,8 +54,8 @@ Do not render a raw secret, DB URL, filesystem path, private token, or full envi
 | Database down | Drafts, memberships, and link state unavailable | Retry check and inspect PostgreSQL; serve maintenance/error state |
 | Migration pending/failed | Runtime and schema are incompatible | Run/repair migration before serving; preserve backup |
 | Media root unwritable/full | Capture/upload/export may fail; existing referenced files must remain readable | Restore permissions/free space, retry; never delete referenced assets automatically |
-| Session key missing/rotated | Sign-in or link verification may fail | Configure key; disclose session impact before rotation |
-| Analytics collector off/failed | Visits may not be collected, distinct from a true zero | Show tracking off or delayed state in authorized analytics views |
+| Session store unavailable | Sign-in and authorization may fail | Restore PostgreSQL/session availability; do not infer a missing signing key |
+| Analytics collector failed | Visits may not be collected, distinct from a true zero | Show temporary collection failure or delayed state in authorized analytics views; there is no per-Link tracking-off control |
 | Backup stale/unknown | Recovery confidence is weak, not a data-loss assertion | Run and test an operator-managed backup |
 
 For all failures, provide a timestamp and state what is confirmed versus inferred. Do not promise a save, export, or public reader works when a dependent service is degraded. A tenant user sees a scoped service error, not deployment internals.
@@ -66,6 +66,6 @@ All durable records carry Organization and Project scope. Media paths and retrie
 
 ## Required proof before release
 
-Document clean install, sign-up/Organization creation, second Organization isolation, copied invitation flow, capture and local media save, Publish/Link/Embed from configured public origin, migration, backup, restore, key rotation, and extension reconnect. Test media-full, database-down, invalid-origin, proxy mismatch, and failed migration states. Check desktop/narrow status UI, keyboard and 200% zoom where such UI exists. A Doop frame or passing build alone does not prove self-hosted operation.
+Before claiming a production-ready self-hosted release, document and test clean install, sign-up/Organization creation, second Organization isolation, copied invitation flow, capture and local media save, Publish/Link/Embed from configured public origin, migration, operator-managed backup and restore, and extension reconnect. Test media-full, database-down, invalid-origin, proxy mismatch, and failed migration states. Key rotation is tested only if a signed-payload feature later requires a key. Check desktop/narrow status UI, keyboard and 200% zoom if such UI exists. A Doop frame or passing build alone does not prove self-hosted operation.
 
-**Later open decisions:** operator identity/access model, origin migration, secret rotation/grace period, exact backup tooling, media quotas, supported reverse proxies/TLS deployment recipe, and production upgrade/rollback support. The initial analytics and Project-deletion retention decisions are recorded in [accepted decisions](accepted-decisions-2026-09-30.md). Resolve later operational choices before claiming the corresponding capability.
+**Deferred operational design:** operator identity/access model, exact backup tooling, supported reverse proxies/TLS deployment recipe, and production upgrade/rollback support. Initial origin migration is explicitly absent, media upload defaults are accepted, and no scheduled signing-key rotation feature is planned. The initial analytics and Project-deletion retention decisions are recorded in [accepted decisions](accepted-decisions-2026-10-01.md). Resolve deferred operator choices before claiming the corresponding capability.
