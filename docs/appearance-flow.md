@@ -1,6 +1,6 @@
 # Organization appearance interaction contract
 
-Status: **design target, not shipped behavior**. Read with [themes.md](themes.md), [component-atlas.md](component-atlas.md), and the appearance frames indexed in [design-reference.md](design-reference.md). This defines the Organization setting and its preview; it does not settle the open Publication update policy.
+Status: **design target, not shipped behavior**. Read with [themes.md](themes.md), [component-atlas.md](component-atlas.md), and the appearance frames indexed in [design-reference.md](design-reference.md). The Organization's current theme/font applies to public viewing; content Publications remain immutable.
 
 ## Ownership and data
 
@@ -9,7 +9,7 @@ Status: **design target, not shipped behavior**. Read with [themes.md](themes.md
 - Organization Admins may change appearance. Organization Members and Project Owners/Members without the Admin role may view the active appearance, but receive no editable or save controls. Server authorization is required on read and mutation routes; hiding controls is not protection.
 - The saved record should include the actor and update time so the UI can identify the current state. Whether Organization setting changes enter a general Organization activity log is **Open**; Document/Demo audit history is a separate requirement.
 - Shared controls and tokens live in `packages/ui`; portal and extension use the active Organization choice. The selected extension instance determines which Organization can be active. Switching instance or Organization cannot move an unsaved capture to another destination.
-- A Publication records its presentation preset and font pair when published. Public reader, embed, and export render that recorded appearance. Changing Organization appearance must not silently restyle existing shared material. How an owner explicitly updates a Publication's appearance or repoints Links is **Open**.
+- Public readers and embeds use the Organization's current theme and font pair. Changing appearance may restyle how existing immutable Publications are presented, without changing their content or repointing Links. A publication-specific appearance snapshot is deferred.
 
 ## Admin page anatomy
 
@@ -18,7 +18,7 @@ Status: **design target, not shipped behavior**. Read with [themes.md](themes.md
 3. The chosen card has both a visible border/mark and text such as `Preview`; the saved card has a separate `Current` label. Keyboard focus has its own ring. A card can be selected with pointer, Enter, or Space. Arrow navigation is appropriate if implemented as a radio group; do not mix incompatible keyboard models.
 4. Font choice is a labeled Select containing the six approved **pairs**, with a check on the selected pair and a sample line in each option. Selecting a different pair stages it locally and updates the preview. The pair must stay readable in the selected preset; an incompatible or unloaded pair cannot be saved.
 5. Preview switcher offers Portal, Editor, Reader, Embed, and Extension. Each preview uses the staged preset and font pair on the same representative synthetic content. The public Reader/Embed preview is illustrative; it does not mutate an existing Publication. Keep sample screenshots readable and preserve the original octopus.
-6. An impact note explains that saving changes the Organization workspace and future inherited presentation, while already shared Publications remain visually stable. State the unresolved republish behavior plainly rather than silently choosing it.
+6. An impact note explains that saving changes the Organization workspace and public readers/embeds, including existing active links. Publication content remains unchanged; no republish is needed for appearance alone.
 7. Footer shows `Unsaved preview` after a change and offers `Cancel preview` and `Save appearance`. Cancel restores the saved choice without a server mutation. A return/navigation attempt with unsaved changes offers Keep editing or Discard preview.
 
 ## Save and validation
@@ -30,7 +30,7 @@ Status: **design target, not shipped behavior**. Read with [themes.md](themes.md
 | Pair unavailable | Inline error under font Select names the pair; preserve preset choice. | Save blocked until a compatible installed pair is chosen. |
 | Preset unavailable | Explain that the selected preset cannot load; retain the saved theme and font. | Do not save an unknown preset ID. |
 | Saving | Save label becomes `Saving appearance…`; controls remain readable, duplicate submit blocked. | Do not apply the candidate globally until the server confirms both preset and pair. |
-| Saved | Mark new choice Current, clear pending state, announce success. | Apply the confirmed Organization configuration to its portal and extension contexts; never update a Publication snapshot implicitly. |
+| Saved | Mark new choice Current, clear pending state, announce success. | Apply the confirmed Organization configuration to portal, extension, and public viewing; Publication content and Link targets remain unchanged. |
 | Network/server failure | Persistent banner: `Appearance was not saved. Your preview is still here.` Keep selected card, font pair, and preview surface. | Retry sends the same intended choice; Cancel can still restore the saved choice. Do not show a success toast. |
 | Permission changed during edit | Explain that only an Organization Admin may save, without erasing the preview. | Disable Save; reload current saved appearance or return to settings. Never submit using a stale client role. |
 | Concurrent update | Explain that another Admin saved a different choice, show the newly saved preset/pair, and let the current Admin review before applying their candidate. | Do not silently overwrite a newer choice. Exact conflict protocol is an implementation detail. |
@@ -55,4 +55,4 @@ The server validates the preset and font IDs together and commits them as one Or
 - Exact Organization setting change activity-log schema and retention.
 - Whether a future explicit republish action can adopt a new Organization theme and how existing Links are repointed.
 - Whether font pairs may be mixed beyond the six curated pairs after accessibility testing.
-- Whether an Admin may set a separate Organization default for newly created public content while retaining a different workspace theme. The initial design uses one saved Organization choice plus Publication snapshots.
+- Whether an Admin may set a separate Organization default for public content while retaining a different workspace theme. The initial design uses one current saved Organization choice across both.

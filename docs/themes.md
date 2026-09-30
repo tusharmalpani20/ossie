@@ -1,6 +1,6 @@
 # Ossie brand and organization themes
 
-Status: initial six-theme design target. These are distinct systems, not six hue swaps. An Organization Admin selects a preset and a compatible display/body font pair, previews it on portal, editor, public reader, embed, and extension, then saves. The selected theme is inherited by Project content unless a future explicit override is approved. Public Publications must preserve a stable visual snapshot of the theme used at publish time; an Admin theme change should not silently alter already shared material until publication behavior is settled. The detailed setting states and save contract are in [appearance-flow.md](appearance-flow.md).
+Status: initial six-theme design target. These are distinct systems, not six hue swaps. An Organization Admin selects a preset and a compatible display/body font pair, previews it on portal, editor, public reader, embed, and extension, then saves. The current Organization theme applies to Project content and public viewing unless a future explicit override is approved. Immutable Publication content stays fixed, but its presentation follows the Organization's current theme and font. The detailed setting states and save contract are in [appearance-flow.md](appearance-flow.md).
 
 ## Brand stays constant
 
@@ -23,7 +23,7 @@ The default uses purple as the brand anchor, but component color still follows m
 
 ## Centralized implementation contract
 
-Theme registration lives once in `packages/ui`: named preset ID, display/body font identifiers, semantic color tokens, geometry tokens, shadow recipe, icon treatment, illustration mapping, and motion recipe. Shared primitives consume semantic names (`--surface`, `--text`, `--control-border`, `--focus`, `--danger`, `--control-radius`) rather than preset hexes. Portal and extension load the Organization's preset and fonts through the same provider. Public readers and embeds load the Publication's recorded presentation preset. Exports use that same snapshot. Avoid screen-local overrides for Button, Select, Radio, Combobox, Dialog, etc.
+Theme registration lives once in `packages/ui`: named preset ID, display/body font identifiers, semantic color tokens, geometry tokens, shadow recipe, icon treatment, illustration mapping, and motion recipe. Shared primitives consume semantic names (`--surface`, `--text`, `--control-border`, `--focus`, `--danger`, `--control-radius`) rather than preset hexes. Portal, extension, public readers, embeds, and themed exports load the Organization's current preset and fonts through shared tokens. Avoid screen-local overrides for Button, Select, Radio, Combobox, Dialog, etc.
 
 Minimum tokens: ground, surface, raised surface, text, muted text, border, strong border, primary, primary text, subtle primary, focus ring, success, warning, danger, disabled surface/text, overlay, selection, radius small/medium/large, border width, shadow, font display/body, motion fast/normal/slow. Each preset needs contrast-tested pairs for body text, muted text, buttons, badges, links, focus, error, and disabled explanatory text. Theme change preview must not make edit controls unreadable.
 
