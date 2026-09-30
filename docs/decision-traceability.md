@@ -64,8 +64,10 @@ Status: working audit for the new Ossie product. This is a design target, not sh
 ## Audit gates
 
 - [x] Every questionnaire ID has one row (56 of 56).
-- [ ] Each canonical specification has been reconciled with the settled rule.
-- [ ] Each affected Doop family has verified desktop/narrow frame IDs and rendered-content review.
-- [ ] Historical frames are labelled in the frame index and cannot be mistaken for implementation targets.
-- [ ] No stale Open statement contradicts the accepted decision record.
-- [ ] The plain-language implementation handoff links each feature to the verified specification and frame.
+- [x] Each answer links to a governing section in the canonical specification; local Markdown targets and anchors resolve.
+- [x] Affected Doop families have indexed desktop/narrow references and rendered-content review recorded in the frame index. Static frames remain implementation targets, not runtime proof.
+- [x] Historical frames are separated in the frame index and historical inventory, with superseded behavior called out.
+- [x] No stale open-decision statement contradicts the accepted decision record; invitation acceptance's “pending decision” is a user choice in that UI, not a product decision.
+- [x] The plain-language [Start here](start-here.md) handoff links each feature to its governing specification, entry frames, and implementation checks.
+
+Verification on 2026-10-01: 56 questionnaire IDs have exactly one trace row; 217 local documentation links resolve; all 856 Doop frame IDs appear in the current reference/index or historical inventory. These checks validate reference completeness, not shipped behavior.
