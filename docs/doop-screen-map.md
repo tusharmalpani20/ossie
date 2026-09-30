@@ -159,7 +159,7 @@ The switcher keeps the current capture context underneath and offers two indepen
 - Saved-instance switcher: 380×600 `jpXfGh29O-`, 320×568 `RJSFqW9wJp`.
 - Signed out: 380×600 `sXkGmKUgeC`, 320×568 `6XFN2qqeFV`.
 
-All use Ossie Pop with the original octopus and Bricolage Grotesque/DM Sans. The ready frames were reflowed after the first screenshot exposed a clipped recent item. Switching is explicitly between two connected instances; signed-out text avoids claiming that a local capture exists. Screens are static visual references, not proof of extension APIs or connection flow.
+All use Ossie Pop with the original octopus and Bricolage Grotesque/DM Sans. Ready `2j4VeLxMZZ` / `65foU4nPyX` (380×600 / 320×568) now identify one connected instance; the narrow ready frame summarizes recent work rather than clipping a card. Change-instance `jpXfGh29O-` / `RJSFqW9wJp` shows sign-out before connecting another origin. These four frames were reopened and screenshot reviewed after correction. The older two-connected-instances frame is historical only. Signed-out text avoids claiming that a local capture exists. Screens are static visual references, not proof of extension APIs or connection flow.
 ## Reviewed extension capture and save popup journey
 - Recording: 380×600 `5QDxQpqgaP`, 320×568 `xr6FktuDoY`.
 - Paused: 380×600 `XJ4OkStri3`, 320×568 `QhRUo-_6Gc`.
@@ -168,7 +168,7 @@ All use Ossie Pop with the original octopus and Bricolage Grotesque/DM Sans. The
 - Save interrupted/unknown Draft outcome: 380×600 `JjBsgeaCEy`, 320×568 `dHT4ppQWVS`.
 - Confirmed saved: 380×600 `CLfPhJSW7F`, 320×568 `-u6Kms8Ib6`.
 
-The instance/Organization/Project destination remains fixed while recording and paused. Review shows three local steps and a selected synthetic capture. Pending blocks repeat Save; interruption requires read-only result reconciliation before retry and retains local steps; confirmed result names the Document Draft and three linked Project Media Assets, with no Publication or Link. All twelve frames were screenshot reviewed; narrow save states were compressed after initial footer overlap.
+The instance/Organization/Project destination remains fixed while recording and paused. Recording `5QDxQpqgaP` / `xr6FktuDoY` and Paused `XJ4OkStri3` / `QhRUo-_6Gc` show three server-confirmed Steps and a dedicated Pause/Resume button plus discoverable shortcut; the 320px compositions summarize the latest Step so both actions fit. Those four frames were reopened and screenshot reviewed. Pending and interrupted states must show which individual actions are confirmed and which remain locally recoverable; a finishing/review action is not the first bulk upload. The existing review and save-result frames require a further pass before being called current implementation references.
 ## Reviewed extension popup recovery
 - Restricted tab/host access: 380×600 `Nh9MXIfrw6`, 320×568 `oGmShN7seE`; no steps are claimed, fixed destination remains, retry/choose-tab paths are visible.
 - No eligible Project: 380×600 `076hHnnUHt`, 320×568 `I2io-ScZVQ`; connected instance and Organization remain visible, separate theme-swappable folder SVG, Project creation/switch paths, and disabled Start capture.
@@ -182,7 +182,7 @@ All four frames were screenshot reviewed; the first 380 Project screenshot used 
 - Incompatible: 380×600 `gjMqcwlw3N`, 320×568 `kieLCBJz2b`.
 - Unreachable: 380×600 `hRbL6EPBdM`, 320×568 `Xj1WBl5bgB`.
 
-Existing Ossie local destination remains selected throughout the add flow. URL validation distinguishes remote HTTPS from localhost development; verification never implies sign-in. Incompatible and unreachable have distinct recovery. All twelve frames were screenshot reviewed, including a narrow-spacing correction for verified/verifying Cancel visibility. The exact discovery endpoint and authentication handoff remain open.
+The add/verify flow was designed when the canvas allowed multiple saved instances. Its URL validation and incompatible/unreachable recovery remain useful, but any frame implying that Ossie local stays connected while adding another origin is **historical until updated**. The settled contract requires sign-out before connecting another origin. The extension specification defines the discovery endpoint and one-time-code authentication handoff; these are no longer Open questions. Twelve earlier render reviews established layout quality, not current semantic correctness.
 ## Reviewed operator and Document export refinements
 - Instance status healthy desktop `ru7X9awvkk`, degraded desktop `7tj8d_i3c7`, degraded narrow `UBe2JJTSAx`: decorative eyebrow text removed and each screenshot rechecked. Healthy narrow `eOaes2AOpL` shows six safe checks, backup caveat, and no secret values.
 - Document Share → Export narrow sheet `u3RqlEl_ex`: PDF/HTML/Markdown options, published source, page size/orientation, cover/Contents, source links, captions, theme colors, and filename preview. Screenshot reviewed after increasing control legibility.
