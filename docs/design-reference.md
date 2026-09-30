@@ -224,6 +224,7 @@ The current primary routes were checked for decorative eyebrow text. Redundant o
 | Document · publication fix return · Ossie Pop · narrow | `TR_20p30PM` | Narrow 390×844: focused Step 3 inspector shows invalid alt text, two-issue banner, next media issue, and reachable Back to review/Done actions. Screenshot reviewed for fit and field clarity. |
 | Entry · sign up · Ossie Pop · desktop | `AeT0Fx_4sD` | Desktop 1280×800: octopus brand, purple feature introduction, name/email/password/confirmation, sign-in path, and clear account action. Screenshot reviewed; feature-card motion adjusted so the preview stays legible. |
 | Entry · sign up · Ossie Pop · narrow | `f9v_7vs3gm` | Narrow 390×844: same first-run form and sign-in path in one column with reachable action and supporting copy. Screenshot reviewed. |
+| Entry · sign-up outcome unknown · Ossie Pop · desktop/narrow | `KDKrVldajp` / `GdO8X1Y7gM` | 1280×800 / 390×844: the account request was submitted but its reply was lost. Both frames preserve entered values, avoid a blind second Create, and make checking account status the primary action. Screenshot reviewed for fit and distinctness from pre-submit offline and definite rejection. |
 | Entry · create Organization · Ossie Pop · desktop | `L6lLDMj5FU` | Desktop 1280×800: Organization name, creator's Admin role, empty start, next Project step, and a separate SVG empty-Project preview. Screenshot reviewed. |
 | Entry · create Organization · Ossie Pop · narrow | `Wk5w01SXE8` | Narrow 390×844: same Organization setup, reachable create action, and compact empty-Project preview. Screenshot reviewed; preview section extended to fit the viewport. |
 | Entry · invitation acceptance · Ossie Pop · desktop | `-Pc6Kt3BXu` | Desktop 1280×800: authenticated invitee, Organization/Member role summary, explicit acceptance and decline, Project access expectations, and instance scope. Screenshot reviewed. |
@@ -454,6 +455,6 @@ More atlas frames and updated product screens must be added before claiming the 
 3. Build with shared controls and semantic tokens from `packages/ui`. The original octopus asset is in `docs/brand/`; empty-state art is separate theme-swappable SVG.
 4. Verify actual behavior in a browser. Doop does not prove keyboard operation, persistence, authorization, capture, or analytics.
 
-## Open policy decisions
+## Decision precedence
 
 The [2026-10-01 accepted decisions](accepted-decisions-2026-10-01.md) settle initial public Link access, Publication immutability, Project deletion/history retention, and minimal analytics privacy. A polished historical frame cannot reopen them. Implementation details and genuinely deferred later capabilities remain qualified in their owning specifications. No email invitations, profiles, password reset, edit locking, or AI features are in the current scope.
