@@ -4,7 +4,7 @@ These documents specify the **new Ossie product**. They do not inherit the older
 
 Read in this order:
 
-0. [Accepted product decisions (2026-09-30)](accepted-decisions-2026-09-30.md) settle invitation, sharing, analytics, deletion, appearance, and save-on-click capture choices that older flow documents marked Open.
+0. [Accepted product decisions (2026-10-01)](accepted-decisions-2026-10-01.md) record all 56 questionnaire answers and follow-up clarifications. They supersede conflicting older wording. The [2026-09-30 decisions](accepted-decisions-2026-09-30.md) remain as historical context.
 
 1. [Product direction](product.md), [detailed product specification](product-spec.md), [membership flow](membership-flow.md), and [Project Settings flow](project-settings-flow.md): purpose, roles, entities, permissions, invitations, ownership, entry, Projects, settings, open decisions.
 2. [Capture and authoring](authoring-spec.md): extension, Media Library, Documents, Demos, editor and reader details. The [Document annotation contract](document-annotation-flow.md) specifies direct image editing and save recovery; [Document ordering](document-ordering-flow.md) covers block and section moves; [Document history](document-history-flow.md) covers audit inspection and restore; [Document reader navigation](document-reader-flow.md) covers Contents, Scroll, Slides, unavailable states, and analytics boundaries. The [extension contract](extension-spec.md) expands multi-instance connection, capture states, recovery, and privacy. The [Demo authoring contract](demo-authoring-spec.md) expands the stage, inspector, navigation, and playback states; [Demo ordering](demo-ordering-flow.md) covers cross-Chapter moves and destination consequences.

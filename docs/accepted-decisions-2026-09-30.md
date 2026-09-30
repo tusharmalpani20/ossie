@@ -1,5 +1,7 @@
 # Accepted product decisions — 2026-09-30
 
+> Historical decision record. The [2026-10-01 decisions](accepted-decisions-2026-10-01.md) supersede conflicting choices here, including public-link slugs, publication appearance, extension instance connection, and live collaboration.
+
 This page records the user's decisions for the new Ossie application. It is a
 product target, not a claim of shipped behavior. Where older design documents
 still say **Open**, this page settles the choices listed below. Unrelated open
