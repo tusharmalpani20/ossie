@@ -224,7 +224,8 @@ See `ossie-design-reference`, `ossie-screen-map`, and `ossie-screen-map-2` for p
 
 All four screenshots were reviewed after edits. The no-instance illustration is separate from the octopus brand asset and uses theme tokens.
 ## Extension destructive connection flow
-- Remove Team staging with four unsaved captured steps: 380×600 `jTTx3H_Pi5` (updated in place to remove decorative overlines), 320×568 `6X349jHeDJ`. The dialog names the instance, warns that unsaved steps cannot move to Ossie local, and offers Keep instance or Remove & discard. Screenshots reviewed; 380 font loading was rechecked.
+- Historical two-instance removal proposal: 380×600 `jTTx3H_Pi5`, 320×568 `6X349jHeDJ`. Both frame titles now identify them as historical. Their parallel connected instances and bulk unsaved-step wording contradict the accepted one-instance, immediate-server-capture model; do not implement from these frames. Current sign-out/change-instance references are `jpXfGh29O-` / `RJSFqW9wJp`.
+- One-instance verified sign-in `-FispL3quP` / `RPOy9d6drF` (380×600 / 320×568) now has no second connected instance, offers sign-in to the verified origin or another URL before connection, and removes decorative overline text. Both screenshot reviewed; 320px footer spacing corrected.
 ## Reviewed Project creation
 - Base create Project `8oi9dqo9PL` / `SxDitG_nvu` had decorative eyebrow text removed and was screenshot rechecked.
 - Required name invalid `9MEAHOZVTw` / `RDRz3h1Bq4`; pending `4dJmWk4eQb` / `uoZWK-87yY`; definite rejection with preserved entries `a8gv9Sny4G` / `cF9fpHKR9y`; unknown result with status check before retry `CsmOyOofuP` / `A9L4aqg0Ot`. All desktop/narrow screenshots reviewed. The accepted server rule is a required name of at most 120 characters, unique within the Organization ignoring case; these visual states do not prove server validation.
