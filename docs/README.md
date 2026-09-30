@@ -4,10 +4,12 @@ These documents specify the **new Ossie product**. They do not inherit the older
 
 Read in this order:
 
+0. [Accepted product decisions (2026-09-30)](accepted-decisions-2026-09-30.md) settle invitation, sharing, analytics, deletion, appearance, and save-on-click capture choices that older flow documents marked Open.
+
 1. [Product direction](product.md), [detailed product specification](product-spec.md), [membership flow](membership-flow.md), and [Project Settings flow](project-settings-flow.md): purpose, roles, entities, permissions, invitations, ownership, entry, Projects, settings, open decisions.
 2. [Capture and authoring](authoring-spec.md): extension, Media Library, Documents, Demos, editor and reader details. The [Document annotation contract](document-annotation-flow.md) specifies direct image editing and save recovery; [Document ordering](document-ordering-flow.md) covers block and section moves; [Document history](document-history-flow.md) covers audit inspection and restore; [Document reader navigation](document-reader-flow.md) covers Contents, Scroll, Slides, unavailable states, and analytics boundaries. The [extension contract](extension-spec.md) expands multi-instance connection, capture states, recovery, and privacy. The [Demo authoring contract](demo-authoring-spec.md) expands the stage, inspector, navigation, and playback states; [Demo ordering](demo-ordering-flow.md) covers cross-Chapter moves and destination consequences.
 3. [Distribution](distribution-spec.md): publication, links, embeds, exports, analytics, self-hosting preparation, and Remotion license boundary. The [distribution interaction contract](distribution-flows.md) expands controls, states, counting, and recovery.
-4. [Architecture](architecture.md): current repo/runtime choices. The [self-hosting contract](self-hosting-spec.md) defines deployment configuration, health, backup, restore, and operator-state requirements.
+4. [Architecture](architecture.md): current repo/runtime choices. The [self-hosting contract](self-hosting-spec.md) records later deployment and operator preparation; no operator UI or built-in backup workflow is in the initial scope.
 5. [Themes](themes.md), [appearance flow](appearance-flow.md), [design system](design-system.md), and [component atlas](component-atlas.md): original octopus, six themes, font and preview/save states, shared controls, invalid forms, select/combobox open states, motion.
 6. [Screen inventory](screen-inventory.md), [design coverage ledger](design-coverage-ledger.md), [Doop design reference](design-reference.md), and [reviewed screen-map additions](doop-screen-map.md): required states, current coverage, viewports, flow proofs, and live canvas mapping.
 

@@ -127,17 +127,17 @@ The confirmation explains that readers and embeds using this Link become unavail
 
 These bind Embed to the selected Link and immutable seven-Screen Demo Publication, with responsive/fixed choices, a viewer preview, width/height, descriptive iframe title, escaped code, Copy, and test actions. Invalid width shows inline and summary errors and disables Copy. Blocked framing distinguishes host policy from Link revocation and provides owner guidance; visitor-safe embed failure remains the existing generic unavailable design. All six frames were screenshot reviewed. Third-party framing still requires runtime verification and CSP/allowed-parent decisions.
 ## Reviewed Demo Link analytics
-- Populated per-Link overview: desktop `AL8WPifNow`, narrow `K65u54UQ8T`; narrow foreground Screen time and CTA drill-down `WKWSZgdnGS`.
+- Populated per-Link overview: desktop `AL8WPifNow`, narrow `K65u54UQ8T`. These now show views, Screen progress, and completion only. The older narrow foreground Screen time and CTA drill-down `WKWSZgdnGS` is a future concept.
 - No views: desktop `SP4x5f3BuL`, narrow `BLrP6caTx3`.
 - Loading: desktop `4kucBEeMsA`, narrow `-AzrME3T_E`.
-- Partial ingestion: desktop `BD_1_T9ZiG`, narrow `uq7-mOBAN-`.
+- Partial ingestion: desktop `BD_1_T9ZiG`, narrow `uq7-mOBAN-`. Views are confirmed while Screen progress and completion remain unavailable during processing.
 - Request failure: desktop `KsjCK69p9Y`, narrow `QwsRwo9EFh`.
 - Tracking disabled: desktop `D4JcV4jRQg`, narrow `WsIPx5d4bv`.
 
 These distinguish measured zero from unavailable/not collected, show explicit Link and Demo Publication context plus date range/timezone, and make ingest delay and request failure visible. The disabled state shows no numbers or ingestion-delay notice. Populated figures and screenshots are synthetic design fixtures. Doop frames do not prove collection, session logic, analytics privacy, or chart interaction.
 ## Reviewed analytics filters and Project rollup
 - Demo Link filters open: desktop `aG-5VctcEu`, narrow `jZe2HUuerR`. The date selection stays scoped to one named Link and shows the time zone; it does not silently combine another Link.
-- Project analytics populated rollup: desktop `FlLKknE2f1`, narrow `9FfnvFyEZ-`. Synthetic results from two tracked Links are summed explicitly: 540 successful view loads, 437 per-Link anonymous session estimates, and no claim of cross-Link visitor deduplication. Rows lead to separate Link analytics. Both frames were screenshot reviewed after CSS correction.
+- Project analytics populated rollup: desktop `FlLKknE2f1`, narrow `9FfnvFyEZ-`. Synthetic results from two tracked Links are summed explicitly: 540 successful view loads and 258 completions. Rows lead to separate Link analytics. Both frames were screenshot reviewed after the initial-metrics update.
 ## Reviewed Project analytics states
 - No tracked Links: desktop `KJnNZOxDhQ`, narrow `TkbCWLMSN0`.
 - Loading: desktop `Y_sRpsWztF`, narrow `-qWLHgwWca`.
