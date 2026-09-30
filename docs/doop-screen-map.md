@@ -284,3 +284,12 @@ All four screenshots were reviewed after edits. The no-instance illustration is 
 
 ## Reviewed Document empty-editor overline cleanup
 - Empty Working Draft `5uM2q_lH5L` (1280×800) no longer repeats “Document setup” above the functional “Before you publish” inspector heading; screenshot rechecked. The narrow counterpart `bm8FgbAFrB` did not contain that overline.
+
+## Reviewed Shared Link rename and duplicate
+- Rename uses the existing Link address, Publication, access, and view history. Desktop / narrow pairs: open `h_9hkzhDwh` / `2fqJVvIUAk`; required name invalid `4RNCl_ApvD` / `pCBoDIFnnq`; saving `7WK-CbL91K` / `_Ye8357p16`; definite failure `Ydq0kcoF8y` / `5BuXlbVJ1z`; outcome unknown with status check before another submission `UZY9Ynq8ga` / `HerrTX19LJ`; saved `SLjvKuqi2P` / `gDVRRCGU7o`.
+- Duplicate reviews the new internal name, chosen Publication, and copied access/expiry before creating a separate token and analytics history. Desktop / narrow pairs: review `alCOF6kkmc` / `ban65U7Qbp`; missing Publication `7S7Khk8OsO` / `MIde0cP23I`; creating `_98fVB_Ilf` / `PxriJIp5dk`; definite failure `GgljPC5CLV` / `Dn41X2WH8D`; outcome unknown with status check `_dcYuLKRhW` / `ASIV1cNeBB`; created `Qiz2qw8nyJ` / `WbSLrubRJT`.
+- All 24 frames were screenshot reviewed. The source Link stays Active throughout; progress and result messages describe the requested action. Narrow sheets retain the primary action and error message within 390×844. These are static designs, not evidence of server idempotency, token creation, or authorization.
+
+## Final audit cleanup of existing frames
+- Internal policy and designer annotations were replaced with user-facing copy in the current Share, invitation, analytics, appearance, and operator examples. Open decisions remain in the relevant specifications; the Project ownership transfer example is illustrative while former Owner membership remains undecided.
+- The 320px extension popup and side-panel references received a readable compact type floor and scrollable content where needed. The ready state, destination pickers, step review, save interruption, destructive dialog, recent-list failure, and no-Project state were rechecked. `ZnfBexRmB-` now keeps both review actions fully visible; `9YdXVzJb7G` keeps its disabled capture action and explanation inside the 320×568 frame.
