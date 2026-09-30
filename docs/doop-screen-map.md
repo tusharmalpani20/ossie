@@ -111,7 +111,7 @@ These twelve 1280×800 desktop and 390×844 narrow frames were re-opened and scr
 - Clipboard success: desktop `T81-VG9VDr`, narrow `HHSYOsugdq`.
 - Clipboard denied: desktop `od6GZMdDJ5`, narrow `qAZD6AgsvA`.
 
-Success follows a confirmed Copy action; denied leaves the active Link and selectable full synthetic URL intact with manual copy guidance. No Link settings or analytics change. All four frames were screenshot reviewed.
+Success follows a confirmed Copy action; denied leaves the active Link and selectable full synthetic URL intact with manual copy guidance. All four frames now show `fact-book/product-tour/share/onboarding-walkthrough` and explain that a readable slug is public, not a secret token. No Link settings or analytics change. All four frames were re-rendered and screenshot reviewed after this correction.
 ## Reviewed Link revocation
 - Named destructive confirmation: desktop `o5Gk6UvNga`, narrow `RXavmjHtc9`.
 - Pending revocation: desktop `S_uRvmsOVK`, narrow `IIBbQ605mh`.
@@ -119,7 +119,7 @@ Success follows a confirmed Copy action; denied leaves the active Link and selec
 - Definite server rejection: desktop `QHwb_yP5c4`, narrow `aMm2gseqYX`.
 - Unknown result after connection loss: desktop `X92E6XlJi1`, narrow `eZvU-ZD5DR`.
 
-The confirmation explains that readers and embeds using this Link become unavailable after success, while the immutable Demo and other Links remain. Pending/unknown do not claim access has ended and prohibit a blind repeat; the desktop list says Last confirmed Active. Confirmed success shows Revoked in the list; a new Link with a new never-reused slug is needed to share again. Definite rejection leaves the Link Active. Authorized Project users retain the revoked Link's analytics until Project purge. The older token and open-retention wording in these frames is historical until their rendered copy is updated. All ten frames were previously screenshot reviewed for their state composition.
+The confirmation explains that readers and embeds using this Link become unavailable after success, while the immutable Demo and other Links remain. Pending/unknown do not claim access has ended and prohibit a blind repeat; the desktop list says Last confirmed Active. Confirmed success shows Revoked in the list; a new Link with a new never-reused slug is needed to share again. Definite rejection leaves the Link Active. Authorized Project users retain the revoked Link's analytics until Project purge. The confirmation and result now name readable public-address/slug behavior. All ten revocation frames were inspected for stale token wording; none remains. Their state composition was screenshot reviewed, and confirmation/result were re-rendered after the copy change.
 ## Reviewed Demo iframe embed configuration
 - Responsive iframe ready: desktop `UfpbECISjN`, narrow `7WL7ofkn1K`.
 - Fixed width below minimum: desktop `bzvYAcX_At`, narrow `iUZK3CzeZ5`.
@@ -203,7 +203,7 @@ All new entry states were screenshot reviewed for clipping, hierarchy, labels, a
 - Missing public origin and session keys: desktop `d781p1-pbF`, narrow `dPbh0ZzdDA`; both distinguish required missing values from healthy database/media and keep secrets, DB URL, and private paths out of the UI. Screenshot reviewed. Operator identity remains an open decision; these are design proposals, not implemented settings or a promise that startup can continue with missing keys.
 - Storage full: desktop `U3R6ZgZePr`, narrow `s1Z8esi_3n`; healthy DB/origin remain distinguishable, capture/upload/export are blocked, referenced media is protected, and recovery requires operator action. Screenshot reviewed. No automatic deletion is implied.
 ## Reviewed Media Asset deletion entry
-- Unused Asset named Old export cover, with zero Draft/Revision/Publication references: desktop `1udlFxzUYy`, narrow `10whG944-t`. Confirmation names the Project and removed originals/derivatives; server rechecks references and blocks deletion if usage changes. Both screenshots reviewed. Existing used-asset detail frames `GBsFEu3Nd9` and `KBWDIkeRyp` show Delete unavailable. Pending/rejected/result screens remain to be designed.
+- Unused Asset named Old export cover, with zero Draft/Revision/Publication references: desktop `1udlFxzUYy`, narrow `10whG944-t`. Confirmation names the Project and removed originals/derivatives; server rechecks references and blocks deletion if usage changes. Both screenshots reviewed. Existing used-asset detail frames `GBsFEu3Nd9` and `KBWDIkeRyp` show Delete unavailable. The pending, rejected, confirmed, and unknown outcomes are indexed immediately below.
 - Media delete pending `1dUG3ZaOdq` / `kk0ifjLVOc`: repeat/cancel actions withheld while reference recheck runs. Newly referenced rejection `Y1gdiaGgiu` / `wEpDChi_-N`: asset retained and View usage offered. Confirmed removal `7PH_pWcdEu` / `0y0-htHvxr`: library receipt and counts updated; referenced originals remain protected. All screenshot reviewed. Unknown server outcome after deletion remains to be designed.
 - Media deletion lost response: desktop `TrPSNtmPIh`, narrow `6AmZhQOtGf`; result remains unconfirmed, repeated Delete is withheld, and a read-only asset-status check is primary. Both screenshots reviewed.
 ## Reviewed extension destination pickers
