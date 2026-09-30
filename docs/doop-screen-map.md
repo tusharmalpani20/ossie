@@ -20,7 +20,7 @@ These use the original octopus, and completion art is a separate theme-swappable
 - Confirmed new Publication: desktop `ha4N0EkTP8`, narrow `HHo0Q-Z9FL`.
 - Definite media-read rejection: desktop `jU8bQm7Jq8`, narrow `Ox6ykoKkzA`.
 
-These frames keep existing Links on their current immutable target and separate Publish from creating a public Link. Unknown server outcome: desktop `67YuQjcu2Y`, narrow `-EQZC0nflC`; offers status reconciliation before retry. Draft deletion policy remains open. Screenshots were reviewed in both widths.
+These frames keep existing Links on their current immutable target and separate Publish from creating a public Link. Unknown server outcome: desktop `67YuQjcu2Y`, narrow `-EQZC0nflC`; offers status reconciliation before retry. Document/Demo deletion follows the accepted 30-day soft-delete rule. Screenshots were reviewed in both widths.
 ## Reviewed Document publication recovery
 - Publish authority removed after review: desktop `z98k1nAnyt`, narrow `CzgmkVCe-z`; Draft editing remains authorized in this example, no new Publication is claimed.
 - Return from validation Review to exact invalid field: desktop `F3L2K4Qdia`, narrow `TR_20p30PM`; Step 3 alt-text error and Step 4 media issue stay visible.
@@ -41,7 +41,7 @@ The old order stays visible during Save. A confirmed rejection retains the propo
 - Move Explore from third to second Chapter: desktop `OcoAcG_lXC`, narrow `2Fgtvnaq5c`.
 - Confirmed saved order Create → Explore → Invite: desktop `sTmhIDFSBE`, narrow `B3Y_InCcYt`.
 
-The two Explore Screens and media/overlays remain attached. Open workspace's boundary Next target becomes Review setup; explicit Invite jumps remain attached to Invite. The first Chapter stays Create while start-Screen semantics remain open. All four were screenshot reviewed; see `docs/demo-ordering-flow.md`.
+The two Explore Screens and media/overlays remain attached. Open workspace's boundary Next target becomes Review setup; explicit Invite jumps remain attached to Invite. The first Chapter stays Create; the first Screen of that Chapter is the start Screen, including a welcome card when present. All four were screenshot reviewed; see `docs/demo-ordering-flow.md`.
 ## Reviewed Demo access removal
 - Editor access removed: desktop `nqJz1FIyAO`, narrow `bZe-HM6-Jl`. The private Demo, capture, Project, and Organization context are hidden; generic routes and original octopus remain.
 - Existing library denied frames `3DXBGZo_eP` and `YXYbNkAAHj` were corrected in place to remove private Organization/Project names and project-scoped navigation. All four were screenshot reviewed again.
@@ -227,7 +227,7 @@ All four screenshots were reviewed after edits. The no-instance illustration is 
 - Remove Team staging with four unsaved captured steps: 380×600 `jTTx3H_Pi5` (updated in place to remove decorative overlines), 320×568 `6X349jHeDJ`. The dialog names the instance, warns that unsaved steps cannot move to Ossie local, and offers Keep instance or Remove & discard. Screenshots reviewed; 380 font loading was rechecked.
 ## Reviewed Project creation
 - Base create Project `8oi9dqo9PL` / `SxDitG_nvu` had decorative eyebrow text removed and was screenshot rechecked.
-- Required name invalid `9MEAHOZVTw` / `RDRz3h1Bq4`; pending `4dJmWk4eQb` / `uoZWK-87yY`; definite rejection with preserved entries `a8gv9Sny4G` / `cF9fpHKR9y`; unknown result with status check before retry `CsmOyOofuP` / `A9L4aqg0Ot`. All desktop/narrow screenshots reviewed. Server uniqueness, length, and character rules remain open.
+- Required name invalid `9MEAHOZVTw` / `RDRz3h1Bq4`; pending `4dJmWk4eQb` / `uoZWK-87yY`; definite rejection with preserved entries `a8gv9Sny4G` / `cF9fpHKR9y`; unknown result with status check before retry `CsmOyOofuP` / `A9L4aqg0Ot`. All desktop/narrow screenshots reviewed. The accepted server rule is a required name of at most 120 characters, unique within the Organization ignoring case; these visual states do not prove server validation.
 ## Reviewed Projects collection recovery
 - Loading `wUtSADAXZ5` / `iiI2d-WdAi` shows no invented counts or active search results.
 - Read failure `SOmfIul7aE` / `fG4qMIjg5b` keeps Organization context and provides a clear retry; button styling was corrected after screenshot review.
@@ -251,8 +251,11 @@ All four screenshots were reviewed after edits. The no-instance illustration is 
 - Instance controls denied `jAZs2Doq_H` / `Vqnnx6gORg` hides diagnostics and secret configuration while routing back to available workspace work. These are operator-access proposals pending the access-model decision; both screenshots reviewed.
 - Existing Extension side-panel references `I-KuuFyrYl`, `ZaEn8Xq2pV`, `TwL6wYsiqf`, `iTaOtVYBCk`, and `JhCL-aWKF8` had decorative eyebrow text removed. Their state headings, progress, and action labels now carry context; all five screenshots rechecked.
 ## Reviewed Document Link analytics completion
-- Existing populated `X8IV39wL_c` / `j_0YcMifqM`, no views desktop `7eXzNQKsev`, tracking off desktop `xQwJbDEUEl`, loading desktop `-xw_FNSwNc`, partial ingestion desktop `aMHhacWZIY`, and request failed narrow `qWSIl7JYol` had decorative eyebrow text removed and were screenshot rechecked.
-- Added no views narrow `H0IJBcRwg9`, tracking off narrow `7zZCnZddgp`, loading narrow `0hsSXpDTEG`, partial ingestion narrow `KKZCHYph4D`, and request failed desktop `fNZnB1GMzs`. All screenshots reviewed. Zero, uncollected, processing, and failed values remain distinct.
+- Existing populated `X8IV39wL_c` / `j_0YcMifqM`, no views desktop `7eXzNQKsev`, loading desktop `-xw_FNSwNc`, partial ingestion desktop `aMHhacWZIY`, and request failed narrow `qWSIl7JYol` had decorative eyebrow text removed and were screenshot rechecked. Tracking-off desktop `xQwJbDEUEl` is historical and outside the accepted initial product.
+- Added no views narrow `H0IJBcRwg9`, loading narrow `0hsSXpDTEG`, partial ingestion narrow `KKZCHYph4D`, and request failed desktop `fNZnB1GMzs`. Tracking-off narrow `7zZCnZddgp` is historical. All screenshots were reviewed for their visual states; implementation must distinguish measured zero, processing, and failure without offering a tracking switch.
+
+## Reviewed Project deletion confirmation and pending
+- Owner-editing settings `CyNi3T4R31` / `3x8VkYawNC` now expose the accepted Delete Project action; Archive stays deferred. Confirmation `k5uyLDZhuv` / `VoL_aieFvk` (1280×800 / 390×844) lists fresh affected counts in the proposed UI, requires the Project name, and explains immediate access/Link blocking, 30-day restore, purge, and the need for new Links after restore. Pending `d6DPncZEQz` / `2LvG93vv0y` (1280×800 / 390×844) prevents repeat submission and points an uncertain response to status reconciliation. All six frames were screenshot reviewed; static counts are illustrative and must come from the server in the application. Definite rejection, unknown outcome, deleted, and restore states still need reviewed frames.
 ## Reviewed Project Member add/removal
 - Add existing Organization member: desktop `C-rWSGHYaN`, narrow `dBlAz3HEfJ`; pending `RjnJZI8YLz` / `r8lyUWOsoR`; stale-candidate rejection `Whm2dPCoMg` / `wXXNGWumrY`; confirmed Priya added `lbzu_UP60W` / `U63HFBXXZI`.
 - Remove Leo: confirmation `MPd0jg5cMn` / `I3_NUwBsdz`; pending `AeU-1r7Vvz` / `pqZs_-vvl6`; stale-authority rejection `FrTwRnaAHF` / `MpbcId9ab9`; confirmed removed `nuQ-uhwQ2a` / `4k_4yzbbK5`. Existing content and published links remain. All new/edited frames screenshot reviewed; narrow confirmation eyebrow removed.
