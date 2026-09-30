@@ -14,7 +14,7 @@ The original `ossie-screen-map` and `/home/tm/Desktop/software/ossie/docs/design
 - Slides final: desktop `vZD4Qwg99W`, narrow `qUyjYPF0ox`.
 - Post-Finish completion: desktop `RLPKYhEx4k`, narrow `3ZSUBjSR_I`.
 
-These use the original octopus, and completion art is a separate theme-swappable SVG. Every frame was screenshot reviewed. See `docs/document-reader-flow.md` for behavior and open analytics/access policy.
+These use the original octopus, and completion art is a separate theme-swappable SVG. Every frame was screenshot reviewed. See `docs/document-reader-flow.md` and the accepted decisions for the settled mode, analytics, and public-access behavior.
 ## Reviewed Document publication results
 - Publishing pending: desktop `C9doXOfxKd`, narrow `gGmlsWDvJc`.
 - Confirmed new Publication: desktop `ha4N0EkTP8`, narrow `HHo0Q-Z9FL`.
