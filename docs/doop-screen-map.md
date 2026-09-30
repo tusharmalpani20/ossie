@@ -174,7 +174,7 @@ The instance/Organization/Project destination remains fixed while recording and 
 - No eligible Project: 380×600 `076hHnnUHt`, 320×568 `I2io-ScZVQ`; connected instance and Organization remain visible, separate theme-swappable folder SVG, Project creation/switch paths, and disabled Start capture.
 
 All four frames were screenshot reviewed; the first 380 Project screenshot used a transient font fallback and was rechecked after the web font loaded.
-## Reviewed extension instance URL flow
+## Reviewed extension instance connection flow
 - Pristine: 380×600 `O4tHT-uxK8`, 320×568 `xrmjvqTlEa`.
 - Invalid remote HTTP: 380×600 `xbAkVd5YF5`, 320×568 `c8mtuJnfEF`.
 - Verifying exact origin: 380×600 `tpauD7HdBJ`, 320×568 `KPp2vJLrKh`.
@@ -182,7 +182,7 @@ All four frames were screenshot reviewed; the first 380 Project screenshot used 
 - Incompatible: 380×600 `gjMqcwlw3N`, 320×568 `kieLCBJz2b`.
 - Unreachable: 380×600 `hRbL6EPBdM`, 320×568 `Xj1WBl5bgB`.
 
-The add/verify flow was designed when the canvas allowed multiple saved instances. Its URL validation and incompatible/unreachable recovery remain useful, but any frame implying that Ossie local stays connected while adding another origin is **historical until updated**. The settled contract requires sign-out before connecting another origin. The extension specification defines the discovery endpoint and one-time-code authentication handoff; these are no longer Open questions. Twelve earlier render reviews established layout quality, not current semantic correctness.
+All twelve frames were updated and renamed to **Connect instance** from a signed-out, no-connected-instance state. URL validation distinguishes remote HTTPS from localhost development; verification does not sign the user in. A compatible result invites sign-in to the verified origin. Incompatible and unreachable results retain the entered origin and offer distinct recovery. All twelve frames were reopened and screenshot reviewed after revision; the 320px layouts were tightened so Verify/Sign in and Back remain visible above the footer. The discovery endpoint and one-time-code authentication handoff are specified in `extension-spec.md` and the accepted decisions.
 ## Reviewed operator and Document export refinements
 - Instance status healthy desktop `ru7X9awvkk`, degraded desktop `7tj8d_i3c7`, degraded narrow `UBe2JJTSAx`: decorative eyebrow text removed and each screenshot rechecked. Healthy narrow `eOaes2AOpL` shows six safe checks, backup caveat, and no secret values.
 - Document Share → Export narrow sheet `u3RqlEl_ex`: PDF/HTML/Markdown options, published source, page size/orientation, cover/Contents, source links, captions, theme colors, and filename preview. Screenshot reviewed after increasing control legibility.
