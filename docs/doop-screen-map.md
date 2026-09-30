@@ -106,7 +106,7 @@ The confirmation names Screen 2, two inbound Guide/CTA destinations, the retaine
 - Definite server rejection: desktop `eWdLWaTeVP`, narrow `B3A9yVtLWR`.
 - Unknown result after connection loss: desktop `6QgFFfldKJ`, narrow `u_rTTCRK2k`.
 
-The Link is bound to the published seven-Screen Demo, with an internal name, Public audience proposal, optional expiry, and per-Link tracking subject to deployment policy. Invalid forms keep values and show a summary plus field errors. Pending blocks duplicate creation; a confirmed rejection preserves input; an uncertain result performs read-only status reconciliation before any retry. Created Link shows a synthetic instance URL and zero separate views, with Copy requiring explicit feedback after action. The synthetic URL does not settle public URL shape. All twelve frames were screenshot reviewed; the narrow form omits a duplicate Publication field while retaining the Publication summary.
+These twelve 1280×800 desktop and 390×844 narrow frames were re-opened and screenshot reviewed against the settled rules. The valid, invalid, pending, and rejected forms show an editable suggested `onboarding-walkthrough` slug, its Project-unique scope, and a synthetic URL in the `org-slug/project-slug/share/link-slug` shape. They have no tracking toggle. The Link targets the seven-Screen immutable Demo Publication, with an internal name, Public-only audience and optional expiry. Invalid fields retain input; pending blocks duplicate submission; definite rejection preserves values; unknown outcome requires a read-only status check before retry. Confirmed creation shows the actual-shaped public URL and zero per-Link views. Narrow forms retain the Publication summary while omitting a duplicate Publication field. The slug is a public route, not a secret token; implementation must enforce Project uniqueness and never reuse a revoked/expired slug.
 ## Reviewed Link copy feedback
 - Clipboard success: desktop `T81-VG9VDr`, narrow `HHSYOsugdq`.
 - Clipboard denied: desktop `od6GZMdDJ5`, narrow `qAZD6AgsvA`.
@@ -119,7 +119,7 @@ Success follows a confirmed Copy action; denied leaves the active Link and selec
 - Definite server rejection: desktop `QHwb_yP5c4`, narrow `aMm2gseqYX`.
 - Unknown result after connection loss: desktop `X92E6XlJi1`, narrow `eZvU-ZD5DR`.
 
-The confirmation explains that readers and embeds using this Link become unavailable after success, while the immutable Demo and other Links remain. Pending/unknown do not claim access has ended and prohibit a blind repeat; the desktop list says Last confirmed Active. Confirmed success shows Revoked in the list and requires a new token to share again. Definite rejection leaves the Link Active. Historical analytics retention is left as an open policy in the written specification rather than promised in product copy. All ten frames were screenshot reviewed.
+The confirmation explains that readers and embeds using this Link become unavailable after success, while the immutable Demo and other Links remain. Pending/unknown do not claim access has ended and prohibit a blind repeat; the desktop list says Last confirmed Active. Confirmed success shows Revoked in the list; a new Link with a new never-reused slug is needed to share again. Definite rejection leaves the Link Active. Authorized Project users retain the revoked Link's analytics until Project purge. The older token and open-retention wording in these frames is historical until their rendered copy is updated. All ten frames were previously screenshot reviewed for their state composition.
 ## Reviewed Demo iframe embed configuration
 - Responsive iframe ready: desktop `UfpbECISjN`, narrow `7WL7ofkn1K`.
 - Fixed width below minimum: desktop `bzvYAcX_At`, narrow `iUZK3CzeZ5`.
@@ -132,9 +132,9 @@ These bind Embed to the selected Link and immutable seven-Screen Demo Publicatio
 - Loading: desktop `4kucBEeMsA`, narrow `-AzrME3T_E`.
 - Partial ingestion: desktop `BD_1_T9ZiG`, narrow `uq7-mOBAN-`. Views are confirmed while Screen progress and completion remain unavailable during processing.
 - Request failure: desktop `KsjCK69p9Y`, narrow `QwsRwo9EFh`.
-- Tracking disabled: desktop `D4JcV4jRQg`, narrow `WsIPx5d4bv`.
+- Historical tracking-disabled proposal, **not an implementation target**: desktop `D4JcV4jRQg`, narrow `WsIPx5d4bv`.
 
-These distinguish measured zero from unavailable/not collected, show explicit Link and Demo Publication context plus date range/timezone, and make ingest delay and request failure visible. The disabled state shows no numbers or ingestion-delay notice. Populated figures and screenshots are synthetic design fixtures. Doop frames do not prove collection, session logic, analytics privacy, or chart interaction.
+The current states distinguish measured zero from temporary unavailable/not-yet-processed results, show explicit Link and Demo Publication context plus date range/timezone, and make ingest delay and request failure visible. The tracking-disabled pair is retained only as historical evidence because qualifying public views are tracked without a per-Link switch. Populated figures and screenshots are synthetic design fixtures. Doop frames do not prove collection, session logic, analytics privacy, or chart interaction.
 ## Reviewed analytics filters and Project rollup
 - Demo Link filters open: desktop `aG-5VctcEu`, narrow `jZe2HUuerR`. The date selection stays scoped to one named Link and shows the time zone; it does not silently combine another Link.
 - Project analytics populated rollup: desktop `FlLKknE2f1`, narrow `9FfnvFyEZ-`. Synthetic results from two tracked Links are summed explicitly: 540 successful view loads and 258 completions. Rows lead to separate Link analytics. Both frames were screenshot reviewed after the initial-metrics update.
