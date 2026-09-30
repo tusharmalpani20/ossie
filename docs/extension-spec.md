@@ -25,7 +25,9 @@ Verification should confirm that the endpoint identifies itself as a compatible 
 | Switch active instance | Header, Organization list, Project list, recents, and capture target change together | Preserve unsaved session under its original instance |
 | Remove instance | Name origin, sign-in loss, cached recents, and any unsaved session in confirmation | Cancel; only remove after explicit destructive confirmation |
 
-**Open:** authentication handoff and token storage mechanism, verification endpoint/version policy, and whether an instance can be relabeled or have its URL edited after connection. Treat URL change as a new instance unless a future decision establishes safe migration.
+An instance label can be edited locally after connection. This changes only the displayed name; its normalized origin, credentials, Organization and Project choices, and unsaved captures remain attached to the same instance. Changing the origin is not an edit: add and verify a new instance instead.
+
+**Open:** authentication handoff and token storage mechanism, and verification endpoint/version policy. Any future migration between instance origins needs a separate security and capture-destination decision.
 
 ## Destination and permissions
 
