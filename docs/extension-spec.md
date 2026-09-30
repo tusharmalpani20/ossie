@@ -4,7 +4,7 @@ Status: product and design target. The screens in Doop are visual references, no
 
 ## Purpose and boundaries
 
-The extension records a browser journey for a Document or screenshot Demo, then saves its captures into one Project Media Library. A user can connect the same extension to multiple Ossie deployments, including self-hosted deployments. One capture session belongs to **one instance, one Organization, and one Project** from start to save or discard. Switching the visible active instance must never change a session's destination or move its unsaved data.
+The extension records a browser journey for a Document or screenshot Demo. Each accepted click/capture action is saved immediately to the selected instance and its Project Media Library; Finish finalizes the Draft. A user can connect the same extension to multiple Ossie deployments, including self-hosted deployments. One capture session belongs to **one instance, one Organization, and one Project** from start to finish or discard. Switching the visible active instance must never change a session's destination or move pending data.
 
 The popup is for fast capture controls. The side panel keeps context, recent work, capture review, and recovery available while the user browses. The portal remains the place for full Document/Demo editing, publication, links, analytics, and Organization/Project administration.
 
@@ -35,7 +35,7 @@ The popup and side panel display the selected instance label/origin, Organizatio
 
 Starting capture requires a signed-in instance, a selected authorized Project, a supported active tab, and the browser permission needed for that tab. Request tab/host permission at the moment it is needed and explain denial without losing destination choices. Browser internal pages, extension stores, restricted schemes, inaccessible frames, or policy-blocked tabs show a restricted-page state with a safe next action. A permission grant for one tab is not a blanket authorization to capture all sites.
 
-The capture session freezes its instance, Organization, Project, content type, and starting tab identity. During capture, show that destination in the popup/side panel and a compact in-page recording indicator. If the user changes active instance in settings, the running session remains bound to its original destination; show the mismatch and require returning to it before save. Never offer a one-click cross-instance transfer of captured assets.
+The capture session freezes its instance, Organization, Project, content type, and starting tab identity. During capture, show that destination in the popup/side panel and a compact in-page recording indicator. If the user changes active instance in settings, the running session remains bound to its original destination; show the mismatch and require returning to it before retry/finalization. Never offer a one-click cross-instance transfer of captured assets.
 
 ## Capture state machine
 
@@ -46,23 +46,23 @@ The capture session freezes its instance, Organization, Project, content type, a
 | No eligible Project | Open portal or choose another Organization | Switch instance | Permission or empty Project explanation |
 | Ready | Start Document capture or choose Demo capture | Change destination; open side panel | Instance, Organization, Project, tab title, capture type |
 | Requesting permission | Wait for the browser prompt | Help with site access; dismiss the prompt in the browser | Which tab/site is requested; selected destination; no captured steps yet |
-| Recording | Finish | Pause, cancel, review count | Step count, target, local unsaved status |
+| Recording | Finish | Pause, cancel, review count | Confirmed saved count, saving action, pending action, fixed target |
 | Paused | Resume | Finish, cancel | Existing steps remain visible; no new events |
-| Reviewing | Save to new/existing authorized draft | Reorder, delete, redact, retake where supported | Screenshots, candidate labels, warnings, destination |
-| Saving | Wait | Retry after failure | Per-asset/document progress; avoid duplicate uploads |
+| Reviewing | Finish into new/existing authorized draft | Reorder, delete, redact, retake where supported | Server-confirmed steps, any pending action, warnings, destination |
+| Finalizing | Wait | Check uncertain result | Captured assets already stored; Draft finalization progress |
 | Saved | Open Document/Demo | Start new capture | Saved target and Media Library association |
-| Interrupted/offline | Retry original instance | Review local steps, switch visible instance | Steps are unsaved and still belong to original instance |
-| Discard confirmation | Discard local session | Keep reviewing | Named session, step count, irreversible local loss |
+| Interrupted/offline | Check and retry original instance | Review pending action, switch visible instance | Confirmed steps versus unconfirmed actions, original destination |
+| Discard confirmation | Discard pending local recovery | Keep reviewing | Named session, pending count, effect on already saved server source |
 
-The popup closing must not quietly discard an active capture. If recording cannot continue without the popup, preserve a clear interrupted state and recoverable local steps. Pausing does not upload. Finishing recording does not publish or create a public link. A Demo cannot be converted into a Document by changing only its label; destination choice must create the corresponding content structure.
+The popup closing must not quietly discard an active capture. Preserve an unconfirmed action with a stable operation identity across popup closure and browser restart. On reconnect, check the original instance for the result before retrying the same operation; a lost response must not duplicate a step. Pausing stops new capture actions. Finishing recording does not perform the first bulk upload, publish, or create a public link. A Demo cannot be converted into a Document by changing only its label; destination choice must create the corresponding content structure.
 
 ## Step review and data protection
 
-For each captured event, display screenshot thumbnail, proposed instruction, page title, sanitized source URL, viewport, click marker, and timestamp as appropriate. Allow edit instruction, reorder, remove, annotate/redact, and choose whether to include a source link. Show the number of steps and approximate local storage impact. Capture screenshots and click locations, but never intentionally store typed field values, passwords, cookies, auth headers, or hidden DOM content. Warn users to inspect screenshots before save because visible personal information may still appear in an image; provide practical redaction.
+For each captured event, display screenshot thumbnail, proposed instruction, page title, sanitized source URL, viewport, click marker, timestamp, and confirmed/pending state as appropriate. Allow edit instruction, reorder, remove, annotate/redact, and choose whether to include a source link. Show the saved count and any pending local recovery item. Capture screenshots and click locations, but never intentionally store typed field values, passwords, cookies, auth headers, or hidden DOM content as structured event data. Because screenshot pixels reach the instance on each accepted capture, post-capture review/redaction does **not** remove sensitive pixels from the original upload. Explain this before Start and support exclusion of sensitive pages/actions; image editing produces a derived/redacted asset rather than pretending the original was never stored.
 
-The Project Media Library receives each saved screenshot as a Project Media Asset. A draft references those asset IDs. Failed upload retries must preserve association and avoid creating duplicate assets or duplicate draft steps. Original captures are immutable; edits are separate annotations or derived assets. Do not claim a save succeeded until the server confirms both content and media references.
+The Project Media Library receives each confirmed screenshot as a Project Media Asset during recording. A draft references those asset IDs. Failed action retries must preserve association and avoid creating duplicate assets or duplicate draft steps. Original captures are immutable; edits are separate annotations or derived assets. Do not claim an action saved until the instance confirms both event and media association; do not claim Finish succeeded until Draft finalization is confirmed.
 
-**Open:** exact local encryption/retention policy for unsaved sessions, screenshot redaction defaults, and quota behavior. These choices affect privacy and deletion and need explicit decisions before implementation.
+**Accepted:** local retention exists only for unconfirmed-action recovery and survives browser restart until confirmation or explicit discard. Exact local encryption, quota behavior, and browser-side screenshot masking remain open implementation/security decisions.
 
 ## Failure, recovery, and destructive states
 
@@ -76,10 +76,10 @@ The Project Media Library receives each saved screenshot as a Project Media Asse
 | Protected or restricted tab | Browser/internal page or policy restriction; host permission may not resolve it | Open a supported page; retain instance and Project; do not imply that granting site access can capture protected pages |
 | Project permission removed | Original Project and unsaved capture count | Request access; discard; no silent alternate Project |
 | Storage full/quota exceeded | Whether device or instance storage is affected | Free space; retry; safe local export only if designed |
-| Network drops during save | Which assets/steps remain pending | Retry idempotently; review; do not show Published |
+| Network drops during a click/capture save | Which actions are confirmed versus pending | Check original outcome, retry idempotently, review; do not show pending actions as saved |
 | Remove instance with unsaved capture | Instance, session, step count, credential/cache loss | Cancel or confirm discard then remove |
 
-Use a non-destructive warning for disconnect/retry, an explicit destructive confirmation for discard/remove, and a visible success receipt after save. Error copy must not expose private source URLs or capture text in shared diagnostics. No automatic upload to another instance is a recovery option.
+Use a non-destructive warning for disconnect/retry, an explicit destructive confirmation for discard/remove, and a visible success receipt after each saved action and after finalization. Error copy must not expose private source URLs or capture text in shared diagnostics. No automatic upload to another instance is a recovery option.
 
 ## Screen and layout inventory
 
