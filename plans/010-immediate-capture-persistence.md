@@ -1,6 +1,6 @@
 # Immediate capture persistence
 
-Status: planned, 2026-10-02. This is the server save/recovery boundary before browser recording and structurally correct Draft finalization.
+Status: implemented server persistence boundary, 2026-10-02. This is the server save/recovery boundary before browser recording and structurally correct Draft finalization.
 
 ## Scope and useful path
 
@@ -25,3 +25,19 @@ Add creation/status, exact action save/status, paged action reads, session reads
 ## Verification and closeout
 
 Real HTTP/PostgreSQL/filesystem tests must cover start/member/isolation, actor and origin binding, independent-login recovery, atomic event+asset+audit rollback, concurrent exact replay and status serialization, payload conflict, metadata/type/size bounds, sanitization and forbidden structured fields, cross-Project asset reuse prevention, expiry/access loss after locks, paused/discarded state, protected deletion, 30-day cleanup with manual/other protected assets, and Project lifecycle purge/tombstones. Run affected suites then required `bun run check`. Inspect actual captured Library assets at desktop/narrow using synthetic test screenshots; existing collection design is reused. Record deviations and precise exclusions; commit small verified changes before browser capture/Draft structural work.
+
+## Implemented choices and evidence
+
+Migration 007 adds frozen actor/deployment/Project Capture Sessions, ordered actions, capture references and stripped operation tombstones. Creation and action status use the same actor-scoped locks as saves, including across independent extension logins. Exact immutable proposal replay returns the same saved identity; conflicting reuse rejects. Fresh Project/session/deadline checks follow body decoding, lock waits and file writes. Capture capability remains false.
+
+Multipart accepts exactly one screenshot and one metadata field, with strict top-level and nested field allowlists and NUL rejection. The configured screenshot limit defaults to 25 MiB; aggregate transport adds 24 KiB, JSON metadata is capped at 16 KiB, and body consumption has a 60-second timeout and abort handling. The shared Sharp decoder checks actual image type and all frames while retaining its safety defaults. Source URLs retain only sanitized HTTP(S) URLs without query, fragment or userinfo; source metadata and screenshot bytes never enter audit summaries.
+
+Persistent `has_capture` marks screenshot provenance independently of temporary protection, including when capture reuses an existing manual asset. SHA reuse preserves existing asset metadata and source type. Discard releases resumable capture references while preserving confirmed Library originals. Explicit Library deletion can detach discarded event asset links and strip their operation receipts. It cannot delete a protected asset.
+
+The fixed 30-day deadline is measured from session start. Maintenance locks Organization→Project→Capture Session, immediately strips private event metadata on its first expiry pass, and removes eligible capture-origin assets in bounded batches of at most 25 per session. Manual uploads, including later manual duplicate reuse, and remaining Draft/history/Publication/capture references preserve assets. Cleanup jobs and stripped actor/operation tombstones prevent orphaned files and retry resurrection; automatic retention audit commits in the same transaction. Project dependency counts include Capture Sessions and operations, and purge removes their references/rows before assets.
+
+Verification: all eight real HTTP/PostgreSQL/filesystem test files pass, 95 tests / 1,932 assertions. Capture adds 10 tests / 186 assertions and independent retention adds four / 332; the affected suites pass 39 tests / 989 assertions. Strict server TypeScript and `bun run check` pass.
+
+Real Chromium HTTP requests from a trusted installed extension origin generated a synthetic 800×600 PNG: session creation 201, action save 201, exact GET returning the same action, and replay 200 with the same identity. The saved source URL omitted its query and fragment. Actual portal Screenshots filtering, captured provenance and protected deletion were inspected at 1280-pixel desktop and 390-pixel narrow widths; lifecycle review showed one asset and one Capture Session. Narrow collection accessibility found zero violations/incomplete checks; detail found zero violations and one Base UI inert-guard manual-review category. Browser testing found clean Media Detail Escape losing focus because a redundant busy callback refreshed the list; the fix restores focus to the asset button without an Updating state.
+
+This HTTP fixture proves the installed extension-origin persistence path, not toolbar capture. Browser recording, Pause/Resume UI, durable local unconfirmed-action recovery, Finish, existing-Draft insertion and Document/Demo editors remain unimplemented. Inspected recording/privacy/site-access frames above are future runtime references; this slice reuses the actual Media Library and lifecycle UI. Verified checkpoints: `4bd1888`, `0472193`, `55e6d51`, `733d387`, `2682683`.

@@ -30,6 +30,12 @@ bun --env-file=.env.local test apps/portal/server
 bun run check
 ```
 
-Current focused evidence: 11 extension tests / 43 Bun assertions, including subprocess-isolated mocked-Chrome initialization, sender rejection, discovery and storage-fault authority clearing; 81 real HTTP/PostgreSQL server tests / 1,415 assertions. Mocked browser APIs verify broker contracts, not native permission UI.
+Current focused evidence: 11 extension tests / 43 Bun assertions, including subprocess-isolated mocked-Chrome initialization, sender rejection, discovery and storage-fault authority clearing; slice 009 server evidence was 81 real HTTP/PostgreSQL tests / 1,415 assertions. Mocked browser APIs verify broker contracts, not native permission UI.
 
 Actual unpacked Chromium checks include lost portal approval-acknowledgement recovery, independent sign-in, sequential isolated localhost instances on ports 4000/4001, and Project pagination/search/keyboard navigation at 320 pixels. Localhost host access was granted through extension settings. Final rebuilt-extension checks also cover signed-out and signed-in worker reload with refreshed destination, local label editing, approval reload/revoke recovery, canceled-change focus return, real unreachable/incompatible responses, 320-pixel invalid-URL reflow and the inspected 380-pixel layout. The final accessibility check found zero violations/incomplete checks; `bun run check` and the focused extension run passed. Native host-prompt acceptance/denial and lost exchange-acknowledgement UI still need browser checks. Toolbar capture grants are later work. See [slice 009](../../plans/009-extension-connection.md) for design inspection and the portal approval composition deviation.
+
+## Server capture boundary
+
+[Slice 010](../../plans/010-immediate-capture-persistence.md) implements frozen Capture Sessions and immediate screenshot/action persistence, exact operation recovery, server Pause/Resume/Discard and 30-day cleanup. The popup still reports capture unavailable: browser recording, Pause UI, durable local pending-action recovery and Finish are not implemented. No toolbar capture grant is claimed.
+
+Current server verification is 95 real tests / 1,932 assertions across eight files; strict server TypeScript and `bun run check` pass. A trusted installed extension-origin HTTP fixture in real Chromium saved a synthetic 800×600 PNG, checked the exact action and replayed it with the same identity. Portal Library/lifecycle checks verify real screenshot provenance and protection. This fixture verifies HTTP persistence, not actual tab capture or Draft finalization.
