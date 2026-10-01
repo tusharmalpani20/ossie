@@ -1,0 +1,40 @@
+import { expect, test } from "bun:test";
+import { fileURLToPath } from "node:url";
+
+const harness = fileURLToPath(
+  new URL("./background-harness.ts", import.meta.url),
+);
+for (const [scenario, behavior] of [
+  [
+    "initialization",
+    "trusted storage initialization failure stays closed across messages",
+  ],
+  [
+    "sender",
+    "only this extension popup can read broker state, without its credential",
+  ],
+  [
+    "session",
+    "revoked session clears identity despite storage failure and blocks later private reads",
+  ],
+  [
+    "organization",
+    "removed Organization clears both destination scopes despite storage failure",
+  ],
+  ["project", "removed Project clears only that scope despite storage failure"],
+] as const) {
+  test(behavior, async () => {
+    const child = Bun.spawn([process.execPath, harness, scenario], {
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    const [output, errors, exitCode] = await Promise.all([
+      new Response(child.stdout).text(),
+      new Response(child.stderr).text(),
+      child.exited,
+    ]);
+    expect(errors).toBe("");
+    expect(exitCode).toBe(0);
+    expect(JSON.parse(output)).toEqual({ passed: true, scenario });
+  });
+}

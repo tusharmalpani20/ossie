@@ -5,7 +5,28 @@
   "version": "0.1.0",
   "action": {
     "default_popup": "popup.html",
-    "default_icon": { "16": "icons/ossie-16.png", "32": "icons/ossie-32.png" }
+    "default_icon": {
+      "16": "icons/ossie-16.png",
+      "32": "icons/ossie-32.png"
+    }
   },
-  "icons": { "16": "icons/ossie-16.png", "32": "icons/ossie-32.png", "48": "icons/ossie-48.png", "128": "icons/ossie-128.png" }
+  "icons": {
+    "16": "icons/ossie-16.png",
+    "32": "icons/ossie-32.png",
+    "48": "icons/ossie-48.png",
+    "128": "icons/ossie-128.png"
+  },
+  "permissions": [
+    "storage"
+  ],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*",
+    "http://[::1]/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  }
 }

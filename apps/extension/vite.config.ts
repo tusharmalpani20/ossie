@@ -6,6 +6,9 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   build: {
     outDir: "dist",
-    rollupOptions: { input: "popup.html" },
+    rollupOptions: {
+      input: { popup: "popup.html", background: "src/background.ts" },
+      output: { entryFileNames: (chunk) => chunk.name === "background" ? "background.js" : "assets/[name]-[hash].js" },
+    },
   },
 });
