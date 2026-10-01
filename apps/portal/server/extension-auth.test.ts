@@ -34,7 +34,7 @@ async function exchange(pending: ReturnType<typeof proof>) {
 test("discovery is public, stable and truthful, and an independent extension session recovers exact exchange", async () => {
   const discovery = await fixture.request("/.well-known/ossie");
   expect(discovery.status).toBe(200);
-  expect(discovery.data).toMatchObject({ instance: { origin: fixture.origin, name: "Ossie" }, protocol: { major: 1 }, capabilities: { extensionSignIn: true, capture: false } });
+  expect(discovery.data).toMatchObject({ instance: { origin: fixture.origin, name: "Ossie" }, protocol: { major: 1 }, capabilities: { extensionSignIn: true, capture: true } });
   expect((await fixture.request("/.well-known/ossie")).data.instance.id).toBe(discovery.data.instance.id);
   const actor = await fixture.signup("extension-contract");
   const pending = await approve(actor.client, discovery.data.instance.id);

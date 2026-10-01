@@ -48,7 +48,7 @@ test("a capture action immediately commits one sanitized event, Project asset an
   expect(saved.data.confirmedCount).toBe(1);
   expect((await fixture.request(`/api/projects/${projectId}/media?filter=screenshots`, actor.client)).data.items[0].id).toBe(saved.data.asset.id);
   expect((await fixture.request(`/api/projects/${projectId}/media/${saved.data.asset.id}/delete`, actor.client, { revision: 1 })).status).toBe(409);
-  expect((await fixture.request("/.well-known/ossie")).data.capabilities.capture).toBe(false);
+  expect((await fixture.request("/.well-known/ossie")).data.capabilities.capture).toBe(true);
 });
 
 async function start(projectId: string, credential: string, kind = "document", operationId = crypto.randomUUID()) {

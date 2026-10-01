@@ -93,7 +93,7 @@ export async function extensionRoutes(db: SQL, storage: MediaStorage, request: R
     if (discovery) {
       if (request.method !== "GET") throw new ApiError(404, "This endpoint is unavailable.");
       headers.set("Access-Control-Allow-Origin", "*");
-      return respond({ instance: { id: identity, origin, name: "Ossie" }, protocol: { major: 1 }, capabilities: { extensionSignIn: true, capture: false } });
+      return respond({ instance: { id: identity, origin, name: "Ossie" }, protocol: { major: 1 }, capabilities: { extensionSignIn: true, capture: true } });
     }
     if (/^\/api\/extension\/authorizations(?:\/|$)/.test(url.pathname)) return await extensionAuthorizationRoutes(db, request, portalAuth, identity, origin);
     const source = request.headers.get("origin");

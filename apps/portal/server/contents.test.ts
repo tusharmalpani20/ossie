@@ -68,7 +68,7 @@ test("blank Documents and Demos persist real Drafts, retained history and conten
     expect(Buffer.from(history.encoded_state)).toEqual(Buffer.from(stored.encoded_state));
     expect(await db`SELECT id FROM audit_events WHERE target_id=${result.data.content.id}`).toHaveLength(1);
   }
-  expect((await fixture.request("/.well-known/ossie")).data.capabilities.capture).toBe(false);
+  expect((await fixture.request("/.well-known/ossie")).data.capabilities.capture).toBe(true);
 });
 
 test("blank creation is exact actor-idempotent across logins and isolates operation receipts", async () => {
