@@ -1,0 +1,17 @@
+# 006 — Invitation collection navigation and recovery
+
+Status: in progress. Organization administration is verified through `5c496c3`.
+
+## Purpose and scope
+
+Organization Admins find and review invitations across a growing collection, revoke a named invitation and recover uncertain creation/revocation without depending on visible page contents. Preserve seven-day single-use fixed roles, manually shared creation-only URLs and existing acceptance behavior. No invitation cap, email, new expiry policy or persistent raw credential.
+
+## Implementation
+
+- Inspect membership/product/collection contracts and existing entry API/tests. Actual status-list screenshots `HioKRYmY37`/`2fWsTRkaOx` were inspected. They show unavailable later Copy actions and no narrow search/pagination: reconcile these frames to creation-only copying, role/ID/creator identification and common growing-list controls before implementing the UI.
+- Server: Admin-only literal full-collection search by invitation ID and creator name/email, role/status filters, created newest/oldest deterministic sort, exact authorized counts, 25/50/100 pagination. Serialize reads with actor writes and fresh Organization authorization. Keep `invitations` response key for existing clients/tests, adding totals/page metadata. Target GET returns one authorized current invitation or null independently of pagination.
+- Creation: optional actor-scoped UUID/ULID operation ID, durable record committed with invitation/audit. Operation lookup under fresh authority returns the matching invitation or confirmed absence after waiting. Replaying the same role/scope returns existing identity without raw URL; a different proposal conflicts. Raw credential is generated independently, shown once and never stored in operations or audits. A recovered ready invitation has no recoverable URL: explicitly revoke it before replacing. No automatic duplicate creation.
+- Client: split invitation administration from acceptance along meaningful responsibilities. Reuse shared Field/Input/Select/VirtualList/Pagination/Dialog/illustrations. Namespaced URL query/filter/sort/page; debounce/Enter and Back restoration; truthful populated/loading/updating/empty/filtered-empty/error/restricted states. Pending/unknown blocks duplicates and navigation; a fresh target/operation check resolves uncertainty. Focus/30-second authority refresh clears private rows, raw URL and dialogs on lost permission, with session refresh to reflect role/context.
+- Preserve forms on definite errors. Revoke confirmation identifies role, ID, creator and creation time; do not infer target absence from a filtered list. Unknown creation remains tied to its operation until authoritative check; recovered identity appears in a separate actionable recovery panel even if it does not match current filters.
+- Verify real PostgreSQL full search/status/paging/tie-breaks, cross-tenant/Member denials, operation idempotency, concurrent checks, rollback/audit and no credential leakage. Keep source below 1,000 lines: move reusable test fixture setup into a focused helper and put new invitation tests in a separate domain suite rather than enlarging existing 898-line suite.
+- Browser: synthetic collection larger than a page, desktop/narrow/reflow, Home/End and bounded mounts, filters/query/Back, create/copy/hide, real revoke and deliberate response loss with target outside current filtered page, creation recovery, stale Admin clearing. Run focused tests and `bun run check`, record limitations and push focused commits.
