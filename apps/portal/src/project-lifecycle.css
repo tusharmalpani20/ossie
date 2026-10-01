@@ -1,0 +1,110 @@
+.project-lifecycle-danger,
+.project-lifecycle-card {
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  min-width: 0;
+  background: var(--surface);
+}
+.project-lifecycle-danger {
+  border-color: var(--error);
+  margin-top: 24px;
+}
+.project-lifecycle-card {
+  box-shadow: var(--shadow);
+  max-width: 900px;
+}
+.project-lifecycle-danger h2,
+.project-lifecycle-card h1 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  margin: 0 0 12px;
+}
+.project-lifecycle-card h1 {
+  font-size: clamp(28px, 4vw, 40px);
+}
+.project-lifecycle-danger h2 {
+  font-size: 24px;
+}
+.project-lifecycle-danger p,
+.project-lifecycle-card p {
+  color: var(--muted-ink);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.project-lifecycle-note {
+  margin: 20px 0;
+  padding: 18px;
+  background: var(--secondary-background);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.project-lifecycle-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+}
+.project-lifecycle-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+.project-lifecycle-counts > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--secondary-background);
+}
+.project-lifecycle-counts dt {
+  font-size: 12px;
+}
+.project-lifecycle-counts dd {
+  order: -1;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 800;
+}
+.project-lifecycle-policy {
+  border-left: 4px solid var(--eyebrow);
+  background: color-mix(in srgb, var(--eyebrow) 20%, var(--surface));
+  padding: 12px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.project-lifecycle-policy p {
+  margin: 4px 0 0;
+}
+.project-lifecycle-dialog p,
+.project-lifecycle-dialog h2 {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .project-lifecycle-danger,
+  .project-lifecycle-card {
+    padding: 18px;
+  }
+  .project-lifecycle-actions > button {
+    flex: 1;
+  }
+}
+.project-lifecycle-icon {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--secondary-background);
+  margin-bottom: 20px;
+}
+.project-lifecycle-icon svg {
+  width: 26px;
+  height: 26px;
+}

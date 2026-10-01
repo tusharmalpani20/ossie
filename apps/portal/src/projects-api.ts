@@ -9,6 +9,8 @@ export type Project = {
   owner: { id: string; name: string };
   memberCount: number;
   updatedAt: string;
+  deletedAt?: string | null;
+  recoveryDeadline?: string | null;
 };
 export type ProjectPage = {
   items: Project[];
