@@ -13,10 +13,10 @@ Passwords currently require 12–128 characters and use Bun Argon2id. Sessions e
 Run the focused real HTTP/PostgreSQL tests:
 
 ```sh
-bun --env-file=.env.local test apps/portal/server/api.test.ts
+bun --env-file=.env.local test apps/portal/server
 ```
 
-The suite creates a randomly named schema in the configured database, uses four database connections for races, and drops only that schema. It uses synthetic accounts and verifies credential/session lifecycle, tenant isolation, Admin checks, expiry/revoke/accept races, and audit rollback. The configured database user requires permission to create schemas for this suite. `bun run check` remains the repository-wide code/build check.
+Each suite creates a randomly named schema in the configured database, uses four database connections for races, and drops only that schema. It uses synthetic accounts and verifies credential/session lifecycle, tenant isolation, Admin checks, expiry/revoke/accept races, and audit rollback. The configured database user requires permission to create schemas for this suite. `bun run check` remains the repository-wide code/build check.
 
 This slice supplies local accounts and copied invitations. Password reset, email delivery, and extension handoff are later slices; this entry server is not a production deployment guide.
 
@@ -41,3 +41,11 @@ After locking the actor session, Project management locks Organization, Organiza
 Organization roster/detail and owned-Project dependency reads require current Admin membership. Roster search covers all names/emails, with role filter, deterministic name/recently-joined sort, and 25/50/100 pagination. Role changes require the expected current role. Organization-first serialization prevents concurrent last-Admin demotion/removal. Removal checks every owned Project, returns a bounded initial dependency list, and offers full paginated name/slug search; replacement ownership must be assigned explicitly.
 
 Demotion retains direct Project membership and ownership. Removal deletes direct memberships, advances affected Project revisions, and commits its audit atomically with the Organization membership deletion. Content remains. Sessions are global account identities: removal does not revoke other Organizations or lock another user's sessions. Every tenant request checks fresh membership; `/api/session` waits on the actor session lock, refreshes active context after the wait, and filters unavailable Organization context. Recovery reads run within that transaction to avoid nested connection acquisition under pool contention.
+
+## Invitation administration
+
+Admin-only invitation GET supports literal full-ID and creator name/email search, role/status filters, deterministic newest/oldest order and page sizes 25/50/100. Counts and rows share one statement timestamp after the Organization lock. Authorized target GET returns the current row or null independently of pagination.
+
+Creation accepts an optional actor-scoped UUID/ULID `operationId`. Its durable record commits with the invitation and audit. A matching replay returns the existing invitation with no URL; conflicting role or Organization proposals fail. Operation GET waits for current authority and reports the invitation or confirmed absence. Raw credentials are returned only by the original creation and never persist in operation or audit records. Recovered ready links must be explicitly revoked before replacement in the portal.
+
+Actor-session expiry is rechecked after Organization lock acquisition in invitation, selection, acceptance, membership and Project routes. This prevents a request queued behind another transaction from acting after its session expires. Focused tests cover these waits separately from collection and operation recovery.

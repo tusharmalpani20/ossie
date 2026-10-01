@@ -1,6 +1,6 @@
 # Start here: build the new Ossie
 
-**Status:** implementation reference, not a claim that these features ship. The foundation, local account/Organization invitation entry and Project identity/collection path are implemented; [implementation status](implementation-status.md) records verified behavior and remaining work. Use only `/home/tm/Desktop/software/ossie`; the archived Ossie code and its agent skills do not define this product. The [56-answer decision checklist](decision-traceability.md) and [accepted 2026-10-01 decisions](accepted-decisions-2026-10-01.md) override older proposals. If a referenced frame conflicts with a settled rule, use the rule and correct the frame before implementing it.
+**Status:** implementation reference, not a claim that these features ship. The foundation, local account/Organization invitation entry, Project identity/membership, Organization member administration and invitation collections are implemented; [implementation status](implementation-status.md) records verified behavior and remaining work. Use only `/home/tm/Desktop/software/ossie`; the archived Ossie code and its agent skills do not define this product. The [56-answer decision checklist](decision-traceability.md) and [accepted 2026-10-01 decisions](accepted-decisions-2026-10-01.md) override older proposals. If a referenced frame conflicts with a settled rule, use the rule and correct the frame before implementing it.
 
 ## What a person does in Ossie
 

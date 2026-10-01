@@ -1,6 +1,6 @@
 # Ossie documentation
 
-These documents specify the **new Ossie product**. They do not inherit the older repository's architecture or skills. Most detailed flows are design targets; foundation and local account/Organization invitation entry are implemented. See [implemented behavior and verification](implementation-status.md). Do not describe a frame or specification as shipped behavior.
+These documents specify the **new Ossie product**. They do not inherit the older repository's architecture or skills. Most detailed flows are design targets; foundation, local accounts/Organization invitation entry, Project identity/membership, Organization member administration and invitation collections are implemented. See [implemented behavior and verification](implementation-status.md). Do not describe a frame or specification as shipped behavior.
 
 Start with the plain-language [Start here guide](start-here.md): purpose, user journeys, roles, data rules, feature-to-spec-to-Doop map, and an ordered build sequence. Then read the smallest governing specification for the feature you are building.
 

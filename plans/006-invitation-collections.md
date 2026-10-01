@@ -1,6 +1,6 @@
 # 006 — Invitation collection navigation and recovery
 
-Status: in progress. Organization administration is verified through `5c496c3`.
+Status: implemented and verified. Organization administration is verified through `5c496c3`; this slice adds invitation collections and authoritative recovery.
 
 ## Purpose and scope
 
@@ -15,3 +15,18 @@ Organization Admins find and review invitations across a growing collection, rev
 - Preserve forms on definite errors. Revoke confirmation identifies role, ID, creator and creation time; do not infer target absence from a filtered list. Unknown creation remains tied to its operation until authoritative check; recovered identity appears in a separate actionable recovery panel even if it does not match current filters.
 - Verify real PostgreSQL full search/status/paging/tie-breaks, cross-tenant/Member denials, operation idempotency, concurrent checks, rollback/audit and no credential leakage. Keep source below 1,000 lines: move reusable test fixture setup into a focused helper and put new invitation tests in a separate domain suite rather than enlarging existing 898-line suite.
 - Browser: synthetic collection larger than a page, desktop/narrow/reflow, Home/End and bounded mounts, filters/query/Back, create/copy/hide, real revoke and deliberate response loss with target outside current filtered page, creation recovery, stale Admin clearing. Run focused tests and `bun run check`, record limitations and push focused commits.
+
+## Review adjustment
+
+The new queued-Organization expiry test exposed a shared authorization boundary: the actor session was checked after its own lock, but another Organization lock could then wait past session expiry. Extend the same fresh check after Organization lock acquisition in existing selection, acceptance, Project management and Organization administration helpers. Keep Session → Organization lock order and do not add a generic post-work session-row check, because sign-out deliberately deletes that row. Verify this hardening with separate queued HTTP races and commit it independently.
+
+## Verification and deviations
+
+- The three isolated real HTTP/PostgreSQL suites pass: 40 tests, 746 assertions. Coverage includes full-collection literal search, all invitation statuses, deterministic pagination, tenant/Member denial, durable operation replay and lookup, concurrent sessions, atomic audit rollback, and six session-expiry races while waiting on an Organization lock. `bun run check` and `git diff --check` pass.
+- Actual reconciled Doop screenshots `HioKRYmY37` / `2fWsTRkaOx` were inspected before UI implementation and again at closeout. Creation, copied, revoke and uncertain-result references were also inspected. The existing inline creation form remains below the collection; its header action scrolls and focuses it. This differs from older dialog references and preserves the established entry interaction. No later credential-copy action ships.
+- Real Chromium with synthetic accounts: a lost successful creation response survives reload, resolves through its durable operation while the ready invitation is outside the Used filter, and blocks replacement until explicit revoke. A lost successful revoke resolves through the target read without repeating the mutation. Normal create/copy/hide works without persisting the credential. Acceptance while a revoke confirmation is open produces a stale Used state, requiring a fresh check. Removed-trigger focus returns to the results heading.
+- A second Admin demotes the actor: focus refresh clears the URL, rows, dialogs, stored operation and management navigation. The second Admin then restores access. Duplicate actions and navigation are blocked during unresolved outcomes; filters, browser Back, full-ID search beyond the current page, Retry, distinct true/filtered empty and initial skeletons were exercised.
+- Collection fixtures grew to 119 local invitations. At 390×844, a 100-result page mounts five rows and keyboard End reaches position 100 of 119; page changes focus the results heading. Final 1280×800 collection and narrow creation screenshots were inspected. At 640×400 CSS reflow, the page and controls have no horizontal overflow; this is a viewport check, not an actual browser-zoom claim.
+- Final populated desktop, narrow, reflow and true-empty accessibility checks each reported zero violations and zero incomplete checks. Modal focus/recovery were checked manually; no comprehensive modal audit is claimed. Only the default theme was exercised. Synthetic fixture data stays in the local development database; temporary credential-transfer and network helpers were removed and clipboard credentials cleared.
+
+Project lifecycle and the subsequent ordered product build remain outstanding. Invitation acceptance policy and seven-day expiry are unchanged.
