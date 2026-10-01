@@ -18,3 +18,7 @@ This is an audit of **design targets**, not evidence that application features h
 ## Goal 2 handoff
 
 The saved Codex project named **Ossie** points to `/home/tm/Desktop/software/ossie` and is a Git repository. Select that project for the fresh implementation task; its managed worktree can have a separate checkout path. The archived repository is not the project source. Begin with [start-here.md](start-here.md), then the owning specification and actual Doop frames for one feature slice. Verify behavior in the running application before marking it shipped.
+
+### Remaining design blocker
+
+The canvas has a complete Project Delete/Restore family and a Demo **Screen** deletion confirmation, but no dedicated Document or Demo **content** Delete/Restore frames. Draft-history Restore frames are a different operation. Before implementing content deletion, add desktop and narrow references for its named confirmation, pending/unknown/failed outcomes, deleted/recoverable state, restore confirmation/outcomes, and public Link pause/reactivation. The written rule is settled in the accepted decisions; the missing UI state family must not be invented from the Project or Draft-history screens. Foundational Goal 2 slices can start while this bounded design gap is completed.

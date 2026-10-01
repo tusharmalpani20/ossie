@@ -44,6 +44,8 @@ Open a Doop frame by appending `?frame=FRAME_ID` to the [Ossie canvas](http://lo
 | Per-Link analytics: learn where viewers progress | [distribution](distribution-spec.md), [reader](document-reader-flow.md) | Link metrics `X8IV39wL_c` / `j_0YcMifqM`; empty `7eXzNQKsev` / `H0IJBcRwg9` | Server enforces Project access; only views/progress/completion, qualified events, retained revoked history. |
 | Internal and publication appearance: brand app and public reading independently | [themes](themes.md), [appearance](appearance-flow.md) | internal `o5PGR5Og1M` / `J8A-WhvGSC`; publication `mRCzcpH6Oy` / `khWgZh2S2g`; public saved `zAbodf6Fvm` / `pn97J_RGWt` | Six tested presets and font pairs, separate current selections; all active public Links restyle without content mutation. |
 
+**Frame gap before content deletion:** Project Delete/Restore and Demo Screen deletion have references; Document or Demo content Delete/Restore does not. The rule is settled in [accepted decisions](accepted-decisions-2026-10-01.md), but add desktop/narrow content-lifecycle frames before building those specific flows. See the [independent audit](reference-audit-2026-10-01.md).
+
 ### Initial exclusions by feature
 
 Use these alongside each row's governing specification. An excluded control should not appear in a current implementation merely because an historical frame contains it.
