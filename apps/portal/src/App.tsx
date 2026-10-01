@@ -9,8 +9,9 @@ import {
 } from "@ossie/ui/components/select";
 import { Input } from "@ossie/ui/components/input";
 import { ProjectsLibrary, ProjectScreen } from "./Projects";
+import { OrganizationMembers } from "./OrganizationMembers";
 import { navigate, useBrowserLocation } from "./navigation";
-import { api, type Session } from "./api";
+import { api, ApiError, type Session } from "./api";
 import { AccountEntry, OrganizationEntry, Brand } from "./Entry";
 import { InvitationAdmin, InvitationAcceptance } from "./Invitations";
 import "./entry.css";
@@ -50,7 +51,10 @@ export function App() {
     try {
       setSession(await api<Session>("/api/session"));
     } catch (e) {
-      setLoadError((e as Error).message);
+      if (e instanceof ApiError && e.status === 401) {
+        setSession(signedOut);
+        setLoadError("");
+      } else setLoadError((e as Error).message);
     }
   }, []);
   useEffect(() => {
@@ -96,6 +100,24 @@ export function App() {
     } finally {
       setPending(false);
     }
+  }
+  function forgetOrganization(id: string) {
+    // A confirmed removal clears its private context before the session refresh returns.
+    setSession((current) =>
+      current
+        ? {
+            ...current,
+            organizations: current.organizations.filter(
+              (item) => item.id !== id,
+            ),
+            activeOrganizationId:
+              current.activeOrganizationId === id
+                ? null
+                : current.activeOrganizationId,
+          }
+        : current,
+    );
+    void refresh();
   }
   async function ensureProjectContext(id: string) {
     if (organization?.id === id) return;
@@ -271,6 +293,16 @@ export function App() {
                 {organization.role === "admin" && (
                   <Button
                     variant={
+                      tab === "members" && !projectId ? "default" : "neutral"
+                    }
+                    onClick={() => navigate("/?tab=members")}
+                  >
+                    Members
+                  </Button>
+                )}
+                {organization.role === "admin" && (
+                  <Button
+                    variant={
                       tab === "invitations" && !projectId
                         ? "default"
                         : "neutral"
@@ -322,6 +354,19 @@ export function App() {
                   onContext={ensureProjectContext}
                   onBack={() => navigate(returnPath)}
                   onAccessLost={refresh}
+                />
+              ) : tab === "members" ? (
+                <OrganizationMembers
+                  key={organization.id}
+                  organization={organization}
+                  onSessionRefresh={() => void refresh()}
+                  onAccessLost={() => forgetOrganization(organization.id)}
+                  onInvitations={() => navigate("/?tab=invitations")}
+                  onOpenProject={(id) =>
+                    navigate(
+                      `/projects/${id}?view=members&memberAction=transfer&from=${encodeURIComponent(location.pathname + location.search)}`,
+                    )
+                  }
                 />
               ) : tab === "invitations" ? (
                 organization.role === "admin" ? (
