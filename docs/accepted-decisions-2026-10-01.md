@@ -1,6 +1,6 @@
 # Accepted product decisions — 2026-10-01
 
-Status: accepted **design targets**, not claims that these features have shipped. This records all 56 answers in `ossie-my-decisions.json` (2026-09-30) and the user's follow-up clarifications through 2026-10-01. It supersedes conflicting statements in [the earlier decision record](accepted-decisions-2026-09-30.md) and older specifications. Specifications and Doop frames must be reconciled before implementation; an old **Open** marker does not reopen a choice settled here.
+Status: accepted **design targets**, not claims that these features have shipped. This records all 56 answers in `ossie-my-decisions.json` (2026-09-30) and the user's follow-up clarifications through 2026-10-01. It supersedes conflicting statements in [the earlier decision record](accepted-decisions-2026-09-30.md) and older specifications. An old **Open** marker does not reopen a choice settled here.
 
 ## Organization, Project, and audit
 
@@ -49,4 +49,8 @@ Status: accepted **design targets**, not claims that these features have shipped
 
 ## Reconciliation work
 
-The owning specifications and current Doop references are being reconciled against this record in [decision-traceability.md](decision-traceability.md). Historical canvas experiments may still show opaque public tokens, multiple connected instances, one theme for app and reader, a tracking toggle, deferred collaboration, PDF-only export, near-term video export, or signing-key readiness. Those experiments are not implementation targets. Check the decision trace and current frame index before using any reference; correct a conflicting current frame rather than coding against it.
+### Later deletion clarification
+
+Deleting a Project, Document, or Demo pauses its public Links and embeds while the content is deleted. Restoring the content within its 30-day window resumes previously active, unexpired Links and embeds to it. Independently revoked or expired Links remain unavailable. This clarification supersedes the earlier requirement to create new Links after restoration; it does not repoint a Link to a later Publication.
+
+Historical canvas experiments may still show opaque public tokens, multiple connected instances, one theme for app and reader, a tracking toggle, deferred collaboration, PDF-only export, near-term video export, signing-key readiness, or the superseded restore rule. Those experiments are not implementation targets. Use [decision-traceability.md](decision-traceability.md) and the current frame index before implementing; correct a conflicting current frame rather than coding against it.

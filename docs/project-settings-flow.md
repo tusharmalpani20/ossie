@@ -30,7 +30,7 @@ An Organization Admin may transfer ownership without direct Project membership. 
 
 Project Owners and Organization Admins are the only roles permitted to start this flow. The settings view may show a distinct danger area. Project deletion requires a confirmation that enumerates affected Documents, Demos, Media Assets, active Shared Links, and Project Members using fresh server counts, names the Project, explains immediate link/access invalidation and 30-day recovery, and offers Cancel. If counts cannot load, confirmation is unavailable until refreshed. A typed-name confirmation guards deletion. Project Archive is deferred and must not appear as an initial action.
 
-**Accepted for deletion:** deleting a Project immediately blocks editor/viewer access and all its Shared Links and embeds. It soft-deletes Project-owned Documents, Demos, media, analytics, and audit data for 30 days, then purges them, respecting protected references. Restoration within that window does not reactivate old links; the Owner/Admin creates new links deliberately. The confirmation must say this.
+**Accepted for deletion:** deleting a Project immediately blocks editor/viewer access and all its Shared Links and embeds. It soft-deletes Project-owned Documents, Demos, media, analytics, and audit data for 30 days, then purges them, respecting protected references. Restoration within that window reactivates previously active, unexpired Links and embeds to restored content; independently revoked or expired Links remain unavailable. Deleting one Document or Demo while its Project stays active blocks only Links and embeds to that content during its 30-day recovery window; restoring it resumes previously active, unexpired Links. The confirmation must say this.
 
 ## Screen and interaction states
 
@@ -39,6 +39,6 @@ Project Owners and Organization Admins are the only roles permitted to start thi
 - Access removed: generic restricted state with safe Organization/Project recovery and no private Project data.
 - Loading: preserve only already authorized context; use skeletons for unresolved fields and Owner, never fabricated values.
 - Request failure: avoid showing stale fields as current; explain what is unavailable and offer Retry/Project overview.
-- Delete/restore: fresh dependency review, named confirmation, pending, definite rejection, unknown result requiring status reconciliation, deleted state, and restore with new-Link warning. A static Doop frame is not implementation proof.
+- Delete/restore: fresh dependency review, named confirmation, pending, definite rejection, unknown result requiring status reconciliation, deleted state, and restore with previously active/unexpired Link reactivation. A static Doop frame is not implementation proof.
 
 At desktop width, identity and ownership can sit beside each other if labels, error text, and actions remain readable. At 390px, stack them in reading order; the save action must stay reachable without covering field errors. Use shared input, textarea, button, alert, dialog, and validation components from [component-atlas.md](component-atlas.md). Honor keyboard focus order, visible focus, status announcements, and reduced-motion preference. Browser verification is required for actual save behavior; Doop frames show composition only.

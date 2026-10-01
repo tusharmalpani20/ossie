@@ -48,7 +48,7 @@ The [Document history flow](document-history-flow.md) specifies searchable Audit
 
 ### Reader
 
-Published reader has compact brand/title/action header, title and summary, metadata, sticky Contents rail on desktop and an accessible Contents drawer on narrow, large screenshot cards, numbered steps, tips and alerts, progress indicator, previous/next section navigation, and share/print where allowed. Viewing modes may include Scroll and Slides; Movie requires a defined export/playback path. Source links open safely in a new tab. Reader never exposes edit controls to public viewers. Alt text, captions, keyboard navigation, zoomed images, and reduced motion are first-class.
+Published reader has compact brand/title/action header, title and summary, metadata, sticky Contents rail on desktop and an accessible Contents drawer on narrow, large screenshot cards, numbered steps, tips and alerts, progress indicator, previous/next section navigation, and share/print where allowed. Scroll is the initial viewing mode and Slides is the other supported mode; Movie is deferred. Source links open safely in a new tab. Reader never exposes edit controls to public viewers. Alt text, captions, keyboard navigation, zoomed images, and reduced motion are first-class.
 
 The [Document reader navigation contract](document-reader-flow.md) defines Contents selection, Scroll/Slides behavior, unavailable states, responsive composition, and the per-link analytics boundary.
 
@@ -78,4 +78,4 @@ Demo creation can start empty, upload/select screenshots from the Media Library,
 - Public renders can only read Publication assets and link-authorized data. Draft preview and unpublished asset URLs require Project authorization.
 - Live co-editing and presence/cursors are accepted for Document and Demo editors, using authenticated rooms and PostgreSQL durability. Settings and other non-collaborative writes still reject stale row revisions and preserve the user's proposal. Editor Undo/Redo starts with 100 grouped in-memory actions scoped to the actor, separate from durable audit/restoration history. Edit locking remains deferred.
 
-**Accepted:** repointing existing Shared Links to a new Publication is deferred. Project/Document/Demo deletion uses a 30-day soft-delete window, and a restored Project needs new links. Publications are identified in the UI by time and immutable target, without a visible sequence number. Retain restorable Draft history until Project purge.
+**Accepted:** repointing existing Shared Links to a new Publication is deferred. Project/Document/Demo deletion uses a 30-day soft-delete window. Links to deleted content are inaccessible during that window; after restoration, previously active and unexpired Links resume while independently revoked or expired Links remain unavailable. Publications are identified in the UI by time and immutable target, without a visible sequence number. Retain restorable Draft history until Project purge.

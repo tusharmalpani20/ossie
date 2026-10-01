@@ -31,15 +31,17 @@ questions remain open.
 ## Deletion and recovery
 
 - An Organization Admin or Project Owner may delete a Project. Immediately
-  block access and invalidate its Shared Links and embeds. Soft-delete the
-  Project and owned Documents, Demos, Media Assets, analytics, and audit data;
-  purge them after 30 days. A restored Project requires **new** Shared Links:
-  old links never reactivate automatically.
+  block access to its Shared Links and embeds. Soft-delete the Project and
+  owned Documents, Demos, Media Assets, analytics, and audit data; purge them
+  after 30 days. Restoration resumes previously active, unexpired Links and
+  embeds; independently revoked or expired Links stay unavailable.
 - An Organization Admin or Project Owner may delete a Document/Demo and
   unreferenced Project media. Project Members may edit and upload but may not
   delete those items. Apply the same 30-day soft-delete window to Document/Demo
-  deletion. Protect media referenced by retained drafts or Publications until
-  their owning retention rules permit physical removal.
+  deletion. Links and embeds to a deleted Document or Demo are blocked until
+  it is restored; previously active, unexpired Links then resume. Protect media
+  referenced by retained drafts or Publications until their owning retention
+  rules permit physical removal.
 - Keep the seven-day invitation expiry and 30-day soft-delete duration in one
   deployment-wide policy configuration, enforced by the server.
 - No self-host operator UI or built-in backup workflow now. Those are deferred.
