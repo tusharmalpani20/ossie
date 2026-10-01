@@ -1,0 +1,346 @@
+import { useEffect, useRef, useState } from "react";
+import type { DocumentStep, DemoScreen, Draft, DraftKind } from "@ossie/shared";
+import { Button } from "@ossie/ui/components/button";
+import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
+import { VirtualList } from "@ossie/ui/components/virtual-list";
+import { api, ApiError } from "./api";
+import { contentError, type ContentReceipt } from "./content-types";
+
+type Item = {
+  id: string;
+  group: string;
+  index: number;
+  step?: DocumentStep;
+  screen?: DemoScreen;
+};
+function draftItems(draft: Draft): Item[] {
+  return draft.kind === "document"
+    ? draft.sections
+        .flatMap((section) =>
+          section.blocks.map((step) => ({
+            id: step.id,
+            group: section.title,
+            index: 0,
+            step,
+          })),
+        )
+        .map((item, index) => ({ ...item, index }))
+    : draft.chapters
+        .flatMap((chapter) =>
+          chapter.screens.map((screen) => ({
+            id: screen.id,
+            group: chapter.title,
+            index: 0,
+            screen,
+          })),
+        )
+        .map((item, index) => ({ ...item, index }));
+}
+export function ContentDraft({
+  id,
+  projectId,
+  kind,
+  onBack,
+  checkAuthority,
+  onAccessLost,
+}: {
+  id: string;
+  projectId: string;
+  kind: DraftKind;
+  onBack: () => void;
+  checkAuthority: () => Promise<boolean>;
+  onAccessLost: () => void;
+}) {
+  const [result, setResult] = useState<ContentReceipt | null>(null),
+    [loading, setLoading] = useState(true),
+    [error, setError] = useState(""),
+    [missing, setMissing] = useState(false),
+    [selected, setSelected] = useState<string | null>(null),
+    [imageFailed, setImageFailed] = useState(false),
+    [imageRetry, setImageRetry] = useState(0);
+  const alive = useRef(false),
+    reads = useRef(0),
+    heading = useRef<HTMLHeadingElement>(null),
+    first = useRef(true);
+  const callbacks = useRef({ checkAuthority, onAccessLost });
+  callbacks.current = { checkAuthority, onAccessLost };
+  const loader = useRef<(background?: boolean) => Promise<void>>(
+    async () => {},
+  );
+  async function load(background = false) {
+    const sequence = ++reads.current;
+    if (!background) setLoading(true);
+    setError("");
+    try {
+      if (!(await callbacks.current.checkAuthority())) return;
+      const value = await api<ContentReceipt>(
+        `/api/contents/${encodeURIComponent(id)}`,
+      );
+      if (!alive.current || sequence !== reads.current) return;
+      if (
+        value.content.projectId !== projectId ||
+        value.content.kind !== kind ||
+        value.draft.kind !== kind
+      ) {
+        setResult(null);
+        setMissing(true);
+        return;
+      }
+      setResult(value);
+      setMissing(false);
+      if (first.current) {
+        first.current = false;
+        window.requestAnimationFrame(() => heading.current?.focus());
+      }
+    } catch (failure) {
+      if (!alive.current || sequence !== reads.current) return;
+      if (failure instanceof ApiError && [401, 403].includes(failure.status)) {
+        setResult(null);
+        callbacks.current.onAccessLost();
+      } else if (
+        failure instanceof ApiError &&
+        [404, 410].includes(failure.status)
+      ) {
+        setResult(null);
+        setSelected(null);
+        // A missing target is not proof that Project access remains valid.
+        try {
+          const allowed = await callbacks.current.checkAuthority();
+          if (alive.current && sequence === reads.current && allowed)
+            setMissing(true);
+        } catch (authorityFailure) {
+          if (alive.current && sequence === reads.current)
+            setError(contentError(authorityFailure));
+        }
+      } else setError(contentError(failure));
+    } finally {
+      if (alive.current && sequence === reads.current) setLoading(false);
+    }
+  }
+  loader.current = load;
+  useEffect(() => {
+    alive.current = true;
+    first.current = true;
+    void loader.current();
+    const refresh = () => void loader.current(true);
+    window.addEventListener("focus", refresh);
+    const timer = window.setInterval(refresh, 30000);
+    return () => {
+      alive.current = false;
+      reads.current++;
+      window.removeEventListener("focus", refresh);
+      clearInterval(timer);
+    };
+  }, [id]);
+  const items = result ? draftItems(result.draft) : [];
+  const active = items.find((item) => item.id === selected) ?? items[0];
+  useEffect(() => {
+    setImageFailed(false);
+    setImageRetry(0);
+  }, [active?.id]);
+  if (loading && !result)
+    return (
+      <div className="workspace-card" aria-busy="true">
+        <p role="status">Loading saved Draft…</p>
+        <div className="content-skeleton" />
+      </div>
+    );
+  if (missing)
+    return (
+      <div className="collection-state">
+        <EmptyStateIllustration kind="offline" />
+        <h1>This saved Draft is unavailable</h1>
+        <p>It may have been removed, or your access may have changed.</p>
+        <Button onClick={onBack}>Back to library</Button>
+      </div>
+    );
+  if (!result)
+    return (
+      <div className="collection-state">
+        <EmptyStateIllustration kind="offline" />
+        <h1>We couldn't load this Draft</h1>
+        <p role="alert">{error}</p>
+        <Button onClick={() => void load()}>Retry loading</Button>
+        <Button variant="neutral" onClick={onBack}>
+          Back to library
+        </Button>
+      </div>
+    );
+  const { content, draft } = result;
+  const noun = draft.kind === "document" ? "Step" : "Screen";
+  const title = active?.step?.title ?? active?.screen?.title;
+  const asset = active?.step?.assetId ?? active?.screen?.assetId;
+  const alt = active?.step?.altText ?? active?.screen?.altText ?? title ?? "";
+  return (
+    <section className="content-draft">
+      <div className="collection-heading">
+        <div>
+          <Button variant="neutral" onClick={onBack}>
+            Back to {draft.kind === "document" ? "Documents" : "Demos"}
+          </Button>
+          <h1 ref={heading} tabIndex={-1}>
+            {content.title}
+          </h1>
+          <p>{content.summary || "Private saved Draft"}</p>
+        </div>
+        <span className="content-badge">Draft · Read-only</span>
+      </div>
+      <p className="content-note">
+        You are inspecting the saved Draft. Editing, playback, Preview and
+        Publish are not available in this version.
+      </p>
+      {error && (
+        <div className="form-error" role="alert">
+          {error} This is the last confirmed Draft.{" "}
+          <Button variant="neutral" onClick={() => void load()}>
+            Retry loading
+          </Button>
+        </div>
+      )}
+      <p className="content-meta">
+        Saved {new Date(content.updatedAt).toLocaleString()} by{" "}
+        {content.updatedBy.name} · Revision {content.revision}
+      </p>
+      {!items.length ? (
+        <div className="collection-state">
+          <EmptyStateIllustration
+            kind={draft.kind === "document" ? "documents" : "demos"}
+          />
+          <h2>
+            {draft.kind === "document"
+              ? "No Steps in this Draft"
+              : "No Screens in this Draft"}
+          </h2>
+          <p>
+            {draft.kind === "document"
+              ? `${draft.sections.length} empty Section${draft.sections.length === 1 ? "" : "s"} saved.`
+              : `${draft.chapters.length} empty Chapter${draft.chapters.length === 1 ? "" : "s"} saved.`}{" "}
+            This blank Draft is saved; authoring controls will be available in a
+            later version.
+          </p>
+        </div>
+      ) : (
+        <div className="content-draft-layout">
+          <aside className="workspace-card content-outline">
+            <h2>
+              {draft.kind === "document" ? "Contents" : "Chapters and Screens"}
+            </h2>
+            <p>
+              {items.length} {noun.toLowerCase()}
+              {items.length === 1 ? "" : "s"}
+            </p>
+            <VirtualList
+              items={items}
+              getKey={(item) => item.id}
+              resetKey={id}
+              label={`${noun} list`}
+              total={items.length}
+              renderItem={(item) => (
+                <button
+                  className="content-outline-item"
+                  aria-current={item.id === active?.id ? "step" : undefined}
+                  onClick={() => setSelected(item.id)}
+                >
+                  <span>
+                    {noun} {item.index + 1}
+                  </span>
+                  <strong>{item.step?.title ?? item.screen?.title}</strong>
+                  <small>{item.group}</small>
+                </button>
+              )}
+            />
+          </aside>
+          <article className="workspace-card content-stage">
+            <p className="content-meta">
+              {active!.group} · {noun} {active!.index + 1} of {items.length}
+            </p>
+            <h2>{title}</h2>
+            {asset &&
+              (!imageFailed ? (
+                <img
+                  className="content-image"
+                  src={`/api/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(asset)}/original?v=${imageRetry}`}
+                  alt={alt}
+                  onError={() => {
+                    setImageFailed(true);
+                    void callbacks.current
+                      .checkAuthority()
+                      .catch((failure) => setError(contentError(failure)));
+                  }}
+                />
+              ) : (
+                <div className="content-image-error">
+                  <p role="alert">
+                    This screenshot could not load. Its saved reference has been
+                    retained.
+                  </p>
+                  <Button
+                    variant="neutral"
+                    onClick={() => {
+                      setImageFailed(false);
+                      setImageRetry((value) => value + 1);
+                    }}
+                  >
+                    Retry screenshot
+                  </Button>
+                </div>
+              ))}
+            {active?.step && (
+              <>
+                <p>No additional text in this Step.</p>
+                {active.step.sourceUrl && (
+                  <p className="content-source">
+                    Captured page: {active.step.sourceUrl}
+                  </p>
+                )}
+              </>
+            )}
+            {active?.screen && (
+              <div className="content-guides">
+                <h3>Saved guide destinations</h3>
+                {active.screen.overlays.length ? (
+                  active.screen.overlays.map((guide) => (
+                    <div key={guide.id} className="content-note">
+                      <strong>{guide.title}</strong>
+                      <p>{guide.accessibleText}</p>
+                      <p>
+                        Click destination:{" "}
+                        {guide.destination.type === "finish"
+                          ? "Complete Demo"
+                          : `Next Screen${items[active.index + 1] ? `: ${items[active.index + 1]!.screen!.title}` : ""}`}
+                        .
+                      </p>
+                      <p>
+                        Target: {Math.round(guide.point.x * 100)}% across,{" "}
+                        {Math.round(guide.point.y * 100)}% down. This is saved
+                        configuration; playback is unavailable.
+                      </p>
+                    </div>
+                  ))
+                ) : (
+                  <p>No guides in this Screen.</p>
+                )}
+              </div>
+            )}
+            <div className="content-step-nav">
+              <Button
+                variant="neutral"
+                disabled={active!.index === 0}
+                onClick={() => setSelected(items[active!.index - 1]!.id)}
+              >
+                Previous {noun}
+              </Button>
+              <Button
+                variant="neutral"
+                disabled={active!.index === items.length - 1}
+                onClick={() => setSelected(items[active!.index + 1]!.id)}
+              >
+                Next {noun}
+              </Button>
+            </div>
+          </article>
+        </div>
+      )}
+    </section>
+  );
+}

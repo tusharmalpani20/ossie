@@ -1,0 +1,549 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { DraftKind } from "@ossie/shared";
+import { FileText, Play, Search } from "lucide-react";
+import { Button } from "@ossie/ui/components/button";
+import { Input } from "@ossie/ui/components/input";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "@ossie/ui/components/select";
+import { VirtualList } from "@ossie/ui/components/virtual-list";
+import { CollectionPagination } from "@ossie/ui/components/collection-pagination";
+import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
+import { api, ApiError } from "./api";
+import type { Project } from "./projects-api";
+import {
+  beforeNavigateEvent,
+  navigate,
+  useBrowserLocation,
+} from "./navigation";
+import { ContentCreate } from "./ContentCreate";
+import { ContentDraft } from "./ContentDraft";
+import {
+  contentCount,
+  contentDenied,
+  contentError,
+  storedContentOperation,
+  type ContentPage,
+  type ContentSummary,
+} from "./content-types";
+import "./content.css";
+
+export function ContentLibrary({
+  project,
+  actorUserId,
+  kind,
+  onProject,
+  onBack,
+  onAccessLost,
+}: {
+  project: Project;
+  actorUserId: string;
+  kind: DraftKind;
+  onProject: (project: Project) => void;
+  onBack: () => void;
+  onAccessLost: () => void;
+}) {
+  const route = useBrowserLocation(),
+    params = new URLSearchParams(route.split("?")[1]);
+  const prefix = kind === "document" ? "documents" : "demos",
+    plural = kind === "document" ? "Documents" : "Demos",
+    singular = kind === "document" ? "Document" : "Demo";
+  const q = params.get(`${prefix}Q`) ?? "",
+    sort = params.get(`${prefix}Sort`) === "name" ? "name" : "newest";
+  const rawPage = Number(params.get(`${prefix}Page`)),
+    page = Number.isInteger(rawPage) && rawPage > 0 ? rawPage : 1;
+  const pageSize = [25, 50, 100].includes(
+    Number(params.get(`${prefix}PageSize`)),
+  )
+    ? Number(params.get(`${prefix}PageSize`))
+    : 25;
+  const selected = params.get("contentId");
+  const query = new URLSearchParams({
+    kind,
+    q,
+    sort,
+    page: String(page),
+    pageSize: String(pageSize),
+  }).toString();
+  const path = `/api/projects/${encodeURIComponent(project.id)}/contents`,
+    storageKey = `ossie:content-create:${actorUserId}:${project.id}:${kind}`;
+  const [draft, setDraft] = useState(q),
+    [result, setResult] = useState<ContentPage | null>(null),
+    [confirmedQuery, setConfirmedQuery] = useState(""),
+    [loading, setLoading] = useState(true),
+    [error, setError] = useState(""),
+    [authorityError, setAuthorityError] = useState(""),
+    [denied, setDenied] = useState(false),
+    [retry, setRetry] = useState(0),
+    [busy, setBusy] = useState(() => !!storedContentOperation(storageKey)),
+    [createOpen, setCreateOpen] = useState(
+      () => !!storedContentOperation(storageKey),
+    );
+  const alive = useRef(false),
+    epoch = useRef(0),
+    reads = useRef(0),
+    blocked = useRef(busy),
+    authorized = useRef(true),
+    heading = useRef<HTMLHeadingElement>(null),
+    focusPage = useRef(false),
+    trigger = useRef<HTMLButtonElement | null>(null);
+  const callbacks = useRef({ onProject, onAccessLost });
+  callbacks.current = { onProject, onAccessLost };
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      epoch.current++;
+      reads.current++;
+    };
+  }, []);
+  const loseAccess = useCallback(() => {
+    if (!alive.current) return;
+    authorized.current = false;
+    epoch.current++;
+    reads.current++;
+    blocked.current = false;
+    setBusy(false);
+    setCreateOpen(false);
+    setResult(null);
+    setDraft("");
+    setError("");
+    setAuthorityError("");
+    setDenied(true);
+    setLoading(false);
+    try {
+      sessionStorage.removeItem(storageKey);
+    } catch {}
+    callbacks.current.onAccessLost();
+  }, [storageKey]);
+  const checkAuthority = useCallback(async () => {
+    const version = epoch.current;
+    try {
+      const value = await api<{ project: Project }>(
+        `/api/projects/${encodeURIComponent(project.id)}`,
+      );
+      if (!alive.current || !authorized.current || version !== epoch.current)
+        return false;
+      setAuthorityError("");
+      callbacks.current.onProject(value.project);
+      return true;
+    } catch (failure) {
+      if (!alive.current || !authorized.current || version !== epoch.current)
+        return false;
+      if (contentDenied(failure)) {
+        loseAccess();
+        return false;
+      }
+      setAuthorityError(contentError(failure));
+      throw failure;
+    }
+  }, [project.id, loseAccess]);
+  function update(
+    values: Record<string, string | number | null>,
+    replace = false,
+  ) {
+    if (blocked.current || !authorized.current) return;
+    const next = new URLSearchParams(params);
+    for (const [name, value] of Object.entries(values)) {
+      if (value === null || value === "") next.delete(name);
+      else next.set(name, String(value));
+    }
+    navigate(`/projects/${project.id}?${next}`, replace);
+  }
+  function pageTo(next: number) {
+    focusPage.current = true;
+    update({ [`${prefix}Page`]: next });
+  }
+  useEffect(() => setDraft(q), [q]);
+  useEffect(() => {
+    if (draft === q || busy) return;
+    const timer = setTimeout(
+      () => update({ [`${prefix}Q`]: draft, [`${prefix}Page`]: 1 }, true),
+      300,
+    );
+    return () => clearTimeout(timer);
+  }, [draft, q, busy]);
+  const loader = useRef<(background?: boolean) => Promise<void>>(
+    async () => {},
+  );
+  async function load(background = false) {
+    if (!authorized.current || blocked.current || selected) return;
+    const sequence = ++reads.current,
+      version = epoch.current;
+    setLoading(true);
+    setError("");
+    try {
+      if (!(await checkAuthority())) return;
+      const value = await api<ContentPage>(`${path}?${query}`);
+      if (
+        !alive.current ||
+        sequence !== reads.current ||
+        version !== epoch.current ||
+        blocked.current
+      )
+        return;
+      const last = Math.max(1, Math.ceil(value.total / pageSize));
+      if (page > last) {
+        update({ [`${prefix}Page`]: last }, true);
+        return;
+      }
+      setResult(value);
+      setConfirmedQuery(query);
+      if (focusPage.current && !background) {
+        focusPage.current = false;
+        window.requestAnimationFrame(() => {
+          heading.current?.scrollIntoView({ block: "start" });
+          heading.current?.focus({ preventScroll: true });
+        });
+      }
+    } catch (failure) {
+      if (
+        !alive.current ||
+        sequence !== reads.current ||
+        version !== epoch.current
+      )
+        return;
+      if (contentDenied(failure)) loseAccess();
+      else setError(contentError(failure));
+    } finally {
+      if (
+        alive.current &&
+        sequence === reads.current &&
+        version === epoch.current
+      )
+        setLoading(false);
+    }
+  }
+  loader.current = load;
+  useEffect(() => {
+    void loader.current();
+    return () => {
+      reads.current++;
+    };
+  }, [query, retry, selected]);
+  useEffect(() => {
+    // Authority checks have their own epoch and never invalidate foreground collection reads.
+    const refresh = () => {
+      if (!authorized.current) return;
+      if (blocked.current || selected) void checkAuthority().catch(() => {});
+      else void loader.current(true);
+    };
+    window.addEventListener("focus", refresh);
+    const timer = setInterval(refresh, 30000);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      clearInterval(timer);
+    };
+  }, [checkAuthority, selected]);
+  useEffect(() => {
+    const guard = (event: Event) => {
+      if (blocked.current) event.preventDefault();
+    };
+    const unload = (event: BeforeUnloadEvent) => {
+      if (blocked.current) {
+        event.preventDefault();
+        event.returnValue = "";
+      }
+    };
+    window.addEventListener(beforeNavigateEvent, guard);
+    window.addEventListener("beforeunload", unload);
+    return () => {
+      window.removeEventListener(beforeNavigateEvent, guard);
+      window.removeEventListener("beforeunload", unload);
+    };
+  }, []);
+  function created(content: ContentSummary) {
+    blocked.current = false;
+    setBusy(false);
+    setCreateOpen(false);
+    update({ contentId: content.id });
+    setRetry((value) => value + 1);
+  }
+  function openCreate(event: React.MouseEvent<HTMLButtonElement>) {
+    trigger.current = event.currentTarget;
+    setCreateOpen(true);
+  }
+  const finalFocus = () =>
+    trigger.current?.isConnected && !trigger.current.disabled
+      ? trigger.current
+      : heading.current;
+  if (denied)
+    return (
+      <div className="collection-state">
+        <EmptyStateIllustration kind="permission" />
+        <h1>This library is unavailable</h1>
+        <p>Your access changed. Private Drafts and titles have been hidden.</p>
+        <Button onClick={onBack}>Back to Projects</Button>
+      </div>
+    );
+  if (selected && !createOpen)
+    return (
+      <ContentDraft
+        key={selected}
+        id={selected}
+        projectId={project.id}
+        kind={kind}
+        checkAuthority={checkAuthority}
+        onAccessLost={loseAccess}
+        onBack={() => update({ contentId: null })}
+      />
+    );
+  const underlyingEmpty =
+      !!result && result.totalAll === 0 && !loading && !error,
+    filtered = !!q;
+  const Icon = kind === "document" ? FileText : Play;
+  return (
+    <section className="content-library">
+      <div className="collection-heading">
+        <div>
+          <Button variant="neutral" disabled={busy} onClick={onBack}>
+            Project overview
+          </Button>
+          <p className="content-context">{project.name}</p>
+          <h1 ref={heading} tabIndex={-1}>
+            {plural}
+          </h1>
+          <p>
+            {kind === "document"
+              ? "Step by step guides"
+              : "Guided screenshot workflows"}{" "}
+            saved in this Project.
+          </p>
+        </div>
+        {!underlyingEmpty && (
+          <Button
+            disabled={busy || !!authorityError || loading}
+            onClick={openCreate}
+          >
+            New blank {singular}
+          </Button>
+        )}
+      </div>
+      {result && (
+        <p className="content-badge">
+          {result.totalAll} saved Draft{result.totalAll === 1 ? "" : "s"}
+        </p>
+      )}
+      {authorityError && (
+        <div role="alert" className="form-error">
+          {authorityError} Access could not be refreshed.{" "}
+          <Button
+            variant="neutral"
+            onClick={() => setRetry((value) => value + 1)}
+          >
+            Retry loading
+          </Button>
+        </div>
+      )}
+      {!underlyingEmpty && (
+        <div className="workspace-card content-collection" aria-busy={loading}>
+          <form
+            className="content-filters"
+            onSubmit={(event) => {
+              event.preventDefault();
+              update({ [`${prefix}Q`]: draft, [`${prefix}Page`]: 1 });
+            }}
+          >
+            <div>
+              <label htmlFor="content-search">
+                Search {plural.toLowerCase()}
+              </label>
+              <div className="content-search">
+                <Search aria-hidden="true" />
+                <Input
+                  id="content-search"
+                  value={draft}
+                  disabled={busy}
+                  placeholder={`Search ${plural.toLowerCase()}`}
+                  onChange={(event) => setDraft(event.target.value)}
+                />
+              </div>
+            </div>
+            <div>
+              <label htmlFor="content-sort">Sort</label>
+              <Select
+                value={sort}
+                disabled={busy}
+                onValueChange={(value) =>
+                  update({
+                    [`${prefix}Sort`]: String(value),
+                    [`${prefix}Page`]: 1,
+                  })
+                }
+              >
+                <SelectTrigger id="content-sort">
+                  <SelectValue>
+                    {sort === "name" ? "Title" : "Recently updated"}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="newest">Recently updated</SelectItem>
+                  <SelectItem value="name">Title</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </form>
+          {filtered && (
+            <div className="content-filter-summary">
+              <p>Search: “{q}” · Saved Drafts</p>
+              <Button
+                variant="neutral"
+                disabled={busy}
+                onClick={() => {
+                  setDraft("");
+                  update({ [`${prefix}Q`]: null, [`${prefix}Page`]: 1 });
+                }}
+              >
+                Clear search
+              </Button>
+            </div>
+          )}
+          {loading && !result ? (
+            <>
+              <p role="status">
+                Loading {plural.toLowerCase()}… Counts are not yet confirmed.
+              </p>
+              <div className="content-skeleton" aria-hidden="true">
+                {[0, 1, 2].map((index) => (
+                  <div key={index} />
+                ))}
+              </div>
+            </>
+          ) : (
+            <>
+              <p role="status" className="content-meta">
+                {loading ? "Updating… " : ""}
+                {confirmedQuery !== query || error
+                  ? "Last confirmed results: "
+                  : ""}
+                {result
+                  ? `${result.total} matching ${result.total === 1 ? singular : plural.toLowerCase()}`
+                  : "Results are unavailable."}
+              </p>
+              {error && (
+                <div role="alert" className="form-error">
+                  {error}
+                  <Button
+                    variant="neutral"
+                    disabled={busy}
+                    onClick={() => setRetry((value) => value + 1)}
+                  >
+                    Retry loading
+                  </Button>
+                </div>
+              )}
+              {result?.items.length ? (
+                <VirtualList
+                  items={result.items}
+                  getKey={(item) => item.id}
+                  label={`${plural} results`}
+                  total={result.total}
+                  offset={(result.page - 1) * result.pageSize}
+                  resetKey={`${confirmedQuery}:${project.id}`}
+                  renderItem={(item) => (
+                    <button
+                      className="content-row"
+                      disabled={busy || loading || !!error || !!authorityError}
+                      onClick={() => update({ contentId: item.id })}
+                    >
+                      <span className="content-row-icon">
+                        <Icon aria-hidden="true" />
+                      </span>
+                      <span>
+                        <strong>{item.title}</strong>
+                        <span>{item.summary}</span>
+                        <small>
+                          Draft · {contentCount(item)} · {item.updatedBy.name} ·{" "}
+                          {new Date(item.updatedAt).toLocaleDateString()}
+                        </small>
+                      </span>
+                      <span aria-hidden="true">›</span>
+                    </button>
+                  )}
+                />
+              ) : result && !loading && !error ? (
+                <div className="collection-state">
+                  <EmptyStateIllustration
+                    kind={kind === "document" ? "documents" : "demos"}
+                  />
+                  <h2>No matching {plural.toLowerCase()}</h2>
+                  <p>Try another title or clear the search.</p>
+                  <Button
+                    variant="neutral"
+                    disabled={busy}
+                    onClick={() => {
+                      setDraft("");
+                      update({ [`${prefix}Q`]: null, [`${prefix}Page`]: 1 });
+                    }}
+                  >
+                    Clear search
+                  </Button>
+                </div>
+              ) : null}
+              {result && (
+                <CollectionPagination
+                  total={result.total}
+                  page={result.page}
+                  pageSize={result.pageSize}
+                  disabled={loading || busy || !!error}
+                  onPage={pageTo}
+                  onPageSize={(size) => {
+                    focusPage.current = true;
+                    update({
+                      [`${prefix}PageSize`]: size,
+                      [`${prefix}Page`]: 1,
+                    });
+                  }}
+                />
+              )}
+            </>
+          )}
+        </div>
+      )}
+      {underlyingEmpty && (
+        <div className="collection-state content-empty">
+          <EmptyStateIllustration
+            kind={kind === "document" ? "documents" : "demos"}
+          />
+          <div>
+            <h2>No {plural} yet</h2>
+            <p>
+              {kind === "document"
+                ? "Create the first step by step guide"
+                : "Start the first guided screenshot workflow"}{" "}
+              with a blank Draft.
+            </p>
+            <Button disabled={busy || !!authorityError} onClick={openCreate}>
+              New blank {singular}
+            </Button>
+            <p>
+              Browser capture is not available in the extension yet. This
+              version supports saved Draft inspection.
+            </p>
+          </div>
+        </div>
+      )}
+      {createOpen && (
+        <ContentCreate
+          projectId={project.id}
+          kind={kind}
+          storageKey={storageKey}
+          finalFocus={finalFocus}
+          onClose={() => {
+            setCreateOpen(false);
+          }}
+          onCreated={created}
+          onAccessLost={loseAccess}
+          onBusy={(value) => {
+            blocked.current = value;
+            setBusy(value);
+          }}
+        />
+      )}
+    </section>
+  );
+}

@@ -7,6 +7,7 @@ import { navigate, useBrowserLocation } from "./navigation";
 import { ProjectSettings } from "./ProjectSettings";
 import { ProjectMembers } from "./ProjectMembers";
 import { MediaLibrary } from "./MediaLibrary";
+import { ContentLibrary } from "./ContentLibrary";
 import { ProjectLifecycle } from "./ProjectLifecycle";
 import type { ProjectLifecycleState } from "./project-lifecycle-types";
 
@@ -15,8 +16,10 @@ export function ProjectScreen({
   id,
   onBack,
   onAccessLost,
+  actorUserId,
 }: {
   id: string;
+  actorUserId: string;
   onContext: (organizationId: string) => Promise<void>;
   onBack: () => void;
   onAccessLost: () => void;
@@ -24,13 +27,14 @@ export function ProjectScreen({
   const route = useBrowserLocation();
   const detailParams = new URLSearchParams(route.split("?")[1]);
   function detailRoute(
-    view: "settings" | "members" | "media" | null,
+    view: "settings" | "members" | "media" | "documents" | "demos" | null,
     transfer = false,
     replace = false,
   ) {
     const next = new URLSearchParams(detailParams);
     if (view) next.set("view", view);
     else next.delete("view");
+    if (view !== "documents" && view !== "demos") next.delete("contentId");
     if (transfer) next.set("memberAction", "transfer");
     else next.delete("memberAction");
     navigate(`/projects/${id}${next.size ? `?${next}` : ""}`, replace);
@@ -42,6 +46,9 @@ export function ProjectScreen({
   const settings = detailParams.get("view") === "settings";
   const members = detailParams.get("view") === "members";
   const media = detailParams.get("view") === "media";
+  const content =
+    detailParams.get("view") === "documents" ||
+    detailParams.get("view") === "demos";
   const [project, setProject] = useState<Project | null>(null);
   const [lifecycle, setLifecycle] = useState<ProjectLifecycleState | null>(
     null,
@@ -58,7 +65,7 @@ export function ProjectScreen({
   const overviewProject = useRef(project);
   overviewProject.current = project;
   useEffect(() => {
-    if (settings || members || media || lifecycle) return;
+    if (settings || members || media || content || lifecycle) return;
     let active = true;
     let reading = false;
     async function refreshAccess() {
@@ -115,7 +122,7 @@ export function ProjectScreen({
       window.removeEventListener("focus", refresh);
       window.clearInterval(timer);
     };
-  }, [id, settings, members, media, !!lifecycle]);
+  }, [id, settings, members, media, content, !!lifecycle]);
   useEffect(() => {
     let ignore = false;
     setProject(null);
@@ -198,8 +205,10 @@ export function ProjectScreen({
   function lifecycleAccessLost() {
     setProject(null);
     setLifecycle(null);
+    // Losing management rights may still leave direct Project Member access.
+    // The normal loader establishes authority before showing the denied shell.
+    setLoading(true);
     setRetry((value) => value + 1);
-    onAccessLost();
   }
   if (lifecycle)
     return (
@@ -236,6 +245,18 @@ export function ProjectScreen({
           Back to Projects
         </Button>
       </CollectionState>
+    );
+  if (content)
+    return (
+      <ContentLibrary
+        key={`${id}:${detailParams.get("view")}`}
+        project={project}
+        actorUserId={actorUserId}
+        kind={detailParams.get("view") === "documents" ? "document" : "demo"}
+        onProject={setProject}
+        onBack={() => detailRoute(null)}
+        onAccessLost={lifecycleAccessLost}
+      />
     );
   if (media)
     return (
@@ -311,11 +332,19 @@ export function ProjectScreen({
         </p>
         <Button onClick={() => detailRoute("media")}>Media Library</Button>
       </div>
-      <CollectionState
-        kind="projects"
-        title="A clean space for your workflows"
-        copy="Documents, guided Demos, and captured media belong to this Project."
-      />
+      <div className="workspace-card">
+        <h2>Documents and Demos</h2>
+        <p>
+          Create a blank Draft or inspect saved workflow content. Editing and
+          publication are not available yet.
+        </p>
+        <div className="flex flex-wrap gap-3">
+          <Button onClick={() => detailRoute("documents")}>Documents</Button>
+          <Button variant="neutral" onClick={() => detailRoute("demos")}>
+            Demos
+          </Button>
+        </div>
+      </div>
     </section>
   );
 }
