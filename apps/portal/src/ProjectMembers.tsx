@@ -526,41 +526,6 @@ function MemberState({
 
 function MemberIllustration() {
   return (
-    <svg
-      viewBox="0 0 180 132"
-      aria-hidden="true"
-      focusable="false"
-      className="member-illustration"
-    >
-      <circle
-        cx="74"
-        cy="38"
-        r="22"
-        fill="var(--eyebrow)"
-        stroke="var(--foreground)"
-        strokeWidth="3"
-      />
-      <path
-        d="M35 112a39 39 0 0 1 78 0"
-        fill="var(--secondary-background)"
-        stroke="var(--foreground)"
-        strokeWidth="3"
-      />
-      <circle
-        cx="128"
-        cy="78"
-        r="24"
-        fill="var(--main)"
-        stroke="var(--foreground)"
-        strokeWidth="3"
-      />
-      <path
-        d="M116 78h24m-12-12v24"
-        fill="none"
-        stroke="var(--main-foreground)"
-        strokeWidth="4"
-        strokeLinecap="round"
-      />
-    </svg>
+    <EmptyStateIllustration kind="members" className="member-illustration" />
   );
 }
