@@ -1,6 +1,6 @@
 # Implemented behavior
 
-Updated 2026-10-01. Specifications and Doop frames remain targets unless listed here with runtime evidence.
+Updated 2026-10-02. Specifications and Doop frames remain targets unless listed here with runtime evidence.
 
 ## Foundation and entry
 
@@ -34,8 +34,16 @@ Implemented: Admin-only full-collection ID/creator search, role/status filters, 
 
 Evidence: 40 real HTTP/PostgreSQL tests, 746 assertions; `bun run check`; real Chromium lost-response creation/revoke recovery, stale acceptance, two-Admin permission loss, copy/hide, full search, query/Back, skeleton/error/Retry and empty states. With 119 synthetic invitations, a narrow 100-result page mounts five rows and keyboard End reaches item 100. Desktop/narrow and 640×400 reflow were inspected; final populated and empty accessibility checks reported zero violations/incomplete checks. See [slice 006](../plans/006-invitation-collections.md) for references, deviations and limits.
 
+## Project deletion and restoration
+
+Implemented: Owner/Admin-only dependency review, exact typed-name and stale revision/count checks, atomic 30-day soft deletion and restoration, management-only searchable/paginated deleted discovery, authoritative status recovery and active-route blocking. Ownership/memberships and unique identity remain during recovery. A bounded maintenance scan purges current owned rows after the deadline and retains only stripped actor/operation tombstones to prevent delayed creation retries recreating purged content. Unhandled foreign references roll back cleanup safely.
+
+Evidence: all four HTTP/PostgreSQL suites pass, 55 tests / 1,046 assertions; the lifecycle suite contributes 11 tests / 271 assertions. `bun run check` passes. Two-account browser deletion/restore, true successful lost responses, stale review, ordinary Member clearing, Owner recovery after Organization demotion and restored Member access were exercised. With 31 synthetic deleted Projects, full search, page two, windowed End navigation and owned-Project recovery links work. Desktop/narrow confirmations and reflow were inspected; audit limits are recorded in [slice 007](../plans/007-project-lifecycle.md).
+
+Documents, Demos, media, Publications, public Links and embeds remain unimplemented: their current dependency counts are zero. Their future persistence/access/purge paths must extend the lifecycle boundary. No runtime public-Link resumption claim is made.
+
 ## Remaining ordered work
 
-Project lifecycle, Media Library, extension authentication/capture/recovery, Document and Demo collaboration/authoring/history/redaction, Publications/Links/readers/embeds, Document exports, minimal analytics, appearance settings, and verified self-host deployment remain unimplemented. The extension is still a scaffold. No production-readiness claim is made.
+Media Library, extension authentication/capture/recovery, Document and Demo collaboration/authoring/history/redaction, Publications/Links/readers/embeds, Document exports, minimal analytics, appearance settings, and verified self-host deployment remain unimplemented. The extension is still a scaffold. No production-readiness claim is made.
 
 The current Organization/invitation landing is an entry slice, not the full Organization overview. Its invitation administration now uses the shared server-paginated/windowed collection pattern. Only the default theme is exercised in these browser checks; six-preset appearance verification remains outstanding. Synthetic browser fixtures remain only in the local development database, never as production seed data.

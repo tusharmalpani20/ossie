@@ -28,7 +28,7 @@ Collection GET supports literal case-insensitive name/description search, owner/
 
 Creation may include a client UUID/ULID `operationId`. Its actor-scoped durable record commits with the Project, owner row, and audit. Replaying the same normalized proposal returns the same Project; reusing its identity for a different proposal fails. `GET /api/organizations/:id/project-operations/:operationId` reconciles uncertain creation, serializing with session mutations before reporting absence. Settings/slug uncertainty is reconciled through the authorized Project GET and current revision.
 
-Migration files run in filename order exactly once using `schema_migrations` under the startup advisory lock. The idempotent entry baseline supports databases created before tracking existed. Migration 002 also converts previously serialized JSON audit summaries into JSON objects. Project deletion/restoration remains a later slice.
+Migration files run in filename order exactly once using `schema_migrations` under the startup advisory lock. The idempotent entry baseline supports databases created before tracking existed. Migration 002 also converts previously serialized JSON audit summaries into JSON objects. Migration 004 adds Project deletion/recovery deadlines and stripped creation-operation tombstones.
 
 ## Project membership
 
@@ -49,3 +49,13 @@ Admin-only invitation GET supports literal full-ID and creator name/email search
 Creation accepts an optional actor-scoped UUID/ULID `operationId`. Its durable record commits with the invitation and audit. A matching replay returns the existing invitation with no URL; conflicting role or Organization proposals fail. Operation GET waits for current authority and reports the invitation or confirmed absence. Raw credentials are returned only by the original creation and never persist in operation or audit records. Recovered ready links must be explicitly revoked before replacement in the portal.
 
 Actor-session expiry is rechecked after Organization lock acquisition in invitation, selection, acceptance, membership and Project routes. This prevents a request queued behind another transaction from acting after its session expires. Focused tests cover these waits separately from collection and operation recovery.
+
+## Project lifecycle and maintenance
+
+`GET /api/projects/:id/lifecycle` is Owner/Admin-only and returns the current Project, active/deleted state, exact current dependency counts and restore eligibility. Delete requires the current revision, exact confirmation name and the full reviewed dependency object; stale reviews fail atomically. Delete/restore advance revision and commit audit in the same transaction. Restore checks the actual database clock after locks and again in its update; at or after the deadline it fails.
+
+Active detail, collections, membership management and creation replay exclude deleted Projects. Collection `status=deleted` exposes only Projects the current actor owns or administers, using the existing authorized search/pagination contract. Deleted Projects still block removing their Owner from the Organization. Lifecycle status checks serialize with writes; management loss never returns private lifecycle data to Members.
+
+The accepted recovery policy is centrally defined as 30 days; each deletion persists its deadline. Startup and one-minute maintenance scan at most 25 expired Projects per pass. Per-Project Organization-first transactions recheck the deadline, delete memberships/audit, strip the creation operation Project ID/proposal and delete the Project. The actor/operation identity remains: late replay returns generic 410 instead of recreating content. Unhandled foreign keys abort that cleanup transaction, leaving data for retry; logged errors exclude SQL, parameters and Project identity.
+
+Content/media/public-Link models do not exist yet; their current counts are zero. Every future owned/reference domain must extend lifecycle counts, access gating and protected purge handling before shipping. Independent Link expiry/revocation must survive restoration. This is not a production deployment or public-distribution verification claim.
