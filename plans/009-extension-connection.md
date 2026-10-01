@@ -1,6 +1,6 @@
 # Extension connection and independent sign-in
 
-Status: planned, 2026-10-02. This slice establishes the connection and destination boundary before immediate capture.
+Status: implemented in this checkout, 2026-10-02, with remaining browser checks below. This slice establishes the connection and destination boundary before immediate capture.
 
 ## Useful path and exclusions
 
@@ -31,3 +31,17 @@ Portal approval is a focused route before ordinary Organization setup, so an aut
 Meaningful real HTTP/PostgreSQL tests: disclosure-free discovery, code/proof/origin binding, expiry/replay/concurrency, separate cookie/bearer credentials, exact unknown exchange recovery, audit rollback, revoke/session expiry after locks, cross-Organization Project collections, removed memberships/deleted Projects and collection search beyond page one. Test malformed/bounded transport and no broad CORS/cookie grant.
 
 Load the real unpacked extension in Chromium with agent-browser. Verify popup closure/reopen and worker restart, two synthetic instances sequentially, account approval/code sign-in, authoritative unknown recovery, correct Organization/Project lists, no-eligible state, sign-out clearing credentials, fresh new origin, denied instance permission and unavailable/incompatible server. Inspect 380/320, keyboard, zoom/reflow and accessibility. Opening an extension-origin page proves runtime, not activeTab permission; capture-specific toolbar grants remain the next slice. Run focused tests and `bun run check`, record actual deviations, commit focused changes and push a coherent checkpoint before continuing capture.
+
+## Implemented verification and limits
+
+Implemented: durable discovery identity, independent portal-approved extension sessions, proof/candidate-bound one-time codes, serialized operation/session recovery, trusted Manifest V3 message broker, and authorized Organization/Project search and pagination. Discovery reports `capture: false`; capture, side-panel recents and Draft finalization remain unimplemented. Confirmed authority loss clears private display state even when extension storage cannot persist the change. Host access is limited to the selected hostname by Chromium permissions; requests still use the exact saved origin, including its port.
+
+Verification: 81 real HTTP/PostgreSQL tests / 1,415 assertions across the server suites, including 12 extension-auth tests; 11 extension tests / 43 Bun assertions cover normalization and isolated mocked-Chrome broker initialization, sender rejection, discovery failures and authority loss under storage faults. These broker tests exercise real module behavior but do not replace Chromium runtime checks.
+
+Actual unpacked Chromium checks exercised portal approval with a deliberately lost successful acknowledgement and authoritative recovery of the still-held code, independent extension sign-in, sequential isolated instances on ports 4000 and 4001, and authorized Project pagination/search with keyboard navigation at an actual 320-pixel viewport. Localhost host access was granted through Chromium extension settings. Opening an extension-origin popup verifies the installed runtime; it does not prove a toolbar capture grant.
+
+Final rebuilt-extension browser checks also retained the verified instance after a signed-out worker reload, restored focus after Escape canceled Change instance, distinguished stopped localhost:4001 as unreachable from reachable Doop:4300 as incompatible, and kept remote-HTTP validation actions reachable at 320 pixels without horizontal overflow. The standard 380-pixel layout was inspected; the final accessibility check found zero violations and zero incomplete checks. `bun run check` and the focused 11-test / 43-assertion extension run passed.
+
+Design inspection includes the connection state families above and actual needs-sign-in frames `-FispL3quP` (380×600) and `RPOy9d6drF` (320×568). There is no dedicated portal approval frame: that page composes shared controls and the inspected instance-context hierarchy. This is a recorded composition deviation, not an existing-frame match.
+
+Remaining browser checks: native optional-host permission prompt acceptance/denial, a signed-in service-worker restart, lost exchange-acknowledgement UI recovery, and portal reload/revoke recovery. Their server/broker contracts have automated coverage where applicable; these browser paths are not claimed verified. Capture-specific toolbar access and full self-host deployment verification belong to later work.

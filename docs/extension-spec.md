@@ -1,6 +1,6 @@
 # Extension capture and instance connection contract
 
-Status: product and design target. The screens in Doop are visual references, not implemented behavior. This contract expands [authoring-spec.md](authoring-spec.md); it does not add AI features.
+Status: product and design target. The screens in Doop are visual references, not implemented behavior. This contract expands [authoring-spec.md](authoring-spec.md); it does not add AI features. One-instance verification, independent sign-in and authorized destination selection are implemented in [slice 009](../plans/009-extension-connection.md); capture and side-panel behavior below remain targets. See [implementation status](implementation-status.md) for actual evidence and limits.
 
 ## Purpose and boundaries
 

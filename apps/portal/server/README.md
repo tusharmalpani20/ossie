@@ -1,4 +1,4 @@
-# Entry HTTP server
+# Ossie HTTP server
 
 The Bun server applies the entry schema on startup when `DATABASE_URL` is configured. To apply it explicitly:
 
@@ -18,7 +18,7 @@ bun --env-file=.env.local test apps/portal/server
 
 Each suite creates a randomly named schema in the configured database, uses four database connections for races, and drops only that schema. It uses synthetic accounts and verifies credential/session lifecycle, tenant isolation, Admin checks, expiry/revoke/accept races, and audit rollback. The configured database user requires permission to create schemas for this suite. `bun run check` remains the repository-wide code/build check.
 
-This slice supplies local accounts and copied invitations. Password reset, email delivery, and extension handoff are later slices; this entry server is not a production deployment guide.
+Password reset and email delivery remain deferred. This runtime reference is not a production deployment guide.
 
 ## Projects
 
@@ -71,3 +71,15 @@ Upload UUIDs are actor-scoped and serialize across that actor's sessions while b
 File cleanup keys are registered before writes, locked during exclusive private file creation and removed with the successful asset transaction. Rollback/crash leaves retryable jobs. Asset deletion and Project purge enqueue originals/previews in their database transaction before unlinking; cleanup skips locked staging rows, protects live keys and rotates failed jobs. The one-minute maintenance pass handles at most 25 files. Soft-deleted Project assets stay stored but unavailable until restore or expiry purge.
 
 The reference ledger is internal preparation for atomic Draft/history/Publication references; no client can declare an asset unused. Those content domains and extension captures remain unimplemented. Future writers must maintain references and extend access/purge together; existing captured originals and derivatives are not fabricated by this manual-upload slice.
+
+## Independent extension connection
+
+Migration 006 adds a durable deployment ULID, actor-scoped approval operations and explicitly separate extension sessions. `/.well-known/ossie` reports protocol major 1, extension sign-in and `capture: false`. Production identity uses the canonical `PUBLIC_BASE_URL`; local loopback HTTP is supported for development. Extension requests reject redirects and omit cookies.
+
+Portal-only `/api/extension/authorizations` creates a five-minute approval under the authenticated account. Exact operation GET recovers a lost acknowledgement; operation revoke returns its current receipt. The client generates the raw code in memory and displays it only after matching the receipt. Server code/candidate digests are SHA-256 of their canonical base64url text; the proof challenge is SHA-256 of the verifier text, encoded base64url. Only digests persist or appear in audit records.
+
+`/api/extension/session/exchange` binds the code to the deployment, account, verifier and independent candidate bearer. Consumption, 30-day session creation and audit commit together. Exact replay recovers only that session's metadata; expiry/revocation cannot recreate it. `/api/extension/session`, `/session/signout` and authorized Organization/active Project reads use extension Bearer credentials exclusively. Portal cookie routes never accept extension credentials. Extension CORS does not grant arbitrary websites access to portal cookies.
+
+Destination reads use fresh membership/session checks after lock waits, authorized search, accurate counts and 25/50/100 pagination. The extension namespace supplies no capture or arbitrary portal mutation routes. Sign-out revokes only the extension session, leaving portal sign-in unchanged.
+
+Verification totals: 81 real HTTP/PostgreSQL tests / 1,415 assertions, including 12 extension-auth tests covering proof/origin binding, concurrent consumption/revocation, exact recovery, expiry after waits, audit rollback, credential separation and destination isolation. See [slice 009](../../../plans/009-extension-connection.md) for runtime evidence and remaining browser checks.
