@@ -26,6 +26,7 @@
   flex: 1;
   min-width: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
 }
 .organization-picker label {
@@ -118,12 +119,15 @@
   min-height: calc(100dvh - 86px);
 }
 .workspace-sidebar {
+  min-width: 0;
   border-right: 2px solid var(--border);
   padding: 24px 16px;
   background: var(--surface);
 }
 .workspace-sidebar .organization-picker {
   display: grid;
+  /* Long selected labels must shrink within the fixed sidebar track. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
 .workspace-sidebar .workspace-navigation {
@@ -156,7 +160,7 @@
     padding: 16px 20px;
   }
   .workspace-sidebar .organization-picker {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: end;
     gap: 12px;
   }
