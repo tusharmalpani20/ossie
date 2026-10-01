@@ -6,6 +6,7 @@ import type { Project } from "./projects-api";
 import { navigate, useBrowserLocation } from "./navigation";
 import { ProjectSettings } from "./ProjectSettings";
 import { ProjectMembers } from "./ProjectMembers";
+import { MediaLibrary } from "./MediaLibrary";
 import { ProjectLifecycle } from "./ProjectLifecycle";
 import type { ProjectLifecycleState } from "./project-lifecycle-types";
 
@@ -23,7 +24,7 @@ export function ProjectScreen({
   const route = useBrowserLocation();
   const detailParams = new URLSearchParams(route.split("?")[1]);
   function detailRoute(
-    view: "settings" | "members" | null,
+    view: "settings" | "members" | "media" | null,
     transfer = false,
     replace = false,
   ) {
@@ -40,6 +41,7 @@ export function ProjectScreen({
   }
   const settings = detailParams.get("view") === "settings";
   const members = detailParams.get("view") === "members";
+  const media = detailParams.get("view") === "media";
   const [project, setProject] = useState<Project | null>(null);
   const [lifecycle, setLifecycle] = useState<ProjectLifecycleState | null>(
     null,
@@ -56,7 +58,7 @@ export function ProjectScreen({
   const overviewProject = useRef(project);
   overviewProject.current = project;
   useEffect(() => {
-    if (settings || members || lifecycle) return;
+    if (settings || members || media || lifecycle) return;
     let active = true;
     let reading = false;
     async function refreshAccess() {
@@ -113,7 +115,7 @@ export function ProjectScreen({
       window.removeEventListener("focus", refresh);
       window.clearInterval(timer);
     };
-  }, [id, settings, members, !!lifecycle]);
+  }, [id, settings, members, media, !!lifecycle]);
   useEffect(() => {
     let ignore = false;
     setProject(null);
@@ -235,6 +237,16 @@ export function ProjectScreen({
         </Button>
       </CollectionState>
     );
+  if (media)
+    return (
+      <MediaLibrary
+        key={id}
+        project={project}
+        onProject={setProject}
+        onBack={() => detailRoute(null)}
+        onAccessLost={lifecycleAccessLost}
+      />
+    );
   if (members)
     return (
       <ProjectMembers
@@ -291,6 +303,13 @@ export function ProjectScreen({
         <Button variant="neutral" onClick={() => detailRoute("members")}>
           Project members
         </Button>
+      </div>
+      <div className="workspace-card">
+        <h2>Project media</h2>
+        <p>
+          Upload images, edit their metadata and download protected originals.
+        </p>
+        <Button onClick={() => detailRoute("media")}>Media Library</Button>
       </div>
       <CollectionState
         kind="projects"
