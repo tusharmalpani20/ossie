@@ -514,6 +514,10 @@ export function ProjectLifecycle({
                   <dd>{status.dependencies.captureSessions}</dd>
                 </div>
                 <div>
+                  <dt>Retained Draft history</dt>
+                  <dd>{status.dependencies.draftHistory}</dd>
+                </div>
+                <div>
                   <dt>Active Shared Links</dt>
                   <dd>{status.dependencies.sharedLinks}</dd>
                 </div>
