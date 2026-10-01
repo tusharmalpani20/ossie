@@ -135,11 +135,6 @@ async function captureAction(args: Record<string, unknown>, sender: chrome.runti
     case "captureFinish": return capture.finish(args as unknown as import("./capture-ui-types").CaptureFinishProposal);
     case "captureCheckFinish": return capture.checkFinish();
     case "captureClearSaved": return capture.clearSaved();
-    case "captureOpenPanel": {
-      if (!sender.tab?.windowId) { const tab = (await chrome.tabs.query({ active: true, currentWindow: true }))[0]; if (!tab?.windowId) throw new CaptureError("Open the panel from an active browser window."); await chrome.sidePanel.open({ windowId: tab.windowId }); }
-      else await chrome.sidePanel.open({windowId: sender.tab.windowId});
-      return capture.state();
-    }
     default: throw new CaptureError("This capture action is unavailable.");
   }
 }

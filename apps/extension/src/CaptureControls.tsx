@@ -42,6 +42,7 @@ export function CaptureControls({
     ),
     [pausing, setPausing] = useState(false),
     [uncertain, setUncertain] = useState(false);
+  const [panelWindowId, setPanelWindowId] = useState<number | null>(null);
   const alive = useRef(false),
     epoch = useRef(0),
     reads = useRef(0),
@@ -103,6 +104,37 @@ export function CaptureControls({
   }
   const refresher = useRef(refresh);
   refresher.current = refresh;
+  useEffect(() => {
+    let cancelled = false;
+    if (typeof chrome.sidePanel?.open !== "function") return;
+    // Resolve context before the click, preserving Chrome's user-gesture grant.
+    void chrome.windows
+      .getCurrent()
+      .then((window) => {
+        if (!cancelled && typeof window.id === "number")
+          setPanelWindowId(window.id);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  function openPanel() {
+    if (panelWindowId === null || typeof chrome.sidePanel?.open !== "function")
+      return;
+    // Call directly in the trusted click handler, without awaiting broker work.
+    try {
+      void chrome.sidePanel.open({ windowId: panelWindowId }).catch(() => {
+        if (alive.current)
+          setError(
+            "The side panel could not open. Click Open side panel again from the extension popup.",
+          );
+      });
+    } catch {
+      if (alive.current)
+        setError("The side panel is unavailable in this browser window.");
+    }
+  }
   useEffect(() => {
     alive.current = true;
     void refresher.current();
@@ -388,9 +420,9 @@ export function CaptureControls({
           )}
           {capture.status === "saved" && capture.saved ? (
             <div className="capture-saved">
-              <h3>
+              <h2>
                 {actorMatches ? capture.saved.title : "Saved Draft receipt"}
-              </h3>
+              </h2>
               <p>
                 A private {kind} Draft is confirmed saved. Selected screenshots
                 are linked from the Project Media Library. No public Link was
@@ -560,11 +592,8 @@ export function CaptureControls({
       <Button
         variant="neutral"
         className="capture-open-panel"
-        onClick={() =>
-          void request("captureOpenPanel").catch((failure) =>
-            setError(connectionError(failure)),
-          )
-        }
+        disabled={panelWindowId === null}
+        onClick={openPanel}
       >
         <PanelRightOpen aria-hidden="true" />
         Open side panel
