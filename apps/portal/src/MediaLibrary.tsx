@@ -159,7 +159,9 @@ export function MediaLibrary({
     navigate(`${location.pathname}?${next}`, replace);
   }
   function setBlocking(value: boolean) {
-    if (!authorized.current) return;
+    // Repeated clean-state notifications must not disable the dialog's return
+    // target with an unnecessary collection reload.
+    if (!authorized.current || blocked.current === value) return;
     blocked.current = value;
     epoch.current++;
     reads.current++;
@@ -311,7 +313,7 @@ export function MediaLibrary({
           <h1 id="media-library-title" tabIndex={-1}>
             Media Library
           </h1>
-          <p>Every uploaded original belongs to {project.name}.</p>
+          <p>Every original belongs to {project.name}.</p>
         </div>
         {!trueEmpty && (
           <Button
@@ -632,7 +634,7 @@ function MediaCard({
           {asset.height} px
         </p>
         <p>
-          Uploaded ·{" "}
+          {asset.sourceType === "capture" ? "Captured" : "Uploaded"} ·{" "}
           {asset.usageCount ? `Used in ${asset.usageCount}` : "Unused"} ·{" "}
           {asset.creator.name}
         </p>

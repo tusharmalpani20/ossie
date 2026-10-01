@@ -462,7 +462,9 @@ export function MediaDetail({
                 </div>
                 <div>
                   <dt>Source</dt>
-                  <dd>{asset.sourceType}</dd>
+                  <dd>
+                    {asset.sourceType === "capture" ? "Browser capture" : "Manual upload"}
+                  </dd>
                 </div>
                 <div>
                   <dt>Added by</dt>

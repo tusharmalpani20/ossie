@@ -7,6 +7,7 @@ export type ProjectDependencies = {
   documents: number;
   demos: number;
   mediaAssets: number;
+  captureSessions: number;
   sharedLinks: number;
 };
 export type ProjectLifecycleState = {

@@ -510,6 +510,10 @@ export function ProjectLifecycle({
                   <dd>{status.dependencies.mediaAssets}</dd>
                 </div>
                 <div>
+                  <dt>Capture Sessions</dt>
+                  <dd>{status.dependencies.captureSessions}</dd>
+                </div>
+                <div>
                   <dt>Active Shared Links</dt>
                   <dd>{status.dependencies.sharedLinks}</dd>
                 </div>
