@@ -8,7 +8,12 @@ export type OrganizationMember = {
   joinedAt: string;
   ownedProjectCount: number;
 };
-export type OwnedProject = { id: string; name: string; slug: string };
+export type OwnedProject = {
+  id: string;
+  name: string;
+  slug: string;
+  deletedAt?: string | null;
+};
 export type OrganizationMemberPage = {
   organization: { id: string; name: string };
   actorUserId: string;

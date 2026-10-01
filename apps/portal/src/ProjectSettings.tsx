@@ -14,6 +14,8 @@ import { api, ApiError } from "./api";
 import type { Project } from "./projects-api";
 import { beforeNavigateEvent, type NavigationRequest } from "./navigation";
 import "./project-settings.css";
+import { ProjectLifecycle } from "./ProjectLifecycle";
+import type { ProjectLifecycleState } from "./project-lifecycle-types";
 
 type Proposal = { name: string; description: string };
 type Attempt =
@@ -34,12 +36,16 @@ export function ProjectSettings({
   onBack,
   onAccessLost,
   onTransferOwnership,
+  onLifecycle,
+  onLifecycleAccessLost,
 }: {
   project: Project;
   onProject: (project: Project) => void;
   onBack: () => void;
   onAccessLost: () => void;
   onTransferOwnership: () => void;
+  onLifecycle: (state: ProjectLifecycleState) => void;
+  onLifecycleAccessLost: () => void;
 }) {
   const [current, setCurrent] = useState<Project | null>(null);
   const [proposal, setProposal] = useState<Proposal>(identity(project));
@@ -48,6 +54,8 @@ export function ProjectSettings({
   const [loadError, setLoadError] = useState("");
   const [denied, setDenied] = useState(false);
   const [pending, setPending] = useState(false);
+  const [lifecycleBusy, setLifecycleBusy] = useState(false);
+  const lifecycleBusyRef = useRef(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [fields, setFields] = useState<Record<string, string>>({});
@@ -72,7 +80,8 @@ export function ProjectSettings({
     (proposal.name !== current.name ||
       proposal.description !== current.description);
   const slugDirty = !!current && slugOpen && slug !== current.slug;
-  const blocked = pending || !!attempt || !!conflict || permissionError;
+  const blocked =
+    pending || lifecycleBusy || !!attempt || !!conflict || permissionError;
   const live = useRef({ current, proposal, slug, slugOpen, pending, attempt });
   live.current = { current, proposal, slug, slugOpen, pending, attempt };
   useEffect(() => {
@@ -142,7 +151,13 @@ export function ProjectSettings({
     let active = true;
     let reading = false;
     async function refreshAccess() {
-      if (!active || reading || !live.current.current || live.current.pending)
+      if (
+        !active ||
+        reading ||
+        !live.current.current ||
+        live.current.pending ||
+        lifecycleBusyRef.current
+      )
         return;
       reading = true;
       const generation = readGeneration.current;
@@ -153,7 +168,8 @@ export function ProjectSettings({
           !active ||
           !mounted.current ||
           generation !== readGeneration.current ||
-          live.current.pending
+          live.current.pending ||
+          lifecycleBusyRef.current
         )
           return;
         const snapshot = live.current;
@@ -203,7 +219,8 @@ export function ProjectSettings({
           !active ||
           !mounted.current ||
           generation !== readGeneration.current ||
-          live.current.pending
+          live.current.pending ||
+          lifecycleBusyRef.current
         )
           return;
         if (!accessLost(failure)) {
@@ -242,7 +259,7 @@ export function ProjectSettings({
     function guard(event: Event) {
       if (allowNavigation.current) return;
       const navigation = event as NavigationRequest;
-      if (pending) {
+      if (pending || lifecycleBusyRef.current) {
         event.preventDefault();
         setNotice(
           "Wait for the pending request to finish before leaving settings.",
@@ -447,7 +464,7 @@ export function ProjectSettings({
     setFields({});
   }
   function leave() {
-    if (pending) return;
+    if (pending || lifecycleBusyRef.current) return;
     if (dirty || slugDirty || attempt) {
       requestedNavigation.current = onBack;
       setDiscardOpen(true);
@@ -741,6 +758,29 @@ export function ProjectSettings({
           </section>
         </div>
       </div>
+      {canEdit && (
+        <ProjectLifecycle
+          projectId={current.id}
+          mode="danger"
+          disabled={blocked || dirty || slugOpen}
+          disabledReason={
+            dirty || slugOpen
+              ? "Save or cancel your settings edits before deleting this Project."
+              : undefined
+          }
+          onStatus={(state) => {
+            // Confirmed deletion makes this editor unavailable, including any stale local proposal.
+            if (state.state === "deleted") allowNavigation.current = true;
+            onLifecycle(state);
+          }}
+          onAccessLost={onLifecycleAccessLost}
+          onBusy={(value) => {
+            lifecycleBusyRef.current = value;
+            readGeneration.current++;
+            setLifecycleBusy(value);
+          }}
+        />
+      )}
       <Dialog
         open={slugOpen}
         onOpenChange={(open) => {

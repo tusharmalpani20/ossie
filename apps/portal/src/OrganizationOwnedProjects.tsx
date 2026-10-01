@@ -179,7 +179,9 @@ export function OrganizationOwnedProjects({
                   disabled={disabled || loading}
                   onClick={() => onOpenProject(project.id)}
                 >
-                  Transfer ownership of {project.name}
+                  {project.deletedAt
+                    ? `Restore ${project.name} before transferring ownership`
+                    : `Transfer ownership of ${project.name}`}
                 </Button>
               )}
             />

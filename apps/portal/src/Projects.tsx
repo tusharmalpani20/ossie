@@ -28,8 +28,6 @@ import { CollectionPagination } from "@ossie/ui/components/collection-pagination
 import { api, ApiError, type Organization } from "./api";
 import { type Project, type ProjectPage } from "./projects-api";
 import { navigate, useBrowserLocation } from "./navigation";
-import { ProjectSettings } from "./ProjectSettings";
-import { ProjectMembers } from "./ProjectMembers";
 import "./projects.css";
 
 function SelectControl({
@@ -91,9 +89,12 @@ export function ProjectsLibrary({
   const role = ["owner", "member"].includes(params.get("role") || "")
     ? params.get("role")!
     : "all";
+  const status = params.get("status") === "deleted" ? "deleted" : "active";
   const sort = params.get("sort") === "name" ? "name" : "updated";
   const [search, setSearch] = useState(query);
-  const [result, setResult] = useState<ProjectPage | null>(null);
+  const [loadedResult, setResult] = useState<ProjectPage | null>(null);
+  const [confirmedStatus, setConfirmedStatus] = useState(status);
+  const result = confirmedStatus === status ? loadedResult : null;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [denied, setDenied] = useState(false);
@@ -141,10 +142,12 @@ export function ProjectsLibrary({
       pageSize: String(pageSize),
       role,
       sort,
+      status,
     });
     api<ProjectPage>(`/api/organizations/${scopeKey}/projects?${request}`)
       .then((data) => {
         if (ignore) return;
+        setConfirmedStatus(status);
         setResult(data);
         if (data.page !== page) {
           update({ page: String(data.page) }, true);
@@ -168,19 +171,25 @@ export function ProjectsLibrary({
     return () => {
       ignore = true;
     };
-  }, [scopeKey, query, page, pageSize, role, sort, retry]);
+  }, [scopeKey, query, page, pageSize, role, sort, status, retry]);
   return (
     <section className="projects-library">
       <div className="collection-heading">
         <div>
           <h1 ref={heading} tabIndex={-1}>
-            Projects
+            {status === "deleted" ? "Deleted Projects" : "Projects"}
           </h1>
-          <p>Find the work your Organization is building.</p>
+          <p>
+            {status === "deleted"
+              ? "Find Projects you own or manage and review their recovery deadlines."
+              : "Find the work your Organization is building."}
+          </p>
         </div>
-        <Button disabled={denied} onClick={() => setCreate(true)}>
-          New Project
-        </Button>
+        {status === "active" && (
+          <Button disabled={denied} onClick={() => setCreate(true)}>
+            New Project
+          </Button>
+        )}
       </div>
       {denied ? (
         <CollectionState
@@ -222,6 +231,18 @@ export function ProjectsLibrary({
                 )}
               </div>
             </div>
+            <SelectControl
+              id="project-status"
+              label="Status"
+              value={status}
+              options={[
+                { value: "active", label: "Active Projects" },
+                { value: "deleted", label: "Deleted Projects" },
+              ]}
+              onChange={(value) =>
+                update({ status: value, page: "1", role: "all" })
+              }
+            />
             <SelectControl
               id="project-role"
               label="Role"
@@ -271,18 +292,28 @@ export function ProjectsLibrary({
             <>
               <p className="collection-result-status" role="status">
                 {loading
-                  ? "Updating results…"
-                  : `${result.total} matching Project${result.total === 1 ? "" : "s"}${query ? ` for “${query}”` : ""} · ${result.items.length} on this page`}
+                  ? "Updating results… The rows and counts below are the last confirmed results."
+                  : `${result.total} matching ${status === "deleted" ? "deleted " : ""}Project${result.total === 1 ? "" : "s"}${query ? ` for “${query}”` : ""} · ${result.items.length} on this page`}
               </p>
               {result.totalAll === 0 ? (
                 <CollectionState
                   kind="projects"
-                  title="Create your first Project"
-                  copy="Projects keep your Documents, Demos, media, and teammates together."
+                  title={
+                    status === "deleted"
+                      ? "No deleted Projects available"
+                      : "Create your first Project"
+                  }
+                  copy={
+                    status === "deleted"
+                      ? "Deleted Projects you own or manage appear here during their recovery window."
+                      : "Projects keep your Documents, Demos, media, and teammates together."
+                  }
                 >
-                  <Button onClick={() => setCreate(true)}>
-                    Create Project
-                  </Button>
+                  {status === "active" && (
+                    <Button onClick={() => setCreate(true)}>
+                      Create Project
+                    </Button>
+                  )}
                 </CollectionState>
               ) : result.total === 0 ? (
                 <CollectionState
@@ -309,7 +340,9 @@ export function ProjectsLibrary({
                     <span>Project</span>
                     <span>Role</span>
                     <span>Members</span>
-                    <span>Updated</span>
+                    <span>
+                      {status === "deleted" ? "Recovery deadline" : "Updated"}
+                    </span>
                   </div>
                   <VirtualList
                     items={result.items}
@@ -317,7 +350,7 @@ export function ProjectsLibrary({
                     label="Project results"
                     total={result.total}
                     offset={(result.page - 1) * result.pageSize}
-                    resetKey={`${scopeKey}:${query}:${role}:${sort}:${result.page}:${result.pageSize}`}
+                    resetKey={`${scopeKey}:${query}:${role}:${sort}:${status}:${result.page}:${result.pageSize}`}
                     renderItem={(project) => (
                       <article className="project-row">
                         <div>
@@ -341,8 +374,20 @@ export function ProjectsLibrary({
                           {project.memberCount} member
                           {project.memberCount === 1 ? "" : "s"}
                         </span>
-                        <time dateTime={project.updatedAt}>
-                          {new Date(project.updatedAt).toLocaleDateString()}
+                        <time
+                          dateTime={
+                            status === "deleted"
+                              ? (project.recoveryDeadline ?? undefined)
+                              : project.updatedAt
+                          }
+                        >
+                          {status === "deleted"
+                            ? project.recoveryDeadline
+                              ? new Date(
+                                  project.recoveryDeadline,
+                                ).toLocaleDateString()
+                              : "Unavailable"
+                            : new Date(project.updatedAt).toLocaleDateString()}
                         </time>
                       </article>
                     )}
@@ -356,9 +401,10 @@ export function ProjectsLibrary({
                       focusAfterPage.current = true;
                       update({ page: String(next) });
                     }}
-                    onPageSize={(next) =>
-                      update({ pageSize: String(next), page: "1" })
-                    }
+                    onPageSize={(next) => {
+                      focusAfterPage.current = true;
+                      update({ pageSize: String(next), page: "1" });
+                    }}
                   />
                 </div>
               )}
@@ -492,10 +538,16 @@ function CreateProject({
       );
     } catch (e) {
       const failure = e as ApiError;
-      if (failure.status === 404) {
+      if (failure.status === 410) {
+        setUnknown(false);
+        attempt.current = null;
+        setError(
+          "This creation attempt is no longer available. Start a new Project explicitly if needed.",
+        );
+      } else if (failure.status === 404) {
         setUnknown(false);
         setError(
-          "No committed Project was found for this attempt. You may retry with the same operation identity.",
+          "No currently accessible Project was found for this attempt. You may retry with the same operation identity.",
         );
       } else setError(failure.message);
     } finally {
@@ -623,203 +675,4 @@ function CreateProject({
     </Dialog>
   );
 }
-export function ProjectScreen({
-  onContext,
-  id,
-  onBack,
-  onAccessLost,
-}: {
-  id: string;
-  onContext: (organizationId: string) => Promise<void>;
-  onBack: () => void;
-  onAccessLost: () => void;
-}) {
-  const route = useBrowserLocation();
-  const detailParams = new URLSearchParams(route.split("?")[1]);
-  function detailRoute(view: "settings" | "members" | null, transfer = false) {
-    const next = new URLSearchParams(detailParams);
-    if (view) next.set("view", view);
-    else next.delete("view");
-    if (transfer) next.set("memberAction", "transfer");
-    else next.delete("memberAction");
-    navigate(`/projects/${id}${next.size ? `?${next}` : ""}`);
-  }
-  const settings = detailParams.get("view") === "settings";
-  const members = detailParams.get("view") === "members";
-  const [project, setProject] = useState<Project | null>(null);
-  const [error, setError] = useState("");
-  const [denied, setDenied] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [retry, setRetry] = useState(0);
-  const accessRef = useRef(onAccessLost);
-  accessRef.current = onAccessLost;
-  const contextRef = useRef(onContext);
-  contextRef.current = onContext;
-  const overviewProject = useRef(project);
-  overviewProject.current = project;
-  useEffect(() => {
-    if (settings || members) return;
-    let active = true;
-    let reading = false;
-    async function refreshAccess() {
-      if (!active || reading || !overviewProject.current) return;
-      reading = true;
-      try {
-        const result = await api<{ project: Project }>(`/api/projects/${id}`);
-        if (active) setProject(result.project);
-      } catch (failure) {
-        if (!active) return;
-        setProject(null);
-        if (
-          failure instanceof ApiError &&
-          [401, 403, 404].includes(failure.status)
-        ) {
-          setDenied(true);
-          accessRef.current();
-        } else setError((failure as Error).message);
-      } finally {
-        reading = false;
-      }
-    }
-    const refresh = () => void refreshAccess();
-    window.addEventListener("focus", refresh);
-    const timer = window.setInterval(refresh, 30000);
-    return () => {
-      active = false;
-      window.removeEventListener("focus", refresh);
-      window.clearInterval(timer);
-    };
-  }, [id, settings, members]);
-  useEffect(() => {
-    let ignore = false;
-    setProject(null);
-    setError("");
-    setDenied(false);
-    setLoading(true);
-    api<{ project: Project }>(`/api/projects/${id}`)
-      .then(async (r) => {
-        if (ignore) return;
-        await contextRef.current(r.project.organizationId);
-        if (!ignore) setProject(r.project);
-      })
-      .catch((e) => {
-        if (ignore) return;
-        if (e instanceof ApiError && [401, 403, 404].includes(e.status)) {
-          setDenied(true);
-          accessRef.current();
-        } else setError((e as Error).message);
-      })
-      .finally(() => {
-        if (!ignore) setLoading(false);
-      });
-    return () => {
-      ignore = true;
-    };
-  }, [id, retry]);
-  if (loading)
-    return (
-      <div className="collection-card">
-        <div
-          className="collection-skeleton"
-          role="status"
-          aria-label="Loading Project"
-        >
-          <div />
-          <div />
-        </div>
-      </div>
-    );
-  if (denied)
-    return (
-      <CollectionState
-        kind="permission"
-        title="This Project is unavailable"
-        copy="Choose a Project you can access."
-      >
-        <Button onClick={onBack}>Back to Projects</Button>
-      </CollectionState>
-    );
-  if (error || !project)
-    return (
-      <CollectionState
-        kind="offline"
-        title="We couldn't load this Project"
-        copy={error}
-      >
-        <Button onClick={() => setRetry((r) => r + 1)}>Retry loading</Button>
-        <Button variant="neutral" onClick={onBack}>
-          Back to Projects
-        </Button>
-      </CollectionState>
-    );
-  if (members)
-    return (
-      <ProjectMembers
-        key={id}
-        project={project}
-        onProject={setProject}
-        onBack={() => detailRoute(null)}
-        onAccessLost={() => {
-          setProject(null);
-          setDenied(true);
-          onAccessLost();
-        }}
-      />
-    );
-  if (settings)
-    return (
-      <ProjectSettings
-        key={id}
-        project={project}
-        onProject={setProject}
-        onBack={() => detailRoute(null)}
-        onTransferOwnership={() => detailRoute("members", true)}
-        onAccessLost={() => {
-          setProject(null);
-          setDenied(true);
-          onAccessLost();
-        }}
-      />
-    );
-  return (
-    <section className="project-overview">
-      <div className="collection-heading">
-        <div>
-          <Button variant="neutral" onClick={onBack}>
-            Back to Projects
-          </Button>
-          <h1>{project.name}</h1>
-          <p>{project.description || "Your team's workflow space."}</p>
-        </div>
-        <Button variant="neutral" onClick={() => detailRoute("settings")}>
-          Project settings
-        </Button>
-      </div>
-      <div className="workspace-card">
-        <h2>Project access</h2>
-        <p>
-          {project.owner.name} is the Project Owner. You have{" "}
-          {project.role === "admin"
-            ? "Organization Admin"
-            : project.role === "owner"
-              ? "Project Owner"
-              : "Project Member"}{" "}
-          access.
-        </p>
-        <p>
-          {project.memberCount} direct member
-          {project.memberCount === 1 ? "" : "s"}. Organization Admins also have
-          inherited access.
-        </p>
-        <Button variant="neutral" onClick={() => detailRoute("members")}>
-          Project members
-        </Button>
-      </div>
-      <CollectionState
-        kind="projects"
-        title="A clean space for your workflows"
-        copy="Documents, guided Demos, and captured media belong to this Project."
-      />
-    </section>
-  );
-}
+export { ProjectScreen } from "./ProjectScreen";
