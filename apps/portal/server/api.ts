@@ -1,6 +1,7 @@
 import type { SQL, TransactionSQL } from "bun";
 import { ApiError, requiredId, jsonBody, value, audit, authenticatedMutation as mutate, type Session } from "./core";
 import { projectMembershipRoutes } from "./project-membership";
+import { organizationMemberRoutes } from "./organization-members";
 import { projectRoutes } from "./projects";
 import { createHash, randomBytes } from "node:crypto";
 
@@ -21,9 +22,9 @@ export function createApi(db: SQL, publicOrigin?: string) {
       FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.credential_digest=${digest(credential)} AND s.expires_at>now()`;
     return rows[0] || null;
   }
-  async function state(auth: Session | null) {
+  async function state(auth: Session | null, queryDb: SQL | TransactionSQL = db) {
     if (!auth) return { user: null, organizations: [], activeOrganizationId: null };
-    const organizations = await db`SELECT o.id::text,o.name,o.slug,m.role,o.internal_theme AS "internalTheme",o.publication_theme AS "publicationTheme"
+    const organizations = await queryDb`SELECT o.id::text,o.name,o.slug,m.role,o.internal_theme AS "internalTheme",o.publication_theme AS "publicationTheme"
       FROM organization_memberships m JOIN organizations o ON o.id=m.organization_id WHERE m.user_id=${auth.user_id} ORDER BY o.created_at,o.id`;
     const activeOrganizationId = organizations.some((o: { id: string }) => o.id === auth.active_organization_id) ? auth.active_organization_id : null;
     return { user: { id: auth.user_id, name: auth.name, email: auth.email }, organizations, activeOrganizationId };
@@ -53,11 +54,21 @@ export function createApi(db: SQL, publicOrigin?: string) {
     const respond = (data: unknown, status = 200, headers?: HeadersInit) => Response.json(data, { status, headers: { "Cache-Control": "no-store", ...headers } });
     try {
       const auth = await session(request);
+      const organizationMemberResponse = await organizationMemberRoutes(db, request, auth, configuredOrigin);
+      if (organizationMemberResponse) return organizationMemberResponse;
       const membershipResponse = await projectMembershipRoutes(db, request, auth, configuredOrigin);
       if (membershipResponse) return membershipResponse;
       const projectResponse = await projectRoutes(db, request, auth, configuredOrigin);
       if (projectResponse) return projectResponse;
-      if (request.method === "GET" && path === "/api/session") return respond(await state(auth));
+      if (request.method === "GET" && path === "/api/session") {
+        if (!auth) return respond(await state(null));
+        return respond(await authenticatedMutation(auth, async tx => {
+          // Refresh context after the lock wait; the initial authentication snapshot
+          // may precede an Organization switch or a self-membership mutation.
+          const sessions = await tx`SELECT active_organization_id::text FROM sessions WHERE id=${auth.id}`;
+          return await state({ ...auth, active_organization_id: sessions[0].active_organization_id }, tx);
+        }));
+      }
       if (request.method === "GET" && /^\/api\/invitations\/[^/]+$/.test(path)) {
         const invite = await invitation(path.split("/")[3]!);
         if (!auth) return respond({ available: true });

@@ -560,3 +560,339 @@ test("member collections search beyond the first page and preserve bounded deter
   expect(last.items).toHaveLength(7);
   expect((await request(`/api/projects/${id}/member-candidates`, owner.client)).data.totalAll).toBe(0);
 });
+
+test("Organization roster and role changes require Admin authority and preserve direct Project access", async () => {
+  const actor = await signup("org-role-admin");
+  const owner = await signup("org-role-owner");
+  const member = await signup("org-role-member");
+  const outsider = await signup("org-role-outsider");
+  const org = await organization(actor.client, "org-role-team");
+  await joinOrganization(actor.client, org, owner.client);
+  await joinOrganization(actor.client, org, member.client);
+  const project = (await createProject(owner.client, org, "Role Owner", "role-owner")).data.project;
+  const directProject = (await createProject(actor.client, org, "Role Direct Member", "role-direct-member")).data.project;
+  expect((await request(`/api/projects/${directProject.id}/members`, actor.client, { userId: member.userId })).status).toBe(200);
+  expect((await request(`/api/organizations/${org}/members`, member.client)).status).toBe(403);
+  expect((await request(`/api/organizations/${org}/members`, outsider.client)).status).toBe(404);
+  expect((await request(`/api/organizations/${org}/members/${owner.userId}`, outsider.client)).status).toBe(404);
+  expect((await request(`/api/organizations/${org}/members/${owner.userId}/role`, outsider.client, { expectedRole: "member", role: "admin" })).status).toBe(404);
+  const roster = (await request(`/api/organizations/${org}/members`, actor.client)).data;
+  expect(roster.actorUserId).toBe(actor.userId);
+  expect(roster.adminCount).toBe(1);
+  expect(roster.totalAll).toBe(3);
+  expect(roster.items.find((person: { userId: string }) => person.userId === owner.userId).ownedProjectCount).toBe(1);
+  const detail = (await request(`/api/organizations/${org}/members/${owner.userId}`, actor.client)).data;
+  expect(detail.member.status).toBe("active");
+  expect(detail.ownedProjects).toEqual([{ id: project.id, name: project.name, slug: project.slug }]);
+  expect((await request(`/api/organizations/${org}/members/${outsider.userId}`, actor.client)).data.member).toBeNull();
+  const promote = await request(`/api/organizations/${org}/members/${owner.userId}/role`, actor.client, { expectedRole: "member", role: "admin" });
+  expect(promote.data).toEqual({ ok: true, userId: owner.userId, role: "admin", self: false });
+  const stale = await request(`/api/organizations/${org}/members/${owner.userId}/role`, actor.client, { expectedRole: "member", role: "admin" });
+  expect(stale.status).toBe(409);
+  expect(stale.data.member.role).toBe("admin");
+  expect((await request(`/api/organizations/${org}/members/${owner.userId}/role`, actor.client, { expectedRole: "admin", role: "member" })).status).toBe(200);
+  expect((await request(`/api/projects/${project.id}`, owner.client)).data.project.role).toBe("owner");
+  expect((await request(`/api/organizations/${org}/members`, owner.client)).status).toBe(403);
+  expect((await request(`/api/organizations/${org}/members/${member.userId}/role`, actor.client, { expectedRole: "member", role: "admin" })).status).toBe(200);
+  expect((await request(`/api/projects/${project.id}`, member.client)).data.project.role).toBe("admin");
+  expect((await request(`/api/organizations/${org}/members/${member.userId}/role`, actor.client, { expectedRole: "admin", role: "member" })).status).toBe(200);
+  expect((await request(`/api/projects/${project.id}`, member.client)).status).toBe(404);
+  expect((await request(`/api/projects/${directProject.id}`, member.client)).data.project.role).toBe("member");
+  expect(await db`SELECT id FROM audit_events WHERE organization_id=${org} AND operation='membership.role.changed'`).toHaveLength(4);
+});
+
+test("concurrent self-demotion and removal retain one Organization Admin and confirm without private roster", async () => {
+  const first = await signup("last-admin-one");
+  const second = await signup("last-admin-two");
+  const org = await organization(first.client, "last-admin-team");
+  await joinOrganization(first.client, org, second.client, "admin");
+  const demotions = await Promise.all([first, second].map(actor => request(`/api/organizations/${org}/members/${actor.userId}/role`, actor.client, { expectedRole: "admin", role: "member" })));
+  expect(demotions.map(result => result.status).sort()).toEqual([200, 409]);
+  expect(demotions.find(result => result.status === 200)!.data.self).toBe(true);
+  expect(demotions.find(result => result.status === 200)!.data.items).toBeUndefined();
+  const demoted = demotions[0]!.status === 200 ? first : second;
+  const remaining = demotions[0]!.status === 200 ? second : first;
+  expect((await request(`/api/organizations/${org}/members`, demoted.client)).status).toBe(403);
+  expect((await request(`/api/organizations/${org}/members/${demoted.userId}/role`, remaining.client, { expectedRole: "member", role: "admin" })).status).toBe(200);
+  const removals = await Promise.all([first, second].map(actor => request(`/api/organizations/${org}/members/${actor.userId}/remove`, actor.client, {})));
+  expect(removals.map(result => result.status).sort()).toEqual([200, 409]);
+  const removed = removals[0]!.status === 200 ? first : second;
+  expect(removals.find(result => result.status === 200)!.data).toEqual({ ok: true, userId: removed.userId, removed: true, self: true });
+  expect((await request(`/api/organizations/${org}/members`, removed.client)).status).toBe(404);
+  expect((await request("/api/session", removed.client)).data.activeOrganizationId).toBeNull();
+  expect(await db`SELECT id FROM organization_memberships WHERE organization_id=${org} AND role='admin'`).toHaveLength(1);
+});
+
+test("Organization removal blocks owners, cleans direct Projects atomically and preserves other tenant sessions", async () => {
+  const actor = await signup("org-remove-admin");
+  const member = await signup("org-remove-member");
+  const org = await organization(actor.client, "org-remove-team");
+  const other = await organization(member.client, "org-remove-other");
+  const otherProject = (await createProject(member.client, other, "Other Tenant", "other-tenant")).data.project;
+  await joinOrganization(actor.client, org, member.client);
+  const owned = (await createProject(member.client, org, "Owned Until Transfer", "owned-until-transfer")).data.project;
+  const actorProject = (await createProject(actor.client, org, "Direct Membership", "direct-membership")).data.project;
+  await request(`/api/projects/${actorProject.id}/members`, actor.client, { userId: member.userId });
+  const blocked = await request(`/api/organizations/${org}/members/${member.userId}/remove`, actor.client, {});
+  expect(blocked.status).toBe(409);
+  expect(blocked.data.ownedProjects).toEqual([{ id: owned.id, name: owned.name, slug: owned.slug }]);
+  expect(await db`SELECT id FROM organization_memberships WHERE organization_id=${org} AND user_id=${member.userId}`).toHaveLength(1);
+  await request(`/api/projects/${owned.id}/ownership`, actor.client, { userId: actor.userId, expectedOwnerId: member.userId });
+  const sessionsBefore = await db`SELECT id::text FROM sessions WHERE user_id=${member.userId}`;
+  expect((await request(`/api/organizations/${org}/members/${member.userId}/remove`, actor.client, {})).status).toBe(200);
+  expect((await request(`/api/organizations/${org}/members/${member.userId}`, actor.client)).data.member).toBeNull();
+  expect(await db`SELECT id FROM project_memberships WHERE organization_id=${org} AND user_id=${member.userId}`).toHaveLength(0);
+  expect((await request(`/api/projects/${actorProject.id}`, actor.client)).data.project.revision).toBe(3);
+  expect((await request(`/api/projects/${owned.id}`, actor.client)).data.project.revision).toBe(3);
+  expect((await request(`/api/projects/${owned.id}`, member.client)).status).toBe(404);
+  expect((await request(`/api/organizations/${org}/projects`, member.client)).status).toBe(403);
+  expect((await request(`/api/organizations/${org}/members/${actor.userId}/remove`, member.client, {})).status).toBe(404);
+  const state = (await request("/api/session", member.client)).data;
+  expect(state.user.id).toBe(member.userId);
+  expect(state.activeOrganizationId).toBeNull();
+  expect(state.organizations.map((organization: { id: string }) => organization.id)).toEqual([other]);
+  expect(await db`SELECT id::text FROM sessions WHERE user_id=${member.userId}`).toEqual(sessionsBefore);
+  expect((await request(`/api/projects/${otherProject.id}`, member.client)).status).toBe(200);
+  expect((await request("/api/organizations/select", member.client, { organizationId: other })).status).toBe(200);
+});
+
+test("Organization member audit failure rolls back roles, cleanup and Project revisions", async () => {
+  const actor = await signup("org-rollback-admin");
+  const member = await signup("org-rollback-member");
+  const org = await organization(actor.client, "org-rollback-team");
+  await joinOrganization(actor.client, org, member.client);
+  const project = (await createProject(actor.client, org, "Organization Rollback", "organization-rollback")).data.project;
+  await request(`/api/projects/${project.id}/members`, actor.client, { userId: member.userId });
+  await db.unsafe(`CREATE FUNCTION ${schema}.reject_organization_audit() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.operation IN ('membership.role.changed','membership.removed') THEN RAISE EXCEPTION 'test rejection'; END IF; RETURN NEW; END $$`);
+  await db.unsafe(`CREATE TRIGGER reject_organization_audit BEFORE INSERT ON audit_events FOR EACH ROW EXECUTE FUNCTION ${schema}.reject_organization_audit()`);
+  try {
+    expect((await request(`/api/organizations/${org}/members/${member.userId}/role`, actor.client, { expectedRole: "member", role: "admin" })).status).toBe(503);
+    expect((await request(`/api/organizations/${org}/members/${member.userId}/remove`, actor.client, {})).status).toBe(503);
+    expect((await request(`/api/organizations/${org}/members/${member.userId}`, actor.client)).data.member.role).toBe("member");
+    expect((await request(`/api/projects/${project.id}`, actor.client)).data.project.revision).toBe(2);
+    expect((await request(`/api/projects/${project.id}`, member.client)).data.project.role).toBe("member");
+  } finally {
+    await db.unsafe("DROP TRIGGER reject_organization_audit ON audit_events");
+  }
+});
+
+test("Organization member recovery serializes with writes and freshly rechecks waiting actor authority", async () => {
+  const actor = await signup("org-fresh-admin");
+  const member = await signup("org-fresh-member");
+  const org = await organization(actor.client, "org-fresh-team");
+  await joinOrganization(actor.client, org, member.client);
+  let releaseSession!: () => void;
+  let sessionLocked!: () => void;
+  const sessionAcquired = new Promise<void>(resolve => { sessionLocked = resolve; });
+  const sessionRelease = new Promise<void>(resolve => { releaseSession = resolve; });
+  const sessionHolder = db.begin(async tx => {
+    await tx`SELECT id FROM sessions WHERE user_id=${actor.userId} FOR UPDATE`;
+    sessionLocked();
+    await sessionRelease;
+  });
+  await sessionAcquired;
+  const changing = request(`/api/organizations/${org}/members/${member.userId}/role`, actor.client, { expectedRole: "member", role: "admin" });
+  await new Promise(resolve => setTimeout(resolve, 100));
+  const checking = request(`/api/organizations/${org}/members/${member.userId}`, actor.client);
+  expect(await Promise.race([checking.then(() => "returned"), new Promise<string>(resolve => setTimeout(() => resolve("waiting"), 100))])).toBe("waiting");
+  releaseSession();
+  await sessionHolder;
+  expect((await changing).status).toBe(200);
+  expect((await checking).data.member.role).toBe("admin");
+  let releaseOrganization!: () => void;
+  let organizationLocked!: () => void;
+  const organizationAcquired = new Promise<void>(resolve => { organizationLocked = resolve; });
+  const organizationRelease = new Promise<void>(resolve => { releaseOrganization = resolve; });
+  const organizationHolder = db.begin(async tx => {
+    await tx`SELECT id FROM organizations WHERE id=${org} FOR UPDATE`;
+    organizationLocked();
+    await organizationRelease;
+    await tx`UPDATE organization_memberships SET role='member' WHERE organization_id=${org} AND user_id=${actor.userId}`;
+  });
+  await organizationAcquired;
+  const removing = request(`/api/organizations/${org}/members/${member.userId}/remove`, actor.client, {});
+  await new Promise(resolve => setTimeout(resolve, 100));
+  releaseOrganization();
+  await organizationHolder;
+  expect((await removing).status).toBe(403);
+  expect((await request(`/api/organizations/${org}/members/${member.userId}`, member.client)).data.member.role).toBe("admin");
+});
+
+test("ownership transfer and Organization removal races cannot orphan a Project", async () => {
+  const first = await signup("org-race-admin-one");
+  const second = await signup("org-race-admin-two");
+  const owner = await signup("org-race-owner");
+  const recipient = await signup("org-race-recipient");
+  const candidate = await signup("org-race-candidate");
+  const org = await organization(first.client, "org-race-team");
+  await joinOrganization(first.client, org, second.client, "admin");
+  await joinOrganization(first.client, org, owner.client);
+  await joinOrganization(first.client, org, recipient.client);
+  await joinOrganization(first.client, org, candidate.client);
+  const project = (await createProject(owner.client, org, "Owner Race", "owner-race")).data.project;
+  const [removal, transfer] = await Promise.all([
+    request(`/api/organizations/${org}/members/${owner.userId}/remove`, first.client, {}),
+    request(`/api/projects/${project.id}/ownership`, second.client, { userId: recipient.userId, expectedOwnerId: owner.userId }),
+  ]);
+  expect(transfer.status).toBe(200);
+  expect([200, 409]).toContain(removal.status);
+  if (removal.status === 409) expect((await request(`/api/organizations/${org}/members/${owner.userId}/remove`, first.client, {})).status).toBe(200);
+  expect((await request(`/api/projects/${project.id}`, first.client)).data.project.owner.id).toBe(recipient.userId);
+  expect(await db`SELECT id FROM project_memberships WHERE project_id=${project.id} AND role='owner'`).toHaveLength(1);
+  expect(await db`SELECT id FROM organization_memberships WHERE organization_id=${org} AND user_id=${owner.userId}`).toHaveLength(0);
+  const another = (await createProject(first.client, org, "Recipient Race", "recipient-race")).data.project;
+  const [candidateRemoval, candidateTransfer] = await Promise.all([
+    request(`/api/organizations/${org}/members/${candidate.userId}/remove`, first.client, {}),
+    request(`/api/projects/${another.id}/ownership`, second.client, { userId: candidate.userId, expectedOwnerId: first.userId }),
+  ]);
+  expect([[200, 404], [409, 200]]).toContainEqual([candidateRemoval.status, candidateTransfer.status]);
+  expect(await db`SELECT id FROM project_memberships WHERE project_id=${another.id} AND role='owner'`).toHaveLength(1);
+  expect((await request(`/api/projects/${another.id}`, first.client)).data.project.owner.id).toBe(candidateTransfer.status === 200 ? candidate.userId : first.userId);
+});
+
+test("Organization member collection searches all pages, filters roles and sorts name or joined stably", async () => {
+  const actor = await signup("zz-org-page-admin");
+  const org = await organization(actor.client, "org-page-team");
+  await db.begin(async tx => {
+    const users = await tx`INSERT INTO users(name,email,password_hash)
+      SELECT 'Organization Page '||lpad(n::text,2,'0'),'organization-page-'||n||'@example.test',u.password_hash
+      FROM generate_series(0,30) n CROSS JOIN users u WHERE u.id=${actor.userId} RETURNING id`;
+    for (const user of users) await tx`INSERT INTO organization_memberships(organization_id,user_id,role) VALUES (${org},${user.id},'member')`;
+    await tx`UPDATE organization_memberships SET created_at='2026-01-01' WHERE organization_id=${org}`;
+  });
+  const first = (await request(`/api/organizations/${org}/members`, actor.client)).data;
+  const second = (await request(`/api/organizations/${org}/members?page=2`, actor.client)).data;
+  expect(first.items).toHaveLength(25);
+  expect(second.items).toHaveLength(7);
+  expect(first.totalAll).toBe(32);
+  expect(first.adminCount).toBe(1);
+  expect(first.items[0].name).toBe("Organization Page 00");
+  expect(second.items[0].name).toBe("Organization Page 25");
+  expect(new Set([...first.items, ...second.items].map(person => person.userId)).size).toBe(32);
+  const search = (await request(`/api/organizations/${org}/members?q=ORGANIZATION-PAGE-30@`, actor.client)).data;
+  expect(search.total).toBe(1);
+  expect(search.totalAll).toBe(32);
+  expect(search.adminCount).toBe(1);
+  expect(search.items[0].name).toBe("Organization Page 30");
+  const admins = (await request(`/api/organizations/${org}/members?role=admin`, actor.client)).data;
+  expect(admins.total).toBe(1);
+  expect(admins.items[0].userId).toBe(actor.userId);
+  expect((await request(`/api/organizations/${org}/members?role=member`, actor.client)).data.total).toBe(31);
+  expect((await request(`/api/organizations/${org}/members?q=%25`, actor.client)).data.total).toBe(0);
+  expect((await request(`/api/organizations/${org}/members?pageSize=50`, actor.client)).data.items).toHaveLength(32);
+  expect((await request(`/api/organizations/${org}/members?pageSize=100`, actor.client)).data.items).toHaveLength(32);
+  expect((await request(`/api/organizations/${org}/members?page=99`, actor.client)).data.page).toBe(2);
+  const joined1 = (await request(`/api/organizations/${org}/members?sort=joined`, actor.client)).data.items;
+  const joined2 = (await request(`/api/organizations/${org}/members?sort=joined`, actor.client)).data.items;
+  expect(joined1.map((person: { userId: string }) => person.userId)).toEqual(joined2.map((person: { userId: string }) => person.userId));
+  expect(joined1.map((person: { userId: string }) => person.userId)).toEqual(joined1.map((person: { userId: string }) => person.userId).sort().reverse());
+  expect((await request(`/api/organizations/${org}/members?sort=unknown`, actor.client)).status).toBe(422);
+  expect((await request(`/api/organizations/${org}/members?role=owner`, actor.client)).status).toBe(422);
+  expect((await request(`/api/organizations/${org}/members?pageSize=10`, actor.client)).status).toBe(422);
+});
+
+test("owned Project removal review is bounded, searchable and counts all blockers", async () => {
+  const actor = await signup("owned-page-admin");
+  const owner = await signup("owned-page-owner");
+  const outsider = await signup("owned-page-outsider");
+  const org = await organization(actor.client, "owned-page-team");
+  await joinOrganization(actor.client, org, owner.client);
+  for (let n = 0; n < 31; n++) {
+    expect((await createProject(owner.client, org, `Owned Page ${String(n).padStart(2, "0")}`, `owned-page-${n}`)).status).toBe(201);
+  }
+  const path = `/api/organizations/${org}/members/${owner.userId}`;
+  const detail = (await request(path, actor.client)).data;
+  expect(detail.ownedProjects).toHaveLength(25);
+  expect(detail.ownedProjectCount).toBe(31);
+  expect(detail.ownedProjectsTotal).toBe(31);
+  expect(detail.member.ownedProjectCount).toBe(31);
+  const blocked = await request(`${path}/remove`, actor.client, {});
+  expect(blocked.status).toBe(409);
+  expect(blocked.data.ownedProjects).toHaveLength(25);
+  expect(blocked.data.ownedProjectsTotal).toBe(31);
+  const second = (await request(`${path}/owned-projects?page=2`, actor.client)).data;
+  expect(second.items).toHaveLength(6);
+  expect(second.total).toBe(31);
+  expect(second.items[0].name).toBe("Owned Page 25");
+  const search = (await request(`${path}/owned-projects?q=OWNED-PAGE-30`, actor.client)).data;
+  expect(search.total).toBe(1);
+  expect(search.totalAll).toBe(31);
+  expect(search.items[0].name).toBe("Owned Page 30");
+  expect((await request(`${path}/owned-projects?q=%25`, actor.client)).data.total).toBe(0);
+  expect((await request(`${path}/owned-projects?pageSize=100`, actor.client)).data.items).toHaveLength(31);
+  expect((await request(`${path}/owned-projects?pageSize=10`, actor.client)).status).toBe(422);
+  expect((await request(`${path}/owned-projects`, owner.client)).status).toBe(403);
+  expect((await request(`${path}/owned-projects`, outsider.client)).status).toBe(404);
+});
+
+test("session recovery waits for self-membership mutations and reads fresh Organization context", async () => {
+  const actor = await signup("session-recovery-admin");
+  const otherAdmin = await signup("session-recovery-other");
+  const org = await organization(actor.client, "session-recovery-team");
+  const otherOrg = await organization(actor.client, "session-recovery-elsewhere");
+  await joinOrganization(actor.client, org, otherAdmin.client, "admin");
+  expect((await request("/api/organizations/select", actor.client, { organizationId: org })).status).toBe(200);
+  async function sessionAfter(work: () => ReturnType<typeof request>) {
+    let unlock!: () => void;
+    let locked!: () => void;
+    const acquired = new Promise<void>(resolve => { locked = resolve; });
+    const release = new Promise<void>(resolve => { unlock = resolve; });
+    const holder = db.begin(async tx => {
+      await tx`SELECT id FROM sessions WHERE user_id=${actor.userId} FOR UPDATE`;
+      locked();
+      await release;
+    });
+    await acquired;
+    const mutation = work();
+    await new Promise(resolve => setTimeout(resolve, 100));
+    const recovery = request("/api/session", actor.client);
+    const early = await Promise.race([
+      recovery.then(() => "returned"),
+      new Promise<string>(resolve => setTimeout(() => resolve("waiting"), 100)),
+    ]);
+    unlock();
+    await holder;
+    expect(early).toBe("waiting");
+    expect((await mutation).status).toBe(200);
+    const result = await recovery;
+    expect(result.status).toBe(200);
+    return result.data;
+  }
+  const switched = await sessionAfter(() => request("/api/organizations/select", actor.client, { organizationId: otherOrg }));
+  expect(switched.activeOrganizationId).toBe(otherOrg);
+  expect((await request("/api/organizations/select", actor.client, { organizationId: org })).status).toBe(200);
+  const demoted = await sessionAfter(() => request(`/api/organizations/${org}/members/${actor.userId}/role`, actor.client, { expectedRole: "admin", role: "member" }));
+  expect(demoted.activeOrganizationId).toBe(org);
+  expect(demoted.organizations.find((organization: { id: string }) => organization.id === org).role).toBe("member");
+  expect((await request(`/api/organizations/${org}/members/${actor.userId}/role`, otherAdmin.client, { expectedRole: "member", role: "admin" })).status).toBe(200);
+  const removed = await sessionAfter(() => request(`/api/organizations/${org}/members/${actor.userId}/remove`, actor.client, {}));
+  expect(removed.user.id).toBe(actor.userId);
+  expect(removed.activeOrganizationId).toBeNull();
+  expect(removed.organizations.map((organization: { id: string }) => organization.id)).toEqual([otherOrg]);
+});
+
+test("session recovery rechecks expiry after waiting and signed-out recovery remains public", async () => {
+  const actor = await signup("session-expiry-wait");
+  let unlock!: () => void;
+  let locked!: () => void;
+  const acquired = new Promise<void>(resolve => { locked = resolve; });
+  const release = new Promise<void>(resolve => { unlock = resolve; });
+  const holder = db.begin(async tx => {
+    await tx`SELECT id FROM sessions WHERE user_id=${actor.userId} FOR UPDATE`;
+    locked();
+    await release;
+    await tx`UPDATE sessions SET expires_at=clock_timestamp()-interval '1 second' WHERE user_id=${actor.userId}`;
+  });
+  await acquired;
+  const recovery = request("/api/session", actor.client);
+  const early = await Promise.race([
+    recovery.then(() => "returned"),
+    new Promise<string>(resolve => setTimeout(() => resolve("waiting"), 100)),
+  ]);
+  unlock();
+  await holder;
+  expect(early).toBe("waiting");
+  expect((await recovery).status).toBe(401);
+  expect((await request("/api/session")).data).toEqual({ user: null, organizations: [], activeOrganizationId: null });
+  expect((await request("/api/session", actor.client)).data.user).toBeNull();
+});
