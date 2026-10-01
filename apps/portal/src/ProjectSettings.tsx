@@ -1,0 +1,821 @@
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { ArrowLeft } from "lucide-react";
+import { Button } from "@ossie/ui/components/button";
+import { Input } from "@ossie/ui/components/input";
+import { Textarea } from "@ossie/ui/components/textarea";
+import { Field, fieldDescription } from "@ossie/ui/components/field";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@ossie/ui/components/dialog";
+import { api, ApiError } from "./api";
+import type { Project } from "./projects-api";
+import { beforeNavigateEvent, type NavigationRequest } from "./navigation";
+import "./project-settings.css";
+
+type Proposal = { name: string; description: string };
+type Attempt =
+  { kind: "details"; proposal: Proposal } | { kind: "slug"; slug: string };
+type Conflict = { kind: Attempt["kind"]; current: Project };
+const identity = (project: Project): Proposal => ({
+  name: project.name,
+  description: project.description,
+});
+const unknownOutcome = (error: unknown) =>
+  !(error instanceof ApiError) || error.status === 0 || error.status >= 500;
+const errorMessage = (error: unknown) =>
+  error instanceof Error ? error.message : "The request failed. Try again.";
+
+export function ProjectSettings({
+  project,
+  onProject,
+  onBack,
+  onAccessLost,
+}: {
+  project: Project;
+  onProject: (project: Project) => void;
+  onBack: () => void;
+  onAccessLost: () => void;
+}) {
+  const [current, setCurrent] = useState<Project | null>(null);
+  const [proposal, setProposal] = useState<Proposal>(identity(project));
+  const [slug, setSlug] = useState(project.slug);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [denied, setDenied] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [fields, setFields] = useState<Record<string, string>>({});
+  const [attempt, setAttempt] = useState<Attempt | null>(null);
+  const [conflict, setConflict] = useState<Conflict | null>(null);
+  const [slugOpen, setSlugOpen] = useState(false);
+  const [discardOpen, setDiscardOpen] = useState(false);
+  const [permissionError, setPermissionError] = useState(false);
+  const mounted = useRef(false);
+  const readGeneration = useRef(0);
+  const permissionRefresh = useRef<() => void>(() => {});
+  const requestedNavigation = useRef<(() => void) | null>(null);
+  const allowNavigation = useRef(false);
+  const backRef = useRef<HTMLButtonElement | null>(null);
+  const slugRef = useRef<HTMLButtonElement | null>(null);
+  const callbacks = useRef({ onProject, onAccessLost });
+  callbacks.current = { onProject, onAccessLost };
+  const path = `/api/projects/${project.id}`;
+  const canEdit = !!current && current.role !== "member";
+  const dirty =
+    !!current &&
+    (proposal.name !== current.name ||
+      proposal.description !== current.description);
+  const slugDirty = !!current && slugOpen && slug !== current.slug;
+  const blocked = pending || !!attempt || !!conflict || permissionError;
+  const live = useRef({ current, proposal, slug, slugOpen, pending, attempt });
+  live.current = { current, proposal, slug, slugOpen, pending, attempt };
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      readGeneration.current += 1;
+    };
+  }, []);
+
+  function accessLost(failure: unknown) {
+    if (
+      failure instanceof ApiError &&
+      [401, 403, 404].includes(failure.status)
+    ) {
+      setDenied(true);
+      setCurrent(null);
+      setProposal({ name: "", description: "" });
+      setSlug("");
+      setSlugOpen(false);
+      setAttempt(null);
+      setConflict(null);
+      setError("");
+      callbacks.current.onAccessLost();
+      return true;
+    }
+    return false;
+  }
+  function confirmProject(next: Project) {
+    setCurrent(next);
+    callbacks.current.onProject(next);
+  }
+  function focusFields(next: Record<string, string>) {
+    setFields(next);
+    const id = Object.keys(next)[0];
+    if (id)
+      requestAnimationFrame(() =>
+        document.getElementById(`project-${id}`)?.focus(),
+      );
+  }
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setLoadError("");
+    setDenied(false);
+    setCurrent(null);
+    api<{ project: Project }>(path)
+      .then((result) => {
+        if (!active) return;
+        setCurrent(result.project);
+        setProposal(identity(result.project));
+        setSlug(result.project.slug);
+        callbacks.current.onProject(result.project);
+      })
+      .catch((failure) => {
+        if (!active) return;
+        if (!accessLost(failure)) setLoadError(errorMessage(failure));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [path]);
+  useEffect(() => {
+    let active = true;
+    let reading = false;
+    async function refreshAccess() {
+      if (!active || reading || !live.current.current || live.current.pending)
+        return;
+      reading = true;
+      const generation = readGeneration.current;
+      try {
+        const { project: latest } = await api<{ project: Project }>(path);
+        // A read started before our save cannot replace its confirmed result.
+        if (
+          !active ||
+          !mounted.current ||
+          generation !== readGeneration.current ||
+          live.current.pending
+        )
+          return;
+        const snapshot = live.current;
+        const previous = snapshot.current!;
+        setPermissionError(false);
+        setError((message) =>
+          message ===
+          "Project access could not be refreshed. Check the latest settings before making another change."
+            ? ""
+            : message,
+        );
+        const changed = latest.revision !== previous.revision;
+        const detailsEdited =
+          snapshot.proposal.name !== previous.name ||
+          snapshot.proposal.description !== previous.description;
+        const slugEdited = snapshot.slugOpen && snapshot.slug !== previous.slug;
+        confirmProject(latest);
+        // Preserve actual edits, while untouched fields follow the new saved baseline.
+        if (changed && !detailsEdited && snapshot.attempt?.kind !== "details")
+          setProposal(identity(latest));
+        if (changed && !slugEdited && snapshot.attempt?.kind !== "slug")
+          setSlug(latest.slug);
+        if (latest.role === "member") {
+          setSlugOpen(false);
+          setConflict(null);
+          // Keep local edits for a possible restored role, but never show them as saved values.
+          if (previous.role !== "member")
+            setNotice("Your role is now Member. These settings are read-only.");
+        } else if (
+          (changed || previous.role === "member") &&
+          (detailsEdited || slugEdited)
+        ) {
+          setConflict({
+            kind: slugEdited ? "slug" : "details",
+            current: latest,
+          });
+          setError(
+            "Newer settings are available. Your proposal is preserved; review both before saving.",
+          );
+        } else if (changed && !snapshot.attempt) {
+          setProposal(identity(latest));
+          setSlug(latest.slug);
+          setNotice("The latest Project settings are shown.");
+        }
+      } catch (failure) {
+        if (
+          !active ||
+          !mounted.current ||
+          generation !== readGeneration.current ||
+          live.current.pending
+        )
+          return;
+        if (!accessLost(failure)) {
+          setPermissionError(true);
+          setError(
+            "Project access could not be refreshed. Check the latest settings before making another change.",
+          );
+        }
+      } finally {
+        reading = false;
+      }
+    }
+    const refresh = () => {
+      void refreshAccess();
+    };
+    permissionRefresh.current = refresh;
+    window.addEventListener("focus", refresh);
+    const timer = window.setInterval(refresh, 30000);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", refresh);
+      window.clearInterval(timer);
+    };
+  }, [path]);
+  useEffect(() => {
+    if (!dirty && !slugDirty && !attempt) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty, slugDirty, attempt]);
+
+  useEffect(() => {
+    function guard(event: Event) {
+      if (allowNavigation.current) return;
+      const navigation = event as NavigationRequest;
+      if (pending) {
+        event.preventDefault();
+        setNotice(
+          "Wait for the pending request to finish before leaving settings.",
+        );
+        return;
+      }
+      if (
+        (dirty || slugDirty || attempt) &&
+        typeof navigation.detail?.proceed === "function"
+      ) {
+        event.preventDefault();
+        requestedNavigation.current = navigation.detail.proceed;
+        setDiscardOpen(true);
+      }
+    }
+    window.addEventListener(beforeNavigateEvent, guard);
+    return () => window.removeEventListener(beforeNavigateEvent, guard);
+  }, [pending, dirty, slugDirty, attempt]);
+  function dismissDiscard() {
+    requestedNavigation.current = null;
+    setDiscardOpen(false);
+  }
+  function confirmLeave() {
+    const proceed = requestedNavigation.current || onBack;
+    requestedNavigation.current = null;
+    allowNavigation.current = true;
+    setDiscardOpen(false);
+    proceed();
+  }
+  async function retryLoad() {
+    if (pending) return;
+    setLoading(true);
+    setLoadError("");
+    try {
+      const result = await api<{ project: Project }>(path);
+      if (!mounted.current) return;
+      confirmProject(result.project);
+      setProposal(identity(result.project));
+      setSlug(result.project.slug);
+    } catch (failure) {
+      if (!accessLost(failure)) setLoadError(errorMessage(failure));
+    } finally {
+      setLoading(false);
+    }
+  }
+  function failureState(failure: unknown, submitted: Attempt) {
+    if (accessLost(failure)) return;
+    focusFields(failure instanceof ApiError ? failure.fields : {});
+    const newer =
+      failure instanceof ApiError
+        ? (failure.data.project as Project | undefined)
+        : undefined;
+    if (failure instanceof ApiError && failure.status === 409 && newer) {
+      confirmProject(newer);
+      // Slug editing starts only after details are saved or canceled.
+      if (submitted.kind === "slug") setProposal(identity(newer));
+      setConflict({ kind: submitted.kind, current: newer });
+      setError(
+        "This Project changed while you were editing. Review the newer saved values and your proposal before saving again.",
+      );
+    } else if (unknownOutcome(failure)) {
+      setAttempt(submitted);
+      setError(
+        "The result is unconfirmed. Your proposal is preserved. Check the saved settings before trying again.",
+      );
+    } else setError(errorMessage(failure));
+  }
+  async function saveDetails(event: FormEvent) {
+    event.preventDefault();
+    if (!current || !canEdit || blocked || !dirty) return;
+    const validation: Record<string, string> = {};
+    if (!proposal.name.trim() || proposal.name.trim().length > 120)
+      validation.name = "Enter a Project name of 1–120 characters.";
+    focusFields(validation);
+    setError("");
+    setNotice("");
+    if (Object.keys(validation).length) {
+      setError("Check the highlighted fields.");
+      return;
+    }
+    const submitted: Attempt = {
+      kind: "details",
+      proposal: {
+        name: proposal.name.trim(),
+        description: proposal.description,
+      },
+    };
+    readGeneration.current += 1;
+    live.current.pending = true;
+    setPending(true);
+    try {
+      const result = await api<{ project: Project }>(`${path}/settings`, {
+        ...submitted.proposal,
+        revision: current.revision,
+      });
+      if (!mounted.current) return;
+      confirmProject(result.project);
+      setProposal(identity(result.project));
+      setSlug(result.project.slug);
+      setNotice("Project details saved.");
+    } catch (failure) {
+      if (mounted.current) failureState(failure, submitted);
+    } finally {
+      if (mounted.current) setPending(false);
+    }
+  }
+  async function saveSlug(event: FormEvent) {
+    event.preventDefault();
+    if (!current || !canEdit || blocked || !slugDirty) return;
+    const canonical = slug.trim().toLowerCase();
+    if (
+      !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(canonical) ||
+      canonical.length < 2 ||
+      canonical.length > 63
+    ) {
+      focusFields({
+        slug: "Use 2–63 lowercase letters, numbers, and single hyphens.",
+      });
+      return;
+    }
+    const submitted: Attempt = { kind: "slug", slug: canonical };
+    readGeneration.current += 1;
+    live.current.pending = true;
+    setPending(true);
+    setError("");
+    setNotice("");
+    setFields({});
+    try {
+      const result = await api<{ project: Project }>(`${path}/slug`, {
+        slug: canonical,
+        revision: current.revision,
+        confirmation: true,
+      });
+      if (!mounted.current) return;
+      confirmProject(result.project);
+      setProposal(identity(result.project));
+      setSlug(result.project.slug);
+      setSlugOpen(false);
+      setNotice("Project URL slug saved.");
+    } catch (failure) {
+      if (mounted.current) failureState(failure, submitted);
+    } finally {
+      if (mounted.current) setPending(false);
+    }
+  }
+  async function reconcile() {
+    if (!attempt || pending) return;
+    const submitted = attempt;
+    readGeneration.current += 1;
+    live.current.pending = true;
+    setPending(true);
+    setError("");
+    try {
+      const { project: latest } = await api<{ project: Project }>(path);
+      if (!mounted.current) return;
+      confirmProject(latest);
+      if (submitted.kind === "slug") setProposal(identity(latest));
+      setAttempt(null);
+      setPermissionError(false);
+      if (latest.role === "member") {
+        setProposal(identity(latest));
+        setSlug(latest.slug);
+        setSlugOpen(false);
+        setConflict(null);
+        setNotice(
+          "Your current role allows viewing settings. Ask the Owner or an Organization Admin to make changes.",
+        );
+        return;
+      }
+      const matches =
+        submitted.kind === "details"
+          ? latest.name === submitted.proposal.name &&
+            latest.description === submitted.proposal.description
+          : latest.slug === submitted.slug;
+      if (matches) {
+        if (submitted.kind === "details") setProposal(identity(latest));
+        else {
+          setSlug(latest.slug);
+          setSlugOpen(false);
+        }
+        setConflict(null);
+        setNotice("The server confirms your proposed settings are saved.");
+      } else {
+        setConflict({ kind: submitted.kind, current: latest });
+        setError(
+          "The saved settings differ from your proposal. Review both before retrying.",
+        );
+      }
+    } catch (failure) {
+      if (mounted.current && !accessLost(failure))
+        setError(errorMessage(failure));
+    } finally {
+      if (mounted.current) setPending(false);
+    }
+  }
+  function useCurrent() {
+    if (!current) return;
+    if (conflict?.kind === "slug") setSlug(current.slug);
+    else setProposal(identity(current));
+    setConflict(null);
+    setError("");
+    setFields({});
+  }
+  function leave() {
+    if (pending) return;
+    if (dirty || slugDirty || attempt) {
+      requestedNavigation.current = onBack;
+      setDiscardOpen(true);
+    } else onBack();
+  }
+  const recovery = (
+    <>
+      {error && (
+        <div className="ossie-alert" role="alert">
+          {error}
+        </div>
+      )}
+      {permissionError && (
+        <Button
+          type="button"
+          disabled={pending}
+          onClick={() => permissionRefresh.current()}
+        >
+          Check latest settings
+        </Button>
+      )}
+      {attempt && (
+        <Button
+          type="button"
+          disabled={pending}
+          onClick={() => void reconcile()}
+        >
+          {pending ? "Checking saved settings…" : "Check saved settings"}
+        </Button>
+      )}
+      {conflict && (
+        <section
+          className="project-settings-conflict"
+          aria-label="Review concurrent changes"
+        >
+          <h3>Newer saved values</h3>
+          {conflict.kind === "details" ? (
+            <>
+              <p>
+                <strong>Name:</strong> {conflict.current.name}
+              </p>
+              <p className="project-settings-description">
+                <strong>Description:</strong>{" "}
+                {conflict.current.description || "No description"}
+              </p>
+              <h3>Your proposal</h3>
+              <p>
+                <strong>Name:</strong> {proposal.name}
+              </p>
+              <p className="project-settings-description">
+                <strong>Description:</strong>{" "}
+                {proposal.description || "No description"}
+              </p>
+            </>
+          ) : (
+            <>
+              <p>
+                <strong>Saved URL slug:</strong> {conflict.current.slug}
+              </p>
+              <p>
+                <strong>Your proposal:</strong> {slug}
+              </p>
+            </>
+          )}
+          <div className="project-settings-actions">
+            <Button type="button" variant="neutral" onClick={useCurrent}>
+              Use current values
+            </Button>
+            {canEdit && (
+              <Button
+                type="button"
+                onClick={() => {
+                  setConflict(null);
+                  setError("");
+                  setNotice(
+                    "Proposal kept. Review it, then save explicitly against the latest settings.",
+                  );
+                }}
+              >
+                Keep my proposal for review
+              </Button>
+            )}
+          </div>
+        </section>
+      )}
+    </>
+  );
+
+  if (denied)
+    return (
+      <section className="project-settings-state">
+        <h1>Project unavailable</h1>
+        <p>You no longer have access to these settings.</p>
+        <Button onClick={onBack}>Back to Projects</Button>
+      </section>
+    );
+  if (loading)
+    return (
+      <section className="project-settings-state" aria-busy="true">
+        <h1>Project Settings</h1>
+        <p role="status">Loading the latest Project details and Owner…</p>
+        <div className="project-settings-skeleton" />
+        <div className="project-settings-skeleton" />
+      </section>
+    );
+  if (!current || loadError)
+    return (
+      <section className="project-settings-state">
+        <h1>Settings couldn't load</h1>
+        <p className="ossie-alert" role="alert">
+          {loadError || "The latest settings are unavailable."}
+        </p>
+        <div className="project-settings-actions">
+          <Button onClick={() => void retryLoad()}>Retry settings</Button>
+          <Button variant="neutral" onClick={onBack}>
+            Back to Project
+          </Button>
+        </div>
+      </section>
+    );
+  return (
+    <section className="project-settings">
+      <header className="project-settings-heading">
+        <div>
+          <Button
+            ref={backRef}
+            variant="neutral"
+            disabled={pending}
+            onClick={leave}
+          >
+            <ArrowLeft aria-hidden="true" />
+            Back to Project
+          </Button>
+          <p className="project-settings-context">{current.name} / Settings</p>
+          <h1>Project Settings</h1>
+          <p>
+            {canEdit
+              ? "Update this Project's identity."
+              : "View this Project's identity and Owner."}
+          </p>
+        </div>
+        <span className="role-badge">
+          {pending
+            ? "Saving / checking"
+            : attempt
+              ? "Update unconfirmed"
+              : dirty
+                ? "Unsaved changes"
+                : current.role === "admin"
+                  ? "Organization Admin"
+                  : current.role === "owner"
+                    ? "Project Owner"
+                    : "Project Member"}
+        </span>
+      </header>
+      {pending && (
+        <p className="project-settings-note" role="status">
+          Waiting for Ossie to confirm the result. Keep this page open.
+        </p>
+      )}
+      {notice && (
+        <p className="project-settings-note" role="status">
+          {notice}
+        </p>
+      )}
+      {!slugOpen && recovery}
+      {!canEdit && (
+        <p className="project-settings-note">
+          Your role is Member. Ask {current.owner.name} or an Organization Admin
+          to change Project settings.
+        </p>
+      )}
+      <div className="project-settings-grid">
+        <form
+          className="project-settings-card"
+          onSubmit={saveDetails}
+          noValidate
+        >
+          <h2>Project details</h2>
+          <p>These details help teammates recognize this Project.</p>
+          <Field
+            id="project-name"
+            label="Project name"
+            help="Required. Renaming keeps the same Project and its URL slug."
+            error={fields.name}
+          >
+            <Input
+              id="project-name"
+              value={canEdit ? proposal.name : current.name}
+              maxLength={120}
+              required
+              readOnly={!canEdit || blocked || slugOpen}
+              aria-invalid={!!fields.name}
+              aria-describedby={fieldDescription(
+                "project-name",
+                "help",
+                fields.name,
+              )}
+              onChange={(event) =>
+                setProposal({ ...proposal, name: event.target.value })
+              }
+            />
+          </Field>
+          <Field
+            id="project-description"
+            label="Description"
+            help="Optional. Preserve the details your teammates need."
+            error={fields.description}
+          >
+            <Textarea
+              id="project-description"
+              value={canEdit ? proposal.description : current.description}
+              rows={5}
+              readOnly={!canEdit || blocked || slugOpen}
+              aria-invalid={!!fields.description}
+              aria-describedby={fieldDescription(
+                "project-description",
+                "help",
+                fields.description,
+              )}
+              onChange={(event) =>
+                setProposal({ ...proposal, description: event.target.value })
+              }
+            />
+          </Field>
+          {canEdit && (
+            <div className="project-settings-actions">
+              <Button type="submit" disabled={!dirty || blocked || slugOpen}>
+                {pending ? "Saving…" : "Save changes"}
+              </Button>
+              <Button
+                type="button"
+                variant="neutral"
+                disabled={!dirty || blocked || slugOpen}
+                onClick={() => {
+                  setProposal(identity(current));
+                  setError("");
+                  setFields({});
+                  setNotice("");
+                }}
+              >
+                Cancel changes
+              </Button>
+            </div>
+          )}
+        </form>
+        <div className="project-settings-side">
+          <section className="project-settings-card">
+            <h2>Ownership</h2>
+            <p>The Owner manages this Project's access and settings.</p>
+            <div className="project-settings-owner">
+              <strong>{current.owner.name}</strong>
+              <span className="role-badge">Owner</span>
+            </div>
+            <p className="project-settings-note">
+              An Organization Admin also has management access.
+            </p>
+          </section>
+          <section className="project-settings-card">
+            <h2>Project URL</h2>
+            <p>Renaming never changes this saved slug.</p>
+            <code className="project-settings-slug">{current.slug}</code>
+            {canEdit && dirty && (
+              <p>Save or cancel Project details before editing the URL slug.</p>
+            )}
+            {canEdit && (
+              <Button
+                ref={slugRef}
+                variant="neutral"
+                disabled={blocked || dirty}
+                onClick={() => {
+                  if (dirty) return;
+                  setSlug(current.slug);
+                  setFields({});
+                  setError("");
+                  setSlugOpen(true);
+                }}
+              >
+                Edit URL slug
+              </Button>
+            )}
+          </section>
+        </div>
+      </div>
+      <Dialog
+        open={slugOpen}
+        onOpenChange={(open) => {
+          if (!open && !pending && !attempt && !conflict) {
+            setSlugOpen(false);
+            setSlug(current.slug);
+            setError("");
+            setFields({});
+          }
+        }}
+      >
+        <DialogContent
+          className="project-settings-dialog"
+          finalFocus={slugRef}
+          showCloseButton={!blocked}
+        >
+          <DialogTitle>Change Project URL slug?</DialogTitle>
+          <DialogDescription>
+            Change the URL segment for {current.name}. Existing bookmarks may
+            stop working. Project name, ownership, and content stay the same.
+            Review the new slug before confirming.
+          </DialogDescription>
+          {recovery}
+          <form onSubmit={saveSlug} noValidate>
+            <Field
+              id="project-slug"
+              label="New Project URL slug"
+              help="Use 2–63 lowercase letters, numbers, and single hyphens."
+              error={fields.slug}
+            >
+              <Input
+                id="project-slug"
+                value={slug}
+                maxLength={63}
+                readOnly={blocked}
+                aria-invalid={!!fields.slug}
+                aria-describedby={fieldDescription(
+                  "project-slug",
+                  "help",
+                  fields.slug,
+                )}
+                onChange={(event) => setSlug(event.target.value)}
+              />
+            </Field>
+            <div className="project-settings-actions">
+              <Button
+                type="button"
+                variant="neutral"
+                disabled={blocked}
+                onClick={() => {
+                  setSlugOpen(false);
+                  setSlug(current.slug);
+                  setError("");
+                  setFields({});
+                }}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={blocked || !slugDirty}>
+                {pending ? "Changing…" : "Confirm URL change"}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+      <Dialog
+        open={discardOpen}
+        onOpenChange={(open) => {
+          if (!open) dismissDiscard();
+        }}
+      >
+        <DialogContent className="project-settings-dialog" finalFocus={backRef}>
+          <DialogTitle>Leave these settings?</DialogTitle>
+          <DialogDescription>
+            {attempt
+              ? "The last save is unconfirmed. Leaving discards the local proposal; it does not undo a save that may already have committed."
+              : "Your unsaved proposal will be discarded. Saved Project settings stay in place."}
+          </DialogDescription>
+          <div className="project-settings-actions">
+            <Button variant="neutral" onClick={dismissDiscard}>
+              Keep editing
+            </Button>
+            <Button onClick={confirmLeave}>Leave settings</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </section>
+  );
+}

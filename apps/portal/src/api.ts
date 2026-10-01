@@ -16,6 +16,7 @@ export class ApiError extends Error {
     message: string,
     public status = 0,
     public fields: Record<string, string> = {},
+    public data: Record<string, unknown> = {},
   ) {
     super(message);
   }
@@ -45,6 +46,7 @@ export async function api<T>(path: string, body?: unknown): Promise<T> {
       data.error || "The request failed. Try again.",
       response.status,
       data.fields,
+      data,
     );
   return data as T;
 }

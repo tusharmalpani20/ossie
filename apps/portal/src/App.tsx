@@ -8,7 +8,8 @@ import {
   SelectItem,
 } from "@ossie/ui/components/select";
 import { Input } from "@ossie/ui/components/input";
-import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
+import { ProjectsLibrary, ProjectScreen } from "./Projects";
+import { navigate, useBrowserLocation } from "./navigation";
 import { api, type Session } from "./api";
 import { AccountEntry, OrganizationEntry, Brand } from "./Entry";
 import { InvitationAdmin, InvitationAcceptance } from "./Invitations";
@@ -21,6 +22,16 @@ const signedOut: Session = {
   activeOrganizationId: null,
 };
 export function App() {
+  const route = useBrowserLocation();
+  const projectId = route.split("?")[0].match(/^\/projects\/([^/]+)$/)?.[1];
+  const inProjectSettings =
+    !!projectId &&
+    new URLSearchParams(route.split("?")[1]).get("view") === "settings";
+  const requestedReturn = new URLSearchParams(route.split("?")[1]).get("from");
+  const returnPath = requestedReturn?.startsWith("/?")
+    ? requestedReturn
+    : "/?tab=projects";
+  const tab = new URLSearchParams(route.split("?")[1]).get("tab") || "projects";
   const [session, setSession] = useState<Session | null>(null);
   const [loadError, setLoadError] = useState("");
   const [newOrganization, setNewOrganization] = useState(false);
@@ -66,7 +77,7 @@ export function App() {
     setError("");
   }
   function leaveInvite() {
-    history.replaceState(null, "", "/");
+    navigate("/", true);
     setInviteToken(null);
     setAuthMode(false);
   }
@@ -78,12 +89,21 @@ export function App() {
         await api<Session>("/api/organizations/select", { organizationId: id }),
       );
       setQuery("");
+      navigate("/?tab=projects");
     } catch (e) {
       setError((e as Error).message);
       await refresh();
     } finally {
       setPending(false);
     }
+  }
+  async function ensureProjectContext(id: string) {
+    if (organization?.id === id) return;
+    const next = await api<Session>("/api/organizations/select", {
+      organizationId: id,
+    });
+    acceptSession(next);
+    setQuery("");
   }
   async function signout() {
     setPending(true);
@@ -166,114 +186,186 @@ export function App() {
       <header className="workspace-header">
         <Brand />
         <span>{session.user.name}</span>
-        <Button variant="neutral" onClick={signout} disabled={pending}>
+        <Button
+          variant="neutral"
+          onClick={signout}
+          disabled={pending || inProjectSettings}
+        >
           {pending ? "Please wait…" : "Sign out"}
         </Button>
       </header>
-      <main className="workspace-main">
-        {error && (
-          <div className="ossie-alert" role="alert">
-            {error}
-          </div>
-        )}
-        <section
-          className="organization-picker"
-          aria-label="Organization selection"
-        >
-          <div>
-            <label htmlFor="organization-search">Find an Organization</label>
-            <Input
-              id="organization-search"
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search your Organizations"
-            />
-          </div>
-          <div>
-            <label id="organization-label">Organization</label>
-            <Select
-              items={session.organizations.map((o) => ({
-                value: o.id,
-                label: o.name,
-              }))}
-              value={organization?.id || null}
-              onValueChange={(id) => {
-                if (id) void selectOrganization(id);
-              }}
-              disabled={pending}
-            >
-              <SelectTrigger aria-labelledby="organization-label">
-                <SelectValue placeholder="Choose an Organization" />
-              </SelectTrigger>
-              <SelectContent>
-                {session.organizations
-                  .filter((o) =>
-                    o.name.toLowerCase().includes(query.toLowerCase()),
-                  )
-                  .map((o) => (
-                    <SelectItem key={o.id} value={o.id}>
-                      {o.name} · {o.role === "admin" ? "Admin" : "Member"}
-                    </SelectItem>
-                  ))}
-                {!session.organizations.some((o) =>
-                  o.name.toLowerCase().includes(query.toLowerCase()),
-                ) && <p className="picker-empty">No matching Organizations.</p>}
-              </SelectContent>
-            </Select>
-          </div>
-          <Button
-            variant="neutral"
-            disabled={pending}
-            onClick={() => setNewOrganization(true)}
+      <div className="workspace-frame">
+        <aside className="workspace-sidebar">
+          <section
+            className="organization-picker"
+            aria-label="Organization selection"
           >
-            Create Organization
-          </Button>
-        </section>
-        {organization ? (
-          <>
-            <div className="organization-heading">
-              <h1>{organization.name}</h1>
-              <span className="role-badge">
-                {organization.role === "admin"
-                  ? "Organization Admin"
-                  : "Organization Member"}
-              </span>
-            </div>
-            <section className="workspace-card organization-welcome">
-              <EmptyStateIllustration kind="projects" />
-              <div>
-                <h2>Your space is ready</h2>
-                <p>
-                  Invite your team to this Organization. Projects and capture
-                  are the next part of the build.
-                </p>
-              </div>
-            </section>
-            {organization.role === "admin" ? (
-              <InvitationAdmin
-                key={organization.id}
-                organizationId={organization.id}
-                organizationName={organization.name}
-                onAccessLost={refresh}
+            <div>
+              <label htmlFor="organization-search">Find an Organization</label>
+              <Input
+                id="organization-search"
+                type="search"
+                disabled={inProjectSettings}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search your Organizations"
               />
-            ) : (
-              <section className="workspace-card">
-                <h2>Organization access</h2>
-                <p>
-                  Ask an Organization Admin for Project access or invitation
-                  management.
-                </p>
-              </section>
-            )}
-          </>
-        ) : (
-          <section className="workspace-card">
-            <h1>Choose your Organization</h1>
-            <p>Select an Organization above to continue.</p>
+            </div>
+            <div>
+              <label id="organization-label">Organization</label>
+              <Select
+                items={session.organizations.map((o) => ({
+                  value: o.id,
+                  label: o.name,
+                }))}
+                value={organization?.id || null}
+                onValueChange={(id) => {
+                  if (id) void selectOrganization(id);
+                }}
+                disabled={pending || inProjectSettings}
+              >
+                <SelectTrigger aria-labelledby="organization-label">
+                  <SelectValue placeholder="Choose an Organization" />
+                </SelectTrigger>
+                <SelectContent>
+                  {session.organizations
+                    .filter((o) =>
+                      o.name.toLowerCase().includes(query.toLowerCase()),
+                    )
+                    .map((o) => (
+                      <SelectItem key={o.id} value={o.id}>
+                        {o.name} · {o.role === "admin" ? "Admin" : "Member"}
+                      </SelectItem>
+                    ))}
+                  {!session.organizations.some((o) =>
+                    o.name.toLowerCase().includes(query.toLowerCase()),
+                  ) && (
+                    <p className="picker-empty">No matching Organizations.</p>
+                  )}
+                </SelectContent>
+              </Select>
+            </div>
+            <Button
+              variant="neutral"
+              disabled={pending || inProjectSettings}
+              onClick={() => setNewOrganization(true)}
+            >
+              Create Organization
+            </Button>
           </section>
-        )}
-      </main>
+          {organization && (
+            <>
+              {" "}
+              <nav
+                className="workspace-navigation"
+                aria-label="Organization navigation"
+              >
+                <Button
+                  variant={
+                    tab === "projects" && !projectId ? "default" : "neutral"
+                  }
+                  onClick={() => navigate("/?tab=projects")}
+                >
+                  Projects
+                </Button>
+                {organization.role === "admin" && (
+                  <Button
+                    variant={
+                      tab === "invitations" && !projectId
+                        ? "default"
+                        : "neutral"
+                    }
+                    onClick={() => navigate("/?tab=invitations")}
+                  >
+                    Invitations
+                  </Button>
+                )}
+              </nav>{" "}
+            </>
+          )}
+        </aside>
+        <main className="workspace-content">
+          {loadError && (
+            <div className="ossie-alert" role="alert">
+              Current access could not be refreshed. {loadError}
+              <Button variant="neutral" onClick={refresh}>
+                Check access
+              </Button>
+            </div>
+          )}
+          {error && (
+            <div className="ossie-alert" role="alert">
+              {error}
+            </div>
+          )}
+          {organization ? (
+            <>
+              <div className="organization-heading">
+                <h2>{organization.name}</h2>
+                <span className="role-badge">
+                  {organization.role === "admin"
+                    ? "Organization Admin"
+                    : "Organization Member"}
+                </span>
+              </div>
+              {inProjectSettings && (
+                <p className="field-help">
+                  Return from Project settings to switch Organizations or sign
+                  out.
+                </p>
+              )}
+
+              {projectId ? (
+                <ProjectScreen
+                  key={projectId}
+                  id={projectId}
+                  onContext={ensureProjectContext}
+                  onBack={() => navigate(returnPath)}
+                  onAccessLost={refresh}
+                />
+              ) : tab === "invitations" ? (
+                organization.role === "admin" ? (
+                  <InvitationAdmin
+                    key={organization.id}
+                    organizationId={organization.id}
+                    organizationName={organization.name}
+                    onAccessLost={refresh}
+                  />
+                ) : (
+                  <section className="workspace-card">
+                    <h2>Organization access</h2>
+                    <p>Ask an Organization Admin for invitation management.</p>
+                  </section>
+                )
+              ) : (
+                <ProjectsLibrary
+                  key={organization.id}
+                  organization={organization}
+                  onOpen={(project) =>
+                    navigate(
+                      `/projects/${project.id}?from=${encodeURIComponent(location.pathname + location.search)}`,
+                    )
+                  }
+                  onAccessLost={refresh}
+                />
+              )}
+            </>
+          ) : projectId ? (
+            <ProjectScreen
+              key={projectId}
+              id={projectId}
+              onContext={ensureProjectContext}
+              onBack={() => navigate(returnPath)}
+              onAccessLost={refresh}
+            />
+          ) : (
+            <section className="workspace-card">
+              <h1>Choose your Organization</h1>
+              <p>Select an Organization above to continue.</p>
+            </section>
+          )}
+        </main>
+      </div>
     </div>
   );
 }

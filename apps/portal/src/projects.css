@@ -1,0 +1,215 @@
+.projects-library,
+.project-overview {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+.collection-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+.collection-heading h1 {
+  font-size: 36px;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  margin: 0 0 10px;
+  overflow-wrap: anywhere;
+}
+.collection-heading p {
+  color: var(--muted-ink);
+  font-size: 14px;
+  margin: 0;
+}
+.collection-card {
+  background: var(--surface);
+  padding: 24px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  min-width: 0;
+}
+.project-search-controls {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.project-search {
+  display: grid;
+  gap: 6px;
+  flex: 2;
+  min-width: 220px;
+}
+.project-search > div {
+  display: flex;
+  gap: 8px;
+}
+.project-search label,
+.collection-select label {
+  font-size: 12px;
+  font-weight: 700;
+}
+.collection-select {
+  display: grid;
+  gap: 6px;
+  flex: 1;
+  min-width: 140px;
+}
+.collection-result-status {
+  color: var(--muted-ink);
+  font-size: 13px;
+  margin: 18px 0;
+}
+.collection-updating {
+  opacity: 0.7;
+}
+.project-row-labels,
+.project-row {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 3fr) minmax(80px, 1fr) minmax(80px, 1fr)
+    minmax(100px, 1fr);
+  gap: 18px;
+  align-items: center;
+}
+.project-row-labels {
+  background: var(--secondary-background);
+  border-radius: var(--radius);
+  padding: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.project-row {
+  padding: 16px 12px;
+  border-bottom: 1px solid var(--secondary-background);
+  min-height: 86px;
+  font-size: 13px;
+}
+.project-row p {
+  margin: 4px 0 0;
+  color: var(--muted-ink);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.project-name {
+  font: inherit;
+  text-align: left;
+  border: 0;
+  padding: 4px 0;
+  background: transparent;
+  color: var(--foreground);
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--secondary-background);
+  overflow-wrap: anywhere;
+}
+.project-role-badge {
+  border: 1px solid var(--border);
+  border-radius: 30px;
+  padding: 3px 8px;
+  font-size: 12px;
+  width: max-content;
+  background: var(--secondary-background);
+}
+.collection-state {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 14px;
+  padding: 40px 24px;
+}
+.collection-state > svg {
+  width: 150px;
+}
+.collection-state h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 800;
+}
+.collection-state p {
+  margin: 0;
+  color: var(--muted-ink);
+  font-size: 14px;
+  line-height: 1.5;
+  max-width: 500px;
+}
+.collection-skeleton {
+  display: grid;
+  gap: 18px;
+  padding: 20px 0;
+}
+.collection-skeleton > div {
+  height: 70px;
+  border-radius: var(--radius);
+  background: var(--secondary-background);
+}
+.project-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.workspace-navigation {
+  display: flex;
+  gap: 12px;
+}
+.project-overview .collection-heading h1 {
+  margin-top: 20px;
+}
+@media (max-width: 640px) {
+  .collection-heading h1 {
+    font-size: 30px;
+  }
+  .collection-heading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .collection-card {
+    padding: 16px;
+  }
+  .project-search-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .project-search {
+    min-width: 0;
+    grid-column: 1/-1;
+  }
+  .collection-select {
+    min-width: 0;
+  }
+  .project-search-controls > button {
+    grid-column: 1/-1;
+  }
+  .project-row-labels {
+    display: none;
+  }
+  .project-row {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 18px 8px;
+  }
+  .project-row > div {
+    grid-column: 1/-1;
+  }
+  .project-row > time {
+    grid-column: 2;
+  }
+  .project-name {
+    min-height: 44px;
+  }
+  .project-form-actions > button {
+    flex: 1;
+  }
+  .collection-state {
+    padding: 30px 12px;
+  }
+  .collection-state h2 {
+    font-size: 22px;
+  }
+}
