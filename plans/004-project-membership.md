@@ -1,6 +1,6 @@
 # 004 — Project membership and ownership
 
-Status: in progress. Prior Project identity checkpoint is pushed and verified.
+Status: verified checkpoint. Project membership and ownership implemented; Organization management follows.
 
 ## Purpose and boundary
 
@@ -13,3 +13,13 @@ Owner/Admin can add an existing eligible Organization Member, remove a direct Me
 - Controls: use existing shared components; inspect Neobrutalism then shadcn before a missing candidate control. Candidate selection must support keyboard and windowing; never fake combobox semantics.
 - UI references: inspect actual Project Members populated `dJ85GZI57N`/`DMqHYfDcQ6`, add `dBlAz3HEfJ`, transfer `NSSejc_WHo`/`ii_BYnD2JH`, remove `I3_NUwBsdz`, and pending/error/unknown ownership frames before UI implementation. Record exact screenshots and any scope deviations.
 - Tests: same-tenant add/remove and candidate exclusion; Owner protection; Admin inheritance; cross-tenant read/write; concurrent transfers and removed candidate; former Owner Member; stale actor authority; audit rollback; unknown recovery. Browser two-user add/remove/transfer, effective settings permissions, named dialog keyboard/cancel focus, desktop/narrow layout and collection states; `bun run check`.
+
+## Verified checkpoint
+
+Implemented Project roster/candidates, direct member add/remove and ownership transfer. Server checks fresh Organization/Project authority and active candidates; former Owner stays a direct Member, exactly one Owner persists, and Project revision/audit advance atomically. Mutation and recovery reads share Organization-before-membership-before-Project locks after the actor session lock. Review caught and fixed a cross-route lock inversion with invitation creation/acceptance/selection.
+
+Actual Doop screenshots inspected: `dJ85GZI57N`, `DMqHYfDcQ6`, `dBlAz3HEfJ`, `NSSejc_WHo`, `ii_BYnD2JH`, `I3_NUwBsdz`, `f8lTJyUG9G`, `UC1DH7Y5pz`, `T48s9Lvp9c`, `63_XtXMEDs`, `4q8PXmi8Nd`, `u_VFKccZpV`, `VvqMxH9Eq4`, `TNVbm2hl_x`. Candidate choice uses labeled search, measured windowed selectable buttons and a separate named review instead of adding a combobox primitive. The roster shows its actual Project-role data; Organization Admin inherited access is explained separately.
+
+Evidence: 17 real PostgreSQL/HTTP tests, 303 assertions, four connections; `bun run check`. Chromium two-account add → read-only Member roster → remove → focus refresh clears private roster; transfer to an Organization member without existing direct membership; recipient gains Owner settings; transfer back leaves recipient direct Member and refresh removes settings controls. A simulated lost response after the real successful transfer blocked duplicates and reconciled through Check current Owner. Desktop1280×800/narrow390×844 sheets inspected. Candidate fixture60: first-page search finds member60, End focuses item25 with eight mounted rows, Escape restores the Add trigger. Roster axe found zero violations and one Select contrast incomplete requiring manual review. Long Organization labels overflowing the shared Select were found and fixed centrally; final field44px/value24px, nowrap/hidden, full accessible text retained.
+
+Local fixtures are synthetic and not production seed data. Organization role/removal administration, invitation pagination, Project deletion/restore, content and capture remain following slices. Six-theme and true browser200% zoom verification still belong to broader acceptance.

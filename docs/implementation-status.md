@@ -16,8 +16,14 @@ Implemented: Organization-scoped Project creation with sole Owner assignment, ac
 
 Evidence: 11 HTTP/PostgreSQL tests and 185 assertions; `bun run check`; browser creation, save, real stale conflict, slug confirmation and canceled/confirmed navigation; 121 local synthetic Projects, full-collection search, restored query/page size, six mounted rows on a 100-result narrow page and keyboard End at item 100. Desktop/narrow screenshots and 640×400 reflow were inspected. Settings and collection accessibility audits found zero violations; collection Select contrast required manual screenshot review. See [slice 003](../plans/003-projects-and-collections.md) for frames, scope and limitations.
 
+## Project membership and ownership
+
+Implemented: searchable/paginated/windowed direct roster and eligible candidates; Owner/Admin add/remove and one-Owner transfer, former Owner retained as Member; atomic audit/revision updates, same-tenant checks, fresh authority and serialized uncertain-result recovery. Members inspect a read-only roster. Access refresh clears revoked Project data and removes management controls after role changes.
+
+Evidence: 17 PostgreSQL/HTTP tests, 303 assertions, `bun run check`; two-account browser add/remove/access refresh and transfer/settings authority, including a deliberately lost successful response reconciled from the server; candidate search beyond page one and keyboard windowing using 60 synthetic people; desktop/narrow screenshots. See [slice 004](../plans/004-project-membership.md).
+
 ## Remaining ordered work
 
-Membership management and ownership guards, Project lifecycle, Media Library, extension authentication/capture/recovery, Document and Demo collaboration/authoring/history/redaction, Publications/Links/readers/embeds, Document exports, minimal analytics, appearance settings, and verified self-host deployment remain unimplemented. The extension is still a scaffold. No production-readiness claim is made.
+Organization membership role/removal management, invitation collection navigation, Project lifecycle, Media Library, extension authentication/capture/recovery, Document and Demo collaboration/authoring/history/redaction, Publications/Links/readers/embeds, Document exports, minimal analytics, appearance settings, and verified self-host deployment remain unimplemented. The extension is still a scaffold. No production-readiness claim is made.
 
 The current Organization/invitation landing is an entry slice, not the full Organization overview. Its invitation list is not yet server-paginated/windowed; the shared pattern is implemented for Projects and remains to be applied to invitations. Only the default theme is exercised in these browser checks; six-preset appearance verification remains outstanding. Synthetic browser fixtures remain only in the local development database, never as production seed data.

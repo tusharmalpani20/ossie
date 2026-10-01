@@ -28,4 +28,10 @@ Collection GET supports literal case-insensitive name/description search, owner/
 
 Creation may include a client UUID/ULID `operationId`. Its actor-scoped durable record commits with the Project, owner row, and audit. Replaying the same normalized proposal returns the same Project; reusing its identity for a different proposal fails. `GET /api/organizations/:id/project-operations/:operationId` reconciles uncertain creation, serializing with session mutations before reporting absence. Settings/slug uncertainty is reconciled through the authorized Project GET and current revision.
 
-Migration files run in filename order exactly once using `schema_migrations` under the startup advisory lock. The idempotent entry baseline supports databases created before tracking existed. Migration 002 also converts previously serialized JSON audit summaries into JSON objects. Project deletion/restoration and membership transfers remain later slices.
+Migration files run in filename order exactly once using `schema_migrations` under the startup advisory lock. The idempotent entry baseline supports databases created before tracking existed. Migration 002 also converts previously serialized JSON audit summaries into JSON objects. Project deletion/restoration remains a later slice.
+
+## Project membership
+
+Authorized Project Members can read the direct roster. Owner/Admin may query eligible candidates, add/remove direct Members and transfer ownership. Admins retain inherited access; add candidates exclude them. Ownership transfer accepts an expected current Owner, rejects stale proposals, keeps the former Owner as a direct Member and advances Project revision. Membership mutations and their audit commit together. Target membership status and Project Owner reads serialize with writes for uncertain-result checks.
+
+After locking the actor session, Project management locks Organization, Organization memberships, then Project/direct memberships. Invitations and Organization selection use the same Organization-first order to avoid cross-route deadlocks. Permission is rechecked after lock waits; expired sessions or removed candidates cannot use a stale proposal.
