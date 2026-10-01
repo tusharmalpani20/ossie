@@ -19,7 +19,7 @@ This is a **design target**, not shipped behavior. A public or Organization-auth
 | Mode switch | Preserve the nearest stable section/Step identity when switching to Slides. | Preserve that identity when returning to Scroll; avoid a jump to the beginning. |
 | Keyboard | Tab follows semantic actions; Contents items work with Enter/Space. Avoid hijacking arrow keys while an input, dialog, or zoom view is active. | Left/Right move slides only when the reader has focus and no dialog, input, or zoom view owns the key. Buttons remain the primary visible path. |
 
-Start in Scroll unless the Shared Link explicitly stores an agreed viewing-mode preference. Do not make Movie a selectable mode until a real playback/export path and its content mapping are defined. A mode switch changes presentation, not Publication content or the Shared Link's access policy. The reader can show a compact mode control only for modes actually supported by the deployment.
+Start in Scroll. A viewer may switch to Slides where implemented; the choice changes presentation, not Publication content or the Shared Link's access policy. The Link does not set an initial viewing mode. Movie is deferred. The reader can show a compact mode control only for modes actually supported by the deployment.
 
 ## State handling and responsive layout
 

@@ -33,7 +33,7 @@ One focused Share dialog (narrow sheet) contains **Link**, **Embed**, and **Expo
 
 | Link control | Form or list behavior | Validation and feedback |
 | --- | --- | --- |
-| Internal name | Required, editable label used in reporting, not public reader title | Empty/duplicate-at-Project-scope handling; preserve entered text after error |
+| Internal name | Required, editable label used in reporting, not public reader title | Empty handling; names may repeat, so show the public slug to disambiguate Links and preserve entered text after error |
 | Public Link slug | Suggest a readable slug and let the creator edit it before Create; show the resulting URL as they type | Require valid format and Project-unique value; never reassign a previously used slug; explain that predictable public URLs may be guessed |
 | Publication | Show exact immutable content target and publish time | No silent switch when a newer Draft exists |
 | Audience | Public only in the initial release | Explain that anyone with the URL can open it while active; do not offer a private mode |

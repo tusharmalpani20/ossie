@@ -21,7 +21,7 @@ Store each mark's type, order, geometry relative to the source screenshot dimens
 | Control | Visible behavior | Keyboard and accessibility |
 | --- | --- | --- |
 | Screenshot stage | Show the complete source image by default with fit/zoom controls; never stretch the aspect ratio. Selected marks have high-contrast edges and handles. | The stage and each mark have accessible names. Zoom, selection, drag alternatives, and focus order work without a pointer. |
-| Mark toolbar | Highlight/Arrow/Box/Blur/Crop remain mutually clear. Tool choice does not itself create a mark. | Every tool has text or an accessible name, a visible selected state, and focus treatment. |
+| Mark toolbar | Highlight, Arrow, Box, visual Blur, Crop, and pixel-removing True Redaction remain distinct. Tool choice does not itself create a mark. True Redaction requires confirmation before creating a derivative asset. | Every tool has text or an accessible name, a visible selected state, and focus treatment. |
 | Mark inspector | Show contextual label, appearance, position controls, and Remove for the selected mark. Hide controls that do not affect that mark type. | Label fields are associated with errors. Nudge buttons have directional names; focus returns to the selected mark after an adjustment or removal. |
 | Alt text | Edit the Step screenshot description in context with the visible image. | Give actionable validation next to the field without relying on placeholder text. A mark's label and the screenshot's alt text have distinct purposes. |
 | Undo/Redo | Reflect actual available local history; disabled when there is no action in that direction. | Shortcuts and buttons agree. Announce the result without forcing focus away from the stage. |
