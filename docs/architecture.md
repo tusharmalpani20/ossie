@@ -16,3 +16,5 @@ PostgreSQL is the durable database. The local development database is `ossie_reb
 `DATABASE_URL` belongs in the ignored `.env.local` file, never in Git. Only database credentials needed by this new app were carried from the old local environment. Old cookie and JWT secrets were not copied into a system that does not use them.
 
 Turborepo is intentionally absent. Bun workspaces are sufficient for this two-app starting point.
+
+The entry schema and route boundaries are now implemented; see [server documentation](../apps/portal/server/README.md) and [implementation status](implementation-status.md). PostgreSQL transactions atomically persist entry mutations and audit records. Session and invitation credentials are independent random values with only digests stored. Future collaboration remains unimplemented.

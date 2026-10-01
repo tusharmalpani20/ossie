@@ -1,6 +1,6 @@
 # 002 — Entry and Organizations
 
-Status: in progress. Foundation alone is currently shipped.
+Status: implemented and verified for the entry boundary below; full membership management and collection navigation remain later slices.
 
 ## Smallest useful path
 
@@ -20,9 +20,17 @@ Governing documents: product-spec entry and permission sections; membership-flow
 
 ## Acceptance
 
-- [ ] Empty deployment supports account and first Organization setup.
-- [ ] Session persists and sign-out revokes it; sign-in rejects wrong credentials generically.
-- [ ] Only the user's Organizations are returned; selection is authorized.
-- [ ] Admin alone creates/lists/revokes invitations; single-use, expiry and already-member rules hold.
-- [ ] Successful mutations have atomic durable audit records.
-- [ ] Desktop/narrow browser, keyboard, focused tests and `bun run check` pass.
+- [x] Empty deployment supports account and first Organization setup.
+- [x] Session persists and sign-out revokes it; sign-in rejects wrong credentials generically.
+- [x] Only the user's Organizations are returned; selection is authorized.
+- [x] Admin alone creates/lists/revokes invitations; single-use, expiry and already-member rules hold.
+- [x] Successful mutations have atomic durable audit records.
+- [x] Desktop/narrow browser, keyboard, focused tests and `bun run check` pass.
+
+## Verification — 2026-10-01
+
+Six real HTTP/PostgreSQL tests passed (69 assertions, four connections, disposable schema); `bun run check` passed. Browser flow covered account creation, first Organization, invitation issue/revoke, signed-out privacy, recipient sign-up return, explicit Member acceptance, and removal of Admin controls. Desktop 1280×800, narrow 390×844, and 640×400 zoom-equivalent reflow had no horizontal clipping. Keyboard Select/Escape and confirmation focus return passed. Axe reported no violations on account invalid/workspace/unavailable routes; missing invitation landmark was fixed. Browser found narrow Dialog clipping; shared positioning now fits 0–390px.
+
+Actual Doop screenshots inspected: `AeT0Fx_4sD`, `f9v_7vs3gm`, `6eRCguH7oV`, `L6lLDMj5FU`, `Wk5w01SXE8`, `Xi-mcPkxY2`, `KDKrVldajp`, `GdO8X1Y7gM`, `e3GY5vueEQ`, `MUEFjDlK-F`; invitation `UhUz1SlleQ`, `sreW0se9G-`, `HioKRYmY37`, `2fWsTRkaOx`, `-Pc6Kt3BXu`, `tx0DXQ1IDb`, `93Ky7cOk_X`, `axr4ETw5J8`, `LAgtwLoIVU`, `sFewtDCDFO`, `BurJZQj3Ip`, `SZesrvRxGi`.
+
+Deviations: Organization slug is explicit despite older frame omitting it. Fixed seven-day invitations supersede older configurable-lifetime proposals. Raw URLs are shown once; digest-only persistence prevents copying after refresh. The temporary Organization landing labels Projects as upcoming rather than fabricating a shipped Project collection. Invitation pagination/windowing, full theme QA and member management remain next work; no overall product-completion claim.
