@@ -40,7 +40,7 @@ Implemented: Owner/Admin-only dependency review, exact typed-name and stale revi
 
 Evidence: all four HTTP/PostgreSQL suites pass, 55 tests / 1,046 assertions; the lifecycle suite contributes 11 tests / 271 assertions. `bun run check` passes. Two-account browser deletion/restore, true successful lost responses, stale review, ordinary Member clearing, Owner recovery after Organization demotion and restored Member access were exercised. With 31 synthetic deleted Projects, full search, page two, windowed End navigation and owned-Project recovery links work. Desktop/narrow confirmations and reflow were inspected; audit limits are recorded in [slice 007](../plans/007-project-lifecycle.md).
 
-Documents, Demos, Publications, public Links and embeds remain unimplemented: their current dependency counts are zero. Media dependency counts now include actual assets and upload operations. Their future persistence/access/purge paths must extend the lifecycle boundary. No runtime public-Link resumption claim is made.
+Publications, public Links and embeds remain unimplemented; public-Link dependency counts remain zero. Current lifecycle review includes actual media, capture, Document/Demo and retained Draft history counts. Future persistence/access/purge paths must extend this boundary. No runtime public-Link resumption claim is made.
 
 ## Project Media Library
 
@@ -62,10 +62,20 @@ Thirty-day cleanup immediately strips private event metadata, removes unprotecte
 
 Evidence: eight real server test files pass, 95 tests / 1,932 assertions; capture contributes 10 / 186 and retention four / 332 (affected suites 39 / 989). Strict server TypeScript and `bun run check` pass. Trusted installed extension-origin HTTP in real Chromium saved a synthetic 800×600 PNG, recovered the exact action and replayed without another identity; source query/fragment were removed. Actual portal Screenshots/protected deletion and one-asset/one-capture lifecycle review were checked at desktop 1280 and narrow 390. Narrow collection accessibility found zero violations/incomplete checks; detail found zero violations and one Base UI inert-guard manual category. Clean-detail Escape focus loss was fixed and verified to return to the asset button. See [slice 010](../plans/010-immediate-capture-persistence.md).
 
-Discovery remains `capture: false`. HTTP fixture verification does not prove toolbar recording, local pending-action recovery or Finish; those runtime/editor paths remain later work.
+Discovery remains `capture: false`. Slice 010 HTTP fixtures verify immediate persistence; slice 011 below adds server Finish without claiming toolbar recording or local pending-action recovery.
+
+## Typed Draft bootstrap and server Finish
+
+Implemented: actual shared Yjs Document/Demo structures, blank creation, authorized title-search/paginated/windowed collections and explicitly read-only saved Draft inspection. Server Finish creates new content only from reviewed, selected/reordered confirmed capture actions, with actual screenshots, accessible text and Demo Next/Complete configuration. Draft state/projection, retained initial history, content-targeted audit, permanent media references, operation receipt and finished capture commit atomically. Request gates prevent status checks reporting absence during streamed creation/Finish bodies. Finished receipts survive staging expiry; Project lifecycle counts and purge include content/history/tombstones.
+
+Evidence: nine real server files pass 111 tests / 2,241 assertions, including 16 new content tests / 309 assertions; shared Yjs tests pass seven / 64. Strict server TypeScript and latest `bun run check` pass. Real Chromium 152 extension-origin HTTP finished one-Step Document/two-Screen Demo fixtures and recovered/replayed the same identities. Actual portal checks cover blank creation/validation, lost successful Demo creation acknowledgement plus UUID-only reload recovery, saved blank/captured Drafts, private image Retry, full search and windowing with 28 Documents/two Demos, desktop 1280×800 and narrow 390×844. Narrow lifecycle review showed real counts and canceled without deletion. A held fresh narrow collection GET verified skeletons without counts, pagination or false empty, then returned 28 matching Documents when released. A later controlled 503 recovered through the actual manual Retry button with 28 matches and the error cleared.
+
+Controlled denial/management-role responses verified private shell clearing, safe Back focus and Member read-only fallback; actual membership loss is covered by server tests. Five inspected library/Draft/denied surfaces had zero accessibility violations/incomplete checks; no modal audit claim is made. Existing app shell and shared controls are reused; read-only Draft inspection is an explicit composition deviation. See [slice 011](../plans/011-draft-bootstrap-and-capture-finish.md) for exact frames, scenarios and limits.
+
+Discovery remains `capture: false`. Server HTTP Finish is implemented; toolbar recording, local capture recovery, Finish review UI, existing-Draft insertion, editor/collaboration/playback and Publication are not.
 
 ## Remaining ordered work
 
-Extension browser recording/Pause UI/durable local recovery/Finish, Document and Demo collaboration/authoring/history/redaction, Publications/Links/readers/embeds, Document exports, minimal analytics, appearance settings, and verified self-host deployment remain unimplemented. No production-readiness claim is made.
+Extension browser recording/Pause UI/durable local recovery/Finish review, existing-Draft insertion, Document and Demo editing/collaboration/history inspection/restore/redaction, Publications/Links/readers/embeds, Document exports, minimal analytics, appearance settings, and verified self-host deployment remain unimplemented. No production-readiness claim is made.
 
 The current Organization/invitation landing is an entry slice, not the full Organization overview. Its invitation administration now uses the shared server-paginated/windowed collection pattern. Only the default theme is exercised in these browser checks; six-preset appearance verification remains outstanding. Synthetic browser fixtures remain only in the local development database, never as production seed data.

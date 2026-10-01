@@ -1,6 +1,6 @@
 # Ossie extension runtime
 
-Implemented in slice 009: one-instance verification, independent sign-in through an explicitly approved portal code, authorized Organization/Project selection, local label editing and independent sign-out. Discovery reports capture unavailable. Immediate capture, Pause/recovery, side-panel recents and Draft finalization remain later work.
+Implemented in slice 009: one-instance verification, independent sign-in through an explicitly approved portal code, authorized Organization/Project selection, local label editing and independent sign-out. Discovery reports capture unavailable. Browser recording, Pause/recovery, side-panel recents and Finish review UI remain later work. The server supports immediate persistence and new-content Finish.
 
 ## Run the real extension
 
@@ -36,6 +36,12 @@ Actual unpacked Chromium checks include lost portal approval-acknowledgement rec
 
 ## Server capture boundary
 
-[Slice 010](../../plans/010-immediate-capture-persistence.md) implements frozen Capture Sessions and immediate screenshot/action persistence, exact operation recovery, server Pause/Resume/Discard and 30-day cleanup. The popup still reports capture unavailable: browser recording, Pause UI, durable local pending-action recovery and Finish are not implemented. No toolbar capture grant is claimed.
+[Slice 010](../../plans/010-immediate-capture-persistence.md) implements frozen Capture Sessions and immediate screenshot/action persistence, exact operation recovery, server Pause/Resume/Discard and 30-day cleanup. The popup still reports capture unavailable: browser recording, Pause UI, durable local pending-action recovery and Finish review UI are not implemented. Server new-content Finish is available in slice 011. No toolbar capture grant is claimed.
 
-Current server verification is 95 real tests / 1,932 assertions across eight files; strict server TypeScript and `bun run check` pass. A trusted installed extension-origin HTTP fixture in real Chromium saved a synthetic 800×600 PNG, checked the exact action and replayed it with the same identity. Portal Library/lifecycle checks verify real screenshot provenance and protection. This fixture verifies HTTP persistence, not actual tab capture or Draft finalization.
+Slice 010 server verification was 95 real tests / 1,932 assertions across eight files; strict server TypeScript and `bun run check` pass. A trusted installed extension-origin HTTP fixture in real Chromium saved a synthetic 800×600 PNG, checked the exact action and replayed it with the same identity. Portal Library/lifecycle checks verify real screenshot provenance and protection. This fixture verifies HTTP persistence, not actual tab capture or Draft finalization.
+
+## Server Finish into a saved Draft
+
+[Slice 011](../../plans/011-draft-bootstrap-and-capture-finish.md) adds Bearer-only Finish/status into a new typed Document or Demo, with reviewed selected/reordered actions, exact replay recovery, retained history and protected private assets. Actual portal libraries support blank creation and read-only inspection of saved Drafts. This adds no recording/Finish controls to the popup and no existing-Draft insertion.
+
+Current verification: 111 real server tests / 2,241 assertions across nine files and seven shared Yjs tests / 64 assertions; strict server TypeScript and latest `bun run check` pass. Real Chromium 152 HTTP from the installed extension origin finished synthetic 800×600 one-Step Document and two-Screen Demo fixtures, checked exact status and replayed with the same Draft identities. Actual portal inspection shows originals and Demo Next/Complete configuration. This proves HTTP Finish, not toolbar capture or interactive playback. Discovery remains `capture: false`; recording, durable local capture recovery, Finish review UI and collaboration/editor/Publication paths remain later work.
