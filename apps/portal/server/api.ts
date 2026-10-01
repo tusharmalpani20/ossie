@@ -10,6 +10,7 @@ import { projectMediaRoutes } from "./project-media";
 import { mediaStorageConfig, type MediaStorageOptions } from "./media-storage";
 import { extensionRoutes } from "./extension-auth";
 import { createHash, randomBytes } from "node:crypto";
+import { readPortalSession } from "./portal-session";
 
 const cookieName = "ossie_session";
 const tokenPattern = /^[A-Za-z0-9_-]{43}$/;
@@ -22,13 +23,6 @@ function cookie(request: Request, credential: string, clear = false, publicOrigi
 export function createApi(db: SQL, publicOrigin?: string, storageOptions?: MediaStorageOptions) {
   const configuredOrigin = publicOrigin ? new URL(publicOrigin).origin : undefined;
   const storage = mediaStorageConfig(storageOptions);
-  async function session(request: Request): Promise<Session | null> {
-    const credential = request.headers.get("cookie")?.split(";").map(x => x.trim()).find(x => x.startsWith(`${cookieName}=`))?.slice(cookieName.length + 1);
-    if (!credential || !tokenPattern.test(credential)) return null;
-    const rows = await db`SELECT s.id::text,s.user_id::text,s.active_organization_id::text,u.name,u.email
-      FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.credential_digest=${digest(credential)} AND s.kind='portal' AND s.expires_at>clock_timestamp()`;
-    return rows[0] || null;
-  }
   async function state(auth: Session | null, queryDb: SQL | TransactionSQL = db) {
     if (!auth) return { user: null, organizations: [], activeOrganizationId: null };
     const organizations = await queryDb`SELECT o.id::text,o.name,o.slug,m.role,o.internal_theme AS "internalTheme",o.publication_theme AS "publicationTheme"
@@ -49,7 +43,7 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
     const path = url.pathname;
     const respond = (data: unknown, status = 200, headers?: HeadersInit) => Response.json(data, { status, headers: { "Cache-Control": "no-store", ...headers } });
     try {
-      const auth = await session(request);
+      const auth = await readPortalSession(db, request);
       const extensionResponse = await extensionRoutes(db, storage, request, auth, configuredOrigin);
       if (extensionResponse) return extensionResponse;
       const contentResponse = await contentRoutes(db, request, auth, configuredOrigin);
