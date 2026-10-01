@@ -6,6 +6,8 @@ import "./popup.css";
 
 if (location.pathname.endsWith("/sidepanel.html"))
   document.documentElement.classList.add("extension-sidepanel");
+else if (typeof chrome !== "undefined" && chrome.extension?.getViews({ type: "popup" }).includes(window))
+  document.documentElement.classList.add("extension-action-popup");
 
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

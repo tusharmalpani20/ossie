@@ -233,3 +233,15 @@ body,
     font-size: 24px;
   }
 }
+
+/* Chrome starts action popups with a small provisional viewport. Avoid deriving
+   their size from that viewport, so content can establish the native popup size. */
+html.extension-action-popup,
+html.extension-action-popup body,
+html.extension-action-popup #root {
+  width: 380px;
+  min-width: 380px;
+  max-width: none;
+  height: 600px;
+  max-height: none;
+}
