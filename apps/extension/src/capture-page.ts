@@ -89,31 +89,37 @@ function supported(url: string) {
     return ["http:", "https:"].includes(value.protocol) && !value.username && !value.password && value.hostname !== "chromewebstore.google.com" && !(value.hostname === "chrome.google.com" && value.pathname.startsWith("/webstore"));
   } catch { return false; }
 }
-async function activeTarget(tabId: number, windowId: number) {
+async function activeTarget(tabId: number, windowId: number, allowPopupStartup = false) {
   const [tab, window, active] = await Promise.all([chrome.tabs.get(tabId), chrome.windows.get(windowId), chrome.tabs.query({ active: true, windowId })]);
-  if (!window.focused || tab.id !== tabId || tab.windowId !== windowId || !tab.active || active.length !== 1 || active[0]?.id !== tabId || tab.status === "loading" || tab.discarded || tab.pendingUrl || !tab.url || !supported(tab.url)) throw new CapturePageError("Capture paused because the original active page changed or is unavailable.");
+  // The native action popup can transiently leave every normal Chrome window
+  // unfocused. Only startup may accept its original last-focused window; pixel
+  // reads continue to require actual focus before and after capture.
+  const focused = window.focused || allowPopupStartup && (await chrome.windows.getLastFocused()).id === windowId;
+  if (!focused || tab.id !== tabId || tab.windowId !== windowId || !tab.active || active.length !== 1 || active[0]?.id !== tabId || tab.status === "loading" || tab.discarded || tab.pendingUrl || !tab.url || !supported(tab.url)) throw new CapturePageError("Capture paused because the original active page changed or is unavailable.");
   return tab;
 }
 export async function currentTab(): Promise<{ id: number; windowId: number; url: string; title: string }> {
   const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
   const tab = tabs[0];
   if (tabs.length !== 1 || typeof tab?.id !== "number" || !tab.url || !supported(tab.url)) throw new CapturePageError("Choose a supported HTTP or HTTPS page and invoke Ossie from that tab.");
-  await activeTarget(tab.id, tab.windowId);
+  await activeTarget(tab.id, tab.windowId, true);
   return { id: tab.id, windowId: tab.windowId, url: tab.url, title: (tab.title || "").slice(0, 255) };
 }
 export async function bindCapturePage(tabId: number, windowId: number, nonce: string): Promise<{ binding: PageBinding; snapshot: PageSnapshot }> {
   if (!/^[A-Za-z0-9_-]{43}$/.test(nonce)) throw new CapturePageError("The capture binding could not be established.");
-  await activeTarget(tabId, windowId);
+  await activeTarget(tabId, windowId, true);
   const results = await chrome.scripting.executeScript({ target: { tabId, frameIds: [0] }, world: "ISOLATED", func: collectPage, args: [nonce, false] });
   const result = results[0];
   if (results.length !== 1 || result?.frameId !== 0 || !result.documentId || !result.result) throw new CapturePageError("The main page could not grant capture access. Invoke Ossie from the original tab again.");
   const binding = { tabId, windowId, documentId: result.documentId, nonce };
-  const snapshot = await readCapturePage(binding);
+  const snapshot = await readCapturePage(binding, true);
   if (!sameSnapshot(snapshot, result.result)) throw new CapturePageError("The page changed while capture access was being established.");
   return { binding, snapshot };
 }
-export async function readCapturePage(binding: PageBinding): Promise<PageSnapshot> {
-  await activeTarget(binding.tabId, binding.windowId);
+// The optional startup flag is only for binding from the native action popup.
+// Screenshot validation calls omit it and always require actual window focus.
+export async function readCapturePage(binding: PageBinding, allowPopupStartup = false): Promise<PageSnapshot> {
+  await activeTarget(binding.tabId, binding.windowId, allowPopupStartup);
   const results = await chrome.scripting.executeScript({ target: { tabId: binding.tabId, documentIds: [binding.documentId] }, world: "ISOLATED", func: (nonce: string) => {
     const state = (window as unknown as { __ossieCapture?: { nonce: string; snapshot: () => PageSnapshot } }).__ossieCapture;
     return state?.nonce === nonce ? state.snapshot() : null;
@@ -125,7 +131,7 @@ export async function readCapturePage(binding: PageBinding): Promise<PageSnapsho
 export async function setCapturePageEnabled(binding: PageBinding, enabled: boolean): Promise<void> {
   // Disabling should still reach the original document when its tab is no longer
   // active; enabling must freshly prove original tab/window authority.
-  if (enabled) await activeTarget(binding.tabId, binding.windowId);
+  if (enabled) await activeTarget(binding.tabId, binding.windowId, true);
   const results = await chrome.scripting.executeScript({ target: { tabId: binding.tabId, documentIds: [binding.documentId] }, world: "ISOLATED", func: (nonce: string, value: boolean) => {
     const state = (window as unknown as { __ossieCapture?: { nonce: string; enabled: boolean; enable: (value: boolean) => void } }).__ossieCapture;
     if (!state || state.nonce !== nonce) return false;

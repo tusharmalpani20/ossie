@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { collectPage, bindCapturePage, capturePagePixels, currentTab } from "../src/capture-page";
+import { collectPage, bindCapturePage, capturePagePixels, currentTab, setCapturePageEnabled } from "../src/capture-page";
 import type { PageSnapshot } from "../src/capture-types";
 class ElementFake {
   isConnected = true; style = { cssText: "" }; textContent = ""; hidden = false; type = "";
@@ -50,10 +50,26 @@ test("indicator Pause stops collection synchronously and heartbeat broker loss s
 });
 function driverEnvironment(after: Partial<PageSnapshot> = {}) {
   const snapshot: PageSnapshot = { href: "https://example.test/", title: "Synthetic", viewport: { width: 800, height: 600 }, scroll: { x: 0, y: 0 } };
-  let captured = false; let active = true; let documentId = "document-A";
-  const chrome = { windows: { get: async () => ({ focused: true }) }, tabs: { get: async () => ({ id: 1, windowId: 3, active, status: "complete", url: snapshot.href }), query: async () => [{ id: active ? 1 : 2, windowId: 3, url: snapshot.href, title: "Synthetic" }], captureVisibleTab: async () => { captured = true; return "data:image/png;base64,fixture"; } }, scripting: { executeScript: async (args: { target: { documentIds?: string[] } }) => [{ frameId: 0, documentId, result: captured ? { ...snapshot, ...after } : snapshot }] } };
-  return { chrome, snapshot, changeTab: () => { active = false; }, changeDocument: () => { documentId = "document-B"; } };
+  let captured = false; let active = true; let documentId = "document-A"; let focused = true; let lastFocusedId = 3;
+  const chrome = { windows: { get: async () => ({ focused }), getLastFocused: async () => ({ id: lastFocusedId }) }, tabs: { get: async () => ({ id: 1, windowId: 3, active, status: "complete", url: snapshot.href }), query: async () => [{ id: active ? 1 : 2, windowId: 3, url: snapshot.href, title: "Synthetic" }], captureVisibleTab: async () => { captured = true; return "data:image/png;base64,fixture"; } }, scripting: { executeScript: async (args: { target: { documentIds?: string[] }; args?: unknown[] }) => [{ frameId: 0, documentId, result: typeof args.args?.[1] === "boolean" && args.target.documentIds ? true : captured ? { ...snapshot, ...after } : snapshot }] } };
+  return { chrome, snapshot, changeTab: () => { active = false; }, changeDocument: () => { documentId = "document-B"; }, focus: (value: boolean, lastId = 3) => { focused = value; lastFocusedId = lastId; }, didCapture: () => captured };
 }
+test("native popup startup permits only the last focused window while pixel capture requires actual focus", async () => {
+  const previous = globalThis.chrome;
+  try {
+    const popup = driverEnvironment(); popup.focus(false); globalThis.chrome = popup.chrome as unknown as typeof chrome;
+    expect((await currentTab()).windowId).toBe(3);
+    const { binding } = await bindCapturePage(1, 3, "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA");
+    await setCapturePageEnabled(binding, true);
+    await expect(capturePagePixels(binding, popup.snapshot, () => true)).rejects.toThrow();
+    expect(popup.didCapture()).toBe(false);
+    popup.focus(true); expect(await capturePagePixels(binding, popup.snapshot, () => true)).toContain("data:image/png");
+    popup.focus(false, 4);
+    await expect(currentTab()).rejects.toThrow();
+    await expect(bindCapturePage(1, 3, "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")).rejects.toThrow();
+    await expect(setCapturePageEnabled(binding, true)).rejects.toThrow();
+  } finally { globalThis.chrome = previous; }
+});
 test("browser driver binds actual main document and discards pixels after viewport/scroll/tab/document/epoch changes", async () => {
   const previous = globalThis.chrome;
   try {
