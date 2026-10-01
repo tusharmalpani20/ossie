@@ -1,0 +1,146 @@
+import type { CaptureMetadata, PageBinding, PageSnapshot } from "./capture-types";
+
+// Chrome serializes this function into an isolated MAIN-FRAME world. Keep it
+// self-contained: imported helpers are unavailable inside the injected function.
+export function collectPage(nonce: string, enabled = false) {
+  const isolated = window as unknown as {
+    __ossieCapture?: { nonce: string; enabled: boolean; snapshot: () => PageSnapshot; enable: (value: boolean) => void; cleanup: () => void };
+  };
+  isolated.__ossieCapture?.cleanup();
+  let recording = enabled;
+  const host = document.createElement("div");
+  const shadow = host.attachShadow({ mode: "closed" });
+  const status = document.createElement("span");
+  const pause = document.createElement("button");
+  pause.type = "button"; pause.textContent = "Pause capture";
+  pause.setAttribute("aria-label", "Pause Ossie capture");
+  host.style.cssText = "position:fixed;right:12px;top:12px;z-index:2147483647;";
+  const style = document.createElement("style");
+  style.textContent = ":host{font:14px system-ui;color:#fff}div{display:flex;gap:8px;align-items:center;background:#4b2787;border:2px solid #fff;border-radius:8px;padding:8px;box-shadow:2px 3px 0 #171122}button{font:inherit;background:#fff;color:#211137;border:2px solid #211137;border-radius:4px;padding:4px 8px;cursor:pointer}button:focus-visible{outline:3px solid #ffc857;outline-offset:2px}";
+  const bar = document.createElement("div"); bar.append(status, pause); shadow.append(style, bar);
+  document.documentElement.append(host);
+  const snapshot = (): PageSnapshot => {
+    if (!host.isConnected) throw new Error("The recording indicator is unavailable.");
+    const url = new URL(location.href);
+    if (!["http:", "https:"].includes(url.protocol)) throw new Error("Unsupported capture page.");
+    url.username = ""; url.password = ""; url.search = ""; url.hash = "";
+    return { href: url.href, title: document.title.replace(/\0/g, "").slice(0, 255), viewport: { width: innerWidth, height: innerHeight }, scroll: { x: scrollX, y: scrollY } };
+  };
+  const enable = (value: boolean) => {
+    value = value && host.isConnected;
+    recording = value;
+    if (isolated.__ossieCapture?.nonce === nonce) isolated.__ossieCapture.enabled = value;
+    status.textContent = value ? "Ossie recording" : "Ossie paused";
+    pause.hidden = !value;
+  };
+  const send = (message: Record<string, unknown>, heartbeat = false) => {
+    let timer: ReturnType<typeof setTimeout>;
+    const timeout = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("Capture broker unavailable.")), heartbeat ? 2000 : 40000); });
+    void Promise.race([chrome.runtime.sendMessage(message), timeout]).then(reply => {
+      if (!reply?.ok || heartbeat && reply.data?.recording !== true) enable(false);
+    }).catch(() => enable(false)).finally(() => clearTimeout(timer));
+  };
+  const pauseClick = (event: MouseEvent) => {
+    if (!event.isTrusted || !recording) return;
+    enable(false); // Do not wait for a queued upload or broker response.
+    send({ action: "captureEvent", nonce, event: "pause" });
+  };
+  pause.addEventListener("click", pauseClick);
+  const click = (event: MouseEvent) => {
+    if (!recording) return;
+    if (!host.isConnected) { enable(false); send({ action: "captureEvent", nonce, event: "pause" }); return; }
+    if (!event.isTrusted || event.button !== 0 || event.composedPath().includes(host)) return;
+    const target = event.target instanceof Element ? event.target : null;
+    const allowedTags = ["a", "button", "input", "select", "textarea", "label", "summary", "div", "span", "img"];
+    const allowedRoles = ["button", "link", "checkbox", "radio", "menuitem", "tab", "textbox", "combobox", "option", "switch", "slider"];
+    // Tag/role only: do not inspect DOM text, values, names, attributes carrying
+    // values, innerHTML, password types, cookies or page networking state.
+    const tag = target?.tagName.toLowerCase() || "other";
+    const role = target?.getAttribute("role") || null;
+    let current: PageSnapshot;
+    try { current = snapshot(); } catch { enable(false); return; }
+    const { width, height } = current.viewport;
+    if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < 1 || height < 1 || width > 32768 || height > 32768 || !Number.isFinite(event.clientX) || !Number.isFinite(event.clientY) || event.clientX < 0 || event.clientY < 0 || event.clientX > width || event.clientY > height) { enable(false); return; }
+    const safeTag = allowedTags.includes(tag) ? tag : "other";
+    const safeRole = role && allowedRoles.includes(role) ? role : null;
+    const metadata: CaptureMetadata = { instruction: safeTag === "other" ? "Click page element" : `Click ${safeTag}`, pageTitle: current.title, sourceUrl: current.href,
+      viewport: current.viewport, click: { x: event.clientX / width, y: event.clientY / height }, target: { tag: safeTag, role: safeRole }, capturedAt: new Date().toISOString() };
+    send({ action: "captureEvent", nonce, event: "click", metadata, snapshot: current });
+  };
+  document.addEventListener("click", click, true);
+  const watchdog = setInterval(() => {
+    if (!recording) return;
+    if (!host.isConnected) { enable(false); send({ action: "captureEvent", nonce, event: "pause" }); return; }
+    send({ action: "captureHeartbeat", nonce }, true);
+  }, 2000);
+  const navigated = () => enable(false);
+  window.addEventListener("pagehide", navigated); window.addEventListener("popstate", navigated); window.addEventListener("hashchange", navigated);
+  isolated.__ossieCapture = { nonce, enabled, snapshot, enable, cleanup: () => {
+    recording = false; clearInterval(watchdog); document.removeEventListener("click", click, true); pause.removeEventListener("click", pauseClick);
+    window.removeEventListener("pagehide", navigated); window.removeEventListener("popstate", navigated); window.removeEventListener("hashchange", navigated); host.remove();
+  } };
+  enable(enabled);
+  return snapshot();
+}
+export class CapturePageError extends Error {}
+function supported(url: string) {
+  try {
+    const value = new URL(url);
+    return ["http:", "https:"].includes(value.protocol) && !value.username && !value.password && value.hostname !== "chromewebstore.google.com" && !(value.hostname === "chrome.google.com" && value.pathname.startsWith("/webstore"));
+  } catch { return false; }
+}
+async function activeTarget(tabId: number, windowId: number) {
+  const [tab, window, active] = await Promise.all([chrome.tabs.get(tabId), chrome.windows.get(windowId), chrome.tabs.query({ active: true, windowId })]);
+  if (!window.focused || tab.id !== tabId || tab.windowId !== windowId || !tab.active || active.length !== 1 || active[0]?.id !== tabId || tab.status === "loading" || tab.discarded || tab.pendingUrl || !tab.url || !supported(tab.url)) throw new CapturePageError("Capture paused because the original active page changed or is unavailable.");
+  return tab;
+}
+export async function currentTab(): Promise<{ id: number; windowId: number; url: string; title: string }> {
+  const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+  const tab = tabs[0];
+  if (tabs.length !== 1 || typeof tab?.id !== "number" || !tab.url || !supported(tab.url)) throw new CapturePageError("Choose a supported HTTP or HTTPS page and invoke Ossie from that tab.");
+  await activeTarget(tab.id, tab.windowId);
+  return { id: tab.id, windowId: tab.windowId, url: tab.url, title: (tab.title || "").slice(0, 255) };
+}
+export async function bindCapturePage(tabId: number, windowId: number, nonce: string): Promise<{ binding: PageBinding; snapshot: PageSnapshot }> {
+  if (!/^[A-Za-z0-9_-]{43}$/.test(nonce)) throw new CapturePageError("The capture binding could not be established.");
+  await activeTarget(tabId, windowId);
+  const results = await chrome.scripting.executeScript({ target: { tabId, frameIds: [0] }, world: "ISOLATED", func: collectPage, args: [nonce, false] });
+  const result = results[0];
+  if (results.length !== 1 || result?.frameId !== 0 || !result.documentId || !result.result) throw new CapturePageError("The main page could not grant capture access. Invoke Ossie from the original tab again.");
+  const binding = { tabId, windowId, documentId: result.documentId, nonce };
+  const snapshot = await readCapturePage(binding);
+  if (!sameSnapshot(snapshot, result.result)) throw new CapturePageError("The page changed while capture access was being established.");
+  return { binding, snapshot };
+}
+export async function readCapturePage(binding: PageBinding): Promise<PageSnapshot> {
+  await activeTarget(binding.tabId, binding.windowId);
+  const results = await chrome.scripting.executeScript({ target: { tabId: binding.tabId, documentIds: [binding.documentId] }, world: "ISOLATED", func: (nonce: string) => {
+    const state = (window as unknown as { __ossieCapture?: { nonce: string; snapshot: () => PageSnapshot } }).__ossieCapture;
+    return state?.nonce === nonce ? state.snapshot() : null;
+  }, args: [binding.nonce] });
+  const result = results[0];
+  if (results.length !== 1 || result?.documentId !== binding.documentId || result.frameId !== 0 || !result.result) throw new CapturePageError("The captured document changed. Capture is paused.");
+  return result.result;
+}
+export async function setCapturePageEnabled(binding: PageBinding, enabled: boolean): Promise<void> {
+  // Disabling should still reach the original document when its tab is no longer
+  // active; enabling must freshly prove original tab/window authority.
+  if (enabled) await activeTarget(binding.tabId, binding.windowId);
+  const results = await chrome.scripting.executeScript({ target: { tabId: binding.tabId, documentIds: [binding.documentId] }, world: "ISOLATED", func: (nonce: string, value: boolean) => {
+    const state = (window as unknown as { __ossieCapture?: { nonce: string; enabled: boolean; enable: (value: boolean) => void } }).__ossieCapture;
+    if (!state || state.nonce !== nonce) return false;
+    state.enable(value); return state.enabled === value;
+  }, args: [binding.nonce, enabled] });
+  if (results.length !== 1 || results[0]?.documentId !== binding.documentId || results[0].frameId !== 0 || results[0].result !== true) throw new CapturePageError("The original page no longer has capture access.");
+}
+export function sameSnapshot(a: PageSnapshot, b: PageSnapshot) {
+  return a.href === b.href && a.title === b.title && a.viewport.width === b.viewport.width && a.viewport.height === b.viewport.height && a.scroll.x === b.scroll.x && a.scroll.y === b.scroll.y;
+}
+export async function capturePagePixels(binding: PageBinding, expected: PageSnapshot, isCurrentEpoch: () => boolean): Promise<string> {
+  const before = await readCapturePage(binding);
+  if (!isCurrentEpoch() || !sameSnapshot(before, expected)) throw new CapturePageError("The page moved before its screenshot. Capture is paused.");
+  const pixels = await chrome.tabs.captureVisibleTab(binding.windowId, { format: "png" });
+  const after = await readCapturePage(binding);
+  if (!isCurrentEpoch() || !sameSnapshot(before, after)) throw new CapturePageError("The active page moved while capturing. Its screenshot was discarded.");
+  return pixels;
+}

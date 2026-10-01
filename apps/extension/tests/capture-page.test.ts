@@ -1,0 +1,75 @@
+import { expect, test } from "bun:test";
+import { collectPage, bindCapturePage, capturePagePixels, currentTab } from "../src/capture-page";
+import type { PageSnapshot } from "../src/capture-types";
+class ElementFake {
+  isConnected = true; style = { cssText: "" }; textContent = ""; hidden = false; type = "";
+  listeners = new Map<string, (event: unknown) => void>();
+  constructor(public tagName: string) {}
+  getAttribute(key: string) { if (key !== "role") throw new Error("Private attribute read"); return "button"; }
+  setAttribute(_key: string, _value: string) {}
+  attachShadow() { return { append() {} }; }
+  append(..._nodes: unknown[]) {}
+  remove() { this.isConnected = false; }
+  addEventListener(key: string, fn: (event: unknown) => void) { this.listeners.set(key, fn); }
+  removeEventListener(key: string) { this.listeners.delete(key); }
+  get value() { throw new Error("Typed value read"); }
+  get innerHTML() { throw new Error("DOM read"); }
+  get innerText() { throw new Error("DOM read"); }
+}
+function environment(reply: (value: unknown) => Promise<unknown> = async () => ({ ok: true, data: { recording: true } })) {
+  const listeners = new Map<string, (event: unknown) => void>(); const sent: unknown[] = []; const buttons: ElementFake[] = []; const nodes: ElementFake[] = []; const ticks: (() => void)[] = [];
+  const window: Record<string, unknown> = { addEventListener() {}, removeEventListener() {} };
+  const document = { title: "Synthetic page", documentElement: new ElementFake("HTML"), createElement: (tag: string) => { const item = new ElementFake(tag.toUpperCase()); nodes.push(item); if (tag === "button") buttons.push(item); return item; }, addEventListener: (key: string, fn: (event: unknown) => void) => listeners.set(key, fn), removeEventListener: (key: string) => listeners.delete(key) };
+  const chrome = { runtime: { sendMessage: async (message: unknown) => { sent.push(message); return reply(message); } } };
+  const run = new Function("window", "document", "location", "innerWidth", "innerHeight", "scrollX", "scrollY", "chrome", "Element", "setInterval", "clearInterval", `return (${collectPage.toString()})("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", true)`);
+  run(window, document, { href: "https://user:password@example.test/path?token=private#secret" }, 800, 600, 0, 0, chrome, ElementFake, (tick: () => void) => { ticks.push(tick); return 1; }, () => {});
+  const click = (isTrusted = true) => listeners.get("click")!({ isTrusted, button: 0, clientX: 400, clientY: 150, target: new ElementFake("INPUT"), composedPath: () => [], preventDefault: () => { throw new Error("Click prevented"); }, stopPropagation: () => { throw new Error("Click changed"); } });
+  return { sent, click, window, buttons, ticks, nodes };
+}
+const flush = async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); };
+test("injected collector is self-contained and only sends trusted generic metadata without DOM/input secrets", async () => {
+  const page = environment();
+  page.click(false); expect(page.sent).toHaveLength(0);
+  page.click(true); await flush();
+  expect(page.sent).toHaveLength(1);
+  expect(page.sent[0]).toMatchObject({ action: "captureEvent", nonce: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", event: "click", metadata: { instruction: "Click input", sourceUrl: "https://example.test/path", click: { x: .5, y: .25 }, target: { tag: "input", role: "button" } } });
+  expect(JSON.stringify(page.sent)).not.toContain("private"); expect(JSON.stringify(page.sent)).not.toContain("password");
+});
+test("indicator Pause stops collection synchronously and heartbeat broker loss stops a restarted binding", async () => {
+  const page = environment();
+  page.buttons[0].listeners.get("click")!({ isTrusted: false }); page.click(); expect(page.sent).toHaveLength(1);
+  page.buttons[0].listeners.get("click")!({ isTrusted: true }); page.click(); expect(page.sent).toHaveLength(2);
+  expect(page.sent[1]).toMatchObject({ event: "pause" });
+  const lost = environment(async () => ({ ok: true, data: { recording: false } }));
+  lost.ticks[0](); await flush(); lost.click();
+  expect(lost.sent).toHaveLength(1); expect(lost.sent[0]).toMatchObject({ action: "captureHeartbeat" });
+  const removed = environment(); removed.nodes[0].remove(); removed.click();
+  expect(removed.sent).toHaveLength(1); expect(removed.sent[0]).toMatchObject({ event: "pause" });
+  removed.click(); expect(removed.sent).toHaveLength(1);
+  const rejected = environment(async () => ({ ok: false })); rejected.click(); await flush(); rejected.click(); expect(rejected.sent).toHaveLength(1);
+});
+function driverEnvironment(after: Partial<PageSnapshot> = {}) {
+  const snapshot: PageSnapshot = { href: "https://example.test/", title: "Synthetic", viewport: { width: 800, height: 600 }, scroll: { x: 0, y: 0 } };
+  let captured = false; let active = true; let documentId = "document-A";
+  const chrome = { windows: { get: async () => ({ focused: true }) }, tabs: { get: async () => ({ id: 1, windowId: 3, active, status: "complete", url: snapshot.href }), query: async () => [{ id: active ? 1 : 2, windowId: 3, url: snapshot.href, title: "Synthetic" }], captureVisibleTab: async () => { captured = true; return "data:image/png;base64,fixture"; } }, scripting: { executeScript: async (args: { target: { documentIds?: string[] } }) => [{ frameId: 0, documentId, result: captured ? { ...snapshot, ...after } : snapshot }] } };
+  return { chrome, snapshot, changeTab: () => { active = false; }, changeDocument: () => { documentId = "document-B"; } };
+}
+test("browser driver binds actual main document and discards pixels after viewport/scroll/tab/document/epoch changes", async () => {
+  const previous = globalThis.chrome;
+  try {
+    const stable = driverEnvironment(); globalThis.chrome = stable.chrome as unknown as typeof chrome;
+    expect((await currentTab()).id).toBe(1);
+    const { binding } = await bindCapturePage(1, 3, "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"); expect(binding.documentId).toBe("document-A");
+    expect(await capturePagePixels(binding, stable.snapshot, () => true)).toContain("data:image/png");
+    for (const difference of [{ scroll: { x: 0, y: 15 } }, { viewport: { width: 799, height: 600 } }, { href: "https://example.test/next" }, { title: "Another page" }]) {
+      const changed = driverEnvironment(difference); globalThis.chrome = changed.chrome as unknown as typeof chrome;
+      await expect(capturePagePixels(binding, changed.snapshot, () => true)).rejects.toThrow();
+    }
+    const switched = driverEnvironment(); globalThis.chrome = switched.chrome as unknown as typeof chrome; switched.changeTab();
+    await expect(capturePagePixels(binding, switched.snapshot, () => true)).rejects.toThrow();
+    const navigated = driverEnvironment(); globalThis.chrome = navigated.chrome as unknown as typeof chrome; navigated.changeDocument();
+    await expect(capturePagePixels(binding, navigated.snapshot, () => true)).rejects.toThrow();
+    const epoch = driverEnvironment(); globalThis.chrome = epoch.chrome as unknown as typeof chrome;
+    await expect(capturePagePixels(binding, epoch.snapshot, () => false)).rejects.toThrow();
+  } finally { globalThis.chrome = previous; }
+});
