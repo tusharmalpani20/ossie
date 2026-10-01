@@ -1,0 +1,69 @@
+/** Safe controller responses; no credentials or authenticated URLs reach the UI. */
+export type CaptureKind = "document" | "demo";
+export type CaptureScope = {
+  instanceId: string;
+  origin: string;
+  instanceLabel: string;
+  actorId: string;
+  organizationId: string;
+  organizationName: string;
+  projectId: string;
+  projectName: string;
+  kind: CaptureKind;
+};
+export type CaptureSnapshot = {
+  scope: CaptureScope;
+  session: {
+    id: string;
+    state: "active" | "paused" | "finished" | "discarded" | "expired";
+    revision: number;
+    confirmedCount: number;
+    contentId: string | null;
+  } | null;
+  status:
+    | "starting"
+    | "recording"
+    | "paused"
+    | "interrupted"
+    | "reviewing"
+    | "finalizing"
+    | "saved";
+  pending: boolean;
+  finishUnknown: boolean;
+  error: string | null;
+  shortcut: string | null;
+  saved: {
+    id: string;
+    kind: CaptureKind;
+    title: string;
+    portalPath: string;
+  } | null;
+};
+export type CaptureState = CaptureSnapshot | null;
+export type CaptureAction = {
+  id: string;
+  sequence: number;
+  instruction: string;
+  pageTitle: string;
+  sourceUrl: string | null;
+  viewport: { width: number; height: number };
+  click: { x: number; y: number };
+  assetId: string;
+};
+export type CaptureActionPage = {
+  items: CaptureAction[];
+  total: number;
+  totalAll: number;
+  page: number;
+  pageSize: number;
+};
+export type CaptureSelection = {
+  actionId: string;
+  instruction: string;
+  altText: string;
+};
+export type CaptureFinishProposal = {
+  title: string;
+  summary: string;
+  actions: CaptureSelection[];
+};

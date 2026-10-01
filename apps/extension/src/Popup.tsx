@@ -12,6 +12,7 @@ import {
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
 import { InstanceConnection } from "./InstanceConnection";
 import { DestinationPicker } from "./DestinationPicker";
+import { CaptureControls } from "./CaptureControls";
 import {
   ConnectionError,
   request,
@@ -37,6 +38,7 @@ export function Popup() {
   const [uncertain, setUncertain] = useState(false);
   const [connect, setConnect] = useState(false);
   const [signoutChecked, setSignoutChecked] = useState(false);
+  const [captureBlocked, setCaptureBlocked] = useState(true);
   const alive = useRef(true);
   const locked = useRef(false);
   const epoch = useRef(0);
@@ -223,6 +225,7 @@ export function Popup() {
       window.open(state.instance.origin, "_blank", "noopener,noreferrer");
   }
   function openSignout(button?: HTMLButtonElement) {
+    if (captureBlocked) return;
     if (button) trigger.current = button;
     setError("");
     setDialog("signout");
@@ -233,9 +236,12 @@ export function Popup() {
       : (heading.current ??
         document.querySelector<HTMLElement>(".extension-content h1"));
   const signedIn = !!state?.user;
-  const disabled = busy || unknown || !!readError;
+  const disabled = busy || unknown || !!readError || captureBlocked;
   return (
-    <main className="extension-popup">
+    <main
+      className="extension-popup"
+      data-sidepanel={location.pathname.endsWith("/sidepanel.html")}
+    >
       <header className="extension-header">
         <div className="extension-brand">
           <img className="extension-mark" src="/icons/ossie-48.png" alt="" />
@@ -244,7 +250,7 @@ export function Popup() {
         {state?.instance && (
           <Button
             variant="neutral"
-            disabled={busy || unknown}
+            disabled={busy || unknown || captureBlocked}
             onClick={(event) => openSignout(event.currentTarget)}
           >
             Change instance
@@ -311,115 +317,123 @@ export function Popup() {
           />
         ) : (
           <>
-            <h1 ref={heading} tabIndex={-1}>
-              {state.project ? "Destination ready" : "Choose a destination"}
-            </h1>
-            <p>
-              Signed in as {state.user!.name} · {state.user!.email}
-            </p>
-            <div className="extension-context">
-              <strong>{state.instance!.label}</strong>
-              <span>{state.instance!.origin}</span>
-              <Button
-                variant="neutral"
-                disabled={disabled}
-                onClick={(event) => {
-                  trigger.current = event.currentTarget;
-                  setLabel(state.instance!.label);
-                  setError("");
-                  setDialog("label");
-                }}
-              >
-                Edit label
-              </Button>
-            </div>
-            {error && (
-              <div className="extension-status" data-state="error" role="alert">
-                {error}
-              </div>
-            )}
-            {unknown && (
-              <div className="extension-status" role="status">
-                <strong>Connection change needs review</strong>
+            {!captureBlocked && (
+              <>
+                <h1 ref={heading} tabIndex={-1}>
+                  {state.project ? "Destination ready" : "Choose a destination"}
+                </h1>
                 <p>
-                  Check the original instance before changing the connection or
-                  destination.
+                  Signed in as {state.user!.name} · {state.user!.email}
                 </p>
-                <Button disabled={busy} onClick={() => void act("refresh")}>
-                  Check connection status
-                </Button>
-              </div>
+                <div className="extension-context">
+                  <strong>{state.instance!.label}</strong>
+                  <span>{state.instance!.origin}</span>
+                  <Button
+                    variant="neutral"
+                    disabled={disabled}
+                    onClick={(event) => {
+                      trigger.current = event.currentTarget;
+                      setLabel(state.instance!.label);
+                      setError("");
+                      setDialog("label");
+                    }}
+                  >
+                    Edit label
+                  </Button>
+                </div>
+                {error && (
+                  <div
+                    className="extension-status"
+                    data-state="error"
+                    role="alert"
+                  >
+                    {error}
+                  </div>
+                )}
+                {unknown && (
+                  <div className="extension-status" role="status">
+                    <strong>Connection change needs review</strong>
+                    <p>
+                      Check the original instance before changing the connection
+                      or destination.
+                    </p>
+                    <Button disabled={busy} onClick={() => void act("refresh")}>
+                      Check connection status
+                    </Button>
+                  </div>
+                )}
+                <section
+                  className="extension-card"
+                  aria-label="Selected destination"
+                >
+                  <h2>Destination</h2>
+                  <div className="extension-actions">
+                    <Button
+                      className="extension-choice"
+                      variant="neutral"
+                      disabled={disabled}
+                      onClick={(event) => {
+                        trigger.current = event.currentTarget;
+                        setPicker("organization");
+                      }}
+                    >
+                      <span>
+                        Organization
+                        <small>
+                          {state.organization?.name ?? "Choose an Organization"}
+                        </small>
+                      </span>
+                      <ChevronDown aria-hidden="true" />
+                    </Button>
+                    <Button
+                      className="extension-choice"
+                      variant="neutral"
+                      disabled={disabled || !state.organization}
+                      onClick={(event) => {
+                        trigger.current = event.currentTarget;
+                        setPicker("project");
+                      }}
+                    >
+                      <span>
+                        Project
+                        <small>
+                          {state.project?.name ?? "Choose a Project"}
+                        </small>
+                      </span>
+                      <ChevronDown aria-hidden="true" />
+                    </Button>
+                  </div>
+                  {!state.organization && (
+                    <p>Choose an Organization before choosing a Project.</p>
+                  )}
+                </section>
+                {!state.project && (
+                  <div className="extension-card extension-empty">
+                    <EmptyStateIllustration kind="projects" />
+                    <h2>No Project selected</h2>
+                    <p>
+                      Choose an authorized Project. If none is available, ask a
+                      Project Owner for access or create one in the portal.
+                    </p>
+                    <Button
+                      variant="neutral"
+                      disabled={busy || unknown}
+                      onClick={openPortal}
+                    >
+                      Open portal <ArrowUpRight aria-hidden="true" />
+                    </Button>
+                  </div>
+                )}
+              </>
             )}
-            <section
-              className="extension-card"
-              aria-label="Selected destination"
-            >
-              <h2>Destination</h2>
-              <div className="extension-actions">
-                <Button
-                  className="extension-choice"
-                  variant="neutral"
-                  disabled={disabled}
-                  onClick={(event) => {
-                    trigger.current = event.currentTarget;
-                    setPicker("organization");
-                  }}
-                >
-                  <span>
-                    Organization
-                    <small>
-                      {state.organization?.name ?? "Choose an Organization"}
-                    </small>
-                  </span>
-                  <ChevronDown aria-hidden="true" />
-                </Button>
-                <Button
-                  className="extension-choice"
-                  variant="neutral"
-                  disabled={disabled || !state.organization}
-                  onClick={(event) => {
-                    trigger.current = event.currentTarget;
-                    setPicker("project");
-                  }}
-                >
-                  <span>
-                    Project
-                    <small>{state.project?.name ?? "Choose a Project"}</small>
-                  </span>
-                  <ChevronDown aria-hidden="true" />
-                </Button>
-              </div>
-              {!state.organization && (
-                <p>Choose an Organization before choosing a Project.</p>
-              )}
-            </section>
-            {!state.project && (
-              <div className="extension-card extension-empty">
-                <EmptyStateIllustration kind="projects" />
-                <h2>No Project selected</h2>
-                <p>
-                  Choose an authorized Project. If none is available, ask a
-                  Project Owner for access or create one in the portal.
-                </p>
-                <Button
-                  variant="neutral"
-                  disabled={busy || unknown}
-                  onClick={openPortal}
-                >
-                  Open portal <ArrowUpRight aria-hidden="true" />
-                </Button>
-              </div>
-            )}
-            <div className="extension-status">
-              <strong>Capture is not available yet</strong>
-              <p>
-                This connection can select a destination. Screenshot capture,
-                recording and recent Documents or Demos are not available in
-                this release.
-              </p>
-            </div>
           </>
         )}
+        <CaptureControls
+          connection={state}
+          connectionDisabled={busy || unknown || !!readError}
+          onBlocked={setCaptureBlocked}
+          onRefreshConnection={() => void refresh(true)}
+        />
       </div>
       <footer className="extension-footer">
         <span>
@@ -435,7 +449,7 @@ export function Popup() {
           </Button>
         )}
       </footer>
-      {picker && state?.user && !unknown && (
+      {picker && state?.user && !unknown && !captureBlocked && (
         <DestinationPicker
           key={`${state.instance?.id}:${state.user.id}:${state.organization?.id}:${picker}`}
           kind={picker}

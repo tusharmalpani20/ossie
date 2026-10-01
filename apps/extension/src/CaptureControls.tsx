@@ -1,0 +1,654 @@
+import { useEffect, useRef, useState } from "react";
+import { Pause, Play, PanelRightOpen } from "lucide-react";
+import { Button } from "@ossie/ui/components/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@ossie/ui/components/dialog";
+import { request } from "./runtime-client";
+import { connectionError, type ConnectionState } from "./extension-types";
+import { CaptureReview } from "./CaptureReview";
+import type {
+  CaptureKind,
+  CaptureState,
+  CaptureFinishProposal,
+} from "./capture-ui-types";
+import "./capture.css";
+
+export function CaptureControls({
+  connection,
+  connectionDisabled,
+  onBlocked,
+  onRefreshConnection,
+}: {
+  connection: ConnectionState | null;
+  connectionDisabled: boolean;
+  onBlocked: (blocked: boolean) => void;
+  onRefreshConnection: () => void;
+}) {
+  const [capture, setCapture] = useState<CaptureState>(null),
+    [loading, setLoading] = useState(true),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState(""),
+    [readError, setReadError] = useState(""),
+    [review, setReview] = useState(false),
+    [dialog, setDialog] = useState<"document" | "demo" | "discard" | null>(
+      null,
+    ),
+    [pausing, setPausing] = useState(false),
+    [uncertain, setUncertain] = useState(false);
+  const alive = useRef(false),
+    epoch = useRef(0),
+    reads = useRef(0),
+    locked = useRef(false),
+    current = useRef(capture),
+    pauseLocked = useRef(false),
+    heading = useRef<HTMLHeadingElement>(null),
+    trigger = useRef<HTMLButtonElement | null>(null);
+  const callbacks = useRef({ onBlocked, onRefreshConnection });
+  callbacks.current = { onBlocked, onRefreshConnection };
+  current.current = capture;
+  function accept(value: CaptureState) {
+    if (!alive.current) return;
+    const previous = current.current;
+    current.current = value;
+    setCapture(value);
+    setReadError("");
+    setUncertain(false);
+    callbacks.current.onBlocked(!!value && value.status !== "saved");
+    if ((!value && previous) || value?.status === "saved") {
+      setReview(false);
+      setDialog(null);
+    } else if (
+      value?.status === "reviewing" &&
+      previous?.status !== "reviewing"
+    )
+      setReview(true);
+  }
+  async function refresh(background = false) {
+    if (background && locked.current) return;
+    const sequence = ++reads.current,
+      version = epoch.current;
+    try {
+      const value = await request<CaptureState>("captureState");
+      if (
+        alive.current &&
+        sequence === reads.current &&
+        version === epoch.current
+      )
+        accept(value);
+    } catch (failure) {
+      if (
+        alive.current &&
+        sequence === reads.current &&
+        version === epoch.current
+      ) {
+        setReadError(connectionError(failure));
+        callbacks.current.onBlocked(true);
+      }
+    } finally {
+      if (
+        alive.current &&
+        sequence === reads.current &&
+        version === epoch.current
+      )
+        setLoading(false);
+    }
+  }
+  const refresher = useRef(refresh);
+  refresher.current = refresh;
+  useEffect(() => {
+    alive.current = true;
+    void refresher.current();
+    const tick = () => void refresher.current(true);
+    window.addEventListener("focus", tick);
+    const timer = setInterval(tick, 2000);
+    return () => {
+      alive.current = false;
+      epoch.current++;
+      reads.current++;
+      window.removeEventListener("focus", tick);
+      clearInterval(timer);
+    };
+  }, []);
+  // A disconnected actor must never retain a fetched review image or edited proposal.
+  useEffect(() => {
+    if (
+      capture &&
+      (!connection?.user ||
+        connection.user.id !== capture.scope.actorId ||
+        connection.instance?.id !== capture.scope.instanceId ||
+        connection.organization?.id !== capture.scope.organizationId ||
+        connection.project?.id !== capture.scope.projectId)
+    ) {
+      setReview(false);
+      setDialog(null);
+    }
+  }, [
+    connection?.user?.id,
+    connection?.instance?.id,
+    connection?.organization?.id,
+    connection?.project?.id,
+    capture?.scope.actorId,
+  ]);
+  async function act(action: string, args: Record<string, unknown> = {}) {
+    if (locked.current) return;
+    locked.current = true;
+    const version = ++epoch.current;
+    reads.current++;
+    setBusy(true);
+    setError("");
+    if (action === "captureStart") callbacks.current.onBlocked(true);
+    try {
+      const value = await request<CaptureState>(action, args);
+      if (!alive.current || version !== epoch.current) return;
+      accept(value);
+      if (action === "captureReview") setReview(true);
+      if (action === "captureStart") {
+        setDialog(null);
+        heading.current?.focus();
+      }
+    } catch (failure) {
+      if (!alive.current || version !== epoch.current) return;
+      setError(connectionError(failure));
+      try {
+        const value = await request<CaptureState>("captureState");
+        if (alive.current && version === epoch.current) accept(value);
+      } catch {
+        if (alive.current && version === epoch.current) {
+          setUncertain(true);
+          callbacks.current.onBlocked(true);
+        }
+      }
+      callbacks.current.onRefreshConnection();
+    } finally {
+      if (alive.current && version === epoch.current) {
+        locked.current = false;
+        setBusy(false);
+        setLoading(false);
+      }
+    }
+  }
+  async function pause() {
+    // Pause intentionally bypasses the foreground mutation lock: the controller stops
+    // accepting clicks immediately even while an upload or status request is slow.
+    if (pauseLocked.current) return;
+    pauseLocked.current = true;
+    setPausing(true);
+    try {
+      const value = await request<CaptureState>("capturePause");
+      if (alive.current) accept(value);
+    } catch (failure) {
+      if (alive.current) {
+        setError(connectionError(failure));
+        void refresher.current();
+      }
+    } finally {
+      pauseLocked.current = false;
+      if (alive.current) setPausing(false);
+    }
+  }
+  function finish(proposal: CaptureFinishProposal) {
+    void act("captureFinish", proposal);
+  }
+  async function signOutDifferentAccount() {
+    if (
+      locked.current ||
+      !connection?.user ||
+      connection.user.id === current.current?.scope.actorId
+    )
+      return;
+    locked.current = true;
+    const version = ++epoch.current;
+    reads.current++;
+    setBusy(true);
+    setError("");
+    try {
+      // This ends only the mismatched account session; the original capture stays bound.
+      await request<ConnectionState>("signout");
+      if (!alive.current || version !== epoch.current) return;
+      callbacks.current.onRefreshConnection();
+      const value = await request<CaptureState>("captureState");
+      if (alive.current && version === epoch.current) accept(value);
+    } catch (failure) {
+      if (alive.current && version === epoch.current) {
+        setError(connectionError(failure));
+        callbacks.current.onRefreshConnection();
+      }
+    } finally {
+      if (alive.current && version === epoch.current) {
+        locked.current = false;
+        setBusy(false);
+      }
+    }
+  }
+  const actorMatches =
+    !!capture &&
+    connection?.user?.id === capture.scope.actorId &&
+    connection.instance?.id === capture.scope.instanceId &&
+    connection.organization?.id === capture.scope.organizationId &&
+    connection.project?.id === capture.scope.projectId;
+  const unresolved = !!capture && capture.status !== "saved",
+    kind = capture?.scope.kind === "demo" ? "Demo" : "Document";
+  const finalFocus = () =>
+    trigger.current?.isConnected && !trigger.current.disabled
+      ? trigger.current
+      : heading.current;
+  const canStart =
+    !capture &&
+    !connectionDisabled &&
+    !!connection?.project &&
+    !!connection.instance?.capture;
+  const reviewDisabled =
+    busy ||
+    !!capture?.pending ||
+    !!capture?.finishUnknown ||
+    !!readError ||
+    uncertain;
+  if (loading && !capture)
+    return (
+      <div className="extension-status" role="status">
+        Checking capture recovery…
+      </div>
+    );
+  return (
+    <section className="capture-controls">
+      {readError && (
+        <div className="extension-status" data-state="error" role="alert">
+          <p>{readError}</p>
+          <p>
+            Capture status is unconfirmed. Connection and destination changes
+            remain blocked.
+          </p>
+          <Button disabled={busy} onClick={() => void refresh()}>
+            Check capture status
+          </Button>
+        </div>
+      )}
+      {error && (
+        <div className="extension-status" data-state="error" role="alert">
+          {error}
+        </div>
+      )}
+      {!capture ? (
+        <>
+          {canStart ? (
+            <div className="capture-start">
+              <h2>Capture this tab</h2>
+              <p>
+                Choose a new Draft. Only clicks in the starting tab are
+                recorded.
+              </p>
+              <div className="extension-actions">
+                <Button
+                  disabled={busy || !!readError || uncertain}
+                  onClick={(event) => {
+                    trigger.current = event.currentTarget;
+                    setDialog("document");
+                  }}
+                >
+                  Start Document capture
+                </Button>
+                <Button
+                  variant="neutral"
+                  disabled={busy || !!readError || uncertain}
+                  onClick={(event) => {
+                    trigger.current = event.currentTarget;
+                    setDialog("demo");
+                  }}
+                >
+                  Start Demo capture
+                </Button>
+              </div>
+            </div>
+          ) : connection?.project ? (
+            <div className="extension-status">
+              <strong>Capture is unavailable on this instance</strong>
+              <p>
+                Choose a destination or restore the connection. No browsing
+                screenshots have been recorded.
+              </p>
+            </div>
+          ) : null}
+        </>
+      ) : (
+        <>
+          <h1 ref={heading} tabIndex={-1}>
+            {capture.status === "saved"
+              ? "Capture saved"
+              : capture.finishUnknown
+                ? "Draft creation needs checking"
+                : capture.status === "recording"
+                  ? "Recording this tab"
+                  : capture.status === "finalizing"
+                    ? "Creating your Draft"
+                    : capture.status === "interrupted"
+                      ? "Capture interrupted"
+                      : capture.status === "starting"
+                        ? "Starting capture"
+                        : "Capture paused"}
+          </h1>
+          {actorMatches ? (
+            <div className="capture-scope">
+              <strong>{capture.scope.instanceLabel}</strong>
+              <span>
+                {capture.scope.organizationName} / {capture.scope.projectName}
+              </span>
+              <small>Fixed destination · New {kind}</small>
+            </div>
+          ) : (
+            <div className="extension-status">
+              <strong>
+                Sign in to the original instance to recover this capture
+              </strong>
+              <p>
+                The original actor and destination are required. Private review
+                data is hidden.
+              </p>
+              {connection?.user &&
+                connection.user.id !== capture.scope.actorId && (
+                  <Button
+                    variant="neutral"
+                    disabled={busy}
+                    onClick={() => void signOutDifferentAccount()}
+                  >
+                    Sign out this account
+                  </Button>
+                )}
+            </div>
+          )}
+          <div className="capture-counts" role="status">
+            {actorMatches && (
+              <strong>
+                {capture.session?.confirmedCount ?? 0} confirmed action
+                {capture.session?.confirmedCount === 1 ? "" : "s"}
+              </strong>
+            )}
+            <span>
+              {capture.pending
+                ? "One action awaiting confirmation."
+                : "No local action pending."}
+            </span>
+            {capture.status === "recording" ? (
+              <span>New clicks are being recorded.</span>
+            ) : (
+              <span>No new clicks are being recorded.</span>
+            )}
+          </div>
+          {capture.error && (
+            <div className="extension-status" data-state="error" role="alert">
+              {capture.error}
+            </div>
+          )}
+          {capture.status === "saved" && capture.saved ? (
+            <div className="capture-saved">
+              <h3>
+                {actorMatches ? capture.saved.title : "Saved Draft receipt"}
+              </h3>
+              <p>
+                A private {kind} Draft is confirmed saved. Selected screenshots
+                are linked from the Project Media Library. No public Link was
+                created.
+              </p>
+              <p>
+                The portal currently offers read-only saved Draft inspection.
+              </p>
+              <div className="extension-actions">
+                {actorMatches && (
+                  <Button
+                    onClick={() => {
+                      const url = new URL(
+                        capture.saved!.portalPath,
+                        capture.scope.origin,
+                      );
+                      if (
+                        url.origin === capture.scope.origin &&
+                        url.pathname.startsWith("/projects/")
+                      )
+                        window.open(url.href, "_blank", "noopener,noreferrer");
+                    }}
+                  >
+                    Open saved Draft
+                  </Button>
+                )}
+                <Button
+                  variant="neutral"
+                  disabled={busy}
+                  onClick={() => void act("captureClearSaved")}
+                >
+                  New capture
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <>
+              {capture.finishUnknown ? (
+                <div className="extension-status">
+                  <p>
+                    The original Finish proposal is frozen. Check its outcome
+                    before changing selection, retrying or starting another
+                    Draft.
+                  </p>
+                  <Button
+                    disabled={busy}
+                    onClick={() => void act("captureCheckFinish")}
+                  >
+                    {busy ? "Checking…" : "Check Draft status"}
+                  </Button>
+                </div>
+              ) : capture.status === "finalizing" ? (
+                <p role="status">
+                  Finishing the reviewed Draft… Another Finish is disabled.
+                </p>
+              ) : capture.pending ||
+                capture.status === "interrupted" ||
+                uncertain ? (
+                <div className="extension-status">
+                  <p>
+                    Check the original action before retrying. Confirmed
+                    screenshots are already saved; pending work is not counted
+                    as saved.
+                  </p>
+                  <Button
+                    disabled={busy || !actorMatches}
+                    onClick={() => void act("captureCheck")}
+                  >
+                    {busy ? "Checking…" : "Check capture status"}
+                  </Button>
+                </div>
+              ) : null}
+              {review && actorMatches && (
+                <div
+                  hidden={
+                    capture.finishUnknown || capture.status === "finalizing"
+                  }
+                >
+                  <CaptureReview
+                    key={capture.session?.id}
+                    capture={capture}
+                    disabled={reviewDisabled}
+                    onFinish={finish}
+                    onBack={() => setReview(false)}
+                    onError={() => callbacks.current.onRefreshConnection()}
+                  />
+                </div>
+              )}
+              <div className="capture-toolbar">
+                <Button
+                  variant="neutral"
+                  disabled={pausing || capture.status === "finalizing"}
+                  onClick={() => void pause()}
+                >
+                  <Pause aria-hidden="true" />
+                  {pausing ? "Pausing…" : "Pause capture"}
+                </Button>
+                {!review && (
+                  <Button
+                    disabled={
+                      reviewDisabled ||
+                      !actorMatches ||
+                      !capture.session?.confirmedCount ||
+                      capture.session.state === "expired"
+                    }
+                    onClick={() => void act("captureReview")}
+                  >
+                    Finish & review
+                  </Button>
+                )}
+                {!review && capture.status !== "recording" && (
+                  <Button
+                    variant="neutral"
+                    disabled={
+                      busy ||
+                      capture.pending ||
+                      capture.finishUnknown ||
+                      capture.status === "interrupted" ||
+                      capture.session?.state === "expired" ||
+                      !actorMatches ||
+                      !!readError
+                    }
+                    onClick={() => void act("captureResume")}
+                  >
+                    <Play aria-hidden="true" />
+                    Resume capture
+                  </Button>
+                )}
+                <Button
+                  variant="neutral"
+                  disabled={
+                    busy ||
+                    capture.finishUnknown ||
+                    capture.status === "finalizing"
+                  }
+                  onClick={(event) => {
+                    trigger.current = event.currentTarget;
+                    setDialog("discard");
+                  }}
+                >
+                  Discard capture
+                </Button>
+              </div>
+              {capture.shortcut && (
+                <p className="capture-shortcut">
+                  Pause/Resume shortcut: {capture.shortcut}
+                </p>
+              )}
+              {!capture.shortcut && (
+                <p className="capture-shortcut">
+                  Set the Pause/Resume shortcut in your browser's extension
+                  shortcuts.
+                </p>
+              )}
+            </>
+          )}
+        </>
+      )}
+      <Button
+        variant="neutral"
+        className="capture-open-panel"
+        onClick={() =>
+          void request("captureOpenPanel").catch((failure) =>
+            setError(connectionError(failure)),
+          )
+        }
+      >
+        <PanelRightOpen aria-hidden="true" />
+        Open side panel
+      </Button>
+      {dialog && (
+        <Dialog
+          open
+          onOpenChange={(open) => {
+            if (!open && !busy && !uncertain) setDialog(null);
+          }}
+        >
+          <DialogContent
+            className="extension-dialog"
+            showCloseButton={!busy && !uncertain}
+            finalFocus={finalFocus}
+          >
+            <DialogTitle>
+              {dialog === "discard"
+                ? "Discard this capture?"
+                : "Before you capture"}
+            </DialogTitle>
+            <DialogDescription>
+              {dialog === "discard"
+                ? "Discard clears unconfirmed local recovery, including any pending screenshot. Already confirmed screenshots remain in the Project Media Library. If the original instance cannot be reached or access is lost, server staging may remain until its original recovery deadline. No Draft is created by discarding."
+                : "Every accepted click and screenshot uploads immediately to your selected Ossie instance. Pause before opening sensitive pages or entering private information. Later editing cannot erase the uploaded original; redaction is not available here."}
+            </DialogDescription>
+            <div className="capture-scope">
+              <strong>
+                {dialog === "discard"
+                  ? actorMatches
+                    ? capture?.scope.instanceLabel
+                    : "Original capture"
+                  : connection?.instance?.label}
+              </strong>
+              <span>
+                {dialog === "discard"
+                  ? actorMatches
+                    ? `${capture?.scope.organizationName} / ${capture?.scope.projectName}`
+                    : "Original destination required"
+                  : `${connection?.organization?.name} / ${connection?.project?.name}`}
+              </span>
+            </div>
+            {dialog === "discard" && (
+              <p>
+                {actorMatches
+                  ? `${capture?.session?.confirmedCount ?? 0} confirmed actions will remain as Media Assets.`
+                  : "Confirmed Media Assets on the original destination are retained."}{" "}
+                {capture?.pending
+                  ? "One unconfirmed action will be discarded."
+                  : "No local action is pending."}
+              </p>
+            )}
+            {dialog !== "discard" && (
+              <p>
+                Use Pause or the configured keyboard shortcut to stop new
+                actions. Starting requires opening Ossie from the browser
+                toolbar on a supported web tab; a side panel click does not
+                grant tab access.
+              </p>
+            )}
+            {error && (
+              <p role="alert" className="field-error">
+                {error}
+              </p>
+            )}
+            <DialogFooter>
+              <Button
+                variant="neutral"
+                disabled={busy || uncertain}
+                onClick={() => setDialog(null)}
+              >
+                {dialog === "discard" ? "Keep capture" : "Back"}
+              </Button>
+              <Button
+                variant={dialog === "discard" ? "danger" : "default"}
+                disabled={
+                  busy || uncertain || (dialog !== "discard" && !canStart)
+                }
+                onClick={() =>
+                  void act(
+                    dialog === "discard" ? "captureDiscard" : "captureStart",
+                    dialog === "discard" ? {} : { kind: dialog as CaptureKind },
+                  )
+                }
+              >
+                {busy
+                  ? "Please wait…"
+                  : dialog === "discard"
+                    ? "Discard capture"
+                    : "Start capture"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
+    </section>
+  );
+}

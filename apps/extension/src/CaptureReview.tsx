@@ -1,0 +1,521 @@
+import { useEffect, useRef, useState } from "react";
+import { ArrowUp, ArrowDown, X } from "lucide-react";
+import { Button } from "@ossie/ui/components/button";
+import { Input } from "@ossie/ui/components/input";
+import { Textarea } from "@ossie/ui/components/textarea";
+import { Field, fieldDescription } from "@ossie/ui/components/field";
+import { VirtualList } from "@ossie/ui/components/virtual-list";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@ossie/ui/components/dialog";
+import { request } from "./runtime-client";
+import { connectionError } from "./extension-types";
+import type {
+  CaptureAction,
+  CaptureActionPage,
+  CaptureFinishProposal,
+  CaptureSelection,
+  CaptureSnapshot,
+} from "./capture-ui-types";
+
+type Reviewed = CaptureSelection & { source: CaptureAction };
+export function CaptureReview({
+  capture,
+  disabled,
+  onFinish,
+  onBack,
+  onError,
+}: {
+  capture: CaptureSnapshot;
+  disabled: boolean;
+  onFinish: (proposal: CaptureFinishProposal) => void;
+  onBack: () => void;
+  onError: (message: string) => void;
+}) {
+  const [items, setItems] = useState<Reviewed[]>([]),
+    [removed, setRemoved] = useState<Reviewed[]>([]),
+    [selected, setSelected] = useState<string | null>(null),
+    [title, setTitle] = useState(""),
+    [summary, setSummary] = useState(""),
+    [loading, setLoading] = useState(true),
+    [error, setError] = useState(""),
+    [fields, setFields] = useState<Record<string, string>>({}),
+    [preview, setPreview] = useState<string | null>(null),
+    [previewLoading, setPreviewLoading] = useState(false),
+    [previewError, setPreviewError] = useState(""),
+    [retry, setRetry] = useState(0),
+    [previewRetry, setPreviewRetry] = useState(0);
+  const [proposal, setProposal] = useState<CaptureFinishProposal | null>(null);
+  const alive = useRef(false),
+    epoch = useRef(0),
+    previewReads = useRef(0),
+    heading = useRef<HTMLHeadingElement>(null),
+    finishButton = useRef<HTMLButtonElement>(null);
+  const onErrorRef = useRef(onError);
+  onErrorRef.current = onError;
+  const sessionId = capture.session?.id;
+  useEffect(() => {
+    alive.current = true;
+    const version = ++epoch.current;
+    setLoading(true);
+    setError("");
+    async function load() {
+      try {
+        let page = 1,
+          total: number | null = null;
+        const rows: CaptureAction[] = [];
+        do {
+          const result = await request<CaptureActionPage>("captureActions", {
+            page,
+          });
+          if (!alive.current || version !== epoch.current) return;
+          if (result.total > 200)
+            throw new Error(
+              "This capture exceeds the 200-action review limit. No partial Draft will be created.",
+            );
+          if (total !== null && total !== result.total)
+            throw new Error(
+              "The confirmed action count changed during review. Reload the review after capture is paused.",
+            );
+          total = result.total;
+          rows.push(...result.items);
+          if (!result.items.length && rows.length < total)
+            throw new Error(
+              "The complete captured action list could not be confirmed. Retry loading.",
+            );
+          page++;
+        } while (rows.length < (total ?? 0) && page <= 8);
+        if (
+          rows.length !== total ||
+          new Set(rows.map((row) => row.id)).size !== rows.length
+        )
+          throw new Error(
+            "The captured action list is incomplete. Retry loading before finishing.",
+          );
+        const reviewed = rows.map((row) => ({
+          actionId: row.id,
+          instruction: row.instruction,
+          altText: "",
+          source: row,
+        }));
+        setItems(reviewed);
+        setRemoved([]);
+        setSelected(reviewed[0]?.actionId ?? null);
+        window.requestAnimationFrame(() => heading.current?.focus());
+      } catch (failure) {
+        if (!alive.current || version !== epoch.current) return;
+        setError(connectionError(failure));
+        onErrorRef.current(connectionError(failure));
+      } finally {
+        if (alive.current && version === epoch.current) setLoading(false);
+      }
+    }
+    void load();
+    return () => {
+      alive.current = false;
+      epoch.current++;
+      previewReads.current++;
+      setPreview(null);
+    };
+  }, [sessionId, retry]);
+  const active = items.find((item) => item.actionId === selected) ?? items[0],
+    index = active ? items.indexOf(active) : -1;
+  useEffect(() => {
+    const sequence = ++previewReads.current;
+    setPreview(null);
+    setPreviewError("");
+    if (!active) return;
+    setPreviewLoading(true);
+    void request<{ dataUrl: string }>("capturePreview", {
+      actionId: active.actionId,
+    })
+      .then((result) => {
+        if (!alive.current || sequence !== previewReads.current) return;
+        if (
+          !/^data:image\/(webp|png|jpeg);base64,/.test(result.dataUrl) ||
+          result.dataUrl.length > 2_000_000
+        )
+          throw new Error(
+            "This screenshot preview could not be safely displayed.",
+          );
+        setPreview(result.dataUrl);
+      })
+      .catch((failure) => {
+        if (alive.current && sequence === previewReads.current)
+          setPreviewError(connectionError(failure));
+      })
+      .finally(() => {
+        if (alive.current && sequence === previewReads.current)
+          setPreviewLoading(false);
+      });
+  }, [active?.actionId, previewRetry]);
+  function edit(field: "instruction" | "altText", value: string) {
+    if (disabled || !active) return;
+    setItems((rows) =>
+      rows.map((row) =>
+        row.actionId === active.actionId ? { ...row, [field]: value } : row,
+      ),
+    );
+    setFields((current) => ({ ...current, [field]: "" }));
+  }
+  function move(delta: number) {
+    if (
+      disabled ||
+      !active ||
+      index + delta < 0 ||
+      index + delta >= items.length
+    )
+      return;
+    const next = [...items];
+    [next[index], next[index + delta]] = [next[index + delta]!, next[index]!];
+    setItems(next);
+  }
+  function remove() {
+    if (disabled || !active) return;
+    setRemoved((rows) => [...rows, active]);
+    const next = items.filter((row) => row.actionId !== active.actionId);
+    setItems(next);
+    setSelected(next[Math.min(index, next.length - 1)]?.actionId ?? null);
+  }
+  function finish() {
+    if (disabled || loading || error) return;
+    const invalid: Record<string, string> = {};
+    if (!title.trim() || title.trim().length > 255)
+      invalid.title = "Enter a title from 1 to 255 characters.";
+    if (summary.trim().length > 2000)
+      invalid.summary = "Use no more than 2,000 characters.";
+    const bad = items.find(
+      (row) =>
+        !row.instruction.trim() ||
+        row.instruction.trim().length > 1000 ||
+        !row.altText.trim() ||
+        row.altText.trim().length > 1000,
+    );
+    if (bad) {
+      setSelected(bad.actionId);
+      if (!bad.instruction.trim() || bad.instruction.trim().length > 1000)
+        invalid.instruction =
+          "Enter an instruction from 1 to 1,000 characters.";
+      if (!bad.altText.trim() || bad.altText.trim().length > 1000)
+        invalid.altText = "Describe this screenshot in 1 to 1,000 characters.";
+    }
+    if (!items.length)
+      invalid.actions = "Include at least one confirmed action.";
+    setFields(invalid);
+    if (Object.keys(invalid).length) {
+      requestAnimationFrame(() =>
+        document
+          .getElementById(`capture-review-${Object.keys(invalid)[0]}`)
+          ?.focus(),
+      );
+      return;
+    }
+    setProposal({
+      title: title.trim(),
+      summary: summary.trim(),
+      actions: items.map(({ actionId, instruction, altText }) => ({
+        actionId,
+        instruction: instruction.trim(),
+        altText: altText.trim(),
+      })),
+    });
+  }
+  return (
+    <section className="capture-review" aria-busy={loading}>
+      <h2 ref={heading} tabIndex={-1}>
+        Review captured{" "}
+        {capture.scope.kind === "document" ? "Steps" : "Screens"}
+      </h2>
+      <p>
+        Confirm the order, instructions and screenshot descriptions before
+        creating a new private Draft. Original images are already in the Project
+        Media Library.
+      </p>
+      {loading ? (
+        <p role="status">Loading all confirmed actions in pages of 25…</p>
+      ) : error ? (
+        <div className="extension-status" data-state="error" role="alert">
+          {error}
+          <Button
+            variant="neutral"
+            disabled={disabled}
+            onClick={() => setRetry((value) => value + 1)}
+          >
+            Reload review
+          </Button>
+        </div>
+      ) : (
+        <>
+          <Field
+            id="capture-review-title"
+            label={`New ${capture.scope.kind === "document" ? "Document" : "Demo"} title`}
+            error={fields.title}
+          >
+            <Input
+              id="capture-review-title"
+              value={title}
+              disabled={disabled}
+              maxLength={255}
+              aria-invalid={!!fields.title}
+              aria-describedby={fieldDescription(
+                "capture-review-title",
+                undefined,
+                fields.title,
+              )}
+              onChange={(event) => {
+                setTitle(event.target.value);
+                setFields((current) => ({ ...current, title: "" }));
+              }}
+            />
+          </Field>
+          <Field
+            id="capture-review-summary"
+            label="Summary (optional)"
+            error={fields.summary}
+          >
+            <Textarea
+              id="capture-review-summary"
+              value={summary}
+              disabled={disabled}
+              maxLength={2000}
+              aria-invalid={!!fields.summary}
+              aria-describedby={fieldDescription(
+                "capture-review-summary",
+                undefined,
+                fields.summary,
+              )}
+              onChange={(event) => setSummary(event.target.value)}
+            />
+          </Field>
+          <div className="capture-review-outline">
+            <h3>
+              {items.length} selected of{" "}
+              {capture.session?.confirmedCount ?? items.length} confirmed
+            </h3>
+            <VirtualList
+              items={items}
+              getKey={(row) => row.actionId}
+              total={items.length}
+              resetKey={`${sessionId}:${items.map((row) => row.actionId).join(",")}`}
+              label="Selected capture order"
+              renderItem={(row, position) => (
+                <Button
+                  variant={
+                    row.actionId === active?.actionId ? "default" : "neutral"
+                  }
+                  className="capture-order-choice"
+                  disabled={disabled}
+                  aria-current={
+                    row.actionId === active?.actionId ? "step" : undefined
+                  }
+                  onClick={() => setSelected(row.actionId)}
+                >
+                  <span>{position + 1}</span>
+                  <span>{row.instruction}</span>
+                </Button>
+              )}
+            />
+          </div>
+          {active && (
+            <div className="capture-reviewed-action">
+              <h3>
+                {capture.scope.kind === "document" ? "Step" : "Screen"}{" "}
+                {index + 1}
+              </h3>
+              {preview ? (
+                <img
+                  src={preview}
+                  alt={
+                    active.altText ||
+                    "Captured screenshot awaiting a description"
+                  }
+                  className="capture-preview"
+                />
+              ) : previewLoading ? (
+                <p role="status">Loading screenshot preview…</p>
+              ) : (
+                <div className="extension-status" data-state="error">
+                  <p>
+                    {previewError || "This screenshot preview is unavailable."}
+                  </p>
+                  <Button
+                    variant="neutral"
+                    disabled={disabled}
+                    onClick={() => setPreviewRetry((value) => value + 1)}
+                  >
+                    Retry preview
+                  </Button>
+                </div>
+              )}
+              <div className="capture-reorder">
+                <Button
+                  variant="neutral"
+                  disabled={disabled || index === 0}
+                  aria-label="Move selected action earlier"
+                  onClick={() => move(-1)}
+                >
+                  <ArrowUp aria-hidden="true" />
+                  Earlier
+                </Button>
+                <Button
+                  variant="neutral"
+                  disabled={disabled || index === items.length - 1}
+                  aria-label="Move selected action later"
+                  onClick={() => move(1)}
+                >
+                  <ArrowDown aria-hidden="true" />
+                  Later
+                </Button>
+                <Button variant="neutral" disabled={disabled} onClick={remove}>
+                  <X aria-hidden="true" />
+                  Exclude
+                </Button>
+              </div>
+              <Field
+                id="capture-review-instruction"
+                label="Instruction"
+                error={fields.instruction}
+              >
+                <Textarea
+                  id="capture-review-instruction"
+                  value={active.instruction}
+                  disabled={disabled}
+                  maxLength={1000}
+                  aria-invalid={!!fields.instruction}
+                  aria-describedby={fieldDescription(
+                    "capture-review-instruction",
+                    undefined,
+                    fields.instruction,
+                  )}
+                  onChange={(event) => edit("instruction", event.target.value)}
+                />
+              </Field>
+              <Field
+                id="capture-review-altText"
+                label="Screenshot description"
+                help="Describe the meaningful screenshot content for people who cannot see it."
+                error={fields.altText}
+              >
+                <Textarea
+                  id="capture-review-altText"
+                  value={active.altText}
+                  disabled={disabled}
+                  maxLength={1000}
+                  aria-invalid={!!fields.altText}
+                  aria-describedby={fieldDescription(
+                    "capture-review-altText",
+                    "Describe the meaningful screenshot content for people who cannot see it.",
+                    fields.altText,
+                  )}
+                  onChange={(event) => edit("altText", event.target.value)}
+                />
+              </Field>
+              <p className="capture-source">
+                Captured page: {active.source.pageTitle}
+                {active.source.sourceUrl && <> · {active.source.sourceUrl}</>}
+              </p>
+            </div>
+          )}
+          {removed.length > 0 && (
+            <div className="extension-status">
+              <p>
+                {removed.length} action{removed.length === 1 ? "" : "s"}{" "}
+                excluded from this Draft. Their confirmed Media Assets remain in
+                the Library.
+              </p>
+              <Button
+                variant="neutral"
+                disabled={disabled}
+                onClick={() => {
+                  setItems((rows) => [...rows, ...removed]);
+                  setRemoved([]);
+                }}
+              >
+                Include excluded actions at end
+              </Button>
+            </div>
+          )}
+          {fields.actions && (
+            <p
+              id="capture-review-actions"
+              tabIndex={-1}
+              role="alert"
+              className="field-error"
+            >
+              {fields.actions}
+            </p>
+          )}
+          <p>
+            Annotations, redaction, retake and adding to an existing Draft are
+            not available here.
+          </p>
+        </>
+      )}
+      <div className="capture-review-footer">
+        <Button variant="neutral" disabled={disabled} onClick={onBack}>
+          Back to capture
+        </Button>
+        <Button
+          ref={finishButton}
+          disabled={disabled || loading || !!error || !items.length}
+          onClick={finish}
+        >
+          Finish new Draft
+        </Button>
+      </div>
+      {proposal && (
+        <Dialog
+          open
+          onOpenChange={(open) => {
+            if (!open && !disabled) setProposal(null);
+          }}
+        >
+          <DialogContent
+            className="extension-dialog"
+            showCloseButton={!disabled}
+            finalFocus={() =>
+              finishButton.current?.isConnected
+                ? finishButton.current
+                : heading.current
+            }
+          >
+            <DialogTitle>Create this new Draft?</DialogTitle>
+            <DialogDescription>
+              Confirm that you have reviewed the order, instructions and
+              screenshot descriptions for all {proposal.actions.length} selected
+              actions. This creates a private{" "}
+              {capture.scope.kind === "document" ? "Document" : "Demo"} Draft.
+              No publication or public Link is created.
+            </DialogDescription>
+            <p>
+              <strong>{proposal.title}</strong>
+            </p>
+            <DialogFooter>
+              <Button
+                variant="neutral"
+                disabled={disabled}
+                onClick={() => setProposal(null)}
+              >
+                Back to review
+              </Button>
+              <Button
+                disabled={disabled}
+                onClick={() => {
+                  const reviewed = proposal;
+                  setProposal(null);
+                  onFinish(reviewed);
+                }}
+              >
+                Create reviewed Draft
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
+    </section>
+  );
+}
