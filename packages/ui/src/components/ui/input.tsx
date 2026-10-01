@@ -1,7 +1,7 @@
 // Adapted from https://neobrutalism.dev/r/input.json.
-import * as React from "react"
+import * as React from "react";
 
-import { cn } from "#lib/utils"
+import { cn } from "#lib/utils";
 
 function Input({ className, type, ...props }: React.ComponentProps<"input">) {
   return (
@@ -14,7 +14,26 @@ function Input({ className, type, ...props }: React.ComponentProps<"input">) {
       )}
       {...props}
     />
-  )
+  );
 }
 
-export { Input }
+export { Input };
+
+/** Password reveal shares Input's validation and focus treatment on every surface. */
+function PasswordInput(props: Omit<React.ComponentProps<"input">, "type">) {
+  const [visible, setVisible] = React.useState(false);
+  return (
+    <div className="password-control">
+      <Input {...props} type={visible ? "text" : "password"} />
+      <button
+        type="button"
+        aria-label={visible ? "Hide password" : "Show password"}
+        aria-pressed={visible}
+        onClick={() => setVisible(!visible)}
+      >
+        {visible ? "Hide" : "Show"}
+      </button>
+    </div>
+  );
+}
+export { PasswordInput };
