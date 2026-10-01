@@ -49,7 +49,7 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
     const respond = (data: unknown, status = 200, headers?: HeadersInit) => Response.json(data, { status, headers: { "Cache-Control": "no-store", ...headers } });
     try {
       const auth = await session(request);
-      const extensionResponse = await extensionRoutes(db, request, auth, configuredOrigin);
+      const extensionResponse = await extensionRoutes(db, storage, request, auth, configuredOrigin);
       if (extensionResponse) return extensionResponse;
       const mediaResponse = await projectMediaRoutes(db, storage, request, auth, configuredOrigin);
       if (mediaResponse) return mediaResponse;

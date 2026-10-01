@@ -4,6 +4,7 @@ import { projectAccess, projectAudit } from "./projects";
 import { enqueueAssetFiles, mediaSelect, readAsset, tombstoneUploadOperations } from "./media-assets";
 import { readMediaFile, type MediaStorage } from "./media-storage";
 import { saveUpload, uploadOperationPattern } from "./media-upload";
+import { detachCaptureAssets } from "./capture-maintenance";
 
 function disposition(filename: string, download: boolean) {
   const name = (filename.split(/[\\/]/).at(-1) || "image").replace(/[\x00-\x1f\x7f]/g, "");
@@ -50,7 +51,7 @@ export async function projectMediaRoutes(db: SQL, storage: MediaStorage, request
     return respond(await authenticatedMutation(db, auth, async tx => {
       await projectAccess(tx, auth, projectId);
       const all = await tx`SELECT count(*)::int AS count FROM media_assets WHERE project_id=${projectId}`;
-      const criteria = filter === "screenshots" ? "FALSE" : filter === "unused" ? "NOT EXISTS(SELECT 1 FROM media_references r WHERE r.asset_id=a.id)" : "TRUE";
+      const criteria = filter === "screenshots" ? "a.has_capture" : filter === "unused" ? "NOT EXISTS(SELECT 1 FROM media_references r WHERE r.asset_id=a.id)" : "TRUE";
       const where = ` AND ${criteria} AND (position(lower($2) in lower(a.filename))>0 OR position(lower($2) in lower(a.title))>0)`;
       const counts = await tx.unsafe(`SELECT count(*)::int AS count FROM (${mediaSelect}${where}) assets`, [projectId, q]);
       const total = counts[0].count;
@@ -93,8 +94,9 @@ export async function projectMediaRoutes(db: SQL, storage: MediaStorage, request
     const before = await readAsset(tx, projectId, assetId);
     if (before.revision !== body.revision) throw new ApiError(409, "This Media Asset changed. Review the current metadata before continuing.", undefined, { asset: before });
     if (action === "delete") {
-      if (before.usageCount > 0) throw new ApiError(409, "This Media Asset is protected by Draft, history, or Publication references.", undefined, { asset: before });
+      if (before.usageCount > 0) throw new ApiError(409, "This Media Asset is protected by a resumable capture, Draft, history, or Publication reference.", undefined, { asset: before });
       await enqueueAssetFiles(tx, projectId, assetId);
+      await detachCaptureAssets(tx, projectId, assetId);
       await tombstoneUploadOperations(tx, projectId, assetId);
       await tx`DELETE FROM media_assets WHERE project_id=${projectId} AND id=${assetId}`;
       await projectAudit(tx, auth, project, "media.deleted", { assetId, filename: before.filename });

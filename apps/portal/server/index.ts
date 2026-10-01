@@ -3,6 +3,7 @@ import { createApi } from "./api";
 import { connectDatabase, migrate } from "./database";
 import { startProjectMaintenance } from "./project-maintenance";
 import { mediaStorageConfig, verifyMediaStorage } from "./media-storage";
+import { CAPTURE_TRANSPORT_ALLOWANCE } from "./capture-validation";
 
 const port = Number(Bun.env.PORT || 4000);
 const distPath = fileURLToPath(new URL("../dist/", import.meta.url));
@@ -13,7 +14,7 @@ if (db && storage) { await verifyMediaStorage(db, storage); startProjectMaintena
 const api = db ? createApi(db, Bun.env.PUBLIC_BASE_URL, storage || undefined) : null;
 const server = Bun.serve({
   port,
-  maxRequestBodySize: Math.max(storage?.maxFileBytes || 0, 16384),
+  maxRequestBodySize: Math.max(storage ? storage.maxFileBytes + CAPTURE_TRANSPORT_ALLOWANCE : 0, 16384),
   routes: {
     "/api/health": () => Response.json({ status: "ok" }),
     "/api/ready": async () => {

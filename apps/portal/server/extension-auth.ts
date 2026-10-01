@@ -2,6 +2,8 @@ import type { SQL, TransactionSQL } from "bun";
 import { ApiError, assertCurrentSession, audit, authenticatedMutation, requiredId, type Session } from "./core";
 import { projectRoutes } from "./projects";
 import { extensionAuthorizationRoutes } from "./extension-authorizations";
+import { captureRoutes } from "./capture-sessions";
+import type { MediaStorage } from "./media-storage";
 import { EXTENSION_SESSION_DAYS, candidateLock, equalProof, extensionBody, extensionChallenge, extensionDigest, extensionHeaders, extensionOrigin, randomProof } from "./extension-protocol";
 
 type ExtensionSession = Session & { expiresAt: string | Date };
@@ -77,7 +79,7 @@ async function organizations(db: SQL, auth: ExtensionSession, url: URL) {
     return rows[0];
   });
 }
-export async function extensionRoutes(db: SQL, request: Request, portalAuth: Session | null, configuredOrigin?: string): Promise<Response | null> {
+export async function extensionRoutes(db: SQL, storage: MediaStorage, request: Request, portalAuth: Session | null, configuredOrigin?: string): Promise<Response | null> {
   const url = new URL(request.url);
   const discovery = url.pathname === "/.well-known/ossie";
   if (!discovery && !url.pathname.startsWith("/api/extension/")) return null;
@@ -112,6 +114,8 @@ export async function extensionRoutes(db: SQL, request: Request, portalAuth: Ses
       }));
     }
     const auth = await db.begin(tx => sessionByDigest(tx, credentialDigest, origin));
+    const capture = await captureRoutes(db, storage, request, auth, identity, origin);
+    if (capture) { for (const [key, value] of headers) capture.headers.set(key, value); return capture; }
     if (url.pathname === "/api/extension/organizations" && request.method === "GET") return respond(await organizations(db, auth, url));
     const organization = /^\/api\/extension\/organizations\/([^/]+)$/.exec(url.pathname);
     if (organization && request.method === "GET") {
