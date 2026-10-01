@@ -19,3 +19,13 @@ bun --env-file=.env.local test apps/portal/server/api.test.ts
 The suite creates a randomly named schema in the configured database, uses four database connections for races, and drops only that schema. It uses synthetic accounts and verifies credential/session lifecycle, tenant isolation, Admin checks, expiry/revoke/accept races, and audit rollback. The configured database user requires permission to create schemas for this suite. `bun run check` remains the repository-wide code/build check.
 
 This slice supplies local accounts and copied invitations. Password reset, email delivery, member role/removal management, and extension handoff are later slices; this entry server is not a production deployment guide.
+
+## Projects
+
+Projects use native ULID IDs and one authoritative Owner, enforced against Organization membership and a matching direct owner row by deferred PostgreSQL constraints. Name uniqueness ignores case within an Organization; slugs are unique in that Organization. Ordinary Organization members see their direct Projects; Admins inherit all Project access. Only Owner/Admin may update identity. Revision conflicts return HTTP 409 plus the current authorized Project; name changes preserve the slug, and slug changes require explicit confirmation.
+
+Collection GET supports literal case-insensitive name/description search, owner/member filters, deterministic updated/name sorting, and page sizes 25/50/100. Exact `total` and `totalAll` count only authorized rows. Description has no product length policy; the current JSON transport body bound is 16 KiB including all fields.
+
+Creation may include a client UUID/ULID `operationId`. Its actor-scoped durable record commits with the Project, owner row, and audit. Replaying the same normalized proposal returns the same Project; reusing its identity for a different proposal fails. `GET /api/organizations/:id/project-operations/:operationId` reconciles uncertain creation, serializing with session mutations before reporting absence. Settings/slug uncertainty is reconciled through the authorized Project GET and current revision.
+
+Migration files run in filename order exactly once using `schema_migrations` under the startup advisory lock. The idempotent entry baseline supports databases created before tracking existed. Migration 002 also converts previously serialized JSON audit summaries into JSON objects. Project deletion/restoration and membership transfers remain later slices.

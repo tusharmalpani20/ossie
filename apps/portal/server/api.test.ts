@@ -166,3 +166,175 @@ test("slug conflicts, fresh Admin authority, and production Secure cookie", asyn
   }));
   expect(insecure.status).toBe(403);
 });
+
+async function createProject(client: Client, org: string, name: string, slug: string, operationId?: string) {
+  return request(`/api/organizations/${org}/projects`, client, { name, slug, description: "", ...(operationId ? { operationId } : {}) });
+}
+
+test("Project creation is actor-idempotent, owner-consistent, unique and audited", async () => {
+  const owner = await signup("project-creator");
+  const org = await organization(owner.client, "project-org");
+  const operationId = crypto.randomUUID();
+  const results = await Promise.all([createProject(owner.client, org, "First Project", "first-project", operationId), createProject(owner.client, org, "First Project", "first-project", operationId)]);
+  expect(results.map(r => r.status).sort()).toEqual([200, 201]);
+  const project = results[0]!.data.project;
+  expect(results[1]!.data.project.id).toBe(project.id);
+  expect(project.role).toBe("admin");
+  expect(project.owner.id).toBe(owner.userId);
+  expect(project.memberCount).toBe(1);
+  expect(project.revision).toBe(1);
+  expect((await request(`/api/organizations/${org}/project-operations/${operationId}`, owner.client)).data.project.id).toBe(project.id);
+  expect((await createProject(owner.client, org, "Different", "different", operationId)).status).toBe(409);
+  expect((await createProject(owner.client, org, "FIRST PROJECT", "unique-slug")).data.fields.name).toBeDefined();
+  expect((await createProject(owner.client, org, "Unique Name", "first-project")).data.fields.slug).toBeDefined();
+  expect((await createProject(owner.client, org, " ", "blank-project")).status).toBe(422);
+  const events = await db`SELECT operation,project_id::text FROM audit_events WHERE target_id=${project.id}`;
+  expect(events).toHaveLength(1);
+  expect(events[0].project_id).toBe(project.id);
+  const summary = await db`SELECT summary FROM audit_events WHERE target_id=${project.id}`;
+  expect(summary[0].summary.name).toBe("First Project");
+  await expect(db.begin(async tx => { await tx`DELETE FROM project_memberships WHERE project_id=${project.id} AND role='owner'`; })).rejects.toBeDefined();
+  expect(await db`SELECT id FROM project_memberships WHERE project_id=${project.id} AND role='owner'`).toHaveLength(1);
+  await migrate(db);
+  expect(await db`SELECT name FROM schema_migrations`).toHaveLength(2);
+  expect((await request(`/api/projects/${project.id}`, owner.client)).status).toBe(200);
+});
+
+test("Project tenant visibility and Owner/Admin identity writes use fresh access", async () => {
+  const adminActor = await signup("project-admin");
+  const member = await signup("project-member");
+  const outsider = await signup("project-outsider");
+  const org = await organization(adminActor.client, "permission-org");
+  const link = await invite(adminActor.client, org);
+  await request(`/api/invitations/${link.token}/accept`, member.client, {});
+  const owned = await createProject(member.client, org, "Member Owned", "member-owned");
+  expect(owned.status).toBe(201);
+  expect(owned.data.project.role).toBe("owner");
+  const adminOwned = await createProject(adminActor.client, org, "Admin Owned", "admin-owned");
+  const id = adminOwned.data.project.id;
+  expect((await request(`/api/projects/${id}`, member.client)).status).toBe(404);
+  expect((await request(`/api/projects/${id}/settings`, member.client, { name: "Blocked", description: "", revision: 1 })).status).toBe(404);
+  expect((await request(`/api/organizations/${org}/projects`, member.client)).data.totalAll).toBe(1);
+  expect((await request(`/api/organizations/${org}/projects`, outsider.client)).status).toBe(403);
+  expect((await request(`/api/projects/${id}`, outsider.client)).status).toBe(404);
+  expect((await request(`/api/organizations/${org}/project-operations/${crypto.randomUUID()}`, outsider.client)).status).toBe(404);
+  await db`INSERT INTO project_memberships(project_id,organization_id,user_id,role) VALUES (${id},${org},${member.userId},'member')`;
+  const direct = await request(`/api/projects/${id}`, member.client);
+  expect(direct.data.project.role).toBe("member");
+  expect(direct.data.project.memberCount).toBe(2);
+  expect((await request(`/api/projects/${id}/settings`, member.client, { name: "Blocked", description: "", revision: 1 })).status).toBe(403);
+  expect((await request(`/api/organizations/${org}/projects?role=member`, member.client)).data.total).toBe(1);
+  expect((await request(`/api/organizations/${org}/projects?role=owner`, member.client)).data.total).toBe(1);
+  await db`DELETE FROM project_memberships WHERE project_id=${id} AND user_id=${member.userId}`;
+  expect((await request(`/api/projects/${id}`, member.client)).status).toBe(404);
+  expect((await request(`/api/projects/${owned.data.project.id}/settings`, adminActor.client, { name: "Admin Changed", description: "", revision: 1 })).status).toBe(200);
+});
+
+test("Project collection searches all authorized pages with literal queries and deterministic sorting", async () => {
+  const owner = await signup("collection-owner");
+  const org = await organization(owner.client, "collection-org");
+  for (let n = 0; n < 31; n++) {
+    const result = await createProject(owner.client, org, `Project ${String(n).padStart(2, "0")}`, `project-${n}`);
+    expect(result.status).toBe(201);
+  }
+  const first = await request(`/api/organizations/${org}/projects?sort=name`, owner.client);
+  const second = await request(`/api/organizations/${org}/projects?sort=name&page=2`, owner.client);
+  expect(first.data.items).toHaveLength(25);
+  expect(second.data.items).toHaveLength(6);
+  expect(first.data.total).toBe(31);
+  expect(first.data.totalAll).toBe(31);
+  expect(first.data.items[0].name).toBe("Project 00");
+  expect(second.data.items[0].name).toBe("Project 25");
+  expect(new Set([...first.data.items, ...second.data.items].map(p => p.id)).size).toBe(31);
+  const search = await request(`/api/organizations/${org}/projects?q=Project%2030`, owner.client);
+  expect(search.data.total).toBe(1);
+  expect(search.data.totalAll).toBe(31);
+  expect(search.data.items[0].name).toBe("Project 30");
+  expect((await request(`/api/organizations/${org}/projects?q=%25`, owner.client)).data.total).toBe(0);
+  expect((await request(`/api/organizations/${org}/projects?q=_`, owner.client)).data.total).toBe(0);
+  expect((await request(`/api/organizations/${org}/projects?pageSize=50`, owner.client)).data.items).toHaveLength(31);
+  const beyond = await request(`/api/organizations/${org}/projects?page=99&sort=name`, owner.client);
+  expect(beyond.data.page).toBe(2);
+  expect(beyond.data.items).toHaveLength(6);
+  expect((await request(`/api/organizations/${org}/projects?q=missing&page=99`, owner.client)).data.page).toBe(1);
+  expect((await request(`/api/organizations/${org}/project-operations/${"x".repeat(1000)}`, owner.client)).status).toBe(404);
+  expect((await request(`/api/organizations/${org}/projects?page=0`, owner.client)).status).toBe(422);
+  expect((await request(`/api/organizations/${org}/projects?pageSize=10`, owner.client)).status).toBe(422);
+  await db`UPDATE projects SET updated_at='2026-01-01' WHERE organization_id=${org}`;
+  const stable1 = await request(`/api/organizations/${org}/projects`, owner.client);
+  const stable2 = await request(`/api/organizations/${org}/projects`, owner.client);
+  expect(stable1.data.items.map((p: { id: string }) => p.id)).toEqual(stable2.data.items.map((p: { id: string }) => p.id));
+});
+
+test("Project settings and explicit slug writes preserve revisions and audit atomicity", async () => {
+  const owner = await signup("settings-owner");
+  const org = await organization(owner.client, "settings-org");
+  const created = await createProject(owner.client, org, "Original", "original-project");
+  const id = created.data.project.id;
+  const races = await Promise.all([
+    request(`/api/projects/${id}/settings`, owner.client, { name: "Proposal One", description: "line one\nline two", revision: 1 }),
+    request(`/api/projects/${id}/settings`, owner.client, { name: "Proposal Two", description: "", revision: 1 }),
+  ]);
+  expect(races.map(r => r.status).sort()).toEqual([200, 409]);
+  const latest = races.find(r => r.status === 200)!.data.project;
+  const stale = races.find(r => r.status === 409)!;
+  expect(stale.data.project.revision).toBe(2);
+  expect(stale.data.project.name).toBe(latest.name);
+  expect(latest.slug).toBe("original-project");
+  expect((await request(`/api/projects/${id}/slug`, owner.client, { slug: "new-project", revision: 2 })).status).toBe(422);
+  const changed = await request(`/api/projects/${id}/slug`, owner.client, { slug: "new-project", revision: 2, confirmation: true });
+  expect(changed.data.project.slug).toBe("new-project");
+  expect(changed.data.project.revision).toBe(3);
+  const other = await createProject(owner.client, org, "Other", "other-project");
+  expect((await request(`/api/projects/${id}/slug`, owner.client, { slug: other.data.project.slug, revision: 3, confirmation: true })).status).toBe(409);
+  await db.unsafe(`CREATE FUNCTION ${schema}.reject_project_audit() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.operation LIKE 'project.%' THEN RAISE EXCEPTION 'test rejection'; END IF; RETURN NEW; END $$`);
+  await db.unsafe(`CREATE TRIGGER reject_project_audit BEFORE INSERT ON audit_events FOR EACH ROW EXECUTE FUNCTION ${schema}.reject_project_audit()`);
+  expect((await request(`/api/projects/${id}/settings`, owner.client, { name: "Must Roll Back", description: "", revision: 3 })).status).toBe(503);
+  const operationId = crypto.randomUUID();
+  expect((await createProject(owner.client, org, "No Partial", "no-partial", operationId)).status).toBe(503);
+  expect(await db`SELECT id FROM projects WHERE slug='no-partial'`).toHaveLength(0);
+  expect(await db`SELECT id FROM project_create_operations WHERE operation_id=${operationId}`).toHaveLength(0);
+  expect((await request(`/api/projects/${id}`, owner.client)).data.project.revision).toBe(3);
+  await db.unsafe("DROP TRIGGER reject_project_audit ON audit_events");
+});
+
+test("invitation expiry is checked after a lock wait and recovery reads serialize on session", async () => {
+  const owner = await signup("lock-owner");
+  const recipient = await signup("lock-recipient");
+  const org = await organization(owner.client, "lock-org");
+  const issued = await invite(owner.client, org);
+  await db`UPDATE invitations SET expires_at=clock_timestamp()+interval '200 milliseconds' WHERE id=${issued.id}`;
+  let unlock!: () => void;
+  let locked!: () => void;
+  const acquired = new Promise<void>(resolve => { locked = resolve; });
+  const release = new Promise<void>(resolve => { unlock = resolve; });
+  const holder = db.begin(async tx => {
+    await tx`SELECT id FROM invitations WHERE id=${issued.id} FOR UPDATE`;
+    locked();
+    await release;
+  });
+  await acquired;
+  const accepting = request(`/api/invitations/${issued.token}/accept`, recipient.client, {});
+  await new Promise(resolve => setTimeout(resolve, 300));
+  unlock();
+  await holder;
+  expect((await accepting).status).toBe(404);
+  expect(await db`SELECT id FROM organization_memberships WHERE organization_id=${org} AND user_id=${recipient.userId}`).toHaveLength(0);
+
+  let releaseSession!: () => void;
+  let sessionLocked!: () => void;
+  const sessionAcquired = new Promise<void>(resolve => { sessionLocked = resolve; });
+  const sessionRelease = new Promise<void>(resolve => { releaseSession = resolve; });
+  const sessionHolder = db.begin(async tx => {
+    await tx`SELECT id FROM sessions WHERE user_id=${owner.userId} FOR UPDATE`;
+    sessionLocked();
+    await sessionRelease;
+  });
+  await sessionAcquired;
+  const statusRequest = request(`/api/organizations/${org}/project-operations/${crypto.randomUUID()}`, owner.client);
+  const pending = await Promise.race([statusRequest.then(() => "returned"), new Promise<string>(resolve => setTimeout(() => resolve("waiting"), 100))]);
+  releaseSession();
+  await sessionHolder;
+  expect(pending).toBe("waiting");
+  expect((await statusRequest).status).toBe(404);
+});

@@ -1,58 +1,15 @@
 import type { SQL, TransactionSQL } from "bun";
+import { ApiError, requiredId, jsonBody, value, audit, authenticatedMutation as mutate, type Session } from "./core";
+import { projectRoutes } from "./projects";
 import { createHash, randomBytes } from "node:crypto";
 
 const cookieName = "ossie_session";
-const ulidPattern = /^[0-9A-HJKMNP-TV-Z]{26}$/;
 const tokenPattern = /^[A-Za-z0-9_-]{43}$/;
 const randomCredential = () => randomBytes(32).toString("base64url");
 const digest = (value: string) => createHash("sha256").update(value).digest("hex");
-type Session = { id: string; user_id: string; name: string; email: string; active_organization_id: string | null };
-class ApiError extends Error {
-  constructor(public status: number, message: string, public fields?: Record<string, string>) { super(message); }
-}
-function requiredId(value: string) {
-  if (!ulidPattern.test(value)) throw new ApiError(404, "This Organization is unavailable.");
-  return value;
-}
 function cookie(request: Request, credential: string, clear = false, publicOrigin?: string) {
   const secure = new URL(publicOrigin || request.url).protocol === "https:";
   return `${cookieName}=${credential}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${clear ? 0 : 2592000}${secure ? "; Secure" : ""}`;
-}
-async function jsonBody(request: Request, origin?: string): Promise<Record<string, unknown>> {
-  const expected = origin || new URL(request.url).origin;
-  const source = new URL(expected);
-  if (source.protocol !== "https:" && !["localhost", "127.0.0.1", "[::1]"].includes(source.hostname)) {
-    throw new ApiError(403, "Use HTTPS to sign in to this Ossie deployment.");
-  }
-  if (request.headers.get("origin") !== expected || request.headers.get("sec-fetch-site") === "cross-site") {
-    throw new ApiError(403, "Please submit this request from Ossie.");
-  }
-  if (request.headers.get("content-type")?.split(";")[0] !== "application/json") throw new ApiError(415, "Submit JSON data.");
-  const reader = request.body?.getReader();
-  let size = 0;
-  const chunks: Uint8Array[] = [];
-  if (reader) {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      size += value.byteLength;
-      if (size > 16384) { await reader.cancel(); throw new ApiError(413, "The submitted data is too large."); }
-      chunks.push(value);
-    }
-  }
-  try {
-    const bytes = new Uint8Array(size);
-    let offset = 0;
-    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
-    const data: unknown = JSON.parse(new TextDecoder().decode(bytes));
-    if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error();
-    return data as Record<string, unknown>;
-  } catch { throw new ApiError(400, "The submitted data is invalid."); }
-}
-const value = (body: Record<string, unknown>, key: string) => typeof body[key] === "string" ? body[key] as string : "";
-async function audit(tx: TransactionSQL, actorId: string, organizationId: string | null, targetId: string, operation: string, summary: object = {}) {
-  await tx`INSERT INTO audit_events (actor_id,organization_id,target_id,operation,summary)
-    VALUES (${actorId},${organizationId},${targetId},${operation},${JSON.stringify(summary)}::jsonb)`;
 }
 export function createApi(db: SQL, publicOrigin?: string) {
   const configuredOrigin = publicOrigin ? new URL(publicOrigin).origin : undefined;
@@ -70,13 +27,7 @@ export function createApi(db: SQL, publicOrigin?: string) {
     const activeOrganizationId = organizations.some((o: { id: string }) => o.id === auth.active_organization_id) ? auth.active_organization_id : null;
     return { user: { id: auth.user_id, name: auth.name, email: auth.email }, organizations, activeOrganizationId };
   }
-  async function authenticatedMutation<T>(auth: Session, work: (tx: TransactionSQL) => Promise<T>): Promise<T> {
-    return db.begin(async tx => {
-      const current = await tx`SELECT id FROM sessions WHERE id=${auth.id} AND user_id=${auth.user_id} AND expires_at>clock_timestamp() FOR UPDATE`;
-      if (!current[0]) throw new ApiError(401, "Sign in to continue.");
-      return work(tx);
-    });
-  }
+  const authenticatedMutation = <T>(auth: Session, work: (tx: TransactionSQL) => Promise<T>) => mutate(db, auth, work);
   async function requireAdmin(tx: TransactionSQL, auth: Session, organizationId: string) {
     const rows = await tx`SELECT role FROM organization_memberships WHERE user_id=${auth.user_id} AND organization_id=${organizationId} FOR UPDATE`;
     if (rows[0]?.role !== "admin") throw new ApiError(403, "You do not have permission to manage these invitations.");
@@ -99,6 +50,8 @@ export function createApi(db: SQL, publicOrigin?: string) {
     const respond = (data: unknown, status = 200, headers?: HeadersInit) => Response.json(data, { status, headers: { "Cache-Control": "no-store", ...headers } });
     try {
       const auth = await session(request);
+      const projectResponse = await projectRoutes(db, request, auth, configuredOrigin);
+      if (projectResponse) return projectResponse;
       if (request.method === "GET" && path === "/api/session") return respond(await state(auth));
       if (request.method === "GET" && /^\/api\/invitations\/[^/]+$/.test(path)) {
         const invite = await invitation(path.split("/")[3]!);
@@ -236,8 +189,11 @@ export function createApi(db: SQL, publicOrigin?: string) {
         const token = path.split("/")[3]!;
         if (!tokenPattern.test(token)) throw new ApiError(404, "This invitation is unavailable.");
         auth.active_organization_id = await authenticatedMutation(auth, async tx => {
-          const rows = await tx`SELECT id::text,organization_id::text,role FROM invitations WHERE credential_digest=${digest(token)}
-            AND revoked_at IS NULL AND accepted_at IS NULL AND expires_at>clock_timestamp() FOR UPDATE`;
+          const locked = await tx`SELECT id::text FROM invitations WHERE credential_digest=${digest(token)} FOR UPDATE`;
+          if (!locked[0]) throw new ApiError(404, "This invitation is unavailable.");
+          // Check expiry after acquiring the row lock; waiting must not extend credential validity.
+          const rows = await tx`SELECT id::text,organization_id::text,role FROM invitations WHERE id=${locked[0].id}
+            AND revoked_at IS NULL AND accepted_at IS NULL AND expires_at>clock_timestamp()`;
           const invite = rows[0];
           if (!invite) throw new ApiError(404, "This invitation is unavailable.");
           const created = await tx`INSERT INTO organization_memberships(organization_id,user_id,role) VALUES (${invite.organization_id},${auth.user_id},${invite.role})
@@ -253,7 +209,7 @@ export function createApi(db: SQL, publicOrigin?: string) {
       }
       throw new ApiError(404, "This endpoint is unavailable.");
     } catch (error) {
-      if (error instanceof ApiError) return respond({ error: error.message, ...(error.fields ? { fields: error.fields } : {}) }, error.status);
+      if (error instanceof ApiError) return respond({ error: error.message, ...(error.fields ? { fields: error.fields } : {}), ...error.data }, error.status);
       // Never log request bodies, raw credentials, SQL parameters, or database connection strings.
       return respond({ error: "Ossie could not complete this request. Try again." }, 503);
     }
