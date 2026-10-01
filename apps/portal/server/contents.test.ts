@@ -1,0 +1,310 @@
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { createHash, randomBytes } from "node:crypto";
+import { mkdtemp, rm } from "node:fs/promises";
+import sharp from "sharp";
+import type { SQL } from "bun";
+import { decodeDraft } from "@ossie/shared";
+import { createHttpFixture, type Client } from "./http-test-fixture";
+import { createApi } from "./api";
+import { cleanupExpiredCaptures } from "./capture-maintenance";
+import { purgeExpiredProjects } from "./project-maintenance";
+
+let fixture: ReturnType<typeof createHttpFixture>; let db: SQL; let root: string;
+beforeAll(async () => { root = await mkdtemp("/tmp/ossie-draft-"); fixture = createHttpFixture({ storageRoot: root }); await fixture.setup(); db = fixture.db; });
+afterAll(async () => { await fixture?.teardown(); if (root) await rm(root, { recursive: true, force: true }); });
+const digest = (input: string) => createHash("sha256").update(input).digest("hex");
+async function extension(path: string, credential: string, body?: object) {
+  const response = await fetch(`${fixture.origin}/api/extension${path}`, { method: body ? "POST" : "GET", headers: { Authorization: `Bearer ${credential}`, ...(body ? { "Content-Type": "application/json" } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
+  return { status: response.status, data: await response.json() };
+}
+async function login(client: Client) {
+  const credential = randomBytes(32).toString("base64url"), verifier = randomBytes(32).toString("base64url"), code = randomBytes(32).toString("base64url");
+  const instanceId = (await fixture.request("/.well-known/ossie")).data.instance.id;
+  expect((await fixture.request("/api/extension/authorizations", client, { instanceId, operationId: crypto.randomUUID(), code, codeChallenge: createHash("sha256").update(verifier).digest("base64url"), credentialDigest: digest(credential) })).status).toBe(201);
+  expect((await extension("/session/exchange", credential, { instanceId, code, codeVerifier: verifier, credential })).status).toBe(201);
+  return credential;
+}
+async function setup(label: string) {
+  const actor = await fixture.signup(label); const org = await fixture.organization(actor.client, `${label}-org`);
+  const created = await fixture.request(`/api/organizations/${org}/projects`, actor.client, { name: label, slug: label });
+  expect(created.status).toBe(201);
+  return { actor, org, projectId: created.data.project.id as string };
+}
+const blank = (kind = "document", title = "Synthetic workflow") => ({ operationId: crypto.randomUUID(), kind, title, summary: "A synthetic saved Draft." });
+async function capture(projectId: string, credential: string, kind = "document", count = 2) {
+  const created = await extension(`/projects/${projectId}/capture-sessions`, credential, { operationId: crypto.randomUUID(), kind });
+  expect(created.status).toBe(201); const id = created.data.captureSession.id as string;
+  const actions = [];
+  for (let i = 0; i < count; i++) {
+    const bytes = await sharp({ create: { width: 32 + i, height: 24 + i, channels: 4, background: i % 2 ? "orange" : "purple" } }).png().toBuffer();
+    const form = new FormData();
+    form.set("screenshot", new File([bytes], "synthetic.png", { type: "image/png" }));
+    form.set("metadata", JSON.stringify({ instruction: `Open synthetic button ${i + 1}`, pageTitle: `Page ${i + 1}`, sourceUrl: "https://name:password@example.test/path?private=yes#fragment", viewport: { width: 800, height: 600 }, click: { x: 0.25, y: 0.75 }, target: { tag: "button", role: "button" }, capturedAt: new Date().toISOString() }));
+    const response = await fetch(`${fixture.origin}/api/extension/capture-sessions/${id}/actions/${crypto.randomUUID()}`, { method: "POST", headers: { Authorization: `Bearer ${credential}` }, body: form });
+    expect(response.status).toBe(201); actions.push(await response.json());
+  }
+  const current = await extension(`/capture-sessions/${id}`, credential);
+  return { id, revision: current.data.captureSession.revision, actions };
+}
+function finishProposal(saved: Awaited<ReturnType<typeof capture>>, kind = "document") {
+  return { operationId: crypto.randomUUID(), revision: saved.revision, destination: { type: "new", kind }, title: "Reviewed capture", summary: "Reviewed synthetic instructions", actions: saved.actions.map((item, i) => ({ actionId: item.action.id, instruction: `Reviewed action ${i + 1}`, altText: `Synthetic screenshot with button ${i + 1}` })) };
+}
+
+test("blank Documents and Demos persist real Drafts, retained history and content-targeted audit", async () => {
+  const { actor, projectId } = await setup("draft-blank");
+  for (const kind of ["document", "demo"]) {
+    const proposal = blank(kind); const result = await fixture.request(`/api/projects/${projectId}/contents`, actor.client, proposal);
+    expect(result.status).toBe(201); expect(result.data.content).toMatchObject({ projectId, kind, status: "draft", title: proposal.title, revision: 1, generation: 1 });
+    expect(result.data.draft).toMatchObject({ schemaVersion: 1, kind, title: proposal.title, summary: proposal.summary });
+    if (kind === "document") expect(result.data.draft.sections[0].blocks).toEqual([]);
+    else expect(result.data.draft.chapters[0].screens).toEqual([]);
+    const detail = await fixture.request(`/api/contents/${result.data.content.id}`, actor.client);
+    expect(detail.status).toBe(200); expect(detail.data.draft).toEqual(result.data.draft);
+    expect(await db`SELECT id FROM content_history WHERE content_id=${result.data.content.id}`).toHaveLength(1);
+    const stored = (await db`SELECT encoded_state,projection FROM content_drafts WHERE content_id=${result.data.content.id}`)[0];
+    const history = (await db`SELECT encoded_state,projection FROM content_history WHERE content_id=${result.data.content.id}`)[0];
+    expect(decodeDraft(new Uint8Array(stored.encoded_state))).toEqual(detail.data.draft);
+    expect(stored.projection).toEqual(detail.data.draft); expect(history.projection).toEqual(detail.data.draft);
+    expect(Buffer.from(history.encoded_state)).toEqual(Buffer.from(stored.encoded_state));
+    expect(await db`SELECT id FROM audit_events WHERE target_id=${result.data.content.id}`).toHaveLength(1);
+  }
+  expect((await fixture.request("/.well-known/ossie")).data.capabilities.capture).toBe(false);
+});
+
+test("blank creation is exact actor-idempotent across logins and isolates operation receipts", async () => {
+  const { actor, projectId, org } = await setup("draft-replay"); const proposal = blank();
+  const second = { cookie: "" }; expect((await fixture.request("/api/auth/signin", second, { email: "draft-replay@example.test", password: "test-password-123" })).status).toBe(200);
+  const created = await Promise.all([actor.client, second].map(client => fixture.request(`/api/projects/${projectId}/contents`, client, proposal)));
+  expect(created.map(item => item.status).sort()).toEqual([200, 201]);
+  expect(created[0].data.content.id).toBe(created[1].data.content.id);
+  expect((await fixture.request(`/api/projects/${projectId}/content-operations/${proposal.operationId}`, second)).data.content.id).toBe(created[0].data.content.id);
+  expect((await fixture.request(`/api/projects/${projectId}/contents`, actor.client, { ...proposal, title: "Conflicting title" })).status).toBe(409);
+  const member = await fixture.signup("draft-replay-member"); await db`INSERT INTO organization_memberships(organization_id,user_id,role) VALUES (${org},${member.userId},'member')`;
+  expect((await fixture.request(`/api/projects/${projectId}/members`, actor.client, { userId: member.userId })).status).toBe(200);
+  expect((await fixture.request(`/api/projects/${projectId}/content-operations/${proposal.operationId}`, member.client)).data.content).toBeNull();
+  expect((await fixture.request(`/api/projects/${projectId}/contents`, member.client, blank("demo", "Member-owned Draft"))).status).toBe(201);
+  expect(await db`SELECT id FROM contents WHERE project_id=${projectId}`).toHaveLength(2);
+});
+
+test("content collections use full title search, kind isolation and bounded deterministic pages", async () => {
+  const { actor, projectId } = await setup("draft-pages");
+  for (let i = 1; i <= 26; i++) expect((await fixture.request(`/api/projects/${projectId}/contents`, actor.client, blank("document", `Guide ${String(i).padStart(2, "0")}`))).status).toBe(201);
+  expect((await fixture.request(`/api/projects/${projectId}/contents`, actor.client, blank("demo", "Guide demo"))).status).toBe(201);
+  const page = await fixture.request(`/api/projects/${projectId}/contents?kind=document&sort=name&page=2&pageSize=25`, actor.client);
+  expect(page.data).toMatchObject({ total: 26, totalAll: 26, page: 2, pageSize: 25 }); expect(page.data.items).toHaveLength(1); expect(page.data.items[0].title).toBe("Guide 26");
+  const searched = await fixture.request(`/api/projects/${projectId}/contents?kind=document&q=Guide%2001&sort=name`, actor.client);
+  expect(searched.data.total).toBe(1); expect(searched.data.totalAll).toBe(26); expect(searched.data.items[0].title).toBe("Guide 01");
+  expect((await fixture.request(`/api/projects/${projectId}/contents?kind=demo`, actor.client)).data.total).toBe(1);
+  for (const query of ["kind=unknown", "kind=document&pageSize=24", "kind=document&sort=invalid"]) expect((await fixture.request(`/api/projects/${projectId}/contents?${query}`, actor.client)).status).toBe(422);
+});
+
+test("content routes reject foreign tenants, removed members, cookie/bearer crossover and invalid proposals", async () => {
+  const { actor, org, projectId } = await setup("draft-access"); const created = await fixture.request(`/api/projects/${projectId}/contents`, actor.client, blank());
+  const outsider = await fixture.signup("draft-outsider");
+  expect((await fixture.request(`/api/contents/${created.data.content.id}`, outsider.client)).status).toBe(404);
+  expect((await fixture.request(`/api/projects/${projectId}/contents?kind=document`, outsider.client)).status).toBe(404);
+  const member = await fixture.signup("draft-access-member"); await db`INSERT INTO organization_memberships(organization_id,user_id,role) VALUES (${org},${member.userId},'member')`;
+  await fixture.request(`/api/projects/${projectId}/members`, actor.client, { userId: member.userId });
+  expect((await fixture.request(`/api/contents/${created.data.content.id}`, member.client)).status).toBe(200);
+  await fixture.request(`/api/projects/${projectId}/members/${member.userId}/remove`, actor.client, {});
+  expect((await fixture.request(`/api/contents/${created.data.content.id}`, member.client)).status).toBe(404);
+  for (const proposal of [{ ...blank(), title: "" }, { ...blank(), title: "x".repeat(256) }, { ...blank(), title: "NUL\0title" }, { ...blank(), kind: "publication" }, { ...blank(), draft: {} }]) expect((await fixture.request(`/api/projects/${projectId}/contents`, actor.client, proposal)).status).toBe(422);
+  expect((await fixture.request(`/api/projects/${projectId}/contents`, actor.client, blank(), { origin: "https://foreign.example" })).status).toBe(403);
+  expect((await fixture.request(`/api/contents/${"Z".repeat(26)}`, actor.client)).status).toBe(404);
+  const credential = await login(actor.client);
+  expect((await fixture.request(`/api/contents/${created.data.content.id}`, { cookie: `ossie_session=${credential}` })).status).toBe(401);
+});
+
+test("Document Finish uses reviewed order and atomically transfers assets to Draft and retained history", async () => {
+  const { actor, projectId } = await setup("draft-finish-doc"); const credential = await login(actor.client), saved = await capture(projectId, credential);
+  const proposal = finishProposal(saved); proposal.actions.reverse();
+  const result = await extension(`/capture-sessions/${saved.id}/finish`, credential, proposal);
+  expect(result.status).toBe(201); expect(result.data.captureSession).toMatchObject({ state: "finished", confirmedCount: 2 });
+  const detail = await fixture.request(`/api/contents/${result.data.content.id}`, actor.client);
+  const blocks = detail.data.draft.sections[0].blocks;
+  expect(blocks).toHaveLength(2); expect(blocks.map((item: { assetId: string }) => item.assetId)).toEqual(saved.actions.map(item => item.asset.id).reverse());
+  expect(blocks[0]).toMatchObject({ type: "step", title: "Reviewed action 2", altText: "Synthetic screenshot with button 2", sourceUrl: "https://example.test/path", annotations: [] });
+  expect(blocks[0].body.type).toBe("doc"); expect(blocks[0].body.content[0]).toMatchObject({ type: "paragraph" });
+  expect(await db`SELECT asset_id FROM media_references WHERE reference_kind='capture' AND reference_id=${saved.id}`).toHaveLength(0);
+  for (const item of saved.actions) {
+    const refs = await db`SELECT reference_kind FROM media_references WHERE asset_id=${item.asset.id}`;
+    expect(refs.map((row: { reference_kind: string }) => row.reference_kind).sort()).toEqual(["draft", "history"]);
+    expect((await fixture.request(`/api/projects/${projectId}/media/${item.asset.id}/delete`, actor.client, { revision: 1 })).status).toBe(409);
+  }
+  expect(await db`SELECT id FROM content_history WHERE content_id=${result.data.content.id}`).toHaveLength(1);
+  expect(await db`SELECT id FROM audit_events WHERE target_id=${result.data.content.id}`).toHaveLength(1);
+});
+
+test("Demo Finish stores intrinsic image geometry and accessible next/Finish guide hotspots", async () => {
+  const { actor, projectId } = await setup("draft-finish-demo"); const credential = await login(actor.client), saved = await capture(projectId, credential, "demo");
+  const paused = await extension(`/capture-sessions/${saved.id}/pause`, credential, { revision: saved.revision }); saved.revision = paused.data.captureSession.revision;
+  const result = await extension(`/capture-sessions/${saved.id}/finish`, credential, finishProposal(saved, "demo")); expect(result.status).toBe(201);
+  const screens = (await fixture.request(`/api/contents/${result.data.content.id}`, actor.client)).data.draft.chapters[0].screens;
+  expect(screens).toHaveLength(2);
+  for (let i = 0; i < screens.length; i++) {
+    expect(screens[i]).toMatchObject({ assetId: saved.actions[i].asset.id, width: 32 + i, height: 24 + i, fit: "contain", altText: `Synthetic screenshot with button ${i + 1}` });
+    expect(screens[i].overlays[0]).toMatchObject({ type: "guide", accessibleText: `Reviewed action ${i + 1}`, point: { x: 0.25, y: 0.75 }, trigger: "click", destination: { type: i ? "finish" : "next" } });
+  }
+});
+
+test("concurrent exact Finish recovers once and rejects competing proposals or another operation", async () => {
+  const { actor, projectId } = await setup("draft-finish-replay"); const credential = await login(actor.client), second = await login(actor.client), saved = await capture(projectId, credential);
+  const proposal = finishProposal(saved), path = `/capture-sessions/${saved.id}/finish`;
+  const results = await Promise.all([credential, second].map(token => extension(path, token, proposal)));
+  expect(results.map(item => item.status).sort()).toEqual([200, 201]); expect(results[0].data.content.id).toBe(results[1].data.content.id);
+  expect((await extension(`/capture-sessions/${saved.id}/finish-operations/${proposal.operationId}`, second)).data.content.id).toBe(results[0].data.content.id);
+  expect((await extension(path, credential, { ...proposal, title: "Changed proposal" })).status).toBe(409);
+  const competing = await extension(path, credential, { ...proposal, operationId: crypto.randomUUID() }); expect(competing.status).toBe(409); expect(competing.data.content.id).toBe(results[0].data.content.id);
+  expect(await db`SELECT id FROM contents WHERE project_id=${projectId}`).toHaveLength(1);
+  expect([409, 410]).toContain((await extension(`/capture-sessions/${saved.id}/resume`, credential, { revision: results[0].data.captureSession.revision })).status);
+});
+
+test("Finish rejects stale, wrong-kind, foreign/duplicate actions and unreviewed accessibility without creating content", async () => {
+  const { actor, projectId } = await setup("draft-finish-invalid"); const credential = await login(actor.client), saved = await capture(projectId, credential), other = await capture(projectId, credential);
+  const proposal = finishProposal(saved), path = `/capture-sessions/${saved.id}/finish`;
+  for (const invalid of [
+    { ...proposal, revision: 1 }, { ...proposal, destination: { type: "new", kind: "demo" } },
+    { ...proposal, actions: [] }, { ...proposal, actions: [proposal.actions[0], proposal.actions[0]] },
+    { ...proposal, actions: Array.from({ length: 201 }, () => proposal.actions[0]) },
+    { ...proposal, actions: [{ ...proposal.actions[0], actionId: other.actions[0].action.id }] },
+    { ...proposal, actions: [{ ...proposal.actions[0], actionId: "Z".repeat(26) }] },
+    { ...proposal, actions: [{ ...proposal.actions[0], altText: "" }] },
+    { ...proposal, actions: [{ ...proposal.actions[0], instruction: "" }] },
+    { ...proposal, actions: [{ ...proposal.actions[0], typedValue: "forbidden" }] },
+  ]) expect([409, 422]).toContain((await extension(path, credential, invalid)).status);
+  expect(await db`SELECT id FROM contents WHERE project_id=${projectId}`).toHaveLength(0);
+  expect((await extension(`/capture-sessions/${saved.id}`, credential)).data.captureSession.state).toBe("active");
+  expect((await extension(path, credential, { ...proposal, summary: "x".repeat(512 * 1024) })).status).toBe(413);
+});
+
+test("audit failure rolls back blank and Finish state, references, operation receipt and history", async () => {
+  const { actor, projectId } = await setup("draft-rollback"); const credential = await login(actor.client), saved = await capture(projectId, credential), proposal = finishProposal(saved);
+  await db.unsafe(`CREATE FUNCTION ${fixture.schema}.reject_draft_audit() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.operation LIKE 'content.%' OR NEW.operation='capture.session.finished' THEN RAISE EXCEPTION 'synthetic rejection'; END IF; RETURN NEW; END $$`);
+  await db.unsafe(`CREATE TRIGGER reject_draft_audit BEFORE INSERT ON audit_events FOR EACH ROW EXECUTE FUNCTION ${fixture.schema}.reject_draft_audit()`);
+  const blankProposal = blank();
+  try {
+    expect((await fixture.request(`/api/projects/${projectId}/contents`, actor.client, blankProposal)).status).toBe(503);
+    expect((await fixture.request(`/api/projects/${projectId}/content-operations/${blankProposal.operationId}`, actor.client)).data.content).toBeNull();
+    expect((await extension(`/capture-sessions/${saved.id}/finish`, credential, proposal)).status).toBe(503);
+    expect((await extension(`/capture-sessions/${saved.id}/finish-operations/${proposal.operationId}`, credential)).data.content).toBeNull();
+    expect(await db`SELECT id FROM contents WHERE project_id=${projectId}`).toHaveLength(0);
+    expect(await db`SELECT asset_id FROM media_references WHERE reference_kind='capture' AND reference_id=${saved.id}`).toHaveLength(2);
+    expect((await extension(`/capture-sessions/${saved.id}`, credential)).data.captureSession.state).toBe("active");
+  } finally { await db.unsafe("DROP TRIGGER reject_draft_audit ON audit_events"); }
+  expect((await extension(`/capture-sessions/${saved.id}/finish`, credential, proposal)).status).toBe(201);
+  expect((await fixture.request(`/api/projects/${projectId}/contents`, actor.client, blankProposal)).status).toBe(201);
+});
+
+test("finished capture cleanup preserves exact result, Draft/history images and Project purge strips receipts", async () => {
+  const { actor, projectId } = await setup("draft-retention"); const credential = await login(actor.client), saved = await capture(projectId, credential), proposal = finishProposal(saved);
+  const finished = await extension(`/capture-sessions/${saved.id}/finish`, credential, proposal); expect(finished.status).toBe(201);
+  const blankProposal = blank("demo"), blankResult = await fixture.request(`/api/projects/${projectId}/contents`, actor.client, blankProposal);
+  await db`UPDATE capture_sessions SET recovery_deadline=clock_timestamp()-interval '1 second' WHERE id=${saved.id}`;
+  expect((await cleanupExpiredCaptures(db)).failed).toBe(0);
+  expect(await db`SELECT id FROM capture_actions WHERE session_id=${saved.id}`).toHaveLength(0);
+  expect((await extension(`/capture-sessions/${saved.id}/finish-operations/${proposal.operationId}`, credential)).data.content.id).toBe(finished.data.content.id);
+  expect((await extension(`/capture-sessions/${saved.id}/finish`, credential, proposal)).data.content.id).toBe(finished.data.content.id);
+  expect((await fixture.request(`/api/contents/${finished.data.content.id}`, actor.client)).status).toBe(200);
+  expect(await db`SELECT id FROM media_assets WHERE project_id=${projectId}`).toHaveLength(2);
+  const review = await fixture.request(`/api/projects/${projectId}/lifecycle`, actor.client);
+  expect(review.data.dependencies).toMatchObject({ documents: 1, demos: 1, mediaAssets: 2, captureSessions: 1 });
+  expect((await fixture.request(`/api/projects/${projectId}/delete`, actor.client, { revision: review.data.project.revision, dependencies: review.data.dependencies, confirmationName: review.data.project.name })).status).toBe(200);
+  expect((await fixture.request(`/api/contents/${finished.data.content.id}`, actor.client)).status).toBe(404);
+  await db`UPDATE projects SET deleted_at=clock_timestamp()-interval '31 days',recovery_deadline=clock_timestamp()-interval '1 day' WHERE id=${projectId}`;
+  expect(await purgeExpiredProjects(db)).toEqual({ purged: 1, failed: 0 });
+  for (const table of ["contents", "content_drafts", "content_history", "media_assets", "media_references", "capture_sessions", "capture_actions"]) expect(await db.unsafe(`SELECT * FROM ${table} WHERE project_id=$1::ulid`, [projectId])).toHaveLength(0);
+  expect((await fixture.request(`/api/contents/${blankResult.data.content.id}`, actor.client)).status).toBe(404);
+  const replacement = await fixture.request(`/api/organizations/${review.data.project.organizationId}/projects`, actor.client, { name: "Replacement", slug: "replacement" });
+  expect(replacement.status).toBe(201);
+  expect((await fixture.request(`/api/projects/${replacement.data.project.id}/contents`, actor.client, blankProposal)).status).toBe(410);
+  expect(await db`SELECT id FROM contents WHERE project_id=${replacement.data.project.id}`).toHaveLength(0);
+});
+
+test("Finish status waits through a partial review body across independent extension logins", async () => {
+  const { actor, projectId } = await setup("draft-finish-stream"); const credential = await login(actor.client), second = await login(actor.client), saved = await capture(projectId, credential);
+  const proposal = finishProposal(saved), bytes = new TextEncoder().encode(JSON.stringify(proposal));
+  let controller!: ReadableStreamDefaultController<Uint8Array>;
+  const body = new ReadableStream<Uint8Array>({ start(value) { controller = value; value.enqueue(bytes.subarray(0, 30)); } });
+  const pending = fetch(`${fixture.origin}/api/extension/capture-sessions/${saved.id}/finish`, { method: "POST", headers: { Authorization: `Bearer ${credential}`, "Content-Type": "application/json" }, body });
+  await Bun.sleep(100); let resolved = false;
+  const status = extension(`/capture-sessions/${saved.id}/finish-operations/${proposal.operationId}`, second).then(result => { resolved = true; return result; });
+  await Bun.sleep(100); const premature = resolved;
+  controller.enqueue(bytes.subarray(30)); controller.close();
+  const result = await pending; expect(result.status).toBe(201);
+  expect((await status).data.content.id).toBe((await result.json()).content.id); expect(premature).toBe(false);
+});
+
+test("Finish freshly rejects capture expiry and session expiry after tenant lock waits", async () => {
+  const { actor, org, projectId } = await setup("draft-finish-fresh"); const credential = await login(actor.client), saved = await capture(projectId, credential);
+  await db`UPDATE capture_sessions SET recovery_deadline=clock_timestamp()+interval '150 milliseconds' WHERE id=${saved.id}`;
+  let pending!: Promise<Awaited<ReturnType<typeof extension>>>;
+  await db.begin(async tx => { await tx`SELECT id FROM organizations WHERE id=${org} FOR UPDATE`; pending = extension(`/capture-sessions/${saved.id}/finish`, credential, finishProposal(saved)); await Bun.sleep(250); });
+  expect((await pending).status).toBe(410);
+  const next = await capture(projectId, credential);
+  await db`UPDATE sessions SET expires_at=clock_timestamp()+interval '150 milliseconds' WHERE credential_digest=${digest(credential)}`;
+  await db.begin(async tx => { await tx`SELECT id FROM organizations WHERE id=${org} FOR UPDATE`; pending = extension(`/capture-sessions/${next.id}/finish`, credential, finishProposal(next)); await Bun.sleep(250); });
+  expect((await pending).status).toBe(401);
+  expect(await db`SELECT id FROM contents WHERE project_id=${projectId}`).toHaveLength(0);
+});
+
+test("blank creation status cannot report absence while a streamed proposal can still commit", async () => {
+  const { actor, projectId } = await setup("draft-create-stream"); const second = { cookie: "" };
+  expect((await fixture.request("/api/auth/signin", second, { email: "draft-create-stream@example.test", password: "test-password-123" })).status).toBe(200);
+  const proposal = blank(), bytes = new TextEncoder().encode(JSON.stringify(proposal)); let controller!: ReadableStreamDefaultController<Uint8Array>;
+  const body = new ReadableStream<Uint8Array>({ start(value) { controller = value; value.enqueue(bytes.subarray(0, 20)); } });
+  const pending = fetch(`${fixture.origin}/api/projects/${projectId}/contents`, { method: "POST", headers: { Cookie: actor.client.cookie, Origin: fixture.origin, "Content-Type": "application/json" }, body });
+  await Bun.sleep(100); let resolved = false;
+  const status = fixture.request(`/api/projects/${projectId}/content-operations/${proposal.operationId}`, second).then(result => { resolved = true; return result; });
+  await Bun.sleep(100); const premature = resolved;
+  controller.enqueue(bytes.subarray(20)); controller.close();
+  const result = await pending; expect(result.status).toBe(201);
+  expect((await status).data.content.id).toBe((await result.json()).content.id); expect(premature).toBe(false);
+});
+
+test("aborted review and blank bodies release recovery gates without receipts or partial Drafts", async () => {
+  const { actor, projectId } = await setup("draft-body-abort"); const credential = await login(actor.client), saved = await capture(projectId, credential);
+  const api = createApi(db, undefined, { storageRoot: root });
+  for (const kind of ["blank", "finish"] as const) {
+    const proposal = kind === "blank" ? blank() : finishProposal(saved), abort = new AbortController();
+    const bytes = new TextEncoder().encode(JSON.stringify(proposal));
+    const body = new ReadableStream<Uint8Array>({ start(controller) { controller.enqueue(bytes.subarray(0, 20)); } });
+    const path = kind === "blank" ? `/api/projects/${projectId}/contents` : `/api/extension/capture-sessions/${saved.id}/finish`;
+    const headers: Record<string, string> = kind === "blank" ? { Cookie: actor.client.cookie, Origin: fixture.origin, "Content-Type": "application/json" } : { Authorization: `Bearer ${credential}`, "Content-Type": "application/json" };
+    const pending = api(new Request(`${fixture.origin}${path}`, { method: "POST", headers, body, signal: abort.signal }));
+    await Bun.sleep(100); abort.abort(); expect((await pending).status).toBe(408);
+    const checked = kind === "blank" ? await fixture.request(`/api/projects/${projectId}/content-operations/${proposal.operationId}`, actor.client) : await extension(`/capture-sessions/${saved.id}/finish-operations/${proposal.operationId}`, credential);
+    expect(checked.status).toBe(200); expect(checked.data.content).toBeNull();
+    expect(await db`SELECT id FROM contents WHERE project_id=${projectId}`).toHaveLength(0);
+  }
+  expect((await extension(`/capture-sessions/${saved.id}/finish`, credential, finishProposal(saved))).status).toBe(201);
+});
+
+test("review omission preserves Library originals until staging expiry while selected history remains protected", async () => {
+  const { actor, projectId } = await setup("draft-review-subset"); const credential = await login(actor.client), saved = await capture(projectId, credential, "document", 3);
+  const proposal = finishProposal(saved); proposal.actions = [proposal.actions[1]!];
+  const result = await extension(`/capture-sessions/${saved.id}/finish`, credential, proposal); expect(result.status).toBe(201);
+  expect((await fixture.request(`/api/contents/${result.data.content.id}`, actor.client)).data.draft.sections[0].blocks).toHaveLength(1);
+  expect(await db`SELECT id FROM media_assets WHERE project_id=${projectId}`).toHaveLength(3);
+  await db`UPDATE capture_sessions SET recovery_deadline=clock_timestamp()-interval '1 second' WHERE id=${saved.id}`;
+  expect((await cleanupExpiredCaptures(db)).failed).toBe(0);
+  const remaining = await db`SELECT id::text FROM media_assets WHERE project_id=${projectId}`;
+  expect(remaining.map((row: { id: string }) => row.id)).toEqual([saved.actions[1].asset.id]);
+  expect((await fixture.request(`/api/projects/${projectId}/media/${saved.actions[1].asset.id}/delete`, actor.client, { revision: 1 })).status).toBe(409);
+});
+
+test("Finish rechecks Project membership after review streaming and hides another actor's result", async () => {
+  const { actor, org, projectId } = await setup("draft-finish-member"); const member = await fixture.signup("draft-finish-member-user");
+  await db`INSERT INTO organization_memberships(organization_id,user_id,role) VALUES (${org},${member.userId},'member')`;
+  expect((await fixture.request(`/api/projects/${projectId}/members`, actor.client, { userId: member.userId })).status).toBe(200);
+  const credential = await login(member.client), saved = await capture(projectId, credential), proposal = finishProposal(saved), ownerToken = await login(actor.client);
+  expect((await extension(`/capture-sessions/${saved.id}/finish`, ownerToken, proposal)).status).toBe(404);
+  expect((await extension(`/capture-sessions/${saved.id}/finish-operations/${proposal.operationId}`, ownerToken)).status).toBe(404);
+  const bytes = new TextEncoder().encode(JSON.stringify(proposal)); let controller!: ReadableStreamDefaultController<Uint8Array>;
+  const body = new ReadableStream<Uint8Array>({ start(value) { controller = value; value.enqueue(bytes.subarray(0, 20)); } });
+  const pending = fetch(`${fixture.origin}/api/extension/capture-sessions/${saved.id}/finish`, { method: "POST", headers: { Authorization: `Bearer ${credential}`, "Content-Type": "application/json" }, body });
+  await Bun.sleep(100);
+  expect((await fixture.request(`/api/projects/${projectId}/members/${member.userId}/remove`, actor.client, {})).status).toBe(200);
+  controller.enqueue(bytes.subarray(20)); controller.close(); expect((await pending).status).toBe(404);
+  expect(await db`SELECT id FROM contents WHERE project_id=${projectId}`).toHaveLength(0);
+  expect(await db`SELECT asset_id FROM media_references WHERE reference_kind='capture' AND reference_id=${saved.id}`).toHaveLength(2);
+});
