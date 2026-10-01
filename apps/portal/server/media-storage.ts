@@ -45,10 +45,26 @@ export async function writeMediaFile(storage: MediaStorage, key: string, bytes: 
   try { await file.writeFile(bytes); await file.sync(); } finally { await file.close(); }
   await syncDirectory(storage);
 }
-export async function readMediaFile(storage: MediaStorage, key: string) {
+export async function readMediaFile(storage: MediaStorage, key: string, maxBytes?: number) {
+  if (maxBytes !== undefined && (!Number.isSafeInteger(maxBytes) || maxBytes < 1)) throw new Error("Choose a positive private file read bound.");
   const file = await open(path(storage, key), constants.O_RDONLY | constants.O_NOFOLLOW);
   try {
-    if (!(await file.stat()).isFile()) throw new Error("Media original is unavailable.");
+    const stat = await file.stat();
+    if (!stat.isFile()) throw new Error("Media original is unavailable.");
+    if (maxBytes !== undefined) {
+      if (stat.size < 1 || stat.size > maxBytes) throw new Error("Media preview is unavailable.");
+      // Bound allocation/read even if a damaged file grows after stat. Private
+      // immutable files should never change; one extra byte detects that race.
+      const bytes = Buffer.alloc(stat.size + 1);
+      let offset = 0;
+      while (offset < bytes.byteLength) {
+        const read = await file.read(bytes, offset, bytes.byteLength - offset, null);
+        if (!read.bytesRead) break;
+        offset += read.bytesRead;
+      }
+      if (offset !== stat.size) throw new Error("Media preview is unavailable.");
+      return bytes.subarray(0, offset);
+    }
     return await file.readFile();
   } finally { await file.close(); }
 }
