@@ -1,4 +1,6 @@
 import type { SQL } from "bun";
+import { enqueueAssetFiles, tombstoneUploadOperations } from "./media-assets";
+import { cleanupMediaFiles, type MediaStorage } from "./media-storage";
 
 export const PROJECT_PURGE_BATCH_SIZE = 25;
 
@@ -19,6 +21,10 @@ export async function purgeExpiredProjects(db: SQL, limit = PROJECT_PURGE_BATCH_
         if (!due[0]) return false;
         // Add every future owned/reference domain here deliberately. An unhandled
         // foreign key must fail and roll back cleanup, rather than silently cascade.
+        await enqueueAssetFiles(tx, candidate.id);
+        await tombstoneUploadOperations(tx, candidate.id);
+        await tx`DELETE FROM media_references WHERE project_id=${candidate.id}`;
+        await tx`DELETE FROM media_assets WHERE project_id=${candidate.id}`;
         await tx`DELETE FROM project_memberships WHERE project_id=${candidate.id}`;
         await tx`UPDATE project_create_operations SET project_id=NULL,proposal=NULL WHERE project_id=${candidate.id}`;
         await tx`DELETE FROM audit_events WHERE project_id=${candidate.id}`;
@@ -35,12 +41,12 @@ export async function purgeExpiredProjects(db: SQL, limit = PROJECT_PURGE_BATCH_
   return { purged, failed };
 }
 
-export function startProjectMaintenance(db: SQL) {
+export function startProjectMaintenance(db: SQL, storage?: MediaStorage) {
   let running = false;
   const run = async () => {
     if (running) return;
     running = true;
-    try { await purgeExpiredProjects(db); }
+    try { await purgeExpiredProjects(db); if (storage) await cleanupMediaFiles(db, storage); }
     catch { console.error("Project cleanup scan failed; retrying at the next maintenance interval."); }
     finally { running = false; }
   };

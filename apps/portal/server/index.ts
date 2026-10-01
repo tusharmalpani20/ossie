@@ -2,15 +2,18 @@ import { fileURLToPath } from "node:url";
 import { createApi } from "./api";
 import { connectDatabase, migrate } from "./database";
 import { startProjectMaintenance } from "./project-maintenance";
+import { mediaStorageConfig, verifyMediaStorage } from "./media-storage";
 
 const port = Number(Bun.env.PORT || 4000);
 const distPath = fileURLToPath(new URL("../dist/", import.meta.url));
 const db = Bun.env.DATABASE_URL ? connectDatabase() : null;
 if (db) await migrate(db);
-if (db) startProjectMaintenance(db);
-const api = db ? createApi(db, Bun.env.PUBLIC_BASE_URL) : null;
+const storage = db ? mediaStorageConfig() : null;
+if (db && storage) { await verifyMediaStorage(db, storage); startProjectMaintenance(db, storage); }
+const api = db ? createApi(db, Bun.env.PUBLIC_BASE_URL, storage || undefined) : null;
 const server = Bun.serve({
   port,
+  maxRequestBodySize: Math.max(storage?.maxFileBytes || 0, 16384),
   routes: {
     "/api/health": () => Response.json({ status: "ok" }),
     "/api/ready": async () => {

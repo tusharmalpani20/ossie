@@ -5,7 +5,7 @@ import { migrate } from "./database";
 
 export type Client = { cookie: string };
 
-export function createHttpFixture() {
+export function createHttpFixture(storage?: { storageRoot: string; maxFileBytes?: number }) {
   // Each suite owns only its independently named schema, never the application schema.
   const schema = `ossie_test_${crypto.randomUUID().replaceAll("-", "")}`;
   let admin: SQL;
@@ -46,7 +46,7 @@ export function createHttpFixture() {
     testUrl.searchParams.set("options", `-c search_path=${schema},public`);
     db = new SQL({ url: testUrl.toString(), max: 4 });
     await migrate(db);
-    server = Bun.serve({ port: 0, fetch: createApi(db) });
+    server = Bun.serve({ port: 0, fetch: createApi(db, undefined, storage) });
     origin = server.url.origin;
   }
   async function teardown() {
@@ -54,5 +54,5 @@ export function createHttpFixture() {
     await db?.close();
     if (admin) { await admin.unsafe(`DROP SCHEMA ${schema} CASCADE`); await admin.close(); }
   }
-  return { schema, get db() { return db; }, request, signup, organization, invite, setup, teardown };
+  return { schema, get db() { return db; }, get origin() { return origin; }, request, signup, organization, invite, setup, teardown };
 }
