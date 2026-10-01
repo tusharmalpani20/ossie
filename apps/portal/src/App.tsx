@@ -13,7 +13,8 @@ import { OrganizationMembers } from "./OrganizationMembers";
 import { navigate, useBrowserLocation } from "./navigation";
 import { api, ApiError, type Session } from "./api";
 import { AccountEntry, OrganizationEntry, Brand } from "./Entry";
-import { InvitationAdmin, InvitationAcceptance } from "./Invitations";
+import { InvitationAcceptance } from "./Invitations";
+import { InvitationAdmin } from "./InvitationAdmin";
 import "./entry.css";
 import "./workspace.css";
 
@@ -369,19 +370,15 @@ export function App() {
                   }
                 />
               ) : tab === "invitations" ? (
-                organization.role === "admin" ? (
-                  <InvitationAdmin
-                    key={organization.id}
-                    organizationId={organization.id}
-                    organizationName={organization.name}
-                    onAccessLost={refresh}
-                  />
-                ) : (
-                  <section className="workspace-card">
-                    <h2>Organization access</h2>
-                    <p>Ask an Organization Admin for invitation management.</p>
-                  </section>
-                )
+                <InvitationAdmin
+                  key={organization.id}
+                  organizationId={organization.id}
+                  organizationName={organization.name}
+                  organizationRole={organization.role}
+                  actorUserId={session.user!.id}
+                  onSessionRefresh={() => void refresh()}
+                  onAccessLost={() => forgetOrganization(organization.id)}
+                />
               ) : (
                 <ProjectsLibrary
                   key={organization.id}
