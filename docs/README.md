@@ -4,6 +4,8 @@ These documents specify the **new Ossie product**. They do not inherit the older
 
 Start with the plain-language [Start here guide](start-here.md): purpose, user journeys, roles, data rules, feature-to-spec-to-Doop map, and an ordered build sequence. Then read the smallest governing specification for the feature you are building.
 
+The [2026-10-01 independent reference audit](reference-audit-2026-10-01.md) records decision/frame coverage, corrections, and the Goal 2 handoff boundary.
+
 Detailed reference order:
 
 0. [Accepted product decisions (2026-10-01)](accepted-decisions-2026-10-01.md) record all 56 questionnaire answers and follow-up clarifications. The [decision traceability checklist](decision-traceability.md) maps each answer to its owning specification and affected Doop flow and records the completed static-reference checks. The [2026-09-30 decisions](accepted-decisions-2026-09-30.md) remain as historical context.
