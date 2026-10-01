@@ -1,0 +1,489 @@
+import { CaptureStorage } from './capture-storage';
+import type { CaptureRecord, CaptureScope, ServerCaptureReceipt, PageBinding, CapturePageEvent, PageSnapshot } from './capture-types';
+import type { CaptureState, CaptureFinishProposal, CaptureActionPage } from './capture-ui-types';
+import { CaptureError, CaptureTransport, captureId } from './capture-transport';
+import { currentTab, bindCapturePage, setCapturePageEnabled, capturePagePixels } from './capture-page';
+type Driver = {
+    currentTab: typeof currentTab;
+    bindCapturePage: typeof bindCapturePage;
+    setCapturePageEnabled: typeof setCapturePageEnabled;
+    capturePagePixels: typeof capturePagePixels;
+};
+const driver: Driver = { currentTab, bindCapturePage, setCapturePageEnabled, capturePagePixels };
+function bindingNonce() { return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+const errorMessage = (error: unknown) => error instanceof Error ? error.message.slice(0, 1000) : 'Capture could not be confirmed. Check the original instance.';
+const sessionPath = (record: CaptureRecord) => `/api/extension/capture-sessions/${record.serverReceipt!.id}`;
+function receipt(record: CaptureRecord, value: ServerCaptureReceipt) {
+    if (!value || !captureId(value.id) || value.instanceId !== record.scope.instanceId || value.origin !== record.scope.origin || value.organizationId !== record.scope.organizationId || value.projectId !== record.scope.projectId || value.kind !== record.scope.kind || !Number.isSafeInteger(value.revision) || value.revision < 1 || !Number.isSafeInteger(value.confirmedCount) || value.confirmedCount < 0)
+        throw new CaptureError('The original Capture Session could not be confirmed.');
+    return value;
+}
+/** Network work cannot own the local recording gate: Pause invalidates it synchronously. */
+export class CaptureController {
+    private epoch = 0;
+    private binding: PageBinding | null = null;
+    private target: {
+        tabId: number;
+        windowId: number;
+    } | null = null;
+    private flight = false;
+    private recording = false;
+    private work: Promise<unknown> = Promise.resolve();
+    private local: Promise<unknown> = Promise.resolve();
+    private initialized = false;
+    private shortcut: string | null = null;
+    constructor(private storage: CaptureStorage, private transport: CaptureTransport, private startScope: (kind: 'document' | 'demo') => Promise<CaptureScope>, private browser: Driver = driver) { }
+    private queue<T>(job: () => Promise<T>): Promise<T> { const next = this.work.then(job); this.work = next.catch(() => { }); return next; }
+    private async read() {
+        if (!this.initialized) {
+            this.initialized = true;
+            const value = await this.storage.read({ restart: true });
+            if (value?.localState === 'recording') {
+                value.localState = 'paused';
+                await this.storage.save(value, value.createOperationId);
+            }
+        }
+        return this.storage.read();
+    }
+    private patch(identity: string, change: (record: CaptureRecord) => void) {
+        const next = this.local.then(async () => { const value = await this.read(); if (!value || value.createOperationId !== identity)
+            throw new CaptureError('This capture changed. Check its current state.'); change(value); await this.storage.save(value, identity); return value; });
+        this.local = next.catch(() => { });
+        return next;
+    }
+    async blocked() { const record = await this.read(); return !!record && record.localState !== 'saved'; }
+    setShortcut(shortcut: string | null) { this.shortcut = shortcut; }
+    async state(): Promise<CaptureState> {
+        const value = await this.read();
+        if (!value)
+            return null;
+        return { scope: value.scope, session: value.serverReceipt, status: value.finish ? 'finalizing' : !value.serverReceipt ? 'starting' : this.recording ? 'recording' : value.localState === 'recording' ? 'paused' : value.localState, pending: !!value.pendingAction, finishUnknown: !!value.finish, error: value.error, shortcut: this.shortcut, saved: value.saved };
+    }
+    private stopLocal() {
+        this.recording = false;
+        this.epoch++;
+        if (this.binding)
+            void this.browser.setCapturePageEnabled(this.binding, false).catch(() => { });
+    }
+    async interrupt(message: string) {
+        this.stopLocal();
+        const value = await this.read();
+        if (!value || value.localState === 'saved')
+            return;
+        await this.patch(value.createOperationId, record => { record.localState = 'interrupted'; record.error = message; });
+    }
+    tabChanged(tabId: number, windowId?: number) {
+        if (this.recording && this.target && (tabId !== this.target.tabId || windowId !== undefined && windowId !== this.target.windowId))
+            void this.interrupt('The active tab changed. Capture paused before collecting another action.').catch(() => { });
+    }
+    tabUpdated(tabId: number, change: {
+        status?: string;
+        url?: string;
+    }) {
+        if (this.recording && this.target?.tabId === tabId && (change.status === 'loading' || change.url))
+            void this.interrupt('The page navigated. Reopen Ossie on this tab and Resume after checking access.').catch(() => { });
+    }
+    tabRemoved(tabId: number) { if (this.target?.tabId === tabId)
+        void this.interrupt('The capture tab closed. Review confirmed steps and check any pending action.').catch(() => { }); }
+    trusted(sender: chrome.runtime.MessageSender, nonce: unknown) {
+        const b = this.binding;
+        return !!b && sender.id === chrome.runtime.id && sender.tab?.id === b.tabId && sender.tab.windowId === b.windowId && sender.frameId === 0 && sender.documentId === b.documentId && nonce === b.nonce;
+    }
+    heartbeat(sender: chrome.runtime.MessageSender, nonce: unknown) { return { recording: this.trusted(sender, nonce) && this.recording }; }
+    async event(message: CapturePageEvent, sender: chrome.runtime.MessageSender) {
+        if (!this.trusted(sender, message.nonce))
+            throw new CaptureError('This page is not bound to the capture.');
+        if (message.event === 'pause')
+            return this.pause();
+        if (!this.recording || !this.binding)
+            throw new CaptureError('Capture is paused.');
+        if (this.flight) {
+            await this.interrupt('Another action arrived while a screenshot was saving. Capture paused; check the pending action before Resume.');
+            throw new CaptureError('Capture paused while the earlier action is being checked.');
+        }
+        this.flight = true;
+        const epoch = this.epoch, binding = this.binding;
+        try {
+            const value = await this.read();
+            if (!value?.serverReceipt || value.pendingAction || value.finish)
+                throw new CaptureError('Resolve the pending capture before recording another action.');
+            if (value.serverReceipt.confirmedCount >= 200)
+                throw new CaptureError('This capture reached 200 actions. Review and Finish before starting another.');
+            const metadata = message.metadata, snapshot: PageSnapshot = message.snapshot;
+            if (!metadata || metadata.sourceUrl !== snapshot?.href || metadata.viewport.width !== snapshot.viewport.width || metadata.viewport.height !== snapshot.viewport.height)
+                throw new CaptureError('The page metadata changed before capture.');
+            const pngDataUrl = await this.browser.capturePagePixels(binding, snapshot, () => this.recording && this.epoch === epoch);
+            if (!this.recording || epoch !== this.epoch)
+                throw new CaptureError('The screenshot was interrupted before submission.');
+            const pending = { operationId: crypto.randomUUID(), metadata, pngDataUrl };
+            await this.patch(value.createOperationId, record => { record.pendingAction = pending; record.error = null; });
+            // Persisted immutable bytes precede every request; only a confirmed receipt removes them.
+            if (!this.recording || epoch !== this.epoch)
+                throw new CaptureError('Capture paused before upload. Check the retained pending action before retrying.');
+            await this.queue(() => this.submitPending(value.createOperationId, false));
+            return this.state();
+        }
+        catch (error) {
+            await this.interrupt(errorMessage(error));
+            throw error;
+        }
+        finally {
+            this.flight = false;
+        }
+    }
+    private async loadSession(record: CaptureRecord) {
+        const response = await this.transport.json<{
+            captureSession: ServerCaptureReceipt;
+        }>(record.scope, sessionPath(record));
+        const current = receipt(record, response.captureSession);
+        return this.patch(record.createOperationId, value => { value.serverReceipt = current; });
+    }
+    private async transition(record: CaptureRecord, action: 'pause' | 'resume' | 'discard') {
+        record = await this.loadSession(record);
+        if (record.serverReceipt!.state === 'finished' || record.serverReceipt!.state === 'expired')
+            throw new CaptureError('This Capture Session can no longer record. Check Finish or discard local recovery.', 410);
+        const response = await this.transport.json<{
+            captureSession: ServerCaptureReceipt;
+        }>(record.scope, sessionPath(record) + '/' + action, { revision: record.serverReceipt!.revision });
+        const current = receipt(record, response.captureSession);
+        return this.patch(record.createOperationId, value => { value.serverReceipt = current; });
+    }
+    async start(kind: unknown) {
+        if (kind !== 'document' && kind !== 'demo')
+            throw new CaptureError('Choose Document or Demo capture.');
+        return this.queue(async () => {
+            if (await this.read())
+                throw new CaptureError('Resolve the current capture before starting another.');
+            const scope = await this.startScope(kind), tab = await this.browser.currentTab();
+            const bound = await this.browser.bindCapturePage(tab.id, tab.windowId, bindingNonce());
+            this.binding = bound.binding;
+            this.target = { tabId: tab.id, windowId: tab.windowId };
+            const value: CaptureRecord = { version: 1, scope, createOperationId: crypto.randomUUID(), serverReceipt: null, localState: 'paused', pendingAction: null, finish: null, saved: null, error: null };
+            await this.storage.save(value, null);
+            const epoch = this.epoch;
+            try {
+                const response = await this.transport.json<{
+                    captureSession: ServerCaptureReceipt;
+                }>(scope, `/api/extension/projects/${scope.projectId}/capture-sessions`, { operationId: value.createOperationId, kind });
+                value.serverReceipt = receipt(value, response.captureSession);
+                await this.patch(value.createOperationId, record => { record.serverReceipt = value.serverReceipt; });
+                if (epoch !== this.epoch)
+                    return this.state();
+                await this.browser.setCapturePageEnabled(this.binding, true);
+                if (epoch !== this.epoch) {
+                    await this.browser.setCapturePageEnabled(this.binding, false);
+                    return this.state();
+                }
+                this.recording = true;
+                await this.patch(value.createOperationId, record => { record.localState = 'recording'; });
+                return this.state();
+            }
+            catch (error) {
+                await this.interrupt(errorMessage(error));
+                throw error;
+            }
+        });
+    }
+    async pause() {
+        this.stopLocal();
+        const value = await this.read();
+        if (!value)
+            return null;
+        await this.patch(value.createOperationId, record => { record.localState = 'paused'; record.error = null; });
+        return this.queue(async () => {
+            const fresh = await this.read();
+            if (!fresh?.serverReceipt || fresh.pendingAction || fresh.finish)
+                return this.state();
+            try {
+                await this.transition(fresh, 'pause');
+                return this.state();
+            }
+            catch (error) {
+                await this.interrupt(errorMessage(error));
+                throw error;
+            }
+        });
+    }
+    private async submitPending(identity: string, checkFirst: boolean) {
+        let value = await this.read();
+        if (!value || value.createOperationId !== identity || !value.pendingAction || !value.serverReceipt)
+            return;
+        const pending = value.pendingAction, path = sessionPath(value) + '/actions/' + pending.operationId;
+        let response: {
+            action: {
+                id: string;
+                assetId: string;
+                captureSessionId: string;
+                projectId: string;
+            } | null;
+            confirmedCount: number;
+        };
+        if (checkFirst) {
+            response = await this.transport.json(value.scope, path);
+            if (response.action) {
+                await this.confirmAction(value, response);
+                return;
+            }
+            value = await this.loadSession(value);
+            if (value.serverReceipt!.state === 'paused')
+                value = await this.transition(value, 'resume');
+            if (value.serverReceipt!.state !== 'active')
+                throw new CaptureError('This session cannot accept its pending action. Explicit discard remains available.', 410);
+        }
+        const comma = pending.pngDataUrl.indexOf(','), binary = atob(pending.pngDataUrl.slice(comma + 1)), bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++)
+            bytes[i] = binary.charCodeAt(i);
+        const form = new FormData();
+        form.set('metadata', JSON.stringify(pending.metadata));
+        form.set('screenshot', new Blob([bytes], { type: 'image/png' }), 'capture.png');
+        response = await this.transport.json(value.scope, path, form);
+        await this.confirmAction(value, response);
+    }
+    private async confirmAction(value: CaptureRecord, response: {
+        action: {
+            id: string;
+            assetId: string;
+            captureSessionId: string;
+            projectId: string;
+        } | null;
+        confirmedCount: number;
+    }) {
+        if (!response.action || !captureId(response.action.id) || !captureId(response.action.assetId) || response.action.captureSessionId !== value.serverReceipt!.id || response.action.projectId !== value.scope.projectId || !Number.isSafeInteger(response.confirmedCount) || response.confirmedCount < 1)
+            throw new CaptureError('The action and media association could not be confirmed.');
+        await this.patch(value.createOperationId, record => { record.pendingAction = null; record.serverReceipt!.confirmedCount = response.confirmedCount; if (this.recording)
+            record.error = null; });
+        await this.loadSession(value);
+    }
+    async check() {
+        this.stopLocal();
+        return this.queue(async () => {
+            let value = await this.read();
+            if (!value)
+                return null;
+            try {
+                if (value.finish)
+                    return this.checkFinishNow(value);
+                if (!value.serverReceipt) {
+                    const path = `/api/extension/projects/${value.scope.projectId}`;
+                    let response = await this.transport.json<{
+                        captureSession: ServerCaptureReceipt | null;
+                    }>(value.scope, path + '/capture-operations/' + value.createOperationId);
+                    if (!response.captureSession)
+                        response = await this.transport.json(value.scope, path + '/capture-sessions', { operationId: value.createOperationId, kind: value.scope.kind });
+                    const current = receipt(value, response.captureSession!);
+                    value = await this.patch(value.createOperationId, record => { record.serverReceipt = current; });
+                }
+                if (value.pendingAction)
+                    await this.submitPending(value.createOperationId, true);
+                value = (await this.read())!;
+                if (value.serverReceipt!.state === 'active')
+                    await this.transition(value, 'pause');
+                await this.patch(value.createOperationId, record => { record.localState = 'paused'; record.error = null; });
+                return this.state();
+            }
+            catch (error) {
+                await this.interrupt(errorMessage(error));
+                throw error;
+            }
+        });
+    }
+    async resume() {
+        return this.queue(async () => {
+            let value = await this.read();
+            if (!value?.serverReceipt || value.pendingAction || value.finish || value.saved)
+                throw new CaptureError('Check pending work before Resume.');
+            if (!this.target)
+                throw new CaptureError('Recording authority ended when the browser worker restarted. Review and Finish recovered steps, or discard and start a new capture on this tab.');
+            const tab = await this.browser.currentTab();
+            if (tab.id !== this.target.tabId || tab.windowId !== this.target.windowId)
+                throw new CaptureError('Reopen Ossie on the original capture tab before Resume.');
+            const bound = await this.browser.bindCapturePage(tab.id, tab.windowId, bindingNonce());
+            this.binding = bound.binding;
+            const epoch = this.epoch;
+            try {
+                value = await this.transition(value, 'resume');
+                if (epoch !== this.epoch)
+                    return this.state();
+                await this.browser.setCapturePageEnabled(this.binding, true);
+                if (epoch !== this.epoch) {
+                    await this.browser.setCapturePageEnabled(this.binding, false);
+                    return this.state();
+                }
+                this.recording = true;
+                await this.patch(value.createOperationId, record => { record.localState = 'recording'; record.error = null; });
+                return this.state();
+            }
+            catch (error) {
+                await this.interrupt(errorMessage(error));
+                throw error;
+            }
+        });
+    }
+    async review() { await this.pause(); const value = await this.read(); if (!value?.serverReceipt || value.pendingAction || value.finish)
+        throw new CaptureError('Check the pending action before review.'); await this.patch(value.createOperationId, record => { record.localState = 'reviewing'; }); return this.state(); }
+    async actions(page: unknown) {
+        const value = await this.read();
+        if (!value?.serverReceipt)
+            throw new CaptureError('Check the Capture Session first.');
+        const number = Number(page || 1);
+        if (!Number.isSafeInteger(number) || number < 1 || number > 8)
+            throw new CaptureError('Choose a valid review page.');
+        const result = await this.transport.json<CaptureActionPage>(value.scope, sessionPath(value) + `/actions?page=${number}&pageSize=25`);
+        if (!Array.isArray(result.items) || result.items.length > 25 || !Number.isSafeInteger(result.total) || result.total < 0 || result.total > 200 || result.totalAll !== result.total || result.pageSize !== 25 || !Number.isSafeInteger(result.page) || result.page < 1)
+            throw new CaptureError('The complete bounded capture review could not be confirmed.');
+        const items = result.items.map(action => {
+            if (!captureId(action.id) || !captureId(action.assetId) || !Number.isSafeInteger(action.sequence) || action.sequence < 1 || typeof action.instruction !== 'string' || action.instruction.length > 1000 || typeof action.pageTitle !== 'string' || action.pageTitle.length > 255 || !action.viewport || !action.click || ![action.viewport.width, action.viewport.height].every(size => Number.isSafeInteger(size) && size > 0 && size <= 32768) || ![action.click.x, action.click.y].every(point => Number.isFinite(point) && point >= 0 && point <= 1))
+                throw new CaptureError('A confirmed capture action could not be validated.');
+            if (action.sourceUrl !== null) {
+                try {
+                    const source = new URL(action.sourceUrl);
+                    if (!['http:', 'https:'].includes(source.protocol) || source.username || source.password || source.search || source.hash || source.href.length > 2048)
+                        throw new Error();
+                }
+                catch {
+                    throw new CaptureError('A confirmed source address could not be validated.');
+                }
+            }
+            return { id: action.id, assetId: action.assetId, sequence: action.sequence, instruction: action.instruction, pageTitle: action.pageTitle, sourceUrl: action.sourceUrl, viewport: { width: action.viewport.width, height: action.viewport.height }, click: { x: action.click.x, y: action.click.y } };
+        });
+        return { items, total: result.total, totalAll: result.totalAll, page: result.page, pageSize: 25 };
+    }
+    async preview(actionId: unknown) { const value = await this.read(); if (!value?.serverReceipt || !captureId(actionId))
+        throw new CaptureError('Choose a confirmed screenshot.'); return this.transport.preview(value.scope, value.serverReceipt.id, actionId); }
+    private acceptFinish(value: CaptureRecord, response: {
+        content: {
+            id: string;
+            projectId: string;
+            kind: string;
+            title: string;
+        };
+        captureSession?: ServerCaptureReceipt;
+    }) {
+        const content = response.content;
+        if (!content || !captureId(content.id) || content.projectId !== value.scope.projectId || content.kind !== value.scope.kind || typeof content.title !== 'string' || content.title.length > 255)
+            throw new CaptureError('The finished Draft could not be confirmed.');
+        return this.patch(value.createOperationId, record => { if (response.captureSession)
+            record.serverReceipt = receipt(record, response.captureSession); record.saved = { id: content.id, kind: record.scope.kind, title: content.title, portalPath: `/projects/${record.scope.projectId}?view=${record.scope.kind === 'document' ? 'documents' : 'demos'}&contentId=${content.id}` }; record.finish = null; record.pendingAction = null; record.localState = 'saved'; record.error = null; });
+    }
+    async finish(proposal: CaptureFinishProposal) {
+        this.stopLocal();
+        return this.queue(async () => {
+            let value = await this.read();
+            if (!value?.serverReceipt || value.pendingAction || value.finish || value.saved)
+                throw new CaptureError('Check pending work before Finish.');
+            value = await this.loadSession(value);
+            const operation = crypto.randomUUID(), body = { operationId: operation, revision: value.serverReceipt!.revision, destination: { type: 'new' as const, kind: value.scope.kind }, title: proposal.title, summary: proposal.summary, actions: proposal.actions };
+            value = await this.patch(value.createOperationId, record => { record.finish = { operationId: operation, proposal: body }; record.localState = 'finalizing'; record.error = null; });
+            try {
+                const response = await this.transport.json<{
+                    content: {
+                        id: string;
+                        projectId: string;
+                        kind: string;
+                        title: string;
+                    };
+                }>(value.scope, sessionPath(value) + '/finish', body);
+                await this.acceptFinish(value, response);
+                return this.state();
+            }
+            catch (error) {
+                if (await this.resolveRejectedFinish(value, error))
+                    return this.state();
+                await this.patch(value.createOperationId, record => { record.error = errorMessage(error); });
+                throw error;
+            }
+        });
+    }
+    private async resolveRejectedFinish(value: CaptureRecord, error: unknown) {
+        if (!(error instanceof CaptureError) || ![409, 422].includes(error.status) || !value.finish)
+            return false;
+        const status = await this.transport.json<{
+            content: {
+                id: string;
+                projectId: string;
+                kind: string;
+                title: string;
+            } | null;
+        }>(value.scope, sessionPath(value) + '/finish-operations/' + value.finish.operationId);
+        if (status.content) {
+            await this.acceptFinish(value, status as {
+                content: {
+                    id: string;
+                    projectId: string;
+                    kind: string;
+                    title: string;
+                };
+            });
+            return true;
+        }
+        const current = await this.loadSession(value);
+        if (current.serverReceipt!.state === 'finished' && captureId(current.serverReceipt!.contentId)) {
+            await this.acceptFinish(current, { content: { id: current.serverReceipt!.contentId, projectId: current.scope.projectId, kind: current.scope.kind, title: 'Saved Draft' } });
+            return true;
+        }
+        await this.patch(value.createOperationId, record => { record.finish = null; record.localState = 'reviewing'; record.error = errorMessage(error) + ' Review the current steps before submitting a new Finish.'; });
+        return true;
+    }
+    private async checkFinishNow(value: CaptureRecord) {
+        if (!value.finish)
+            return this.state();
+        const pending = value.finish, path = sessionPath(value);
+        let response = await this.transport.json<{
+            content: {
+                id: string;
+                projectId: string;
+                kind: string;
+                title: string;
+            } | null;
+        }>(value.scope, path + '/finish-operations/' + pending.operationId);
+        if (!response.content)
+            try {
+                response = await this.transport.json(value.scope, path + '/finish', pending.proposal);
+            }
+            catch (error) {
+                if (await this.resolveRejectedFinish(value, error))
+                    return this.state();
+                throw error;
+            }
+        await this.acceptFinish(value, response as {
+            content: {
+                id: string;
+                projectId: string;
+                kind: string;
+                title: string;
+            };
+        });
+        return this.state();
+    }
+    async checkFinish() { this.stopLocal(); return this.queue(async () => { const value = await this.read(); if (!value)
+        return null; try {
+        return await this.checkFinishNow(value);
+    }
+    catch (error) {
+        await this.patch(value.createOperationId, record => { record.error = errorMessage(error); });
+        throw error;
+    } }); }
+    async discard() {
+        this.stopLocal();
+        return this.queue(async () => {
+            const value = await this.read();
+            if (!value)
+                return null;
+            if (value.finish)
+                throw new CaptureError('Check the Finish result before discarding this capture.');
+            // Explicit discard can remove local recovery while offline; confirmed server media stays stored.
+            if (value.serverReceipt)
+                try {
+                    await this.transition(value, 'discard');
+                }
+                catch { /* Local discard is explicit; server staging expires on its original deadline. */ }
+            await this.storage.clear(value.createOperationId);
+            this.binding = null;
+            this.target = null;
+            return null;
+        });
+    }
+    async clearSaved() { return this.queue(async () => { const value = await this.read(); if (!value)
+        return null; if (!value.saved)
+        throw new CaptureError('Resolve the current capture first.'); await this.storage.clear(value.createOperationId); this.target = null; this.binding = null; return null; }); }
+}

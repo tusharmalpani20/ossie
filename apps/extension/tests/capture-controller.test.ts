@@ -1,0 +1,21 @@
+import { expect, test } from "bun:test";
+const cases = {
+  pause: "Pause stops heartbeat immediately while upload is stalled",
+  restart: "worker restart retains recovery but never restores numeric tab authority",
+  quota: "quota failure preserves durable state and prevents screenshot submission",
+  sender: "unbound content senders cannot capture pixels or submit actions",
+  "lost-ack": "lost acknowledgement checks the exact operation without re-uploading confirmed pixels",
+  "absent-replay": "authoritative absence is checked before replaying the identical pending operation",
+  "pause-pixels": "Pause invalidates a screenshot in progress before persistence or upload",
+  finish: "unknown Finish fences changed proposals and discarding until exact recovery succeeds",
+  "invalid-finish": "invalid review fields remain editable without persisting or sending Finish",
+  "finish-409": "conflicting Finish returns to Review only after authoritative operation absence",
+  "finish-422": "rejected Finish can be corrected explicitly without silently creating another operation",
+  "finish-retry-rejected": "unknown Finish retry resolves a definite rejection back to editable Review",
+  "finish-status-unavailable": "failed conflict reconciliation retains the immutable Finish recovery record",
+};
+for (const [scenario, name] of Object.entries(cases)) test(name, async () => {
+  const process = Bun.spawn(["bun", "run", "apps/extension/tests/capture-controller-harness.ts", scenario], { stdout: "pipe", stderr: "pipe" });
+  const [stdout, stderr, code] = await Promise.all([new Response(process.stdout).text(), new Response(process.stderr).text(), process.exited]);
+  expect(stderr).toBe(""); expect(code).toBe(0); expect(JSON.parse(stdout)).toEqual({ passed: true, scenario });
+});

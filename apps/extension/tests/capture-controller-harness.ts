@@ -1,0 +1,232 @@
+// Each scenario runs in a fresh process: Chrome globals/controller state cannot leak.
+import assert from "node:assert/strict";
+import { CaptureController } from "../src/capture-controller";
+import { CaptureStorage, CAPTURE_STORAGE_KEY, type CaptureStorageAdapter } from "../src/capture-storage";
+import { CaptureError, type CaptureTransport } from "../src/capture-transport";
+import type { CaptureScope, CapturePageEvent, PageBinding, PageSnapshot, ServerCaptureReceipt } from "../src/capture-types";
+
+const scenario = Bun.argv[2]!;
+const extensionId = "a".repeat(32);
+(globalThis as unknown as { chrome: unknown }).chrome = { runtime: { id: extensionId } };
+const ids = {
+  instance: "01K6DECKBR89TE8WT9PS38EVK1", actor: "01K6DECKBR89TE8WT9PS38EVK2", organization: "01K6DECKBR89TE8WT9PS38EVK3",
+  project: "01K6DECKBR89TE8WT9PS38EVK4", session: "01K6DECKBR89TE8WT9PS38EVK5", action: "01K6DECKBR89TE8WT9PS38EVK6",
+  asset: "01K6DECKBR89TE8WT9PS38EVK7", content: "01K6DECKBR89TE8WT9PS38EVK8",
+};
+const scope: CaptureScope = { instanceId: ids.instance, actorId: ids.actor, organizationId: ids.organization, projectId: ids.project, kind: "document", origin: "http://localhost:4000", instanceLabel: "Local", organizationName: "Organization", projectName: "Project" };
+const time = "2026-10-02T12:00:00.000Z";
+let server: ServerCaptureReceipt = { id: ids.session, instanceId: ids.instance, origin: scope.origin, organizationId: ids.organization, projectId: ids.project, kind: "document", state: "active", revision: 1, confirmedCount: 0, startedAt: time, updatedAt: time, recoveryDeadline: "2026-11-01T12:00:00.000Z", contentId: null, finishedAt: null };
+let stored: Record<string, unknown> = {};
+let quotaFails = false;
+const writes: Record<string, unknown>[] = [];
+const adapter: CaptureStorageAdapter = {
+  get: async () => structuredClone(stored),
+  set: async value => { if (quotaFails) throw new Error("Synthetic quota failure"); stored = { ...stored, ...structuredClone(value) }; writes.push(structuredClone(value)); },
+  remove: async key => { if (quotaFails) throw new Error("Synthetic quota failure"); delete stored[key]; },
+};
+const storage = new CaptureStorage(adapter);
+const snapshot: PageSnapshot = { href: "https://synthetic.test/", title: "Synthetic", viewport: { width: 800, height: 600 }, scroll: { x: 0, y: 0 } };
+const pngDataUrl = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==";
+let binding!: PageBinding;
+let screenshots = 0, binds = 0;
+const enabled: boolean[] = [];
+let pixels: (() => Promise<string>) | null = null;
+const browser = {
+  currentTab: async () => ({ id: 7, windowId: 9, url: snapshot.href, title: snapshot.title }),
+  bindCapturePage: async (tabId: number, windowId: number, nonce: string) => {
+    // The actual page driver requires a cryptographically random32byte nonce.
+    assert.match(nonce, /^[A-Za-z0-9_-]{43}$/);
+    binds++; binding = { tabId, windowId, documentId: "synthetic-document", nonce };
+    return { binding, snapshot: structuredClone(snapshot) };
+  },
+  setCapturePageEnabled: async (_binding: PageBinding, value: boolean) => { enabled.push(value); },
+  capturePagePixels: async (_binding: PageBinding, _snapshot: PageSnapshot, current: () => boolean) => {
+    screenshots++; assert.equal(current(), true);
+    return pixels ? pixels() : pngDataUrl;
+  },
+};
+function sender(change: Partial<chrome.runtime.MessageSender> = {}): chrome.runtime.MessageSender {
+  return { id: extensionId, tab: { id: 7, windowId: 9 } as chrome.tabs.Tab, frameId: 0, documentId: binding.documentId, ...change };
+}
+const metadata = { instruction: "Click button", pageTitle: "Synthetic", sourceUrl: snapshot.href, viewport: snapshot.viewport, click: { x: 0.25, y: 0.75 }, target: { tag: "button", role: "button" }, capturedAt: time };
+function event(): CapturePageEvent { return { action: "captureEvent", nonce: binding.nonce, event: "click", metadata: structuredClone(metadata), snapshot: structuredClone(snapshot) }; }
+function deferred<T>() { let resolve!: (value: T) => void; const promise = new Promise<T>(yes => { resolve = yes; }); return { resolve, promise }; }
+type Call = { path: string; body: unknown };
+const calls: Call[] = [];
+const actionResult = { action: { id: ids.action, assetId: ids.asset, captureSessionId: ids.session, projectId: ids.project }, confirmedCount: 1 };
+let upload: ((path: string, body: FormData) => Promise<unknown>) | null = null;
+let finish: ((body: unknown) => Promise<unknown>) | null = null;
+let savedAction: typeof actionResult | null = null;
+let finishResult: { content: { id: string; projectId: string; kind: string; title: string } } | null = null;
+let finishStatusUnavailable = false;
+const fakeNetwork = {
+  json: async <T>(actualScope: CaptureScope, path: string, body?: unknown): Promise<T> => {
+    assert.deepEqual(actualScope, scope, "Every request must retain its original frozen scope");
+    calls.push({ path, body });
+    if (path.endsWith("/capture-sessions") && body) return { captureSession: structuredClone(server) } as T;
+    if (body instanceof FormData) {
+      const retained = await storage.read();
+      assert(retained?.pendingAction, "Screenshot and exact operation must be durable before upload");
+      assert(path.endsWith(retained.pendingAction.operationId));
+      assert.equal(body.get("metadata"), JSON.stringify(retained.pendingAction.metadata));
+      assert.deepEqual(Buffer.from(await (body.get("screenshot") as Blob).arrayBuffer()), Buffer.from(pngDataUrl.slice(22), "base64"));
+      if (upload) return await upload(path, body) as T;
+      savedAction = structuredClone(actionResult); server = { ...server, revision: 2, confirmedCount: 1 };
+      return structuredClone(actionResult) as T;
+    }
+    if (/\/actions\//.test(path)) return { ...(savedAction ?? { action: null }) } as T;
+    if (/\/finish-operations\//.test(path)) {
+      if (finishStatusUnavailable) throw new CaptureError("Synthetic reconciliation unavailable", 403);
+      return structuredClone(finishResult ?? { content: null }) as T;
+    }
+    if (path.endsWith("/finish") && body) {
+      const retained = await storage.read(); assert.deepEqual(retained?.finish?.proposal, body, "Finish proposal must precede request durably");
+      if (finish) return await finish(body) as T;
+      finishResult = { content: { id: ids.content, projectId: ids.project, kind: "document", title: "Reviewed" } };
+      return structuredClone(finishResult) as T;
+    }
+    if (body && /\/(pause|resume|discard)$/.test(path)) {
+      const action = path.split("/").at(-1)!;
+      server = { ...server, state: action === "resume" ? "active" : action === "discard" ? "discarded" : "paused", revision: server.revision + 1 };
+      return { captureSession: structuredClone(server) } as T;
+    }
+    if (path.endsWith(ids.session)) return { captureSession: structuredClone(server) } as T;
+    throw new Error("Unexpected fixture network request");
+  },
+  preview: async () => ({ dataUrl: "data:image/webp;base64,fixture" }),
+};
+const transport = fakeNetwork as unknown as CaptureTransport;
+const controller = new CaptureController(storage, transport, async () => structuredClone(scope), browser);
+await controller.start("document");
+assert.equal((await controller.state())?.status, "recording");
+
+if (scenario === "pause") {
+  const entered = deferred<void>(), release = deferred<unknown>();
+  upload = async () => { entered.resolve(); return release.promise; };
+  const pending = controller.event(event(), sender()); await entered.promise;
+  assert.equal((await storage.read())?.pendingAction !== null, true);
+  const paused = controller.pause();
+  assert.equal(controller.heartbeat(sender(), binding.nonce).recording, false, "Pause must bypass a stalled network queue synchronously");
+  assert.equal(enabled.at(-1), false);
+  assert.equal((await controller.state())?.pending, true);
+  server = { ...server, revision: 2, confirmedCount: 1 }; release.resolve(actionResult);
+  await pending; await paused;
+  assert.equal((await controller.state())?.status, "paused");
+  assert.equal((await storage.read())?.pendingAction, null);
+} else if (scenario === "restart") {
+  const original = await storage.read(); assert(original);
+  const restarted = new CaptureController(new CaptureStorage(adapter), transport, async () => structuredClone(scope), browser);
+  assert.equal((await restarted.state())?.status, "paused");
+  assert.equal(restarted.heartbeat(sender(), binding.nonce).recording, false);
+  await assert.rejects(() => restarted.resume(), /authority ended|restarted/);
+  assert.equal(binds, 1, "Stored tab numbers cannot silently rebind after restart");
+  assert.equal((await storage.read())?.createOperationId, original.createOperationId);
+  assert.equal(JSON.stringify(stored).includes('"tabId"'), false);
+} else if (scenario === "quota") {
+  const before = structuredClone(stored); quotaFails = true;
+  await assert.rejects(() => controller.event(event(), sender()), /storage|capture/i);
+  assert.equal(calls.filter(call => call.body instanceof FormData).length, 0);
+  assert.deepEqual(stored, before, "Quota failure preserves the last durable recovery item");
+  assert.equal(controller.heartbeat(sender(), binding.nonce).recording, false);
+} else if (scenario === "sender") {
+  for (const bad of [sender({ id: "b".repeat(32) }), sender({ frameId: 1 }), sender({ documentId: "new-document" }), sender({ tab: { id: 8, windowId: 9 } as chrome.tabs.Tab })]) {
+    await assert.rejects(() => controller.event(event(), bad), /not bound/);
+  }
+  await assert.rejects(() => controller.event({ ...event(), nonce: "different" }, sender()), /not bound/);
+  assert.equal(screenshots, 0); assert.equal(calls.filter(call => call.body instanceof FormData).length, 0);
+  controller.tabChanged(8, 9);
+  assert.equal(controller.heartbeat(sender(), binding.nonce).recording, false);
+} else if (scenario === "lost-ack") {
+  upload = async () => { savedAction = structuredClone(actionResult); server = { ...server, revision: 2, confirmedCount: 1 }; throw new CaptureError("Synthetic lost acknowledgement"); };
+  await assert.rejects(() => controller.event(event(), sender()), /lost acknowledgement/);
+  const original = (await storage.read())?.pendingAction; assert(original);
+  await controller.check();
+  assert.equal(calls.filter(call => call.body instanceof FormData).length, 1, "An existing action receipt must prevent re-upload");
+  assert(calls.some(call => call.path.endsWith('/actions/' + original.operationId) && call.body === undefined));
+  assert.equal((await storage.read())?.pendingAction, null);
+  assert.equal((await controller.state())?.session?.confirmedCount, 1);
+} else if (scenario === "absent-replay") {
+  upload = async () => { throw new CaptureError("Synthetic interrupted submission"); };
+  await assert.rejects(() => controller.event(event(), sender()));
+  const original = (await storage.read())?.pendingAction; assert(original);
+  upload = null;
+  const offset = calls.length;
+  await controller.check();
+  const recovery = calls.slice(offset);
+  assert.equal(recovery[0]?.path.endsWith('/actions/' + original.operationId), true); assert.equal(recovery[0]?.body, undefined);
+  const replay = recovery.find(call => call.body instanceof FormData); assert(replay);
+  assert.equal(replay.path.endsWith(original.operationId), true);
+  assert.equal((await storage.read())?.pendingAction, null);
+  assert.equal(controller.heartbeat(sender(), binding.nonce).recording, false);
+  assert.equal((await controller.state())?.status, "paused");
+} else if (scenario === "pause-pixels") {
+  const entered = deferred<void>(), release = deferred<string>();
+  pixels = async () => { entered.resolve(); return release.promise; };
+  const pending = controller.event(event(), sender()); await entered.promise;
+  const paused = controller.pause(); assert.equal(controller.heartbeat(sender(), binding.nonce).recording, false);
+  release.resolve(pngDataUrl); await assert.rejects(() => pending, /interrupted/); await paused;
+  assert.equal((await storage.read())?.pendingAction, null); assert.equal(calls.filter(call => call.body instanceof FormData).length, 0);
+} else if (scenario === "finish") {
+  await controller.event(event(), sender()); await controller.review();
+  finish = async () => { throw new CaptureError("Synthetic lost Finish acknowledgement"); };
+  const proposal = { title: "Reviewed", summary: "", actions: [{ actionId: ids.action, instruction: "Click button", altText: "Synthetic page" }] };
+  await assert.rejects(() => controller.finish(proposal), /lost Finish/);
+  const retained = (await storage.read())?.finish; assert(retained);
+  await assert.rejects(() => controller.finish({ ...proposal, title: "Changed" }), /pending/);
+  await assert.rejects(() => controller.discard(), /Finish result/);
+  finish = null;
+  const offset = calls.length; await controller.checkFinish();
+  assert.equal(calls[offset]?.path.endsWith('/finish-operations/' + retained.operationId), true);
+  const replay = calls.slice(offset).find(call => call.path.endsWith('/finish') && call.body); assert(replay);
+  assert.deepEqual(replay.body, retained.proposal);
+  assert.equal((await controller.state())?.status, "saved");
+  assert.equal((await storage.read())?.finish, null);
+  assert.equal((await controller.state())?.saved?.id, ids.content);
+} else if (["finish-409", "finish-422", "finish-retry-rejected", "finish-status-unavailable"].includes(scenario)) {
+  await controller.event(event(), sender()); await controller.review();
+  const proposal = { title: "Reviewed", summary: "", actions: [{ actionId: ids.action, instruction: "Click button", altText: "Synthetic page" }] };
+  const retry = scenario === "finish-retry-rejected";
+  finish = async () => { throw new CaptureError("Synthetic rejected proposal", retry ? 0 : scenario === "finish-422" ? 422 : 409); };
+  if (scenario === "finish-status-unavailable") {
+    finishStatusUnavailable = true;
+    await assert.rejects(() => controller.finish(proposal), /reconciliation unavailable/);
+    const retained = (await storage.read())?.finish; assert(retained);
+    assert.equal((await controller.state())?.finishUnknown, true);
+    await assert.rejects(() => controller.finish({ ...proposal, title: "Corrected" }), /pending/);
+    assert.equal(calls.filter(call => call.path.endsWith('/finish') && call.body).length, 1);
+    assert.deepEqual((await storage.read())?.finish, retained);
+  } else {
+    if (retry) {
+      await assert.rejects(() => controller.finish(proposal), /rejected proposal/);
+      assert((await storage.read())?.finish);
+      finish = async () => { throw new CaptureError("Synthetic rejected proposal", 422); };
+      await controller.checkFinish();
+    } else await controller.finish(proposal);
+    const submissions = calls.filter(call => call.path.endsWith('/finish') && call.body);
+    assert.equal(submissions.length, retry ? 2 : 1, "Definite rejection cannot silently issue a new operation");
+    if (retry) assert.deepEqual(submissions[0]!.body, submissions[1]!.body);
+    const rejected = submissions[0]!.body as { operationId: string };
+    const lastPost = calls.lastIndexOf(submissions.at(-1)!);
+    assert.equal(calls[lastPost + 1]?.path.endsWith('/finish-operations/' + rejected.operationId), true);
+    assert.equal(calls[lastPost + 1]?.body, undefined);
+    assert.equal(calls[lastPost + 2]?.path.endsWith(ids.session), true, "Current session must be read after confirmed absence");
+    assert.equal((await controller.state())?.status, "reviewing");
+    assert.equal((await controller.state())?.finishUnknown, false);
+    assert.match((await controller.state())?.error ?? "", /Review the current steps/);
+    assert.equal((await storage.read())?.finish, null);
+    await controller.review();
+    finish = null;
+    await controller.finish({ ...proposal, title: "Corrected" });
+    const corrected = calls.filter(call => call.path.endsWith('/finish') && call.body).at(-1)!.body as { operationId: string; title: string };
+    assert.notEqual(corrected.operationId, rejected.operationId, "Only explicit corrected Finish gets a new identity");
+    assert.equal(corrected.title, "Corrected");
+    assert.equal((await controller.state())?.status, "saved");
+  }
+} else if (scenario === "invalid-finish") {
+  await controller.event(event(), sender()); await controller.review();
+  await assert.rejects(() => controller.finish({ title: "Reviewed", summary: "", actions: [{ actionId: ids.action, instruction: "", altText: "" }] }));
+  assert.equal((await storage.read())?.finish, null);
+  assert.equal(calls.filter(call => call.path.endsWith('/finish') && call.body).length, 0);
+  assert.equal((await controller.state())?.status, "reviewing");
+} else throw new Error("Unknown controller scenario");
+process.stdout.write(JSON.stringify({ passed: true, scenario }));
