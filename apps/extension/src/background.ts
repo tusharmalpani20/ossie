@@ -1,5 +1,6 @@
 import { CaptureController } from "./capture-controller";
-import { CaptureStorage } from "./capture-storage";
+import { CaptureStorage, CaptureStorageError } from "./capture-storage";
+import { CapturePageError } from "./capture-page";
 import { CaptureTransport, CaptureError } from "./capture-transport";
 import type { CaptureScope } from "./capture-types";
 import type { ConnectionState, Organization, Project, CollectionPage } from "./extension-types";
@@ -219,7 +220,7 @@ async function handle(args: Record<string, unknown>) {
   }
 }
 function reply(job: Promise<unknown>, respond: (value: unknown) => void) {
-  void job.then(data => respond({ ok: true, data }), failure => respond({ ok: false, error: failure instanceof Error ? failure.message : "The extension could not confirm this action.", ...(failure instanceof BrokerError ? { status: failure.status, fields: failure.fields, state: failure.state } : failure instanceof CaptureError ? {status:failure.status} : {}) }));
+  void job.then(data => respond({ ok: true, data }), failure => respond({ ok: false, error: failure instanceof BrokerError || failure instanceof CaptureError || failure instanceof CaptureStorageError || failure instanceof CapturePageError ? failure.message : "The extension could not confirm this action. Check the original tab and instance.", ...(failure instanceof BrokerError ? { status: failure.status, fields: failure.fields, state: failure.state } : failure instanceof CaptureError ? {status:failure.status} : {}) }));
 }
 chrome.runtime.onMessage.addListener((message: unknown, sender, respond) => {
   if (!message || typeof message !== "object" || sender.id !== chrome.runtime.id) { respond({ok:false,error:"This action must come from the Ossie extension."}); return false; }

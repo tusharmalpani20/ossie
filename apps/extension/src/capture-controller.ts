@@ -1,8 +1,8 @@
-import { CaptureStorage } from './capture-storage';
+import { CaptureStorage, CaptureStorageError } from './capture-storage';
 import type { CaptureRecord, CaptureScope, ServerCaptureReceipt, PageBinding, CapturePageEvent, PageSnapshot } from './capture-types';
 import type { CaptureState, CaptureFinishProposal, CaptureActionPage } from './capture-ui-types';
 import { CaptureError, CaptureTransport, captureId } from './capture-transport';
-import { currentTab, bindCapturePage, setCapturePageEnabled, capturePagePixels } from './capture-page';
+import { CapturePageError, currentTab, bindCapturePage, setCapturePageEnabled, capturePagePixels } from './capture-page';
 type Driver = {
     currentTab: typeof currentTab;
     bindCapturePage: typeof bindCapturePage;
@@ -11,7 +11,7 @@ type Driver = {
 };
 const driver: Driver = { currentTab, bindCapturePage, setCapturePageEnabled, capturePagePixels };
 function bindingNonce() { return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
-const errorMessage = (error: unknown) => error instanceof Error ? error.message.slice(0, 1000) : 'Capture could not be confirmed. Check the original instance.';
+const errorMessage = (error: unknown) => error instanceof CaptureError || error instanceof CaptureStorageError || error instanceof CapturePageError ? error.message.slice(0, 1000) : 'Browser capture could not be confirmed. Check access to the original tab and instance.';
 const sessionPath = (record: CaptureRecord) => `/api/extension/capture-sessions/${record.serverReceipt!.id}`;
 function receipt(record: CaptureRecord, value: ServerCaptureReceipt) {
     if (!value || !captureId(value.id) || value.instanceId !== record.scope.instanceId || value.origin !== record.scope.origin || value.organizationId !== record.scope.organizationId || value.projectId !== record.scope.projectId || value.kind !== record.scope.kind || !Number.isSafeInteger(value.revision) || value.revision < 1 || !Number.isSafeInteger(value.confirmedCount) || value.confirmedCount < 0)

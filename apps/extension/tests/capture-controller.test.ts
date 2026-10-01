@@ -1,4 +1,6 @@
 import { expect, test } from "bun:test";
+import { fileURLToPath } from "node:url";
+const harness = fileURLToPath(new URL("./capture-controller-harness.ts", import.meta.url));
 const cases = {
   pause: "Pause stops heartbeat immediately while upload is stalled",
   restart: "worker restart retains recovery but never restores numeric tab authority",
@@ -15,7 +17,7 @@ const cases = {
   "finish-status-unavailable": "failed conflict reconciliation retains the immutable Finish recovery record",
 };
 for (const [scenario, name] of Object.entries(cases)) test(name, async () => {
-  const process = Bun.spawn(["bun", "run", "apps/extension/tests/capture-controller-harness.ts", scenario], { stdout: "pipe", stderr: "pipe" });
-  const [stdout, stderr, code] = await Promise.all([new Response(process.stdout).text(), new Response(process.stderr).text(), process.exited]);
+  const child = Bun.spawn([process.execPath, harness, scenario], { stdout: "pipe", stderr: "pipe" });
+  const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
   expect(stderr).toBe(""); expect(code).toBe(0); expect(JSON.parse(stdout)).toEqual({ passed: true, scenario });
 });
