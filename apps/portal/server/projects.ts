@@ -12,27 +12,32 @@ const projectSelect = `SELECT p.id::text,p.organization_id::text AS "organizatio
  JOIN organization_memberships om ON om.organization_id=p.organization_id AND om.user_id=$1::ulid
  LEFT JOIN project_memberships pm ON pm.project_id=p.id AND pm.user_id=$1::ulid
  WHERE (om.role='admin' OR pm.user_id IS NOT NULL)`;
-async function readProject(db: Db, auth: Session, id: string) {
+export async function readProject(db: Db, auth: Session, id: string) {
   const rows = await db.unsafe(`${projectSelect} AND p.id=$2::ulid`, [auth.user_id, id]);
   if (!rows[0]) throw unavailable();
   return rows[0];
 }
 async function organizationAccess(tx: TransactionSQL, auth: Session, id: string) {
+  await tx`SELECT id FROM organizations WHERE id=${id} FOR UPDATE`;
   const rows = await tx`SELECT role FROM organization_memberships WHERE organization_id=${id} AND user_id=${auth.user_id} FOR UPDATE`;
   if (!rows[0]) throw new ApiError(403, "This Organization is unavailable.");
   return rows[0].role as string;
 }
-async function projectAuthority(tx: TransactionSQL, auth: Session, id: string) {
-  // Resolve only the tenant identity first. Private Project fields remain inaccessible until authorization.
+export async function projectAccess(tx: TransactionSQL, auth: Session, id: string, manage = false) {
+  // All Project mutations and recovery reads lock Organization before memberships and Project.
+  // This prevents two actors locking each other's membership during concurrent transfers.
   const projects = await tx`SELECT organization_id::text FROM projects WHERE id=${id}`;
   if (!projects[0]) throw unavailable();
+  await tx`SELECT id FROM organizations WHERE id=${projects[0].organization_id} FOR UPDATE`;
   const memberships = await tx`SELECT role FROM organization_memberships WHERE organization_id=${projects[0].organization_id} AND user_id=${auth.user_id} FOR UPDATE`;
   if (!memberships[0]) throw unavailable();
   const rows = await tx`SELECT owner_id::text FROM projects WHERE id=${id} FOR UPDATE`;
   const direct = await tx`SELECT role FROM project_memberships WHERE project_id=${id} AND user_id=${auth.user_id} FOR UPDATE`;
   if (memberships[0].role !== "admin" && !direct[0]) throw unavailable();
-  if (memberships[0].role !== "admin" && rows[0].owner_id !== auth.user_id) throw new ApiError(403, "You do not have permission to change this Project.");
+  if (manage && memberships[0].role !== "admin" && rows[0].owner_id !== auth.user_id) throw new ApiError(403, "You do not have permission to change this Project.");
+  return await readProject(tx, auth, id);
 }
+const projectAuthority = (tx: TransactionSQL, auth: Session, id: string) => projectAccess(tx, auth, id, true);
 function identity(body: Record<string, unknown>, creating: boolean) {
   const name = value(body, "name").trim();
   const slug = value(body, "slug").trim().toLowerCase();
@@ -55,7 +60,7 @@ function conflict(error: unknown): never {
   }
   throw error;
 }
-async function projectAudit(tx: TransactionSQL, auth: Session, project: Record<string, unknown>, operation: string, summary: object) {
+export async function projectAudit(tx: TransactionSQL, auth: Session, project: Record<string, unknown>, operation: string, summary: object) {
   await audit(tx, auth.user_id, String(project.organizationId), String(project.id), operation, summary, String(project.id));
 }
 export async function projectRoutes(db: SQL, request: Request, auth: Session | null, origin?: string): Promise<Response | null> {
@@ -70,6 +75,7 @@ export async function projectRoutes(db: SQL, request: Request, auth: Session | n
     const organizationId = requiredId(operation[1]!);
     if (!operationPattern.test(operation[2]!)) throw new ApiError(404, "This Project operation is unavailable.");
     const project = await authenticatedMutation(db, auth, async tx => {
+      await tx`SELECT id FROM organizations WHERE id=${organizationId} FOR UPDATE`;
       const membership = await tx`SELECT role FROM organization_memberships WHERE organization_id=${organizationId} AND user_id=${auth.user_id} FOR UPDATE`;
       if (!membership[0]) throw new ApiError(404, "This Project operation is unavailable.");
       await tx`SELECT pg_advisory_xact_lock(hashtextextended(${`${auth.user_id}:${operation[2]!}`},0))`;
@@ -102,7 +108,7 @@ export async function projectRoutes(db: SQL, request: Request, auth: Session | n
     });
     return respond(result);
   }
-  if (request.method === "GET" && detail && !detail[2]) return respond({ project: await readProject(db, auth, requiredId(detail[1]!)) });
+  if (request.method === "GET" && detail && !detail[2]) return respond({ project: await authenticatedMutation(db, auth, tx => projectAccess(tx, auth, requiredId(detail[1]!))) });
   if (request.method !== "POST") throw new ApiError(404, "This endpoint is unavailable.");
   if (operation) throw new ApiError(404, "This endpoint is unavailable.");
   const body = await jsonBody(request, origin);

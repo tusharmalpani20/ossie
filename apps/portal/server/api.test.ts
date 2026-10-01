@@ -338,3 +338,225 @@ test("invitation expiry is checked after a lock wait and recovery reads serializ
   expect(pending).toBe("waiting");
   expect((await statusRequest).status).toBe(404);
 });
+
+async function joinOrganization(adminClient: Client, org: string, client: Client, role = "member") {
+  const issued = await invite(adminClient, org, role);
+  expect((await request(`/api/invitations/${issued.token}/accept`, client, {})).status).toBe(200);
+}
+
+test("Project roster, eligible candidates, add/remove, and inherited access enforce permissions", async () => {
+  const adminActor = await signup("roster-admin");
+  const owner = await signup("roster-owner");
+  const candidate = await signup("roster-candidate");
+  const otherAdmin = await signup("roster-admin-two");
+  const outsider = await signup("roster-outsider");
+  const org = await organization(adminActor.client, "roster-org");
+  await joinOrganization(adminActor.client, org, owner.client);
+  await joinOrganization(adminActor.client, org, candidate.client);
+  await joinOrganization(adminActor.client, org, otherAdmin.client, "admin");
+  const created = await createProject(owner.client, org, "Roster Project", "roster-project");
+  const id = created.data.project.id;
+  expect((await request(`/api/projects/${id}/members`, outsider.client)).status).toBe(404);
+  expect((await request(`/api/projects/${id}/members/${owner.userId}/remove`, outsider.client, {})).status).toBe(404);
+  expect((await request(`/api/projects/${id}/ownership`, outsider.client, { userId: outsider.userId, expectedOwnerId: owner.userId })).status).toBe(404);
+  expect((await request(`/api/projects/${id}/member-candidates`, candidate.client)).status).toBe(404);
+  const eligible = await request(`/api/projects/${id}/member-candidates?kind=add`, owner.client);
+  expect(eligible.data.items.map((person: { userId: string }) => person.userId)).toEqual([candidate.userId]);
+  const transferChoices = await request(`/api/projects/${id}/member-candidates?kind=transfer`, owner.client);
+  expect(transferChoices.data.items.map((person: { userId: string }) => person.userId).sort()).toEqual([adminActor.userId, candidate.userId, otherAdmin.userId].sort());
+  expect((await request(`/api/projects/${id}/members`, owner.client, { userId: outsider.userId })).status).toBe(404);
+  expect((await request(`/api/projects/${id}/members`, owner.client, { userId: otherAdmin.userId })).status).toBe(409);
+  const added = await request(`/api/projects/${id}/members`, owner.client, { userId: candidate.userId });
+  expect(added.status).toBe(200);
+  expect(added.data.project.revision).toBe(2);
+  expect((await request(`/api/projects/${id}/members`, owner.client, { userId: candidate.userId })).status).toBe(409);
+  const roster = await request(`/api/projects/${id}/members`, candidate.client);
+  expect(roster.status).toBe(200);
+  expect(roster.data.totalAll).toBe(2);
+  const searched = await request(`/api/projects/${id}/members?q=ROSTER-CANDIDATE@&page=99&pageSize=50`, owner.client);
+  expect(searched.data.total).toBe(1);
+  expect(searched.data.page).toBe(1);
+  expect(searched.data.items[0].userId).toBe(candidate.userId);
+  expect((await request(`/api/projects/${id}/members?pageSize=10`, owner.client)).status).toBe(422);
+  expect(roster.data.items[0].userId).toBe(owner.userId);
+  expect(roster.data.items[0].role).toBe("owner");
+  expect(roster.data.items[1].email).toBe("roster-candidate@example.test");
+  expect((await request(`/api/projects/${id}/member-candidates`, candidate.client)).status).toBe(403);
+  expect((await request(`/api/projects/${id}/members/${owner.userId}/remove`, candidate.client, {})).status).toBe(403);
+  expect((await request(`/api/projects/${id}/members/${owner.userId}/remove`, owner.client, {})).status).toBe(409);
+  expect((await request(`/api/projects/${id}/members/${candidate.userId}`, owner.client)).data.member.role).toBe("member");
+  const removed = await request(`/api/projects/${id}/members/${candidate.userId}/remove`, otherAdmin.client, {});
+  expect(removed.status).toBe(200);
+  expect(removed.data.project.revision).toBe(3);
+  expect((await request(`/api/projects/${id}/members/${candidate.userId}`, owner.client)).data.member).toBeNull();
+  expect((await request(`/api/projects/${id}/members`, candidate.client)).status).toBe(404);
+  expect((await request(`/api/projects/${id}/members/${candidate.userId}/remove`, owner.client, {})).status).toBe(409);
+  await db`DELETE FROM organization_memberships WHERE organization_id=${org} AND user_id=${candidate.userId}`;
+  expect((await request(`/api/projects/${id}/members`, owner.client, { userId: candidate.userId })).status).toBe(404);
+  expect(await db`SELECT id FROM audit_events WHERE project_id=${id} AND operation IN ('project.member.added','project.member.removed')`).toHaveLength(2);
+});
+
+test("ownership transfer keeps former Owner as Member and rejects concurrent/stale proposals", async () => {
+  const adminActor = await signup("transfer-admin");
+  const owner = await signup("transfer-owner");
+  const target = await signup("transfer-target");
+  const contender = await signup("transfer-contender");
+  const org = await organization(adminActor.client, "transfer-org");
+  await joinOrganization(adminActor.client, org, owner.client);
+  await joinOrganization(adminActor.client, org, target.client);
+  await joinOrganization(adminActor.client, org, contender.client, "admin");
+  const created = await createProject(owner.client, org, "Transfer Project", "transfer-project");
+  const id = created.data.project.id;
+  const results = await Promise.all([
+    request(`/api/projects/${id}/ownership`, adminActor.client, { userId: target.userId, expectedOwnerId: owner.userId }),
+    request(`/api/projects/${id}/ownership`, contender.client, { userId: contender.userId, expectedOwnerId: owner.userId }),
+  ]);
+  expect(results.map(r => r.status).sort()).toEqual([200, 409]);
+  const winner = results.find(result => result.status === 200)!.data.project;
+  expect(winner.revision).toBe(2);
+  const current = await request(`/api/projects/${id}`, owner.client);
+  expect(current.data.project.role).toBe("member");
+  expect(current.data.project.owner.id).toBe(winner.owner.id);
+  expect((await request(`/api/projects/${id}/members/${owner.userId}`, adminActor.client)).data.member.role).toBe("member");
+  expect((await request(`/api/projects/${id}/ownership`, owner.client, { userId: target.userId, expectedOwnerId: winner.owner.id })).status).toBe(403);
+  expect((await request(`/api/projects/${id}/ownership`, adminActor.client, { userId: winner.owner.id, expectedOwnerId: winner.owner.id })).status).toBe(409);
+  expect(await db`SELECT user_id::text FROM project_memberships WHERE project_id=${id} AND role='owner'`).toEqual(expect.arrayContaining([expect.objectContaining({ user_id: winner.owner.id })]));
+  expect(await db`SELECT id FROM project_memberships WHERE project_id=${id} AND role='owner'`).toHaveLength(1);
+  expect(await db`SELECT id FROM audit_events WHERE project_id=${id} AND operation='project.ownership.transferred'`).toHaveLength(1);
+  const transferBack = await request(`/api/projects/${id}/ownership`, adminActor.client, { userId: owner.userId, expectedOwnerId: winner.owner.id });
+  expect(transferBack.status).toBe(200);
+  expect(transferBack.data.project.revision).toBe(3);
+});
+
+test("membership and transfer audit failures roll back roles, ownership and revisions", async () => {
+  const owner = await signup("member-rollback-owner");
+  const candidate = await signup("member-rollback-candidate");
+  const org = await organization(owner.client, "member-rollback-org");
+  await joinOrganization(owner.client, org, candidate.client);
+  const created = await createProject(owner.client, org, "Rollback Membership", "rollback-membership");
+  const id = created.data.project.id;
+  await db.unsafe(`CREATE FUNCTION ${schema}.reject_membership_audit() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.operation IN ('project.member.added','project.member.removed','project.ownership.transferred') THEN RAISE EXCEPTION 'test rejection'; END IF; RETURN NEW; END $$`);
+  await db.unsafe(`CREATE TRIGGER reject_membership_audit BEFORE INSERT ON audit_events FOR EACH ROW EXECUTE FUNCTION ${schema}.reject_membership_audit()`);
+  expect((await request(`/api/projects/${id}/members`, owner.client, { userId: candidate.userId })).status).toBe(503);
+  expect((await request(`/api/projects/${id}/members/${candidate.userId}`, owner.client)).data.member).toBeNull();
+  expect((await request(`/api/projects/${id}/ownership`, owner.client, { userId: candidate.userId, expectedOwnerId: owner.userId })).status).toBe(503);
+  const stillOwned = await request(`/api/projects/${id}`, owner.client);
+  expect(stillOwned.data.project.owner.id).toBe(owner.userId);
+  expect(stillOwned.data.project.revision).toBe(1);
+  expect(await db`SELECT id FROM project_memberships WHERE project_id=${id}`).toHaveLength(1);
+  await db.unsafe("DROP TRIGGER reject_membership_audit ON audit_events");
+  await request(`/api/projects/${id}/members`, owner.client, { userId: candidate.userId });
+  await db.unsafe(`CREATE TRIGGER reject_membership_audit BEFORE INSERT ON audit_events FOR EACH ROW EXECUTE FUNCTION ${schema}.reject_membership_audit()`);
+  expect((await request(`/api/projects/${id}/members/${candidate.userId}/remove`, owner.client, {})).status).toBe(503);
+  expect((await request(`/api/projects/${id}/members/${candidate.userId}`, owner.client)).data.member.role).toBe("member");
+  await db.unsafe("DROP TRIGGER reject_membership_audit ON audit_events");
+});
+
+
+test("Project management and invitation writes from separate Admin sessions do not deadlock", async () => {
+  const actor = await signup("lock-order-admin");
+  const candidate = await signup("lock-order-candidate");
+  const org = await organization(actor.client, "lock-order-org");
+  await joinOrganization(actor.client, org, candidate.client);
+  const secondSession = { cookie: "" };
+  expect((await request("/api/auth/signin", secondSession, { email: "lock-order-admin@example.test", password: "test-password-123" })).status).toBe(200);
+  const id = (await createProject(actor.client, org, "Lock Order", "lock-order")).data.project.id;
+  let unlock!: () => void;
+  let locked!: () => void;
+  const acquired = new Promise<void>(resolve => { locked = resolve; });
+  const release = new Promise<void>(resolve => { unlock = resolve; });
+  const holder = db.begin(async tx => {
+    await tx`SELECT id FROM organizations WHERE id=${org} FOR UPDATE`;
+    locked();
+    await release;
+  });
+  await acquired;
+  // Queue the Project write first. A membership-first invitation would then hold
+  // its actor membership while waiting for the Organization, creating a cycle.
+  const adding = request(`/api/projects/${id}/members`, actor.client, { userId: candidate.userId });
+  await new Promise(resolve => setTimeout(resolve, 100));
+  const issuing = request(`/api/organizations/${org}/invitations`, secondSession, { role: "member" });
+  await new Promise(resolve => setTimeout(resolve, 100));
+  unlock();
+  await holder;
+  expect((await adding).status).toBe(200);
+  expect((await issuing).status).toBe(201);
+});
+
+test("waiting membership writes freshly recheck removed candidates and actor authority", async () => {
+  const actor = await signup("fresh-admin");
+  const owner = await signup("fresh-owner");
+  const candidate = await signup("fresh-candidate");
+  const org = await organization(actor.client, "fresh-org");
+  await joinOrganization(actor.client, org, owner.client);
+  await joinOrganization(actor.client, org, candidate.client);
+  const id = (await createProject(owner.client, org, "Fresh Authority", "fresh-authority")).data.project.id;
+  async function whileOrganizationLocked(work: () => ReturnType<typeof request>, change: (tx: import("bun").TransactionSQL) => Promise<unknown>) {
+    let unlock!: () => void;
+    let locked!: () => void;
+    const acquired = new Promise<void>(resolve => { locked = resolve; });
+    const release = new Promise<void>(resolve => { unlock = resolve; });
+    const holder = db.begin(async tx => {
+      await tx`SELECT id FROM organizations WHERE id=${org} FOR UPDATE`;
+      locked();
+      await release;
+      await change(tx);
+    });
+    await acquired;
+    const pending = work();
+    await new Promise(resolve => setTimeout(resolve, 100));
+    unlock();
+    await holder;
+    return pending;
+  }
+  const removed = await whileOrganizationLocked(
+    () => request(`/api/projects/${id}/ownership`, actor.client, { userId: candidate.userId, expectedOwnerId: owner.userId }),
+    tx => tx`DELETE FROM organization_memberships WHERE organization_id=${org} AND user_id=${candidate.userId}`,
+  );
+  expect(removed.status).toBe(404);
+  const demoted = await whileOrganizationLocked(
+    () => request(`/api/projects/${id}/members`, actor.client, { userId: owner.userId }),
+    tx => tx`UPDATE organization_memberships SET role='member' WHERE organization_id=${org} AND user_id=${actor.userId}`,
+  );
+  expect(demoted.status).toBe(404);
+  const project = (await request(`/api/projects/${id}`, owner.client)).data.project;
+  expect(project.owner.id).toBe(owner.userId);
+  expect(project.revision).toBe(1);
+  expect(await db`SELECT id FROM audit_events WHERE project_id=${id} AND operation IN ('project.member.added','project.ownership.transferred')`).toHaveLength(0);
+});
+
+
+test("member collections search beyond the first page and preserve bounded deterministic results", async () => {
+  const owner = await signup("zz-page-owner");
+  const org = await organization(owner.client, "member-page-org");
+  const id = (await createProject(owner.client, org, "Member Pages", "member-pages")).data.project.id;
+  await db.begin(async tx => {
+    const users = await tx`INSERT INTO users(name,email,password_hash)
+      SELECT 'Page Member '||lpad(n::text,2,'0'),'page-member-'||n||'@example.test',u.password_hash
+      FROM generate_series(0,30) n CROSS JOIN users u WHERE u.id=${owner.userId} RETURNING id`;
+    for (const user of users) await tx`INSERT INTO organization_memberships(organization_id,user_id,role) VALUES (${org},${user.id},'member')`;
+  });
+  const first = (await request(`/api/projects/${id}/member-candidates`, owner.client)).data;
+  const second = (await request(`/api/projects/${id}/member-candidates?page=2`, owner.client)).data;
+  expect(first.items).toHaveLength(25);
+  expect(second.items).toHaveLength(6);
+  expect(first.totalAll).toBe(31);
+  expect(second.items[0].name).toBe("Page Member 25");
+  expect(new Set([...first.items, ...second.items].map(person => person.userId)).size).toBe(31);
+  const search = (await request(`/api/projects/${id}/member-candidates?q=PAGE-MEMBER-30@`, owner.client)).data;
+  expect(search.total).toBe(1);
+  expect(search.totalAll).toBe(31);
+  expect(search.items[0].name).toBe("Page Member 30");
+  expect((await request(`/api/projects/${id}/member-candidates?q=%25`, owner.client)).data.total).toBe(0);
+  expect((await request(`/api/projects/${id}/member-candidates?pageSize=50`, owner.client)).data.items).toHaveLength(31);
+  expect((await request(`/api/projects/${id}/member-candidates?pageSize=100`, owner.client)).data.items).toHaveLength(31);
+  await db`INSERT INTO project_memberships(project_id,organization_id,user_id,role)
+    SELECT ${id},organization_id,user_id,'member' FROM organization_memberships WHERE organization_id=${org} AND role='member'`;
+  const roster = (await request(`/api/projects/${id}/members`, owner.client)).data;
+  const last = (await request(`/api/projects/${id}/members?page=99`, owner.client)).data;
+  expect(roster.items[0].userId).toBe(owner.userId);
+  expect(roster.items[1].name).toBe("Page Member 00");
+  expect(last.page).toBe(2);
+  expect(last.items).toHaveLength(7);
+  expect((await request(`/api/projects/${id}/member-candidates`, owner.client)).data.totalAll).toBe(0);
+});

@@ -1,5 +1,6 @@
 import type { SQL, TransactionSQL } from "bun";
 import { ApiError, requiredId, jsonBody, value, audit, authenticatedMutation as mutate, type Session } from "./core";
+import { projectMembershipRoutes } from "./project-membership";
 import { projectRoutes } from "./projects";
 import { createHash, randomBytes } from "node:crypto";
 
@@ -29,6 +30,8 @@ export function createApi(db: SQL, publicOrigin?: string) {
   }
   const authenticatedMutation = <T>(auth: Session, work: (tx: TransactionSQL) => Promise<T>) => mutate(db, auth, work);
   async function requireAdmin(tx: TransactionSQL, auth: Session, organizationId: string) {
+    // Use the same Organization-first order as Project management, including across sessions.
+    await tx`SELECT id FROM organizations WHERE id=${organizationId} FOR UPDATE`;
     const rows = await tx`SELECT role FROM organization_memberships WHERE user_id=${auth.user_id} AND organization_id=${organizationId} FOR UPDATE`;
     if (rows[0]?.role !== "admin") throw new ApiError(403, "You do not have permission to manage these invitations.");
   }
@@ -50,6 +53,8 @@ export function createApi(db: SQL, publicOrigin?: string) {
     const respond = (data: unknown, status = 200, headers?: HeadersInit) => Response.json(data, { status, headers: { "Cache-Control": "no-store", ...headers } });
     try {
       const auth = await session(request);
+      const membershipResponse = await projectMembershipRoutes(db, request, auth, configuredOrigin);
+      if (membershipResponse) return membershipResponse;
       const projectResponse = await projectRoutes(db, request, auth, configuredOrigin);
       if (projectResponse) return projectResponse;
       if (request.method === "GET" && path === "/api/session") return respond(await state(auth));
@@ -149,6 +154,7 @@ export function createApi(db: SQL, publicOrigin?: string) {
       if (path === "/api/organizations/select") {
         const organizationId = requiredId(value(body, "organizationId"));
         await authenticatedMutation(auth, async tx => {
+          await tx`SELECT id FROM organizations WHERE id=${organizationId} FOR UPDATE`;
           const memberships = await tx`SELECT id FROM organization_memberships WHERE organization_id=${organizationId} AND user_id=${auth.user_id} FOR UPDATE`;
           if (!memberships[0]) throw new ApiError(403, "This Organization is unavailable.");
           await tx`UPDATE sessions SET active_organization_id=${organizationId} WHERE id=${auth.id}`;
@@ -189,6 +195,10 @@ export function createApi(db: SQL, publicOrigin?: string) {
         const token = path.split("/")[3]!;
         if (!tokenPattern.test(token)) throw new ApiError(404, "This invitation is unavailable.");
         auth.active_organization_id = await authenticatedMutation(auth, async tx => {
+          const scope = await tx`SELECT organization_id::text FROM invitations WHERE credential_digest=${digest(token)}`;
+          if (!scope[0]) throw new ApiError(404, "This invitation is unavailable.");
+          // Revocation and membership changes acquire this lock before their dependent rows.
+          await tx`SELECT id FROM organizations WHERE id=${scope[0].organization_id} FOR UPDATE`;
           const locked = await tx`SELECT id::text FROM invitations WHERE credential_digest=${digest(token)} FOR UPDATE`;
           if (!locked[0]) throw new ApiError(404, "This invitation is unavailable.");
           // Check expiry after acquiring the row lock; waiting must not extend credential validity.
