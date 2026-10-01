@@ -1,0 +1,105 @@
+import * as Y from "yjs";
+import { draftId, draftString, invalidDraft } from "./draft-validation";
+
+export type DraftLabelPath =
+  | { type: "draft"; field: "title" | "summary" }
+  | { type: "section" | "chapter"; id: string; field: "title" }
+  | { type: "step" | "screen"; id: string; field: "title" | "altText" }
+  | { type: "guide"; id: string; field: "title" | "accessibleText" };
+
+export function getDraftLabel(doc: Y.Doc, path: DraftLabelPath): Y.Text {
+  const root = doc.getMap<unknown>("draft");
+  const kind = root.get("kind");
+  if (kind !== "document" && kind !== "demo") return invalidDraft();
+  if (!path || typeof path !== "object" || Object.keys(path).some(key => !["type", "field", "id"].includes(key))) return invalidDraft();
+  let node = root;
+  let fields: readonly string[];
+  if (path.type === "draft") {
+    if (Object.keys(path).length !== 2) return invalidDraft();
+    fields = ["title", "summary"];
+  } else {
+    if (Object.keys(path).length !== 3) return invalidDraft();
+    const collection = kind === "document"
+      ? { section: "sections", step: "blocks" }[path.type as "section" | "step"]
+      : { chapter: "chapters", screen: "screens", guide: "overlays" }[path.type as "chapter" | "screen" | "guide"];
+    if (!collection) return invalidDraft();
+    const records = root.get(collection);
+    if (!(records instanceof Y.Map)) return invalidDraft();
+    const found = records.get(draftId(path.id));
+    if (!(found instanceof Y.Map) || found.get("id") !== path.id || path.type === "step" && found.get("type") !== "step" || path.type === "guide" && found.get("type") !== "guide") return invalidDraft();
+    node = found;
+    fields = path.type === "step" || path.type === "screen" ? ["title", "altText"] : path.type === "guide" ? ["title", "accessibleText"] : ["title"];
+  }
+  const label = node.get(path.field);
+  if (!fields.includes(path.field) || !(label instanceof Y.Text)) return invalidDraft();
+  return label;
+}
+
+function splitSurrogate(text: string, index: number) {
+  return index > 0 && index < text.length && /[\uD800-\uDBFF]/.test(text[index - 1]!) && /[\uDC00-\uDFFF]/.test(text[index]!);
+}
+
+/** Preserve unchanged CRDT characters instead of replacing the entire label. */
+export function editDraftLabel(doc: Y.Doc, path: DraftLabelPath, value: string, origin: object): boolean {
+  const label = getDraftLabel(doc, path);
+  const maximum = path.type === "draft" ? path.field === "summary" ? 2000 : 255 : path.type === "section" || path.type === "chapter" ? 255 : 1000;
+  const minimum = path.type === "draft" && path.field === "summary" ? 0 : 1;
+  draftString(value, minimum, maximum);
+  if (minimum && !value.trim() || /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(value) || !origin || typeof origin !== "object") return invalidDraft();
+  const before = label.toString();
+  if (before === value) return false;
+  let start = 0;
+  while (start < before.length && start < value.length && before[start] === value[start]) start++;
+  if (splitSurrogate(before, start) || splitSurrogate(value, start)) start--;
+  let endBefore = before.length, endAfter = value.length;
+  while (endBefore > start && endAfter > start && before[endBefore - 1] === value[endAfter - 1]) { endBefore--; endAfter--; }
+  if (splitSurrogate(before, endBefore) || splitSurrogate(value, endAfter)) { endBefore++; endAfter++; }
+  doc.transact(() => {
+    if (endBefore > start) label.delete(start, endBefore - start);
+    if (endAfter > start) label.insert(start, value.slice(start, endAfter));
+  }, origin);
+  return true;
+}
+
+export class ActorDraftUndo {
+  readonly origin = {};
+  readonly manager: Y.UndoManager;
+  private field: string | null = null;
+  constructor(readonly doc: Y.Doc) {
+    this.manager = new Y.UndoManager(doc.getMap("draft"), { trackedOrigins: new Set([this.origin]), captureTimeout: 500 });
+    this.manager.on("stack-item-added", () => this.trim());
+  }
+  edit(path: DraftLabelPath, value: string) {
+    const field = `${path.type}:${"id" in path ? path.id : ""}:${path.field}`;
+    if (this.field !== field) this.stopCapturing();
+    const changed = editDraftLabel(this.doc, path, value, this.origin);
+    this.field = field;
+    return changed;
+  }
+  stopCapturing() { this.manager.stopCapturing(); this.field = null; }
+  undo() { this.stopCapturing(); return this.manager.undo(); }
+  redo() { this.stopCapturing(); return this.manager.redo(); }
+  destroy() { this.manager.clear(); this.manager.destroy(); }
+  private trim() {
+    const dropped = [...this.manager.undoStack.splice(0, Math.max(0, this.manager.undoStack.length - 100)), ...this.manager.redoStack.splice(0, Math.max(0, this.manager.redoStack.length - 100))];
+    if (!dropped.length) return;
+    // Yjs 13.6.33 UndoManager.clear/keepItem: released deleted structs must
+    // stop retaining payloads. Re-mark retained stacks, including overlap.
+    // https://github.com/yjs/yjs/blob/v13.6.33/src/utils/UndoManager.js
+    this.doc.transact(transaction => {
+      const mark = (stack: typeof dropped, keep: boolean) => {
+        for (const entry of stack) Y.iterateDeletedStructs(transaction, entry.deletions, item => {
+          if (!(item instanceof Y.Item)) return;
+          let current: Y.Item | null = item;
+          while (current && current.keep !== keep) {
+            current.keep = keep;
+            current = (current.parent as Y.AbstractType<unknown>)._item;
+          }
+        });
+      };
+      mark(dropped, false);
+      mark([...this.manager.undoStack, ...this.manager.redoStack], true);
+      if (this.doc.gc) for (const entry of dropped) Y.tryGc(entry.deletions, this.doc.store, this.doc.gcFilter);
+    }, this);
+  }
+}
