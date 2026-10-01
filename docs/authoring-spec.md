@@ -6,6 +6,8 @@ Status: target behavior and screen contract, not shipped functionality. All cont
 
 The [extension contract](extension-spec.md) specifies the single connected instance, destination binding, validation, recovery, and popup/side-panel screen states in more detail.
 
+Current subset: slices 010–012 implement immediate Project Media Asset persistence, bounded browser recording and exact local recovery, reviewed instruction/alt-text selection and ordering, and Finish into a new typed Document or Demo with retained initial history. Document Steps and Demo Screens keep real screenshot intrinsic dimensions; saved portal inspection is read-only. Existing-Draft insertion, annotations/redaction, collaborative editing and Demo playback remain targets. Actual native side-panel opening and the configured Pause/Resume shortcut are verified; discovery reports `capture: true` for this subset; see the [extension runtime evidence](../apps/extension/README.md).
+
 ### Connection to a chosen Ossie instance
 
 The extension connects to one Ossie deployment at a time, identified by normalized origin and an editable local label. The user enters an instance URL, verifies its compatible well-known endpoint over HTTPS (localhost development is an exception), then signs in through an instance-bound one-time code. To use another instance, sign out and connect to the new origin; do not show a simultaneously connected instance switcher. Display the connected instance and Organization/Project before recording. Any pending capture stays tied to its original instance until confirmed or explicitly discarded. An unreachable instance has retry and reconnect guidance. Host permission is requested for the active tab at capture time, with clear restricted-page handling.

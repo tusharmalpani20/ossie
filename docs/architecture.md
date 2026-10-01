@@ -5,7 +5,7 @@ Ossie is one Git repository and one Bun workspace. The portal and browser extens
 | Folder | Responsibility |
 | --- | --- |
 | `apps/portal` | Portal UI and Bun HTTP server |
-| `apps/extension` | Browser extension UI and future capture runtime |
+| `apps/extension` | Browser extension UI, broker and bounded capture runtime |
 | `packages/ui` | Shared themed components and semantic style tokens |
 | `packages/shared` | Types and validation shared across app boundaries |
 | `docs` | Product and technical documentation |
@@ -23,7 +23,7 @@ The entry schema and route boundaries are now implemented; see [server documenta
 
 The [slice 010 server boundary](../plans/010-immediate-capture-persistence.md) freezes Capture Session scope and serializes actor-scoped creation/action identities across extension logins. Multipart body reading and shared Sharp validation run before tenant locks while holding session/operation serialization; final Organization→Project→Capture Session locks and fresh database-clock checks authorize the commit. Screenshot file reservations are committed before the long transaction, held during exclusive writes/fsync, then removed atomically with the asset/event/reference/audit commit. Rollback or crash leaves durable cleanup jobs.
 
-Project-local SHA reuse preserves existing metadata/source type; persistent `has_capture` supports screenshot filtering separately from temporary capture references. Discard releases protection without erasing confirmed Library assets. Thirty-day expiry cleanup scrubs private action metadata before bounded asset removal, preserves manual reuse and other references, records retention audit atomically and keeps stripped operation tombstones. Project dependency review/purge includes capture rows. Browser capture, durable local event recovery and collaborative editing remain unimplemented; server Finish and typed initial Draft structure are now supplied below; discovery still reports `capture: false`.
+Project-local SHA reuse preserves existing metadata/source type; persistent `has_capture` supports screenshot filtering separately from temporary capture references. Discard releases protection without erasing confirmed Library assets. Thirty-day expiry cleanup scrubs private action metadata before bounded asset removal, preserves manual reuse and other references, records retention audit atomically and keeps stripped operation tombstones. Project dependency review/purge includes capture rows. Browser capture and bounded durable local recovery are supplied by slice 012 below; collaborative editing remains unimplemented. Discovery reports `capture: true` for the bounded new-Draft capture flow.
 
 ## Typed initial Drafts and new-content Finish
 
@@ -31,4 +31,12 @@ Project-local SHA reuse preserves existing metadata/source type; persistent `has
 
 PostgreSQL stores content metadata, current full encoded Draft/projection and one retained initial full-state history snapshot linked to a content-targeted Audit Event. Blank creation and extension new-content Finish use actor-scoped immutable proposals and operation receipts. Session/request gates span bounded body consumption before UUID parsing, followed by operation→Organization→Project→Capture Session locks. Finish commits typed content/state/history/audit/references/receipt/finished capture atomically and releases temporary protection afterward.
 
-Finished receipts remain after staging deadline cleanup while content lives. Draft/history references protect selected assets; Project lifecycle counts and FK-safe purge include content/history and stripped operation tombstones. Portal libraries and saved Draft views provide authorized, read-only inspection. Editor autosave, collaboration rooms/presence, existing-Draft insertion, Demo playback and Publications remain unimplemented. Hocuspocus/Tiptap wait for actual bindings; discovery stays `capture: false`.
+Finished receipts remain after staging deadline cleanup while content lives. Draft/history references protect selected assets; Project lifecycle counts and FK-safe purge include content/history and stripped operation tombstones. Portal libraries and saved Draft views provide authorized, read-only inspection. Editor autosave, collaboration rooms/presence, existing-Draft insertion, Demo playback and Publications remain unimplemented. Hocuspocus/Tiptap wait for actual bindings; discovery reports the slice 012 capture capability.
+
+## Bounded browser runtime
+
+[Slice 012](../plans/012-browser-capture-runtime.md) separates the background controller's immediate local recording gate from serialized server work. An isolated collector is injected after native `activeTab` authorization; sender extension/tab/window/frame/document/nonce checks and pre/post screenshot identity checks reject ambiguous pixels. Navigation interrupts capture. Restart remains paused without restoring numeric tab authority. The broker retains credentials and fixed exact-origin routes; content scripts receive neither secrets nor an arbitrary fetch proxy.
+
+Protected `storage.local` holds at most one immutable unconfirmed PNG (6 MiB decoded; 9 MiB complete recovery record), its operation and frozen scope. Persistence precedes submission, exact status precedes replay, and confirmation removes local pixels. Unknown Finish retains the immutable reviewed proposal; confirmed absence plus definite validation/conflict rejection permits an explicit corrected proposal. New typed Draft Finish reuses the atomic server boundary above. Existing-Draft insertion, collaborative rooms/editor bindings and Publication remain deferred.
+
+The Bearer-only action thumbnail route reads a bounded private WebP under fresh original actor/instance/origin, Project, Capture Session and action authorization. No cookie fallback, public file mount or arbitrary media proxy is added. Actual native popup, configured Pause/Resume shortcut and side-panel opening are verified; discovery reports the bounded capture capability.
