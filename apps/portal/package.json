@@ -9,13 +9,18 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@hocuspocus/provider": "4.7.0",
+    "@hocuspocus/server": "4.7.0",
     "@ossie/shared": "workspace:*",
     "@ossie/ui": "workspace:*",
+    "crossws": "0.4.4",
     "lucide-react": "^1.22.0",
     "motion": "^13.4.4",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "sharp": "^0.35.5"
+    "sharp": "^0.35.5",
+    "y-protocols": "1.0.6",
+    "yjs": "13.6.33"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.2",
