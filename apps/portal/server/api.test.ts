@@ -1,57 +1,17 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { SQL } from "bun";
+import type { SQL } from "bun";
 import { createApi } from "./api";
 import { migrate } from "./database";
+import { createHttpFixture, type Client } from "./http-test-fixture";
 
-// Tests use an independently named schema and never reset the configured application schema.
-const schema = `ossie_test_${crypto.randomUUID().replaceAll("-", "")}`;
-let admin: SQL;
+const fixture = createHttpFixture();
+const { schema, request, signup, organization, invite } = fixture;
 let db: SQL;
-let server: ReturnType<typeof Bun.serve>;
-let origin: string;
-type Client = { cookie: string };
-async function request(path: string, client: Client = { cookie: "" }, body?: object, headers: Record<string, string> = {}) {
-  const response = await fetch(`${origin}${path}`, {
-    method: body ? "POST" : "GET",
-    headers: { cookie: client.cookie, ...(body ? { "content-type": "application/json", origin } : {}), ...headers },
-    ...(body ? { body: JSON.stringify(body) } : {}),
-  });
-  const setCookie = response.headers.get("set-cookie");
-  if (setCookie) client.cookie = setCookie.split(";")[0]!;
-  return { status: response.status, data: await response.json(), cookie: setCookie };
-}
-async function signup(label: string) {
-  const client = { cookie: "" };
-  const result = await request("/api/auth/signup", client, { name: label, email: `${label}@example.test`, password: "test-password-123", confirmation: "test-password-123" });
-  expect(result.status).toBe(201);
-  return { client, userId: result.data.user.id as string };
-}
-async function organization(client: Client, label: string) {
-  const result = await request("/api/organizations", client, { name: label, slug: label });
-  expect(result.status).toBe(201);
-  return result.data.activeOrganizationId as string;
-}
-async function invite(client: Client, organizationId: string, role = "member") {
-  const result = await request(`/api/organizations/${organizationId}/invitations`, client, { role });
-  expect(result.status).toBe(201);
-  return { token: new URL(result.data.url).pathname.split("/")[2]!, id: result.data.invitation.id as string };
-}
 beforeAll(async () => {
-  if (!Bun.env.DATABASE_URL) throw new Error("Run with --env-file=.env.local to configure test PostgreSQL.");
-  admin = new SQL(Bun.env.DATABASE_URL);
-  await admin.unsafe(`CREATE SCHEMA ${schema}`);
-  const testUrl = new URL(Bun.env.DATABASE_URL);
-  testUrl.searchParams.set("options", `-c search_path=${schema},public`);
-  db = new SQL({ url: testUrl.toString(), max: 4 });
-  await migrate(db);
-  server = Bun.serve({ port: 0, fetch: createApi(db) });
-  origin = server.url.origin;
+  await fixture.setup();
+  db = fixture.db;
 });
-afterAll(async () => {
-  server?.stop(true);
-  await db?.close();
-  if (admin) { await admin.unsafe(`DROP SCHEMA ${schema} CASCADE`); await admin.close(); }
-});
+afterAll(fixture.teardown);
 
 test("account validation, duplicate normalization, generic sign-in, cookie lifecycle, and audit", async () => {
   expect((await request("/api/auth/signup", undefined, { name: "", email: "bad", password: "short", confirmation: "no" })).status).toBe(422);
@@ -195,8 +155,9 @@ test("Project creation is actor-idempotent, owner-consistent, unique and audited
   expect(summary[0].summary.name).toBe("First Project");
   await expect(db.begin(async tx => { await tx`DELETE FROM project_memberships WHERE project_id=${project.id} AND role='owner'`; })).rejects.toBeDefined();
   expect(await db`SELECT id FROM project_memberships WHERE project_id=${project.id} AND role='owner'`).toHaveLength(1);
+  const applied = await db`SELECT name FROM schema_migrations ORDER BY name`;
   await migrate(db);
-  expect(await db`SELECT name FROM schema_migrations`).toHaveLength(2);
+  expect(await db`SELECT name FROM schema_migrations ORDER BY name`).toEqual(applied);
   expect((await request(`/api/projects/${project.id}`, owner.client)).status).toBe(200);
 });
 
