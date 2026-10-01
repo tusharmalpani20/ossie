@@ -1,5 +1,6 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { Button } from "@ossie/ui/components/button";
+import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
 import {
   Select,
   SelectTrigger,
@@ -41,6 +42,9 @@ export function App() {
     : "/?tab=projects";
   const tab = new URLSearchParams(route.split("?")[1]).get("tab") || "projects";
   const [session, setSession] = useState<Session | null>(null);
+  const [unavailableProject, setUnavailableProject] = useState<string | null>(null);
+  const projectRestricted = !!projectId && unavailableProject === projectId;
+  const safeProjectRecovery = useRef<HTMLButtonElement>(null);
   const [loadError, setLoadError] = useState("");
   const [newOrganization, setNewOrganization] = useState(false);
   const [authMode, setAuthMode] = useState(false);
@@ -64,6 +68,15 @@ export function App() {
       } else setLoadError((e as Error).message);
     }
   }, []);
+  const projectAccessLost = useCallback(() => {
+    setUnavailableProject(projectId ?? null);
+    void refresh();
+  }, [projectId, refresh]);
+  useEffect(() => setUnavailableProject(null), [projectId]);
+  useEffect(() => {
+    if (projectRestricted)
+      window.requestAnimationFrame(() => safeProjectRecovery.current?.focus());
+  }, [projectRestricted]);
   useEffect(() => {
     void refresh();
   }, [refresh]);
@@ -236,6 +249,31 @@ export function App() {
         }
       />
     );
+  if (projectRestricted)
+    return (
+      <div className="workspace-shell">
+        <header className="workspace-header">
+          <Brand />
+          <span>{session.user.name}</span>
+          <Button variant="neutral" onClick={signout} disabled={pending}>
+            {pending ? "Please wait…" : "Sign out"}
+          </Button>
+        </header>
+        <main className="workspace-content">
+          <section className="collection-state">
+            <EmptyStateIllustration kind="permission" />
+            <h1>This Project is unavailable</h1>
+            <p>Choose a Project you can access.</p>
+            <Button
+              ref={safeProjectRecovery}
+              onClick={() => navigate("/?tab=projects")}
+            >
+              Back to Projects
+            </Button>
+          </section>
+        </main>
+      </div>
+    );
   return (
     <div className="workspace-shell">
       <header className="workspace-header">
@@ -388,9 +426,10 @@ export function App() {
                 <ProjectScreen
                   key={projectId}
                   id={projectId}
+                  actorUserId={session.user!.id}
                   onContext={ensureProjectContext}
                   onBack={() => navigate(returnPath)}
-                  onAccessLost={refresh}
+                  onAccessLost={projectAccessLost}
                 />
               ) : tab === "members" ? (
                 <OrganizationMembers
@@ -432,9 +471,10 @@ export function App() {
             <ProjectScreen
               key={projectId}
               id={projectId}
+              actorUserId={session.user!.id}
               onContext={ensureProjectContext}
               onBack={() => navigate(returnPath)}
-              onAccessLost={refresh}
+              onAccessLost={projectAccessLost}
             />
           ) : (
             <section className="workspace-card">
