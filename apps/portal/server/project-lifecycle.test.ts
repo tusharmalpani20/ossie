@@ -30,7 +30,7 @@ test("Project lifecycle review is management-only, deletion blocks active routes
   expect(response.status).toBe(200);
   const review = response.data;
   expect(review.state).toBe("active");
-  expect(review.dependencies).toEqual({ memberships: 2, auditEvents: 2, creationOperations: 1, documents: 0, demos: 0, mediaAssets: 0, sharedLinks: 0 });
+  expect(review.dependencies).toEqual({ memberships: 2, auditEvents: 2, creationOperations: 1, captureSessions: 0, documents: 0, demos: 0, mediaAssets: 0, sharedLinks: 0 });
   expect((await request(statusPath, member.client)).status).toBe(403);
   expect((await request(statusPath, outsider.client)).status).toBe(404);
   const deleted = await request(`/api/projects/${project.id}/delete`, owner.client, { revision: review.project.revision, confirmationName: project.name, dependencies: review.dependencies });
