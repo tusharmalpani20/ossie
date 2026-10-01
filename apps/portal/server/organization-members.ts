@@ -1,6 +1,7 @@
 import type { SQL, TransactionSQL } from "bun";
 import {
   ApiError,
+  assertCurrentSession,
   audit,
   authenticatedMutation,
   jsonBody,
@@ -20,6 +21,7 @@ async function administration(
   organizationId: string,
 ) {
   const organizations = await tx`SELECT id::text,name FROM organizations WHERE id=${organizationId} FOR UPDATE`;
+  await assertCurrentSession(tx, auth);
   const memberships = await tx`SELECT role FROM organization_memberships WHERE organization_id=${organizationId} AND user_id=${auth.user_id} FOR UPDATE`;
   if (!organizations[0] || !memberships[0]) {
     throw new ApiError(404, "This Organization is unavailable.");

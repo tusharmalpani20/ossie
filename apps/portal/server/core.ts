@@ -45,12 +45,17 @@ export async function audit(tx: TransactionSQL, actorId: string, organizationId:
   await tx`INSERT INTO audit_events (actor_id,organization_id,target_id,operation,summary,project_id)
     VALUES (${actorId},${organizationId},${targetId},${operation},${JSON.stringify(summary)}::text::jsonb,${projectId})`;
 }
+export async function assertCurrentSession(tx: TransactionSQL, auth: Session) {
+  // Call only after acquiring the actor session lock; a dependent lock wait can
+  // outlast its expiry without releasing that row lock.
+  const current = await tx`SELECT id FROM sessions WHERE id=${auth.id} AND expires_at>clock_timestamp()`;
+  if (!current[0]) throw new ApiError(401, "Sign in to continue.");
+}
 export async function authenticatedMutation<T>(db: SQL, auth: Session, work: (tx: TransactionSQL) => Promise<T>): Promise<T> {
   return db.begin(async tx => {
     const locked = await tx`SELECT id FROM sessions WHERE id=${auth.id} AND user_id=${auth.user_id} FOR UPDATE`;
     if (!locked[0]) throw new ApiError(401, "Sign in to continue.");
-    const current = await tx`SELECT id FROM sessions WHERE id=${auth.id} AND expires_at>clock_timestamp()`;
-    if (!current[0]) throw new ApiError(401, "Sign in to continue.");
+    await assertCurrentSession(tx, auth);
     return work(tx);
   });
 }

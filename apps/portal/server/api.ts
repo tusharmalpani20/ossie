@@ -1,5 +1,5 @@
 import type { SQL, TransactionSQL } from "bun";
-import { ApiError, requiredId, jsonBody, value, audit, authenticatedMutation as mutate, type Session } from "./core";
+import { ApiError, assertCurrentSession, requiredId, jsonBody, value, audit, authenticatedMutation as mutate, type Session } from "./core";
 import { projectMembershipRoutes } from "./project-membership";
 import { organizationMemberRoutes } from "./organization-members";
 import { projectRoutes } from "./projects";
@@ -166,6 +166,7 @@ export function createApi(db: SQL, publicOrigin?: string) {
         const organizationId = requiredId(value(body, "organizationId"));
         await authenticatedMutation(auth, async tx => {
           await tx`SELECT id FROM organizations WHERE id=${organizationId} FOR UPDATE`;
+          await assertCurrentSession(tx, auth);
           const memberships = await tx`SELECT id FROM organization_memberships WHERE organization_id=${organizationId} AND user_id=${auth.user_id} FOR UPDATE`;
           if (!memberships[0]) throw new ApiError(403, "This Organization is unavailable.");
           await tx`UPDATE sessions SET active_organization_id=${organizationId} WHERE id=${auth.id}`;
@@ -210,6 +211,7 @@ export function createApi(db: SQL, publicOrigin?: string) {
           if (!scope[0]) throw new ApiError(404, "This invitation is unavailable.");
           // Revocation and membership changes acquire this lock before their dependent rows.
           await tx`SELECT id FROM organizations WHERE id=${scope[0].organization_id} FOR UPDATE`;
+          await assertCurrentSession(tx, auth);
           const locked = await tx`SELECT id::text FROM invitations WHERE credential_digest=${digest(token)} FOR UPDATE`;
           if (!locked[0]) throw new ApiError(404, "This invitation is unavailable.");
           // Check expiry after acquiring the row lock; waiting must not extend credential validity.

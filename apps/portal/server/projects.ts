@@ -1,5 +1,5 @@
 import type { SQL, TransactionSQL } from "bun";
-import { ApiError, audit, authenticatedMutation, jsonBody, requiredId, value, type Session } from "./core";
+import { ApiError, assertCurrentSession, audit, authenticatedMutation, jsonBody, requiredId, value, type Session } from "./core";
 
 type Db = SQL | TransactionSQL;
 const operationPattern = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9A-HJKMNP-TV-Z]{26})$/i;
@@ -19,6 +19,7 @@ export async function readProject(db: Db, auth: Session, id: string) {
 }
 async function organizationAccess(tx: TransactionSQL, auth: Session, id: string) {
   await tx`SELECT id FROM organizations WHERE id=${id} FOR UPDATE`;
+  await assertCurrentSession(tx, auth);
   const rows = await tx`SELECT role FROM organization_memberships WHERE organization_id=${id} AND user_id=${auth.user_id} FOR UPDATE`;
   if (!rows[0]) throw new ApiError(403, "This Organization is unavailable.");
   return rows[0].role as string;
@@ -29,6 +30,7 @@ export async function projectAccess(tx: TransactionSQL, auth: Session, id: strin
   const projects = await tx`SELECT organization_id::text FROM projects WHERE id=${id}`;
   if (!projects[0]) throw unavailable();
   await tx`SELECT id FROM organizations WHERE id=${projects[0].organization_id} FOR UPDATE`;
+  await assertCurrentSession(tx, auth);
   const memberships = await tx`SELECT role FROM organization_memberships WHERE organization_id=${projects[0].organization_id} AND user_id=${auth.user_id} FOR UPDATE`;
   if (!memberships[0]) throw unavailable();
   const rows = await tx`SELECT owner_id::text FROM projects WHERE id=${id} FOR UPDATE`;
@@ -76,6 +78,7 @@ export async function projectRoutes(db: SQL, request: Request, auth: Session | n
     if (!operationPattern.test(operation[2]!)) throw new ApiError(404, "This Project operation is unavailable.");
     const project = await authenticatedMutation(db, auth, async tx => {
       await tx`SELECT id FROM organizations WHERE id=${organizationId} FOR UPDATE`;
+      await assertCurrentSession(tx, auth);
       const membership = await tx`SELECT role FROM organization_memberships WHERE organization_id=${organizationId} AND user_id=${auth.user_id} FOR UPDATE`;
       if (!membership[0]) throw new ApiError(404, "This Project operation is unavailable.");
       await tx`SELECT pg_advisory_xact_lock(hashtextextended(${`${auth.user_id}:${operation[2]!}`},0))`;
