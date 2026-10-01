@@ -1,3 +1,4 @@
+import { contentRoutes } from "./contents";
 import type { SQL, TransactionSQL } from "bun";
 import { ApiError, assertCurrentSession, requiredId, jsonBody, value, audit, authenticatedMutation as mutate, type Session } from "./core";
 import { projectMembershipRoutes } from "./project-membership";
@@ -51,6 +52,8 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
       const auth = await session(request);
       const extensionResponse = await extensionRoutes(db, storage, request, auth, configuredOrigin);
       if (extensionResponse) return extensionResponse;
+      const contentResponse = await contentRoutes(db, request, auth, configuredOrigin);
+      if (contentResponse) return contentResponse;
       const mediaResponse = await projectMediaRoutes(db, storage, request, auth, configuredOrigin);
       if (mediaResponse) return mediaResponse;
       const lifecycleResponse = await projectLifecycleRoutes(db, request, auth, configuredOrigin);

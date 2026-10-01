@@ -1,3 +1,4 @@
+import { FINISH_BODY_BYTES } from "./content-validation";
 import { fileURLToPath } from "node:url";
 import { createApi } from "./api";
 import { connectDatabase, migrate } from "./database";
@@ -14,7 +15,7 @@ if (db && storage) { await verifyMediaStorage(db, storage); startProjectMaintena
 const api = db ? createApi(db, Bun.env.PUBLIC_BASE_URL, storage || undefined) : null;
 const server = Bun.serve({
   port,
-  maxRequestBodySize: Math.max(storage ? storage.maxFileBytes + CAPTURE_TRANSPORT_ALLOWANCE : 0, 16384),
+  maxRequestBodySize: Math.max(storage ? storage.maxFileBytes + CAPTURE_TRANSPORT_ALLOWANCE : 0, FINISH_BODY_BYTES),
   routes: {
     "/api/health": () => Response.json({ status: "ok" }),
     "/api/ready": async () => {

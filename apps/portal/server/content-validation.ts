@@ -1,6 +1,11 @@
 import { ApiError } from "./core";
 import { captureOperationPattern, exactFields } from "./capture-validation";
 
+export const draftIdPattern = /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/;
+export function requiredDraftId(value: string) {
+  if (!draftIdPattern.test(value)) throw unavailableContent();
+  return value;
+}
 export const FINISH_BODY_BYTES = 512 * 1024;
 export const unavailableContent = () => new ApiError(404, "This saved Draft is unavailable.");
 export const goneContentOperation = () => new ApiError(410, "This creation operation is no longer available. Start a new operation.");
@@ -60,7 +65,7 @@ export function finishProposal(body: Record<string, unknown>) {
   const ids = new Set<string>();
   const actions = body.actions.map(raw => {
     exactFields(raw, ["actionId", "instruction", "altText"]);
-    if (typeof raw.actionId !== "string" || !/^[0-9A-HJKMNP-TV-Z]{26}$/.test(raw.actionId) || ids.has(raw.actionId)) throw new ApiError(422, "Review distinct confirmed actions from this capture.");
+    if (typeof raw.actionId !== "string" || !draftIdPattern.test(raw.actionId) || ids.has(raw.actionId)) throw new ApiError(422, "Review distinct confirmed actions from this capture.");
     ids.add(raw.actionId);
     if (typeof raw.instruction !== "string" || typeof raw.altText !== "string") throw new ApiError(422, "Review instruction and image accessibility text.");
     const instruction = raw.instruction.trim(), altText = raw.altText.trim();

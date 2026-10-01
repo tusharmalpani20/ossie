@@ -1,3 +1,4 @@
+import { captureFinishRoutes } from "./capture-finish";
 import type { SQL, TransactionSQL } from "bun";
 import { ApiError, assertCurrentSession, audit, authenticatedMutation, requiredId, type Session } from "./core";
 import { projectRoutes } from "./projects";
@@ -114,6 +115,8 @@ export async function extensionRoutes(db: SQL, storage: MediaStorage, request: R
       }));
     }
     const auth = await db.begin(tx => sessionByDigest(tx, credentialDigest, origin));
+    const finish = await captureFinishRoutes(db, request, auth, identity, origin);
+    if (finish) { for (const [key, value] of headers) finish.headers.set(key, value); return finish; }
     const capture = await captureRoutes(db, storage, request, auth, identity, origin);
     if (capture) { for (const [key, value] of headers) capture.headers.set(key, value); return capture; }
     if (url.pathname === "/api/extension/organizations" && request.method === "GET") return respond(await organizations(db, auth, url));

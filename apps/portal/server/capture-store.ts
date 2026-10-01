@@ -10,7 +10,8 @@ export async function captureOperationLock(tx: TransactionSQL, actorId: string, 
 }
 export async function captureReceipt(tx: TransactionSQL, id: string) {
   const rows = await tx`SELECT id::text,instance_id::text AS "instanceId",origin,organization_id::text AS "organizationId",project_id::text AS "projectId",kind,
-    CASE WHEN recovery_deadline<=clock_timestamp() THEN 'expired' ELSE state END AS state,
+    CASE WHEN state<>'finished' AND recovery_deadline<=clock_timestamp() THEN 'expired' ELSE state END AS state,
+    finished_content_id::text AS "contentId",finished_at AS "finishedAt",
     revision,confirmed_count AS "confirmedCount",started_at AS "startedAt",updated_at AS "updatedAt",recovery_deadline AS "recoveryDeadline"
     FROM capture_sessions WHERE id=${id}`;
   if (!rows[0]) throw unavailableCapture();
@@ -28,7 +29,7 @@ export async function captureAccess(tx: TransactionSQL, auth: Session, id: strin
   return { project, captureSession };
 }
 export async function requireLiveCapture(tx: TransactionSQL, id: string) {
-  const rows = await tx`SELECT id FROM capture_sessions WHERE id=${id} AND state<>'expired' AND recovery_deadline>clock_timestamp()`;
+  const rows = await tx`SELECT id FROM capture_sessions WHERE id=${id} AND state NOT IN ('expired','finished') AND recovery_deadline>clock_timestamp()`;
   if (!rows[0]) throw expiredCapture();
 }
 export async function actionReceipt(tx: TransactionSQL, actionId: string) {

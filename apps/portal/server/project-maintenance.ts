@@ -1,3 +1,4 @@
+import { purgeProjectContents } from "./content-store";
 import type { SQL } from "bun";
 import { enqueueAssetFiles, tombstoneUploadOperations } from "./media-assets";
 import { cleanupMediaFiles, type MediaStorage } from "./media-storage";
@@ -24,6 +25,7 @@ export async function purgeExpiredProjects(db: SQL, limit = PROJECT_PURGE_BATCH_
         // foreign key must fail and roll back cleanup, rather than silently cascade.
         await enqueueAssetFiles(tx, candidate.id);
         await purgeCaptureProject(tx, candidate.id);
+        await purgeProjectContents(tx, candidate.id);
         await tombstoneUploadOperations(tx, candidate.id);
         await tx`DELETE FROM media_references WHERE project_id=${candidate.id}`;
         await tx`DELETE FROM media_assets WHERE project_id=${candidate.id}`;

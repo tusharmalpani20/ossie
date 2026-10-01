@@ -105,7 +105,7 @@ export async function captureRoutes(db: SQL, storage: MediaStorage, request: Req
     if (captureSession.revision !== body.revision) throw conflict();
     const nextState = action === "pause" ? "paused" : action === "resume" ? "active" : "discarded";
     if (captureSession.state === nextState) return { captureSession };
-    if (captureSession.state === "discarded" || action === "pause" && captureSession.state !== "active" || action === "resume" && captureSession.state !== "paused") throw conflict();
+    if (captureSession.state === "finished" || captureSession.state === "discarded" || action === "pause" && captureSession.state !== "active" || action === "resume" && captureSession.state !== "paused") throw conflict();
     const updated = await tx`UPDATE capture_sessions SET state=${nextState},revision=revision+1,updated_at=clock_timestamp() WHERE id=${sessionId} AND recovery_deadline>clock_timestamp() RETURNING id`;
     if (!updated[0]) throw expiredCapture();
     if (nextState === "discarded") await releaseCaptureReferences(tx, sessionId);

@@ -4,7 +4,7 @@ import { projectAccess, projectAudit, readProject } from "./projects";
 
 // Accepted Project recovery policy, shared by deletion and maintenance.
 export const PROJECT_RECOVERY_DAYS = 30;
-const dependencyKeys = ["memberships", "auditEvents", "creationOperations", "captureSessions", "documents", "demos", "mediaAssets", "sharedLinks"] as const;
+const dependencyKeys = ["memberships", "auditEvents", "creationOperations", "captureSessions", "draftHistory", "documents", "demos", "mediaAssets", "sharedLinks"] as const;
 
 async function lifecycle(tx: TransactionSQL, auth: Session, id: string) {
   const project = await readProject(tx, auth, id, true);
@@ -12,12 +12,15 @@ async function lifecycle(tx: TransactionSQL, auth: Session, id: string) {
     (SELECT count(*)::int FROM project_memberships WHERE project_id=${id}) AS memberships,
     (SELECT count(*)::int FROM audit_events WHERE project_id=${id}) AS "auditEvents",
     ((SELECT count(*)::int FROM project_create_operations WHERE project_id=${id})+(SELECT count(*)::int FROM media_upload_operations WHERE project_id=${id})
-      +(SELECT count(*)::int FROM capture_create_operations WHERE project_id=${id})+(SELECT count(*)::int FROM capture_action_operations WHERE project_id=${id})) AS "creationOperations",
+      +(SELECT count(*)::int FROM capture_create_operations WHERE project_id=${id})+(SELECT count(*)::int FROM capture_action_operations WHERE project_id=${id})
+      +(SELECT count(*)::int FROM content_create_operations WHERE project_id=${id})+(SELECT count(*)::int FROM capture_finish_operations WHERE project_id=${id})) AS "creationOperations",
     (SELECT count(*)::int FROM capture_sessions WHERE project_id=${id}) AS "captureSessions",
+    (SELECT count(*)::int FROM content_history WHERE project_id=${id}) AS "draftHistory",
+    (SELECT count(*)::int FROM contents WHERE project_id=${id} AND kind='document') AS documents,
+    (SELECT count(*)::int FROM contents WHERE project_id=${id} AND kind='demo') AS demos,
     (SELECT count(*)::int FROM media_assets WHERE project_id=${id}) AS "mediaAssets"`;
-  // Content and Link tables do not exist yet. Extend counts, access checks and
-  // purge together when those domains arrive; these zeros describe current storage.
-  const dependencies = { ...counts[0], documents: 0, demos: 0, sharedLinks: 0 };
+  // Public Links remain unimplemented. Draft/history and capture counts are real.
+  const dependencies = { ...counts[0], sharedLinks: 0 };
   const eligibility = await tx`SELECT ${project.deletedAt}::timestamptz IS NOT NULL AND ${project.recoveryDeadline}::timestamptz>clock_timestamp() AS allowed`;
   await assertCurrentSession(tx, auth);
   return { project, state: project.deletedAt ? "deleted" : "active", dependencies, canRestore: eligibility[0].allowed };

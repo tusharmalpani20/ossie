@@ -22,6 +22,7 @@ export async function detachCaptureAssets(tx: TransactionSQL, projectId: string,
   await tx.unsafe(`UPDATE capture_actions SET asset_id=NULL WHERE project_id=$1::ulid${clause}`, values);
 }
 export async function purgeCaptureProject(tx: TransactionSQL, projectId: string) {
+  await tx`UPDATE capture_finish_operations SET project_id=NULL,session_id=NULL,content_id=NULL,proposal_digest=NULL WHERE project_id=${projectId}`;
   await tombstoneCaptureOperations(tx, projectId);
   await tx`DELETE FROM media_references WHERE project_id=${projectId} AND reference_kind='capture'`;
   await tx`DELETE FROM capture_actions WHERE project_id=${projectId}`;
@@ -31,6 +32,7 @@ export async function purgeCaptureProject(tx: TransactionSQL, projectId: string)
 export async function cleanupExpiredCaptures(db: SQL, limit = 25) {
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > 25) throw new Error("Choose a capture cleanup batch of 1–25.");
   const due = await db`SELECT id::text,project_id::text,organization_id::text FROM capture_sessions WHERE recovery_deadline<=clock_timestamp()
+    AND (state<>'finished' OR cleanup_attempted_at IS NULL OR EXISTS(SELECT 1 FROM capture_actions WHERE session_id=capture_sessions.id))
     ORDER BY cleanup_attempted_at NULLS FIRST,recovery_deadline,id LIMIT ${limit}`;
   let expired = 0; let removedAssets = 0; let failed = 0;
   for (const session of due) {
@@ -43,9 +45,15 @@ export async function cleanupExpiredCaptures(db: SQL, limit = 25) {
         await tx`SELECT id FROM capture_sessions WHERE id=${session.id} FOR UPDATE`;
         const current = await tx`SELECT state,actor_id::text,started_at FROM capture_sessions WHERE id=${session.id} AND recovery_deadline<=clock_timestamp()`;
         if (!current[0]) return null;
-        await tx`UPDATE capture_sessions SET state='expired',revision=revision+CASE WHEN state='expired' THEN 0 ELSE 1 END,cleanup_attempted_at=clock_timestamp() WHERE id=${session.id}`;
+        const finished = current[0].state === "finished";
+        await tx`UPDATE capture_sessions SET state=CASE WHEN state='finished' THEN state ELSE 'expired' END,
+          revision=revision+CASE WHEN state IN ('expired','finished') THEN 0 ELSE 1 END,cleanup_attempted_at=clock_timestamp() WHERE id=${session.id}`;
         await releaseCaptureReferences(tx, session.id);
-        await tombstoneCaptureOperations(tx, session.project_id, session.id);
+        if (finished) {
+          // Keep the minimal finished/create receipt while content lives. Only
+          // staging action identities lose their private result at the deadline.
+          await tx`UPDATE capture_action_operations SET project_id=NULL,session_id=NULL,action_id=NULL,proposal_digest=NULL WHERE session_id=${session.id}`;
+        } else await tombstoneCaptureOperations(tx, session.project_id, session.id);
         // Immediately erase private event metadata while identities/asset links
         // remain only for bounded retryable cleanup. Expired events are not read.
         if (current[0].state !== "expired") await tx`UPDATE capture_actions SET instruction='Expired capture',page_title='',source_url=NULL,viewport_width=1,viewport_height=1,
@@ -69,12 +77,12 @@ export async function cleanupExpiredCaptures(db: SQL, limit = 25) {
           AND NOT EXISTS(SELECT 1 FROM media_upload_operations manual WHERE manual.asset_id=a.id) LIMIT 1`;
         if (!remaining[0]) {
           await tx`DELETE FROM capture_actions WHERE session_id=${session.id}`;
-          await tx`DELETE FROM capture_sessions WHERE id=${session.id}`;
+          if (!finished) await tx`DELETE FROM capture_sessions WHERE id=${session.id}`;
         }
         await audit(tx, current[0].actor_id, session.organization_id, session.id, "capture.retention.cleaned",
-          { automatic: true, reason: "30-day retention", expired: current[0].state !== "expired", removedAssetIds: assets.map((asset: { id: string }) => asset.id) }, session.project_id);
+          { automatic: true, reason: "30-day retention", expired: current[0].state !== "expired" && !finished, removedAssetIds: assets.map((asset: { id: string }) => asset.id) }, session.project_id);
         await tx`UPDATE projects SET revision=revision+1,updated_at=clock_timestamp() WHERE id=${session.project_id}`;
-        return { expired: current[0].state !== "expired", removedAssets: assets.length };
+        return { expired: current[0].state !== "expired" && !finished, removedAssets: assets.length };
       });
       if (result) { if (result.expired) expired++; removedAssets += result.removedAssets; }
     } catch {
