@@ -45,6 +45,12 @@ let stored = {
 let readCount = 0;
 let writeCount = 0;
 let networkCount = 0;
+let shortcut = "Alt+Shift+P";
+let commandsFail = false;
+const captureRecord = {
+  version: 1, scope: { instanceId: stored.instance.id, origin, actorId: actor.id, organizationId: organization.id, projectId: project.id, kind: "document", instanceLabel: "Fixture", organizationName: organization.name, projectName: project.name },
+  createOperationId: "3b749df4-2b8a-45b1-89e4-a11f9ce4e612", serverReceipt: null, localState: "paused", pendingAction: null, finish: null, saved: null, error: null,
+};
 let storageFails = scenario !== "sender";
 let rejectAccess!: (reason: Error) => void;
 const accessReady =
@@ -75,7 +81,7 @@ const chromeMock = {
       },
       get: async () => {
         readCount++;
-        return { "ossie.connection": structuredClone(stored) };
+        return { "ossie.connection": structuredClone(stored), ...(scenario === "shortcut" ? { "ossie.capture": structuredClone(captureRecord) } : {}) };
       },
       set: async (value: { "ossie.connection": typeof stored }) => {
         writeCount++;
@@ -85,6 +91,7 @@ const chromeMock = {
     },
   },
   permissions: { contains: async () => true },
+  commands: { getAll: async () => { if (commandsFail) throw new Error("Private synthetic Chrome detail"); return [{ name: "pause-capture", shortcut }]; } },
   runtime: {
     id: extensionId,
     getURL: (path: string) => `chrome-extension://${extensionId}/${path}`,
@@ -158,7 +165,22 @@ function noCredential(reply: Reply) {
     "Credential must remain broker-owned",
   );
 }
-if (scenario === "initialization") {
+if (scenario === "shortcut") {
+  const first = await dispatch({ action: "captureState" });
+  assert.equal(first.ok, true); assert.equal(first.data?.shortcut, "Alt+Shift+P");
+  shortcut = "Ctrl+Shift+Y";
+  const changed = await dispatch({ action: "captureState" });
+  assert.equal(changed.ok, true); assert.equal(changed.data?.shortcut, shortcut);
+  shortcut = "";
+  assert.equal((await dispatch({ action: "captureState" })).data?.shortcut, null);
+  shortcut = "Ctrl+Shift+Y";
+  await dispatch({ action: "captureState" });
+  commandsFail = true;
+  const unavailable = await dispatch({ action: "captureState" });
+  assert.equal(unavailable.ok, true); assert.equal(unavailable.data?.shortcut, null);
+  assert(!JSON.stringify(unavailable).includes("Private synthetic"));
+  assert.equal(networkCount, 0); assert.equal(writeCount, 0);
+} else if (scenario === "initialization") {
   const pending = dispatch({ action: "state" });
   rejectAccess(new Error("Synthetic protection initialization failure"));
   assert.equal((await pending).ok, false);

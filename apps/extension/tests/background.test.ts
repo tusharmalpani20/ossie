@@ -25,6 +25,7 @@ for (const [scenario, behavior] of [
   ["discovery-html", "a reachable different application is incompatible"],
   ["discovery-404", "a missing discovery endpoint is incompatible rather than unreachable"],
   ["discovery-unreachable", "network failure stays distinct from protocol incompatibility"],
+  ["shortcut", "capture state refreshes changed Chrome shortcuts and clears unavailable shortcut hints"],
 ] as const) {
   test(behavior, async () => {
     const child = Bun.spawn([process.execPath, harness, scenario], {

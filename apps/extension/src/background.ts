@@ -113,9 +113,17 @@ const capture = new CaptureController(new CaptureStorage(chrome.storage.local), 
     actorId: value.user!.id, organizationId: value.organization.id, organizationName: value.organization.name,
     projectId: value.project.id, projectName: value.project.name, kind };
 });
+async function refreshCaptureShortcut() {
+  // Chrome shortcut settings can change without restarting the worker. Failure
+  // clears the hint rather than advertising a key that may no longer work.
+  try {
+    const commands = await chrome.commands?.getAll?.();
+    capture.setShortcut(commands?.find(item => item.name === "pause-capture")?.shortcut || null);
+  } catch { capture.setShortcut(null); }
+}
 async function captureAction(args: Record<string, unknown>, sender: chrome.runtime.MessageSender) {
   switch (args.action) {
-    case "captureState": return capture.state();
+    case "captureState": await refreshCaptureShortcut(); return capture.state();
     case "captureStart": return capture.start(args.kind);
     case "capturePause": return capture.pause();
     case "captureResume": return capture.resume();
@@ -244,4 +252,4 @@ chrome.tabs?.onRemoved?.addListener(tabId=>capture.tabRemoved(tabId));
 chrome.commands?.onCommand?.addListener(command=>{
   if(command==='pause-capture')void ready.then(async()=>{const state=await capture.state();if(state?.status==='recording')return capture.pause();if(state&&state.status!=='saved')return capture.resume();}).catch(()=>{});
 });
-if(chrome.commands?.getAll)void chrome.commands.getAll().then(commands=>capture.setShortcut(commands.find(item=>item.name==='pause-capture')?.shortcut||null));
+void refreshCaptureShortcut();
