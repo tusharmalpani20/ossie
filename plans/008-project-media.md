@@ -1,6 +1,6 @@
 # Project Media Library
 
-Status: implementation in progress. This slice adds manual uploads; extension capture, derivatives, and content authoring follow in the ordered build.
+Status: implemented and verified on 2026-10-02. This slice adds manual uploads; extension capture, derivatives, and content authoring follow in the ordered build.
 
 ## Useful path and boundaries
 
@@ -35,3 +35,13 @@ Multi-file picker queues one request per file, shows upload byte progress versus
 Root inspected actual populated desktop/narrow `Vvi9axpJ_n`/`ym0ZAUOSYW` and true-empty `ZBv_P1wJ7h`/`cUWBgCLlpG`. Before corresponding UI, inspect detail `GBsFEu3Nd9`/`KBWDIkeRyp`, upload `5s9oIIHRS2`/`aNghAFxKX3`, oversized `-UCai9rwtK`/`Tbx35mL0nU`, collection paging/loading/restricted/filtered/error frames in design-reference.md. Used/derivative examples remain design targets until those domains ship.
 
 Meaningful real HTTP/PostgreSQL/filesystem tests cover valid formats, exact original/download and preview, invalid/truncated/oversized/streamed bytes, Origin, cross-Project/Organization and role isolation, removal/session expiry/lock waits, atomic audit rollback and file cleanup, duplicate concurrent uploads and operation recovery/tombstones, stale metadata, protected deletion, deleted/restore/purge and failed cleanup. Test synthetic reference protection internally without pretending content authoring exists. Run focused tests and `bun run check`; inspect real desktop/narrow empty/upload/list/detail/search/page two/unknown/permissions/destructive states and keyboard/reflow. Commit focused changes and push a verified checkpoint; update implementation documentation with evidence and remaining work.
+
+## Verification and remaining work
+
+All five real HTTP/PostgreSQL suites pass: 69 tests / 1,246 assertions, including 14 Media tests / 200 assertions. Runtime tests include real filesystem writes, exact originals, static previews, malformed/truncated formats, concurrency, expiry during lock waits, atomic audit rollback, durable cleanup and Project deletion/restoration/purge. `bun run check` passes; Vite reports the existing portal bundle-size warning.
+
+Actual browser verification used two synthetic accounts and 34 assets: four formats, invalid/oversized files, exact duplicate reuse, full search and page two, narrow windowing (seven mounted rows at End/item 34), metadata conflicts, committed-but-lost upload/save/delete responses, upload recovery after reload, Member editing without deletion, removal clearing private details/counts, failed authority refresh disabling mutations, and collection error/Retry without a false empty count. Desktop, 390×844 narrow and 640×400 reflow were inspected. The final empty action icon is 16 pixels and the page has no horizontal overflow at the reflow width. Populated/empty accessibility checks had zero violations; dialog inert/offscreen categories received manual focus/keyboard review. Browser-only request faults were restored; fixtures remain local synthetic data.
+
+Actual additional Doop inspection covered detail, upload, oversize, paged/page-two, loading, failure, permission and filtered-empty desktop/narrow pairs listed above and in design-reference.md. The implementation uses individually windowed horizontal cards on desktop instead of the reference's three-column gallery; this preserves the established collection keyboard/windowing pattern. Narrow cards and detail controls follow the reference anatomy. The inherited stacked Organization shell is taller than Doop's compact narrow shell; no shell parity claim is made. Detail uses a static protected preview and offers the immutable original download, including GIF animation.
+
+Extension capture, derivative True Redaction, genuine Draft/history/Publication reference writers, and six-theme appearance verification remain later slices. Uploaded assets truthfully do not match the Screenshots filter. The storage implementation is local only; the complete self-host recipe remains unverified.
