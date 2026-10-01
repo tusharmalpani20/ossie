@@ -7,6 +7,7 @@ import { invitationAdminRoutes } from "./invitation-admin";
 import { projectLifecycleRoutes } from "./project-lifecycle";
 import { projectMediaRoutes } from "./project-media";
 import { mediaStorageConfig, type MediaStorageOptions } from "./media-storage";
+import { extensionRoutes } from "./extension-auth";
 import { createHash, randomBytes } from "node:crypto";
 
 const cookieName = "ossie_session";
@@ -24,7 +25,7 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
     const credential = request.headers.get("cookie")?.split(";").map(x => x.trim()).find(x => x.startsWith(`${cookieName}=`))?.slice(cookieName.length + 1);
     if (!credential || !tokenPattern.test(credential)) return null;
     const rows = await db`SELECT s.id::text,s.user_id::text,s.active_organization_id::text,u.name,u.email
-      FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.credential_digest=${digest(credential)} AND s.expires_at>now()`;
+      FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.credential_digest=${digest(credential)} AND s.kind='portal' AND s.expires_at>clock_timestamp()`;
     return rows[0] || null;
   }
   async function state(auth: Session | null, queryDb: SQL | TransactionSQL = db) {
@@ -48,6 +49,8 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
     const respond = (data: unknown, status = 200, headers?: HeadersInit) => Response.json(data, { status, headers: { "Cache-Control": "no-store", ...headers } });
     try {
       const auth = await session(request);
+      const extensionResponse = await extensionRoutes(db, request, auth, configuredOrigin);
+      if (extensionResponse) return extensionResponse;
       const mediaResponse = await projectMediaRoutes(db, storage, request, auth, configuredOrigin);
       if (mediaResponse) return mediaResponse;
       const lifecycleResponse = await projectLifecycleRoutes(db, request, auth, configuredOrigin);

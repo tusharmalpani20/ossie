@@ -29,7 +29,7 @@ const server = Bun.serve({
     "/brand/*": { dir: `${distPath}/brand` },
   },
   async fetch(request) {
-    if (new URL(request.url).pathname.startsWith("/api/")) {
+    if (new URL(request.url).pathname.startsWith("/api/") || new URL(request.url).pathname === "/.well-known/ossie") {
       return api ? api(request) : Response.json({ error: "Database configuration is required." }, { status: 503 });
     }
     const index = Bun.file(`${distPath}/index.html`);
