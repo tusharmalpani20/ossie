@@ -3,6 +3,7 @@ import { ApiError, assertCurrentSession, requiredId, jsonBody, value, audit, aut
 import { projectMembershipRoutes } from "./project-membership";
 import { organizationMemberRoutes } from "./organization-members";
 import { projectRoutes } from "./projects";
+import { invitationAdminRoutes } from "./invitation-admin";
 import { createHash, randomBytes } from "node:crypto";
 
 const cookieName = "ossie_session";
@@ -30,12 +31,6 @@ export function createApi(db: SQL, publicOrigin?: string) {
     return { user: { id: auth.user_id, name: auth.name, email: auth.email }, organizations, activeOrganizationId };
   }
   const authenticatedMutation = <T>(auth: Session, work: (tx: TransactionSQL) => Promise<T>) => mutate(db, auth, work);
-  async function requireAdmin(tx: TransactionSQL, auth: Session, organizationId: string) {
-    // Use the same Organization-first order as Project management, including across sessions.
-    await tx`SELECT id FROM organizations WHERE id=${organizationId} FOR UPDATE`;
-    const rows = await tx`SELECT role FROM organization_memberships WHERE user_id=${auth.user_id} AND organization_id=${organizationId} FOR UPDATE`;
-    if (rows[0]?.role !== "admin") throw new ApiError(403, "You do not have permission to manage these invitations.");
-  }
   async function invitation(token: string) {
     if (!tokenPattern.test(token)) throw new ApiError(404, "This invitation is unavailable.");
     const rows = await db`SELECT i.id::text,i.organization_id::text,i.role,o.name FROM invitations i JOIN organizations o ON o.id=i.organization_id
@@ -43,17 +38,14 @@ export function createApi(db: SQL, publicOrigin?: string) {
     if (!rows[0]) throw new ApiError(404, "This invitation is unavailable.");
     return rows[0];
   }
-  const invitationRows = (rows: Record<string, unknown>[]) => rows.map(row => ({
-    id: row.id, role: row.role, createdAt: row.created_at, expiresAt: row.expires_at,
-    acceptedAt: row.accepted_at, revokedAt: row.revoked_at,
-    creator: { id: row.creator_id, name: row.creator_name }, status: row.status,
-  }));
   return async function handle(request: Request): Promise<Response> {
     const url = new URL(request.url);
     const path = url.pathname;
     const respond = (data: unknown, status = 200, headers?: HeadersInit) => Response.json(data, { status, headers: { "Cache-Control": "no-store", ...headers } });
     try {
       const auth = await session(request);
+      const invitationAdminResponse = await invitationAdminRoutes(db, request, auth, configuredOrigin);
+      if (invitationAdminResponse) return invitationAdminResponse;
       const organizationMemberResponse = await organizationMemberRoutes(db, request, auth, configuredOrigin);
       if (organizationMemberResponse) return organizationMemberResponse;
       const membershipResponse = await projectMembershipRoutes(db, request, auth, configuredOrigin);
@@ -74,17 +66,6 @@ export function createApi(db: SQL, publicOrigin?: string) {
         if (!auth) return respond({ available: true });
         const membership = await db`SELECT id FROM organization_memberships WHERE user_id=${auth.user_id} AND organization_id=${invite.organization_id}`;
         return respond({ available: true, organization: { id: invite.organization_id, name: invite.name }, role: invite.role, alreadyMember: !!membership[0] });
-      }
-      if (request.method === "GET" && /^\/api\/organizations\/[^/]+\/invitations$/.test(path)) {
-        if (!auth) throw new ApiError(401, "Sign in to continue.");
-        const organizationId = requiredId(path.split("/")[3]!);
-        const rows = await db.begin(async tx => {
-          await requireAdmin(tx, auth, organizationId);
-          return await tx`SELECT i.id::text,i.role,i.created_at,i.expires_at,i.accepted_at,i.revoked_at,i.creator_id::text,u.name AS creator_name,
-            CASE WHEN i.revoked_at IS NOT NULL THEN 'revoked' WHEN i.accepted_at IS NOT NULL THEN 'used' WHEN i.expires_at<=now() THEN 'expired' ELSE 'ready' END AS status
-            FROM invitations i JOIN users u ON u.id=i.creator_id WHERE i.organization_id=${organizationId} ORDER BY i.created_at DESC,i.id DESC`;
-        });
-        return respond({ invitations: invitationRows(rows) });
       }
       if (request.method !== "POST") throw new ApiError(404, "This endpoint is unavailable.");
       const body = await jsonBody(request, configuredOrigin);
@@ -173,35 +154,6 @@ export function createApi(db: SQL, publicOrigin?: string) {
         });
         auth.active_organization_id = organizationId;
         return respond(await state(auth));
-      }
-      if (/^\/api\/organizations\/[^/]+\/invitations$/.test(path)) {
-        const organizationId = requiredId(path.split("/")[3]!);
-        const role = value(body, "role");
-        if (role !== "admin" && role !== "member") throw new ApiError(422, "Choose an invitation role.", { role: "Choose Admin or Member." });
-        const credential = randomCredential();
-        const row = await authenticatedMutation(auth, async tx => {
-          await requireAdmin(tx, auth, organizationId);
-          const rows = await tx`INSERT INTO invitations(organization_id,creator_id,role,credential_digest)
-            VALUES (${organizationId},${auth.user_id},${role},${digest(credential)}) RETURNING id::text,role,created_at,expires_at,accepted_at,revoked_at,creator_id::text`;
-          await audit(tx, auth.user_id, organizationId, rows[0].id, "invitation.created", { role });
-          return { ...rows[0], creator_name: auth.name, status: "ready" };
-        });
-        return respond({ invitation: invitationRows([row])[0], url: `${configuredOrigin || url.origin}/invitations/${credential}` }, 201);
-      }
-      if (/^\/api\/organizations\/[^/]+\/invitations\/[^/]+\/revoke$/.test(path)) {
-        const organizationId = requiredId(path.split("/")[3]!);
-        const invitationId = requiredId(path.split("/")[5]!);
-        await authenticatedMutation(auth, async tx => {
-          await requireAdmin(tx, auth, organizationId);
-          const rows = await tx`SELECT id::text,accepted_at,revoked_at FROM invitations WHERE id=${invitationId} AND organization_id=${organizationId} FOR UPDATE`;
-          if (!rows[0]) throw new ApiError(404, "This invitation is unavailable.");
-          if (rows[0].accepted_at) throw new ApiError(409, "This invitation has already been used.");
-          if (!rows[0].revoked_at) {
-            await tx`UPDATE invitations SET revoked_at=now() WHERE id=${invitationId}`;
-            await audit(tx, auth.user_id, organizationId, invitationId, "invitation.revoked");
-          }
-        });
-        return respond({ ok: true });
       }
       if (/^\/api\/invitations\/[^/]+\/accept$/.test(path)) {
         const token = path.split("/")[3]!;
