@@ -102,3 +102,57 @@ test("Project operation recovery with an expired waiting session returns no priv
   await expiredWhileOrganizationLocked(actor.userId, org,
     () => request(`/api/organizations/${org}/project-operations/${operationId}`, actor.client));
 });
+
+// Operation identities also serialize across sessions and Organization scopes.
+// That advisory wait happens after the Organization authority check.
+async function expiredWhileOperationLocked(userId: string, key: string, work: () => ReturnType<typeof request>) {
+  const auditBefore = await db`SELECT count(*)::int AS count FROM audit_events`;
+  let unlock!: () => void;
+  let locked!: () => void;
+  const acquired = new Promise<void>(resolve => { locked = resolve; });
+  const release = new Promise<void>(resolve => { unlock = resolve; });
+  const holder = db.begin(async tx => {
+    await tx`SELECT pg_advisory_xact_lock(hashtextextended(${key},0))`;
+    locked();
+    await release;
+  });
+  await acquired;
+  await db`UPDATE sessions SET expires_at=clock_timestamp()+interval '300 milliseconds' WHERE user_id=${userId}`;
+  const pending = work();
+  try {
+    expect(await Promise.race([pending.then(() => "returned"), new Promise<string>(resolve => setTimeout(() => resolve("waiting"), 50))])).toBe("waiting");
+    await new Promise(resolve => setTimeout(resolve, 350));
+  } finally {
+    unlock();
+    await holder;
+  }
+  const result = await pending;
+  expect(result.status).toBe(401);
+  expect(result.data).toEqual({ error: "Sign in to continue." });
+  expect(await db`SELECT count(*)::int AS count FROM audit_events`).toEqual(auditBefore);
+}
+
+for (const kind of ["invitation", "project"] as const) {
+  test(`${kind} creation rejects expiry during its operation lock wait`, async () => {
+    const actor = await signup(`expiry-${kind}-advisory-create`);
+    const org = await organization(actor.client, `expiry-${kind}-advisory-create`);
+    const operationId = crypto.randomUUID();
+    const key = kind === "invitation" ? `${actor.userId}:invitation:${operationId}` : `${actor.userId}:${operationId}`;
+    await expiredWhileOperationLocked(actor.userId, key, () => request(
+      `/api/organizations/${org}/${kind === "invitation" ? "invitations" : "projects"}`, actor.client,
+      kind === "invitation" ? { role: "member", operationId } : { name: "Must Not Create", slug: "must-not-create", operationId },
+    ));
+    expect(await db.unsafe(`SELECT id FROM ${kind === "invitation" ? "invitation" : "project"}_create_operations WHERE actor_id=$1::ulid AND operation_id=$2`, [actor.userId, operationId])).toHaveLength(0);
+    expect(await db.unsafe(`SELECT id FROM ${kind === "invitation" ? "invitations" : "projects"} WHERE organization_id=$1::ulid`, [org])).toHaveLength(0);
+  });
+  test(`${kind} recovery rejects expiry during its operation lock wait`, async () => {
+    const actor = await signup(`expiry-${kind}-advisory-read`);
+    const org = await organization(actor.client, `expiry-${kind}-advisory-read`);
+    const operationId = crypto.randomUUID();
+    expect((await request(`/api/organizations/${org}/${kind === "invitation" ? "invitations" : "projects"}`, actor.client,
+      kind === "invitation" ? { role: "member", operationId } : { name: "Private Operation", slug: "private-operation", operationId },
+    )).status).toBe(201);
+    const key = kind === "invitation" ? `${actor.userId}:invitation:${operationId}` : `${actor.userId}:${operationId}`;
+    await expiredWhileOperationLocked(actor.userId, key, () => request(`/api/organizations/${org}/${kind}-operations/${operationId}`, actor.client));
+  });
+}

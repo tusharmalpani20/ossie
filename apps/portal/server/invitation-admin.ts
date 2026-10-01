@@ -20,8 +20,10 @@ async function readInvitation(tx: TransactionSQL, organizationId: string, id: st
   const rows = await tx.unsafe(`${invitationSelect} AND i.id=$2::ulid`, [organizationId, id]);
   return rows[0] || null;
 }
-async function lockOperation(tx: TransactionSQL, actorId: string, operationId: string) {
-  await tx`SELECT pg_advisory_xact_lock(hashtextextended(${`${actorId}:invitation:${operationId}`},0))`;
+async function lockOperation(tx: TransactionSQL, auth: Session, operationId: string) {
+  await tx`SELECT pg_advisory_xact_lock(hashtextextended(${`${auth.user_id}:invitation:${operationId}`},0))`;
+  // A different session/scope may hold this lock past the actor's expiry.
+  await assertCurrentSession(tx, auth);
 }
 
 export async function invitationAdminRoutes(db: SQL, request: Request, auth: Session | null, origin?: string): Promise<Response | null> {
@@ -37,7 +39,7 @@ export async function invitationAdminRoutes(db: SQL, request: Request, auth: Ses
     if (!operationPattern.test(operationId)) throw new ApiError(404, "This invitation operation is unavailable.");
     const invitation = await authenticatedMutation(db, auth, async tx => {
       await requireAdmin(tx, auth, organizationId);
-      await lockOperation(tx, auth.user_id, operationId);
+      await lockOperation(tx, auth, operationId);
       const operations = await tx`SELECT op.invitation_id::text FROM invitation_create_operations op JOIN invitations i ON i.id=op.invitation_id
         WHERE op.actor_id=${auth.user_id} AND op.operation_id=${operationId} AND i.organization_id=${organizationId}`;
       return operations[0] ? await readInvitation(tx, organizationId, operations[0].invitation_id) : null;
@@ -98,7 +100,7 @@ export async function invitationAdminRoutes(db: SQL, request: Request, auth: Ses
   const result = await authenticatedMutation(db, auth, async tx => {
     await requireAdmin(tx, auth, organizationId);
     if (operationId) {
-      await lockOperation(tx, auth.user_id, operationId);
+      await lockOperation(tx, auth, operationId);
       const prior = await tx`SELECT i.id::text,i.organization_id::text,i.role FROM invitation_create_operations op JOIN invitations i ON i.id=op.invitation_id
         WHERE op.actor_id=${auth.user_id} AND op.operation_id=${operationId}`;
       if (prior[0]) {

@@ -82,6 +82,7 @@ export async function projectRoutes(db: SQL, request: Request, auth: Session | n
       const membership = await tx`SELECT role FROM organization_memberships WHERE organization_id=${organizationId} AND user_id=${auth.user_id} FOR UPDATE`;
       if (!membership[0]) throw new ApiError(404, "This Project operation is unavailable.");
       await tx`SELECT pg_advisory_xact_lock(hashtextextended(${`${auth.user_id}:${operation[2]!}`},0))`;
+      await assertCurrentSession(tx, auth);
       const rows = await tx`SELECT op.project_id::text FROM project_create_operations op JOIN projects p ON p.id=op.project_id
         WHERE op.actor_id=${auth.user_id} AND op.operation_id=${operation[2]!} AND p.organization_id=${organizationId}`;
       if (!rows[0]) throw new ApiError(404, "This Project operation is unavailable.");
@@ -126,6 +127,7 @@ export async function projectRoutes(db: SQL, request: Request, auth: Session | n
         if (operationId) {
           // Actor-scoped operation lock also covers retries from different sessions.
           await tx`SELECT pg_advisory_xact_lock(hashtextextended(${`${auth.user_id}:${operationId}`},0))`;
+          await assertCurrentSession(tx, auth);
           const prior = await tx`SELECT project_id::text,proposal FROM project_create_operations WHERE actor_id=${auth.user_id} AND operation_id=${operationId}`;
           if (prior[0]) {
             const old = prior[0].proposal;
