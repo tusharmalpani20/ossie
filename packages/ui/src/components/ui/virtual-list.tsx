@@ -74,7 +74,7 @@ export function VirtualList<T>({ items, getKey, renderItem, label, total, offset
     <p id={helpId} className="mb-2 text-xs text-[var(--muted-ink)]">Use Up/Down or Home/End to reach every result. Enter opens a focused row. Tab moves between actions or leaves the list.</p>
     <div ref={viewport} role="list" aria-label={label} aria-describedby={helpId} tabIndex={-1}
       className="relative overflow-auto rounded-base focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
-      style={{ maxHeight: "min(480px,60dvh)", height: Math.min(480, virtualizer.getTotalSize()) }}
+      style={{ maxHeight: "var(--virtual-list-max-height, min(480px,60dvh))", height: Math.min(480, virtualizer.getTotalSize()) }}
       onKeyDown={keyDown} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocusedKey(null); }}>
       <div style={{ height: virtualizer.getTotalSize(), position: "relative", width: "100%" }}>
         {virtualizer.getVirtualItems().map(item => {

@@ -1,0 +1,404 @@
+import { useEffect, useRef, useState } from "react";
+import type { Draft, DraftLabelPath } from "@ossie/shared";
+import { Button } from "@ossie/ui/components/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogDescription,
+} from "@ossie/ui/components/dialog";
+import { Input } from "@ossie/ui/components/input";
+import { Textarea } from "@ossie/ui/components/textarea";
+import { VirtualList } from "@ossie/ui/components/virtual-list";
+import { beforeNavigateEvent } from "./navigation";
+import type { ContentReceipt } from "./content-types";
+import { labelKey, useDraftCollaboration } from "./useDraftCollaboration";
+import "./draft-editor.css";
+
+type Field = {
+  path: DraftLabelPath;
+  label: string;
+  value: string;
+  maximum: number;
+  optional?: boolean;
+};
+type Group = { id: string; title: string; fields: Field[] };
+function groups(draft: Draft): Group[] {
+  const result: Group[] = [
+    {
+      id: "draft",
+      title: "Draft details",
+      fields: [
+        {
+          path: { type: "draft", field: "title" },
+          label: "Draft title",
+          value: draft.title,
+          maximum: 255,
+        },
+        {
+          path: { type: "draft", field: "summary" },
+          label: "Summary",
+          value: draft.summary,
+          maximum: 2000,
+          optional: true,
+        },
+      ],
+    },
+  ];
+  const group = (type: "section" | "chapter", id: string, title: string) =>
+    result.push({
+      id,
+      title: `${type === "section" ? "Section" : "Chapter"}: ${title}`,
+      fields: [
+        {
+          path: { type, id, field: "title" },
+          label: `${type === "section" ? "Section" : "Chapter"} title`,
+          value: title,
+          maximum: 255,
+        },
+      ],
+    });
+  const item = (
+    type: "step" | "screen",
+    id: string,
+    title: string,
+    altText: string,
+    position: number,
+  ) =>
+    result.push({
+      id,
+      title: `${type === "step" ? "Step" : "Screen"} ${position}: ${title}`,
+      fields: [
+        {
+          path: { type, id, field: "title" },
+          label: `${type === "step" ? "Step" : "Screen"} title`,
+          value: title,
+          maximum: 1000,
+        },
+        {
+          path: { type, id, field: "altText" },
+          label: "Image alt text",
+          value: altText,
+          maximum: 1000,
+        },
+      ],
+    });
+  let position = 0;
+  if (draft.kind === "document")
+    for (const section of draft.sections) {
+      group("section", section.id, section.title);
+      for (const step of section.blocks)
+        item("step", step.id, step.title, step.altText, ++position);
+    }
+  else
+    for (const chapter of draft.chapters) {
+      group("chapter", chapter.id, chapter.title);
+      for (const screen of chapter.screens) {
+        item("screen", screen.id, screen.title, screen.altText, ++position);
+        for (const guide of screen.overlays)
+          result.push({
+            id: guide.id,
+            title: `Guide: ${guide.title}`,
+            fields: [
+              {
+                path: { type: "guide", id: guide.id, field: "title" },
+                label: "Guide title",
+                value: guide.title,
+                maximum: 1000,
+              },
+              {
+                path: { type: "guide", id: guide.id, field: "accessibleText" },
+                label: "Guide accessible text",
+                value: guide.accessibleText,
+                maximum: 1000,
+              },
+            ],
+          });
+      }
+    }
+  return result;
+}
+export function DraftEditor({
+  receipt,
+  onBack,
+  onAccessLost,
+}: {
+  receipt: ContentReceipt;
+  onBack: () => void;
+  onAccessLost: () => void;
+}) {
+  const collaboration = useDraftCollaboration(receipt, onAccessLost);
+  const [selected, setSelected] = useState("draft");
+  const [proposals, setProposals] = useState<Record<string, string>>({});
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [discard, setDiscard] = useState(false);
+  const [notice, setNotice] = useState("");
+  const heading = useRef<HTMLHeadingElement>(null);
+  const unresolved =
+    Object.keys(proposals).length > 0 ||
+    collaboration.pending > 0 ||
+    collaboration.stale ||
+    collaboration.invalidLabels;
+  const guarded = useRef(unresolved);
+  guarded.current = unresolved;
+  useEffect(() => {
+    heading.current?.focus();
+    const guard = (event: Event) => {
+      if (guarded.current) {
+        event.preventDefault();
+        setNotice(
+          "Your changes are not confirmed. Correct incomplete labels and reconnect before leaving.",
+        );
+      }
+    };
+    const unload = (event: BeforeUnloadEvent) => {
+      if (guarded.current) {
+        event.preventDefault();
+        event.returnValue = "";
+      }
+    };
+    window.addEventListener(beforeNavigateEvent, guard);
+    window.addEventListener("beforeunload", unload);
+    return () => {
+      window.removeEventListener(beforeNavigateEvent, guard);
+      window.removeEventListener("beforeunload", unload);
+    };
+  }, []);
+  const all = collaboration.draft ? groups(collaboration.draft) : [];
+  const active = all.find((group) => group.id === selected) ?? all[0];
+  const ready = !!collaboration.draft;
+  const status = collaboration.stale
+    ? "Draft generation changed · Local proposals retained"
+    : Object.keys(proposals).length
+      ? "Incomplete labels · Not saved"
+      : collaboration.error
+        ? "Sync unconfirmed · Check connection"
+        : !collaboration.connected
+          ? ready
+            ? "Disconnected · Sync unconfirmed"
+            : "Connecting…"
+          : !collaboration.synced
+            ? "Syncing Draft…"
+            : collaboration.pending
+              ? "Saving…"
+              : "All changes saved";
+  function edit(field: Field, value: string) {
+    const key = labelKey(field.path);
+    setNotice("");
+    setProposals((previous) => ({ ...previous, [key]: value }));
+    try {
+      collaboration.edit(field.path, value);
+      setProposals((previous) => {
+        const next = { ...previous };
+        delete next[key];
+        return next;
+      });
+      setErrors((previous) => {
+        const next = { ...previous };
+        delete next[key];
+        return next;
+      });
+    } catch {
+      setErrors((previous) => ({
+        ...previous,
+        [key]: `${field.label} ${field.optional ? "must contain" : "requires"} ${field.optional ? "no more than" : "1–"}${field.maximum} characters${field.optional ? "." : " and cannot be blank."}`,
+      }));
+    }
+  }
+  return (
+    <section className="draft-editor">
+      <div className="collection-heading">
+        <div>
+          <Button variant="neutral" disabled={unresolved} onClick={onBack}>
+            Back to saved Draft
+          </Button>
+          <h1 ref={heading} tabIndex={-1}>
+            Edit Draft labels
+          </h1>
+          <p>
+            Private Working Draft ·{" "}
+            {receipt.content.kind === "document" ? "Document" : "Demo"}
+          </p>
+        </div>
+      </div>
+      <p className="content-note">
+        Edit Draft titles, summary and screenshot descriptions. Open the saved
+        Draft to inspect screenshots.
+      </p>
+      <div className="draft-editor-status" role="status" aria-live="polite">
+        <strong>{status}</strong>
+        <Button
+          variant="neutral"
+          onClick={collaboration.retry}
+          disabled={
+            collaboration.stale ||
+            (collaboration.connected &&
+              collaboration.synced &&
+              !collaboration.error)
+          }
+        >
+          Reconnect &amp; check
+        </Button>
+      </div>
+      {collaboration.stale && (
+        <Button variant="neutral" onClick={() => setDiscard(true)}>
+          Discard old proposals and reopen current Draft
+        </Button>
+      )}
+      {(collaboration.error || notice) && (
+        <p className="form-error" role="alert">
+          {notice || collaboration.error} Local proposals remain in this page;
+          do not reload before saving.
+        </p>
+      )}
+      <div className="draft-editor-presence">
+        <span>
+          {collaboration.presence.length
+            ? collaboration.presence
+                .map(
+                  (person) =>
+                    `${person.name}${person.field ? " · editing a label" : " · here"}`,
+                )
+                .join("; ")
+            : collaboration.connected && collaboration.synced
+              ? "No other editors connected"
+              : "Presence unavailable until connected"}
+        </span>
+        <div>
+          <Button
+            variant="neutral"
+            disabled={
+              !ready ||
+              collaboration.stale ||
+              !collaboration.undo ||
+              Object.keys(proposals).length > 0
+            }
+            onClick={collaboration.undoEdit}
+          >
+            Undo
+          </Button>
+          <Button
+            variant="neutral"
+            disabled={
+              !ready ||
+              collaboration.stale ||
+              !collaboration.redo ||
+              Object.keys(proposals).length > 0
+            }
+            onClick={collaboration.redoEdit}
+          >
+            Redo
+          </Button>
+        </div>
+        <small>
+          Your Undo: {collaboration.undo}/100 grouped actions. Only your edits;
+          held in this browser's memory.
+        </small>
+      </div>
+      {!ready ? (
+        <div className="workspace-card" aria-busy="true">
+          <p>Waiting for the authorized shared Draft…</p>
+          <div className="content-skeleton" />
+        </div>
+      ) : (
+        <div className="draft-editor-layout">
+          <aside className="workspace-card">
+            <h2>Labels</h2>
+            <VirtualList
+              items={all}
+              getKey={(group) => group.id}
+              resetKey={receipt.content.id}
+              label="Draft label groups"
+              total={all.length}
+              renderItem={(group) => (
+                <button
+                  className="content-outline-item"
+                  aria-current={group.id === active?.id ? "true" : undefined}
+                  onClick={() => {
+                    collaboration.focus(null);
+                    setSelected(group.id);
+                  }}
+                >
+                  {group.title}
+                </button>
+              )}
+            />
+          </aside>
+          <div className="workspace-card draft-editor-fields">
+            <h2>{active?.title}</h2>
+            {active?.fields.map((field) => {
+              const key = labelKey(field.path),
+                id = `draft-label-${key.replaceAll(":", "-")}`;
+              const value =
+                proposals[key] ??
+                collaboration.getLabelValue(field.path) ??
+                field.value;
+              const attributes = {
+                disabled: collaboration.stale,
+                id,
+                value,
+                maxLength: field.maximum,
+                "aria-invalid":
+                  !!errors[key] ||
+                  value.length > field.maximum ||
+                  (!field.optional && !value.trim()),
+                "aria-describedby": `${id}-help${errors[key] ? ` ${id}-error` : ""}`,
+                onFocus: () => collaboration.focus(field.path),
+                onBlur: () => collaboration.focus(null),
+                onChange: (
+                  event: React.ChangeEvent<
+                    HTMLInputElement | HTMLTextAreaElement
+                  >,
+                ) => edit(field, event.target.value),
+              };
+              return (
+                <div className="draft-label-field" key={key}>
+                  <label htmlFor={id}>
+                    {field.label}
+                    {field.optional ? " (optional)" : ""}
+                  </label>
+                  {field.path.field === "title" ? (
+                    <Input {...attributes} />
+                  ) : (
+                    <Textarea {...attributes} />
+                  )}
+                  <small id={`${id}-help`}>
+                    {value.length}/{field.maximum} characters. Changes save
+                    automatically.
+                  </small>
+                  {errors[key] && (
+                    <p id={`${id}-error`} className="field-error" role="alert">
+                      {errors[key]}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+      <Dialog open={discard} onOpenChange={setDiscard}>
+        <DialogContent>
+          <DialogTitle>Discard local proposals?</DialogTitle>
+          <DialogDescription>
+            The current Draft has changed generation. This discards the old
+            labels retained in this page and reopens the current saved Draft. It
+            does not overwrite the newer Draft.
+          </DialogDescription>
+          <Button variant="neutral" onClick={() => setDiscard(false)}>
+            Keep local proposals
+          </Button>
+          <Button
+            variant="danger"
+            onClick={() => {
+              guarded.current = false;
+              onBack();
+            }}
+          >
+            Discard and reopen
+          </Button>
+        </DialogContent>
+      </Dialog>
+    </section>
+  );
+}

@@ -3,6 +3,7 @@ import type { DocumentStep, DemoScreen, Draft, DraftKind } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
 import { VirtualList } from "@ossie/ui/components/virtual-list";
+import { DraftEditor } from "./DraftEditor";
 import { api, ApiError } from "./api";
 import { contentError, type ContentReceipt } from "./content-types";
 
@@ -51,6 +52,7 @@ export function ContentDraft({
   checkAuthority: () => Promise<boolean>;
   onAccessLost: () => void;
 }) {
+  const [editing, setEditing] = useState(false);
   const [result, setResult] = useState<ContentReceipt | null>(null),
     [loading, setLoading] = useState(true),
     [error, setError] = useState(""),
@@ -58,6 +60,8 @@ export function ContentDraft({
     [selected, setSelected] = useState<string | null>(null),
     [imageFailed, setImageFailed] = useState(false),
     [imageRetry, setImageRetry] = useState(0);
+  const editingRef = useRef(editing);
+  editingRef.current = editing;
   const alive = useRef(false),
     reads = useRef(0),
     heading = useRef<HTMLHeadingElement>(null),
@@ -68,6 +72,7 @@ export function ContentDraft({
     async () => {},
   );
   async function load(background = false) {
+    if (background && editingRef.current) return;
     const sequence = ++reads.current;
     if (!background) setLoading(true);
     setError("");
@@ -166,6 +171,21 @@ export function ContentDraft({
         </Button>
       </div>
     );
+  if (editing)
+    return (
+      <DraftEditor
+        receipt={result}
+        onAccessLost={() => {
+          setResult(null);
+          setEditing(false);
+          void load();
+        }}
+        onBack={() => {
+          setEditing(false);
+          void load();
+        }}
+      />
+    );
   const { content, draft } = result;
   const noun = draft.kind === "document" ? "Step" : "Screen";
   const title = active?.step?.title ?? active?.screen?.title;
@@ -183,11 +203,12 @@ export function ContentDraft({
           </h1>
           <p>{content.summary || "Private saved Draft"}</p>
         </div>
-        <span className="content-badge">Draft · Read-only</span>
+        <Button onClick={() => setEditing(true)}>Edit labels</Button>
       </div>
       <p className="content-note">
-        You are inspecting the saved Draft. Editing, playback, Preview and
-        Publish are not available in this version.
+        You are inspecting the saved Draft. Edit labels to change existing text.
+        Body editing, playback, Preview and Publish are not available in this
+        version.
       </p>
       {error && (
         <div className="form-error" role="alert">
@@ -215,8 +236,9 @@ export function ContentDraft({
             {draft.kind === "document"
               ? `${draft.sections.length} empty Section${draft.sections.length === 1 ? "" : "s"} saved.`
               : `${draft.chapters.length} empty Chapter${draft.chapters.length === 1 ? "" : "s"} saved.`}{" "}
-            This blank Draft is saved; authoring controls will be available in a
-            later version.
+            This blank Draft is saved. You can edit its title, summary and
+            existing Section or Chapter labels. Adding content is not available
+            yet.
           </p>
         </div>
       ) : (
