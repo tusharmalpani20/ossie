@@ -1,0 +1,145 @@
+import * as Y from "yjs";
+import type { Draft, DocumentStep, DemoGuide, DraftBody } from "./draft-types";
+
+export const DRAFT_MAX_ACTIONS = 200;
+export const DRAFT_MAX_STATE_BYTES = 2 * 1024 * 1024;
+export const DRAFT_MAX_CANONICAL_BYTES = 1024 * 1024;
+export class DraftValidationError extends Error {
+  constructor() { super("This Draft structure is invalid or exceeds the supported limits."); this.name = "DraftValidationError"; }
+}
+export function invalidDraft(): never { throw new DraftValidationError(); }
+export function draftId(value: unknown): string {
+  if (typeof value !== "string" || !/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/.test(value)) return invalidDraft();
+  return value;
+}
+export function draftString(value: unknown, min: number, max: number): string {
+  if (typeof value !== "string" || value.length < min || value.length > max || value.includes("\0")) return invalidDraft();
+  return value;
+}
+export function draftPosition(value: unknown): number {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 1) return invalidDraft();
+  return value;
+}
+export function draftDimension(value: unknown): number {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 1 || value > 32768) return invalidDraft();
+  return value;
+}
+export function draftSource(value: unknown): string | null {
+  if (value === null) return null;
+  const source = draftString(value, 1, 2048);
+  try {
+    const url = new URL(source);
+    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || url.search || url.hash) return invalidDraft();
+    return source;
+  } catch { return invalidDraft(); }
+}
+function map(value: unknown, fields?: readonly string[]): Y.Map<unknown> {
+  if (!(value instanceof Y.Map)) return invalidDraft();
+  if (fields && (value.size !== fields.length || [...value.keys()].some(key => !fields.includes(key)))) return invalidDraft();
+  return value;
+}
+function array(value: unknown): Y.Array<unknown> {
+  if (!(value instanceof Y.Array) || value.length > DRAFT_MAX_ACTIONS) return invalidDraft();
+  return value;
+}
+function text(value: unknown, min: number, max: number): string {
+  if (!(value instanceof Y.Text)) return invalidDraft();
+  // Plain labels must not carry invisible rich-text formatting or embedded data.
+  if (value.toDelta().some((part: { insert?: unknown; attributes?: Record<string, unknown> }) => typeof part.insert !== "string" || part.attributes && Object.keys(part.attributes).length)) return invalidDraft();
+  const result = draftString(value.toString(), min, max);
+  if (min > 0 && !result.trim()) return invalidDraft();
+  return result;
+}
+function literal(value: unknown, expected: unknown) { if (value !== expected) invalidDraft(); }
+function emptyArray(value: unknown): [] { if (array(value).length) return invalidDraft(); return []; }
+function body(value: unknown): DraftBody {
+  if (!(value instanceof Y.XmlFragment) || value.length !== 1) return invalidDraft();
+  const paragraph = value.get(0);
+  if (!(paragraph instanceof Y.XmlElement) || paragraph.nodeName !== "paragraph" || paragraph.length || Object.keys(paragraph.getAttributes()).length) return invalidDraft();
+  return { type: "doc", content: [{ type: "paragraph", content: [] }] };
+}
+function ordered(value: unknown, records: Y.Map<unknown>): string[] {
+  const ids = array(value).toArray().map(draftId);
+  if (new Set(ids).size !== ids.length || ids.some(id => !records.has(id))) return invalidDraft();
+  return ids;
+}
+function records(value: unknown): Y.Map<unknown> {
+  const result = map(value);
+  if (result.size > DRAFT_MAX_ACTIONS) return invalidDraft();
+  for (const id of result.keys()) draftId(id);
+  return result;
+}
+function ensureUsed(records: Y.Map<unknown>, used: Set<string>) {
+  if (records.size !== used.size || [...records.keys()].some(id => !used.has(id))) invalidDraft();
+}
+
+/** Strict initial schema: future editor node types require deliberate additions here. */
+export function materializeDraft(doc: Y.Doc): Draft {
+  if (doc.share.size !== 1 || !doc.share.has("draft")) return invalidDraft();
+  const root = doc.getMap<unknown>("draft");
+  const kind = root.get("kind");
+  if (kind !== "document" && kind !== "demo") return invalidDraft();
+  map(root, kind === "document"
+    ? ["schemaVersion", "kind", "title", "summary", "locale", "cover", "icon", "tags", "sectionOrder", "sections", "blocks"]
+    : ["schemaVersion", "kind", "title", "summary", "cover", "chapterOrder", "chapters", "screens", "overlays"]);
+  literal(root.get("schemaVersion"), 1); literal(root.get("cover"), null);
+  const title = text(root.get("title"), 1, 255), summary = text(root.get("summary"), 0, 2000);
+  if (!title.trim()) return invalidDraft();
+  const used = new Set<string>();
+  const node = (id: string, container: Y.Map<unknown>, fields: readonly string[]) => {
+    if (used.has(id)) return invalidDraft();
+    used.add(id);
+    const result = map(container.get(id), ["id", ...fields]); literal(result.get("id"), id);
+    return result;
+  };
+  let result: Draft;
+  if (kind === "document") {
+    literal(root.get("locale"), "en"); literal(root.get("icon"), null);
+    const tags = emptyArray(root.get("tags")), sectionRecords = records(root.get("sections")), blockRecords = records(root.get("blocks"));
+    const sectionIds = ordered(root.get("sectionOrder"), sectionRecords);
+    if (!sectionIds.length) return invalidDraft();
+    const usedBlocks = new Set<string>();
+    const sections = sectionIds.map(id => {
+      const section = node(id, sectionRecords, ["title", "blockOrder"]);
+      const blocks = ordered(section.get("blockOrder"), blockRecords).map(blockId => {
+        const block = node(blockId, blockRecords, ["type", "title", "body", "sourceUrl", "assetId", "altText", "annotations"]);
+        usedBlocks.add(blockId); literal(block.get("type"), "step");
+        const step: DocumentStep = { id: blockId, type: "step", title: text(block.get("title"), 1, 1000), body: body(block.get("body")), sourceUrl: draftSource(block.get("sourceUrl")), assetId: draftId(block.get("assetId")), altText: text(block.get("altText"), 1, 1000), annotations: emptyArray(block.get("annotations")) };
+        if (!step.title.trim() || !step.altText.trim()) return invalidDraft();
+        return step;
+      });
+      return { id, title: text(section.get("title"), 1, 255), blocks };
+    });
+    ensureUsed(sectionRecords, new Set(sectionIds)); ensureUsed(blockRecords, usedBlocks);
+    result = { schemaVersion: 1, kind, title, summary, locale: "en", cover: null, icon: null, tags, sections };
+  } else {
+    const chapterRecords = records(root.get("chapters")), screenRecords = records(root.get("screens")), overlayRecords = records(root.get("overlays"));
+    const chapterIds = ordered(root.get("chapterOrder"), chapterRecords);
+    if (!chapterIds.length) return invalidDraft();
+    const usedScreens = new Set<string>(), usedOverlays = new Set<string>();
+    const chapters = chapterIds.map(id => {
+      const chapter = node(id, chapterRecords, ["title", "screenOrder"]);
+      const screens = ordered(chapter.get("screenOrder"), screenRecords).map(screenId => {
+        const screen = node(screenId, screenRecords, ["title", "assetId", "altText", "width", "height", "fit", "overlayOrder"]);
+        usedScreens.add(screenId); literal(screen.get("fit"), "contain");
+        const overlays = ordered(screen.get("overlayOrder"), overlayRecords).map(overlayId => {
+          const overlay = node(overlayId, overlayRecords, ["type", "title", "body", "accessibleText", "point", "trigger", "enabled", "destination"]);
+          usedOverlays.add(overlayId); literal(overlay.get("type"), "guide"); literal(overlay.get("body"), ""); literal(overlay.get("trigger"), "click"); literal(overlay.get("enabled"), true);
+          const point = map(overlay.get("point"), ["x", "y"]), destination = map(overlay.get("destination"), ["type"]);
+          const destinationType = destination.get("type"); if (destinationType !== "next" && destinationType !== "finish") return invalidDraft();
+          const guide: DemoGuide = { id: overlayId, type: "guide", title: text(overlay.get("title"), 1, 1000), body: "", accessibleText: text(overlay.get("accessibleText"), 1, 1000), point: { x: draftPosition(point.get("x")), y: draftPosition(point.get("y")) }, trigger: "click", enabled: true, destination: { type: destinationType } };
+          if (!guide.title.trim() || !guide.accessibleText.trim()) return invalidDraft();
+          return guide;
+        });
+        return { id: screenId, title: text(screen.get("title"), 1, 1000), assetId: draftId(screen.get("assetId")), altText: text(screen.get("altText"), 1, 1000), width: draftDimension(screen.get("width")), height: draftDimension(screen.get("height")), fit: "contain" as const, overlays };
+      });
+      return { id, title: text(chapter.get("title"), 1, 255), screens };
+    });
+    ensureUsed(chapterRecords, new Set(chapterIds)); ensureUsed(screenRecords, usedScreens); ensureUsed(overlayRecords, usedOverlays);
+    const screens = chapters.flatMap(chapter => chapter.screens);
+    if (screens.at(-1)?.overlays.some(overlay => overlay.destination.type === "next")) return invalidDraft();
+    result = { schemaVersion: 1, kind, title, summary, cover: null, chapters };
+  }
+  if (new TextEncoder().encode(JSON.stringify(result)).byteLength > DRAFT_MAX_CANONICAL_BYTES) return invalidDraft();
+  return result;
+}
