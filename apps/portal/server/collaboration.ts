@@ -1,0 +1,253 @@
+import type { SQL } from "bun";
+import * as Y from "yjs";
+import { removeAwarenessStates } from "y-protocols/awareness";
+import { Hocuspocus, IncomingMessage, type Connection, type WebSocketLike } from "@hocuspocus/server";
+import crossws from "crossws/adapters/bun";
+import type { Peer } from "crossws";
+import { ApiError, assertCurrentSession, authenticatedMutation, requirePortalOrigin, type Session } from "./core";
+import { contentAccess } from "./content-store";
+import { readPortalSession } from "./portal-session";
+import { acquireCollaborationLease } from "./collaboration-lease";
+import { commitCollaborationUpdate, loadCollaborationDraft } from "./collaboration-store";
+
+const MAX_FRAME = 2 * 1024 * 1024 + 8192;
+const MAX_QUEUE = 4 * 1024 * 1024;
+const ROOM_LIMIT = 64;
+const CONNECTION_LIMIT = 128;
+const denied = () => ({ code: 4003, reason: "This Draft is unavailable. Check your access and reconnect." });
+type Scope = { auth: Session; contentId: string; generation: number; name: string; connectionId: string };
+type Gate = { scope: Scope; peer: Peer; client: ReturnType<Hocuspocus<Scope>["handleConnection"]> | null;
+  closed: boolean; outgoing: Promise<void>; queuedBytes: number; queuedCount: number;
+  incomingBytes: number; incomingCount: number; clients: Set<number> };
+type Room = { revision: number | null; tail: Promise<void> };
+
+/** One process owns rooms; every accepted edit commits before Hocuspocus applies it. */
+export async function createCollaboration(db: SQL, origin?: string) {
+  const gates = new Set<Gate>();
+  const rooms = new Map<string, Room>();
+  const releaseMessage = new WeakMap<Connection<Scope>, () => void>();
+  const closeGate = (gate: Gate, code = 4003, reason = denied().reason) => {
+    if (gate.closed) return;
+    gate.closed = true;
+    gate.peer.close(code, reason);
+  };
+  const lease = await acquireCollaborationLease(db, () => {
+    for (const gate of gates) closeGate(gate, 1013, "Draft collaboration is temporarily unavailable. Retry later.");
+  });
+  async function authorize(scope: Scope, send?: () => void) {
+    if (!lease) throw new ApiError(503, "Draft collaboration is temporarily unavailable.");
+    await lease.check();
+    return authenticatedMutation(db, scope.auth, async tx => {
+      const content = await contentAccess(tx, scope.auth, scope.contentId);
+      if (content.generation !== scope.generation) throw new ApiError(409, "This Draft changed. Reopen it before editing.");
+      await assertCurrentSession(tx, scope.auth);
+      await lease.check();
+      // Send while permission locks still serialize this recipient with revocation.
+      send?.();
+      return content;
+    });
+  }
+  function room(name: string) {
+    let entry = rooms.get(name);
+    if (!entry) {
+      if (rooms.size >= ROOM_LIMIT) throw new ApiError(503, "Draft collaboration is busy. Retry later.");
+      entry = { revision: null, tail: Promise.resolve() };
+      rooms.set(name, entry);
+    }
+    return entry;
+  }
+  const hocuspocus = new Hocuspocus<Scope>({
+    quiet: true, debounce: 1000, maxDebounce: 1000, unloadImmediately: true,
+    maxUnauthenticatedQueueSize: MAX_FRAME, maxUnauthenticatedQueueMessages: 16,
+    maxPendingDocuments: 1, timeout: 30000, flushDelay: false,
+    async onAuthenticate({ context, documentName, token }) {
+      if (token || context.name !== documentName) throw denied();
+      try { await authorize(context); } catch { throw denied(); }
+      room(documentName);
+      return context;
+    },
+    async onTokenSync({ context, token }) {
+      if (token) throw denied();
+      try { await authorize(context); } catch { throw denied(); }
+      return context;
+    },
+    async onLoadDocument({ context, documentName, document }) {
+      try {
+        await authorize(context);
+        const loaded = await loadCollaborationDraft(db, context.auth, context.contentId, context.generation, () => lease!.check());
+        room(documentName).revision = loaded.revision;
+        Y.applyUpdate(document, loaded.state);
+      } catch { rooms.delete(documentName); throw denied(); }
+    },
+    async beforeHandleMessage({ context, documentName, document, connection, update }) {
+      const entry = room(documentName);
+      const previous = entry.tail;
+      let release!: () => void;
+      entry.tail = new Promise<void>(resolve => { release = resolve; });
+      await previous;
+      releaseMessage.set(connection, release);
+      try {
+        if (update.byteLength > MAX_FRAME || ![...gates].some(gate => gate.scope.connectionId === context.connectionId && !gate.closed)) throw denied();
+        await authorize(context);
+        const parsed = new IncomingMessage(update);
+        parsed.readVarString();
+        if (parsed.readVarUint() === 1) {
+          const encoded = parsed.readVarUint8Array();
+          if (encoded.byteLength > 4096) throw denied();
+          const awareness = new IncomingMessage(encoded);
+          const count = awareness.readVarUint();
+          if (count > 1) throw denied();
+          const gate = [...gates].find(item => item.scope.connectionId === context.connectionId)!;
+          for (let index = 0; index < count; index++) {
+            const clientId = awareness.readVarUint();
+            awareness.readVarUint(); // Awareness clock, managed by y-protocols.
+            const json = awareness.readVarString();
+            if (json.length > 2048 || !Number.isSafeInteger(clientId) || clientId < 0 || clientId > 0xffffffff
+              || gate.clients.size && !gate.clients.has(clientId)
+              || [...gates].some(other => other !== gate && other.clients.has(clientId))) throw denied();
+            const state: unknown = JSON.parse(json);
+            if (state !== null && (typeof state !== "object" || Array.isArray(state))) throw denied();
+            gate.clients.add(clientId);
+            if (state === null) removeAwarenessStates(document.awareness, [clientId], { source: "connection", connection });
+          }
+        }
+      } catch {
+        releaseMessage.delete(connection);
+        release();
+        throw denied();
+      }
+    },
+    async afterHandleMessage({ connection, context, update }) {
+      releaseMessage.get(connection)?.();
+      releaseMessage.delete(connection);
+      const gate = [...gates].find(item => item.scope.connectionId === context.connectionId);
+      if (gate) { gate.incomingBytes = Math.max(0, gate.incomingBytes - update.byteLength); gate.incomingCount = Math.max(0, gate.incomingCount - 1); }
+    },
+    async beforeSync({ context, documentName, type, payload }) {
+      if (type === 0) return;
+      if (![1, 2].includes(type) || payload.byteLength > MAX_FRAME) throw denied();
+      const entry = room(documentName);
+      if (entry.revision === null) throw denied();
+      try {
+        await lease!.check();
+        const receipt = await commitCollaborationUpdate(db, context.auth, context.contentId, context.generation, payload, entry.revision, () => lease!.check());
+        entry.revision = receipt.revision;
+      } catch { throw denied(); }
+    },
+    async beforeHandleAwareness({ context, states, connection }) {
+      if (!context || !connection) throw denied();
+      try { await authorize(context); } catch { throw denied(); }
+      const gate = [...gates].find(item => item.scope.connectionId === context.connectionId);
+      if (!gate) throw denied();
+      // Hocuspocus 4.7 decodes into a scratch Awareness whose own empty local
+      // state is also present. Only the raw-validated client's state is allowed.
+      for (const clientId of states.keys()) if (!gate.clients.has(clientId)) states.delete(clientId);
+      if (states.size > 1) throw denied();
+      for (const [clientId, state] of states) {
+        if (!Number.isSafeInteger(clientId) || clientId < 0 || gate.clients.size && !gate.clients.has(clientId)) throw denied();
+        // A connection owns one awareness client; arbitrary peer impersonation is rejected.
+        if ([...gates].some(other => other !== gate && other.clients.has(clientId))) throw denied();
+        gate.clients.add(clientId);
+        const field = state.field;
+        if (field !== null && field !== undefined && (typeof field !== "string" || field.length > 160 || !/^[a-zA-Z0-9:._-]+$/.test(field))) throw denied();
+        states.set(clientId, { user: { id: context.auth.user_id, name: context.auth.name }, field: field || null });
+      }
+    },
+    // The default delayed store is intentionally not another database writer.
+    async onStoreDocument() {},
+    async afterUnloadDocument({ documentName }) { rooms.delete(documentName); },
+  });
+  const adapter = crossws({ hooks: {
+    async upgrade(request) {
+      try {
+        const url = new URL(request.url);
+        const matched = /^\/api\/collaboration\/([0-7][0-9A-HJKMNP-TV-Z]{25})\/([1-9][0-9]{0,8})$/.exec(url.pathname);
+        if (!matched || url.search || request.method !== "GET") throw new ApiError(404, "This Draft is unavailable.");
+        requirePortalOrigin(request, origin);
+        if (gates.size >= CONNECTION_LIMIT) throw new ApiError(503, "Draft collaboration is busy. Retry later.");
+        const auth = await readPortalSession(db, request);
+        if (!auth) throw new ApiError(401, "Sign in to continue.");
+        const scope = { auth, contentId: matched[1]!, generation: Number(matched[2]), name: `draft:${matched[1]}:${matched[2]}`, connectionId: crypto.randomUUID() };
+        await authorize(scope);
+        return { context: { scope } };
+      } catch (error) {
+        return new Response(error instanceof ApiError ? error.message : "Draft collaboration is temporarily unavailable.",
+          { status: error instanceof ApiError ? error.status : 503, headers: { "Cache-Control": "no-store" } });
+      }
+    },
+    open(peer) {
+      // Authorization awaits must not let simultaneous upgrades bypass the cap.
+      if (gates.size >= CONNECTION_LIMIT) { peer.close(1013, "Draft collaboration is busy. Retry later."); return; }
+      const scope = peer.context.scope as Scope;
+      const gate: Gate = { scope, peer, client: null, closed: false, outgoing: Promise.resolve(), queuedBytes: 0, queuedCount: 0,
+        incomingBytes: 0, incomingCount: 0, clients: new Set() };
+      gates.add(gate);
+      peer.context.gate = gate;
+      const socket: WebSocketLike = {
+        get readyState() { return gate.closed ? 3 : peer.websocket.readyState ?? 3; },
+        close(code, reason) { closeGate(gate, code, reason); },
+        send(data) {
+          if (gate.closed) return;
+          if (!(data instanceof Uint8Array) || data.byteLength > MAX_FRAME) { closeGate(gate); return; }
+          const bytes = data.slice();
+          gate.queuedBytes += bytes.byteLength; gate.queuedCount++;
+          if (gate.queuedBytes > MAX_QUEUE || gate.queuedCount > 64) { closeGate(gate, 1013, "Draft collaboration is busy. Retry later."); return; }
+          // Hocuspocus fan-out is synchronous; this ordered gate freshly authorizes
+          // even idle recipients before any private sync, awareness or saved ACK.
+          gate.outgoing = gate.outgoing.then(async () => {
+            if (gate.closed) return;
+            await authorize(scope, () => {
+              if (gate.closed) return;
+              const sent = peer.send(bytes);
+              if (typeof sent !== "number" || sent <= 0)
+                closeGate(gate, 1013, "Draft collaboration is busy. Retry later.");
+            });
+          }).catch(() => closeGate(gate)).finally(() => { gate.queuedBytes -= bytes.byteLength; gate.queuedCount--; });
+        },
+      };
+      gate.client = hocuspocus.handleConnection(socket, peer.request, scope);
+    },
+    message(peer, message) {
+      const gate = peer.context.gate as Gate;
+      if (!gate || gate.closed) return;
+      try {
+        const bytes = message.uint8Array();
+        if (bytes.byteLength > MAX_FRAME) throw denied();
+        const parsed = new IncomingMessage(bytes);
+        const rawName = parsed.readVarString();
+        if (rawName.length > 180 || rawName.split("\0")[0] !== gate.scope.name) throw denied();
+        const type = parsed.readVarUint();
+        if (![0, 1, 2, 3, 4, 7, 9, 10].includes(type)) throw denied();
+        gate.incomingBytes += bytes.byteLength; gate.incomingCount++;
+        if (gate.incomingBytes > MAX_QUEUE || gate.incomingCount > 32) throw denied();
+        gate.client!.handleMessage(bytes);
+      } catch { closeGate(gate); }
+    },
+    close(peer, event) {
+      const gate = peer.context.gate as Gate | undefined;
+      if (!gate) return;
+      gate.closed = true;
+      gate.client?.handleClose({ code: event.code ?? 1000, reason: event.reason ?? "" });
+      gates.delete(gate);
+    },
+    error(peer) { const gate = peer.context.gate as Gate | undefined; if (gate) closeGate(gate); },
+  } });
+  const sweep = setInterval(() => {
+    void Promise.allSettled([...gates].map(async gate => {
+      try { await authorize(gate.scope); } catch { closeGate(gate); }
+    }));
+  }, 10000);
+  sweep.unref();
+  return {
+    adapter,
+    async close() {
+      clearInterval(sweep);
+      for (const gate of gates) closeGate(gate, 1001, "The server is restarting. Reconnect shortly.");
+      hocuspocus.closeConnections();
+      await Promise.all([...rooms.values()].map(entry => entry.tail));
+      hocuspocus.flushPendingStores();
+      await Promise.all([...hocuspocus.documents.values()].map(document => hocuspocus.unloadDocument(document)));
+      await lease?.close();
+    },
+  };
+}

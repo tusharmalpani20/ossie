@@ -5,6 +5,7 @@ import { connectDatabase, migrate } from "./database";
 import { startProjectMaintenance } from "./project-maintenance";
 import { mediaStorageConfig, verifyMediaStorage } from "./media-storage";
 import { CAPTURE_TRANSPORT_ALLOWANCE } from "./capture-validation";
+import { createCollaboration } from "./collaboration";
 
 const port = Number(Bun.env.PORT || 4000);
 const distPath = fileURLToPath(new URL("../dist/", import.meta.url));
@@ -13,9 +14,11 @@ if (db) await migrate(db);
 const storage = db ? mediaStorageConfig() : null;
 if (db && storage) { await verifyMediaStorage(db, storage); startProjectMaintenance(db, storage); }
 const api = db ? createApi(db, Bun.env.PUBLIC_BASE_URL, storage || undefined) : null;
+const collaboration = db ? await createCollaboration(db, Bun.env.PUBLIC_BASE_URL) : null;
 const server = Bun.serve({
   port,
   maxRequestBodySize: Math.max(storage ? storage.maxFileBytes + CAPTURE_TRANSPORT_ALLOWANCE : 0, FINISH_BODY_BYTES),
+  websocket: collaboration ? { ...collaboration.adapter.websocket, maxPayloadLength: 2 * 1024 * 1024 + 8192, backpressureLimit: 4 * 1024 * 1024, closeOnBackpressureLimit: true } : { message() {} },
   routes: {
     "/api/health": () => Response.json({ status: "ok" }),
     "/api/ready": async () => {
@@ -30,7 +33,12 @@ const server = Bun.serve({
     "/assets/*": { dir: `${distPath}/assets` },
     "/brand/*": { dir: `${distPath}/brand` },
   },
-  async fetch(request) {
+  async fetch(request, upgradeServer) {
+    if (request.headers.get("upgrade")?.toLowerCase() === "websocket") {
+      if (!new URL(request.url).pathname.startsWith("/api/collaboration/") || !collaboration)
+        return new Response("This Draft is unavailable.", { status: 404 });
+      return collaboration.adapter.handleUpgrade(request, upgradeServer);
+    }
     if (new URL(request.url).pathname.startsWith("/api/") || new URL(request.url).pathname === "/.well-known/ossie") {
       return api ? api(request) : Response.json({ error: "Database configuration is required." }, { status: 503 });
     }
