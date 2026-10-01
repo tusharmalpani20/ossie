@@ -10,7 +10,7 @@ import {
 import { Input } from "@ossie/ui/components/input";
 import { ProjectsLibrary, ProjectScreen } from "./Projects";
 import { OrganizationMembers } from "./OrganizationMembers";
-import { navigate, useBrowserLocation } from "./navigation";
+import { guardNavigationAction, navigate, useBrowserLocation } from "./navigation";
 import { api, ApiError, type Session } from "./api";
 import { AccountEntry, OrganizationEntry, Brand } from "./Entry";
 import { InvitationAcceptance } from "./Invitations";
@@ -86,7 +86,14 @@ export function App() {
     setInviteToken(null);
     setAuthMode(false);
   }
-  async function selectOrganization(id: string) {
+  function selectOrganization(id: string) {
+    guardNavigationAction("/?tab=projects", () =>
+      void commitOrganizationSelection(id),
+    );
+  }
+  async function commitOrganizationSelection(id: string) {
+    // Leave the reviewed editor before the async session write can rerender it.
+    navigate("/?tab=projects");
     setPending(true);
     setError("");
     try {
@@ -94,7 +101,6 @@ export function App() {
         await api<Session>("/api/organizations/select", { organizationId: id }),
       );
       setQuery("");
-      navigate("/?tab=projects");
     } catch (e) {
       setError((e as Error).message);
       await refresh();
@@ -128,7 +134,10 @@ export function App() {
     acceptSession(next);
     setQuery("");
   }
-  async function signout() {
+  function signout() {
+    guardNavigationAction("/", () => void commitSignout());
+  }
+  async function commitSignout() {
     setPending(true);
     try {
       await api("/api/auth/signout", {});
@@ -271,7 +280,11 @@ export function App() {
             <Button
               variant="neutral"
               disabled={pending || inProjectSettings}
-              onClick={() => setNewOrganization(true)}
+              onClick={() =>
+                guardNavigationAction("/organizations/new", () =>
+                  setNewOrganization(true),
+                )
+              }
             >
               Create Organization
             </Button>

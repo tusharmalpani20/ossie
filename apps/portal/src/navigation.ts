@@ -35,6 +35,11 @@ function permitted(destination: string, action: () => void) {
   });
   if (window.dispatchEvent(request)) proceed();
 }
+// Session/view-changing shell actions must ask editors before they mutate state.
+// Guarding only the navigation afterward would already have discarded that state.
+export function guardNavigationAction(destination: string, action: () => void) {
+  permitted(destination, action);
+}
 window.addEventListener("popstate", (event) => {
   if (restoring) {
     restoring = false;
