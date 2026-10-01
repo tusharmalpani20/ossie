@@ -7,7 +7,7 @@ const storageKey = "ossie.connection";
 const credentialPattern = /^[A-Za-z0-9_-]{43}$/;
 const empty = (): StoredConnection => ({ version: 1, instance: null, user: null, credential: null, sessionExpiresAt: null, organization: null, project: null, handoff: null, signoutUnknown: false });
 class BrokerError extends Error {
-  constructor(message: string, public status = 0, public fields: Record<string, string> = {}, public state?: ConnectionState) { super(message); }
+  constructor(message: string, public status = 0, public fields: Record<string, string> = {}, public state?: ConnectionState, public httpResponse = false) { super(message); }
 }
 const ready = chrome.storage.local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" });
 let serial: Promise<unknown> = ready;
@@ -41,7 +41,7 @@ function randomCredential() {
 function base64(bytes: Uint8Array) { return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
 async function hash(value: string) { return new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value))); }
 function clearSession(value: StoredConnection) { value.user = null; value.credential = null; value.sessionExpiresAt = null; value.organization = null; value.project = null; value.signoutUnknown = false; }
-async function api<T>(origin: string, path: string, credential?: string | null, body?: unknown): Promise<T> {
+async function api<T>(origin: string, path: string, credential?: string | null, body?: unknown, discovery = false): Promise<T> {
   if (!await chrome.permissions.contains({ origins: [instanceHostPermission(origin)] })) throw new BrokerError("Instance access is unavailable. Grant access to this exact instance again.", 403);
   let response: Response;
   try {
@@ -49,11 +49,11 @@ async function api<T>(origin: string, path: string, credential?: string | null, 
   } catch { throw new BrokerError("The instance could not confirm the result. Retry or check this same instance."); }
   const reader = response.body?.getReader();
   const chunks: Uint8Array[] = []; let size = 0;
-  if (reader) while (true) { const part = await reader.read(); if (part.done) break; size += part.value.byteLength; if (size > 262144) { await reader.cancel(); throw new BrokerError("The instance response was too large to confirm."); } chunks.push(part.value); }
+  if (reader) while (true) { const part = await reader.read(); if (part.done) break; size += part.value.byteLength; if (size > 262144) { await reader.cancel(); throw new BrokerError("The instance response was too large to confirm.", discovery ? 422 : 0); } chunks.push(part.value); }
   const bytes = new Uint8Array(size); let offset = 0; for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
   let data: Record<string, unknown>;
-  try { data = JSON.parse(new TextDecoder().decode(bytes)); } catch { throw new BrokerError("The instance response could not be confirmed.", response.ok ? 0 : response.status); }
-  if (!response.ok) throw new BrokerError(typeof data.error === "string" ? data.error : "The instance rejected this request.", response.status, data.fields as Record<string, string> | undefined);
+  try { data = JSON.parse(new TextDecoder().decode(bytes)); } catch { throw new BrokerError("The instance response could not be confirmed.", discovery ? 422 : response.ok ? 0 : response.status, {}, undefined, true); }
+  if (!response.ok) throw new BrokerError(typeof data.error === "string" ? data.error : "The instance rejected this request.", response.status, data.fields as Record<string, string> | undefined, undefined, true);
   return data as T;
 }
 type SessionReceipt = { session: { id: string; expiresAt: string }; user: NonNullable<ConnectionState["user"]> };
@@ -104,7 +104,9 @@ async function handle(args: Record<string, unknown>) {
     case "verify": {
       if (value.credential || value.handoff || value.signoutUnknown) throw new BrokerError("Resolve sign-in or sign out before connecting another instance.");
       const { origin } = normalizeInstanceOrigin(String(args.origin || ""));
-      const discovery = await api<{ instance: { id: string; origin: string; name: string }; protocol: { major: number }; capabilities: { extensionSignIn: boolean; capture: boolean } }>(origin, "/.well-known/ossie");
+      let discovery: { instance: { id: string; origin: string; name: string }; protocol: { major: number }; capabilities: { extensionSignIn: boolean; capture: boolean } };
+      try { discovery = await api(origin, "/.well-known/ossie", null, undefined, true); }
+      catch (failure) { if (failure instanceof BrokerError && failure.httpResponse && failure.status < 500) throw new BrokerError("This origin responded but did not identify itself as a compatible Ossie instance.", 422); throw failure; }
       if (!/^[0-9A-HJKMNP-TV-Z]{26}$/.test(discovery?.instance?.id || "") || discovery.instance.origin !== origin || discovery.protocol?.major !== 1 || discovery.capabilities?.extensionSignIn !== true || typeof discovery.capabilities.capture !== "boolean") throw new BrokerError("This origin did not identify itself as a compatible Ossie instance.", 422);
       const label = String(args.label || discovery.instance.name || "Ossie").trim();
       if (!label || label.length > 120) throw new BrokerError("Use a label of 1–120 characters.");

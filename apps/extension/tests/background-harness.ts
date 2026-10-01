@@ -59,6 +59,7 @@ type Reply = {
   data?: Record<string, unknown>;
   state?: Record<string, unknown>;
   error?: string;
+  status?: number;
 };
 let listener!: (
   args: Record<string, unknown>,
@@ -104,6 +105,12 @@ globalThis.fetch = (async (
   assert.equal(url.origin, origin, "Broker must use the exact saved origin");
   assert.equal(options?.credentials, "omit");
   assert.equal(options?.redirect, "error");
+  if (url.pathname === "/.well-known/ossie") {
+    assert.equal(new Headers(options?.headers).get("Authorization"), null);
+    if (scenario === "discovery-html") return new Response("<html>Different application</html>", { status: 200 });
+    if (scenario === "discovery-404") return Response.json({ error: "No discovery endpoint" }, { status: 404 });
+    throw new TypeError("Synthetic unreachable instance");
+  }
   assert.equal(
     new Headers(options?.headers).get("Authorization"),
     `Bearer ${credential}`,
@@ -183,6 +190,15 @@ if (scenario === "initialization") {
   const own = await dispatch({ action: "state" });
   assert.equal(own.ok, true);
   noCredential(own);
+} else if (scenario?.startsWith("discovery-")) {
+  Object.assign(stored, { credential: null, user: null, organization: null, project: null });
+  storageFails = false;
+  const result = await dispatch({ action: "verify", origin });
+  assert.equal(result.ok, false);
+  assert.equal(result.status, scenario === "discovery-unreachable" ? 0 : 422);
+  assert.equal(networkCount, 1);
+  assert.equal(writeCount, 0, "An incompatible response must not replace the saved instance");
+  noCredential(result);
 } else {
   assert(["session", "organization", "project"].includes(scenario || ""));
   const removed = await dispatch({ action: "refresh" });
