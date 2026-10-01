@@ -1,0 +1,73 @@
+import type { TransactionSQL } from "bun";
+import { decodeDraft, type Draft, type DraftBootstrap } from "@ossie/shared";
+import { ApiError, assertCurrentSession, type Session } from "./core";
+import { projectAccess } from "./projects";
+import { protectMediaReference } from "./media-assets";
+import { unavailableContent } from "./content-validation";
+
+export const contentSelect = `SELECT c.id::text,c.organization_id::text AS "organizationId",c.project_id::text AS "projectId",c.kind,c.title,c.summary,
+ 'draft' AS status,c.revision,c.generation,c.created_at AS "createdAt",c.updated_at AS "updatedAt",
+ json_build_object('id',creator.id::text,'name',creator.name) AS "createdBy",json_build_object('id',editor.id::text,'name',editor.name) AS "updatedBy",
+ CASE WHEN c.kind='document' THEN jsonb_array_length(d.projection->'sections') END AS "sectionCount",
+ CASE WHEN c.kind='document' THEN (SELECT coalesce(sum(jsonb_array_length(section->'blocks')),0)::int FROM jsonb_array_elements(d.projection->'sections') section) END AS "stepCount",
+ CASE WHEN c.kind='demo' THEN jsonb_array_length(d.projection->'chapters') END AS "chapterCount",
+ CASE WHEN c.kind='demo' THEN (SELECT coalesce(sum(jsonb_array_length(chapter->'screens')),0)::int FROM jsonb_array_elements(d.projection->'chapters') chapter) END AS "screenCount"
+ FROM contents c JOIN content_drafts d ON d.content_id=c.id JOIN users creator ON creator.id=c.creator_id JOIN users editor ON editor.id=c.editor_id`;
+export async function contentOperationLock(tx: TransactionSQL, actorId: string, operationId: string, kind: "create" | "finish") {
+  const prefix = kind === "create" ? "content-create" : "capture-finish";
+  await tx`SELECT pg_advisory_xact_lock(hashtextextended(${`${actorId}:${prefix}:${operationId}`},0))`;
+}
+export function contentSummary(row: Record<string, unknown>) {
+  const result = { ...row };
+  for (const field of ["sectionCount", "stepCount", "chapterCount", "screenCount"]) if (result[field] === null) delete result[field];
+  return result;
+}
+export async function readContent(tx: TransactionSQL, id: string) {
+  const rows = await tx.unsafe(`${contentSelect} WHERE c.id=$1::ulid`, [id]);
+  if (!rows[0]) throw unavailableContent();
+  return contentSummary(rows[0]);
+}
+export async function contentAccess(tx: TransactionSQL, auth: Session, id: string) {
+  const scope = await tx`SELECT project_id::text FROM contents WHERE id=${id}`;
+  if (!scope[0]) throw unavailableContent();
+  // Keep target denial generic; Project identity is returned only after authority.
+  try { await projectAccess(tx, auth, scope[0].project_id); }
+  catch (error) { if (error instanceof ApiError && (error.status === 403 || error.status === 404)) throw unavailableContent(); throw error; }
+  const content = await readContent(tx, id);
+  await assertCurrentSession(tx, auth);
+  return content;
+}
+export async function readDraft(tx: TransactionSQL, id: string): Promise<Draft> {
+  const rows = await tx`SELECT encoded_state FROM content_drafts WHERE content_id=${id}`;
+  if (!rows[0]) throw unavailableContent();
+  // Encoded Yjs is authoritative. Never serve separately editable projection JSON.
+  return decodeDraft(new Uint8Array(rows[0].encoded_state));
+}
+export async function createContent(tx: TransactionSQL, auth: Session, project: { id: string; organizationId: string }, bootstrap: DraftBootstrap, source: "blank" | "capture", assetIds: readonly string[] = []) {
+  const draft = decodeDraft(bootstrap.state);
+  const projection = JSON.stringify(draft);
+  const state = Buffer.from(bootstrap.state);
+  const rows = await tx`INSERT INTO contents(organization_id,project_id,kind,title,summary,creator_id,editor_id)
+    VALUES (${project.organizationId},${project.id},${draft.kind},${draft.title},${draft.summary},${auth.user_id},${auth.user_id}) RETURNING id::text`;
+  const contentId = rows[0].id;
+  await tx`INSERT INTO content_drafts(content_id,project_id,schema_version,generation,revision,encoded_state,projection)
+    VALUES (${contentId},${project.id},1,1,1,${state},${projection}::text::jsonb)`;
+  const audits = await tx`INSERT INTO audit_events(actor_id,organization_id,project_id,target_id,operation,summary)
+    VALUES (${auth.user_id},${project.organizationId},${project.id},${contentId},'content.draft.created',${JSON.stringify({ kind: draft.kind, source, generation: 1, revision: 1 })}::text::jsonb) RETURNING id::text`;
+  const history = await tx`INSERT INTO content_history(content_id,project_id,actor_id,audit_event_id,schema_version,generation,revision,encoded_state,projection)
+    VALUES (${contentId},${project.id},${auth.user_id},${audits[0].id},1,1,1,${state},${projection}::text::jsonb) RETURNING id::text`;
+  for (const assetId of [...new Set(assetIds)].sort()) {
+    await protectMediaReference(tx, project.id, assetId, "draft", contentId);
+    await protectMediaReference(tx, project.id, assetId, "history", history[0].id);
+  }
+  await tx`UPDATE projects SET revision=revision+1,updated_at=clock_timestamp() WHERE id=${project.id}`;
+  await assertCurrentSession(tx, auth);
+  return { content: await readContent(tx, contentId), draft };
+}
+export async function purgeProjectContents(tx: TransactionSQL, projectId: string) {
+  await tx`UPDATE content_create_operations SET project_id=NULL,content_id=NULL,proposal_digest=NULL WHERE project_id=${projectId}`;
+  await tx`DELETE FROM media_references WHERE project_id=${projectId} AND reference_kind IN ('draft','history')`;
+  await tx`DELETE FROM content_history WHERE project_id=${projectId}`;
+  await tx`DELETE FROM content_drafts WHERE project_id=${projectId}`;
+  await tx`DELETE FROM contents WHERE project_id=${projectId}`;
+}
