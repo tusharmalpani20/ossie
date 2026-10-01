@@ -22,11 +22,13 @@ export function CaptureControls({
   connection,
   connectionDisabled,
   onBlocked,
+  onHasRecord,
   onRefreshConnection,
 }: {
   connection: ConnectionState | null;
   connectionDisabled: boolean;
   onBlocked: (blocked: boolean) => void;
+  onHasRecord: (hasRecord: boolean) => void;
   onRefreshConnection: () => void;
 }) {
   const [capture, setCapture] = useState<CaptureState>(null),
@@ -48,8 +50,8 @@ export function CaptureControls({
     pauseLocked = useRef(false),
     heading = useRef<HTMLHeadingElement>(null),
     trigger = useRef<HTMLButtonElement | null>(null);
-  const callbacks = useRef({ onBlocked, onRefreshConnection });
-  callbacks.current = { onBlocked, onRefreshConnection };
+  const callbacks = useRef({ onBlocked, onHasRecord, onRefreshConnection });
+  callbacks.current = { onBlocked, onHasRecord, onRefreshConnection };
   current.current = capture;
   function accept(value: CaptureState) {
     if (!alive.current) return;
@@ -58,6 +60,7 @@ export function CaptureControls({
     setCapture(value);
     setReadError("");
     setUncertain(false);
+    callbacks.current.onHasRecord(!!value);
     callbacks.current.onBlocked(!!value && value.status !== "saved");
     if ((!value && previous) || value?.status === "saved") {
       setReview(false);
@@ -476,7 +479,15 @@ export function CaptureControls({
                   />
                 </div>
               )}
-              <div className="capture-toolbar">
+              <div
+                className="capture-toolbar"
+                data-review={
+                  review &&
+                  actorMatches &&
+                  !capture.finishUnknown &&
+                  capture.status !== "finalizing"
+                }
+              >
                 <Button
                   variant="neutral"
                   disabled={pausing || capture.status === "finalizing"}

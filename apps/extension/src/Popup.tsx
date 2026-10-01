@@ -39,6 +39,8 @@ export function Popup() {
   const [connect, setConnect] = useState(false);
   const [signoutChecked, setSignoutChecked] = useState(false);
   const [captureBlocked, setCaptureBlocked] = useState(true);
+  const [captureHasRecord, setCaptureHasRecord] = useState(false);
+  const [showCaptureDestination, setShowCaptureDestination] = useState(false);
   const alive = useRef(true);
   const locked = useRef(false);
   const epoch = useRef(0);
@@ -237,6 +239,8 @@ export function Popup() {
         document.querySelector<HTMLElement>(".extension-content h1"));
   const signedIn = !!state?.user;
   const disabled = busy || unknown || !!readError || captureBlocked;
+  const showDestinationControls =
+    !captureBlocked && (!captureHasRecord || showCaptureDestination);
   return (
     <main
       className="extension-popup"
@@ -317,7 +321,18 @@ export function Popup() {
           />
         ) : (
           <>
-            {!captureBlocked && (
+            {captureHasRecord && !captureBlocked && (
+              <Button
+                variant="neutral"
+                onClick={() => setShowCaptureDestination((value) => !value)}
+                aria-expanded={showCaptureDestination}
+              >
+                {showCaptureDestination
+                  ? "Hide destination controls"
+                  : "Change destination"}
+              </Button>
+            )}
+            {showDestinationControls && (
               <>
                 <h1 ref={heading} tabIndex={-1}>
                   {state.project ? "Destination ready" : "Choose a destination"}
@@ -432,6 +447,7 @@ export function Popup() {
           connection={state}
           connectionDisabled={busy || unknown || !!readError}
           onBlocked={setCaptureBlocked}
+          onHasRecord={setCaptureHasRecord}
           onRefreshConnection={() => void refresh(true)}
         />
       </div>
