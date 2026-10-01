@@ -1,3 +1,7 @@
+import { CaptureController } from "./capture-controller";
+import { CaptureStorage } from "./capture-storage";
+import { CaptureTransport, CaptureError } from "./capture-transport";
+import type { CaptureScope } from "./capture-types";
 import type { ConnectionState, Organization, Project, CollectionPage } from "./extension-types";
 import { instanceHostPermission, normalizeInstanceOrigin } from "./instance-origin";
 
@@ -78,10 +82,10 @@ async function refresh(value: StoredConnection) {
       try { value.project = (await api<{ project: Project }>(value.instance.origin, `/api/extension/projects/${encodeURIComponent(value.project.id)}`, candidate)).project; }
       catch (failure) { if (failure instanceof BrokerError && [403, 404].includes(failure.status)) { value.project = null; removedScope = true; } else throw failure; }
     }
-    if (removedScope) await saveAuthority(value); else await save(value); return safe(value);
+    if (removedScope) { void capture.interrupt("Project access changed. Capture paused; confirmed review data is unavailable.").catch(() => {}); await saveAuthority(value); } else await save(value); return safe(value);
   } catch (failure) {
     if (failure instanceof BrokerError && failure.status === 401) {
-      if (value.credential || value.signoutUnknown) { clearSession(value); value.handoff = null; }
+      if (value.credential || value.signoutUnknown) { void capture.interrupt("The extension session expired. Sign in as the original author to recover capture.").catch(() => {}); clearSession(value); value.handoff = null; }
       else if (value.handoff) value.handoff.exchangeUnknown = false;
       await saveAuthority(value); return safe(value);
     }
@@ -97,8 +101,47 @@ function query(args: Record<string, unknown>) {
   if (!Number.isSafeInteger(page) || page < 1 || ![25, 50, 100].includes(pageSize)) throw new BrokerError("Choose a valid result page.");
   return new URLSearchParams({ q: String(args.q || ""), page: String(page), pageSize: String(pageSize) }).toString();
 }
+const capture = new CaptureController(new CaptureStorage(chrome.storage.local), new CaptureTransport(async (scope) => {
+  const value = await read(), auth = requireSignedIn(value);
+  if (value.instance!.id !== scope.instanceId || auth.origin !== scope.origin || value.user!.id !== scope.actorId) throw new CaptureError("Sign in as the original capture author at the original instance to recover this capture.", 401);
+  return { scope, credential: auth.credential };
+}), async (kind): Promise<CaptureScope> => {
+  const value = await read(); await refresh(value); requireSignedIn(value);
+  if (!value.organization || !value.project) throw new CaptureError("Choose an authorized Project before recording.", 403);
+  return { instanceId: value.instance!.id, origin: value.instance!.origin, instanceLabel: value.instance!.label,
+    actorId: value.user!.id, organizationId: value.organization.id, organizationName: value.organization.name,
+    projectId: value.project.id, projectName: value.project.name, kind };
+});
+async function captureAction(args: Record<string, unknown>, sender: chrome.runtime.MessageSender) {
+  switch (args.action) {
+    case "captureState": return capture.state();
+    case "captureStart": return capture.start(args.kind);
+    case "capturePause": return capture.pause();
+    case "captureResume": return capture.resume();
+    case "captureCheck": return capture.check();
+    case "captureReview": return capture.review();
+    case "captureDiscard": return capture.discard();
+    case "captureActions": return capture.actions(args.page);
+    case "capturePreview": return capture.preview(args.actionId);
+    case "captureFinish": return capture.finish(args as unknown as import("./capture-ui-types").CaptureFinishProposal);
+    case "captureCheckFinish": return capture.checkFinish();
+    case "captureClearSaved": return capture.clearSaved();
+    case "captureOpenPanel": {
+      if (!sender.tab?.windowId) { const tab = (await chrome.tabs.query({ active: true, currentWindow: true }))[0]; if (!tab?.windowId) throw new CaptureError("Open the panel from an active browser window."); await chrome.sidePanel.open({ windowId: tab.windowId }); }
+      else await chrome.sidePanel.open({windowId: sender.tab.windowId});
+      return capture.state();
+    }
+    default: throw new CaptureError("This capture action is unavailable.");
+  }
+}
 async function handle(args: Record<string, unknown>) {
   const value = await read();
+  if (["verify", "selectDestination", "signout"].includes(String(args.action)) && await capture.blocked()) {
+    const pending = await capture.state();
+    // A different actor who signed in while recovering must be able to leave
+    // their own session, so the original author can authenticate at this origin.
+    if (args.action !== "signout" || !value.user || value.user.id === pending?.scope.actorId) throw new BrokerError("Resolve or explicitly discard the original capture before changing destination or connection.");
+  }
   switch (args.action) {
     case "state": return safe(value);
     case "verify": {
@@ -175,13 +218,29 @@ async function handle(args: Record<string, unknown>) {
     default: throw new BrokerError("This extension action is unavailable.");
   }
 }
+function reply(job: Promise<unknown>, respond: (value: unknown) => void) {
+  void job.then(data => respond({ ok: true, data }), failure => respond({ ok: false, error: failure instanceof Error ? failure.message : "The extension could not confirm this action.", ...(failure instanceof BrokerError ? { status: failure.status, fields: failure.fields, state: failure.state } : failure instanceof CaptureError ? {status:failure.status} : {}) }));
+}
 chrome.runtime.onMessage.addListener((message: unknown, sender, respond) => {
-  const allowedUrl = chrome.runtime.getURL("popup.html");
-  if (sender.id !== chrome.runtime.id || sender.url?.split("?")[0].split("#")[0] !== allowedUrl || !message || typeof message !== "object") {
-    respond({ ok: false, error: "This action must come from the Ossie extension." }); return false;
+  if (!message || typeof message !== "object" || sender.id !== chrome.runtime.id) { respond({ok:false,error:"This action must come from the Ossie extension."}); return false; }
+  const args = message as Record<string, unknown>;
+  if (args.action === "captureHeartbeat" || args.action === "captureEvent") {
+    const job:Promise<unknown> = args.action === "captureHeartbeat" ? ready.then(() => capture.heartbeat(sender,args.nonce)) : ready.then(() => capture.event(message as import("./capture-types").CapturePageEvent,sender)).then(() => ({accepted:true}));
+    reply(job,respond);return true;
   }
-  const job = serial.then(async () => { await ready; return handle(message as Record<string, unknown>); });
-  serial = job.catch(() => {});
-  void job.then(data => respond({ ok: true, data }), failure => respond({ ok: false, error: failure instanceof Error ? failure.message : "The extension could not confirm this action.", ...(failure instanceof BrokerError ? { status: failure.status, fields: failure.fields, state: failure.state } : {}) }));
-  return true;
+  const allowedUrls=[chrome.runtime.getURL("popup.html"),chrome.runtime.getURL("sidepanel.html")];
+  if (!sender.url || !allowedUrls.includes(sender.url.split("?")[0]!.split("#")[0]!)) { respond({ok:false,error:"This action must come from the Ossie extension."});return false; }
+  if (typeof args.action === "string" && args.action.startsWith("capture")) {
+    // Local Pause and state reads never wait for the authentication/network queue.
+    reply(ready.then(()=>captureAction(args,sender)),respond);return true;
+  }
+  const job = serial.then(async () => { await ready; return handle(args); });
+  serial=job.catch(()=>{});reply(job,respond);return true;
 });
+chrome.tabs?.onActivated?.addListener(info=>capture.tabChanged(info.tabId,info.windowId));
+chrome.tabs?.onUpdated?.addListener((tabId,change)=>capture.tabUpdated(tabId,change));
+chrome.tabs?.onRemoved?.addListener(tabId=>capture.tabRemoved(tabId));
+chrome.commands?.onCommand?.addListener(command=>{
+  if(command==='pause-capture')void ready.then(async()=>{const state=await capture.state();if(state?.status==='recording')return capture.pause();if(state&&state.status!=='saved')return capture.resume();}).catch(()=>{});
+});
+if(chrome.commands?.getAll)void chrome.commands.getAll().then(commands=>capture.setShortcut(commands.find(item=>item.name==='pause-capture')?.shortcut||null));

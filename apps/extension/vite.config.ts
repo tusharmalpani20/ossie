@@ -7,7 +7,7 @@ export default defineConfig({
   build: {
     outDir: "dist",
     rollupOptions: {
-      input: { popup: "popup.html", background: "src/background.ts" },
+      input: { popup: "popup.html", sidepanel: "sidepanel.html", background: "src/background.ts" },
       output: { entryFileNames: (chunk) => chunk.name === "background" ? "background.js" : "assets/[name]-[hash].js" },
     },
   },
