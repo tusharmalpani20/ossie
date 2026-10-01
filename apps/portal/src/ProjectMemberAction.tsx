@@ -1,0 +1,568 @@
+import { useEffect, useRef, useState } from "react";
+import { Button } from "@ossie/ui/components/button";
+import { Input } from "@ossie/ui/components/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@ossie/ui/components/dialog";
+import { VirtualList } from "@ossie/ui/components/virtual-list";
+import { CollectionPagination } from "@ossie/ui/components/collection-pagination";
+import { api, ApiError } from "./api";
+import type { Project } from "./projects-api";
+import {
+  failureMessage,
+  type Candidate,
+  type Member,
+  type MemberAction,
+  type MembershipPage,
+} from "./project-members-types";
+
+export function ProjectMemberAction({
+  action,
+  project,
+  onClose,
+  onBusy,
+  onProject,
+  onDenied,
+  onComplete,
+}: {
+  action: MemberAction;
+  project: Project;
+  onClose: () => void;
+  onBusy: (busy: boolean) => void;
+  onProject: (project: Project) => void;
+  onDenied: () => void;
+  onComplete: (message: string) => void;
+}) {
+  const [selected, setSelected] = useState<Candidate | null>(
+    action.kind === "remove"
+      ? { ...action.member, organizationRole: "member" }
+      : null,
+  );
+  const [query, setQuery] = useState("");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
+  const [result, setResult] = useState<MembershipPage<Candidate> | null>(null);
+  const [loading, setLoading] = useState(action.kind !== "remove");
+  const [loadError, setLoadError] = useState("");
+  const [retry, setRetry] = useState(0);
+  const [review, setReview] = useState(action.kind === "remove");
+  const [pending, setPending] = useState(false);
+  const [unknown, setUnknown] = useState(false);
+  const [error, setError] = useState("");
+  const [expectedOwner, setExpectedOwner] = useState(project.owner);
+  const mounted = useRef(false);
+  const reading = useRef(0);
+  const inFlight = useRef(false);
+  const focusAfterPage = useRef(false);
+  const callbacks = useRef({ onProject, onDenied, onBusy, onComplete });
+  callbacks.current = { onProject, onDenied, onBusy, onComplete };
+  const path = `/api/projects/${project.id}`;
+  const ownerChanged =
+    action.kind === "transfer" && expectedOwner.id !== project.owner.id;
+  const blocked = pending || unknown;
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      reading.current++;
+    };
+  }, []);
+  useEffect(() => {
+    if (search === query || blocked) return;
+    const timer = window.setTimeout(() => {
+      setQuery(search);
+      setPage(1);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [search, query, blocked]);
+  // Candidate denial can mean management power ended while roster access remains.
+  async function reconcileAccess(): Promise<Project | null> {
+    try {
+      const next = (await api<{ project: Project }>(path)).project;
+      if (!mounted.current) return null;
+      callbacks.current.onProject(next);
+      return next;
+    } catch (failure) {
+      if (
+        mounted.current &&
+        failure instanceof ApiError &&
+        [401, 403, 404].includes(failure.status)
+      )
+        callbacks.current.onDenied();
+      throw failure;
+    }
+  }
+  useEffect(() => {
+    if (action.kind === "remove" || blocked) return;
+    let active = true;
+    const token = ++reading.current;
+    setLoading(true);
+    setLoadError("");
+    api<MembershipPage<Candidate>>(
+      `${path}/member-candidates?${new URLSearchParams({ kind: action.kind, q: query, page: String(page), pageSize: String(pageSize) })}`,
+    )
+      .then((next) => {
+        if (!active || token !== reading.current || inFlight.current) return;
+        setResult(next);
+        callbacks.current.onProject(next.project);
+        if (next.page !== page) setPage(next.page);
+        if (focusAfterPage.current) {
+          focusAfterPage.current = false;
+          requestAnimationFrame(() =>
+            document.getElementById("member-candidate-results")?.focus(),
+          );
+        }
+      })
+      .catch(async (failure) => {
+        if (!active || token !== reading.current || inFlight.current) return;
+        setResult(null);
+        setLoadError(failureMessage(failure));
+        if (
+          failure instanceof ApiError &&
+          [401, 403, 404].includes(failure.status)
+        ) {
+          try {
+            await reconcileAccess();
+          } catch {
+            /* The original read error remains visible. */
+          }
+        }
+      })
+      .finally(() => {
+        if (active && token === reading.current) setLoading(false);
+      });
+    return () => {
+      active = false;
+      reading.current++;
+    };
+  }, [action.kind, path, query, page, pageSize, retry, blocked]);
+  function begin() {
+    if (inFlight.current) return false;
+    inFlight.current = true;
+    reading.current++;
+    setPending(true);
+    setError("");
+    callbacks.current.onBusy(true);
+    return true;
+  }
+  function finish(remainsUnknown: boolean) {
+    inFlight.current = false;
+    if (!mounted.current) return;
+    setPending(false);
+    setUnknown(remainsUnknown);
+    callbacks.current.onBusy(remainsUnknown);
+  }
+  async function send() {
+    if (
+      !selected ||
+      unknown ||
+      ownerChanged ||
+      project.role === "member" ||
+      !begin()
+    )
+      return;
+    let uncertain = false;
+    try {
+      const endpoint =
+        action.kind === "transfer"
+          ? `${path}/ownership`
+          : action.kind === "remove"
+            ? `${path}/members/${selected.userId}/remove`
+            : `${path}/members`;
+      const payload =
+        action.kind === "transfer"
+          ? { userId: selected.userId, expectedOwnerId: expectedOwner.id }
+          : action.kind === "remove"
+            ? {}
+            : { userId: selected.userId };
+      const next = await api<{ project: Project }>(endpoint, payload);
+      if (!mounted.current) return;
+      callbacks.current.onProject(next.project);
+      callbacks.current.onComplete(
+        action.kind === "transfer"
+          ? `${selected.name} is now the Project Owner. ${expectedOwner.name} remains a direct Project Member.`
+          : action.kind === "remove"
+            ? `${selected.name} was removed from this Project.`
+            : `${selected.name} was added as a Project Member.`,
+      );
+    } catch (failure) {
+      if (!mounted.current) return;
+      uncertain =
+        !(failure instanceof ApiError) ||
+        failure.status === 0 ||
+        failure.status >= 500;
+      setError(
+        uncertain
+          ? "The connection ended before we could confirm the change. Check the current server state before retrying."
+          : failureMessage(failure),
+      );
+      if (
+        failure instanceof ApiError &&
+        failure.status === 409 &&
+        failure.data.project
+      )
+        callbacks.current.onProject(failure.data.project as Project);
+      if (
+        failure instanceof ApiError &&
+        [401, 403, 404].includes(failure.status)
+      ) {
+        try {
+          await reconcileAccess();
+        } catch {
+          /* Preserve the definite rejection and selected person. */
+        }
+      }
+    } finally {
+      finish(uncertain);
+    }
+  }
+  async function check() {
+    if (!selected || !unknown || !begin()) return;
+    let remainsUnknown = true;
+    try {
+      const next =
+        action.kind === "transfer"
+          ? await api<{ project: Project; member?: Member | null }>(path)
+          : await api<{ project: Project; member?: Member | null }>(
+              `${path}/members/${selected.userId}`,
+            );
+      if (!mounted.current) return;
+      callbacks.current.onProject(next.project);
+      const matches =
+        action.kind === "transfer"
+          ? next.project.owner.id === selected.userId
+          : action.kind === "remove"
+            ? !next.member
+            : !!next.member;
+      remainsUnknown = false;
+      if (matches) {
+        callbacks.current.onComplete(
+          action.kind === "transfer"
+            ? `Current ownership checked: ${selected.name} is the Project Owner.`
+            : action.kind === "remove"
+              ? `Current membership checked: ${selected.name} is not a direct Project Member.`
+              : next.member?.role === "owner"
+                ? `Current membership checked: ${selected.name} is the Project Owner.`
+                : `Current membership checked: ${selected.name} is a direct Project Member.`,
+        );
+      } else {
+        setError(
+          action.kind === "transfer"
+            ? `Current ownership checked: ${next.project.owner.name} owns this Project. Review the current Owner before another transfer.`
+            : "Current membership checked: the requested state is not present. Review the person before retrying.",
+        );
+        if (action.kind === "transfer") setExpectedOwner(next.project.owner);
+        setReview(action.kind === "remove");
+        setRetry((value) => value + 1);
+      }
+    } catch (failure) {
+      if (!mounted.current) return;
+      setError(failureMessage(failure));
+      if (
+        failure instanceof ApiError &&
+        [401, 403, 404].includes(failure.status)
+      )
+        callbacks.current.onDenied();
+    } finally {
+      finish(remainsUnknown);
+    }
+  }
+  const title =
+    action.kind === "remove"
+      ? `Remove ${selected?.name} from ${project.name}?`
+      : action.kind === "transfer"
+        ? "Transfer Project ownership"
+        : "Add a Project Member";
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open && !blocked) onClose();
+      }}
+    >
+      <DialogContent className="member-dialog" showCloseButton={!blocked}>
+        <DialogTitle>{title}</DialogTitle>
+        <DialogDescription>
+          {action.kind === "remove"
+            ? "Remove their direct membership. Organization Admins keep their inherited access."
+            : action.kind === "transfer"
+              ? `Choose an active Organization member to own ${project.name}. The Project must always have one Owner.`
+              : `Choose an existing Organization Member to edit Draft Documents and Demos in ${project.name}.`}
+        </DialogDescription>
+        {action.kind === "transfer" && (
+          <p className="member-owner-context">
+            {unknown ? "Last confirmed" : "Current"} Owner:{" "}
+            <strong>{project.owner.name}</strong>.{" "}
+            {unknown && "Ownership and your access need checking."}
+          </p>
+        )}
+        {pending && (
+          <div className="member-notice" role="status">
+            {unknown
+              ? "Checking the current server state…"
+              : action.kind === "transfer"
+                ? "Transferring ownership… The new Owner is not confirmed yet."
+                : "Saving membership… The change is not confirmed yet."}
+          </div>
+        )}
+        {error && (
+          <div className="ossie-alert" role="alert">
+            {error}
+          </div>
+        )}
+        {ownerChanged && !blocked && (
+          <div className="ossie-alert" role="alert">
+            <p>
+              The Owner changed from {expectedOwner.name} to{" "}
+              {project.owner.name}. Review this current Owner before
+              transferring.
+            </p>
+            <Button
+              variant="neutral"
+              onClick={() => {
+                setExpectedOwner(project.owner);
+                setReview(false);
+                setError("");
+                setRetry((value) => value + 1);
+              }}
+            >
+              Review current Owner
+            </Button>
+          </div>
+        )}
+        {selected && (
+          <div className="member-selected">
+            <strong>
+              {action.kind === "transfer"
+                ? "Proposed Owner"
+                : action.kind === "remove"
+                  ? "Direct member"
+                  : "Selected Organization Member"}
+              : {selected.name}
+            </strong>
+            <span>{selected.email}</span>
+          </div>
+        )}
+        {action.kind !== "remove" && !review && !unknown && (
+          <div className="member-candidates">
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                setQuery(search);
+                setPage(1);
+              }}
+              className="member-candidate-search"
+            >
+              <label htmlFor="candidate-search">
+                Search eligible Organization members
+              </label>
+              <div>
+                <Input
+                  id="candidate-search"
+                  type="search"
+                  placeholder="Name or email"
+                  value={search}
+                  disabled={pending}
+                  onChange={(event) => setSearch(event.target.value)}
+                />
+                <Button type="submit" variant="neutral" disabled={pending}>
+                  Search
+                </Button>
+              </div>
+              {search && (
+                <Button
+                  variant="neutral"
+                  type="button"
+                  disabled={pending}
+                  onClick={() => {
+                    setSearch("");
+                    setQuery("");
+                    setPage(1);
+                  }}
+                >
+                  Clear search
+                </Button>
+              )}
+            </form>
+            {loadError ? (
+              <div className="ossie-alert" role="alert">
+                {loadError}
+                <Button
+                  variant="neutral"
+                  onClick={() => setRetry((value) => value + 1)}
+                >
+                  Retry candidates
+                </Button>
+              </div>
+            ) : !result ? (
+              <p role="status">Loading eligible members…</p>
+            ) : (
+              <>
+                <p
+                  id="member-candidate-results"
+                  tabIndex={-1}
+                  role="status"
+                  className="member-candidate-count"
+                >
+                  {loading
+                    ? "Updating candidates…"
+                    : `${result.total} eligible member${result.total === 1 ? "" : "s"}${query ? ` for “${query}”` : ""}`}
+                </p>
+                {result.total === 0 ? (
+                  <p>
+                    {result.totalAll === 0
+                      ? "No eligible Organization members are available."
+                      : "No matches. Try another name or email."}
+                  </p>
+                ) : (
+                  <VirtualList
+                    items={result.items}
+                    getKey={(person) => person.userId}
+                    label="Eligible Organization members; select one person"
+                    total={result.total}
+                    offset={(result.page - 1) * result.pageSize}
+                    resetKey={`${query}:${result.page}:${result.pageSize}`}
+                    renderItem={(person) => (
+                      <Button
+                        className="member-candidate"
+                        variant="neutral"
+                        disabled={pending || loading}
+                        aria-pressed={selected?.userId === person.userId}
+                        onClick={() => {
+                          setSelected(person);
+                          setError("");
+                        }}
+                      >
+                        <span>
+                          <strong>{person.name}</strong>
+                          <span>
+                            {person.email} · Organization{" "}
+                            {person.organizationRole === "admin"
+                              ? "Admin"
+                              : "Member"}
+                          </span>
+                        </span>
+                        <span aria-hidden="true">
+                          {selected?.userId === person.userId ? "✓" : ""}
+                        </span>
+                      </Button>
+                    )}
+                  />
+                )}
+                <CollectionPagination
+                  total={result.total}
+                  page={result.page}
+                  pageSize={result.pageSize}
+                  disabled={pending || loading}
+                  onPage={(next) => {
+                    focusAfterPage.current = true;
+                    setPage(next);
+                  }}
+                  onPageSize={(size) => {
+                    focusAfterPage.current = true;
+                    setPageSize(size);
+                    setPage(1);
+                  }}
+                />
+              </>
+            )}
+          </div>
+        )}
+        {(review || unknown) && (
+          <div
+            className={`member-consequence ${action.kind === "remove" ? "remove" : ""}`}
+          >
+            {action.kind === "transfer" ? (
+              <>
+                <strong>When confirmed</strong>
+                <p>
+                  {selected?.name} becomes the one Project Owner.{" "}
+                  {expectedOwner.name} remains a direct Project Member.
+                  Documents, Demos, media, Publications, and existing links
+                  remain Project-owned.
+                </p>
+              </>
+            ) : action.kind === "remove" ? (
+              <>
+                <strong>What changes</strong>
+                <p>
+                  {selected?.name} loses direct Project access. Any inherited
+                  Organization Admin access continues. Existing content and
+                  published links remain.
+                </p>
+              </>
+            ) : (
+              <>
+                <strong>Project role: Member</strong>
+                <p>
+                  {selected?.name} can edit Draft Documents and Demos and upload
+                  Project media. Ownership changes in a separate transfer.
+                </p>
+              </>
+            )}
+          </div>
+        )}
+        <div className="member-dialog-actions">
+          <Button variant="neutral" disabled={blocked} onClick={onClose}>
+            Cancel
+          </Button>
+          {unknown ? (
+            <Button disabled={pending} onClick={check}>
+              {pending
+                ? "Checking…"
+                : action.kind === "transfer"
+                  ? "Check current Owner"
+                  : "Check membership status"}
+            </Button>
+          ) : !review ? (
+            <Button
+              disabled={
+                !selected ||
+                pending ||
+                ownerChanged ||
+                project.role === "member"
+              }
+              onClick={() => setReview(true)}
+            >
+              Continue to review
+            </Button>
+          ) : (
+            <>
+              {action.kind !== "remove" && (
+                <Button
+                  variant="neutral"
+                  disabled={pending}
+                  onClick={() => setReview(false)}
+                >
+                  Change selection
+                </Button>
+              )}
+              <Button
+                variant={action.kind === "remove" ? "danger" : "default"}
+                disabled={
+                  !selected ||
+                  pending ||
+                  ownerChanged ||
+                  project.role === "member"
+                }
+                onClick={send}
+              >
+                {pending
+                  ? "Saving…"
+                  : action.kind === "remove"
+                    ? `Remove ${selected?.name}`
+                    : action.kind === "transfer"
+                      ? `Transfer to ${selected?.name}`
+                      : `Add ${selected?.name} to Project`}
+              </Button>
+            </>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

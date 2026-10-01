@@ -29,6 +29,7 @@ import { api, ApiError, type Organization } from "./api";
 import { type Project, type ProjectPage } from "./projects-api";
 import { navigate, useBrowserLocation } from "./navigation";
 import { ProjectSettings } from "./ProjectSettings";
+import { ProjectMembers } from "./ProjectMembers";
 import "./projects.css";
 
 function SelectControl({
@@ -115,6 +116,15 @@ export function ProjectsLibrary({
   useEffect(() => {
     setSearch(query);
   }, [query]);
+  useEffect(() => {
+    const refresh = () => setRetry((value) => value + 1);
+    window.addEventListener("focus", refresh);
+    const timer = window.setInterval(refresh, 30000);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      window.clearInterval(timer);
+    };
+  }, [scopeKey]);
   useEffect(() => {
     if (search === query) return;
     const timer = setTimeout(() => update({ q: search, page: "1" }), 250);
@@ -626,14 +636,16 @@ export function ProjectScreen({
 }) {
   const route = useBrowserLocation();
   const detailParams = new URLSearchParams(route.split("?")[1]);
-  function detailRoute(showSettings: boolean) {
+  function detailRoute(view: "settings" | "members" | null, transfer = false) {
     const next = new URLSearchParams(detailParams);
-    if (showSettings) next.set("view", "settings");
+    if (view) next.set("view", view);
     else next.delete("view");
+    if (transfer) next.set("memberAction", "transfer");
+    else next.delete("memberAction");
     navigate(`/projects/${id}${next.size ? `?${next}` : ""}`);
   }
-  const settings =
-    new URLSearchParams(route.split("?")[1]).get("view") === "settings";
+  const settings = detailParams.get("view") === "settings";
+  const members = detailParams.get("view") === "members";
   const [project, setProject] = useState<Project | null>(null);
   const [error, setError] = useState("");
   const [denied, setDenied] = useState(false);
@@ -643,6 +655,41 @@ export function ProjectScreen({
   accessRef.current = onAccessLost;
   const contextRef = useRef(onContext);
   contextRef.current = onContext;
+  const overviewProject = useRef(project);
+  overviewProject.current = project;
+  useEffect(() => {
+    if (settings || members) return;
+    let active = true;
+    let reading = false;
+    async function refreshAccess() {
+      if (!active || reading || !overviewProject.current) return;
+      reading = true;
+      try {
+        const result = await api<{ project: Project }>(`/api/projects/${id}`);
+        if (active) setProject(result.project);
+      } catch (failure) {
+        if (!active) return;
+        setProject(null);
+        if (
+          failure instanceof ApiError &&
+          [401, 403, 404].includes(failure.status)
+        ) {
+          setDenied(true);
+          accessRef.current();
+        } else setError((failure as Error).message);
+      } finally {
+        reading = false;
+      }
+    }
+    const refresh = () => void refreshAccess();
+    window.addEventListener("focus", refresh);
+    const timer = window.setInterval(refresh, 30000);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", refresh);
+      window.clearInterval(timer);
+    };
+  }, [id, settings, members]);
   useEffect(() => {
     let ignore = false;
     setProject(null);
@@ -705,13 +752,28 @@ export function ProjectScreen({
         </Button>
       </CollectionState>
     );
+  if (members)
+    return (
+      <ProjectMembers
+        key={id}
+        project={project}
+        onProject={setProject}
+        onBack={() => detailRoute(null)}
+        onAccessLost={() => {
+          setProject(null);
+          setDenied(true);
+          onAccessLost();
+        }}
+      />
+    );
   if (settings)
     return (
       <ProjectSettings
         key={id}
         project={project}
         onProject={setProject}
-        onBack={() => detailRoute(false)}
+        onBack={() => detailRoute(null)}
+        onTransferOwnership={() => detailRoute("members", true)}
         onAccessLost={() => {
           setProject(null);
           setDenied(true);
@@ -729,7 +791,7 @@ export function ProjectScreen({
           <h1>{project.name}</h1>
           <p>{project.description || "Your team's workflow space."}</p>
         </div>
-        <Button variant="neutral" onClick={() => detailRoute(true)}>
+        <Button variant="neutral" onClick={() => detailRoute("settings")}>
           Project settings
         </Button>
       </div>
@@ -749,6 +811,9 @@ export function ProjectScreen({
           {project.memberCount === 1 ? "" : "s"}. Organization Admins also have
           inherited access.
         </p>
+        <Button variant="neutral" onClick={() => detailRoute("members")}>
+          Project members
+        </Button>
       </div>
       <CollectionState
         kind="projects"

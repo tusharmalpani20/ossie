@@ -33,11 +33,13 @@ export function ProjectSettings({
   onProject,
   onBack,
   onAccessLost,
+  onTransferOwnership,
 }: {
   project: Project;
   onProject: (project: Project) => void;
   onBack: () => void;
   onAccessLost: () => void;
+  onTransferOwnership: () => void;
 }) {
   const [current, setCurrent] = useState<Project | null>(null);
   const [proposal, setProposal] = useState<Proposal>(identity(project));
@@ -703,6 +705,15 @@ export function ProjectSettings({
             <p className="project-settings-note">
               An Organization Admin also has management access.
             </p>
+            {canEdit && (
+              <Button
+                variant="neutral"
+                disabled={blocked}
+                onClick={onTransferOwnership}
+              >
+                Transfer ownership
+              </Button>
+            )}
           </section>
           <section className="project-settings-card">
             <h2>Project URL</h2>
