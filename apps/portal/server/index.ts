@@ -1,43 +1,35 @@
-import { SQL } from "bun";
 import { fileURLToPath } from "node:url";
+import { createApi } from "./api";
+import { connectDatabase, migrate } from "./database";
 
 const port = Number(Bun.env.PORT || 4000);
 const distPath = fileURLToPath(new URL("../dist/", import.meta.url));
-const databaseUrl = Bun.env.DATABASE_URL;
-
+const db = Bun.env.DATABASE_URL ? connectDatabase() : null;
+if (db) await migrate(db);
+const api = db ? createApi(db, Bun.env.PUBLIC_BASE_URL) : null;
 const server = Bun.serve({
   port,
   routes: {
     "/api/health": () => Response.json({ status: "ok" }),
     "/api/ready": async () => {
-      if (!databaseUrl) {
-        return Response.json({ status: "missing_database_config" }, { status: 503 });
-      }
-
-      const db = new SQL(databaseUrl);
+      if (!db) return Response.json({ status: "missing_database_config" }, { status: 503 });
       try {
         await db`SELECT 1`;
         return Response.json({ status: "ready" });
       } catch {
         return Response.json({ status: "database_unavailable" }, { status: 503 });
-      } finally {
-        await db.close();
       }
     },
     "/assets/*": { dir: `${distPath}/assets` },
     "/brand/*": { dir: `${distPath}/brand` },
   },
   async fetch(request) {
-    const path = new URL(request.url).pathname;
-    if (path.startsWith("/api/")) {
-      return Response.json({ error: "not_found" }, { status: 404 });
+    if (new URL(request.url).pathname.startsWith("/api/")) {
+      return api ? api(request) : Response.json({ error: "Database configuration is required." }, { status: 503 });
     }
     const index = Bun.file(`${distPath}/index.html`);
-    if (!(await index.exists())) {
-      return new Response("Build the portal with `bun run build` first.", { status: 503 });
-    }
-    return new Response(index, { headers: { "Content-Type": "text/html; charset=utf-8" } });
+    if (!(await index.exists())) return new Response("Build the portal with `bun run build` first.", { status: 503 });
+    return new Response(index, { headers: { "Content-Type": "text/html; charset=utf-8", "Content-Security-Policy": "frame-ancestors 'none'", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff" } });
   },
 });
-
 console.log(`Ossie Bun server listening on http://localhost:${server.port}`);
