@@ -1,0 +1,525 @@
+import { useEffect, useRef, useState } from "react";
+import { Copy, Eye, EyeOff, ShieldCheck } from "lucide-react";
+import { Button } from "@ossie/ui/components/button";
+import { Input } from "@ossie/ui/components/input";
+import { Field } from "@ossie/ui/components/field";
+import { api, ApiError, type Session } from "./api";
+import { Brand } from "./Entry";
+import { beforeNavigateEvent, navigate } from "./navigation";
+import "./extension-authorization.css";
+
+type Authorization = {
+  id: string;
+  operationId: string;
+  status: "ready" | "consumed" | "revoked" | "expired";
+  expiresAt: string;
+  codeDigest: string;
+  codeChallenge: string;
+  credentialDigest: string;
+};
+type Attempt = {
+  operationId: string;
+  code: string | null;
+  codeDigest: string | null;
+};
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const ulid = /^[0-9A-HJKMNP-TV-Z]{26}$/;
+const unknownResult = (failure: unknown) =>
+  !(failure instanceof ApiError) || !failure.status || failure.status >= 500;
+const message = (failure: unknown) =>
+  failure instanceof Error
+    ? failure.message
+    : "The request could not be confirmed.";
+
+function pendingOperation(key: string): Attempt | null {
+  try {
+    const value = sessionStorage.getItem(key);
+    return value && uuid.test(value)
+      ? { operationId: value, code: null, codeDigest: null }
+      : null;
+  } catch {
+    return null;
+  }
+}
+async function newCode() {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  const code = btoa(String.fromCharCode(...bytes))
+    .replaceAll("+", "-")
+    .replaceAll("/", "_")
+    .replaceAll("=", "");
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(code),
+  );
+  const codeDigest = Array.from(new Uint8Array(digest), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
+  return { code, codeDigest };
+}
+
+export function ExtensionAuthorization({
+  route,
+  user,
+  sessionError,
+  onSession,
+  onSignOut,
+  signingOut,
+  onRefresh,
+}: {
+  route: string;
+  user: NonNullable<Session["user"]>;
+  sessionError: string;
+  onSession: (session: Session) => void;
+  onSignOut: () => void;
+  signingOut: boolean;
+  onRefresh: () => Promise<void>;
+}) {
+  const params = new URLSearchParams(route.split("?")[1]);
+  const instanceId = params.get("instanceId") || "";
+  const codeChallenge = params.get("codeChallenge") || "";
+  const credentialDigest = params.get("credentialDigest") || "";
+  const validRequest =
+    ulid.test(instanceId) &&
+    /^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/.test(codeChallenge) &&
+    /^[0-9a-f]{64}$/.test(credentialDigest);
+  const storageKey = `ossie:extension-authorization:${user.id}`;
+  const attempt = useRef<Attempt | null>(pendingOperation(storageKey));
+  const alive = useRef(false);
+  const generation = useRef(0);
+  const locked = useRef(false);
+  const callbacks = useRef({ onSession });
+  callbacks.current = { onSession };
+  const [authorization, setAuthorization] = useState<Authorization | null>(
+    null,
+  );
+  const [unconfirmed, setUnconfirmed] = useState(!!attempt.current);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [showCode, setShowCode] = useState(true);
+  const [now, setNow] = useState(Date.now());
+  const codeInput = useRef<HTMLInputElement>(null);
+  const active = (sequence: number) =>
+    alive.current && sequence === generation.current;
+  function clearCode() {
+    if (attempt.current) {
+      attempt.current.code = null;
+      attempt.current.codeDigest = null;
+    }
+    generation.current++;
+    // Clear synchronously before a page can enter the browser's back/forward cache.
+    if (codeInput.current) codeInput.current.value = "";
+    setShowCode(false);
+  }
+  function forgetAttempt() {
+    attempt.current = null;
+    try {
+      sessionStorage.removeItem(storageKey);
+    } catch {}
+  }
+  function remembered(next: Attempt) {
+    // Only an operation UUID is retained. A reload must revoke a ready approval,
+    // since its original code can never be recovered from server or storage.
+    sessionStorage.setItem(storageKey, next.operationId);
+    attempt.current = next;
+  }
+  function validReceipt(value: Authorization, expected: Attempt) {
+    return (
+      value &&
+      ulid.test(value.id) &&
+      value.operationId === expected.operationId &&
+      ["ready", "consumed", "revoked", "expired"].includes(value.status) &&
+      Number.isFinite(Date.parse(value.expiresAt)) &&
+      /^[0-9a-f]{64}$/.test(value.codeDigest) &&
+      (!expected.codeDigest ||
+        (value.codeDigest === expected.codeDigest &&
+          value.codeChallenge === codeChallenge &&
+          value.credentialDigest === credentialDigest))
+    );
+  }
+  function accept(value: Authorization, expected: Attempt) {
+    if (!validReceipt(value, expected))
+      throw new Error(
+        "This approval does not match the extension request. Revoke the saved approval before starting again.",
+      );
+    setAuthorization(value);
+    setUnconfirmed(false);
+    if (value.status !== "ready") {
+      forgetAttempt();
+      setShowCode(false);
+    }
+  }
+  async function sameAccount() {
+    const current = await api<Session>("/api/session");
+    if (!current.user || current.user.id !== user.id) {
+      clearCode();
+      callbacks.current.onSession(current);
+      return false;
+    }
+    return true;
+  }
+  async function check() {
+    const expected = attempt.current;
+    if (!expected || locked.current) return;
+    locked.current = true;
+    const sequence = generation.current;
+    setPending(true);
+    setError("");
+    try {
+      if (!(await sameAccount()) || !active(sequence)) return;
+      const result = await api<{ authorization: Authorization | null }>(
+        `/api/extension/authorizations/${expected.operationId}`,
+      );
+      if (!active(sequence)) return;
+      if (!(await sameAccount()) || !active(sequence)) return;
+      if (!result.authorization) {
+        forgetAttempt();
+        setAuthorization(null);
+        setUnconfirmed(false);
+        setNotice(
+          "No approval was committed. You can explicitly approve a new code.",
+        );
+      } else accept(result.authorization, expected);
+    } catch (failure) {
+      if (active(sequence)) {
+        setUnconfirmed(true);
+        setError(message(failure));
+      }
+    } finally {
+      if (sequence === generation.current) locked.current = false;
+      if (active(sequence)) setPending(false);
+    }
+  }
+  async function approve() {
+    if (
+      !validRequest ||
+      locked.current ||
+      attempt.current ||
+      unconfirmed ||
+      sessionError
+    )
+      return;
+    locked.current = true;
+    const sequence = generation.current;
+    setPending(true);
+    setError("");
+    setNotice("");
+    setAuthorization(null);
+    try {
+      if (!(await sameAccount()) || !active(sequence)) return;
+      const secret = await newCode();
+      if (!active(sequence)) return;
+      const next = { operationId: crypto.randomUUID(), ...secret };
+      try {
+        remembered(next);
+      } catch {
+        throw new Error(
+          "This browser could not save the recovery operation. Approval was not submitted. Allow session storage and try again.",
+        );
+      }
+      setUnconfirmed(true);
+      const result = await api<{ authorization: Authorization }>(
+        "/api/extension/authorizations",
+        {
+          operationId: next.operationId,
+          instanceId,
+          code: next.code,
+          codeChallenge,
+          credentialDigest,
+        },
+      );
+      if (!active(sequence)) return;
+      if (!(await sameAccount()) || !active(sequence)) return;
+      accept(result.authorization, next);
+      setShowCode(true);
+    } catch (failure) {
+      if (!active(sequence)) return;
+      if (attempt.current && unknownResult(failure)) {
+        setUnconfirmed(true);
+        setError(
+          "Approval is unconfirmed. Check its status before using a code or approving again.",
+        );
+      } else if (attempt.current) {
+        // Even a definite rejection can be an operation conflict. Reconcile the
+        // exact operation rather than replacing it while a ready code may exist.
+        setUnconfirmed(true);
+        setError(message(failure));
+      } else setError(message(failure));
+    } finally {
+      if (sequence === generation.current) locked.current = false;
+      if (active(sequence)) setPending(false);
+    }
+  }
+  async function revoke() {
+    const expected = attempt.current;
+    if (!expected || locked.current) return;
+    locked.current = true;
+    const sequence = generation.current;
+    setPending(true);
+    setError("");
+    setShowCode(false);
+    // Removing memory immediately ensures an uncertain revoke cannot expose a code.
+    expected.code = null;
+    expected.codeDigest = null;
+    try {
+      if (!(await sameAccount()) || !active(sequence)) return;
+      const result = await api<{ authorization: Authorization }>(
+        `/api/extension/authorizations/${expected.operationId}/revoke`,
+        {},
+      );
+      if (!active(sequence)) return;
+      // A restored operation can belong to an older proof request. Revocation is
+      // actor-scoped and safe; do not require the current query's proof to revoke it.
+      if (
+        !result.authorization ||
+        result.authorization.operationId !== expected.operationId ||
+        result.authorization.status !== "revoked"
+      )
+        throw new Error(
+          "Revocation could not be confirmed. Check approval status.",
+        );
+      forgetAttempt();
+      setAuthorization(result.authorization);
+      setUnconfirmed(false);
+      setNotice(
+        "The previous code was revoked. Approve again to create a new code.",
+      );
+    } catch (failure) {
+      if (active(sequence)) {
+        setUnconfirmed(true);
+        setError(
+          "Revocation is unconfirmed. Check approval status before starting again. " +
+            message(failure),
+        );
+      }
+    } finally {
+      if (sequence === generation.current) locked.current = false;
+      if (active(sequence)) setPending(false);
+    }
+  }
+  useEffect(() => {
+    alive.current = true;
+    if (attempt.current) void check();
+    const clear = () => clearCode();
+    window.addEventListener("pagehide", clear);
+    window.addEventListener(beforeNavigateEvent, clear);
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => {
+      alive.current = false;
+      generation.current++;
+      locked.current = false;
+      if (attempt.current) {
+        attempt.current.code = null;
+        attempt.current.codeDigest = null;
+      }
+      window.removeEventListener("pagehide", clear);
+      window.removeEventListener(beforeNavigateEvent, clear);
+      clearInterval(timer);
+    };
+  }, []);
+  const expired = !!authorization && Date.parse(authorization.expiresAt) <= now;
+  const usable =
+    authorization?.status === "ready" &&
+    !expired &&
+    !unconfirmed &&
+    !pending &&
+    !sessionError &&
+    !!attempt.current?.code;
+  const lostCode = !!attempt.current && !attempt.current.code;
+  async function copyCode() {
+    if (!usable || !attempt.current?.code) return;
+    const sequence = generation.current;
+    try {
+      await navigator.clipboard.writeText(attempt.current.code);
+      if (active(sequence))
+        setNotice(
+          "Code copied. Paste it into the Ossie extension for this instance.",
+        );
+    } catch {
+      if (active(sequence)) {
+        setShowCode(true);
+        setError(
+          "Clipboard access was unavailable. Select and copy the code manually.",
+        );
+        requestAnimationFrame(() => {
+          codeInput.current?.focus();
+          codeInput.current?.select();
+        });
+      }
+    }
+  }
+  return (
+    <div className="extension-authorization">
+      <header className="workspace-header">
+        <Brand />
+        <Button
+          variant="neutral"
+          disabled={pending || signingOut}
+          onClick={() => {
+            clearCode();
+            onSignOut();
+          }}
+        >
+          Sign out
+        </Button>
+      </header>
+      <main className="extension-approval-card">
+        <div className="extension-approval-icon">
+          <ShieldCheck size={32} aria-hidden="true" />
+        </div>
+        <h1>Connect the Ossie extension</h1>
+        <p>
+          Approve access to this instance, then copy the one-time code into the
+          extension.
+        </p>
+        <dl className="extension-approval-context">
+          <div>
+            <dt>Instance</dt>
+            <dd>{location.origin}</dd>
+          </div>
+          <div>
+            <dt>Account</dt>
+            <dd>
+              {user.name}
+              <span>{user.email}</span>
+            </dd>
+          </div>
+        </dl>
+        <p>
+          The extension signs in independently as you. It can see your
+          authorized Organizations and Projects. Signing out of the portal does
+          not sign out the extension.
+        </p>
+        <p>
+          Only approve if you started this request from your Ossie extension.
+          Capture will require a separate action.
+        </p>
+        {!validRequest && (
+          <p className="ossie-alert" role="alert">
+            This extension request is incomplete or invalid. Return to the
+            extension and open a new sign-in request.
+          </p>
+        )}
+        {sessionError && (
+          <div className="ossie-alert" role="alert">
+            Your current account could not be refreshed. {sessionError}
+            <Button
+              variant="neutral"
+              disabled={pending}
+              onClick={() => void onRefresh()}
+            >
+              Check account
+            </Button>
+          </div>
+        )}
+        {error && (
+          <p className="ossie-alert" role="alert">
+            {error}
+          </p>
+        )}
+        {notice && <p role="status">{notice}</p>}
+        {pending && <p role="status">Checking with this instance…</p>}
+        {usable && (
+          <section className="extension-approved-code">
+            <h2>Your one-time code</h2>
+            <p>
+              Expires at{" "}
+              {new Date(authorization!.expiresAt).toLocaleTimeString()}. Copy it
+              before leaving this page. It is shown only here and cannot be
+              recovered after reload.
+            </p>
+            <Field id="extension-approval-code" label="Sign-in code">
+              <Input
+                ref={codeInput}
+                id="extension-approval-code"
+                readOnly
+                value={attempt.current!.code!}
+                type={showCode ? "text" : "password"}
+                autoComplete="off"
+                spellCheck={false}
+              />
+            </Field>
+            <div className="extension-approval-actions">
+              <Button onClick={() => void copyCode()}>
+                <Copy size={18} aria-hidden="true" />
+                Copy code
+              </Button>
+              <Button
+                variant="neutral"
+                onClick={() => setShowCode((value) => !value)}
+              >
+                {showCode ? (
+                  <EyeOff size={18} aria-hidden="true" />
+                ) : (
+                  <Eye size={18} aria-hidden="true" />
+                )}
+                {showCode ? "Hide code" : "Show code"}
+              </Button>
+            </div>
+          </section>
+        )}
+        {!pending && authorization?.status === "consumed" && (
+          <p role="status">
+            The extension used this code. Continue in the extension to choose
+            your destination.
+          </p>
+        )}
+        {!pending &&
+          (authorization?.status === "expired" ||
+            (authorization?.status === "ready" && expired)) && (
+            <p role="status">
+              This code expired. Check its status, then approve a replacement.
+            </p>
+          )}
+        {!pending && authorization?.status === "revoked" && (
+          <p role="status">This code was revoked and can no longer sign in.</p>
+        )}
+        {lostCode && (
+          <p>
+            The previous code is no longer in memory. Revoke its approval before
+            generating another code.
+          </p>
+        )}
+        <div className="extension-approval-actions">
+          {!attempt.current && !unconfirmed && validRequest && (
+            <Button
+              disabled={pending || signingOut || !!sessionError}
+              onClick={() => void approve()}
+            >
+              Approve extension access
+            </Button>
+          )}
+          {attempt.current && (
+            <Button
+              disabled={pending || signingOut}
+              variant="neutral"
+              onClick={() => void check()}
+            >
+              Check approval status
+            </Button>
+          )}
+          {attempt.current && (
+            <Button
+              disabled={pending || signingOut}
+              variant="danger"
+              onClick={() => void revoke()}
+            >
+              Revoke this approval
+            </Button>
+          )}
+          <Button
+            variant="neutral"
+            disabled={pending}
+            onClick={() => navigate("/")}
+          >
+            Back to Ossie
+          </Button>
+        </div>
+        <p className="extension-approval-help">
+          Do not share this code. It works only for the extension request you
+          approved and expires after five minutes.
+        </p>
+      </main>
+    </div>
+  );
+}

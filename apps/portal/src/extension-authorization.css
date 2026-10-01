@@ -1,0 +1,105 @@
+.extension-authorization {
+  min-height: 100dvh;
+  padding-bottom: 48px;
+}
+.extension-approval-card {
+  max-width: 660px;
+  margin: 40px auto 0;
+  padding: 32px;
+  background: var(--surface);
+  border: var(--border-width, 2px) solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.extension-approval-card h1 {
+  font-family: var(--font-display);
+  font-size: clamp(28px, 4vw, 38px);
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+  margin: 20px 0 12px;
+}
+.extension-approval-card h2 {
+  font-family: var(--font-display);
+  font-size: 24px;
+  margin: 0 0 12px;
+}
+.extension-approval-card p {
+  font-size: 15px;
+  line-height: 1.6;
+  margin: 14px 0;
+  overflow-wrap: anywhere;
+}
+.extension-approval-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border: var(--border-width, 2px) solid var(--border);
+  border-radius: var(--radius);
+  background: var(--secondary-background);
+}
+.extension-approval-context {
+  display: grid;
+  gap: 16px;
+  background: var(--secondary-background);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin: 24px 0;
+}
+.extension-approval-context div {
+  display: grid;
+  gap: 6px;
+}
+.extension-approval-context dt {
+  font-size: 13px;
+  color: var(--muted-ink);
+}
+.extension-approval-context dd {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.extension-approval-context dd span {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+  margin-top: 4px;
+}
+.extension-approved-code {
+  padding: 24px 0;
+  margin: 24px 0;
+  border-top: var(--border-width, 2px) solid var(--border);
+  border-bottom: var(--border-width, 2px) solid var(--border);
+}
+.extension-approval-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+}
+.extension-approval-actions button {
+  min-height: 44px;
+}
+.extension-approval-card .extension-approval-help {
+  font-size: 13px;
+  color: var(--muted-ink);
+  margin-top: 24px;
+}
+@media (max-width: 700px) {
+  .extension-authorization {
+    padding-bottom: 24px;
+  }
+  .extension-approval-card {
+    margin: 20px 16px 0;
+    padding: 22px 18px;
+  }
+  .extension-approval-context {
+    padding: 16px;
+  }
+  .extension-approval-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .extension-approval-actions button {
+    width: 100%;
+  }
+}

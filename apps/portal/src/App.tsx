@@ -10,11 +10,16 @@ import {
 import { Input } from "@ossie/ui/components/input";
 import { ProjectsLibrary, ProjectScreen } from "./Projects";
 import { OrganizationMembers } from "./OrganizationMembers";
-import { guardNavigationAction, navigate, useBrowserLocation } from "./navigation";
+import {
+  guardNavigationAction,
+  navigate,
+  useBrowserLocation,
+} from "./navigation";
 import { api, ApiError, type Session } from "./api";
 import { AccountEntry, OrganizationEntry, Brand } from "./Entry";
 import { InvitationAcceptance } from "./Invitations";
 import { InvitationAdmin } from "./InvitationAdmin";
+import { ExtensionAuthorization } from "./ExtensionAuthorization";
 import "./entry.css";
 import "./workspace.css";
 
@@ -25,6 +30,7 @@ const signedOut: Session = {
 };
 export function App() {
   const route = useBrowserLocation();
+  const extensionConnect = route.split("?")[0] === "/extension/connect";
   const projectId = route.split("?")[0].match(/^\/projects\/([^/]+)$/)?.[1];
   const inProjectSettings =
     !!projectId &&
@@ -87,8 +93,9 @@ export function App() {
     setAuthMode(false);
   }
   function selectOrganization(id: string) {
-    guardNavigationAction("/?tab=projects", () =>
-      void commitOrganizationSelection(id),
+    guardNavigationAction(
+      "/?tab=projects",
+      () => void commitOrganizationSelection(id),
     );
   }
   async function commitOrganizationSelection(id: string) {
@@ -198,8 +205,24 @@ export function App() {
   if (!session.user)
     return (
       <AccountEntry
-        key={authMode ? "invitation" : "account"}
+        key={
+          extensionConnect ? "extension" : authMode ? "invitation" : "account"
+        }
+        initialSignUp={!extensionConnect}
         onSession={acceptSession}
+      />
+    );
+  if (extensionConnect)
+    return (
+      <ExtensionAuthorization
+        key={`${session.user.id}:${route}`}
+        route={route}
+        user={session.user}
+        sessionError={loadError}
+        onSession={acceptSession}
+        onSignOut={signout}
+        signingOut={pending}
+        onRefresh={refresh}
       />
     );
   if (newOrganization || !session.organizations.length)
