@@ -544,7 +544,7 @@ test("Organization roster and role changes require Admin authority and preserve 
   expect(roster.items.find((person: { userId: string }) => person.userId === owner.userId).ownedProjectCount).toBe(1);
   const detail = (await request(`/api/organizations/${org}/members/${owner.userId}`, actor.client)).data;
   expect(detail.member.status).toBe("active");
-  expect(detail.ownedProjects).toEqual([{ id: project.id, name: project.name, slug: project.slug }]);
+  expect(detail.ownedProjects).toEqual([{ id: project.id, name: project.name, slug: project.slug, deletedAt: null }]);
   expect((await request(`/api/organizations/${org}/members/${outsider.userId}`, actor.client)).data.member).toBeNull();
   const promote = await request(`/api/organizations/${org}/members/${owner.userId}/role`, actor.client, { expectedRole: "member", role: "admin" });
   expect(promote.data).toEqual({ ok: true, userId: owner.userId, role: "admin", self: false });
@@ -596,7 +596,7 @@ test("Organization removal blocks owners, cleans direct Projects atomically and 
   await request(`/api/projects/${actorProject.id}/members`, actor.client, { userId: member.userId });
   const blocked = await request(`/api/organizations/${org}/members/${member.userId}/remove`, actor.client, {});
   expect(blocked.status).toBe(409);
-  expect(blocked.data.ownedProjects).toEqual([{ id: owned.id, name: owned.name, slug: owned.slug }]);
+  expect(blocked.data.ownedProjects).toEqual([{ id: owned.id, name: owned.name, slug: owned.slug, deletedAt: null }]);
   expect(await db`SELECT id FROM organization_memberships WHERE organization_id=${org} AND user_id=${member.userId}`).toHaveLength(1);
   await request(`/api/projects/${owned.id}/ownership`, actor.client, { userId: actor.userId, expectedOwnerId: member.userId });
   const sessionsBefore = await db`SELECT id::text FROM sessions WHERE user_id=${member.userId}`;

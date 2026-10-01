@@ -7,13 +7,14 @@ const unavailable = () => new ApiError(404, "This Project is unavailable.");
 const projectSelect = `SELECT p.id::text,p.organization_id::text AS "organizationId",p.name,p.slug,p.description,p.revision,
  CASE WHEN om.role='admin' THEN 'admin' WHEN p.owner_id=$1::ulid THEN 'owner' ELSE 'member' END AS role,
  json_build_object('id',u.id::text,'name',u.name) AS owner,
- (SELECT count(*)::int FROM project_memberships members WHERE members.project_id=p.id) AS "memberCount",p.updated_at AS "updatedAt"
+ (SELECT count(*)::int FROM project_memberships members WHERE members.project_id=p.id) AS "memberCount",p.updated_at AS "updatedAt",
+ p.deleted_at AS "deletedAt",p.recovery_deadline AS "recoveryDeadline"
  FROM projects p JOIN users u ON u.id=p.owner_id
  JOIN organization_memberships om ON om.organization_id=p.organization_id AND om.user_id=$1::ulid
  LEFT JOIN project_memberships pm ON pm.project_id=p.id AND pm.user_id=$1::ulid
  WHERE (om.role='admin' OR pm.user_id IS NOT NULL)`;
-export async function readProject(db: Db, auth: Session, id: string) {
-  const rows = await db.unsafe(`${projectSelect} AND p.id=$2::ulid`, [auth.user_id, id]);
+export async function readProject(db: Db, auth: Session, id: string, includeDeleted = false) {
+  const rows = await db.unsafe(`${projectSelect} AND p.id=$2::ulid${includeDeleted ? "" : " AND p.deleted_at IS NULL"}`, [auth.user_id, id]);
   if (!rows[0]) throw unavailable();
   return rows[0];
 }
@@ -21,10 +22,11 @@ async function organizationAccess(tx: TransactionSQL, auth: Session, id: string)
   await tx`SELECT id FROM organizations WHERE id=${id} FOR UPDATE`;
   await assertCurrentSession(tx, auth);
   const rows = await tx`SELECT role FROM organization_memberships WHERE organization_id=${id} AND user_id=${auth.user_id} FOR UPDATE`;
+  await assertCurrentSession(tx, auth);
   if (!rows[0]) throw new ApiError(403, "This Organization is unavailable.");
   return rows[0].role as string;
 }
-export async function projectAccess(tx: TransactionSQL, auth: Session, id: string, manage = false) {
+export async function projectAccess(tx: TransactionSQL, auth: Session, id: string, manage = false, includeDeleted = false) {
   // All Project mutations and recovery reads lock Organization before memberships and Project.
   // This prevents two actors locking each other's membership during concurrent transfers.
   const projects = await tx`SELECT organization_id::text FROM projects WHERE id=${id}`;
@@ -33,11 +35,16 @@ export async function projectAccess(tx: TransactionSQL, auth: Session, id: strin
   await assertCurrentSession(tx, auth);
   const memberships = await tx`SELECT role FROM organization_memberships WHERE organization_id=${projects[0].organization_id} AND user_id=${auth.user_id} FOR UPDATE`;
   if (!memberships[0]) throw unavailable();
-  const rows = await tx`SELECT owner_id::text FROM projects WHERE id=${id} FOR UPDATE`;
+  const rows = await tx`SELECT owner_id::text,deleted_at FROM projects WHERE id=${id} FOR UPDATE`;
+  if (!rows[0] || (!includeDeleted && rows[0].deleted_at)) throw unavailable();
   const direct = await tx`SELECT role FROM project_memberships WHERE project_id=${id} AND user_id=${auth.user_id} FOR UPDATE`;
+  await assertCurrentSession(tx, auth);
   if (memberships[0].role !== "admin" && !direct[0]) throw unavailable();
-  if (manage && memberships[0].role !== "admin" && rows[0].owner_id !== auth.user_id) throw new ApiError(403, "You do not have permission to change this Project.");
-  return await readProject(tx, auth, id);
+  if (manage && memberships[0].role !== "admin" && rows[0].owner_id !== auth.user_id) {
+    if (rows[0].deleted_at) throw unavailable();
+    throw new ApiError(403, "You do not have permission to change this Project.");
+  }
+  return await readProject(tx, auth, id, includeDeleted);
 }
 const projectAuthority = (tx: TransactionSQL, auth: Session, id: string) => projectAccess(tx, auth, id, true);
 function identity(body: Record<string, unknown>, creating: boolean) {
@@ -83,9 +90,10 @@ export async function projectRoutes(db: SQL, request: Request, auth: Session | n
       if (!membership[0]) throw new ApiError(404, "This Project operation is unavailable.");
       await tx`SELECT pg_advisory_xact_lock(hashtextextended(${`${auth.user_id}:${operation[2]!}`},0))`;
       await assertCurrentSession(tx, auth);
-      const rows = await tx`SELECT op.project_id::text FROM project_create_operations op JOIN projects p ON p.id=op.project_id
-        WHERE op.actor_id=${auth.user_id} AND op.operation_id=${operation[2]!} AND p.organization_id=${organizationId}`;
-      if (!rows[0]) throw new ApiError(404, "This Project operation is unavailable.");
+      const rows = await tx`SELECT op.project_id::text,p.organization_id::text,p.deleted_at FROM project_create_operations op LEFT JOIN projects p ON p.id=op.project_id
+        WHERE op.actor_id=${auth.user_id} AND op.operation_id=${operation[2]!}`;
+      if (rows[0] && !rows[0].project_id) throw new ApiError(410, "This Project operation is no longer available. Start a new operation.");
+      if (!rows[0] || rows[0].organization_id !== organizationId || rows[0].deleted_at) throw new ApiError(404, "This Project operation is unavailable.");
       return await readProject(tx, auth, rows[0].project_id);
     });
     return respond({ project });
@@ -95,16 +103,16 @@ export async function projectRoutes(db: SQL, request: Request, auth: Session | n
     const q = (url.searchParams.get("q") || "").trim();
     const role = url.searchParams.get("role") || "all";
     const sort = url.searchParams.get("sort") || "updated";
+    const status = url.searchParams.get("status") || "active";
     const page = Number(url.searchParams.get("page") || 1);
     const pageSize = Number(url.searchParams.get("pageSize") || 25);
-    if (!["all", "owner", "member"].includes(role) || !["updated", "name"].includes(sort) || !Number.isSafeInteger(page) || page < 1 || page > 1000000 || ![25, 50, 100].includes(pageSize)) throw new ApiError(422, "Choose valid collection filters and pagination.");
-    const result = await db.begin(async tx => {
-      await tx`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ`;
-      const memberships = await tx`SELECT role FROM organization_memberships WHERE organization_id=${organizationId} AND user_id=${auth.user_id}`;
-      if (!memberships[0]) throw new ApiError(403, "This Organization is unavailable.");
-      const filter = ` AND p.organization_id=$2::ulid AND (position(lower($3) in lower(p.name))>0 OR position(lower($3) in lower(p.description))>0)
+    if (!["all", "owner", "member"].includes(role) || !["updated", "name"].includes(sort) || !["active", "deleted"].includes(status) || !Number.isSafeInteger(page) || page < 1 || page > 1000000 || ![25, 50, 100].includes(pageSize)) throw new ApiError(422, "Choose valid collection filters and pagination.");
+    const result = await authenticatedMutation(db, auth, async tx => {
+      await organizationAccess(tx, auth, organizationId);
+      const state = status === "active" ? "p.deleted_at IS NULL" : "p.deleted_at IS NOT NULL AND (om.role='admin' OR p.owner_id=$1::ulid)";
+      const filter = ` AND p.organization_id=$2::ulid AND ${state} AND (position(lower($3) in lower(p.name))>0 OR position(lower($3) in lower(p.description))>0)
         AND ($4='all' OR ($4='owner' AND p.owner_id=$1::ulid) OR ($4='member' AND pm.role='member'))`;
-      const allRows = await tx.unsafe(`SELECT count(*)::int AS count FROM (${projectSelect} AND p.organization_id=$2::ulid) authorized`, [auth.user_id, organizationId]);
+      const allRows = await tx.unsafe(`SELECT count(*)::int AS count FROM (${projectSelect} AND p.organization_id=$2::ulid AND ${state}) authorized`, [auth.user_id, organizationId]);
       const matched = await tx.unsafe(`SELECT count(*)::int AS count FROM (${projectSelect}${filter}) authorized`, [auth.user_id, organizationId, q, role]);
       const effectivePage = Math.min(page, Math.max(1, Math.ceil(matched[0].count / pageSize)));
       const items = await tx.unsafe(`${projectSelect}${filter} ORDER BY ${sort === "name" ? "lower(p.name) ASC" : "p.updated_at DESC"},p.id ASC LIMIT $5 OFFSET $6`, [auth.user_id, organizationId, q, role, pageSize, (effectivePage - 1) * pageSize]);
@@ -130,6 +138,7 @@ export async function projectRoutes(db: SQL, request: Request, auth: Session | n
           await assertCurrentSession(tx, auth);
           const prior = await tx`SELECT project_id::text,proposal FROM project_create_operations WHERE actor_id=${auth.user_id} AND operation_id=${operationId}`;
           if (prior[0]) {
+            if (!prior[0].project_id) throw new ApiError(410, "This Project operation is no longer available. Start a new operation.");
             const old = prior[0].proposal;
             if (old.organizationId !== organizationId || old.name !== proposal.name || old.slug !== proposal.slug || old.description !== proposal.description) throw new ApiError(409, "This operation was already used for a different Project. Refresh before retrying.");
             return { project: await readProject(tx, auth, prior[0].project_id), replayed: true };

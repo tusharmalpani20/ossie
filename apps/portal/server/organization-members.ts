@@ -64,7 +64,7 @@ async function ownedProjects(
   const total = matched[0].count;
   const effectivePage = Math.min(page, Math.max(1, Math.ceil(total / pageSize)));
   const items = await tx.unsafe(
-    `SELECT id::text,name,slug FROM projects WHERE ${filter} ORDER BY lower(name),id LIMIT $4 OFFSET $5`,
+    `SELECT id::text,name,slug,deleted_at AS "deletedAt" FROM projects WHERE ${filter} ORDER BY lower(name),id LIMIT $4 OFFSET $5`,
     [organizationId, userId, q, pageSize, (effectivePage - 1) * pageSize],
   );
   return { items, total, totalAll: all[0].count, page: effectivePage, pageSize };

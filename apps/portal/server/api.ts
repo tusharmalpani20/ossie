@@ -4,6 +4,7 @@ import { projectMembershipRoutes } from "./project-membership";
 import { organizationMemberRoutes } from "./organization-members";
 import { projectRoutes } from "./projects";
 import { invitationAdminRoutes } from "./invitation-admin";
+import { projectLifecycleRoutes } from "./project-lifecycle";
 import { createHash, randomBytes } from "node:crypto";
 
 const cookieName = "ossie_session";
@@ -44,6 +45,8 @@ export function createApi(db: SQL, publicOrigin?: string) {
     const respond = (data: unknown, status = 200, headers?: HeadersInit) => Response.json(data, { status, headers: { "Cache-Control": "no-store", ...headers } });
     try {
       const auth = await session(request);
+      const lifecycleResponse = await projectLifecycleRoutes(db, request, auth, configuredOrigin);
+      if (lifecycleResponse) return lifecycleResponse;
       const invitationAdminResponse = await invitationAdminRoutes(db, request, auth, configuredOrigin);
       if (invitationAdminResponse) return invitationAdminResponse;
       const organizationMemberResponse = await organizationMemberRoutes(db, request, auth, configuredOrigin);

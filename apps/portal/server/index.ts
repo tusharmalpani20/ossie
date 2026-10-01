@@ -1,11 +1,13 @@
 import { fileURLToPath } from "node:url";
 import { createApi } from "./api";
 import { connectDatabase, migrate } from "./database";
+import { startProjectMaintenance } from "./project-maintenance";
 
 const port = Number(Bun.env.PORT || 4000);
 const distPath = fileURLToPath(new URL("../dist/", import.meta.url));
 const db = Bun.env.DATABASE_URL ? connectDatabase() : null;
 if (db) await migrate(db);
+if (db) startProjectMaintenance(db);
 const api = db ? createApi(db, Bun.env.PUBLIC_BASE_URL) : null;
 const server = Bun.serve({
   port,
