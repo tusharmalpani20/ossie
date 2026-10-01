@@ -10,6 +10,7 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
+        danger: "text-error-foreground bg-error border-2 border-border shadow-shadow",
         default:
           "text-main-foreground bg-main border-2 border-border shadow-shadow hover:translate-x-boxShadowX hover:translate-y-boxShadowY hover:shadow-none",
         noShadow: "text-main-foreground bg-main border-2 border-border",
@@ -19,11 +20,11 @@ const buttonVariants = cva(
           "text-main-foreground bg-main border-2 border-border hover:translate-x-reverseBoxShadowX hover:translate-y-reverseBoxShadowY hover:shadow-shadow",
       },
       size: {
-        default: "h-10 px-4 py-2",
+        default: "h-11 px-4 py-2",
         xs: "h-8 gap-1.5 px-2.5 text-xs [&_svg]:size-3.5",
         sm: "h-9 px-3",
         lg: "h-11 px-8",
-        icon: "size-10",
+        icon: "size-11",
         "icon-xs": "size-8 [&_svg]:size-3.5",
         "icon-sm": "size-9",
         "icon-lg": "size-11",

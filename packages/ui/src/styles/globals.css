@@ -96,3 +96,13 @@ h1 span { color: var(--hero-accent); }
 .feature-card h2 { font-family: var(--font-display); margin: 18px 0 7px; font-size: 25px; letter-spacing: -.04em; }
 .feature-card p { max-width: 330px; margin: 0; color: var(--muted-ink); line-height: 1.5; }
 @media (max-width: 640px) { .feature-grid { grid-template-columns: 1fr; } .welcome-actions { align-items: flex-start; flex-direction: column; } .app-header { height: 66px; } .status-pill { font-size: 11px; } }
+
+:root { --overlay: #10152599; }
+.ossie-field { display: grid; gap: 7px; }
+.ossie-field label { font-size: 13px; font-weight: 700; }
+.field-help, .field-error { margin: 0; font-size: 12px; line-height: 1.45; }
+.field-help { color: var(--muted-ink); }
+.field-error { color: var(--error); font-weight: 600; }
+.ossie-alert { padding: 12px; border: 2px solid var(--error); border-radius: var(--radius); color: var(--error); background: var(--surface); font-size: 14px; line-height: 1.5; }
+.ossie-alert a { color: inherit; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
