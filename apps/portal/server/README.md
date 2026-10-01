@@ -18,7 +18,7 @@ bun --env-file=.env.local test apps/portal/server/api.test.ts
 
 The suite creates a randomly named schema in the configured database, uses four database connections for races, and drops only that schema. It uses synthetic accounts and verifies credential/session lifecycle, tenant isolation, Admin checks, expiry/revoke/accept races, and audit rollback. The configured database user requires permission to create schemas for this suite. `bun run check` remains the repository-wide code/build check.
 
-This slice supplies local accounts and copied invitations. Password reset, email delivery, member role/removal management, and extension handoff are later slices; this entry server is not a production deployment guide.
+This slice supplies local accounts and copied invitations. Password reset, email delivery, and extension handoff are later slices; this entry server is not a production deployment guide.
 
 ## Projects
 
@@ -35,3 +35,9 @@ Migration files run in filename order exactly once using `schema_migrations` und
 Authorized Project Members can read the direct roster. Owner/Admin may query eligible candidates, add/remove direct Members and transfer ownership. Admins retain inherited access; add candidates exclude them. Ownership transfer accepts an expected current Owner, rejects stale proposals, keeps the former Owner as a direct Member and advances Project revision. Membership mutations and their audit commit together. Target membership status and Project Owner reads serialize with writes for uncertain-result checks.
 
 After locking the actor session, Project management locks Organization, Organization memberships, then Project/direct memberships. Invitations and Organization selection use the same Organization-first order to avoid cross-route deadlocks. Permission is rechecked after lock waits; expired sessions or removed candidates cannot use a stale proposal.
+
+## Organization member administration
+
+Organization roster/detail and owned-Project dependency reads require current Admin membership. Roster search covers all names/emails, with role filter, deterministic name/recently-joined sort, and 25/50/100 pagination. Role changes require the expected current role. Organization-first serialization prevents concurrent last-Admin demotion/removal. Removal checks every owned Project, returns a bounded initial dependency list, and offers full paginated name/slug search; replacement ownership must be assigned explicitly.
+
+Demotion retains direct Project membership and ownership. Removal deletes direct memberships, advances affected Project revisions, and commits its audit atomically with the Organization membership deletion. Content remains. Sessions are global account identities: removal does not revoke other Organizations or lock another user's sessions. Every tenant request checks fresh membership; `/api/session` waits on the actor session lock, refreshes active context after the wait, and filters unavailable Organization context. Recovery reads run within that transaction to avoid nested connection acquisition under pool contention.

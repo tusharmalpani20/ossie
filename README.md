@@ -21,4 +21,4 @@ Requires Bun 1.4+, PostgreSQL, and the `pgx_ulid` PostgreSQL extension.
 
 The portal opens at `http://localhost:5173`. Its `/api` requests proxy to the Bun server on port 4000. The extension's development page runs on port 5174. Build the extension with `bun --cwd apps/extension run build` and load `apps/extension/dist` as an unpacked browser extension.
 
-Run `bun run check` before committing. The new data model and product workflows are planned but not yet implemented.
+Run `bun run check` before committing. Local accounts, Organizations and invitations, Project identity/membership, and Organization member administration are implemented. See [implemented behavior and remaining work](docs/implementation-status.md).

@@ -1,6 +1,6 @@
 # 005 — Organization member administration
 
-Status: in progress. Project membership checkpoint is verified and pushed.
+Status: implemented and verified on 2026-10-01. Invitation collection navigation remains a following slice.
 
 ## Purpose and scope
 
@@ -14,3 +14,18 @@ Organization Admins inspect a searchable roster, promote/demote a member and rem
 - Client: shared collection controls/windowing, responsive cards, named role and removal confirmations, preserved proposal/selection on definite errors, pending duplicate guard, authoritative status checks for unknown responses. Self-demotion/removal and stale actor authority refresh session and clear private roster. Ownership blockers link to the existing Project transfer route. Focus/30-second refresh ignores old/unmounted reads and own mutations. URL view state restores query/filter/sort/page.
 - References: inspect actual Organization populated, founding Admin, role-change, last-Admin, owner-removal blocker, removal/pending/unknown, restricted and removed desktop/narrow frames in design-reference before implementation. Record exact screenshots and reconciliations.
 - Verification: real PostgreSQL/HTTP role change, last-Admin races, owner blocker, direct membership cleanup, audit rollback, cross-tenant privacy, stale authority and serialized recovery; browser promote/demote/remove with two users, sole-Admin explanation, owned Project transfer path, self-access refresh, unknown reconciliation, keyboard confirmations, desktop/narrow; `bun run check`. No Organization activity UI or guessed ownership replacement.
+
+## Verification and reference evidence
+
+- Actual Doop screenshots inspected: populated `QUSdAgmKqZ`/`KSGfTZcHEb`, paginated `_7MX_q0s6C`, founding Admin `SZesrvRxGi`/`-6pACy6i7U`, promotion `TrCJqqdSLu`/`MTUtjHxU67`, sole Admin `i0GF9dLup1`, ownership blocker `pdvhOdis3p`, removal `u7qq8N69hb`, pending `1o_moRb5J4`, unknown `ibXFSZCH4W`, failed read `Z4U10IpjjF`/`1VVgo5isjQ`, removed `0XyAVwbV1m`/`LiGVDrgccd`. Restricted Member frames `W0rMihD3ZW`/`1tbgz_RIk1` were reconciled with the explicit Admin-only permission table and their updated screenshots reviewed.
+- Real PostgreSQL HTTP suite: 27 tests, 526 assertions, all passing. Includes last-Admin concurrency, stale expected role, owned-Project transfer/removal races, atomic audit rollback, direct Project cleanup/revision, cross-Organization preservation and fresh session recovery after pending selection/demotion/removal. Owned-Project blockers count all dependencies and paginate/search the complete collection (31-Project fixture); detail responses bound initial identities to 25.
+- Two-account Chromium: promoted recipient gained Admin navigation; removal blocked on owned Project and opened the existing transfer flow; completed transfer retained former Owner as direct Member. Self-demotion immediately cleared private roster/actions. Named removal was really committed with HTTP 200 before a deliberate lost response; Check membership status recovered without repeating it. Removed account lost old Organization context on focus and could select its separate Organization without signing in again.
+- A real concurrent target role change returned a stale proposal conflict, preserved the selected role, required explicit current-role review and disabled saving. Escape returned focus to Manage role.
+- Full collection of 62 then 61 synthetic people: search found member 060 outside page one; page two stored/restored in the URL; keyboard End reached position 25 of 61 with eight mounted rows. Server filters and recently-joined deterministic ordering have HTTP coverage.
+- Inspected actual 1280×800 and 390×844 roster/confirmation screenshots. 640×400 CSS reflow had document width 640 and collection width equal to its scroll width; this is viewport equivalence, not a claim of testing actual browser zoom. A long-name sidebar overflow was found and fixed; shared option panels now wrap long labels within available width. An isolated 122-character label retained full accessible text, fit desktop/narrow, and ArrowDown/Escape restored trigger focus.
+- Accessibility: populated/reflowed roster audits had zero violations and zero incomplete checks. Role-dialog audit had zero violations with two incomplete categories (hidden focus guards/background and contrast); named confirmation, legibility and keyboard focus return were inspected manually. These incomplete results are retained rather than presented as automated passes.
+- `bun run check` passed for this checkpoint. Browser screenshots are local synthetic evidence in `/tmp`, not committed fixtures. Only the default theme is exercised; six-theme appearance verification remains later.
+
+## Shipped boundaries
+
+No new schema or global session revocation: Organization removal ends tenant authorization through fresh membership checks and leaves global sessions/other Organizations intact. Session recovery reads serialize with actor writes and refresh active context after the wait. Owned Project transfer is explicit, with no automatic replacement. Ordinary Organization Members have restricted management; direct Project rosters remain readable to authorized Project Members. Organization activity and paginated invitation management remain later slices.
