@@ -8,7 +8,7 @@ export function requiredId(value: string) {
   if (!/^[0-9A-HJKMNP-TV-Z]{26}$/.test(value)) throw new ApiError(404, "This Organization is unavailable.");
   return value;
 }
-export async function jsonBody(request: Request, origin?: string): Promise<Record<string, unknown>> {
+export function requirePortalOrigin(request: Request, origin?: string) {
   const expected = origin || new URL(request.url).origin;
   const source = new URL(expected);
   if (source.protocol !== "https:" && !["localhost", "127.0.0.1", "[::1]"].includes(source.hostname)) {
@@ -17,6 +17,9 @@ export async function jsonBody(request: Request, origin?: string): Promise<Recor
   if (request.headers.get("origin") !== expected || request.headers.get("sec-fetch-site") === "cross-site") {
     throw new ApiError(403, "Please submit this request from Ossie.");
   }
+}
+export async function jsonBody(request: Request, origin?: string): Promise<Record<string, unknown>> {
+  requirePortalOrigin(request, origin);
   if (request.headers.get("content-type")?.split(";")[0] !== "application/json") throw new ApiError(415, "Submit JSON data.");
   const reader = request.body?.getReader();
   let size = 0;

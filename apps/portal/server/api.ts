@@ -5,6 +5,8 @@ import { organizationMemberRoutes } from "./organization-members";
 import { projectRoutes } from "./projects";
 import { invitationAdminRoutes } from "./invitation-admin";
 import { projectLifecycleRoutes } from "./project-lifecycle";
+import { projectMediaRoutes } from "./project-media";
+import { mediaStorageConfig, type MediaStorageOptions } from "./media-storage";
 import { createHash, randomBytes } from "node:crypto";
 
 const cookieName = "ossie_session";
@@ -15,8 +17,9 @@ function cookie(request: Request, credential: string, clear = false, publicOrigi
   const secure = new URL(publicOrigin || request.url).protocol === "https:";
   return `${cookieName}=${credential}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${clear ? 0 : 2592000}${secure ? "; Secure" : ""}`;
 }
-export function createApi(db: SQL, publicOrigin?: string) {
+export function createApi(db: SQL, publicOrigin?: string, storageOptions?: MediaStorageOptions) {
   const configuredOrigin = publicOrigin ? new URL(publicOrigin).origin : undefined;
+  const storage = mediaStorageConfig(storageOptions);
   async function session(request: Request): Promise<Session | null> {
     const credential = request.headers.get("cookie")?.split(";").map(x => x.trim()).find(x => x.startsWith(`${cookieName}=`))?.slice(cookieName.length + 1);
     if (!credential || !tokenPattern.test(credential)) return null;
@@ -45,6 +48,8 @@ export function createApi(db: SQL, publicOrigin?: string) {
     const respond = (data: unknown, status = 200, headers?: HeadersInit) => Response.json(data, { status, headers: { "Cache-Control": "no-store", ...headers } });
     try {
       const auth = await session(request);
+      const mediaResponse = await projectMediaRoutes(db, storage, request, auth, configuredOrigin);
+      if (mediaResponse) return mediaResponse;
       const lifecycleResponse = await projectLifecycleRoutes(db, request, auth, configuredOrigin);
       if (lifecycleResponse) return lifecycleResponse;
       const invitationAdminResponse = await invitationAdminRoutes(db, request, auth, configuredOrigin);
