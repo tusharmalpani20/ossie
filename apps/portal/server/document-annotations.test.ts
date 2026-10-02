@@ -77,6 +77,12 @@ function connect(client: Client, id: string, generation = 1) {
 type Scope = Awaited<ReturnType<typeof setup>>;
 const path = (s: Scope, op: string) => `/api/contents/${s.id}/annotation-operations/${op}`;
 async function proposal(s: Scope): Promise<DocumentAnnotationProposal> { const review = await request(`/api/contents/${s.id}/steps/${s.stepId}/annotation-review?generation=1`, s.actor.client); expect(review.status).toBe(200); return { generation: 1, stepId: s.stepId, assetId: s.assetId, baselineDigest: review.data.baselineDigest, annotations: [{ id: createId(), type: "highlight", x: 0.125, y: 0.25, width: 0.5, height: 0.5, label: "Button" }], altText: "Screenshot with target", decorative: false }; }
+function rectangle(proposal: DocumentAnnotationProposal) {
+    const mark = proposal.annotations[0];
+    if (!mark || mark.type === "arrow")
+        throw new Error("Expected rectangle fixture");
+    return mark;
+}
 const query = (s: Scope, body: DocumentAnnotationProposal) => `?generation=${body.generation}&stepId=${body.stepId}&proposalDigest=${annotationDigest(canonicalAnnotationProposal({ contentId: s.id, ...body }))}`;
 async function snapshot(s: Scope) { return { state: await fixture.db `SELECT encoded_state,projection,revision,generation FROM content_drafts WHERE content_id=${s.id}`, content: await fixture.db `SELECT revision,generation FROM contents WHERE id=${s.id}`, project: await fixture.db `SELECT revision FROM projects WHERE id=${s.projectId}`, audits: await fixture.db `SELECT id::text FROM audit_events WHERE target_id=${s.id} ORDER BY id`, history: await fixture.db `SELECT id::text FROM content_history WHERE content_id=${s.id} ORDER BY id`, receipts: await fixture.db `SELECT operation_id FROM document_annotation_operations WHERE content_id=${s.id}`, media: await fixture.db `SELECT reference_kind,reference_id::text,asset_id::text FROM media_references WHERE project_id=${s.projectId} ORDER BY reference_kind,reference_id,asset_id` }; }
 test("loaded Save fans out, preserves peer prose and containers, exact cold replay returns newer state", async () => {
@@ -174,7 +180,7 @@ test("final lease loss rolls receipt, bytes, metadata, media, history and audit 
 });
 test("ordinary Member reads and saves; foreign/deleted/extension scopes cannot recover private outcomes", async () => {
     const s = await setup("annotation-member"), member = await fixture.signup("annotation-member-actor"), foreign = await fixture.signup("annotation-foreign"), body = await proposal(s), op = crypto.randomUUID();
-    body.annotations.push({ ...body.annotations[0]!, id: createId(), type: "box" });
+    body.annotations.push({ ...rectangle(body), id: createId(), type: "box" });
     await fixture.db `INSERT INTO organization_memberships(organization_id,user_id,role) VALUES(${s.org},${member.userId},'member')`;
     await fixture.db `INSERT INTO project_memberships(project_id,organization_id,user_id,role) VALUES(${s.projectId},${s.org},${member.userId},'member')`;
     const a = connect(member.client, s.id);
@@ -214,7 +220,7 @@ test("strict JSON/query/origin fields reject before writes, including large vali
     const a = connect(s.actor.client, s.id);
     try {
         await a.ready();
-        const large = { ...body, annotations: Array.from({ length: 200 }, () => ({ ...body.annotations[0]!, id: createId(), label: "a".repeat(1000) })) };
+        const large = { ...body, annotations: Array.from({ length: 200 }, () => ({ ...rectangle(body), id: createId(), label: "a".repeat(1000) })) };
         expect((await request(path(s, crypto.randomUUID()), s.actor.client, large)).status).toBe(200);
     }
     finally {
@@ -248,10 +254,11 @@ test("old-generation exact receipt survives Restore; unmatched old proposals and
 });
 test("raw canonical-equal annotation reinsertion, marks and Decorative bypasses reject without mutation", async () => {
     const s = await setup("annotation-raw"), body = await proposal(s);
-    body.annotations.push({ ...body.annotations[0]!, id: createId(), type: "box" });
+    body.annotations.push({ ...rectangle(body), id: createId(), type: "box" });
+    body.annotations.push({ id: createId(), type: "arrow", x: 0.9, y: 0.8, endX: 0.1, endY: 0.2, label: "Raw guard Arrow" });
     await commitDocumentAnnotations(fixture.db, { storageRoot, maxFileBytes: 1 }, s.auth, s.id, crypto.randomUUID(), body, 1, async () => { });
     const before = await snapshot(s), state = before.state[0].encoded_state;
-    for (const field of ["item", "array", "alt", "title", "mark", "decorative"]) {
+    for (const field of ["item", "array", "alt", "title", "mark", "decorative", "arrowItem", "arrowEndpoint"]) {
         const doc = new Y.Doc();
         Y.applyUpdate(doc, new Uint8Array(state));
         const vector = Y.encodeStateVector(doc), block = (doc.getMap("draft").get("blocks") as Y.Map<Y.Map<unknown>>).get(s.stepId)!, marks = block.get("annotations") as Y.Array<unknown>;
@@ -273,6 +280,11 @@ test("raw canonical-equal annotation reinsertion, marks and Decorative bypasses 
         if (field === "mark") {
             marks.delete(0, 1);
             marks.insert(0, [{ ...body.annotations[0], label: "Raw modified" }]);
+        }
+        if (field === "arrowItem" || field === "arrowEndpoint") {
+            const arrow = marks.get(2) as Record<string, unknown>;
+            marks.delete(2, 1);
+            marks.insert(2, [field === "arrowItem" ? arrow : { ...arrow, endX: 0.5 }]);
         }
         if (field === "decorative")
             block.set("decorative", true);
@@ -382,7 +394,7 @@ test("mixed Box Save retains exact kinds, replays once and same-ID type change c
     const s = await setup("annotation-box"), a = connect(s.actor.client, s.id);
     try {
         await a.ready();
-        const initial = await proposal(s), box = { ...initial.annotations[0]!, id: createId(), type: "box" as const };
+        const initial = await proposal(s), box = { ...rectangle(initial), id: createId(), type: "box" as const };
         const mixed = { ...initial, annotations: [initial.annotations[0]!, box] }, op = crypto.randomUUID();
         const saved = await request(path(s, op), s.actor.client, mixed);
         expect(saved.status).toBe(200);
@@ -392,7 +404,7 @@ test("mixed Box Save retains exact kinds, replays once and same-ID type change c
         expect(replay.data.recovered).toBe(true);
         expect(replay.data.operation).toEqual(saved.data.operation);
         expect((await request(path(s, op) + query(s, mixed), s.actor.client)).data.operation).toEqual(saved.data.operation);
-        const fresh = await proposal(s), changed = { ...fresh, annotations: [{ ...initial.annotations[0]!, type: "box" }, box] };
+        const fresh = await proposal(s), changed = { ...fresh, annotations: [{ ...rectangle(initial), type: "box" }, box] };
         expect((await request(path(s, crypto.randomUUID()), s.actor.client, changed)).status).toBe(200);
         const history = (await fixture.request(`/api/contents/${s.id}/history?type=annotations`, s.actor.client)).data;
         expect(history.items[0].summary).toBe("Annotation edited.");
@@ -401,6 +413,35 @@ test("mixed Box Save retains exact kinds, replays once and same-ID type change c
         expect(restored.status).toBe(200);
         expect(restored.data.draft.sections[0].blocks[0].annotations).toEqual(mixed.annotations);
         expect((await request(path(s, op) + query(s, mixed), s.actor.client)).data.operation).toEqual(saved.data.operation);
+    }
+    finally {
+        await a.close();
+    }
+});
+test("Member saves directed mixed Arrows with exact replay, status and retained Restore", async () => {
+    const s = await setup("annotation-arrow"), member = await fixture.signup("annotation-arrow-member");
+    await fixture.db `INSERT INTO organization_memberships(organization_id,user_id,role) VALUES(${s.org},${member.userId},'member')`;
+    await fixture.db `INSERT INTO project_memberships(project_id,organization_id,user_id,role) VALUES(${s.projectId},${s.org},${member.userId},'member')`;
+    const a = connect(member.client, s.id);
+    try {
+        await a.ready();
+        const initial = await proposal(s), arrows = [{ id: createId(), type: "arrow" as const, x: 0.9, y: 0.8, endX: 0.1, endY: 0.2, label: "Reverse" }, { id: createId(), type: "arrow" as const, x: 0, y: 0.5, endX: 1, endY: 0.5, label: "Horizontal" }, { id: createId(), type: "arrow" as const, x: 0.5, y: 1, endX: 0.5, endY: 0, label: "Vertical" }];
+        const mixed = { ...initial, annotations: [...initial.annotations, { ...rectangle(initial), id: createId(), type: "box" as const }, ...arrows] }, op = crypto.randomUUID();
+        const saved = await request(path(s, op), member.client, mixed);
+        expect(saved.status).toBe(200);
+        expect(saved.data.draft.sections[0].blocks[0].annotations).toEqual(mixed.annotations);
+        expect((await request(path(s, op), member.client, mixed)).data.operation).toEqual(saved.data.operation);
+        const guard = query(s, mixed);
+        expect((await request(path(s, op) + guard, member.client)).data.operation).toEqual(saved.data.operation);
+        const before = await snapshot(s);
+        expect((await request(path(s, crypto.randomUUID()), member.client, mixed)).status).toBe(409);
+        expect(await snapshot(s)).toEqual(before);
+        const event = (await fixture.request(`/api/contents/${s.id}/history?type=annotations`, member.client)).data.items[0];
+        expect(event.summary).toBe("5 Annotations added; Screenshot alt text edited.");
+        const restored = await request(`/api/contents/${s.id}/restore-operations/${crypto.randomUUID()}`, s.actor.client, { historyId: event.id, expectedGeneration: 1, expectedRevision: 2, confirmation: true });
+        expect(restored.status).toBe(200);
+        expect(restored.data.draft.sections[0].blocks[0].annotations).toEqual(mixed.annotations);
+        expect((await request(path(s, op) + guard, member.client)).data.operation).toEqual(saved.data.operation);
     }
     finally {
         await a.close();
