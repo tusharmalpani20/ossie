@@ -90,6 +90,9 @@
   overflow-wrap: anywhere;
   outline-offset: 3px;
 }
+.document-saved-body {
+  overflow-wrap: anywhere;
+}
 .document-rich-body p,
 .document-saved-body p {
   min-height: 1em;
