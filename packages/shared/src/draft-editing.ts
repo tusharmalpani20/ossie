@@ -82,6 +82,10 @@ export class ActorDraftUndo {
   destroy() { this.manager.clear(); this.manager.destroy(); }
   private trim() {
     const dropped = [...this.manager.undoStack.splice(0, Math.max(0, this.manager.undoStack.length - 100)), ...this.manager.redoStack.splice(0, Math.max(0, this.manager.redoStack.length - 100))];
+    this.releaseDiscardedEntries(dropped);
+  }
+  /** Call after removing groups from both stacks in a combined session history. */
+  releaseDiscardedEntries(dropped: typeof this.manager.undoStack) {
     if (!dropped.length) return;
     // Yjs 13.6.33 UndoManager.clear/keepItem: released deleted structs must
     // stop retaining payloads. Re-mark retained stacks, including overlap.
