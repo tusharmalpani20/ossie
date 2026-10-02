@@ -12,6 +12,7 @@ import {
   type DocumentBlockPlacement,
   type Draft,
   type DraftLabelPath,
+  type DocumentAnnotationStatus,
 } from "@ossie/shared";
 import { api, ApiError } from "./api";
 import {
@@ -703,6 +704,40 @@ export function useDraftCollaboration(
                 : "The action could not be applied.",
           }));
       }
+    },
+    async prepareAnnotations() {
+      const current = runtime.current;
+      if (!current || current.denied || current.stale)
+        throw new Error("This Draft is unavailable.");
+      await current.moves.flush();
+      await current.check();
+      if (
+        runtime.current !== current ||
+        current.denied ||
+        current.stale ||
+        !view.connected ||
+        !current.provider.isSynced
+      )
+        throw new Error("Reconnect and save Draft changes before annotating.");
+    },
+    async acceptAnnotationState(value: DocumentAnnotationStatus) {
+      const current = runtime.current;
+      if (!current || current.denied) return;
+      if (
+        value.content.id !== receipt.content.id ||
+        value.content.projectId !== receipt.content.projectId ||
+        value.content.kind !== "document"
+      )
+        throw new Error("This annotation result is unavailable.");
+      if (value.content.generation !== receipt.content.generation) {
+        await current.check();
+        return;
+      }
+      if (current.stale) return;
+      const bytes = Uint8Array.from(atob(value.stateBase64), (character) =>
+        character.charCodeAt(0),
+      );
+      Y.applyUpdate(current.doc, bytes, current.provider);
     },
     retry() {
       const current = runtime.current;

@@ -1,0 +1,745 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  createId,
+  type DocumentAnnotationBaseline,
+  type DocumentAnnotationStatus,
+  type DocumentHighlight,
+} from "@ossie/shared";
+import { Button } from "@ossie/ui/components/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogDescription,
+} from "@ossie/ui/components/dialog";
+import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
+import { api, ApiError } from "./api";
+import { beforeNavigateEvent, type NavigationRequest } from "./navigation";
+import type { ContentReceipt } from "./content-types";
+import { annotationOutcomeMatches } from "./annotation-outcome";
+import { AnnotationHistory } from "./annotation-history";
+import { AnnotationSaveController } from "./annotation-save-controller";
+import { AnnotationStage } from "./annotation-stage";
+import { AnnotationInspector } from "./AnnotationInspector";
+import { adjustRectangle } from "./annotation-geometry";
+import "./document-annotations.css";
+const empty: DocumentAnnotationBaseline = {
+  annotations: [],
+  altText: "",
+  decorative: false,
+};
+export function DocumentAnnotationWorkbench({
+  contentId,
+  projectId,
+  generation,
+  stepId,
+  connected,
+  stale,
+  onClose,
+  onUnavailable,
+  onAccepted,
+  onSaved,
+  onReconnect,
+  presence,
+  stepTitle,
+}: {
+  presence: readonly { id: string; name: string; field: string | null }[];
+  stepTitle: string;
+  contentId: string;
+  projectId: string;
+  generation: number;
+  stepId: string;
+  connected: boolean;
+  stale: boolean;
+  onClose: () => void;
+  onUnavailable: () => void;
+  onAccepted: (value: DocumentAnnotationStatus) => Promise<void>;
+  onSaved: (value: DocumentAnnotationStatus) => void;
+  onReconnect: () => void;
+}) {
+  const [, render] = useState(0),
+    [selected, setSelected] = useState<string | null>(null),
+    [imageLoaded, setImageLoaded] = useState(false),
+    [imageFailed, setImageFailed] = useState(false),
+    [imageRetry, setImageRetry] = useState(0),
+    [errors, setErrors] = useState<Record<string, string>>({}),
+    [leave, setLeave] = useState(false),
+    [denied, setDenied] = useState(false),
+    [conflict, setConflict] = useState(false);
+  const alive = useRef(false),
+    controller = useRef<AnnotationSaveController | null>(null),
+    history = useRef<AnnotationHistory<DocumentAnnotationBaseline> | null>(
+      null,
+    ),
+    baseline = useRef<DocumentAnnotationBaseline | null>(null),
+    reviewDigest = useRef<string | null>(null),
+    heading = useRef<HTMLHeadingElement>(null),
+    label = useRef<HTMLInputElement>(null),
+    alt = useRef<HTMLTextAreaElement>(null),
+    stage = useRef<HTMLDivElement>(null),
+    pendingLeave = useRef<(() => void) | null>(null),
+    focusLabel = useRef(false);
+  const callbacks = useRef({
+    onClose,
+    onUnavailable,
+    onAccepted,
+    onSaved,
+    onReconnect,
+  });
+  callbacks.current = {
+    onClose,
+    onUnavailable,
+    onAccepted,
+    onSaved,
+    onReconnect,
+  };
+  const current = controller.current,
+    view = current?.view,
+    review = view?.review,
+    value = history.current?.value ?? empty;
+  const locked = !!current?.blocked,
+    dirty =
+      !!baseline.current &&
+      JSON.stringify(value) !== JSON.stringify(baseline.current);
+  const disabled =
+    locked ||
+    !imageLoaded ||
+    imageFailed ||
+    stale ||
+    conflict ||
+    ["loading", "stale", "saved"].includes(view?.phase ?? "loading");
+  const saveDisabled =
+    disabled ||
+    !connected ||
+    view?.phase !== "ready" ||
+    Object.keys(errors).length > 0;
+  const selectedMark =
+    value.annotations.find((mark) => mark.id === selected) ?? null;
+  function refresh() {
+    if (alive.current) render((value) => value + 1);
+  }
+  function begin() {
+    history.current?.begin();
+  }
+  function change(value: DocumentAnnotationBaseline) {
+    if (!alive.current || controller.current?.blocked) return;
+    history.current?.change(value);
+    setErrors((previous) => {
+      const next = { ...previous };
+      if (
+        value.annotations.every(
+          (mark) => mark.label.trim() && mark.label.length <= 1000,
+        )
+      )
+        delete next.label;
+      if (value.decorative || value.altText.trim()) delete next.alt;
+      return next;
+    });
+    refresh();
+  }
+  function commit() {
+    history.current?.commit();
+    refresh();
+  }
+  function gestureCancel() {
+    if (!alive.current) return;
+    history.current?.cancel();
+    refresh();
+  }
+  function discard() {
+    pendingLeave.current = null;
+    controller.current?.destroy();
+    history.current = null;
+    baseline.current = null;
+    callbacks.current.onClose();
+  }
+  useEffect(() => {
+    alive.current = true;
+    const unavailable = () => {
+      if (!alive.current) return;
+      controller.current?.clear();
+      history.current = null;
+      baseline.current = null;
+      pendingLeave.current = null;
+      setSelected(null);
+      setErrors({});
+      setLeave(false);
+      setDenied(true);
+      callbacks.current.onUnavailable();
+    };
+    const instance = new AnnotationSaveController(
+      contentId,
+      generation,
+      stepId,
+      () => {
+        if (!alive.current) return;
+        const reviewed = controller.current?.view.review;
+        if (
+          reviewed &&
+          history.current &&
+          reviewDigest.current !== reviewed.baselineDigest
+        )
+          setConflict(true);
+        if (reviewed && !history.current) {
+          reviewDigest.current = reviewed.baselineDigest;
+          const value = {
+            annotations: reviewed.step.annotations,
+            altText: reviewed.step.altText,
+            decorative: reviewed.step.decorative,
+          };
+          baseline.current = structuredClone(value);
+          history.current = new AnnotationHistory(value);
+        }
+        refresh();
+      },
+      async () => {
+        try {
+          const receipt = await api<ContentReceipt>(
+            `/api/contents/${contentId}`,
+          );
+          if (!alive.current) return "denied";
+          if (
+            receipt.content.projectId !== projectId ||
+            receipt.content.kind !== "document"
+          ) {
+            unavailable();
+            return "denied";
+          }
+          if (receipt.content.generation !== generation) {
+            callbacks.current.onReconnect();
+            return "stale";
+          }
+          return "allowed";
+        } catch (failure) {
+          if (!alive.current) return "denied";
+          if (
+            failure instanceof ApiError &&
+            [401, 403, 404, 410].includes(failure.status)
+          ) {
+            unavailable();
+            return "denied";
+          }
+          throw failure;
+        }
+      },
+      (value) => callbacks.current.onAccepted(value),
+      api,
+      unavailable,
+    );
+    controller.current = instance;
+    void instance.review();
+    heading.current?.focus();
+    const guard = (event: Event) => {
+      const instance = controller.current;
+      if (!alive.current || !instance) return;
+      if (instance.blocked) {
+        event.preventDefault();
+        refresh();
+        return;
+      }
+      const changes =
+        !!baseline.current &&
+        JSON.stringify(history.current?.value) !==
+          JSON.stringify(baseline.current);
+      if (changes) {
+        event.preventDefault();
+        pendingLeave.current =
+          (event as NavigationRequest).detail?.proceed ??
+          callbacks.current.onClose;
+        setLeave(true);
+      }
+    };
+    const unload = (event: BeforeUnloadEvent) => {
+      if (
+        controller.current?.blocked ||
+        (baseline.current &&
+          JSON.stringify(history.current?.value) !==
+            JSON.stringify(baseline.current))
+      ) {
+        event.preventDefault();
+        event.returnValue = "";
+      }
+    };
+    window.addEventListener(beforeNavigateEvent, guard);
+    window.addEventListener("beforeunload", unload);
+    return () => {
+      alive.current = false;
+      instance.destroy();
+      history.current = null;
+      baseline.current = null;
+      pendingLeave.current = null;
+      window.removeEventListener(beforeNavigateEvent, guard);
+      window.removeEventListener("beforeunload", unload);
+    };
+  }, [contentId, projectId, generation, stepId]);
+  useEffect(() => {
+    if (focusLabel.current && selectedMark) {
+      focusLabel.current = false;
+      label.current?.focus();
+    }
+  }, [selected]);
+  function validate() {
+    const fields: Record<string, string> = {};
+    const invalid = value.annotations.find(
+      (mark) => !mark.label.trim() || mark.label.length > 1000,
+    );
+    if (invalid) {
+      fields.label = "Describe this highlighted area before saving.";
+      setSelected(invalid.id);
+      focusLabel.current = true;
+      label.current?.focus();
+    }
+    if (!value.decorative && !value.altText.trim()) {
+      fields.alt =
+        "Describe the screenshot and highlighted information before saving.";
+      if (!invalid) alt.current?.focus();
+    }
+    setErrors(fields);
+    return Object.keys(fields).length === 0;
+  }
+  async function save() {
+    commit();
+    if (disabled || !connected || view?.phase !== "ready" || !validate())
+      return;
+    await controller.current?.save(history.current!.value);
+    complete();
+  }
+  function complete() {
+    const instance = controller.current;
+    if (
+      !alive.current ||
+      instance?.view.phase !== "saved" ||
+      !instance.view.outcome
+    )
+      return;
+    const outcome = instance.view.outcome;
+    baseline.current = structuredClone(history.current!.value);
+    const proceed = pendingLeave.current;
+    pendingLeave.current = null;
+    setLeave(false);
+    refresh();
+    if (outcome.content.generation !== generation)
+      callbacks.current.onReconnect();
+    if (
+      !annotationOutcomeMatches(
+        history.current!.value,
+        outcome,
+        stepId,
+        generation,
+      )
+    )
+      return;
+    callbacks.current.onSaved(outcome);
+    if (proceed) proceed();
+  }
+  async function check() {
+    await controller.current?.check();
+    complete();
+  }
+  function leaveNow() {
+    if (locked) return;
+    if (dirty) {
+      pendingLeave.current = callbacks.current.onClose;
+      setLeave(true);
+    } else callbacks.current.onClose();
+  }
+  function grouped(
+    changeValue: (
+      value: DocumentAnnotationBaseline,
+    ) => DocumentAnnotationBaseline,
+  ) {
+    if (disabled) return;
+    begin();
+    change(changeValue(history.current!.value));
+    commit();
+  }
+  function add() {
+    if (value.annotations.length >= 200) return;
+    const id = createId();
+    grouped((value) => ({
+      ...value,
+      annotations: [
+        ...value.annotations,
+        {
+          id,
+          type: "highlight",
+          x: 0.25,
+          y: 0.25,
+          width: 0.25,
+          height: 0.15,
+          label: "",
+        },
+      ],
+    }));
+    setSelected(id);
+    focusLabel.current = true;
+  }
+  function nudge(dx: number, dy: number, resize: boolean) {
+    if (!selectedMark || !review) return;
+    grouped((value) => ({
+      ...value,
+      annotations: value.annotations.map((mark) =>
+        mark.id === selectedMark.id
+          ? {
+              ...mark,
+              ...adjustRectangle(
+                mark,
+                dx / review.source.width,
+                dy / review.source.height,
+                resize,
+                {
+                  width: 1 / review.source.width,
+                  height: 1 / review.source.height,
+                },
+              ),
+            }
+          : mark,
+      ),
+    }));
+    stage.current?.focus({ preventScroll: true });
+  }
+  function remove() {
+    if (!selectedMark) return;
+    const remaining = value.annotations.filter(
+      (mark) => mark.id !== selectedMark.id,
+    );
+    grouped((value) => ({ ...value, annotations: remaining }));
+    setSelected(remaining[0]?.id ?? null);
+    stage.current?.focus({ preventScroll: true });
+  }
+  function undo(direction: "undo" | "redo") {
+    if (disabled) return;
+    history.current?.[direction]();
+    if (
+      !history.current?.value.annotations.some((mark) => mark.id === selected)
+    )
+      setSelected(history.current?.value.annotations[0]?.id ?? null);
+    setErrors({});
+    refresh();
+  }
+  if (denied)
+    return (
+      <section className="collection-state">
+        <EmptyStateIllustration kind="permission" />
+        <h1>This editor is unavailable</h1>
+        <p>Private screenshots and annotations have been cleared.</p>
+      </section>
+    );
+  return (
+    <section
+      className="annotation-workbench"
+      onKeyDown={(event) => {
+        if (
+          !leave &&
+          (event.ctrlKey || event.metaKey) &&
+          event.key.toLowerCase() === "z"
+        ) {
+          event.preventDefault();
+          event.stopPropagation();
+          undo(event.shiftKey ? "redo" : "undo");
+        }
+      }}
+    >
+      <div className="collection-heading">
+        <div>
+          <Button variant="neutral" disabled={locked} onClick={leaveNow}>
+            Back to Step editor
+          </Button>
+          <h1 ref={heading} tabIndex={-1}>
+            Annotate screenshot
+          </h1>
+          <p>{review?.step.title ?? stepTitle}</p>
+          <p className="content-meta">
+            Highlights affect this Step. The original Project Media Asset stays
+            unchanged.
+          </p>
+        </div>
+        <div className="annotation-actions">
+          <Button variant="neutral" disabled={locked} onClick={leaveNow}>
+            Cancel
+          </Button>
+          <Button disabled={saveDisabled || !dirty} onClick={() => void save()}>
+            {view?.phase === "pending"
+              ? "Saving annotations…"
+              : "Save annotations"}
+          </Button>
+        </div>
+      </div>
+      <p className="draft-editor-presence">
+        {presence.length
+          ? presence.map((person) => person.name).join(", ") + " also here"
+          : "You are the only collaborator here"}
+      </p>
+      {conflict && (
+        <div className="form-error" role="alert">
+          <p>
+            The saved annotations or screenshot description changed. Your staged
+            work remains visible, but Save is blocked to protect the newer Step.
+          </p>
+          <Button variant="neutral" onClick={discard}>
+            Discard staged work and reopen Step
+          </Button>
+        </div>
+      )}
+      {view?.phase === "saved" &&
+        view.outcome &&
+        !annotationOutcomeMatches(value, view.outcome, stepId, generation) && (
+          <div className="content-note" role="status">
+            <p>
+              {view.outcome.content.generation !== generation
+                ? "Your Save was confirmed in the earlier Draft. The current Draft has since been replaced; these marks have not been applied to it."
+                : "Your Save was confirmed. The current Step now has newer saved annotations or screenshot-description changes. The staged values shown here are no longer current."}
+            </p>
+            <Button
+              onClick={() => {
+                pendingLeave.current = null;
+                baseline.current = null;
+                callbacks.current.onReconnect();
+                callbacks.current.onClose();
+              }}
+            >
+              {view.outcome.content.generation !== generation
+                ? "Return and reopen current Draft"
+                : "Return to current Step"}
+            </Button>
+          </div>
+        )}
+      {view?.error && (
+        <div className="form-error" role="alert">
+          <p>{view.error}</p>
+          {view.phase === "unknown" ? (
+            <Button disabled={view.checking} onClick={() => void check()}>
+              {view.checking ? "Checking save status…" : "Check save status"}
+            </Button>
+          ) : view.phase === "failed" ? (
+            <Button variant="neutral" onClick={() => void current?.review()}>
+              Review current Step
+            </Button>
+          ) : null}
+        </div>
+      )}
+      {Object.keys(errors).length > 0 && (
+        <div className="form-error" role="alert">
+          Your drawn work is retained.{" "}
+          <button
+            type="button"
+            onClick={() =>
+              errors.label ? label.current?.focus() : alt.current?.focus()
+            }
+          >
+            Correct the screenshot description or Highlight label before saving.
+          </button>
+        </div>
+      )}
+      {view?.phase === "pending" && (
+        <p role="status" className="content-note">
+          Saving staged annotations. Wait for the confirmed result before
+          editing or leaving.
+        </p>
+      )}
+      {(stale || view?.phase === "stale") && (
+        <p role="alert" className="content-note">
+          This Draft was replaced. Your staged annotations remain here, but
+          cannot be applied to the new Draft. Discard them to return to the
+          editor and reopen the current Draft.
+        </p>
+      )}
+      <div className="annotation-toolbar">
+        <Button
+          variant="neutral"
+          disabled={disabled || value.annotations.length >= 200}
+          onClick={add}
+        >
+          Add Highlight
+        </Button>
+        <Button
+          variant="neutral"
+          disabled={disabled || !history.current?.undoCount}
+          onClick={() => undo("undo")}
+        >
+          Undo ({history.current?.undoCount ?? 0})
+        </Button>
+        <Button
+          variant="neutral"
+          disabled={disabled || !history.current?.redoCount}
+          onClick={() => undo("redo")}
+        >
+          Redo ({history.current?.redoCount ?? 0})
+        </Button>
+        <span role="status">
+          {review
+            ? `${value.annotations.length} Highlight${value.annotations.length === 1 ? "" : "s"}${dirty ? " · Unsaved annotations" : ""}`
+            : "Loading saved mark state…"}
+        </span>
+      </div>
+      {!connected && !stale && (
+        <p className="content-note">
+          Reconnect to save annotations.
+          <Button variant="neutral" onClick={onReconnect}>
+            Reconnect &amp; check
+          </Button>
+        </p>
+      )}
+      {imageLoaded && !value.annotations.length && (
+        <p className="content-note">
+          No Highlights yet. Draw on the screenshot or choose Add Highlight,
+          then describe the highlighted area.
+        </p>
+      )}
+      <div className="annotation-layout">
+        <div className="workspace-card annotation-stage-card">
+          {review && !imageFailed ? (
+            <>
+              <AnnotationStage
+                stageRef={stage}
+                key={imageRetry}
+                src={`/api/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(review.step.assetId)}/original?v=${imageRetry}`}
+                altText={value.decorative ? "" : value.altText}
+                annotations={value.annotations}
+                selected={selected}
+                onSelect={setSelected}
+                onChange={(annotations) =>
+                  change({ ...history.current!.value, annotations })
+                }
+                onBegin={begin}
+                onCommit={commit}
+                onCancel={gestureCancel}
+                disabled={disabled}
+                source={review.source}
+                onLoaded={() => setImageLoaded(true)}
+                onFailed={() => {
+                  setImageFailed(true);
+                  setImageLoaded(false);
+                  onReconnect();
+                }}
+              />
+              {!imageLoaded && (
+                <div className="annotation-loading" aria-hidden="true">
+                  <div />
+                  <div />
+                  <div />
+                </div>
+              )}
+            </>
+          ) : imageFailed ? (
+            <div className="collection-state">
+              <EmptyStateIllustration kind="media" />
+              <h2>Screenshot unavailable</h2>
+              <p>
+                The Step and staged annotations remain here. Editing needs the
+                verified original image.
+              </p>
+              <Button
+                onClick={() => {
+                  setImageFailed(false);
+                  setImageLoaded(false);
+                  setImageRetry((value) => value + 1);
+                  void current?.review();
+                }}
+              >
+                Retry screenshot
+              </Button>
+              <Button variant="neutral" disabled={locked} onClick={leaveNow}>
+                Back to Step editor
+              </Button>
+            </div>
+          ) : view?.phase === "failed" ? (
+            <div className="collection-state">
+              <EmptyStateIllustration kind="media" />
+              <h2>Screenshot review unavailable</h2>
+              <p>{view.error}</p>
+              <Button onClick={() => void current?.review()}>
+                Retry review
+              </Button>
+              <Button variant="neutral" onClick={leaveNow}>
+                Back to Step editor
+              </Button>
+            </div>
+          ) : (
+            <div className="annotation-loading" aria-hidden="true">
+              <div />
+              <div />
+              <div />
+            </div>
+          )}
+        </div>
+        {review && (
+          <AnnotationInspector
+            value={value}
+            selected={selectedMark}
+            onChange={change}
+            onBegin={begin}
+            onCommit={commit}
+            onNudge={nudge}
+            onRemove={remove}
+            disabled={disabled}
+            errors={errors}
+            labelRef={label}
+            altRef={alt}
+          />
+        )}
+      </div>
+      {review && view?.phase === "ready" && dirty && (
+        <p className="content-note">
+          Reviewed saved Step: {review.step.annotations.length} Highlights;
+          screenshot purpose{" "}
+          {review.step.decorative ? "Decorative" : "Informative"}. Your staged
+          values remain above. Save replaces only this Step's annotations and
+          screenshot description.
+        </p>
+      )}
+      <Dialog
+        open={leave}
+        onOpenChange={(open) => {
+          setLeave(open);
+          if (!open) pendingLeave.current = null;
+        }}
+      >
+        <DialogContent>
+          <DialogTitle>Leave with unsaved annotations?</DialogTitle>
+          <DialogDescription>
+            {review?.step.title ?? "This Step"} has staged Highlight or
+            screenshot-description changes. They are only in this page. Save and
+            leave continues only after confirmed success.
+          </DialogDescription>
+          <div className="annotation-actions">
+            <Button
+              variant="neutral"
+              onClick={() => {
+                pendingLeave.current = null;
+                setLeave(false);
+              }}
+            >
+              Stay here
+            </Button>
+            <Button
+              variant="danger"
+              disabled={locked}
+              onClick={() => {
+                const proceed = pendingLeave.current;
+                pendingLeave.current = null;
+                controller.current?.destroy();
+                history.current = null;
+                baseline.current = null;
+                setLeave(false);
+                if (proceed) proceed();
+                else discard();
+              }}
+            >
+              Discard annotations
+            </Button>
+            <Button
+              disabled={saveDisabled}
+              onClick={() => {
+                setLeave(false);
+                void save();
+              }}
+            >
+              Save and leave
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </section>
+  );
+}

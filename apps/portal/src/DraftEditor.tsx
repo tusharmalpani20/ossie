@@ -1,9 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type {
-  Draft,
-  DraftLabelPath,
-  DocumentBlockPlacement,
-} from "@ossie/shared";
+import type { DocumentBlockPlacement } from "@ossie/shared";
 import { DocumentSectionCreateDialog } from "./DocumentSectionCreateDialog";
 import { DocumentSectionMoveDialog } from "./DocumentSectionMoveDialog";
 import { DocumentMoveDialog } from "./DocumentMoveDialog";
@@ -23,137 +19,10 @@ import { beforeNavigateEvent } from "./navigation";
 import type { ContentReceipt } from "./content-types";
 import { labelKey, useDraftCollaboration } from "./useDraftCollaboration";
 import "./draft-editor.css";
+import { groups, type Field } from "./draft-editor-fields";
+import { DocumentAnnotationWorkbench } from "./DocumentAnnotationWorkbench";
+import { DocumentAnnotatedImage } from "./DocumentAnnotatedImage";
 
-type Field = {
-  path: DraftLabelPath;
-  label: string;
-  value: string;
-  maximum: number;
-  optional?: boolean;
-};
-type Group = {
-  id: string;
-  title: string;
-  fields: Field[];
-  blockId?: string;
-  anchor?: DocumentBlockPlacement;
-  assetId?: string;
-  altText?: string;
-};
-function groups(draft: Draft): Group[] {
-  const result: Group[] = [
-    {
-      id: "draft",
-      title: "Draft details",
-      fields: [
-        {
-          path: { type: "draft", field: "title" },
-          label: "Draft title",
-          value: draft.title,
-          maximum: 255,
-        },
-        {
-          path: { type: "draft", field: "summary" },
-          label: "Summary",
-          value: draft.summary,
-          maximum: 2000,
-          optional: true,
-        },
-      ],
-    },
-  ];
-  const group = (type: "section" | "chapter", id: string, title: string) =>
-    result.push({
-      id,
-      title: `${type === "section" ? "Section" : "Chapter"}: ${title}`,
-      fields: [
-        {
-          path: { type, id, field: "title" },
-          label: `${type === "section" ? "Section" : "Chapter"} title`,
-          value: title,
-          maximum: 255,
-        },
-      ],
-    });
-  const item = (
-    type: "step" | "screen",
-    id: string,
-    title: string,
-    altText: string,
-    position: number,
-  ) =>
-    result.push({
-      id,
-      title: `${type === "step" ? "Step" : "Screen"} ${position}: ${title}`,
-      fields: [
-        {
-          path: { type, id, field: "title" },
-          label: `${type === "step" ? "Step" : "Screen"} title`,
-          value: title,
-          maximum: 1000,
-        },
-        {
-          path: { type, id, field: "altText" },
-          label: "Image alt text",
-          value: altText,
-          maximum: 1000,
-        },
-      ],
-    });
-  let position = 0;
-  if (draft.kind === "document")
-    for (const section of draft.sections) {
-      group("section", section.id, section.title);
-      result[result.length - 1]!.anchor = {
-        sectionId: section.id,
-        previousBlockId: null,
-        nextBlockId: section.blocks[0]?.id ?? null,
-      };
-      for (const [index, block] of section.blocks.entries()) {
-        if (block.type === "step")
-          item("step", block.id, block.title, block.altText, ++position);
-        else result.push({ id: block.id, title: "Text block", fields: [] });
-        Object.assign(result[result.length - 1]!, {
-          blockId: block.id,
-          anchor: {
-            sectionId: section.id,
-            previousBlockId: block.id,
-            nextBlockId: section.blocks[index + 1]?.id ?? null,
-          },
-          ...(block.type === "step"
-            ? { assetId: block.assetId, altText: block.altText }
-            : {}),
-        });
-      }
-    }
-  else
-    for (const chapter of draft.chapters) {
-      group("chapter", chapter.id, chapter.title);
-      for (const screen of chapter.screens) {
-        item("screen", screen.id, screen.title, screen.altText, ++position);
-        for (const guide of screen.overlays)
-          result.push({
-            id: guide.id,
-            title: `Guide: ${guide.title}`,
-            fields: [
-              {
-                path: { type: "guide", id: guide.id, field: "title" },
-                label: "Guide title",
-                value: guide.title,
-                maximum: 1000,
-              },
-              {
-                path: { type: "guide", id: guide.id, field: "accessibleText" },
-                label: "Guide accessible text",
-                value: guide.accessibleText,
-                maximum: 1000,
-              },
-            ],
-          });
-      }
-    }
-  return result;
-}
 export function DraftEditor({
   receipt,
   onBack,
@@ -166,6 +35,19 @@ export function DraftEditor({
   onHistory?: () => void;
 }) {
   const collaboration = useDraftCollaboration(receipt, onAccessLost);
+  const annotationTrigger = useRef<HTMLButtonElement>(null),
+    wasAnnotating = useRef(false);
+  const [annotationStep, setAnnotationStep] = useState<{
+    id: string;
+    title: string;
+  } | null>(null);
+  useEffect(() => {
+    if (annotationStep) wasAnnotating.current = true;
+    else if (wasAnnotating.current) {
+      wasAnnotating.current = false;
+      annotationTrigger.current?.focus();
+    }
+  }, [annotationStep]);
   const [createSection, setCreateSection] = useState<{
     afterSectionId: string | null;
   } | null>(null);
@@ -379,6 +261,39 @@ export function DraftEditor({
       }));
     }
   }
+  if (annotationStep)
+    return (
+      <DocumentAnnotationWorkbench
+        contentId={receipt.content.id}
+        projectId={receipt.content.projectId}
+        generation={receipt.content.generation}
+        stepId={annotationStep.id}
+        stepTitle={annotationStep.title}
+        presence={collaboration.presence}
+        connected={
+          collaboration.connected &&
+          collaboration.synced &&
+          !collaboration.invalidLabels &&
+          collaboration.pending === 0
+        }
+        stale={collaboration.stale}
+        onClose={() => setAnnotationStep(null)}
+        onUnavailable={() => {
+          setAnnotationStep(null);
+          onAccessLost();
+        }}
+        onAccepted={collaboration.acceptAnnotationState}
+        onSaved={(outcome) => {
+          setAnnotationStep(null);
+          setNotice(
+            outcome.operation?.changed
+              ? "Annotations saved."
+              : "The saved annotations already match your review.",
+          );
+        }}
+        onReconnect={collaboration.retry}
+      />
+    );
   return (
     <section className="draft-editor">
       <div className="collection-heading">
@@ -518,7 +433,11 @@ export function DraftEditor({
           </p>
         )}
       {collaboration.stale && (
-        <Button className="draft-editor-reopen" variant="neutral" onClick={() => setDiscard(true)}>
+        <Button
+          className="draft-editor-reopen"
+          variant="neutral"
+          onClick={() => setDiscard(true)}
+        >
           Discard old proposals and reopen current Draft
         </Button>
       )}
@@ -682,9 +601,11 @@ export function DraftEditor({
             )}
             {active?.assetId &&
               (!imageFailed ? (
-                <img
+                <DocumentAnnotatedImage
                   className="content-image"
-                  alt={active.altText || ""}
+                  altText={active.altText || ""}
+                  decorative={active.decorative}
+                  annotations={active.annotations ?? []}
                   src={`/api/projects/${encodeURIComponent(receipt.content.projectId)}/media/${encodeURIComponent(active.assetId)}/original?v=${imageRetry}`}
                   onError={() => {
                     setImageFailed(true);
@@ -705,6 +626,39 @@ export function DraftEditor({
                   </Button>
                 </div>
               ))}
+            {documentDraft && active?.assetId && (
+              <Button
+                ref={annotationTrigger}
+                variant="neutral"
+                disabled={
+                  unresolved ||
+                  !collaboration.connected ||
+                  !collaboration.synced ||
+                  imageFailed
+                }
+                onClick={() => {
+                  const step = {
+                    id: active.id,
+                    title: active.fields[0]?.value ?? active.title,
+                  };
+                  void collaboration
+                    .prepareAnnotations()
+                    .then(() => {
+                      setAnnotationStep(step);
+                      collaboration.focus(null);
+                    })
+                    .catch((reason) =>
+                      setNotice(
+                        reason instanceof Error
+                          ? reason.message
+                          : "Reconnect before annotating.",
+                      ),
+                    );
+                }}
+              >
+                Annotate image
+              </Button>
+            )}
             {active?.anchor &&
               documentDraft &&
               documentDraft.sections.some(

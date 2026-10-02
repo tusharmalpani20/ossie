@@ -1,3 +1,4 @@
+import { DocumentAnnotatedImage } from "./DocumentAnnotatedImage";
 import { useEffect, useRef, useState } from "react";
 import type {
   DocumentStep,
@@ -323,10 +324,12 @@ export function ContentDraft({
             )}
             {asset &&
               (!imageFailed ? (
-                <img
+                <DocumentAnnotatedImage
                   className="content-image"
+                  annotations={active?.step?.annotations ?? []}
+                  decorative={active?.step?.decorative}
                   src={`/api/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(asset)}/original?v=${imageRetry}`}
-                  alt={alt}
+                  altText={alt}
                   onError={() => {
                     setImageFailed(true);
                     void callbacks.current

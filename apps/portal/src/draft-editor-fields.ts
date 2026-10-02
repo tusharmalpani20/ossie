@@ -1,0 +1,147 @@
+import type {
+  Draft,
+  DraftLabelPath,
+  DocumentBlockPlacement,
+  DocumentHighlight,
+} from "@ossie/shared";
+export type Field = {
+  path: DraftLabelPath;
+  label: string;
+  value: string;
+  maximum: number;
+  optional?: boolean;
+};
+export type Group = {
+  id: string;
+  title: string;
+  fields: Field[];
+  blockId?: string;
+  anchor?: DocumentBlockPlacement;
+  assetId?: string;
+  altText?: string;
+  decorative?: boolean;
+  annotations?: DocumentHighlight[];
+};
+export function groups(draft: Draft): Group[] {
+  const result: Group[] = [
+    {
+      id: "draft",
+      title: "Draft details",
+      fields: [
+        {
+          path: { type: "draft", field: "title" },
+          label: "Draft title",
+          value: draft.title,
+          maximum: 255,
+        },
+        {
+          path: { type: "draft", field: "summary" },
+          label: "Summary",
+          value: draft.summary,
+          maximum: 2000,
+          optional: true,
+        },
+      ],
+    },
+  ];
+  const group = (type: "section" | "chapter", id: string, title: string) =>
+    result.push({
+      id,
+      title: `${type === "section" ? "Section" : "Chapter"}: ${title}`,
+      fields: [
+        {
+          path: { type, id, field: "title" },
+          label: `${type === "section" ? "Section" : "Chapter"} title`,
+          value: title,
+          maximum: 255,
+        },
+      ],
+    });
+  const item = (
+    type: "step" | "screen",
+    id: string,
+    title: string,
+    altText: string,
+    position: number,
+  ) =>
+    result.push({
+      id,
+      title: `${type === "step" ? "Step" : "Screen"} ${position}: ${title}`,
+      fields: [
+        {
+          path: { type, id, field: "title" },
+          label: `${type === "step" ? "Step" : "Screen"} title`,
+          value: title,
+          maximum: 1000,
+        },
+        {
+          path: { type, id, field: "altText" },
+          label: "Image alt text",
+          value: altText,
+          maximum: 1000,
+        },
+      ],
+    });
+  let position = 0;
+  if (draft.kind === "document")
+    for (const section of draft.sections) {
+      group("section", section.id, section.title);
+      result[result.length - 1]!.anchor = {
+        sectionId: section.id,
+        previousBlockId: null,
+        nextBlockId: section.blocks[0]?.id ?? null,
+      };
+      for (const [index, block] of section.blocks.entries()) {
+        if (block.type === "step")
+          item("step", block.id, block.title, block.altText, ++position);
+        else result.push({ id: block.id, title: "Text block", fields: [] });
+        if (block.type === "step" && block.decorative)
+          result[result.length - 1]!.fields.find(
+            (field) => field.path.field === "altText",
+          )!.optional = true;
+        Object.assign(result[result.length - 1]!, {
+          blockId: block.id,
+          anchor: {
+            sectionId: section.id,
+            previousBlockId: block.id,
+            nextBlockId: section.blocks[index + 1]?.id ?? null,
+          },
+          ...(block.type === "step"
+            ? {
+                assetId: block.assetId,
+                altText: block.altText,
+                decorative: block.decorative === true,
+                annotations: block.annotations,
+              }
+            : {}),
+        });
+      }
+    }
+  else
+    for (const chapter of draft.chapters) {
+      group("chapter", chapter.id, chapter.title);
+      for (const screen of chapter.screens) {
+        item("screen", screen.id, screen.title, screen.altText, ++position);
+        for (const guide of screen.overlays)
+          result.push({
+            id: guide.id,
+            title: `Guide: ${guide.title}`,
+            fields: [
+              {
+                path: { type: "guide", id: guide.id, field: "title" },
+                label: "Guide title",
+                value: guide.title,
+                maximum: 1000,
+              },
+              {
+                path: { type: "guide", id: guide.id, field: "accessibleText" },
+                label: "Guide accessible text",
+                value: guide.accessibleText,
+                maximum: 1000,
+              },
+            ],
+          });
+      }
+    }
+  return result;
+}

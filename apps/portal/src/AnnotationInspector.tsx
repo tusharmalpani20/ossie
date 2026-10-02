@@ -1,0 +1,190 @@
+import { Button } from "@ossie/ui/components/button";
+import { Input } from "@ossie/ui/components/input";
+import { Textarea } from "@ossie/ui/components/textarea";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "@ossie/ui/components/select";
+import type {
+  DocumentHighlight,
+  DocumentAnnotationBaseline,
+} from "@ossie/shared";
+import type { RefObject } from "react";
+export function AnnotationInspector({
+  value,
+  selected,
+  onChange,
+  onBegin,
+  onCommit,
+  onNudge,
+  onRemove,
+  disabled,
+  errors,
+  labelRef,
+  altRef,
+}: {
+  value: DocumentAnnotationBaseline;
+  selected: DocumentHighlight | null;
+  onChange: (value: DocumentAnnotationBaseline) => void;
+  onBegin: () => void;
+  onCommit: () => void;
+  onNudge: (dx: number, dy: number, resize: boolean) => void;
+  onRemove: () => void;
+  disabled: boolean;
+  errors: Record<string, string>;
+  labelRef: RefObject<HTMLInputElement | null>;
+  altRef: RefObject<HTMLTextAreaElement | null>;
+}) {
+  function label(text: string) {
+    if (selected)
+      onChange({
+        ...value,
+        annotations: value.annotations.map((mark) =>
+          mark.id === selected.id ? { ...mark, label: text } : mark,
+        ),
+      });
+  }
+  const choices = [
+    { value: "informative", label: "Informative screenshot" },
+    { value: "decorative", label: "Decorative screenshot" },
+  ];
+  return (
+    <aside className="workspace-card annotation-inspector">
+      <h2>
+        {selected
+          ? `Highlight ${value.annotations.findIndex((mark) => mark.id === selected.id) + 1}`
+          : "Screenshot details"}
+      </h2>
+      {selected && (
+        <div className="draft-label-field">
+          <label htmlFor="annotation-label">Highlight accessible label</label>
+          <Input
+            ref={labelRef}
+            id="annotation-label"
+            value={selected.label}
+            maxLength={1000}
+            disabled={disabled}
+            aria-invalid={!!errors.label}
+            aria-describedby="annotation-label-help annotation-label-error"
+            onFocus={onBegin}
+            onBlur={onCommit}
+            onChange={(event) => label(event.target.value)}
+          />
+          <small id="annotation-label-help">
+            Describe the area this Highlight draws attention to.
+          </small>
+          {errors.label && (
+            <p id="annotation-label-error" className="field-error">
+              {errors.label}
+            </p>
+          )}
+        </div>
+      )}
+      <div className="draft-label-field">
+        <label id="annotation-role-label">Screenshot purpose</label>
+        <Select
+          items={choices}
+          value={value.decorative ? "decorative" : "informative"}
+          onValueChange={(role) => {
+            onBegin();
+            onChange({ ...value, decorative: role === "decorative" });
+            onCommit();
+          }}
+          disabled={disabled}
+        >
+          <SelectTrigger aria-labelledby="annotation-role-label">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {choices.map((choice) => (
+              <SelectItem key={choice.value} value={choice.value}>
+                {choice.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <small>
+          Choose Decorative only when the image conveys no instruction or
+          information. Highlight labels describe marks separately.
+        </small>
+      </div>
+      <div className="draft-label-field">
+        <label htmlFor="annotation-alt">
+          Screenshot alt text{value.decorative ? " (optional)" : " (required)"}
+        </label>
+        <Textarea
+          ref={altRef}
+          id="annotation-alt"
+          value={value.altText}
+          maxLength={1000}
+          disabled={disabled}
+          aria-invalid={!!errors.alt}
+          aria-describedby="annotation-alt-help annotation-alt-error"
+          onFocus={onBegin}
+          onBlur={onCommit}
+          onChange={(event) =>
+            onChange({ ...value, altText: event.target.value })
+          }
+        />
+        <small id="annotation-alt-help">
+          Describe the screenshot and relevant highlighted information.
+          Decorative images use empty alternative text when rendered.
+        </small>
+        {errors.alt && (
+          <p id="annotation-alt-error" className="field-error">
+            {errors.alt}
+          </p>
+        )}
+      </div>
+      {selected && (
+        <>
+          <h3>Adjust Highlight</h3>
+          <p className="content-meta">
+            One pixel per adjustment. Keyboard Shift + arrows moves ten; Alt +
+            arrows resizes.
+          </p>
+          <div className="annotation-nudge">
+            {[
+              ["Move left", -1, 0],
+              ["Move up", 0, -1],
+              ["Move down", 0, 1],
+              ["Move right", 1, 0],
+            ].map(([label, x, y]) => (
+              <Button
+                key={String(label)}
+                variant="neutral"
+                disabled={disabled}
+                onClick={() => onNudge(Number(x), Number(y), false)}
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
+          <div className="annotation-nudge">
+            {[
+              ["Narrower", -1, 0],
+              ["Wider", 1, 0],
+              ["Shorter", 0, -1],
+              ["Taller", 0, 1],
+            ].map(([label, x, y]) => (
+              <Button
+                key={String(label)}
+                variant="neutral"
+                disabled={disabled}
+                onClick={() => onNudge(Number(x), Number(y), true)}
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
+          <Button variant="danger" disabled={disabled} onClick={onRemove}>
+            Remove Highlight
+          </Button>
+        </>
+      )}
+    </aside>
+  );
+}

@@ -1,0 +1,157 @@
+.annotation-workbench {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.annotation-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+  gap: 24px;
+  align-items: start;
+}
+.annotation-actions,
+.annotation-toolbar,
+.annotation-stage-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.annotation-stage-card {
+  padding: 16px;
+  min-width: 0;
+}
+.annotation-stage-area {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.annotation-stage-scroll {
+  overflow: auto;
+  border: 2px solid var(--border);
+  background: var(--secondary-background);
+  max-height: 65vh;
+}
+.annotation-stage {
+  position: relative;
+  min-width: 0;
+  touch-action: none;
+  outline-offset: -4px;
+}
+.annotation-stage-drawing {
+  cursor: crosshair;
+}
+.annotation-stage > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+}
+.annotation-stage > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+.annotation-mark {
+  position: absolute;
+  pointer-events: none;
+}
+.annotation-mark-hit {
+  position: absolute;
+  inset: 0;
+  border: 2px solid transparent;
+  background: transparent;
+  width: 100%;
+  height: 100%;
+  pointer-events: auto;
+  cursor: move;
+}
+.annotation-mark-selected .annotation-mark-hit {
+  border-color: var(--foreground);
+}
+.annotation-mark-hit:focus-visible,
+.annotation-resize-handle:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+.annotation-resize-handle {
+  position: absolute;
+  right: -12px;
+  bottom: -12px;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  pointer-events: auto;
+  cursor: nwse-resize;
+}
+.annotation-resize-handle::after {
+  content: "";
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  width: 14px;
+  height: 14px;
+  background: var(--main);
+  border: 2px solid var(--border);
+}
+.annotation-inspector {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.annotation-inspector h2,
+.annotation-inspector h3 {
+  margin: 0;
+}
+.annotation-inspector label {
+  display: grid;
+  gap: 8px;
+  font-weight: 700;
+}
+.annotation-inspector p {
+  margin: 0;
+}
+.annotation-inspector input,
+.annotation-inspector textarea {
+  min-width: 0;
+  width: 100%;
+}
+.annotation-loading {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  min-height: 220px;
+}
+.annotation-loading > div {
+  min-height: 36px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-base);
+  background: var(--secondary-background);
+}
+.annotation-workbench .collection-heading {
+  align-items: start;
+}
+.annotation-workbench .form-error button {
+  max-width: 100%;
+  white-space: normal;
+}
+@media (max-width: 760px) {
+  .annotation-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .annotation-stage-card {
+    padding: 10px;
+  }
+  .annotation-stage-scroll {
+    max-height: 55vh;
+  }
+  .annotation-actions > button {
+    white-space: normal;
+  }
+}
