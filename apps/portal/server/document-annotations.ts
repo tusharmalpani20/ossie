@@ -1,7 +1,7 @@
 import type { SQL, TransactionSQL } from "bun";
 import * as Y from "yjs";
 import { createHash } from "node:crypto";
-import { canonicalAnnotationBaseline, canonicalAnnotationProposal, editDraftLabel, type DocumentAnnotationProposal, type DocumentAnnotationOperation, type DocumentAnnotationStep } from "@ossie/shared";
+import { annotationBaseline, canonicalAnnotationBaseline, canonicalAnnotationProposal, editDraftLabel, type DocumentAnnotationProposal, type DocumentAnnotationOperation, type DocumentAnnotationStep } from "@ossie/shared";
 import { ApiError, assertCurrentSession, authenticatedMutation, type Session } from "./core";
 import { documentStep, screenshotAuthority as authority, screenshotCurrent as current, screenshotStep as step, screenshotBaseline as baseline, protectedScreenshot } from "./document-screenshot";
 import { unavailableContent } from "./content-validation";
@@ -31,13 +31,14 @@ type OperationRow = Omit<DocumentAnnotationOperation, "createdAt"> & {
     contentId: string | null;
     proposalDigest: string | null;
     createdAt: Date;
+    beforeBaseline: unknown; afterBaseline: unknown;
 };
 async function original(tx: TransactionSQL, storage: MediaStorage, row: LockedCollaborationDraft, id: string, target: DocumentAnnotationStep) {
     const { width, height } = await protectedScreenshot(tx, storage, row, id, target);
     return { width, height };
 }
-async function operation(tx: TransactionSQL, auth: Session, operationId: string) { return (await tx `SELECT content_id::text AS "contentId",proposal_digest AS "proposalDigest",operation_id::text AS "operationId",step_id::text AS "stepId",asset_id::text AS "assetId",generation,revision,state_digest AS "stateDigest",created_at AS "createdAt",changed FROM document_annotation_operations WHERE actor_id=${auth.user_id} AND operation_id=${operationId}::uuid`)[0] as OperationRow | undefined; }
-function receipt(row: OperationRow): DocumentAnnotationOperation { return { operationId: row.operationId, stepId: row.stepId, assetId: row.assetId, generation: row.generation, revision: row.revision, stateDigest: row.stateDigest, createdAt: row.createdAt.toISOString(), changed: row.changed }; }
+async function operation(tx: TransactionSQL, auth: Session, operationId: string) { return (await tx `SELECT content_id::text AS "contentId",proposal_digest AS "proposalDigest",operation_id::text AS "operationId",step_id::text AS "stepId",asset_id::text AS "assetId",generation,revision,state_digest AS "stateDigest",created_at AS "createdAt",changed,before_baseline AS "beforeBaseline",after_baseline AS "afterBaseline" FROM document_annotation_operations WHERE actor_id=${auth.user_id} AND operation_id=${operationId}::uuid`)[0] as OperationRow | undefined; }
+function receipt(row: OperationRow): DocumentAnnotationOperation { return { operationId: row.operationId, stepId: row.stepId, assetId: row.assetId, generation: row.generation, revision: row.revision, stateDigest: row.stateDigest, createdAt: row.createdAt.toISOString(), changed: row.changed, history: row.beforeBaseline && row.afterBaseline ? { before: annotationBaseline(row.beforeBaseline), after: annotationBaseline(row.afterBaseline) } : null }; }
 function match(prior: OperationRow | undefined, id: string, guard: AnnotationGuard) {
     if (prior && !prior.contentId)
         throw new ApiError(410, "This Annotation operation is no longer available.");
@@ -141,8 +142,10 @@ export async function commitDocumentAnnotations(db: SQL, storage: MediaStorage, 
         const result = await persistCollaborationDraft(tx, auth, id, proposal.generation, row, previous, next, "content.draft.annotations_saved", changes);
         if (next.draft.kind !== "document")
             throw unavailableContent();
-        const stateDigest = annotationDigest(canonicalAnnotationBaseline(baseline(step(next.draft, proposal.stepId))));
-        await tx `INSERT INTO document_annotation_operations(actor_id,operation_id,project_id,content_id,step_id,asset_id,proposal_digest,state_digest,generation,revision,changed) VALUES(${auth.user_id},${operationId}::uuid,${row.project_id},${id},${proposal.stepId},${proposal.assetId},${proposalDigest},${stateDigest},${proposal.generation},${result.revision},${result.changed})`;
+        const after = baseline(step(next.draft, proposal.stepId)), before = baseline(target);
+        const stateDigest = annotationDigest(canonicalAnnotationBaseline(after));
+        const anchor = result.changed ? (await tx`SELECT sequence::text FROM document_screenshot_watermarks WHERE content_id=${id} AND generation=${proposal.generation} AND step_id=${proposal.stepId} AND actor_id=${auth.user_id}`)[0]?.sequence : null;
+        await tx `INSERT INTO document_annotation_operations(actor_id,operation_id,project_id,content_id,step_id,asset_id,proposal_digest,state_digest,generation,revision,changed,before_baseline,after_baseline,causal_anchor) VALUES(${auth.user_id},${operationId}::uuid,${row.project_id},${id},${proposal.stepId},${proposal.assetId},${proposalDigest},${stateDigest},${proposal.generation},${result.revision},${result.changed},${result.changed ? JSON.stringify(before) : null}::text::jsonb,${result.changed ? JSON.stringify(after) : null}::text::jsonb,${anchor}::bigint)`;
         await finish(tx, auth, assertOwner);
         const saved = current({ ...row, revision: result.revision, encoded_state: result.state }, id);
         return { operation: receipt((await operation(tx, auth, operationId))!), ...saved, recovered: false, update: result.changed ? update : null };

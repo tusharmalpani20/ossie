@@ -1,3 +1,4 @@
+import { persistScreenshotCausality } from "./collaboration-screenshot-causality";
 import type { SQL, TransactionSQL } from "bun";
 import * as Y from "yjs";
 import { decodeDraft, documentTextRecords, documentSectionRecords, DRAFT_MAX_STATE_BYTES, type Draft } from "@ossie/shared";
@@ -98,6 +99,8 @@ export async function persistCollaborationDraft(tx: TransactionSQL, auth: Sessio
   row: LockedCollaborationDraft, previous: {state: Uint8Array; draft: Draft}, current: {state: Uint8Array; draft: Draft},
   operation: string, summary: object): Promise<CollaborationDraft> {
   const assetIds = collaborationAssets(current.draft); await validateCollaborationAssets(tx, row.project_id, assetIds);
+  // Causal metadata shares even canonical-equal encoded-state transactions.
+  await persistScreenshotCausality(tx, auth.user_id, contentId, generation, previous, current);
   const changed = JSON.stringify(previous.draft) !== JSON.stringify(current.draft);
   const revision = row.revision + (changed ? 1 : 0), projection = JSON.stringify(current.draft), state = Buffer.from(current.state);
   if (!state.equals(Buffer.from(row.encoded_state))) await tx`UPDATE content_drafts SET encoded_state=${state},projection=${projection}::text::jsonb,revision=${revision} WHERE content_id=${contentId}`;

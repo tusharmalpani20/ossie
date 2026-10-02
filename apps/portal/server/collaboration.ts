@@ -1,3 +1,5 @@
+import { readDocumentAnnotationHistory, commitDocumentAnnotationHistory } from "./document-annotation-history";
+import type { DocumentAnnotationHistoryProposal } from "@ossie/shared";
 import { reviewDocumentAttachment, readDocumentAttachment, commitDocumentAttachment } from "./document-attachments";
 import type { DocumentAttachmentProposal } from "@ossie/shared";
 import { reviewDocumentRemoval, readDocumentRemoval, commitDocumentRemoval } from "./document-removals";
@@ -335,6 +337,13 @@ export async function createCollaboration(db: SQL, origin?: string, storageOptio
   sweep.unref();
   return {
     adapter,
+    async readAnnotationHistory(auth: Session, contentId: string, operationId: string, guard: AnnotationGuard) {
+      return inRoom(`draft:${contentId}:${guard.generation}`, () => readDocumentAnnotationHistory(db, auth, contentId, operationId, guard, () => lease!.check()));
+    },
+    async changeAnnotationHistory(auth: Session, contentId: string, operationId: string, proposal: DocumentAnnotationHistoryProposal) {
+      return mutateScreenshotRoom(auth, contentId, proposal.generation, revision =>
+        commitDocumentAnnotationHistory(db, storage, auth, contentId, operationId, proposal, revision, () => lease!.check()));
+    },
     async reviewAnnotations(auth: Session, contentId: string, stepId: string, generation: number) {
       return inRoom(`draft:${contentId}:${generation}`, () => reviewDocumentAnnotations(db, storage, auth, contentId, stepId, generation, () => lease!.check()));
     },
