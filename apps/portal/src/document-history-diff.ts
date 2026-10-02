@@ -24,10 +24,16 @@ function blocks(draft: DocumentDraft) {
     })),
   );
 }
+const percent = (value: number) => `${Number((value * 100).toPrecision(12))}%`;
+function crop(step: DocumentStep | undefined): string | null {
+  if (!step) return null;
+  if (!step.crop) return "Full screenshot";
+  const { x, y, width, height } = step.crop;
+  return `left ${percent(x)}, top ${percent(y)}, width ${percent(width)}, height ${percent(height)}`;
+}
 function annotations(step: DocumentStep | undefined): string | null {
   if (!step) return null;
   if (!step.annotations.length) return "No annotations";
-  const percent = (value: number) => `${Number((value * 100).toPrecision(12))}%`;
   return step.annotations
     .map((mark, index) => {
       if (mark.type === "arrow")
@@ -113,6 +119,8 @@ export function documentHistoryChanges(
         oldStep ? (oldStep.decorative ? "Decorative" : "Informative") : null,
         newStep ? (newStep.decorative ? "Decorative" : "Informative") : null,
       );
+      if (JSON.stringify(oldStep?.crop ?? null) !== JSON.stringify(newStep?.crop ?? null))
+        text(`${name} · screenshot crop`, crop(oldStep), crop(newStep));
       if (
         JSON.stringify(oldStep?.annotations ?? null) !==
         JSON.stringify(newStep?.annotations ?? null)

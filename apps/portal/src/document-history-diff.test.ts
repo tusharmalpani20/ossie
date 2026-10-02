@@ -228,3 +228,24 @@ test("visual Blur history names the presentation mark rather than a Box", () => 
     after: "1. Blur “Visually obscure the disposable entry” · left 10%, top 20%, width 30%, height 40%",
   }]);
 });
+test("Crop-only history shows the visible viewport and removal without changing mark coordinates", () => {
+  const before = fixture();
+  before.sections[0]!.blocks = [{
+    id: "private-step", type: "step", title: "Review screenshot",
+    body: { type: "doc", content: [{ type: "paragraph", content: [] }] },
+    sourceUrl: null, assetId: "private-asset", altText: "Controls",
+    annotations: [{ id: "private-mark", type: "highlight", x: .2, y: .3, width: .1, height: .1, label: "Control" }],
+  }];
+  const after = structuredClone(before);
+  const step = after.sections[0]!.blocks[0]!;
+  if (step.type !== "step") throw new Error();
+  step.crop = { x: .1, y: .2, width: .5, height: .25 };
+  expect(documentHistoryChanges(before, after)).toEqual([{
+    label: "Step 1: Review screenshot · screenshot crop", kind: "text",
+    before: "Full screenshot",
+    after: "left 10%, top 20%, width 50%, height 25%",
+  }]);
+  expect(documentHistoryChanges(after, before)[0]).toMatchObject({
+    before: "left 10%, top 20%, width 50%, height 25%", after: "Full screenshot",
+  });
+});
