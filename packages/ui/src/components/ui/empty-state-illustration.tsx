@@ -4,6 +4,7 @@ export type EmptyStateKind =
   | "members"
   | "projects"
   | "documents"
+  | "history"
   | "demos"
   | "media"
   | "links"
@@ -130,6 +131,41 @@ export function EmptyStateIllustration({ kind, ...props }: Props) {
             stroke="var(--main-foreground)"
             strokeWidth="3"
             strokeLinecap="round"
+          />
+        </>
+      )}
+      {kind === "history" && (
+        <>
+          <rect
+            x="53"
+            y="25"
+            width="64"
+            height="78"
+            rx="8"
+            fill="var(--surface)"
+            stroke={ink}
+            strokeWidth="3"
+          />
+          <path
+            d="M67 43h36M67 57h36M67 71h24"
+            stroke={ink}
+            strokeWidth="3"
+            strokeLinecap="round"
+          />
+          <circle
+            cx="119"
+            cy="92"
+            r="22"
+            fill={spark}
+            stroke={ink}
+            strokeWidth="3"
+          />
+          <path
+            d="M119 78v14l9 7"
+            stroke={ink}
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
           />
         </>
       )}
