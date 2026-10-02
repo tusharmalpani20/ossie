@@ -446,6 +446,22 @@ test("Divider history searches fixed lifecycle summaries without private IDs or 
     expect((await history(s, `?q=${query}`)).data.total).toBe(0);
 });
 
+test("Divider deletion history is separate from insertion and searches readable outcomes only", async () => {
+  const s = await setup("history-divider-deletion");
+  await append(s, "content.draft.divider_created");
+  for (const operation of ["content.draft.divider_deleted", "content.draft.divider_deletion_undone", "content.draft.divider_deletion_redone"])
+    await append(s, operation, { changes: { dividerId: "private-deletion-divider", sourceOperationId: "private-deletion-source", placement: "private-deletion-gap" } });
+  const result = await history(s, "?type=divider-deletion");
+  expect(result.status).toBe(200);
+  expect(result.data.total).toBe(3);
+  expect(result.data.items.map((item: { summary: string }) => item.summary)).toEqual(["Divider deletion redone.", "Divider deletion undone.", "Divider deleted."]);
+  expect(result.data.items.every((item: { type: string }) => item.type === "divider-deletion")).toBe(true);
+  expect((await history(s, "?type=divider-insertion")).data.total).toBe(1);
+  expect((await history(s, "?type=divider-deletion&q=deletion%20undone")).data.total).toBe(1);
+  for (const query of ["private-deletion-divider", "private-deletion-source", "private-deletion-gap"])
+    expect((await history(s, `?q=${query}`)).data.total).toBe(0);
+});
+
 test("GIF history filters and searches lifecycle meaning without private media payload", async () => {
   const s = await setup("history-gif-lifecycle");
   for (const action of ["created", "removed", "restored"])
