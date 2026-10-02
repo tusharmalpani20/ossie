@@ -2,7 +2,7 @@ import * as Y from "yjs";
 import type { HocuspocusProvider } from "@hocuspocus/provider";
 import {
   canonicalInitialDocumentDivider, canonicalDocumentDividerProposal, initialDocumentDivider,
-  documentDividerRecords, type DocumentBlockPlacement, type DocumentDividerProposal,
+  documentDividerRecords, documentBlockPlacement, type DocumentBlockPlacement, type DocumentDividerProposal,
   type DocumentDividerOperation, type DocumentDividerStatus,
 } from "@ossie/shared";
 import { api, ApiError } from "./api";
@@ -182,6 +182,35 @@ export class DraftDividerController {
       generation: this.generation, action: "create", dividerId: null, placement,
       expectedRevision: current.content.revision, sourceOperationId: null, expectedOperationId: null,
     }), null);
+  }
+  /** Review reads after native persistence; submit keeps this exact revision. */
+  async reviewDeletion(dividerId: string) {
+    if (!this.active || this.attempt || this.view.pending) throw new Error("Resolve the current Divider change first.");
+    const sequence = ++this.sequence;
+    this.view = { ...initial, pending: true };
+    this.publish();
+    try {
+      await this.flush();
+      const current = await this.request<ContentReceipt>(`/api/contents/${this.contentId}`);
+      if (!this.active || sequence !== this.sequence) throw new Error("The Draft room closed.");
+      if (current.content.id !== this.contentId || current.content.kind !== "document" || current.draft.kind !== "document" || current.content.generation !== this.generation) {
+        if (current.content.generation !== this.generation) this.olderGeneration();
+        await this.authority();
+        throw new Error("Reopen the current generation before reviewing Divider deletion.");
+      }
+      if (!this.allowed()) throw new Error("The current Draft needs fresh confirmation.");
+      const target = current.draft.sections.flatMap(section => section.blocks).find(block => block.id === dividerId);
+      if (!target || target.type !== "divider") throw new Error("This Divider is no longer available.");
+      return { draft: current.draft, revision: current.content.revision, placement: documentBlockPlacement(current.draft, dividerId) };
+    } catch (reason) {
+      if (reason instanceof ApiError && reason.status === 401) this.denied();
+      else if (reason instanceof ApiError && [403, 404, 410].includes(reason.status)) {
+        try { await this.authority(); } catch { /* Keep the original read failure. */ }
+      }
+      throw reason;
+    } finally {
+      if (this.active && sequence === this.sequence) { this.view.pending = false; this.publish(); }
+    }
   }
   delete(dividerId: string, placement: DocumentBlockPlacement, expectedRevision: number) {
     return this.submit(() => ({
