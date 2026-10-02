@@ -4,6 +4,7 @@ import type {
   DraftLabelPath,
   DocumentBlockPlacement,
 } from "@ossie/shared";
+import { DocumentSectionCreateDialog } from "./DocumentSectionCreateDialog";
 import { DocumentSectionMoveDialog } from "./DocumentSectionMoveDialog";
 import { DocumentMoveDialog } from "./DocumentMoveDialog";
 import { DocumentBodyEditor } from "./DocumentBodyEditor";
@@ -163,6 +164,10 @@ export function DraftEditor({
   onAccessLost: () => void;
 }) {
   const collaboration = useDraftCollaboration(receipt, onAccessLost);
+  const [createSection, setCreateSection] = useState<{
+    afterSectionId: string | null;
+  } | null>(null);
+  const createdSection = useRef<string | null>(null);
   const [moveSection, setMoveSection] = useState<string | null>(null);
   const [sectionNotice, setSectionNotice] = useState("");
   const [moveBlock, setMoveBlock] = useState<string | null>(null);
@@ -176,6 +181,8 @@ export function DraftEditor({
     collaboration.text.unknown ||
     collaboration.sectionMove.pending ||
     collaboration.sectionMove.unknown ||
+    collaboration.sectionCreation.pending ||
+    collaboration.sectionCreation.unknown ||
     collaboration.historyBusy;
   const [outlineOpen, setOutlineOpen] = useState(false);
   const [focusInserted, setFocusInserted] = useState<string | null>(null);
@@ -302,11 +309,16 @@ export function DraftEditor({
     : moving
       ? collaboration.text.pending || collaboration.text.unknown
         ? "Text change awaiting confirmation · Editing paused"
-        : collaboration.sectionMove.pending || collaboration.sectionMove.unknown
-          ? "Section move awaiting confirmation · Editing paused"
-          : "Move awaiting confirmation · Editing paused"
+        : collaboration.sectionCreation.pending ||
+            collaboration.sectionCreation.unknown
+          ? "Section insertion awaiting confirmation · Editing paused"
+          : collaboration.sectionMove.pending ||
+              collaboration.sectionMove.unknown
+            ? "Section move awaiting confirmation · Editing paused"
+            : "Move awaiting confirmation · Editing paused"
       : collaboration.move.error ||
           collaboration.sectionMove.error ||
+          collaboration.sectionCreation.error ||
           collaboration.text.error ||
           collaboration.historyUnavailable
         ? "Draft action not applied · Review before retrying"
@@ -391,6 +403,26 @@ export function DraftEditor({
           Reconnect &amp; check
         </Button>
       </div>
+      {collaboration.sectionCreationProposal && !createSection && (
+        <p className="content-note" role="status">
+          {collaboration.sectionCreationProposal}
+        </p>
+      )}
+      {collaboration.sectionCreation.unknown && !createSection && (
+        <Button
+          disabled={collaboration.sectionCreation.pending}
+          onClick={() => void collaboration.checkSectionCreation()}
+        >
+          Check Section insertion status
+        </Button>
+      )}
+      {collaboration.sectionCreation.error &&
+        !createSection &&
+        !collaboration.historyUnavailable && (
+          <p className="form-error" role="alert">
+            {collaboration.sectionCreation.error}
+          </p>
+        )}
       {sectionNotice && (
         <p className="content-note" role="status">
           {sectionNotice}
@@ -707,6 +739,36 @@ export function DraftEditor({
                 )}
               </>
             )}
+            {documentDraft &&
+              (active?.id === "draft" ||
+                documentDraft.sections.some(
+                  (section) => section.id === active?.id,
+                )) && (
+                <Button
+                  variant="neutral"
+                  disabled={
+                    moving ||
+                    collaboration.stale ||
+                    collaboration.invalidLabels ||
+                    collaboration.pending > 0 ||
+                    Object.keys(proposals).length > 0 ||
+                    !collaboration.connected ||
+                    !collaboration.synced
+                  }
+                  onClick={() => {
+                    setSectionNotice("");
+                    createdSection.current = null;
+                    setCreateSection({
+                      afterSectionId:
+                        active?.id === "draft" ? null : active!.id,
+                    });
+                  }}
+                >
+                  {active?.id === "draft"
+                    ? "Add Section at end"
+                    : "Add Section after this Section"}
+                </Button>
+              )}
             {active?.fields.map((field) => {
               const key = labelKey(field.path),
                 id = `draft-label-${key.replaceAll(":", "-")}`;
@@ -757,6 +819,34 @@ export function DraftEditor({
             })}
           </div>
         </div>
+      )}
+      {createSection && documentDraft && !collaboration.stale && (
+        <DocumentSectionCreateDialog
+          draft={documentDraft}
+          afterSectionId={createSection.afterSectionId}
+          state={collaboration.sectionCreation}
+          onCreate={async (title, placement) => {
+            const id = await collaboration.createSection(title, placement);
+            createdSection.current = id;
+            setSelected(id);
+            setSectionNotice(
+              `Section “${title}” added. Select its title or add Text to begin.`,
+            );
+          }}
+          onCheck={() => void collaboration.checkSectionCreation()}
+          onReview={collaboration.reviewSectionCreation}
+          onClose={() => {
+            collaboration.reviewSectionCreation();
+            setCreateSection(null);
+          }}
+          onCreatedFocus={() =>
+            createdSection.current
+              ? (document.getElementById(
+                  `draft-label-section-${createdSection.current}-title`,
+                ) ?? heading.current)
+              : heading.current
+          }
+        />
       )}
       {moveSection &&
         documentDraft &&

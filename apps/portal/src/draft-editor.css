@@ -183,3 +183,12 @@
 .document-move-dialog {
   --virtual-list-max-height: min(180px, 22dvh);
 }
+
+.document-section-create-dialog form {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.document-section-create-dialog .content-note {
+  overflow-wrap: anywhere;
+}
