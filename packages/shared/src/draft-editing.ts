@@ -61,12 +61,28 @@ export function editDraftLabel(doc: Y.Doc, path: DraftLabelPath, value: string, 
   return true;
 }
 
+/** A new container can acquire peer children after the actor's captured group. */
+export function createDraftUndoDeleteFilter(ownClients: ReadonlySet<number>) {
+  const hasPeerContent = (type: Y.AbstractType<unknown>): boolean => {
+    const peer = (item: Y.Item) => !item.deleted && (
+      !ownClients.has(item.id.client) ||
+      item.content instanceof Y.ContentType && hasPeerContent(item.content.type)
+    );
+    // Pinned Yjs 13.6.33 traverses children before deleting their parent. Keep
+    // the parent if another client still owns live list or map content in it.
+    for (let item = type._start; item; item = item.right) if (peer(item)) return true;
+    for (const item of type._map.values()) if (peer(item)) return true;
+    return false;
+  };
+  return (item: Y.Item) => !(item.content instanceof Y.ContentType) || !hasPeerContent(item.content.type);
+}
+
 export class ActorDraftUndo {
   readonly origin = {};
   readonly manager: Y.UndoManager;
   private field: string | null = null;
   constructor(readonly doc: Y.Doc) {
-    this.manager = new Y.UndoManager(doc.getMap("draft"), { trackedOrigins: new Set([this.origin]), captureTimeout: 500, captureTransaction: transaction => transaction.meta.get("addToHistory") !== false });
+    this.manager = new Y.UndoManager(doc.getMap("draft"), { trackedOrigins: new Set([this.origin]), captureTimeout: 500, captureTransaction: transaction => transaction.meta.get("addToHistory") !== false, deleteFilter: createDraftUndoDeleteFilter(new Set([doc.clientID])) });
     this.manager.on("stack-item-added", () => this.trim());
   }
   edit(path: DraftLabelPath, value: string) {

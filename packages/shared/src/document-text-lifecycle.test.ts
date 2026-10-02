@@ -5,6 +5,7 @@ import { getDocumentBody, insertDocumentText } from "./draft-body-editing";
 import { ulid } from "ulid";
 import { createDocumentText, removeDocumentText, restoreDocumentText, documentTextRecords } from "./document-text-lifecycle";
 import { documentBlockPlacement, moveDocumentBlock } from "./document-ordering";
+import { ActorDraftUndo } from "./draft-editing";
 
 function fixture() {
   const doc = new Y.Doc();
@@ -130,4 +131,26 @@ test("inactive identities consume the existing 200-record creation bound", () =>
     expect(() => createDocumentText(doc, ulid(), placement, {})).toThrow();
     expect(Y.encodeStateAsUpdate(doc)).toEqual(before);
   } finally { doc.destroy(); }
+});
+
+test("Undo of a first body edit preserves later peer text inside its new shared container", () => {
+  const { doc, id } = fixture(), peer = new Y.Doc();
+  const actor = new ActorDraftUndo(doc);
+  try {
+    const paragraph = getDocumentBody(doc, id).get(0) as Y.XmlElement;
+    const text = new Y.XmlText();
+    doc.transact(() => { paragraph.insert(0, [text]); text.insert(0, "Own prose."); }, actor.origin);
+    actor.stopCapturing();
+    Y.applyUpdate(peer, Y.encodeStateAsUpdate(doc));
+    const peerText = (getDocumentBody(peer, id).get(0) as Y.XmlElement).get(0) as Y.XmlText;
+    peerText.insert(peerText.length, " Peer prose.");
+    Y.applyUpdate(doc, Y.encodeStateAsUpdate(peer), {});
+    actor.undo();
+    expect(text.toString()).toBe(" Peer prose.");
+    expect((getDocumentBody(doc, id).get(0) as Y.XmlElement).get(0)).toBe(text);
+    actor.redo();
+    expect(text.toString()).toBe("Own prose. Peer prose.");
+    actor.undo();
+    expect(text.toString()).toBe(" Peer prose.");
+  } finally { actor.destroy(); peer.destroy(); doc.destroy(); }
 });
