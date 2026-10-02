@@ -13,7 +13,7 @@ import { createHttpFixture, type Client } from "./http-test-fixture";
 import { createCollaboration } from "./collaboration";
 import { createApi } from "./api";
 import { createContent } from "./content-store";
-import { newStorageKey, writeMediaFile } from "./media-storage";
+import { newStorageKey, writeMediaFile, readMediaFile } from "./media-storage";
 import type { Session } from "./core";
 const fixture = createHttpFixture();
 let admitted: (() => void) | null = null;
@@ -256,9 +256,10 @@ test("raw canonical-equal annotation reinsertion, marks and Decorative bypasses 
     const s = await setup("annotation-raw"), body = await proposal(s);
     body.annotations.push({ ...rectangle(body), id: createId(), type: "box" });
     body.annotations.push({ id: createId(), type: "arrow", x: 0.9, y: 0.8, endX: 0.1, endY: 0.2, label: "Raw guard Arrow" });
+    body.annotations.push({ ...rectangle(body), id: createId(), type: "blur" });
     await commitDocumentAnnotations(fixture.db, { storageRoot, maxFileBytes: 1 }, s.auth, s.id, crypto.randomUUID(), body, 1, async () => { });
     const before = await snapshot(s), state = before.state[0].encoded_state;
-    for (const field of ["item", "array", "alt", "title", "mark", "decorative", "arrowItem", "arrowEndpoint"]) {
+    for (const field of ["item", "array", "alt", "title", "mark", "decorative", "arrowItem", "arrowEndpoint", "blurItem", "blurGeometry"]) {
         const doc = new Y.Doc();
         Y.applyUpdate(doc, new Uint8Array(state));
         const vector = Y.encodeStateVector(doc), block = (doc.getMap("draft").get("blocks") as Y.Map<Y.Map<unknown>>).get(s.stepId)!, marks = block.get("annotations") as Y.Array<unknown>;
@@ -285,6 +286,11 @@ test("raw canonical-equal annotation reinsertion, marks and Decorative bypasses 
             const arrow = marks.get(2) as Record<string, unknown>;
             marks.delete(2, 1);
             marks.insert(2, [field === "arrowItem" ? arrow : { ...arrow, endX: 0.5 }]);
+        }
+        if (field === "blurItem" || field === "blurGeometry") {
+            const blur = marks.get(3) as Record<string, unknown>;
+            marks.delete(3, 1);
+            marks.insert(3, [field === "blurItem" ? blur : { ...blur, x: 0.2 }]);
         }
         if (field === "decorative")
             block.set("decorative", true);
@@ -438,6 +444,38 @@ test("Member saves directed mixed Arrows with exact replay, status and retained 
         expect(await snapshot(s)).toEqual(before);
         const event = (await fixture.request(`/api/contents/${s.id}/history?type=annotations`, member.client)).data.items[0];
         expect(event.summary).toBe("5 Annotations added; Screenshot alt text edited.");
+        const restored = await request(`/api/contents/${s.id}/restore-operations/${crypto.randomUUID()}`, s.actor.client, { historyId: event.id, expectedGeneration: 1, expectedRevision: 2, confirmation: true });
+        expect(restored.status).toBe(200);
+        expect(restored.data.draft.sections[0].blocks[0].annotations).toEqual(mixed.annotations);
+        expect((await request(path(s, op) + guard, member.client)).data.operation).toEqual(saved.data.operation);
+    }
+    finally {
+        await a.close();
+    }
+});
+test("Member saves visual Blur with mixed exact recovery and retained original media", async () => {
+    const s = await setup("annotation-blur"), member = await fixture.signup("annotation-blur-member");
+    await fixture.db `INSERT INTO organization_memberships(organization_id,user_id,role) VALUES(${s.org},${member.userId},'member')`;
+    await fixture.db `INSERT INTO project_memberships(project_id,organization_id,user_id,role) VALUES(${s.projectId},${s.org},${member.userId},'member')`;
+    const a = connect(member.client, s.id);
+    try {
+        await a.ready();
+        const initial = await proposal(s), blur = { ...rectangle(initial), id: createId(), type: "blur" as const };
+        const mixed = { ...initial, annotations: [...initial.annotations, { ...rectangle(initial), id: createId(), type: "box" as const }, { id: createId(), type: "arrow" as const, x: 1, y: 0, endX: 0, endY: 1, label: "Direction" }, blur] }, op = crypto.randomUUID();
+        const mediaBefore = await fixture.db `SELECT original_key,sha256,byte_size,width,height FROM media_assets WHERE id=${s.assetId}`;
+        const saved = await request(path(s, op), member.client, mixed);
+        expect(saved.status).toBe(200);
+        expect(saved.data.draft.sections[0].blocks[0]).toMatchObject({ assetId: s.assetId, annotations: mixed.annotations });
+        expect(Buffer.from(await readMediaFile({ storageRoot, maxFileBytes: 1 }, s.key, s.bytes.length))).toEqual(s.bytes);
+        expect((await request(path(s, op), member.client, mixed)).data.operation).toEqual(saved.data.operation);
+        const guard = query(s, mixed);
+        expect((await request(path(s, op) + guard, member.client)).data.operation).toEqual(saved.data.operation);
+        const before = await snapshot(s);
+        expect((await request(path(s, crypto.randomUUID()), member.client, mixed)).status).toBe(409);
+        expect(await snapshot(s)).toEqual(before);
+        expect(await fixture.db `SELECT original_key,sha256,byte_size,width,height FROM media_assets WHERE id=${s.assetId}`).toEqual(mediaBefore);
+        const event = (await fixture.request(`/api/contents/${s.id}/history?type=annotations`, member.client)).data.items[0];
+        expect(event.summary).toBe("4 Annotations added; Screenshot alt text edited.");
         const restored = await request(`/api/contents/${s.id}/restore-operations/${crypto.randomUUID()}`, s.actor.client, { historyId: event.id, expectedGeneration: 1, expectedRevision: 2, confirmation: true });
         expect(restored.status).toBe(200);
         expect(restored.data.draft.sections[0].blocks[0].annotations).toEqual(mixed.annotations);
