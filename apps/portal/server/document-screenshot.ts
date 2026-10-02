@@ -1,6 +1,6 @@
 import type { TransactionSQL } from "bun";
 import { createHash } from "node:crypto";
-import type { DocumentAnnotationStep, DocumentDraft, DocumentHistoryContext } from "@ossie/shared";
+import type { DocumentAnnotationStep, DocumentStep, DocumentDraft, DocumentHistoryContext } from "@ossie/shared";
 import { ApiError, type Session } from "./core";
 import { contentAccess } from "./content-store";
 import { unavailableContent } from "./content-validation";
@@ -22,10 +22,15 @@ export function screenshotCurrent(row: LockedCollaborationDraft, id: string) {
     const content: DocumentHistoryContext = { id, projectId: row.project_id, kind: "document", title: draft.title, revision: row.revision, generation: row.generation };
     return { content, draft, stateBase64: Buffer.from(row.encoded_state).toString("base64") };
 }
-export function screenshotStep(draft: DocumentDraft, id: string): DocumentAnnotationStep {
+/** Status absence needs a retained Step, even if a peer removed its image. */
+export function documentStep(draft: DocumentDraft, id: string): DocumentStep {
     const block = draft.sections.flatMap(section => section.blocks).find(block => block.id === id);
-    if (!block || block.type !== "step")
-        throw unavailableContent();
+    if (!block || block.type !== "step") throw unavailableContent();
+    return block;
+}
+export function screenshotStep(draft: DocumentDraft, id: string): DocumentAnnotationStep {
+    const block = documentStep(draft, id);
+    if (block.assetId === null) throw unavailableContent();
     return { id: block.id, title: block.title, assetId: block.assetId, annotations: block.annotations,
         altText: block.altText, decorative: block.decorative === true, ...(block.crop ? { crop: block.crop } : {}) };
 }

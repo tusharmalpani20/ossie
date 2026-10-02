@@ -1,3 +1,4 @@
+import { documentRemovalRoutes } from "./document-removal-routes";
 import { documentReplacementRoutes } from "./document-replacement-routes";
 import { documentRedactionRoutes } from "./document-redaction-routes";
 import { documentAnnotationRoutes } from "./document-annotation-routes";
@@ -52,6 +53,8 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
       const auth = await readPortalSession(db, request);
       const extensionResponse = await extensionRoutes(db, storage, request, auth, configuredOrigin);
       if (extensionResponse) return extensionResponse;
+      const removalResponse = await documentRemovalRoutes(request,auth,documentMoves,configuredOrigin);
+      if(removalResponse)return removalResponse;
       const replacementResponse = await documentReplacementRoutes(request,auth,documentMoves,configuredOrigin);
       if(replacementResponse)return replacementResponse;
       const redactionResponse = await documentRedactionRoutes(request,auth,documentMoves,configuredOrigin);

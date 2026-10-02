@@ -55,7 +55,7 @@ export function collaborationScratch(state: Uint8Array, update?: Uint8Array) {
   finally { doc.destroy(); }
 }
 function collaborationAssets(draft: Draft) {
-  return [...new Set(draft.kind === "document" ? draft.sections.flatMap(section => section.blocks.flatMap(block => block.type === "step" ? [block.assetId] : []))
+  return [...new Set(draft.kind === "document" ? draft.sections.flatMap(section => section.blocks.flatMap(block => block.type === "step" && block.assetId !== null ? [block.assetId] : []))
     : draft.chapters.flatMap(chapter => chapter.screens.map(screen => screen.assetId)))].sort();
 }
 async function validateCollaborationAssets(tx: TransactionSQL, projectId: string, assetIds: string[]) {

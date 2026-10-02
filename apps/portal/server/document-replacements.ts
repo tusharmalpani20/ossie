@@ -6,7 +6,7 @@ import { ApiError, assertCurrentSession, authenticatedMutation, type Session } f
 import { collaborationScratch, persistCollaborationDraft } from "./collaboration-store";
 import { unavailableContent } from "./content-validation";
 import { annotationDigest, type AnnotationGuard } from "./document-annotations";
-import { screenshotAuthority, screenshotCurrent, screenshotStep, screenshotBaseline } from "./document-screenshot";
+import { documentStep, screenshotAuthority, screenshotCurrent, screenshotStep, screenshotBaseline } from "./document-screenshot";
 import { decodeMediaImage } from "./media-image";
 import { readMediaFile, type MediaStorage } from "./media-storage";
 export function replacementProposal(contentId: string, body: Record<string, unknown>): DocumentReplacementProposal {
@@ -96,7 +96,7 @@ export async function readDocumentReplacement(db: SQL, auth: Session, id: string
         if (!prior) {
             if (row.generation !== guard.generation)
                 throw new ApiError(409, "This Draft changed generation. Reopen its current saved state.");
-            screenshotStep(saved.draft, guard.stepId);
+            documentStep(saved.draft, guard.stepId);
         }
         await finish(tx, auth, assertOwner);
         return { operation: prior ? receipt(prior) : null, ...saved };

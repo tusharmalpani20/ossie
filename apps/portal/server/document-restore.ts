@@ -90,7 +90,7 @@ async function verifyOriginals(tx: TransactionSQL, storage: MediaStorage, row: R
   const titles = new Map<string, string[]>();
   for (const section of requested.sections)
     for (const block of section.blocks)
-      if (block.type === "step")
+      if (block.type === "step" && block.assetId !== null)
         titles.set(block.assetId, [...(titles.get(block.assetId) ?? []), block.title]);
   const missing: DocumentRestoreMedia["missing"] = [];
   // Read sequentially under the Project lock. Immutable retained originals use
@@ -178,7 +178,7 @@ export async function commitDocumentRestore(db: SQL, storage: MediaStorage, auth
     const auditId = (await tx `INSERT INTO audit_events(actor_id,organization_id,project_id,target_id,operation,summary) VALUES (${auth.user_id},${row.organizationId},${row.projectId},${id},'content.draft.restored',${JSON.stringify(summary)}::text::jsonb) RETURNING id::text`)[0].id as string;
     const historyId = (await tx `INSERT INTO content_history(content_id,project_id,actor_id,audit_event_id,schema_version,generation,revision,encoded_state,projection) VALUES (${id},${row.projectId},${auth.user_id},${auditId},1,${generation},${revision},${state},${projection}::text::jsonb) RETURNING id::text`)[0].id as string;
     await tx `DELETE FROM media_references WHERE project_id=${row.projectId} AND reference_kind='draft' AND reference_id=${id}`;
-    for (const assetId of [...new Set(requested.sections.flatMap(section => section.blocks.flatMap(block => block.type === "step" ? [block.assetId] : [])))].sort()) {
+    for (const assetId of [...new Set(requested.sections.flatMap(section => section.blocks.flatMap(block => block.type === "step" && block.assetId !== null ? [block.assetId] : [])))].sort()) {
       await protectMediaReference(tx, row.projectId, assetId, "draft", id);
       await protectMediaReference(tx, row.projectId, assetId, "history", historyId);
     }
