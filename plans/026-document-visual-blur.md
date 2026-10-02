@@ -1,6 +1,6 @@
 # Document visual Blur
 
-Status: implementation plan, 2026-10-02. Starts from verified Arrow checkpoint `ab0aee4`.
+Status: implemented and verified, 2026-10-02. Starts from verified Arrow checkpoint `ab0aee4`.
 
 ## Purpose and boundaries
 
@@ -21,3 +21,13 @@ Visible text: “Blur changes appearance only. The original screenshot still con
 ## Verification and completion
 
 Observe missing schema/real Save and renderer/history regressions before implementation. Focused mixed schema/client/server tests, canonical compatibility and `bun run check`. Actual synthetic two-account desktop/narrow checks cover tool/Add/draw, visible explanation, label correction, rectangle adjustment/Undo, mixed Save/re-entry, Member Save, original reference preservation and retained blur rendering. Inspect effect at image edges and different viewport sizes, label reachability/footer/focus/axe; record untested surfaces honestly. Small commits, evidence/docs update, verified origin/main, then continue Crop/True Redaction and remaining authoring.
+
+## Recorded verification and remaining work
+
+Observed intended reds: unsupported shared Blur and real Member Save422; renderer mislabeled Blur as Highlight and omitted its disclosure; readable history mislabeled it Box. Focused shared10/88 and affected server51/586 across four files now pass, including mixed Member Save/replay/status/target conflict/Restore, unchanged original bytes/metadata, direct raw item/geometry rejection, unknown strength/asset fields, Unicode/geometry/mixed limits, and old literal canonical bytes. Integrated portal/shared104/811 across25 files (`/tmp/ossie-client-shared-026.log`), portal/shared typechecks and `bun run check` passed (`/tmp/ossie-check-026.log`). No full server suite rerun; slice023 records the existing invitation timeout and passing isolated rerun.
+
+Actual two-account browser checks at1440×1000 and390×844 verified tool choice without mutation, appearance-only explanation, Add/required label correction, one/ten source-pixel move, Alt resize and Undo, mixed Save/re-entry and Member label Save. A direct pointer draw extending outside the image produced a bounded x0 rectangle, visibly clipped at the source edge, and one Undo removed the entire temporary gesture. A controlled same-state screenshot comparison temporarily hid/restored only the effect: 10,583 changed pixels inside its clip sample and zero changed pixels outside it in the sampled source area. No persisted change was made by this comparison. Actual narrow viewport width/scrollWidth390/390; displayed blur deviation scales from5.7472 to2.416 pixels. Saved retained revision67 shows the effect, previous mark kinds, accessible labels and the explicit original-pixel statement without handles.
+
+Inspected screenshots: `/tmp/ossie-blur-selected-desktop-026.png`, `/tmp/ossie-blur-selected-narrow-026.png`, `/tmp/ossie-blur-edge-desktop-026.png`, `/tmp/ossie-blur-history-desktop-026.png`; boundary comparisons `/tmp/ossie-blur-boundary-base-026.png` and `/tmp/ossie-blur-boundary-effect-026.png`. Desktop/narrow selected workbench axe each report40 passes, zero violations and zero incomplete findings. Read-only SQL confirms generation3/revision68, six marks, ten atomic annotation receipts/audits/retained changes, unchanged prior Highlights/Box/Arrows and unrelated Draft, unchanged original asset reference and restored Member (`/tmp/ossie-blur-state-026.ts`).
+
+Two sibling renderer tests with the same mark ID verify distinct filter/clip IDs, protected source URLs, post-filter clipping and mixed order. Duplicate SVG-image errors follow the existing failure path. Actual duplicate-image-only load failure, physical touch, pointer resize/move of Blur, all six themes, actual browser zoom and common access-loss/lost-response flows were not repeated; existing geometry/controller contracts and slice023 browser evidence cover the shared paths. No reload recovery is claimed. Crop, pixel-removing derivative True Redaction, replacement, saved annotation editor Undo, Demo authoring and distribution remain targets.
