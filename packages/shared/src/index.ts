@@ -46,3 +46,6 @@ export * from "./document-callout-operations";
 
 export * from "./document-header-lifecycle";
 export * from "./document-header-operations";
+
+export * from "./document-divider-lifecycle";
+export * from "./document-divider-operations";

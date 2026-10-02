@@ -64,7 +64,7 @@ test("independent label editing and ID-order movement merge without re-integrati
     expect(mergedStep.type === "step" && mergedStep.title).toBe("First edited");
     // The map record and XML body stay integrated once at their durable identity.
     expect(record(left.getMap("draft"), "blocks", firstId)).toBe(editedNode);
-    expect((merged.sections[0]!.blocks[1]! as Exclude<import("./draft-types").DocumentBlock, import("./draft-types").DocumentHeader>).body).toEqual({ type: "doc", content: [{ type: "paragraph", content: [] }] });
+    expect((merged.sections[0]!.blocks[1]! as Exclude<import("./draft-types").DocumentBlock, import("./draft-types").DocumentHeader | import("./draft-types").DocumentDivider>).body).toEqual({ type: "doc", content: [{ type: "paragraph", content: [] }] });
     Y.applyUpdate(left, rightState);
     expect(decodeDraft(Y.encodeStateAsUpdate(left))).toEqual(merged);
   } finally { left.destroy(); right.destroy(); }

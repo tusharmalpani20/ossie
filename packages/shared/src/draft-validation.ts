@@ -1,7 +1,7 @@
 import * as Y from "yjs";
 import { validateDocumentAnnotations, validateDocumentCrop } from "./document-annotations";
 import { materializeDraftBody } from "./draft-body-validation";
-import type { Draft, DocumentStep, DocumentText, DocumentCallout, DocumentHeader, DocumentSection, DemoGuide } from "./draft-types";
+import type { Draft, DocumentStep, DocumentText, DocumentCallout, DocumentHeader, DocumentDivider, DocumentSection, DemoGuide } from "./draft-types";
 
 export const DRAFT_MAX_ACTIONS = 200;
 export const DRAFT_MAX_STATE_BYTES = 2 * 1024 * 1024;
@@ -70,6 +70,14 @@ function ensureUsed(records: Y.Map<unknown>, used: Set<string>) {
 }
 
 
+/** A Divider has no native payload or presentation options. */
+export function materializeDocumentDivider(id: string, value: unknown): DocumentDivider {
+  const candidate = map(value), divider = map(value, ["id", "type", ...(candidate.has("deleted") ? ["deleted"] : [])]);
+  literal(divider.get("id"), draftId(id)); literal(divider.get("type"), "divider");
+  if (divider.has("deleted") && typeof divider.get("deleted") !== "boolean") return invalidDraft();
+  return {id, type:"divider"};
+}
+
 /** Headers have only a retained native title, never a fabricated rich body. */
 export function materializeDocumentHeader(id: string, value: unknown): DocumentHeader {
   const candidate = map(value);
@@ -133,6 +141,7 @@ export function materializeDraft(doc: Y.Doc): Draft {
   const inactiveText: DocumentText[] = [];
   const inactiveCallouts: DocumentCallout[] = [];
   const inactiveHeaders: DocumentHeader[] = [];
+  const inactiveDividers: DocumentDivider[] = [];
   const inactiveSections: DocumentSection[] = [];
   if (kind === "document") {
     literal(root.get("locale"), "en"); literal(root.get("icon"), null);
@@ -156,8 +165,13 @@ export function materializeDraft(doc: Y.Doc): Draft {
     for (const [blockId, value] of blockRecords) {
       const candidate = map(value);
       if (!candidate.has("deleted")) continue;
-      if (!["text", "step", "tip", "alert", "header"].includes(candidate.get("type") as string) || typeof candidate.get("deleted") !== "boolean") return invalidDraft();
+      if (!["text", "step", "tip", "alert", "header", "divider"].includes(candidate.get("type") as string) || typeof candidate.get("deleted") !== "boolean") return invalidDraft();
       if (candidate.get("deleted") !== true) continue;
+      if (candidate.get("type") === "divider") {
+        const divider = node(blockId, blockRecords, ["type", "deleted"]);
+        inactiveDividers.push(materializeDocumentDivider(blockId, divider));
+        usedBlocks.add(blockId); continue;
+      }
       if (candidate.get("type") === "header") {
         node(blockId, blockRecords, ["type", "title", "deleted"]);
         inactiveHeaders.push(materializeDocumentHeader(blockId, candidate));
@@ -180,7 +194,11 @@ export function materializeDraft(doc: Y.Doc): Draft {
       const blocks = ordered(section.get("blockOrder"), blockRecords).map(blockId => {
         const candidate = map(blockRecords.get(blockId));
         const type = candidate.get("type");
-        if (!["step", "text", "tip", "alert", "header"].includes(type as string)) return invalidDraft();
+        if (!["step", "text", "tip", "alert", "header", "divider"].includes(type as string)) return invalidDraft();
+        if (type === "divider") {
+          const divider = node(blockId, blockRecords, candidate.has("deleted") ? ["type", "deleted"] : ["type"]);
+          usedBlocks.add(blockId); return materializeDocumentDivider(blockId, divider);
+        }
         if (type === "header") {
           const header = node(blockId, blockRecords, candidate.has("deleted") ? ["type", "title", "deleted"] : ["type", "title"]);
           usedBlocks.add(blockId);
@@ -224,7 +242,7 @@ export function materializeDraft(doc: Y.Doc): Draft {
     result = { schemaVersion: 1, kind, title, summary, cover: null, chapters };
   }
   const encoder = new TextEncoder();
-  const inactiveBytes = (inactiveHeaders.length ? encoder.encode(JSON.stringify(inactiveHeaders)).byteLength : 0) + (inactiveText.length ? encoder.encode(JSON.stringify(inactiveText)).byteLength : 0)
+  const inactiveBytes = (inactiveDividers.length ? encoder.encode(JSON.stringify(inactiveDividers)).byteLength : 0) + (inactiveHeaders.length ? encoder.encode(JSON.stringify(inactiveHeaders)).byteLength : 0) + (inactiveText.length ? encoder.encode(JSON.stringify(inactiveText)).byteLength : 0)
     + (inactiveSections.length ? encoder.encode(JSON.stringify(inactiveSections)).byteLength : 0)
     + (inactiveCallouts.length ? encoder.encode(JSON.stringify(inactiveCallouts)).byteLength : 0)
     + (inactiveSteps.length ? encoder.encode(JSON.stringify(inactiveSteps)).byteLength : 0);
