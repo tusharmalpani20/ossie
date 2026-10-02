@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import { Button } from "@ossie/ui/components/button";
 import {
   Dialog,
@@ -49,6 +49,16 @@ export function DocumentRestoreDialog({
   onLibrary: () => void;
   finalFocus: () => HTMLElement | null;
 }) {
+  const popup = useRef<HTMLDivElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    if (view.phase === "idle" || !popup.current?.isConnected) return;
+    const focused = document.activeElement;
+    // A result can remove or disable the submitted action. Retain other
+    // focused controls, but keep the transition inside this open dialog.
+    if (!popup.current.contains(focused) || focused?.matches(":disabled"))
+      heading.current?.focus();
+  }, [view.phase, view.checking]);
   const locked = view.phase === "pending" || view.phase === "unknown";
   const changes = useMemo(
     () =>
@@ -87,11 +97,15 @@ export function DocumentRestoreDialog({
       }}
     >
       <DialogContent
+        ref={popup}
         className="document-restore-dialog"
         showCloseButton={!locked}
+        initialFocus={heading}
         finalFocus={finalFocus}
       >
-        <DialogTitle>{title}</DialogTitle>
+        <DialogTitle ref={heading} tabIndex={-1}>
+          {title}
+        </DialogTitle>
         <DialogDescription>
           {view.phase === "pending"
             ? "Waiting for the server to confirm the restored Draft and its saved history record."

@@ -122,6 +122,8 @@ export function DocumentHistory({
       }
     },
   });
+  const restoreOpen = useRef(false);
+  restoreOpen.current = restore.view.phase !== "idle";
   function update(
     values: Record<string, string | number | null>,
     replace = false,
@@ -218,7 +220,10 @@ export function DocumentHistory({
       }
       setResult(value);
       setConfirmed(query);
-      if ((first.current && !eventId) || focusPage.current) {
+      if (
+        !restoreOpen.current &&
+        ((first.current && !eventId) || focusPage.current)
+      ) {
         first.current = false;
         focusPage.current = false;
         heading.current?.focus();
@@ -299,6 +304,7 @@ export function DocumentHistory({
         )
       }
       onFailure={(failure) => failed(failure)}
+      suspendFocus={restore.view.phase !== "idle"}
       onRestore={
         canRestore
           ? (trigger) => {

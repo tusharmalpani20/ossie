@@ -39,6 +39,7 @@ export function DocumentHistoryDetail({
   onImageFailure,
   onLibrary,
   onRestore,
+  suspendFocus = false,
 }: {
   contentId: string;
   projectId: string;
@@ -50,6 +51,7 @@ export function DocumentHistoryDetail({
   onImageFailure: () => void;
   onLibrary: () => void;
   onRestore?: (trigger: HTMLButtonElement) => void;
+  suspendFocus?: boolean;
 }) {
   const [result, setResult] = useState<Detail | null>(null),
     [loading, setLoading] = useState(true),
@@ -60,6 +62,8 @@ export function DocumentHistoryDetail({
     heading = useRef<HTMLHeadingElement>(null);
   const callbacks = useRef({ onFailure });
   callbacks.current = { onFailure };
+  const focusSuspended = useRef(suspendFocus);
+  focusSuspended.current = suspendFocus;
   useEffect(() => {
     alive.current = true;
     const sequence = ++reads.current;
@@ -96,7 +100,7 @@ export function DocumentHistoryDetail({
     };
   }, [contentId, eventId, projectId, retry]);
   useEffect(() => {
-    if (!loading) heading.current?.focus();
+    if (!loading && !focusSuspended.current) heading.current?.focus();
   }, [loading, preview, eventId]);
   if (!result)
     return (
