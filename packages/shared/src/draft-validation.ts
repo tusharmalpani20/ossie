@@ -131,9 +131,11 @@ export function materializeDraft(doc: Y.Doc): Draft {
         if (type === "text") return { id: blockId, type, body: materializeDraftBody(block.get("body")) } satisfies DocumentText;
         if (block.has("decorative") && block.get("decorative") !== true) return invalidDraft();
         const decorative = block.get("decorative") === true;
+        const assetId = block.get("assetId") === null ? null : draftId(block.get("assetId"));
         const annotations = validateDocumentAnnotations(array(block.get("annotations")).toArray());
-        const step: DocumentStep = { id: blockId, type: "step", title: text(block.get("title"), 1, 1000), body: materializeDraftBody(block.get("body")), sourceUrl: draftSource(block.get("sourceUrl")), assetId: draftId(block.get("assetId")), altText: text(block.get("altText"), decorative ? 0 : 1, 1000), annotations, ...(decorative ? { decorative: true as const } : {}), ...(block.has("crop") ? { crop: validateDocumentCrop(block.get("crop")) } : {}) };
-        if (!step.title.trim() || !decorative && !step.altText.trim()) return invalidDraft();
+        const step: DocumentStep = { id: blockId, type: "step", title: text(block.get("title"), 1, 1000), body: materializeDraftBody(block.get("body")), sourceUrl: draftSource(block.get("sourceUrl")), assetId, altText: text(block.get("altText"), decorative || assetId === null ? 0 : 1, 1000), annotations, ...(decorative ? { decorative: true as const } : {}), ...(block.has("crop") ? { crop: validateDocumentCrop(block.get("crop")) } : {}) };
+        if (assetId === null && (annotations.length || block.has("crop") || block.has("decorative"))) return invalidDraft();
+        if (!step.title.trim() || assetId !== null && !decorative && !step.altText.trim()) return invalidDraft();
         return step;
       });
       return { id, title: text(section.get("title"), 1, 255), blocks };

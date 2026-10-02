@@ -19,7 +19,7 @@ export type DocumentAnnotation = DocumentHighlight | DocumentBox | DocumentArrow
 export type DocumentCrop = { x: number; y: number; width: number; height: number };
 export type DocumentStep = {
   id: string; type: "step"; title: string; body: DraftBody;
-  sourceUrl: string | null; assetId: string; altText: string; annotations: DocumentAnnotation[]; decorative?: true; crop?: DocumentCrop;
+  sourceUrl: string | null; assetId: string | null; altText: string; annotations: DocumentAnnotation[]; decorative?: true; crop?: DocumentCrop;
 };
 export type DocumentText = { id: string; type: "text"; body: DraftBody };
 export type DocumentBlock = DocumentStep | DocumentText;

@@ -125,3 +125,45 @@ test("bootstrap rejects excess actions, invalid privacy/text fields and oversize
   const maximum = buildCaptureDraft("document", "Maximum", "", Array.from({ length: 200 }, () => input));
   expect(maximum.canonical.kind === "document" && maximum.canonical.sections[0]!.blocks.length).toBe(200);
 });
+
+test("Document null screenshot round-trips without changing legacy projection or nested alt history", () => {
+  const initial = buildCaptureDraft("document", "Guide", "", captureInputs());
+  const doc = load(initial.state);
+  try {
+    expect(JSON.stringify(decodeDraft(initial.state))).toBe(JSON.stringify(initial.canonical));
+    const block = record(doc.getMap("draft"), "blocks");
+    const alt = block.get("altText") as Y.Text;
+    block.set("assetId", null);
+    const removed = decodeDraft(Y.encodeStateAsUpdate(doc));
+    expect(removed.kind === "document" && removed.sections[0]!.blocks[0]).toMatchObject({ assetId: null, annotations: [], altText: "First screen" });
+    expect(block.get("altText")).toBe(alt);
+    alt.delete(0, alt.length);
+    expect(() => decodeDraft(Y.encodeStateAsUpdate(doc))).not.toThrow();
+  } finally { doc.destroy(); }
+});
+
+test("null screenshot cannot retain marks, Crop, Decorative or occur on a Demo Screen", () => {
+  for (const field of ["decorative", "crop", "annotations"] as const) malformed("document", root => {
+    const block = record(root, "blocks"); block.set("assetId", null);
+    if (field === "decorative") block.set(field, true);
+    else if (field === "crop") block.set(field, { x: 0, y: 0, width: 1, height: 1 });
+    else (block.get(field) as Y.Array<unknown>).push([{ id: ulid(), type: "highlight", x: 0, y: 0, width: 1, height: 1, label: "Important" }]);
+  });
+  malformed("demo", root => record(root, "screens").set("assetId", null));
+});
+
+test("native alt Undo keeps its original Y.Text after a server-origin screenshot removal", () => {
+  const initial=buildCaptureDraft("document","Guide","",captureInputs()), doc=load(initial.state);
+  const block=record(doc.getMap("draft"),"blocks"),alt=block.get("altText") as Y.Text;
+  const origin={},undo=new Y.UndoManager(doc.getMap("draft"),{trackedOrigins:new Set([origin])});
+  try {
+    doc.transact(()=>alt.insert(alt.length," edited"),origin);
+    doc.transact(()=>block.set("assetId",null),{});
+    undo.undo();
+    expect(alt.toString()).toBe("First screen");
+    expect(block.get("altText")).toBe(alt);
+    expect(block.get("assetId")).toBeNull();
+    expect(()=>decodeDraft(Y.encodeStateAsUpdate(doc))).not.toThrow();
+    undo.redo();expect(alt.toString()).toBe("First screen edited");
+  } finally {undo.destroy();doc.destroy();}
+});

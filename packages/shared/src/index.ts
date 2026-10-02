@@ -23,3 +23,5 @@ export * from "./document-annotations";
 export * from "./document-redactions";
 
 export * from "./document-replacements";
+
+export * from "./document-removals";

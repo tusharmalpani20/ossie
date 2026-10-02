@@ -35,13 +35,13 @@ export function getDraftLabel(doc: Y.Doc, path: DraftLabelPath): Y.Text {
   return label;
 }
 
-/** Only an explicitly saved Decorative screenshot permits blank native alt text. */
+/** Blank alt is valid for an absent screenshot or an explicitly Decorative image. */
 export function draftLabelAllowsEmpty(doc: Y.Doc, path: DraftLabelPath): boolean {
   getDraftLabel(doc, path);
   if (path.type === "draft" && path.field === "summary") return true;
   if (path.type !== "step" || path.field !== "altText") return false;
   const blocks = doc.getMap("draft").get("blocks") as Y.Map<Y.Map<unknown>>;
-  return blocks.get(path.id)?.get("decorative") === true;
+  return blocks.get(path.id)?.get("assetId") === null || blocks.get(path.id)?.get("decorative") === true;
 }
 
 function splitSurrogate(text: string, index: number) {
