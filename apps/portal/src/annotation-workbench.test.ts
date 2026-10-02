@@ -104,6 +104,15 @@ test("mixed marks preserve kind and array order in the saved screenshot renderer
       endY: 0.2,
       label: "Follow this direction",
     },
+    {
+      id: "01M3XCHYABZKBWQS08VDFWX74S",
+      type: "blur",
+      x: 0.1,
+      y: 0.2,
+      width: 0.3,
+      height: 0.4,
+      label: "Appearance softening",
+    },
   ];
   const rendered = renderToStaticMarkup(
     createElement(DocumentAnnotatedImage, {
@@ -116,6 +125,10 @@ test("mixed marks preserve kind and array order in the saved screenshot renderer
   expect(rendered).toContain('class="document-box"');
   expect(rendered).toContain('class="document-arrow-line"');
   expect(rendered).toContain("Arrow 3:");
+  expect(rendered).toContain("Blur 4:");
+  expect(rendered.indexOf('class="document-arrow-line"')).toBeLessThan(
+    rendered.indexOf('class="document-blur"'),
+  );
   expect(rendered.indexOf("Highlight 1:")).toBeLessThan(
     rendered.indexOf("Box 2:"),
   );
@@ -209,4 +222,58 @@ test("display-only Arrow heads follow independently known directions on non-squa
     { x: 1, y: 50.5 },
     { x: 1, y: 49.5 },
   ]);
+});
+
+test("visual Blur reuses the protected original with per-preview filters and post-filter clips, without a redaction claim", () => {
+  const marks: DocumentAnnotation[] = [
+    {
+      id: "01M3XCHYABZKBWQS08VDFWX74S",
+      type: "blur",
+      x: 0.1,
+      y: 0.2,
+      width: 0.3,
+      height: 0.4,
+      label: "Appearance softening",
+    },
+  ];
+  const src = "/api/projects/project/media/source/original";
+  const rendered = renderToStaticMarkup(
+    createElement(
+      "div",
+      null,
+      createElement(DocumentAnnotatedImage, {
+        src,
+        altText: "Workflow",
+        annotations: marks,
+      }),
+      createElement(DocumentAnnotatedImage, {
+        src,
+        altText: "Earlier workflow",
+        annotations: marks,
+      }),
+    ),
+  );
+  expect(rendered).toContain(
+    "Blur changes appearance only. The original screenshot still contains these pixels.",
+  );
+  expect(rendered).toContain("Blur 1:");
+  const filters = [...rendered.matchAll(/<filter id="([^"]+)"/g)].map(
+    (match) => match[1],
+  );
+  const clips = [...rendered.matchAll(/<clipPath id="([^"]+)"/g)].map(
+    (match) => match[1],
+  );
+  expect(filters).toHaveLength(2);
+  expect(new Set(filters).size).toBe(2);
+  expect(clips).toHaveLength(2);
+  expect(new Set(clips).size).toBe(2);
+  expect(
+    rendered.match(
+      /<image[^>]*href="\/api\/projects\/project\/media\/source\/original"/g,
+    ),
+  ).toHaveLength(2);
+  expect(rendered).toContain('stdDeviation="0.008 0.008"');
+  expect(rendered).toMatch(
+    /<g[^>]*clip-path="url\(#[^)]+\)"[^>]*><image[^>]*filter="url\(#[^)]+\)"/,
+  );
 });
