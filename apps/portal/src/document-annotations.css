@@ -141,6 +141,26 @@
   white-space: normal;
 }
 @media (max-width: 760px) {
+  .annotation-workbench {
+    padding-bottom: calc(132px + env(safe-area-inset-bottom));
+    scroll-padding-bottom: calc(132px + env(safe-area-inset-bottom));
+  }
+  /* Reuse the existing action pair; leave-dialog actions stay inside its portal. */
+  .annotation-workbench > .collection-heading > .annotation-actions {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 30;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 12px;
+    padding: 14px 20px calc(14px + env(safe-area-inset-bottom));
+    border-top: 2px solid var(--border);
+    background: var(--background);
+  }
+  .annotation-workbench > .collection-heading > .annotation-actions > button {
+    width: 100%;
+    min-width: 0;
+  }
   .annotation-layout {
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
