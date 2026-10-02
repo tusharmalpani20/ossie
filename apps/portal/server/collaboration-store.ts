@@ -107,6 +107,11 @@ export async function persistCollaborationDraft(tx: TransactionSQL, auth: Sessio
       VALUES (${auth.user_id},${row.organization_id},${row.project_id},${contentId},${operation},${JSON.stringify({ kind: row.kind, generation, revision, changes: summary })}::text::jsonb) RETURNING id::text`)[0];
     const history = (await tx`INSERT INTO content_history(content_id,project_id,actor_id,audit_event_id,schema_version,generation,revision,encoded_state,projection)
       VALUES (${contentId},${row.project_id},${auth.user_id},${audit.id},${row.schema_version},${generation},${revision},${state},${projection}::text::jsonb) RETURNING id::text`)[0];
+    // Only current Draft claims change. Retained history/Publication claims stay
+    // protected even when a Step switches to a derivative or another screenshot.
+    const existing = await tx`SELECT asset_id::text FROM media_references WHERE project_id=${row.project_id} AND reference_kind='draft' AND reference_id=${contentId}`;
+    for (const reference of existing) if (!assetIds.includes(reference.asset_id))
+      await tx`DELETE FROM media_references WHERE asset_id=${reference.asset_id} AND project_id=${row.project_id} AND reference_kind='draft' AND reference_id=${contentId}`;
     for (const assetId of assetIds) {
       await protectMediaReference(tx, row.project_id, assetId, "draft", contentId);
       await protectMediaReference(tx, row.project_id, assetId, "history", history.id);

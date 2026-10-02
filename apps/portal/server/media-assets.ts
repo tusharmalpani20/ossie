@@ -2,7 +2,8 @@ import type { TransactionSQL } from "bun";
 import { ApiError } from "./core";
 
 export const mediaSelect = `SELECT a.id::text,a.project_id::text AS "projectId",a.filename,a.title,a.alt_text AS "altText",
- a.mime_type AS "mimeType",a.width,a.height,a.byte_size::float8 AS "byteSize",a.source_type AS "sourceType",a.revision,a.created_at AS "createdAt",
+ a.mime_type AS "mimeType",a.width,a.height,a.byte_size::float8 AS "byteSize",a.source_type AS "sourceType",a.source_asset_id::text AS "sourceAssetId",
+ (SELECT json_build_object('id',s.id::text,'title',s.title) FROM media_assets s WHERE s.id=a.source_asset_id AND s.project_id=a.project_id) AS source,a.revision,a.created_at AS "createdAt",
  json_build_object('id',u.id::text,'name',u.name) AS creator,
  (SELECT count(*)::int FROM media_references r WHERE r.asset_id=a.id) AS "usageCount"
  FROM media_assets a JOIN users u ON u.id=a.creator_id WHERE a.project_id=$1::ulid`;

@@ -1,12 +1,12 @@
 import type { SQL, TransactionSQL } from "bun";
 import * as Y from "yjs";
 import { createHash } from "node:crypto";
-import { canonicalAnnotationBaseline, canonicalAnnotationProposal, editDraftLabel, type DocumentAnnotationProposal, type DocumentAnnotationOperation, type DocumentAnnotationStep, type DocumentDraft, type DocumentHistoryContext } from "@ossie/shared";
+import { canonicalAnnotationBaseline, canonicalAnnotationProposal, editDraftLabel, type DocumentAnnotationProposal, type DocumentAnnotationOperation, type DocumentAnnotationStep } from "@ossie/shared";
 import { ApiError, assertCurrentSession, authenticatedMutation, type Session } from "./core";
-import { contentAccess } from "./content-store";
+import { screenshotAuthority as authority, screenshotCurrent as current, screenshotStep as step, screenshotBaseline as baseline, protectedScreenshot } from "./document-screenshot";
 import { unavailableContent } from "./content-validation";
-import { collaborationScratch, lockedDraft, persistCollaborationDraft, type LockedCollaborationDraft } from "./collaboration-store";
-import { readMediaFile, type MediaStorage } from "./media-storage";
+import { collaborationScratch, persistCollaborationDraft, type LockedCollaborationDraft } from "./collaboration-store";
+import type { MediaStorage } from "./media-storage";
 export const annotationDigest = (value: string) => createHash("sha256").update(value).digest("hex");
 export function annotationProposal(contentId: string, body: Record<string, unknown>): DocumentAnnotationProposal {
     try {
@@ -32,43 +32,9 @@ type OperationRow = Omit<DocumentAnnotationOperation, "createdAt"> & {
     proposalDigest: string | null;
     createdAt: Date;
 };
-async function authority(tx: TransactionSQL, auth: Session, id: string) {
-    // Take the shared tenant/Project lock before reading the current generation.
-    // Receipt recovery is authorized against current state, not its old room.
-    await contentAccess(tx, auth, id);
-    const current = (await tx `SELECT generation FROM contents WHERE id=${id}`)[0];
-    const row = await lockedDraft(tx, auth, id, current.generation);
-    if (row.kind !== "document")
-        throw unavailableContent();
-    return row;
-}
-function current(row: LockedCollaborationDraft, id: string) {
-    const draft = collaborationScratch(new Uint8Array(row.encoded_state)).draft;
-    if (draft.kind !== "document")
-        throw unavailableContent();
-    const content: DocumentHistoryContext = { id, projectId: row.project_id, kind: "document", title: draft.title, revision: row.revision, generation: row.generation };
-    return { content, draft, stateBase64: Buffer.from(row.encoded_state).toString("base64") };
-}
-function step(draft: DocumentDraft, id: string): DocumentAnnotationStep {
-    const block = draft.sections.flatMap(section => section.blocks).find(block => block.id === id);
-    if (!block || block.type !== "step")
-        throw unavailableContent();
-    return { id: block.id, title: block.title, assetId: block.assetId, annotations: block.annotations, altText: block.altText, decorative: block.decorative === true, ...(block.crop ? { crop: block.crop } : {}) };
-}
-function baseline(value: DocumentAnnotationStep) { return { annotations: value.annotations, altText: value.altText, decorative: value.decorative, ...(value.crop ? { crop: value.crop } : {}) }; }
 async function original(tx: TransactionSQL, storage: MediaStorage, row: LockedCollaborationDraft, id: string, target: DocumentAnnotationStep) {
-    const asset = (await tx `SELECT width,height,original_key,byte_size::float8 AS size,sha256 FROM media_assets a WHERE a.id=${target.assetId} AND a.project_id=${row.project_id}
-    AND EXISTS(SELECT 1 FROM media_references r WHERE r.asset_id=a.id AND r.project_id=${row.project_id} AND r.reference_kind='draft' AND r.reference_id=${id}) FOR UPDATE OF a`)[0];
-    if (asset && Number.isSafeInteger(asset.size) && asset.size > 0 && /^[0-9a-f]{64}$/i.test(asset.sha256)) {
-        try {
-            // Retained original size is authoritative even if today's upload cap is lower.
-            const bytes = await readMediaFile(storage, asset.original_key, asset.size);
-            if (bytes.length === asset.size && createHash("sha256").update(bytes).digest("hex") === asset.sha256.toLowerCase())
-                return { width: asset.width as number, height: asset.height as number };
-        }
-        catch { /* No paths or other private storage metadata escape this boundary. */ }
-    }
-    throw new ApiError(409, "This Step's protected screenshot is unavailable. Recover its original image before saving annotations.");
+    const { width, height } = await protectedScreenshot(tx, storage, row, id, target);
+    return { width, height };
 }
 async function operation(tx: TransactionSQL, auth: Session, operationId: string) { return (await tx `SELECT content_id::text AS "contentId",proposal_digest AS "proposalDigest",operation_id::text AS "operationId",step_id::text AS "stepId",asset_id::text AS "assetId",generation,revision,state_digest AS "stateDigest",created_at AS "createdAt",changed FROM document_annotation_operations WHERE actor_id=${auth.user_id} AND operation_id=${operationId}::uuid`)[0] as OperationRow | undefined; }
 function receipt(row: OperationRow): DocumentAnnotationOperation { return { operationId: row.operationId, stepId: row.stepId, assetId: row.assetId, generation: row.generation, revision: row.revision, stateDigest: row.stateDigest, createdAt: row.createdAt.toISOString(), changed: row.changed }; }

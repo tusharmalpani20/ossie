@@ -1,3 +1,5 @@
+import { reviewDocumentRedaction, readDocumentRedaction, commitDocumentRedaction } from "./document-redactions";
+import type { DocumentRedactionProposal } from "@ossie/shared";
 import { reviewDocumentAnnotations, readDocumentAnnotations, commitDocumentAnnotations, type AnnotationGuard } from "./document-annotations";
 import type { DocumentAnnotationProposal } from "@ossie/shared";
 import { reviewDocumentRestore, readDocumentRestore, commitDocumentRestore, type RestoreGuard } from "./document-restore";
@@ -318,6 +320,38 @@ export async function createCollaboration(db: SQL, origin?: string, storageOptio
         try {
           const revision = document && !document.isLoading ? entry.revision : null;
           const result = await commitDocumentAnnotations(db, storage, auth, contentId, operationId, proposal, revision, () => lease!.check());
+          const { update, ...outcome } = result;
+          if (update && document) {
+            entry.revision = result.content.revision;
+            Y.applyUpdate(document, update, { source: "local", context: { auth }, skipStoreHooks: true });
+          }
+          return outcome;
+        } finally {
+          if (document) {
+            document.removeDirectConnection();
+            if (hocuspocus.shouldUnloadDocument(document)) await hocuspocus.unloadDocument(document);
+          }
+        }
+      });
+    },
+    async reviewRedaction(auth: Session, contentId: string, stepId: string, generation: number) {
+      return inRoom(`draft:${contentId}:${generation}`, () => reviewDocumentRedaction(db, storage, auth, contentId, stepId, generation, () => lease!.check()));
+    },
+    async readRedaction(auth: Session, contentId: string, operationId: string, guard: AnnotationGuard) {
+      return inRoom(`draft:${contentId}:${guard.generation}`, () => readDocumentRedaction(db, auth, contentId, operationId, guard, () => lease!.check()));
+    },
+    async redactDocument(auth: Session, contentId: string, operationId: string, proposal: DocumentRedactionProposal) {
+      const name = `draft:${contentId}:${proposal.generation}`;
+      return inRoom(name, async entry => {
+        // Settle lifecycle before SQL locks and pin through commit/fanout. Cold
+        // exact replay remains valid; the store rejects cold new operations.
+        await hocuspocus.loadingDocuments.get(name);
+        await hocuspocus.unloadingDocuments.get(name);
+        const document = hocuspocus.documents.get(name);
+        document?.addDirectConnection();
+        try {
+          const revision = document && !document.isLoading ? entry.revision : null;
+          const result = await commitDocumentRedaction(db, storage, auth, contentId, operationId, proposal, revision, () => lease!.check());
           const { update, ...outcome } = result;
           if (update && document) {
             entry.revision = result.content.revision;

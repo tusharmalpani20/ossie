@@ -55,7 +55,7 @@ export async function saveUpload(db: SQL, storage: MediaStorage, request: Reques
       await assertCurrentSession(tx, auth);
       return { asset: await readAsset(tx, projectId, prior[0].asset_id), duplicate: prior[0].duplicate, status: 200 };
     }
-    const duplicate = await tx`SELECT id::text FROM media_assets WHERE project_id=${projectId} AND sha256=${decoded.sha256}`;
+    const duplicate = await tx`SELECT id::text FROM media_assets WHERE project_id=${projectId} AND sha256=${decoded.sha256} AND source_type IN ('upload','capture')`;
     if (duplicate[0]) {
       await tx`INSERT INTO media_upload_operations(actor_id,operation_id,project_id,asset_id,sha256,filename,duplicate)
         VALUES (${auth.user_id},${operationId},${projectId},${duplicate[0].id},${decoded.sha256},${decoded.filename},true)`;

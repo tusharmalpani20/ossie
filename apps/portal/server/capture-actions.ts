@@ -35,7 +35,7 @@ export async function saveCaptureAction(db: SQL, storage: MediaStorage, request:
       return { ...receipt, recovered: true };
     }
     if (captureSession.state !== "active") throw new ApiError(409, "This Capture Session cannot accept a new action.", undefined, { captureSession });
-    const duplicates = await tx`SELECT id::text FROM media_assets WHERE project_id=${project.id} AND sha256=${image.sha256} FOR UPDATE`;
+    const duplicates = await tx`SELECT id::text FROM media_assets WHERE project_id=${project.id} AND sha256=${image.sha256} AND source_type IN ('upload','capture') FOR UPDATE`;
     await assertCurrentSession(tx, auth);
     await requireLiveCapture(tx, sessionId);
     let assetId: string;
