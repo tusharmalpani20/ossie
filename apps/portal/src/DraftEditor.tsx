@@ -158,10 +158,12 @@ export function DraftEditor({
   receipt,
   onBack,
   onAccessLost,
+  onHistory,
 }: {
   receipt: ContentReceipt;
   onBack: () => void;
   onAccessLost: () => void;
+  onHistory?: () => void;
 }) {
   const collaboration = useDraftCollaboration(receipt, onAccessLost);
   const [createSection, setCreateSection] = useState<{
@@ -395,6 +397,11 @@ export function DraftEditor({
           </p>
         </div>
       </div>
+      {onHistory && (
+        <Button variant="neutral" onClick={onHistory}>
+          Document history
+        </Button>
+      )}
       <p className="content-note">
         {receipt.content.kind === "document"
           ? "Write your Document and edit its titles and screenshot descriptions."

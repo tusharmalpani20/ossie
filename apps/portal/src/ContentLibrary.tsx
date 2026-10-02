@@ -21,6 +21,7 @@ import {
   useBrowserLocation,
 } from "./navigation";
 import { ContentCreate } from "./ContentCreate";
+import { DocumentHistory } from "./DocumentHistory";
 import { ContentDraft } from "./ContentDraft";
 import {
   contentCount,
@@ -148,6 +149,10 @@ export function ContentLibrary({
   ) {
     if (blocked.current || !authorized.current) return;
     const next = new URLSearchParams(params);
+    if (Object.hasOwn(values, "contentId") && values.contentId !== selected) {
+      for (const name of [...next.keys()])
+        if (name.startsWith("history")) next.delete(name);
+    }
     for (const [name, value] of Object.entries(values)) {
       if (value === null || value === "") next.delete(name);
       else next.set(name, String(value));
@@ -280,6 +285,22 @@ export function ContentLibrary({
         <Button onClick={onBack}>Back to Projects</Button>
       </div>
     );
+  if (
+    selected &&
+    kind === "document" &&
+    params.get("history") === "1" &&
+    !createOpen
+  )
+    return (
+      <DocumentHistory
+        key={selected}
+        contentId={selected}
+        projectId={project.id}
+        checkAuthority={checkAuthority}
+        onAccessLost={loseAccess}
+        onBack={() => update({ history: null, historyPreview: null })}
+      />
+    );
   if (selected && !createOpen)
     return (
       <ContentDraft
@@ -289,6 +310,7 @@ export function ContentLibrary({
         kind={kind}
         checkAuthority={checkAuthority}
         onAccessLost={loseAccess}
+        onHistory={() => update({ history: 1 })}
         onBack={() => update({ contentId: null })}
       />
     );

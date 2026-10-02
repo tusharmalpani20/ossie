@@ -1,0 +1,183 @@
+import { useEffect, useRef, useState } from "react";
+import type {
+  DocumentBlock,
+  DocumentDraft,
+  DocumentSection,
+} from "@ossie/shared";
+import { Button } from "@ossie/ui/components/button";
+import { VirtualList } from "@ossie/ui/components/virtual-list";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogDescription,
+} from "@ossie/ui/components/dialog";
+import { DocumentBodyRenderer } from "./DocumentBodyRenderer";
+
+type Item = {
+  id: string;
+  section: DocumentSection;
+  block: DocumentBlock | null;
+  stepNumber: number | null;
+};
+export function DocumentHistoryPreview({
+  draft,
+  projectId,
+  onImageFailure,
+  onLibrary,
+}: {
+  draft: DocumentDraft;
+  projectId: string;
+  onImageFailure: () => void;
+  onLibrary: () => void;
+}) {
+  const [selected, setSelected] = useState<string | null>(null),
+    [outlineOpen, setOutlineOpen] = useState(false),
+    [imageFailed, setImageFailed] = useState(false),
+    [retry, setRetry] = useState(0);
+  let stepNumber = 0;
+  const items: Item[] = draft.sections.flatMap((section) => [
+    { id: section.id, section, block: null, stepNumber: null },
+    ...section.blocks.map((block) => ({
+      id: block.id,
+      section,
+      block,
+      stepNumber: block.type === "step" ? ++stepNumber : null,
+    })),
+  ]);
+  const active =
+    items.find((item) => item.id === selected) ??
+    items.find((item) => item.block) ??
+    items[0];
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    setImageFailed(false);
+    setRetry(0);
+  }, [active?.id]);
+  const name = (item: Item) =>
+    item.block?.type === "step"
+      ? `Step ${item.stepNumber}: ${item.block.title}`
+      : item.block
+        ? `Text block in ${item.section.title}`
+        : item.section.title;
+  const choose = (item: Item) => {
+    setSelected(item.id);
+    setOutlineOpen(false);
+  };
+  const outline = (
+    <VirtualList
+      items={items}
+      getKey={(item) => item.id}
+      resetKey={draft.title}
+      label="Historical Draft Contents"
+      total={items.length}
+      renderItem={(item) => (
+        <button
+          className="content-outline-item"
+          aria-current={item.id === active?.id ? "step" : undefined}
+          onClick={() => choose(item)}
+        >
+          <strong>{name(item)}</strong>
+          {item.block && <small>{item.section.title}</small>}
+        </button>
+      )}
+    />
+  );
+  return (
+    <div className="document-history-preview">
+      <Button
+        className="document-history-outline-open"
+        variant="neutral"
+        onClick={() => setOutlineOpen(true)}
+      >
+        Contents · {draft.sections.length} Sections · {stepNumber} Steps
+      </Button>
+      <div className="content-draft-layout">
+        <aside className="workspace-card content-outline document-history-outline">
+          <h2>Historical Contents</h2>
+          <p>
+            {draft.sections.length} Sections · {stepNumber} Steps
+          </p>
+          {outline}
+        </aside>
+        <article className="workspace-card content-stage">
+          <h2 ref={title} tabIndex={-1}>
+            {draft.title}
+          </h2>
+          <p>{draft.summary}</p>
+          <p className="content-meta">Historical Draft · Read-only</p>
+          {active && (
+            <>
+              <h3>{name(active)}</h3>
+              {active.block ? (
+                <DocumentBodyRenderer body={active.block.body} />
+              ) : (
+                <p>
+                  {active.section.blocks.length
+                    ? `${active.section.blocks.length} saved blocks in this Section. Choose one in Contents.`
+                    : "This Section was empty at this point."}
+                </p>
+              )}
+              {active.block?.type === "step" && (
+                <>
+                  {!imageFailed ? (
+                    <img
+                      className="content-image"
+                      src={`/api/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(active.block.assetId)}/original?v=${retry}`}
+                      alt={active.block.altText}
+                      onError={() => {
+                        setImageFailed(true);
+                        onImageFailure();
+                      }}
+                    />
+                  ) : (
+                    <div className="content-image-error">
+                      <h4>Historical image unavailable</h4>
+                      <p>
+                        The saved screenshot reference and text are retained.
+                        Visual placement cannot be checked while this image is
+                        unavailable.
+                      </p>
+                      <div className="document-history-actions">
+                        <Button
+                          variant="neutral"
+                          onClick={() => {
+                            setImageFailed(false);
+                            setRetry((value) => value + 1);
+                          }}
+                        >
+                          Retry historical image
+                        </Button>
+                        <Button variant="neutral" onClick={onLibrary}>
+                          Open Project Media Library
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                  {active.block.sourceUrl && (
+                    <p className="content-source">
+                      Captured page: {active.block.sourceUrl}
+                    </p>
+                  )}
+                  <p className="content-meta">
+                    Saved screenshot description:{" "}
+                    {active.block.altText || "Empty description"}
+                  </p>
+                </>
+              )}
+            </>
+          )}
+        </article>
+      </div>
+      <Dialog open={outlineOpen} onOpenChange={setOutlineOpen}>
+        <DialogContent>
+          <DialogTitle>Historical Contents</DialogTitle>
+          <DialogDescription>
+            Choose a saved Section or block to inspect.
+          </DialogDescription>
+          {outline}
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

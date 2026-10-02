@@ -56,6 +56,7 @@ export function ContentDraft({
   projectId,
   kind,
   onBack,
+  onHistory,
   checkAuthority,
   onAccessLost,
 }: {
@@ -63,6 +64,7 @@ export function ContentDraft({
   projectId: string;
   kind: DraftKind;
   onBack: () => void;
+  onHistory: () => void;
   checkAuthority: () => Promise<boolean>;
   onAccessLost: () => void;
 }) {
@@ -189,6 +191,7 @@ export function ContentDraft({
     return (
       <DraftEditor
         receipt={result}
+        onHistory={kind === "document" ? onHistory : undefined}
         onAccessLost={() => {
           setResult(null);
           setEditing(false);
@@ -219,9 +222,16 @@ export function ContentDraft({
           </h1>
           <p>{content.summary || "Private saved Draft"}</p>
         </div>
-        <Button onClick={() => setEditing(true)}>
-          {draft.kind === "document" ? "Edit Document" : "Edit labels"}
-        </Button>
+        <div className="document-history-actions">
+          {draft.kind === "document" && (
+            <Button variant="neutral" onClick={onHistory}>
+              Document history
+            </Button>
+          )}
+          <Button onClick={() => setEditing(true)}>
+            {draft.kind === "document" ? "Edit Document" : "Edit labels"}
+          </Button>
+        </div>
       </div>
       <p className="content-note">
         You are inspecting the saved Draft. Open the editor to work together.
