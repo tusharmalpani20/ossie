@@ -33,7 +33,7 @@ async function setup(label: string) {
   expect((await fixture.request(`/api/projects/${project.data.project.id}/members`, actor.client, { userId: other.userId })).status).toBe(200);
   return { actor, other, org, projectId: project.data.project.id as string, id: content.data.content.id as string };
 }
-function connect(client: Client, id: string, name = `draft:${id}:1`) {
+function connect(client: Client, id: string, name = `draft:${id}:1`, flushDelay: false | number = false) {
   let socket!: WebSocket;
   let closed = false;
   class AuthenticatedSocket extends BunSocket {
@@ -42,7 +42,7 @@ function connect(client: Client, id: string, name = `draft:${id}:1`) {
   const websocket = new HocuspocusProviderWebsocket({ url: `${server.url.origin.replace('http:', 'ws:')}/api/collaboration/${id}/1`, WebSocketPolyfill: AuthenticatedSocket, maxAttempts: 1, delay: 10, minDelay: 10, jitter: false,
     onClose: () => { closed = true; websocket.disconnect(); } });
   const doc = new Y.Doc();
-  const provider = new HocuspocusProvider({ websocketProvider: websocket, name, document: doc, token: "", onClose: () => { closed = true; websocket.disconnect(); } });
+  const provider = new HocuspocusProvider({ websocketProvider: websocket, name, document: doc, token: "", flushDelay, onClose: () => { closed = true; websocket.disconnect(); } });
   provider.attach();
   const result = { provider, websocket, doc, socket: () => socket, closed: () => closed }; providers.push(result); return result;
 }
@@ -66,6 +66,54 @@ test("actual providers commit two actors' independent edits before saved ACK, co
     expect(history.map((row: { actor_id: string }) => row.actor_id).sort()).toEqual([s.actor.userId, s.other.userId].sort());
     await destroy(a,b);
     const reloaded = connect(s.actor.client, s.id); try { await synced(reloaded); expect(label(reloaded.doc, "title")).toBe("Actor A title"); expect(label(reloaded.doc, "summary")).toBe("Actor B summary"); } finally { await destroy(reloaded); }
+  } finally { await destroy(a,b); }
+});
+
+test("provider fixed-window batching persists one actor group and balances explicit flush and exact replay", async () => {
+  const s = await setup("ws-batching"), a = connect(s.actor.client,s.id,`draft:${s.id}:1`,500), b = connect(s.other.client,s.id);
+  try {
+    await synced(a); await synced(b);
+    const frames: Uint8Array[] = [], pendingCounts: number[] = [];
+    a.provider.on("outgoingMessage",({message}: {message:{toUint8Array():Uint8Array}})=>{
+      const bytes = message.toUint8Array(), parsed = new IncomingMessage(bytes);
+      parsed.readVarString();
+      if(parsed.readVarUint()===0 && parsed.readVarUint()===2)frames.push(bytes.slice());
+    });
+    a.provider.on("unsyncedChanges",({number}: {number:number})=>pendingCounts.push(number));
+    change(a.doc,"title","First proposal"); change(a.doc,"title","Second proposal"); change(a.doc,"title","Final grouped proposal");
+    expect(a.provider.hasUnsyncedChanges).toBe(true); expect(a.provider.unsyncedChanges).toBe(1);
+    expect(frames).toHaveLength(0); expect(label(b.doc,"title")).toBe("Original");
+    await Bun.sleep(50);
+    expect(a.provider.hasUnsyncedChanges).toBe(true); expect(frames).toHaveLength(0);
+    await waitFor(()=>!a.provider.hasUnsyncedChanges && label(b.doc,"title")==="Final grouped proposal","fixed-window batch commit and ACK");
+    expect(frames).toHaveLength(1); expect(a.provider.unsyncedChanges).toBe(0);
+    const groupedHistory = await fixture.db`SELECT actor_id::text FROM content_history WHERE content_id=${s.id} AND revision>1`;
+    const groupedAudit = await fixture.db`SELECT actor_id::text FROM audit_events WHERE target_id=${s.id} AND operation='content.draft.edited'`;
+    expect(groupedHistory.map((row:{actor_id:string})=>row.actor_id)).toEqual([s.actor.userId]);
+    expect(groupedAudit.map((row:{actor_id:string})=>row.actor_id)).toEqual([s.actor.userId]);
+    // Remote updates are not swept into this actor's next buffered save.
+    change(b.doc,"summary","Independent second actor");
+    await waitFor(()=>!b.provider.hasUnsyncedChanges && label(a.doc,"summary")==="Independent second actor","independent remote actor commit");
+    expect(frames).toHaveLength(1);
+    change(a.doc,"title","Explicit boundary flush"); expect(a.provider.hasUnsyncedChanges).toBe(true);
+    a.provider.flushPendingUpdates(); a.provider.flushPendingUpdates();
+    expect(frames).toHaveLength(2);
+    await waitFor(()=>!a.provider.hasUnsyncedChanges && label(b.doc,"title")==="Explicit boundary flush","explicit flush balanced ACK");
+    expect(a.provider.unsyncedChanges).toBe(0); expect(pendingCounts.every(number=>number>=0)).toBe(true);
+    const histories = await fixture.db`SELECT actor_id::text FROM content_history WHERE content_id=${s.id} AND revision>1 ORDER BY revision`;
+    expect(histories).toEqual([{actor_id:s.actor.userId},{actor_id:s.other.userId},{actor_id:s.actor.userId}]);
+    // Replay the actual first wire frame, preserving every grouped struct and
+    // delete set. Its ACK cannot create another audit/history or negative count.
+    let replayACK = false;
+    const observe = (event: MessageEvent) => { const parsed = new IncomingMessage(new Uint8Array(event.data)); parsed.readVarString(); if(parsed.readVarUint()===8 && parsed.readVarUint()===1)replayACK=true; };
+    a.socket().addEventListener("message",observe);
+    try { a.socket().send(frames[0]!); await waitFor(()=>replayACK,"exact grouped frame replay ACK"); }
+    finally { a.socket().removeEventListener("message",observe); }
+    expect(a.provider.unsyncedChanges).toBe(0);
+    expect(await fixture.db`SELECT id FROM content_history WHERE content_id=${s.id}`).toHaveLength(4);
+    expect(await fixture.db`SELECT id FROM audit_events WHERE target_id=${s.id} AND operation='content.draft.edited'`).toHaveLength(3);
+    const detail = (await fixture.request(`/api/contents/${s.id}`,s.actor.client)).data;
+    expect(detail.content.revision).toBe(4); expect(detail.draft).toMatchObject({title:"Explicit boundary flush",summary:"Independent second actor"});
   } finally { await destroy(a,b); }
 });
 
