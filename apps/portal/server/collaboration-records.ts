@@ -2,7 +2,7 @@ import { changedManagedHeaders } from "./collaboration-header-causality";
 import { changedManagedSteps } from "./collaboration-step-causality";
 import { changedManagedCallouts } from "./collaboration-callout-causality";
 import * as Y from "yjs";
-import type { DocumentHeaderRecord, DocumentCalloutRecord, DocumentStepRecord, DocumentSectionRecord, DocumentTextRecord } from "@ossie/shared";
+import type { DocumentDividerRecord, DocumentHeaderRecord, DocumentCalloutRecord, DocumentStepRecord, DocumentSectionRecord, DocumentTextRecord } from "@ossie/shared";
 import { ApiError } from "./core";
 type Records = {
   state: Uint8Array;
@@ -11,6 +11,7 @@ type Records = {
   steps: DocumentStepRecord[];
   callouts: DocumentCalloutRecord[];
   headers: DocumentHeaderRecord[];
+  dividers: DocumentDividerRecord[];
 };
 const invalid = () => new ApiError(422, "This Draft update is invalid or changes unsupported structure.");
 /** Raw updates retain authoring records; trusted lifecycle commands use their own guards. */
@@ -23,6 +24,13 @@ export function assertRawDraftRecords(previous: Records, current: Records) {
     const after = newSections.get(id);
     if (!after || before.managed !== after.managed || before.deleted !== after.deleted || before.deleted && before.title !== after.title)
       throw invalid();
+  }
+  const oldDividers = new Map(previous.dividers.map(record => [record.id, record]));
+  const newDividers = new Map(current.dividers.map(record => [record.id, record]));
+  if (oldDividers.size !== newDividers.size) throw invalid();
+  for (const [id, before] of oldDividers) {
+    const after = newDividers.get(id);
+    if (!after || before.managed !== after.managed || before.deleted !== after.deleted) throw invalid();
   }
   const oldHeaders = new Map(previous.headers.map(record => [record.id, record]));
   const newHeaders = new Map(current.headers.map(record => [record.id, record]));
@@ -108,7 +116,7 @@ function assertIntegratedIdentities(previous: Records, current: Records) {
           continue;
         sameIntegratedType(old, next);
         if (old.get("type") === "header") sameIntegratedType(old.get("title"), next.get("title"));
-        else sameIntegratedType(old.get("body"), next.get("body"));
+        else if (old.get("type") !== "divider") sameIntegratedType(old.get("body"), next.get("body"));
         if (old.get("type") === "step") {
           for (const field of ["title", "altText", "annotations"])
             sameIntegratedType(old.get(field), next.get(field));

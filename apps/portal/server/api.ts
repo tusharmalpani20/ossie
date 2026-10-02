@@ -1,3 +1,4 @@
+import { documentDividerRoutes } from "./document-divider-routes";
 import { documentHeaderRoutes } from "./document-header-routes";
 import { documentStepRoutes } from "./document-step-routes";
 import { documentCalloutRoutes } from "./document-callout-routes";
@@ -64,6 +65,8 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
       if (extensionResponse) return extensionResponse;
       const calloutResponse = await documentCalloutRoutes(request,auth,documentMoves,configuredOrigin);
       if(calloutResponse)return calloutResponse;
+      const dividerResponse = await documentDividerRoutes(request,auth,documentMoves,configuredOrigin);
+      if(dividerResponse)return dividerResponse;
       const headerResponse = await documentHeaderRoutes(request,auth,documentMoves,configuredOrigin);
       if(headerResponse)return headerResponse;
       const stepResponse = await documentStepRoutes(request,auth,documentMoves,configuredOrigin);
