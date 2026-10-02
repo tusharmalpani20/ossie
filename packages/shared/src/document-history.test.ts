@@ -1,5 +1,11 @@
 import { expect, test } from "bun:test";
 import { historyOperationInfo } from "./document-history";
+test("manual Step insertion history names lifecycle changes without exposing the retained Step", () => {
+  const metadata = { changes: { stepId: "private-id", title: "private title", stepDigest: "private digest" } };
+  expect(historyOperationInfo("content.draft.step_created", metadata)).toEqual({ type: "step-insertion", label: "Step added", summary: "Step added." });
+  expect(historyOperationInfo("content.draft.step_removed", metadata)).toEqual({ type: "step-insertion", label: "Step insertion undone", summary: "Step insertion undone." });
+  expect(historyOperationInfo("content.draft.step_restored", metadata)).toEqual({ type: "step-insertion", label: "Step insertion restored", summary: "Step insertion restored." });
+});
 test("removal inverse history distinguishes restoring a screenshot from returning to screenshot-less state", () => {
   expect(historyOperationInfo("content.draft.screenshot-removal-undone", { changes: { assetId: "private" } })).toEqual({
     type: "screenshot-removal", label: "Screenshot removal undone",
