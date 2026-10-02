@@ -2,6 +2,8 @@ import * as Y from "yjs";
 import {
   ActorDraftUndo,
   decodeDraft,
+  documentTextRecords,
+  materializeDraftBody,
   type DocumentBlockPlacement,
 } from "@ossie/shared";
 
@@ -14,9 +16,38 @@ export type MoveHistory = {
   revision: number;
   generation: number;
 };
+export type TextHistory = {
+  operationId: string;
+  action: "create" | "remove" | "restore";
+  blockId: string;
+  placement: DocumentBlockPlacement;
+  bodyDigest: string;
+  generation: number;
+  revision: number;
+};
 type Entry =
-  { type: "native"; item: StackItem } | { type: "move"; move: MoveHistory };
+  | { type: "native"; item: StackItem }
+  | { type: "move"; move: MoveHistory }
+  | { type: "text"; text: TextHistory };
 export type HistoryDirection = "undo" | "redo";
+
+/** Visible local prose may be invalid until Undo corrects it; hidden prose never may. */
+function nativeTextBoundary(doc: Y.Doc) {
+  const blocks = doc.getMap("draft").get("blocks");
+  if (!(blocks instanceof Y.Map)) return [];
+  return [...blocks].flatMap(([id, block]) => {
+    if (!(block instanceof Y.Map) || block.get("type") !== "text") return [];
+    const deleted = block.get("deleted") === true;
+    return [
+      {
+        id,
+        managed: block.has("deleted"),
+        deleted,
+        body: deleted ? materializeDraftBody(block.get("body")) : undefined,
+      },
+    ];
+  });
+}
 
 /** One chronology; a native action never crosses an intervening server move. */
 export class DraftSessionHistory {
@@ -25,6 +56,7 @@ export class DraftSessionHistory {
   unavailable = "";
   busy = false;
   private replaying = false;
+  private readonly latestOwn = new Map<string, string>();
   private readonly added = ({ stackItem }: { stackItem: StackItem }) => {
     if (this.replaying) return;
     this.drop(this.redo.splice(0));
@@ -51,6 +83,17 @@ export class DraftSessionHistory {
       (item) => !items.includes(item),
     );
     this.actor.releaseDiscardedEntries(items);
+    const retained = new Set(
+      [...this.undo, ...this.redo].flatMap((entry) =>
+        entry.type === "move"
+          ? [entry.move.blockId]
+          : entry.type === "text"
+            ? [entry.text.blockId]
+            : [],
+      ),
+    );
+    for (const id of this.latestOwn.keys())
+      if (!retained.has(id)) this.latestOwn.delete(id);
   }
   private trim() {
     this.drop(
@@ -64,6 +107,16 @@ export class DraftSessionHistory {
     this.actor.stopCapturing();
     this.drop(this.redo.splice(0));
     this.undo.push({ type: "move", move });
+    this.latestOwn.set(move.blockId, move.operationId);
+    this.trim();
+    this.unavailable = "";
+    this.changed();
+  }
+  confirmText(text: TextHistory) {
+    this.actor.stopCapturing();
+    this.drop(this.redo.splice(0));
+    this.undo.push({ type: "text", text });
+    this.latestOwn.set(text.blockId, text.operationId);
     this.trim();
     this.unavailable = "";
     this.changed();
@@ -94,12 +147,38 @@ export class DraftSessionHistory {
           }
       });
       manager = new Y.UndoManager(scratch.getMap("draft"));
+      const before = nativeTextBoundary(scratch);
       const copy = { ...item, meta: new Map() };
       if (direction === "undo") manager.undoStack = [copy];
       else manager.redoStack = [copy];
       const result = direction === "undo" ? manager.undo() : manager.redo();
       if (!result) return false;
       decodeDraft(Y.encodeStateAsUpdate(scratch));
+      const after = documentTextRecords(scratch).map((record) => ({
+        ...record,
+        body: record.deleted ? record.body : undefined,
+      }));
+      // Native history cannot alter server-managed lifecycle flags or hidden bodies.
+      for (const record of before) {
+        const next = after.find((candidate) => candidate.id === record.id);
+        if (
+          (!next && (record.managed || record.deleted)) ||
+          (next &&
+            (next.managed !== record.managed ||
+              next.deleted !== record.deleted))
+        )
+          return false;
+        if (record.deleted && JSON.stringify(next) !== JSON.stringify(record))
+          return false;
+      }
+      if (
+        after.some(
+          (record) =>
+            record.managed &&
+            !before.some((previous) => previous.id === record.id),
+        )
+      )
+        return false;
       return true;
     } catch {
       return false;
@@ -114,6 +193,11 @@ export class DraftSessionHistory {
       entry: MoveHistory,
       direction: HistoryDirection,
     ) => Promise<MoveHistory>,
+    text?: (
+      entry: TextHistory,
+      direction: HistoryDirection,
+      latestOwnOperation: string,
+    ) => Promise<TextHistory>,
   ) {
     if (this.busy) return;
     const from = this[direction],
@@ -127,8 +211,22 @@ export class DraftSessionHistory {
       if (entry.type === "move") {
         const receipt = await move(entry.move, direction);
         // Keep the original semantic orientation while advancing its inverse guard.
+        this.latestOwn.set(receipt.blockId, receipt.operationId);
         entry.move = {
           ...entry.move,
+          operationId: receipt.operationId,
+          revision: receipt.revision,
+        };
+      } else if (entry.type === "text") {
+        if (!text) throw new Error("Text history is unavailable.");
+        const receipt = await text(
+          entry.text,
+          direction,
+          this.latestOwn.get(entry.text.blockId) ?? entry.text.operationId,
+        );
+        this.latestOwn.set(receipt.blockId, receipt.operationId);
+        entry.text = {
+          ...entry.text,
           operationId: receipt.operationId,
           revision: receipt.revision,
         };
@@ -164,8 +262,8 @@ export class DraftSessionHistory {
       from.pop();
       to.push(entry);
     } catch (reason) {
-      if (entry.type === "move")
-        this.unavailable = `${reason instanceof Error ? reason.message : "The move cannot be reversed."} The action remains in history; you can explicitly skip it.`;
+      if (entry.type !== "native")
+        this.unavailable = `${reason instanceof Error ? reason.message : "The Draft action cannot be reversed."} The action remains in history; you can explicitly skip it.`;
       throw reason;
     } finally {
       this.busy = false;
@@ -181,5 +279,6 @@ export class DraftSessionHistory {
   }
   destroy() {
     this.actor.manager.off("stack-item-added", this.added);
+    this.latestOwn.clear();
   }
 }
