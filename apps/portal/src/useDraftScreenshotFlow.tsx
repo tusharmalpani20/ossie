@@ -233,9 +233,7 @@ export function useDraftScreenshotFlow({
           setAttachment(null);
           onAccessLost();
         }}
-        onAccepted={(value) =>
-          collaboration.acceptAnnotationState({ ...value, operation: null })
-        }
+        onAccepted={collaboration.acceptAttachmentState}
         onClose={() => setAttachment(null)}
         onDone={() => {
           setAttachment(null);

@@ -15,6 +15,7 @@ import {
   type DocumentAnnotationStatus,
   type DocumentReplacementStatus,
   type DocumentRemovalStatus,
+  type DocumentAttachmentStatus,
 } from "@ossie/shared";
 import { api, ApiError } from "./api";
 import {
@@ -24,6 +25,7 @@ import {
 } from "./draft-session-history";
 import { DraftSectionLifecycleController } from "./draft-section-lifecycle-controller";
 import { DraftSectionController } from "./draft-section-controller";
+import { DraftAttachmentController } from "./draft-attachment-controller";
 import { DraftRemovalController } from "./draft-removal-controller";
 import { DraftReplacementController } from "./draft-replacement-controller";
 import { DraftAnnotationController } from "./draft-annotation-controller";
@@ -51,6 +53,7 @@ type View = {
   historyUnavailable: string;
   move: MoveView;
   text: MoveView;
+  attachment: MoveView;
   removal: MoveView;
   replacement: MoveView;
   annotation: MoveView;
@@ -74,6 +77,7 @@ const initial: View = {
   historyUnavailable: "",
   move: { pending: false, unknown: false, conflict: false, error: "" },
   text: { pending: false, unknown: false, conflict: false, error: "" },
+  attachment: { pending: false, unknown: false, conflict: false, error: "" },
   removal: { pending: false, unknown: false, conflict: false, error: "" },
   replacement: { pending: false, unknown: false, conflict: false, error: "" },
   annotation: { pending: false, unknown: false, conflict: false, error: "" },
@@ -99,6 +103,7 @@ export function useDraftCollaboration(
     provider: HocuspocusProvider;
     undo: ActorDraftUndo;
     history: DraftSessionHistory;
+    attachments: DraftAttachmentController;
     removals: DraftRemovalController;
     replacements: DraftReplacementController;
     annotations: DraftAnnotationController;
@@ -130,6 +135,7 @@ export function useDraftCollaboration(
     const invalidMessage =
       "Some Draft content exceeds its limits or is incomplete. Correct the text below, then reconnect to save.";
     let provider: HocuspocusProvider;
+    let attachments: DraftAttachmentController;
     let removals: DraftRemovalController;
     let replacements: DraftReplacementController;
     let annotations: DraftAnnotationController;
@@ -143,6 +149,7 @@ export function useDraftCollaboration(
       if (active && runtime.current?.stale && !runtime.current.denied) {
         setView(previous => ({
           ...previous,
+          attachment: attachments ? { ...attachments.view } : { ...initial.attachment },
           removal: removals ? { ...removals.view } : { ...initial.removal },
           replacement: replacements ? { ...replacements.view } : { ...initial.replacement },
           annotation: annotations ? { ...annotations.view } : { ...initial.annotation },
@@ -190,6 +197,7 @@ export function useDraftCollaboration(
         redo: history.redo.length,
         historyBusy: history.busy,
         historyUnavailable: history.unavailable,
+        attachment: attachments ? { ...attachments.view } : { ...initial.attachment },
         removal: removals ? { ...removals.view } : { ...initial.removal },
         replacement: replacements ? { ...replacements.view } : { ...initial.replacement },
         annotation: annotations ? { ...annotations.view } : { ...initial.annotation },
@@ -211,6 +219,7 @@ export function useDraftCollaboration(
     const deny = () => {
       if (!active || runtime.current?.denied) return;
       if (runtime.current) runtime.current.denied = true;
+      attachments?.destroy();
       removals?.destroy();
       replacements?.destroy();
       annotations?.destroy();
@@ -239,6 +248,7 @@ export function useDraftCollaboration(
           if (runtime.current) runtime.current.stale = true;
           // An unresolved screenshot inverse retains its exact identity after Restore.
           // Its eventual receipt can confirm the old write without applying old bytes.
+          if (!attachments?.view.pending && !attachments?.view.unknown) attachments?.destroy();
           if (!removals?.view.pending && !removals?.view.unknown) removals?.destroy();
           if (!replacements?.view.pending && !replacements?.view.unknown) replacements?.destroy();
           if (!annotations?.view.pending && !annotations?.view.unknown) annotations?.destroy();
@@ -252,6 +262,7 @@ export function useDraftCollaboration(
             connected: false,
             stale: true,
             presence: [],
+            attachment: attachments ? { ...attachments.view } : { ...initial.attachment },
             removal: removals ? { ...removals.view } : { ...initial.removal },
             replacement: replacements ? { ...replacements.view } : { ...initial.replacement },
             annotation: annotations ? { ...annotations.view } : { ...initial.annotation },
@@ -403,6 +414,10 @@ export function useDraftCollaboration(
       receipt.content.id, receipt.content.generation, doc, provider, publish,
       screenshotAuthority, screenshotAllowed, () => moves.flush(), api, deny,
     );
+    attachments = new DraftAttachmentController(
+      receipt.content.id, receipt.content.generation, doc, provider, publish,
+      screenshotAuthority, screenshotAllowed, () => moves.flush(), api, deny,
+    );
     removals = new DraftRemovalController(
       receipt.content.id, receipt.content.generation, doc, provider, publish,
       screenshotAuthority, screenshotAllowed, () => moves.flush(), api, deny,
@@ -416,6 +431,7 @@ export function useDraftCollaboration(
       provider,
       undo,
       history,
+      attachments,
       removals,
       replacements,
       annotations,
@@ -444,6 +460,7 @@ export function useDraftCollaboration(
       window.removeEventListener("focus", fresh);
       clearInterval(timer);
       runtime.current = null;
+      attachments.destroy();
       removals.destroy();
       replacements.destroy();
       annotations.destroy();
@@ -508,6 +525,8 @@ export function useDraftCollaboration(
         !current ||
         current.denied ||
         current.stale ||
+        current.attachments.view.pending ||
+        current.attachments.view.unknown ||
         current.removals.view.pending ||
         current.removals.view.unknown ||
         current.replacements.view.pending ||
@@ -560,6 +579,8 @@ export function useDraftCollaboration(
         current.denied ||
         current.stale ||
         current.history.busy ||
+        current.attachments.view.pending ||
+        current.attachments.view.unknown ||
         current.removals.view.pending ||
         current.removals.view.unknown ||
         current.replacements.view.pending ||
@@ -591,6 +612,8 @@ export function useDraftCollaboration(
       return (
         !!current &&
         (current.provider.unsyncedChanges > 0 ||
+          current.attachments.view.pending ||
+          current.attachments.view.unknown ||
           current.removals.view.pending ||
           current.removals.view.unknown ||
           current.replacements.view.pending ||
@@ -640,6 +663,8 @@ export function useDraftCollaboration(
         !current ||
         current.denied ||
         current.stale ||
+        current.attachments.view.pending ||
+        current.attachments.view.unknown ||
         current.removals.view.pending ||
         current.removals.view.unknown ||
         current.replacements.view.pending ||
@@ -667,6 +692,8 @@ export function useDraftCollaboration(
         current.denied ||
         current.stale ||
         current.history.busy ||
+        current.attachments.view.pending ||
+        current.attachments.view.unknown ||
         current.removals.view.pending ||
         current.removals.view.unknown ||
         current.replacements.view.pending ||
@@ -710,6 +737,7 @@ export function useDraftCollaboration(
         current.stale ||
         current.history.busy ||
         [
+          current.attachments,
           current.removals,
           current.replacements,
           current.annotations,
@@ -734,6 +762,7 @@ export function useDraftCollaboration(
       runtime.current?.sectionCreations.dismissError(),
     checkSectionMove: () => runtime.current?.sectionMoves.check(),
     reviewSectionMove: () => runtime.current?.sectionMoves.dismissError(),
+    checkAttachment: () => runtime.current?.attachments.check(),
     checkRemoval: () => runtime.current?.removals.check(),
     checkReplacement: () => runtime.current?.replacements.check(),
     checkAnnotations: () => runtime.current?.annotations.check(),
@@ -744,6 +773,7 @@ export function useDraftCollaboration(
       if (!current || current.history.busy || !current.history.unavailable)
         return;
       current.history.skip(direction);
+      current.attachments.dismissError();
       current.removals.dismissError();
       current.replacements.dismissError();
       current.annotations.dismissError();
@@ -758,6 +788,8 @@ export function useDraftCollaboration(
         !current ||
         current.denied ||
         current.stale ||
+        current.attachments.view.pending ||
+        current.attachments.view.unknown ||
         current.removals.view.pending ||
         current.removals.view.unknown ||
         current.replacements.view.pending ||
@@ -805,6 +837,7 @@ export function useDraftCollaboration(
           (entry, direction, latest) => current.annotations.inverse(entry, direction, latest),
           (entry, direction, latest) => current.replacements.inverse(entry, direction, latest),
           (entry, direction, latest) => current.removals.inverse(entry, direction, latest),
+          (entry, direction, latest) => current.attachments.inverse(entry, direction, latest),
         );
         current.provider.flushPendingUpdates();
       } catch (reason) {
@@ -828,7 +861,8 @@ export function useDraftCollaboration(
       const current = runtime.current;
       if (!current || current.denied || current.stale)
         throw new Error("This Draft is unavailable.");
-      if (current.removals.view.pending || current.removals.view.unknown ||
+      if (current.attachments.view.pending || current.attachments.view.unknown ||
+        current.removals.view.pending || current.removals.view.unknown ||
         current.replacements.view.pending || current.replacements.view.unknown ||
         current.annotations.view.pending || current.annotations.view.unknown || current.history.busy)
         throw new Error("Resolve the current annotation action first.");
@@ -888,6 +922,16 @@ export function useDraftCollaboration(
       const bytes = Uint8Array.from(atob(value.stateBase64), character => character.charCodeAt(0));
       Y.applyUpdate(current.doc, bytes, current.provider);
       if (value.operation) current.history.confirmRemoval(value.operation);
+    },
+    async acceptAttachmentState(value: DocumentAttachmentStatus) {
+      const current = runtime.current;
+      if (!current || current.denied || current.stale) return;
+      if (value.content.id !== receipt.content.id || value.content.projectId !== receipt.content.projectId || value.content.kind !== "document")
+        throw new Error("This screenshot attachment result is unavailable.");
+      if (value.content.generation !== receipt.content.generation) { await current.check(); return; }
+      const bytes = Uint8Array.from(atob(value.stateBase64), character => character.charCodeAt(0));
+      Y.applyUpdate(current.doc, bytes, current.provider);
+      if (value.operation) current.history.confirmAttachment(value.operation);
     },
     retry() {
       const current = runtime.current;
