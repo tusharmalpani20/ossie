@@ -1,8 +1,13 @@
+import type { DocumentReplacementSaveHistory } from "./document-replacement-history";
 import type { DocumentDraft } from "./draft-types";
 import type { DocumentHistoryContext } from "./document-history";
 import { annotationBaseline, type DocumentAnnotationBaseline, type DocumentAnnotationStep } from "./document-annotations";
 import { canonicalRedactionState } from "./document-redactions";
 import { draftId, invalidDraft } from "./draft-validation";
+export type DocumentReplacementState = DocumentAnnotationBaseline & { assetId: string };
+export function replacementState(value: unknown): DocumentReplacementState {
+    return JSON.parse(canonicalReplacementState(value as DocumentReplacementState)) as DocumentReplacementState;
+}
 export type DocumentReplacementReview = {
     content: DocumentHistoryContext;
     step: DocumentAnnotationStep;
@@ -35,6 +40,7 @@ export type DocumentReplacementOperation = {
     revision: number;
     stateDigest: string;
     createdAt: string;
+    history?: DocumentReplacementSaveHistory | null;
 };
 export type DocumentReplacementStatus = {
     operation: DocumentReplacementOperation | null;
