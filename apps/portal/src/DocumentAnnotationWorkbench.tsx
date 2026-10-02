@@ -3,6 +3,8 @@ import {
   createId,
   type DocumentAnnotationBaseline,
   type DocumentAnnotationStatus,
+  type DocumentRedactionStatus,
+  type DocumentReplacementStatus,
   type DocumentAnnotation,
 } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
@@ -42,6 +44,8 @@ export function DocumentAnnotationWorkbench({
   onClose,
   onUnavailable,
   onAccepted,
+  onRedactionAccepted,
+  onReplacementAccepted,
   onSaved,
   onReconnect,
   presence,
@@ -58,6 +62,8 @@ export function DocumentAnnotationWorkbench({
   onClose: () => void;
   onUnavailable: () => void;
   onAccepted: (value: DocumentAnnotationStatus) => Promise<void>;
+  onRedactionAccepted: (value: DocumentRedactionStatus) => Promise<void>;
+  onReplacementAccepted: (value: DocumentReplacementStatus) => Promise<void>;
   onSaved: (value: DocumentAnnotationStatus) => void;
   onReconnect: () => void;
 }) {
@@ -92,12 +98,14 @@ export function DocumentAnnotationWorkbench({
     authorityRef = useRef<() => Promise<"allowed" | "stale" | "denied">>(
       async () => "denied",
     ),
-    unavailableRef = useRef<() => void>(() => {}),
+    unavailableRef = useRef<() => void>(() => { }),
     authorityScope = useRef(0);
   const callbacks = useRef({
     onClose,
     onUnavailable,
     onAccepted,
+    onRedactionAccepted,
+    onReplacementAccepted,
     onSaved,
     onReconnect,
   });
@@ -105,6 +113,8 @@ export function DocumentAnnotationWorkbench({
     onClose,
     onUnavailable,
     onAccepted,
+    onRedactionAccepted,
+    onReplacementAccepted,
     onSaved,
     onReconnect,
   };
@@ -257,7 +267,7 @@ export function DocumentAnnotationWorkbench({
       const changes =
         !!baseline.current &&
         JSON.stringify(history.current?.value) !==
-          JSON.stringify(baseline.current);
+        JSON.stringify(baseline.current);
       if (changes) {
         event.preventDefault();
         pendingLeave.current =
@@ -271,7 +281,7 @@ export function DocumentAnnotationWorkbench({
         controller.current?.blocked ||
         (baseline.current &&
           JSON.stringify(history.current?.value) !==
-            JSON.stringify(baseline.current))
+          JSON.stringify(baseline.current))
       ) {
         event.preventDefault();
         event.returnValue = "";
@@ -380,23 +390,23 @@ export function DocumentAnnotationWorkbench({
         ...value.annotations,
         tool === "arrow"
           ? {
-              id,
-              type: "arrow",
-              x: 0.25,
-              y: 0.3,
-              endX: 0.7,
-              endY: 0.65,
-              label: "",
-            }
+            id,
+            type: "arrow",
+            x: 0.25,
+            y: 0.3,
+            endX: 0.7,
+            endY: 0.65,
+            label: "",
+          }
           : {
-              id,
-              type: tool,
-              x: 0.25,
-              y: 0.25,
-              width: 0.25,
-              height: 0.15,
-              label: "",
-            },
+            id,
+            type: tool,
+            x: 0.25,
+            y: 0.25,
+            width: 0.25,
+            height: 0.15,
+            label: "",
+          },
       ],
     }));
     setSelected(id);
@@ -409,12 +419,12 @@ export function DocumentAnnotationWorkbench({
       annotations: value.annotations.map((mark) =>
         mark.id === selectedMark.id
           ? adjustAnnotation(
-              mark,
-              dx / review.source.width,
-              dy / review.source.height,
-              adjustment,
-              review.source,
-            )
+            mark,
+            dx / review.source.width,
+            dy / review.source.height,
+            adjustment,
+            review.source,
+          )
           : mark,
       ),
     }));
@@ -772,7 +782,7 @@ export function DocumentAnnotationWorkbench({
           connected={connected}
           onDenied={() => unavailableRef.current()}
           onAccepted={(value) =>
-            callbacks.current.onAccepted({ ...value, operation: null })
+            callbacks.current.onReplacementAccepted(value)
           }
           onClose={() => setReplacementOpen(false)}
           onDone={() => {
@@ -782,7 +792,7 @@ export function DocumentAnnotationWorkbench({
           onReconnect={onReconnect}
           finalFocus={() =>
             replacementTrigger.current?.isConnected &&
-            !replacementTrigger.current.disabled
+              !replacementTrigger.current.disabled
               ? replacementTrigger.current
               : heading.current
           }
@@ -799,7 +809,7 @@ export function DocumentAnnotationWorkbench({
           authority={() => authorityRef.current()}
           onDenied={() => unavailableRef.current()}
           onAccepted={(value) =>
-            callbacks.current.onAccepted({ ...value, operation: null })
+            callbacks.current.onRedactionAccepted(value)
           }
           onClose={() => setRedactionOpen(false)}
           onDone={() => {

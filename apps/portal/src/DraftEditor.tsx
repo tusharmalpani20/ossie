@@ -46,6 +46,7 @@ export function DraftEditor({
     "undo",
   );
   const moving =
+    collaboration.redaction.pending || collaboration.redaction.unknown ||
     collaboration.attachment.pending || collaboration.attachment.unknown ||
     collaboration.removal.pending || collaboration.removal.unknown ||
     collaboration.replacement.pending ||
@@ -203,24 +204,26 @@ export function DraftEditor({
   const status = collaboration.stale
     ? "Draft generation changed · Local proposals retained"
     : moving
-      ? collaboration.attachment.pending || collaboration.attachment.unknown
-        ? "Screenshot attachment awaiting confirmation · Editing paused"
-        : collaboration.removal.pending || collaboration.removal.unknown
-          ? "Screenshot removal awaiting confirmation · Editing paused"
-          : collaboration.replacement.pending || collaboration.replacement.unknown
-            ? "Screenshot replacement awaiting confirmation · Editing paused"
-            : collaboration.annotation.pending || collaboration.annotation.unknown
-              ? "Annotation action awaiting confirmation · Editing paused"
-              : collaboration.text.pending || collaboration.text.unknown
-                ? "Text change awaiting confirmation · Editing paused"
-                : collaboration.sectionCreation.pending ||
-                  collaboration.sectionCreation.unknown
-                  ? "Section insertion awaiting confirmation · Editing paused"
-                  : collaboration.sectionMove.pending ||
-                    collaboration.sectionMove.unknown
-                    ? "Section move awaiting confirmation · Editing paused"
-                    : "Move awaiting confirmation · Editing paused"
-      : collaboration.attachment.error || collaboration.removal.error || collaboration.replacement.error || collaboration.annotation.error || collaboration.move.error ||
+      ? collaboration.redaction.pending || collaboration.redaction.unknown
+        ? "True Redaction awaiting confirmation · Editing paused"
+        : collaboration.attachment.pending || collaboration.attachment.unknown
+          ? "Screenshot attachment awaiting confirmation · Editing paused"
+          : collaboration.removal.pending || collaboration.removal.unknown
+            ? "Screenshot removal awaiting confirmation · Editing paused"
+            : collaboration.replacement.pending || collaboration.replacement.unknown
+              ? "Screenshot replacement awaiting confirmation · Editing paused"
+              : collaboration.annotation.pending || collaboration.annotation.unknown
+                ? "Annotation action awaiting confirmation · Editing paused"
+                : collaboration.text.pending || collaboration.text.unknown
+                  ? "Text change awaiting confirmation · Editing paused"
+                  : collaboration.sectionCreation.pending ||
+                    collaboration.sectionCreation.unknown
+                    ? "Section insertion awaiting confirmation · Editing paused"
+                    : collaboration.sectionMove.pending ||
+                      collaboration.sectionMove.unknown
+                      ? "Section move awaiting confirmation · Editing paused"
+                      : "Move awaiting confirmation · Editing paused"
+      : collaboration.redaction.error || collaboration.attachment.error || collaboration.removal.error || collaboration.replacement.error || collaboration.annotation.error || collaboration.move.error ||
         collaboration.sectionMove.error ||
         collaboration.sectionCreation.error ||
         collaboration.text.error ||
@@ -362,6 +365,12 @@ export function DraftEditor({
         <p className="content-note" role="status">
           {insertionProposal}
         </p>
+      )}
+      {collaboration.redaction.unknown && (
+        <Button disabled={collaboration.redaction.pending} onClick={() => void collaboration.checkRedaction()}>Check True Redaction status</Button>
+      )}
+      {collaboration.redaction.error && !collaboration.redaction.unknown && !collaboration.historyUnavailable && (
+        <p className="form-error" role="alert">{collaboration.redaction.error}</p>
       )}
       {collaboration.attachment.unknown && (
         <Button disabled={collaboration.attachment.pending} onClick={() => void collaboration.checkAttachment()}>Check screenshot attachment status</Button>

@@ -205,6 +205,8 @@ export function useDraftScreenshotFlow({
           onAccessLost();
         }}
         onAccepted={collaboration.acceptAnnotationState}
+        onRedactionAccepted={collaboration.acceptRedactionState}
+        onReplacementAccepted={collaboration.acceptReplacementState}
         onSaved={(outcome) => {
           setAnnotationStep(null);
           onNotice(
