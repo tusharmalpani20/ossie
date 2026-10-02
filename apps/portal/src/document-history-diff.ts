@@ -24,14 +24,14 @@ function blocks(draft: DocumentDraft) {
     })),
   );
 }
-function highlights(step: DocumentStep | undefined): string | null {
+function annotations(step: DocumentStep | undefined): string | null {
   if (!step) return null;
-  if (!step.annotations.length) return "No Highlights";
+  if (!step.annotations.length) return "No annotations";
   const percent = (value: number) => `${Number((value * 100).toPrecision(12))}%`;
   return step.annotations
     .map(
       (mark, index) =>
-        `${index + 1}. Highlight “${mark.label}” · left ${percent(mark.x)}, top ${percent(mark.y)}, width ${percent(mark.width)}, height ${percent(mark.height)}`,
+        `${index + 1}. ${mark.type === "highlight" ? "Highlight" : "Box"} “${mark.label}” · left ${percent(mark.x)}, top ${percent(mark.y)}, width ${percent(mark.width)}, height ${percent(mark.height)}`,
     )
     .join("\n");
 }
@@ -115,7 +115,7 @@ export function documentHistoryChanges(
         JSON.stringify(oldStep?.annotations ?? null) !==
         JSON.stringify(newStep?.annotations ?? null)
       )
-        text(`${name} · Highlights`, highlights(oldStep), highlights(newStep));
+        text(`${name} · annotations`, annotations(oldStep), annotations(newStep));
       text(
         `${name} · captured page`,
         oldStep?.sourceUrl ?? null,

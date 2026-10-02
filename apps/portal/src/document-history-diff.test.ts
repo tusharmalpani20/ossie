@@ -147,9 +147,9 @@ test("saved Highlights and explicit Decorative role produce readable changes wit
       after: "Decorative",
     },
     {
-      label: "Step 1: Find References · Highlights",
+      label: "Step 1: Find References · annotations",
       kind: "text",
-      before: "No Highlights",
+      before: "No annotations",
       after:
         "1. Highlight “References entry” · left 10%, top 20%, width 25%, height 10%",
     },
@@ -164,5 +164,26 @@ test("saved Highlights and explicit Decorative role produce readable changes wit
   expect(changes[0]!.after).toContain("left 15%");
   expect(JSON.stringify(changes)).not.toContain("private-");
   movedStep.annotations = [];
-  expect(documentHistoryChanges(moved, after)[0]!.before).toBe("No Highlights");
+  expect(documentHistoryChanges(moved, after)[0]!.before).toBe("No annotations");
+});
+test("a Box in mixed saved marks is named by its actual type and kind-only edits are visible", () => {
+  const before = fixture();
+  before.sections[0]!.blocks = [{
+    id: "private-step", type: "step", title: "Review controls",
+    body: { type: "doc", content: [{ type: "paragraph", content: [] }] },
+    sourceUrl: null, assetId: "private-asset", altText: "Controls",
+    annotations: [{ id: "private-mark", type: "highlight", label: "Search control", x: .1, y: .2, width: .25, height: .1 }],
+  }];
+  const after = structuredClone(before);
+  const step = after.sections[0]!.blocks[0]!;
+  if (step.type !== "step") throw new Error();
+  // Runtime input exercises the reader before the shared Box union is added.
+  Object.assign(step.annotations[0]!, { type: "box" });
+  const changes = documentHistoryChanges(before, after);
+  expect(changes).toEqual([{
+    label: "Step 1: Review controls · annotations", kind: "text",
+    before: "1. Highlight “Search control” · left 10%, top 20%, width 25%, height 10%",
+    after: "1. Box “Search control” · left 10%, top 20%, width 25%, height 10%",
+  }]);
+  expect(JSON.stringify(changes)).not.toContain("private-");
 });
