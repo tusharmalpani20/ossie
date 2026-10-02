@@ -92,6 +92,15 @@ test("lost annotation acknowledgement checks the same identity without another P
         height: 0.3,
         label: "Outlined detail",
       },
+      {
+        id: "01M3XCHYABZKBWQS08VDFWX74R",
+        type: "arrow",
+        x: 0.8,
+        y: 0.8,
+        endX: 0.2,
+        endY: 0.2,
+        label: "Directed entry",
+      },
     ],
   });
   expect(controller.blocked).toBe(true);
@@ -105,7 +114,7 @@ test("lost annotation acknowledgement checks the same identity without another P
       calls.find((call) => call.body !== undefined)!
         .body as DocumentAnnotationProposal
     ).annotations.map((mark) => mark.type),
-  ).toEqual(["highlight", "box"]);
+  ).toEqual(["highlight", "box", "arrow"]);
   expect(calls.at(-1)!.path).toContain(
     `/annotation-operations/${id}?generation=1&stepId=${stepId}&proposalDigest=`,
   );

@@ -55,7 +55,7 @@
   width: 100%;
   height: 100%;
   pointer-events: none;
-  overflow: visible;
+  overflow: hidden;
 }
 .annotation-mark {
   position: absolute;
@@ -177,4 +177,39 @@
   .annotation-actions > button {
     white-space: normal;
   }
+}
+
+.annotation-arrow-hit,
+.annotation-arrow-endpoint {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+  border: 0;
+  background: transparent;
+  cursor: move;
+}
+.annotation-arrow-endpoint {
+  display: grid;
+  place-items: center;
+  z-index: 2;
+}
+.annotation-arrow-endpoint span {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--foreground);
+  background: var(--main);
+  color: var(--main-foreground);
+  font-weight: 700;
+  font-size: 12px;
+}
+.annotation-arrow-endpoint-start span {
+  border-radius: 50%;
+}
+.annotation-arrow-hit:focus-visible,
+.annotation-arrow-endpoint:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: -3px;
 }

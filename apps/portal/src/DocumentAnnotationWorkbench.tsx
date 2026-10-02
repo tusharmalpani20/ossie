@@ -21,7 +21,8 @@ import { AnnotationHistory } from "./annotation-history";
 import { AnnotationSaveController } from "./annotation-save-controller";
 import { AnnotationStage } from "./annotation-stage";
 import { AnnotationInspector } from "./AnnotationInspector";
-import { adjustRectangle } from "./annotation-geometry";
+import { annotationKind } from "./AnnotationOverlay";
+import { adjustAnnotation, type MarkAdjustment } from "./annotation-geometry";
 import "./document-annotations.css";
 const empty: DocumentAnnotationBaseline = {
   annotations: [],
@@ -285,7 +286,7 @@ export function DocumentAnnotationWorkbench({
       (mark) => !mark.label.trim() || mark.label.length > 1000,
     );
     if (invalid) {
-      fields.label = `Describe this ${invalid.type === "box" ? "Box" : "Highlight"} before saving.`;
+      fields.label = `Describe this ${annotationKind(invalid.type)} before saving.`;
       setSelected(invalid.id);
       focusLabel.current = true;
       label.current?.focus();
@@ -361,39 +362,43 @@ export function DocumentAnnotationWorkbench({
       ...value,
       annotations: [
         ...value.annotations,
-        {
-          id,
-          type: tool,
-          x: 0.25,
-          y: 0.25,
-          width: 0.25,
-          height: 0.15,
-          label: "",
-        },
+        tool === "arrow"
+          ? {
+              id,
+              type: "arrow",
+              x: 0.25,
+              y: 0.3,
+              endX: 0.7,
+              endY: 0.65,
+              label: "",
+            }
+          : {
+              id,
+              type: tool,
+              x: 0.25,
+              y: 0.25,
+              width: 0.25,
+              height: 0.15,
+              label: "",
+            },
       ],
     }));
     setSelected(id);
     focusLabel.current = true;
   }
-  function nudge(dx: number, dy: number, resize: boolean) {
+  function nudge(dx: number, dy: number, adjustment: MarkAdjustment) {
     if (!selectedMark || !review) return;
     grouped((value) => ({
       ...value,
       annotations: value.annotations.map((mark) =>
         mark.id === selectedMark.id
-          ? {
-              ...mark,
-              ...adjustRectangle(
-                mark,
-                dx / review.source.width,
-                dy / review.source.height,
-                resize,
-                {
-                  width: 1 / review.source.width,
-                  height: 1 / review.source.height,
-                },
-              ),
-            }
+          ? adjustAnnotation(
+              mark,
+              dx / review.source.width,
+              dy / review.source.height,
+              adjustment,
+              review.source,
+            )
           : mark,
       ),
     }));
@@ -552,7 +557,7 @@ export function DocumentAnnotationWorkbench({
           disabled={disabled || value.annotations.length >= 200}
           onClick={add}
         >
-          Add {tool === "box" ? "Box" : "Highlight"}
+          Add {annotationKind(tool)}
         </Button>
         <Button
           variant="neutral"
@@ -584,8 +589,8 @@ export function DocumentAnnotationWorkbench({
       )}
       {imageLoaded && !value.annotations.length && (
         <p className="content-note">
-          No annotations yet. Choose Highlight or Box, draw on the screenshot or
-          use Add, then describe the marked area.
+          No annotations yet. Choose Highlight, Arrow or Box, draw on the
+          screenshot or use Add, then describe the marked area.
         </p>
       )}
       <div className="annotation-layout">

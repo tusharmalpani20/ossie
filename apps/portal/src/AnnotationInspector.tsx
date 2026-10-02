@@ -1,3 +1,5 @@
+import { annotationKind } from "./AnnotationOverlay";
+import type { MarkAdjustment } from "./annotation-geometry";
 import { Button } from "@ossie/ui/components/button";
 import { Input } from "@ossie/ui/components/input";
 import { Textarea } from "@ossie/ui/components/textarea";
@@ -31,7 +33,7 @@ export function AnnotationInspector({
   onChange: (value: DocumentAnnotationBaseline) => void;
   onBegin: () => void;
   onCommit: () => void;
-  onNudge: (dx: number, dy: number, resize: boolean) => void;
+  onNudge: (dx: number, dy: number, adjustment: MarkAdjustment) => void;
   onRemove: () => void;
   disabled: boolean;
   errors: Record<string, string>;
@@ -51,7 +53,7 @@ export function AnnotationInspector({
     { value: "informative", label: "Informative screenshot" },
     { value: "decorative", label: "Decorative screenshot" },
   ];
-  const kind = selected?.type === "box" ? "Box" : "Highlight";
+  const kind = annotationKind(selected?.type ?? "highlight");
   return (
     <aside className="workspace-card annotation-inspector">
       <h2>
@@ -145,7 +147,7 @@ export function AnnotationInspector({
           <h3>Adjust {kind}</h3>
           <p className="content-meta">
             One pixel per adjustment. Keyboard Shift + arrows moves ten; Alt +
-            arrows resizes.
+            arrows adjusts the Arrow end point or resizes a rectangle.
           </p>
           <div className="annotation-nudge">
             {[
@@ -158,29 +160,57 @@ export function AnnotationInspector({
                 key={String(label)}
                 variant="neutral"
                 disabled={disabled}
-                onClick={() => onNudge(Number(x), Number(y), false)}
+                onClick={() => onNudge(Number(x), Number(y), "move")}
               >
                 {label}
               </Button>
             ))}
           </div>
-          <div className="annotation-nudge">
-            {[
-              ["Narrower", -1, 0],
-              ["Wider", 1, 0],
-              ["Shorter", 0, -1],
-              ["Taller", 0, 1],
-            ].map(([label, x, y]) => (
-              <Button
-                key={String(label)}
-                variant="neutral"
-                disabled={disabled}
-                onClick={() => onNudge(Number(x), Number(y), true)}
-              >
-                {label}
-              </Button>
-            ))}
-          </div>
+          {selected.type === "arrow" ? (
+            <>
+              {(["start", "end"] as const).map((endpoint) => (
+                <div key={endpoint}>
+                  <h3>Adjust {endpoint} point</h3>
+                  <div className="annotation-nudge">
+                    {[
+                      ["Left", -1, 0],
+                      ["Up", 0, -1],
+                      ["Down", 0, 1],
+                      ["Right", 1, 0],
+                    ].map(([label, x, y]) => (
+                      <Button
+                        key={String(label)}
+                        variant="neutral"
+                        disabled={disabled}
+                        onClick={() => onNudge(Number(x), Number(y), endpoint)}
+                      >
+                        {endpoint === "start" ? "Start" : "End"}{" "}
+                        {String(label).toLowerCase()}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </>
+          ) : (
+            <div className="annotation-nudge">
+              {[
+                ["Narrower", -1, 0],
+                ["Wider", 1, 0],
+                ["Shorter", 0, -1],
+                ["Taller", 0, 1],
+              ].map(([label, x, y]) => (
+                <Button
+                  key={String(label)}
+                  variant="neutral"
+                  disabled={disabled}
+                  onClick={() => onNudge(Number(x), Number(y), "resize")}
+                >
+                  {label}
+                </Button>
+              ))}
+            </div>
+          )}
           <Button variant="danger" disabled={disabled} onClick={onRemove}>
             Remove {kind}
           </Button>
