@@ -249,3 +249,24 @@ test("Crop-only history shows the visible viewport and removal without changing 
     before: "left 10%, top 20%, width 50%, height 25%", after: "Full screenshot",
   });
 });
+
+test("removed screenshot comparison names absence rather than an informative full image", () => {
+  const before = fixture();
+  before.sections[0]!.blocks = [{
+    id: "private-step", type: "step", title: "Keep instructions",
+    body: { type: "doc", content: [{ type: "paragraph", content: [] }] },
+    sourceUrl: null, assetId: "private-asset", altText: "Retained description",
+    annotations: [], crop: { x: .1, y: .2, width: .5, height: .5 },
+  }];
+  const after = structuredClone(before);
+  const step = after.sections[0]!.blocks[0]!;
+  if (step.type !== "step") throw new Error("Expected Step fixture");
+  step.assetId = null;
+  step.annotations = [];
+  delete step.crop;
+  delete step.decorative;
+  const changes = documentHistoryChanges(before, after);
+  expect(changes.find(change => change.label.endsWith("screenshot role"))?.after).toBe("No screenshot");
+  expect(changes.find(change => change.label.endsWith("screenshot"))?.after).toBe("No screenshot");
+  expect(changes.find(change => change.label.endsWith("screenshot crop"))?.after).toBe("No screenshot");
+});

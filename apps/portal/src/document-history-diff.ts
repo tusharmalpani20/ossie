@@ -27,6 +27,7 @@ function blocks(draft: DocumentDraft) {
 const percent = (value: number) => `${Number((value * 100).toPrecision(12))}%`;
 function crop(step: DocumentStep | undefined): string | null {
   if (!step) return null;
+  if (step.assetId === null) return "No screenshot";
   if (!step.crop) return "Full screenshot";
   const { x, y, width, height } = step.crop;
   return `left ${percent(x)}, top ${percent(y)}, width ${percent(width)}, height ${percent(height)}`;
@@ -116,8 +117,8 @@ export function documentHistoryChanges(
       );
       text(
         `${name} · screenshot role`,
-        oldStep ? (oldStep.decorative ? "Decorative" : "Informative") : null,
-        newStep ? (newStep.decorative ? "Decorative" : "Informative") : null,
+        oldStep ? (oldStep.assetId === null ? "No screenshot" : oldStep.decorative ? "Decorative" : "Informative") : null,
+        newStep ? (newStep.assetId === null ? "No screenshot" : newStep.decorative ? "Decorative" : "Informative") : null,
       );
       if (JSON.stringify(oldStep?.crop ?? null) !== JSON.stringify(newStep?.crop ?? null))
         text(`${name} · screenshot crop`, crop(oldStep), crop(newStep));
@@ -134,8 +135,8 @@ export function documentHistoryChanges(
       if (oldStep?.assetId !== newStep?.assetId)
         text(
           `${name} · screenshot`,
-          oldStep ? "Previous saved screenshot" : null,
-          newStep ? "Saved screenshot at this point" : null,
+          oldStep ? (oldStep.assetId === null ? "No screenshot" : "Previous saved screenshot") : null,
+          newStep ? (newStep.assetId === null ? "No screenshot" : "Saved screenshot at this point") : null,
         );
     }
     if (
