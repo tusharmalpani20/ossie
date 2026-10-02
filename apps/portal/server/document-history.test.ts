@@ -445,3 +445,16 @@ test("Divider history searches fixed lifecycle summaries without private IDs or 
   for (const query of ["private-divider", "private-digest", "private-gap"])
     expect((await history(s, `?q=${query}`)).data.total).toBe(0);
 });
+
+test("GIF history filters and searches lifecycle meaning without private media payload", async () => {
+  const s = await setup("history-gif-lifecycle");
+  for (const action of ["created", "removed", "restored"])
+    await append(s, `content.draft.gif_${action}`, { changes: { gifId: "private-gif", assetId: "private-asset", altText: "private-description", gifDigest: "private-digest" } });
+  const result = await history(s, "?type=gif-insertion");
+  expect(result.status).toBe(200);
+  expect(result.data.total).toBe(3);
+  expect(result.data.items.map((item: { summary: string }) => item.summary)).toEqual(["GIF insertion restored.", "GIF insertion undone.", "GIF added."]);
+  expect((await history(s, "?type=gif-insertion&q=insertion%20undone")).data.total).toBe(1);
+  for (const query of ["private-gif", "private-asset", "private-description", "private-digest"])
+    expect((await history(s, `?q=${query}`)).data.total).toBe(0);
+});

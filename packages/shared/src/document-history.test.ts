@@ -145,3 +145,11 @@ test("Divider lifecycle has fixed readable history without private receipt metad
   }
   expect(DOCUMENT_HISTORY_FILTERS).toContainEqual({ value: "divider-insertion", label: "Divider insertion" });
 });
+
+test("GIF insertion lifecycle is readable without disclosing media or receipt metadata", () => {
+  const metadata = { changes: { gifId: "private-gif", assetId: "private-asset", altText: "private-description", gifDigest: "private-digest", placement: "private-gap" } };
+  for (const [action, label] of [["created", "GIF added"], ["removed", "GIF insertion undone"], ["restored", "GIF insertion restored"]]) {
+    expect(historyOperationInfo(`content.draft.gif_${action}`, metadata)).toEqual({ type: "gif-insertion", label, summary: `${label}.` });
+  }
+  expect(DOCUMENT_HISTORY_FILTERS).toContainEqual({ value: "gif-insertion", label: "GIF insertion" });
+});

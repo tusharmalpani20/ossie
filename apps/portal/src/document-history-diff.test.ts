@@ -336,3 +336,21 @@ test("Divider comparison names insertion and moves without invented title or bod
     { label: "Block removed", kind: "text", before: "Divider block 1 · Workflow", after: null },
   ]);
 });
+
+test("GIF comparison describes protected image, description and role without a title or body", () => {
+  const before = fixture(), after = structuredClone(before);
+  // This future-kind fixture exercises the comparison boundary before schema support lands.
+  after.sections[0]!.blocks = [{ id: "private-gif", type: "gif", assetId: "private-asset", altText: "References panel opens" }] as unknown as DocumentDraft["sections"][number]["blocks"];
+  expect(documentHistoryChanges(before, after)).toEqual([
+    { label: "Block added", kind: "text", before: null, after: "GIF block 1 · Workflow" },
+    { label: "GIF block 1 · image description", kind: "text", before: null, after: "References panel opens" },
+    { label: "GIF block 1 · image role", kind: "text", before: null, after: "Informative" },
+    { label: "GIF block 1 · image", kind: "text", before: null, after: "Saved GIF at this point" },
+  ]);
+  const moved = structuredClone(after);
+  moved.sections.push({ id: "review", title: "Review", blocks: [moved.sections[0]!.blocks.pop()!] });
+  expect(documentHistoryChanges(after, moved)).toContainEqual({ label: "GIF block 1 · position", kind: "text", before: "Workflow · position 1", after: "Review · position 1" });
+  const removed = documentHistoryChanges(after, before);
+  expect(removed).toContainEqual({ label: "Block removed", kind: "text", before: "GIF block 1 · Workflow", after: null });
+  expect(removed.some(change => change.kind === "body" || change.label.endsWith(" · title") || JSON.stringify(change).includes("private-"))).toBe(false);
+});
