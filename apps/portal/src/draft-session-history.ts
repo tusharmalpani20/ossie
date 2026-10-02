@@ -68,6 +68,7 @@ export class DraftSessionHistory {
   busy = false;
   private replaying = false;
   private readonly latestOwn = new Map<string, string>();
+  private readonly latestOwnMove = new Map<string, string>();
   private readonly latestOwnSection = new Map<string, string>();
   private readonly added = ({ stackItem }: { stackItem: StackItem }) => {
     if (this.replaying) return;
@@ -106,6 +107,13 @@ export class DraftSessionHistory {
     );
     for (const id of this.latestOwn.keys())
       if (!retained.has(id)) this.latestOwn.delete(id);
+    const retainedMoves = new Set(
+      [...this.undo, ...this.redo].flatMap((entry) =>
+        entry.type === "move" ? [entry.move.blockId] : [],
+      ),
+    );
+    for (const id of this.latestOwnMove.keys())
+      if (!retainedMoves.has(id)) this.latestOwnMove.delete(id);
     const retainedSections = new Set(
       [...this.undo, ...this.redo].flatMap((entry) =>
         entry.type === "section" ? [entry.section.sectionId] : [],
@@ -127,6 +135,7 @@ export class DraftSessionHistory {
     this.drop(this.redo.splice(0));
     this.undo.push({ type: "move", move });
     this.latestOwn.set(move.blockId, move.operationId);
+    this.latestOwnMove.set(move.blockId, move.operationId);
     this.trim();
     this.unavailable = "";
     this.changed();
@@ -225,6 +234,7 @@ export class DraftSessionHistory {
     move: (
       entry: MoveHistory,
       direction: HistoryDirection,
+      latestOwnMoveOperation: string,
     ) => Promise<MoveHistory>,
     text?: (
       entry: TextHistory,
@@ -247,9 +257,14 @@ export class DraftSessionHistory {
     this.changed();
     try {
       if (entry.type === "move") {
-        const receipt = await move(entry.move, direction);
+        const receipt = await move(
+          entry.move,
+          direction,
+          this.latestOwnMove.get(entry.move.blockId) ?? entry.move.operationId,
+        );
         // Keep the original semantic orientation while advancing its inverse guard.
         this.latestOwn.set(receipt.blockId, receipt.operationId);
+        this.latestOwnMove.set(receipt.blockId, receipt.operationId);
         entry.move = {
           ...entry.move,
           operationId: receipt.operationId,
@@ -332,6 +347,7 @@ export class DraftSessionHistory {
   destroy() {
     this.actor.manager.off("stack-item-added", this.added);
     this.latestOwn.clear();
+    this.latestOwnMove.clear();
     this.latestOwnSection.clear();
   }
 }

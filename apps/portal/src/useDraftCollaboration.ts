@@ -561,14 +561,14 @@ export function useDraftCollaboration(
         current.provider.flushPendingUpdates();
         await current.history.run(
           direction,
-          (entry, direction) =>
+          (entry, direction, latest) =>
             current.moves.move(
               {
                 blockId: entry.blockId,
                 source: direction === "undo" ? entry.after : entry.before,
                 destination: direction === "undo" ? entry.before : entry.after,
               },
-              entry.operationId,
+              latest,
             ),
           (entry, direction, latest) =>
             current.texts.inverse(entry, direction, latest),
