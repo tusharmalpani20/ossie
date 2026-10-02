@@ -17,7 +17,7 @@ test("capture maps real Step or Screen structure in reviewed order using intrins
   const document = buildCaptureDraft("document", "Guide", "", inputs).canonical;
   expect(document.kind).toBe("document");
   if (document.kind !== "document") throw new Error("Expected Document");
-  expect(document.sections[0]!.blocks.map(block => block.assetId)).toEqual(inputs.map(input => input.assetId));
+  expect(document.sections[0]!.blocks.map(block => block.type === "step" ? block.assetId : null)).toEqual(inputs.map(input => input.assetId));
   expect(document.sections[0]!.blocks[0]).toMatchObject({ type: "step", title: "Open settings", altText: inputs[0]!.altText, sourceUrl: inputs[0]!.sourceUrl, body: { type: "doc", content: [{ type: "paragraph", content: [] }] }, annotations: [] });
   const result = buildCaptureDraft("demo", "Demo", "", inputs);
   expect(decodeDraft(result.state)).toEqual(result.canonical);
@@ -60,7 +60,8 @@ test("independent label editing and ID-order movement merge without re-integrati
     expect(merged).toEqual(decodeDraft(Y.encodeStateAsUpdate(right)));
     if (merged.kind !== "document") throw new Error("Expected Document");
     expect(merged.sections[0]!.blocks.map(block => block.id)).toEqual([secondId, firstId]);
-    expect(merged.sections[0]!.blocks[1]!.title).toBe("First edited");
+    const mergedStep = merged.sections[0]!.blocks[1]!;
+    expect(mergedStep.type === "step" && mergedStep.title).toBe("First edited");
     // The map record and XML body stay integrated once at their durable identity.
     expect(record(left.getMap("draft"), "blocks", firstId)).toBe(editedNode);
     expect(merged.sections[0]!.blocks[1]!.body).toEqual({ type: "doc", content: [{ type: "paragraph", content: [] }] });
@@ -89,7 +90,7 @@ test("unexpected roots, rich-text/label data and unsupported fields cannot bypas
   malformed("document", root => { (root.get("title") as Y.Text).format(0, 2, { script: "forbidden" }); });
   malformed("document", root => { record(root, "blocks").set("instruction", "unexpected field"); });
   malformed("document", root => { const paragraph = (record(root, "blocks").get("body") as Y.XmlFragment).get(0) as Y.XmlElement; paragraph.setAttribute("onclick", "forbidden"); });
-  malformed("document", root => { const paragraph = (record(root, "blocks").get("body") as Y.XmlFragment).get(0) as Y.XmlElement; const content = new Y.XmlText(); content.insert(0, "unsupported body text"); paragraph.insert(0, [content]); });
+  malformed("document", root => { const paragraph = (record(root, "blocks").get("body") as Y.XmlFragment).get(0) as Y.XmlElement; const content = new Y.XmlText(); content.insert(0, "body with unsupported mark", { script: {} }); paragraph.insert(0, [content]); });
   malformed("document", root => { record(root, "blocks").set("sourceUrl", "https://user:secret@example.test/path?private=1#hidden"); });
 });
 

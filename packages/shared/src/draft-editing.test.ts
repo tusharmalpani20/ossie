@@ -98,3 +98,18 @@ test("existing captured labels edit without touching bodies, images or guide des
     } finally { doc.destroy(); }
   }
 });
+
+// Binding initialization/normalization must not become an actor's Undo step.
+test("actor Undo excludes explicitly nonhistorical binding transactions", () => {
+  const { a, b } = pair(), undo = new ActorDraftUndo(a);
+  try {
+    a.transact(transaction => {
+      transaction.meta.set("addToHistory", false);
+      getDraftLabel(a, title).insert(0, "Initialized ");
+    }, undo.origin);
+    expect(undo.manager.undoStack).toHaveLength(0);
+    undo.edit(title, "Edited Initialized Workflow");
+    undo.undo();
+    expect(getDraftLabel(a, title).toString()).toBe("Initialized Workflow");
+  } finally { undo.destroy(); a.destroy(); b.destroy(); }
+});

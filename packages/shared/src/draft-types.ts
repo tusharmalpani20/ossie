@@ -1,10 +1,23 @@
 export type DraftKind = "document" | "demo";
-export type DraftBody = { type: "doc"; content: [{ type: "paragraph"; content: [] }] };
+export type DraftBodyMark =
+  | { type: "bold" | "italic" }
+  | { type: "link"; attrs: { href: string; target: "_blank"; rel: "noopener noreferrer nofollow"; class: null; title: null } };
+export type DraftInline = { type: "text"; text: string; marks?: DraftBodyMark[] } | { type: "hardBreak" };
+export type DraftParagraph = { type: "paragraph"; content: DraftInline[] };
+export type DraftListItem = { type: "listItem"; content: [DraftParagraph, ...DraftBodyBlock[]] };
+export type DraftBodyBlock =
+  | DraftParagraph
+  | { type: "heading"; attrs: { level: 2 | 3 }; content: DraftInline[] }
+  | { type: "bulletList"; content: DraftListItem[] }
+  | { type: "orderedList"; attrs: { start: number }; content: DraftListItem[] };
+export type DraftBody = { type: "doc"; content: DraftBodyBlock[] };
 export type DocumentStep = {
   id: string; type: "step"; title: string; body: DraftBody;
   sourceUrl: string | null; assetId: string; altText: string; annotations: [];
 };
-export type DocumentSection = { id: string; title: string; blocks: DocumentStep[] };
+export type DocumentText = { id: string; type: "text"; body: DraftBody };
+export type DocumentBlock = DocumentStep | DocumentText;
+export type DocumentSection = { id: string; title: string; blocks: DocumentBlock[] };
 export type DocumentDraft = {
   schemaVersion: 1; kind: "document"; title: string; summary: string;
   locale: "en"; cover: null; icon: null; tags: []; sections: DocumentSection[];

@@ -1,5 +1,7 @@
 import { ulid } from "ulid";
 export * from "./draft-types";
+export { getDocumentBody, insertDocumentText, type DocumentTextAnchor } from "./draft-body-editing";
+export { draftBodyLink, materializeDraftBody, DRAFT_BODY_MAX_CHARACTERS, DRAFT_BODY_MAX_NODES, DRAFT_BODY_MAX_DEPTH } from "./draft-body-validation";
 export { ActorDraftUndo, editDraftLabel, getDraftLabel, type DraftLabelPath } from "./draft-editing";
 export { buildBlankDraft, buildCaptureDraft, decodeDraft, DraftValidationError, DRAFT_MAX_ACTIONS, DRAFT_MAX_STATE_BYTES, DRAFT_MAX_CANONICAL_BYTES } from "./draft";
 

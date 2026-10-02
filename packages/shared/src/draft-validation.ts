@@ -1,5 +1,6 @@
 import * as Y from "yjs";
-import type { Draft, DocumentStep, DemoGuide, DraftBody } from "./draft-types";
+import { materializeDraftBody } from "./draft-body-validation";
+import type { Draft, DocumentStep, DocumentText, DemoGuide } from "./draft-types";
 
 export const DRAFT_MAX_ACTIONS = 200;
 export const DRAFT_MAX_STATE_BYTES = 2 * 1024 * 1024;
@@ -52,12 +53,6 @@ function text(value: unknown, min: number, max: number): string {
 }
 function literal(value: unknown, expected: unknown) { if (value !== expected) invalidDraft(); }
 function emptyArray(value: unknown): [] { if (array(value).length) return invalidDraft(); return []; }
-function body(value: unknown): DraftBody {
-  if (!(value instanceof Y.XmlFragment) || value.length !== 1) return invalidDraft();
-  const paragraph = value.get(0);
-  if (!(paragraph instanceof Y.XmlElement) || paragraph.nodeName !== "paragraph" || paragraph.length || Object.keys(paragraph.getAttributes()).length) return invalidDraft();
-  return { type: "doc", content: [{ type: "paragraph", content: [] }] };
-}
 function ordered(value: unknown, records: Y.Map<unknown>): string[] {
   const ids = array(value).toArray().map(draftId);
   if (new Set(ids).size !== ids.length || ids.some(id => !records.has(id))) return invalidDraft();
@@ -102,9 +97,13 @@ export function materializeDraft(doc: Y.Doc): Draft {
     const sections = sectionIds.map(id => {
       const section = node(id, sectionRecords, ["title", "blockOrder"]);
       const blocks = ordered(section.get("blockOrder"), blockRecords).map(blockId => {
-        const block = node(blockId, blockRecords, ["type", "title", "body", "sourceUrl", "assetId", "altText", "annotations"]);
-        usedBlocks.add(blockId); literal(block.get("type"), "step");
-        const step: DocumentStep = { id: blockId, type: "step", title: text(block.get("title"), 1, 1000), body: body(block.get("body")), sourceUrl: draftSource(block.get("sourceUrl")), assetId: draftId(block.get("assetId")), altText: text(block.get("altText"), 1, 1000), annotations: emptyArray(block.get("annotations")) };
+        const candidate = map(blockRecords.get(blockId));
+        const type = candidate.get("type");
+        if (type !== "step" && type !== "text") return invalidDraft();
+        const block = node(blockId, blockRecords, type === "step" ? ["type", "title", "body", "sourceUrl", "assetId", "altText", "annotations"] : ["type", "body"]);
+        usedBlocks.add(blockId);
+        if (type === "text") return { id: blockId, type, body: materializeDraftBody(block.get("body")) } satisfies DocumentText;
+        const step: DocumentStep = { id: blockId, type: "step", title: text(block.get("title"), 1, 1000), body: materializeDraftBody(block.get("body")), sourceUrl: draftSource(block.get("sourceUrl")), assetId: draftId(block.get("assetId")), altText: text(block.get("altText"), 1, 1000), annotations: emptyArray(block.get("annotations")) };
         if (!step.title.trim() || !step.altText.trim()) return invalidDraft();
         return step;
       });

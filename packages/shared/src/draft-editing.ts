@@ -66,7 +66,7 @@ export class ActorDraftUndo {
   readonly manager: Y.UndoManager;
   private field: string | null = null;
   constructor(readonly doc: Y.Doc) {
-    this.manager = new Y.UndoManager(doc.getMap("draft"), { trackedOrigins: new Set([this.origin]), captureTimeout: 500 });
+    this.manager = new Y.UndoManager(doc.getMap("draft"), { trackedOrigins: new Set([this.origin]), captureTimeout: 500, captureTransaction: transaction => transaction.meta.get("addToHistory") !== false });
     this.manager.on("stack-item-added", () => this.trim());
   }
   edit(path: DraftLabelPath, value: string) {
