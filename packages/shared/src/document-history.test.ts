@@ -137,3 +137,11 @@ test("Header lifecycle and native title summaries use fixed readable labels with
   expect(historyOperationInfo("content.draft.edited", { changes: { headerLabels: 1, titleText: "private Header text" } }).summary).toBe("Header text edited.");
   expect(historyOperationInfo("content.draft.edited", { changes: { headerLabels: 2 } }).summary).toBe("2 Header texts edited.");
  });
+
+test("Divider lifecycle has fixed readable history without private receipt metadata", () => {
+  const metadata = { changes: { dividerId: "private-divider", dividerDigest: "private-digest", placement: "private-gap" } };
+  for (const [action, label] of [["created", "Divider added"], ["removed", "Divider insertion undone"], ["restored", "Divider insertion restored"]]) {
+    expect(historyOperationInfo(`content.draft.divider_${action}`, metadata)).toEqual({ type: "divider-insertion", label, summary: `${label}.` });
+  }
+  expect(DOCUMENT_HISTORY_FILTERS).toContainEqual({ value: "divider-insertion", label: "Divider insertion" });
+});
