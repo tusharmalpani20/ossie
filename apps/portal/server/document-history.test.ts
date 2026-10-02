@@ -317,6 +317,22 @@ test("replacement inverses search their prior-state and reapply meaning within t
   expect((await history(s, "?type=screenshot-replacement")).data.total).toBe(2);
 });
 
+test("removal inverses search restoring and screenshot-less meaning within the removal family", async () => {
+  const s = await setup("history-removal-inverse");
+  await append(s, "content.draft.screenshot-removal-undone", { changes: { assetId: "private" } });
+  await append(s, "content.draft.screenshot-removal-redone");
+  const undone = await history(s, "?type=screenshot-removal&q=state%20before%20removal");
+  expect(undone.status).toBe(200);
+  expect(undone.data.total).toBe(1);
+  expect(undone.data.items[0]).toMatchObject({ label: "Screenshot removal undone",
+    summary: "Step screenshot, marks, crop and description restored to their state before removal; original files remain unchanged." });
+  const redone = await history(s, "?type=screenshot-removal&q=screenshot-less");
+  expect(redone.data.total).toBe(1);
+  expect(redone.data.items[0]).toMatchObject({ label: "Screenshot removal redone",
+    summary: "Step returned to its screenshot-less state; its text, original files and earlier saved states remain unchanged." });
+  expect((await history(s, "?type=screenshot-removal")).data.total).toBe(2);
+});
+
 test("screenshot removal history is searchable without claiming physical asset deletion", async () => {
   const s = await setup("history-removal");
   await append(s, "content.draft.screenshot-removed", { changes: { sourceAssetId: "private-source", annotationsRemoved: 2, cropRemoved: true } });
