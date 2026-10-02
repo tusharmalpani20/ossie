@@ -88,3 +88,15 @@ test("stale gaps, missing Sections, self-neighbors, no-ops and malformed proposa
     expect(Y.encodeStateAsUpdate(doc)).toEqual(committed);
   } finally {doc.destroy();}
 });
+
+test("a single Section has no move target and Demo containers cannot use Document moves", () => {
+  for (const kind of ["document", "demo"] as const) {
+    const doc = new Y.Doc();Y.applyUpdate(doc,shared.buildBlankDraft(kind,"Single container","").state);
+    try {
+      const root=doc.getMap("draft"), order=root.get(kind==="document"?"sectionOrder":"chapterOrder") as Y.Array<string>;
+      const sectionId=order.get(0), bytes=Y.encodeStateAsUpdate(doc);
+      expect(()=>shared.moveDocumentSection(doc,{sectionId,source:{previousSectionId:null,nextSectionId:null},destination:{previousSectionId:null,nextSectionId:null}},{})).toThrow();
+      expect(Y.encodeStateAsUpdate(doc)).toEqual(bytes);
+    } finally {doc.destroy();}
+  }
+});
