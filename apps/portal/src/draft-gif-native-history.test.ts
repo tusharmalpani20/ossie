@@ -7,7 +7,7 @@ import {
 import { DraftSessionHistory } from "./draft-session-history";
 
 const nativeOnly = async () => { throw new Error("Unexpected semantic action"); };
-const changes = ["asset", "alt", "asset-container", "alt-container", "decorative-add", "decorative-remove", "decorative-value", "map"] as const;
+const changes = ["asset", "alt", "id-container", "asset-container", "alt-container", "decorative-add", "decorative-remove", "decorative-value", "map"] as const;
 type Change = typeof changes[number];
 
 function setup(hidden: boolean, change: Change) {
@@ -31,7 +31,8 @@ function tamper(room: ReturnType<typeof setup>, change: Change) {
   const { doc, actor, blocks, id } = room;
   doc.transact(() => {
     const block = blocks.get(id)!;
-    if (change === "asset-container") block.set("assetId", new Y.Text(String(block.get("assetId"))));
+    if (change === "id-container") block.set("id", new Y.Text(id));
+    else if (change === "asset-container") block.set("assetId", new Y.Text(String(block.get("assetId"))));
     else if (change === "alt-container") block.set("altText", new Y.Text(String(block.get("altText"))));
     else if (change === "asset") block.set("assetId", createId());
     else if (change === "alt") block.set("altText", "Different motion description");
@@ -88,6 +89,9 @@ for (const hidden of [false, true]) for (const direction of ["undo", "redo"] as 
 
       // A deliberately invalid local container or flag needs authoritative correction before
       // any ordinary native action can materialize; correction isn't actor history.
+      if (direction === "undo" && change === "id-container") {
+        doc.transact(() => blocks.get(id)!.set("id", id), {});
+      }
       if (direction === "undo" && change === "alt-container") {
         doc.transact(() => blocks.get(id)!.set("altText", "Original motion description"), {});
       }
