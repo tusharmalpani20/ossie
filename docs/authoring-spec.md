@@ -60,6 +60,8 @@ Autosave after an editing pause and on explicit navigation. A failed save keeps 
 
 The [Document history flow](document-history-flow.md) specifies searchable Audit Events, read-only historical preview, whole-Draft restore confirmation and recovery, and protected media references. Project Members can view content audit history; only Organization Admins and Project Owners restore a whole Draft. Retain history until Project purge.
 
+[Slice 021](../plans/021-document-history-inspection.md) implements the Document inspection subset: authorized full-history search, change-family/actor filters, paginated/windowed saved events, meaningful before/after values and read-only historical snapshots with exact protected media. Historical reads create no revision/audit and current access loss clears open private views. Whole-Draft Restore, Demo history and the full reader composition remain targets. Runtime evidence and coverage limits are in the slice plan.
+
 ### Reader
 
 Published reader has compact brand/title/action header, title and summary, metadata, sticky Contents rail on desktop and an accessible Contents drawer on narrow, large screenshot cards, numbered steps, tips and alerts, progress indicator, previous/next section navigation, and share/print where allowed. Scroll is the initial viewing mode and Slides is the other supported mode; Movie is deferred. Source links open safely in a new tab. Reader never exposes edit controls to public viewers. Alt text, captions, keyboard navigation, zoomed images, and reduced motion are first-class.
