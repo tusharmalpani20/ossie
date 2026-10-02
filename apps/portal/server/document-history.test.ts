@@ -302,6 +302,20 @@ test("screenshot replacement history is separately searchable by its reference-s
   expect(result.data.total).toBe(1);
   expect(result.data.items[0]).toMatchObject({ type: "screenshot-replacement", label: "Screenshot replaced", summary: "Step screenshot switched to a Project Media Asset; earlier saved states remain unchanged." });
 });
+test("replacement inverses search their prior-state and reapply meaning within the replacement family", async () => {
+  const s = await setup("history-replacement-inverse");
+  await append(s, "content.draft.screenshot-replacement-undone", { changes: { sourceAssetId: "private", assetId: "private" } });
+  await append(s, "content.draft.screenshot-replacement-redone");
+  const undone = await history(s, "?type=screenshot-replacement&q=state%20before%20replacement");
+  expect(undone.status).toBe(200);
+  expect(undone.data.total).toBe(1);
+  expect(undone.data.items[0].label).toBe("Screenshot replacement undone");
+  expect(undone.data.items[0].summary).toBe("Step screenshot, marks, crop and description returned to their state before replacement; original files remain unchanged.");
+  const redone = await history(s, "?type=screenshot-replacement&q=reapplied");
+  expect(redone.data.total).toBe(1);
+  expect(redone.data.items[0].label).toBe("Screenshot replacement redone");
+  expect((await history(s, "?type=screenshot-replacement")).data.total).toBe(2);
+});
 
 test("screenshot removal history is searchable without claiming physical asset deletion", async () => {
   const s = await setup("history-removal");
