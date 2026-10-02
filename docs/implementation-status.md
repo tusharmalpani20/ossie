@@ -136,9 +136,15 @@ Implemented in [slice 018](../plans/018-document-section-ordering.md): existing 
 
 Evidence: full server **169 tests / 2,987 assertions**, client/shared **57 / 489**, and required `bun run check` pass. Actual two-account desktop/narrow checks cover two own moves and chronological Undo/Redo, stable body identity, peer prose, peer ordering refusal/Skip, single-Section and empty-Section boundaries, and successful lost-response recovery through exact status without duplicate POST. The final narrow recovery footer fits at 390 pixels and is keyboard reachable. Final SQL confirms unchanged captured Step metadata/protected assets. Dialog Tab wrapping and Escape focus return pass. Axe has zero violations with two desktop/one narrow incomplete manual categories. Exact artifacts, inspected Doop frames, recovery identities and coverage limits are recorded in slice 018.
 
+## Repeated block move history
+
+[Slice 019](../plans/019-repeated-block-move-history.md) corrects chronological Undo/Redo after multiple own moves of one Step/Text. The server requires the latest own move UUID and exact current source/destination gaps; the client advances a separate latest own move guard, distinct from Text lifecycle receipts. Peer away/back still refuses an older inverse. Block history conflicts now show one persistent message and Skip.
+
+Evidence: affected real server **38 tests / 480 assertions**, client/shared **58 / 515**, and required `bun run check` pass. Actual two-account desktop/narrow checks verify repeated moves, peer prose preservation, original-gap peer conflict, keyboard Undo/Redo and full managed Text insertion/prose/move Undo/Redo with stable fragment identity. Read-only SQL confirms matching 22 block receipts/audits and unchanged captured Step metadata/two protected assets. Narrow width is 390/390. Axe reports zero violations, one incomplete desktop contrast category and none narrow. Scope and exact artifacts are recorded in slice 019.
+
 ## Remaining ordered work
 
-Slice 018 is verified with the automated and actual browser evidence above; the overall application build remains active.
+Slice 019 is verified with the automated and actual browser evidence above; the overall application build remains active.
 
 Capture insertion into existing Drafts, broader Document structural controls and rich Demo editing, annotations/redaction, history inspection/restore, Publications/Links/readers/embeds, Document exports, minimal analytics, appearance settings and verified self-host deployment remain unimplemented. Browser body-limit overflow and paste safety remain outstanding. Document carets, guarded block moves and stable new Text insertion history are implemented in slices 015–018, including Section moves; Section creation, drag, duplication/deletion and Demo stage pointers remain later work. No production-readiness claim is made.
 

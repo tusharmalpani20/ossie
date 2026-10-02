@@ -34,6 +34,8 @@ One chronological actor history combines native label/body edits with semantic T
 
 [Slice 018](../plans/018-document-section-ordering.md) adds existing Section moves as units with their attached blocks, including empty Sections. Selected Sections expose named moves and an exact-position Dialog; a single-Section Document explains why moving is unavailable. Stable selection, confirmed position announcements, exact receipt recovery and guarded chronological Undo/Redo preserve peer work. Raw Section order writes remain denied. Section creation/deletion and drag remain targets.
 
+[Slice 019](../plans/019-repeated-block-move-history.md) corrects repeated own block-move Undo/Redo: each historical action keeps its original direction while the client references the latest confirmed own move. Text lifecycle and move guards remain distinct. Exact current gaps and peer move-away/back refusal still apply; conflicts retain one persistent message and explicit Skip.
+
 ### Structure and navigation
 
 A Document has title, summary, cover/icon, optional tags, ordered sections, ordered blocks, locale, draft status, latest Publication, creator/editor timestamps, and audit history. Sections drive the Contents rail. Blocks: heading, explanatory text, numbered step, tip, warning/alert, screenshot/capture, GIF, and divider. A Step may include instruction title, body, source URL, screenshot asset, ordered annotations, and alt text. Reader step numbering is computed from order, never handwritten into titles.
