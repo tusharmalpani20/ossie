@@ -1,0 +1,125 @@
+import type { DocumentDraft } from "./draft-types";
+export type DocumentHistoryType = "creation" | "editing" | "block-order" | "text-insertion" | "section-order" | "section-insertion" | "other";
+export type DocumentHistoryContext = {
+  id: string;
+  projectId: string;
+  kind: "document";
+  title: string;
+  revision: number;
+  generation: number;
+};
+export type DocumentHistoryEvent = {
+  id: string;
+  auditEventId: string;
+  actor: {
+    id: string;
+    name: string;
+  };
+  createdAt: string;
+  operation: string;
+  type: DocumentHistoryType;
+  label: string;
+  summary: string;
+  documentTitle: string;
+  generation: number;
+  revision: number;
+};
+export type DocumentHistoryActor = {
+  id: string;
+  name: string;
+  count: number;
+};
+export type DocumentHistoryList = {
+  content: DocumentHistoryContext;
+  items: DocumentHistoryEvent[];
+  total: number;
+  totalAll: number;
+  page: number;
+  pageSize: number;
+};
+export type DocumentHistoryActors = {
+  items: DocumentHistoryActor[];
+  total: number;
+  page: number;
+  pageSize: number;
+};
+export type DocumentHistoryDetail = {
+  content: DocumentHistoryContext;
+  event: DocumentHistoryEvent;
+  before: DocumentDraft | null;
+  after: DocumentDraft;
+};
+export const DOCUMENT_HISTORY_FILTERS: ReadonlyArray<{
+  value: DocumentHistoryType | "all";
+  label: string;
+}> = [
+  { value: "all", label: "All changes" }, { value: "creation", label: "Creation" },
+  { value: "editing", label: "Editing" }, { value: "block-order", label: "Block order" },
+  { value: "text-insertion", label: "Text insertion" }, { value: "section-order", label: "Section order" },
+  { value: "section-insertion", label: "Section insertion" }, { value: "other", label: "Other changes" },
+];
+export const DOCUMENT_HISTORY_OPERATIONS: ReadonlyArray<{
+  operation: string;
+  type: DocumentHistoryType;
+  label: string;
+}> = [
+  { operation: "content.draft.created", type: "creation", label: "Document created" },
+  { operation: "content.draft.edited", type: "editing", label: "Document edited" },
+  { operation: "content.draft.block_moved", type: "block-order", label: "Block moved" },
+  { operation: "content.draft.text_created", type: "text-insertion", label: "Text added" },
+  { operation: "content.draft.text_removed", type: "text-insertion", label: "Text insertion undone" },
+  { operation: "content.draft.text_restored", type: "text-insertion", label: "Text insertion restored" },
+  { operation: "content.draft.section_moved", type: "section-order", label: "Section moved" },
+  { operation: "content.draft.section_created", type: "section-insertion", label: "Section added" },
+  { operation: "content.draft.section_removed", type: "section-insertion", label: "Section insertion undone" },
+  { operation: "content.draft.section_restored", type: "section-insertion", label: "Section insertion restored" },
+];
+export const DOCUMENT_HISTORY_EDIT_FIELDS = [
+  { key: "title", kind: "boolean", singular: "Title edited", plural: "Title edited" },
+  { key: "summary", kind: "boolean", singular: "Summary edited", plural: "Summary edited" },
+  { key: "sectionLabels", kind: "count", singular: "Section title edited", plural: "Section titles edited" },
+  { key: "stepLabels", kind: "count", singular: "Step label edited", plural: "Step labels edited" },
+  { key: "bodies", kind: "count", singular: "explanatory body edited", plural: "explanatory bodies edited" },
+  { key: "addedText", kind: "array", singular: "Text block added", plural: "Text blocks added" },
+  { key: "removedText", kind: "array", singular: "Text block removed", plural: "Text blocks removed" },
+] as const;
+function record(value: unknown): Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
+}
+export function historyOperationInfo(operation: string, summary: unknown): {
+  type: DocumentHistoryType;
+  label: string;
+  summary: string;
+} {
+  const info = DOCUMENT_HISTORY_OPERATIONS.find(item => item.operation === operation);
+  if (!info)
+    return { type: "other", label: "Saved Draft change", summary: "Saved a Document change." };
+  const { type, label } = info;
+  const readable = { type, label };
+  const data = record(summary), changes = record(data.changes);
+  const parts: string[] = [];
+  if (info.type === "editing") {
+    for (const field of DOCUMENT_HISTORY_EDIT_FIELDS) {
+      const value = changes[field.key];
+      if (field.kind === "boolean") {
+        if (value === true)
+          parts.push(field.singular);
+        continue;
+      }
+      const count = field.kind === "array" ? (Array.isArray(value) ? value.length : 0) : value;
+      if (typeof count === "number" && Number.isSafeInteger(count) && count > 0)
+        parts.push(count === 1 ? field.singular : `${count} ${field.plural}`);
+    }
+  }
+  if (parts.length)
+    return { ...readable, summary: `${parts.join("; ")}.` };
+  if (info.type === "creation")
+    return { ...readable, summary: data.source === "capture" ? "Created from captured Steps." : "Created a blank Document." };
+  if (info.type === "block-order" || info.type === "section-order") {
+    const from = changes.fromPosition, to = changes.toPosition;
+    if (typeof from === "number" && Number.isSafeInteger(from) && from > 0 && typeof to === "number" && Number.isSafeInteger(to) && to > 0) {
+      return { ...readable, summary: `${info.type === "block-order" ? "Block" : "Section"} moved from position ${from} to ${to}.` };
+    }
+  }
+  return { ...readable, summary: `${info.label}.` };
+}

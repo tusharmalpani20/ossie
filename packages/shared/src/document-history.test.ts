@@ -1,0 +1,9 @@
+import { expect, test } from "bun:test";
+import { historyOperationInfo } from "./document-history";
+test("saved operation labels and summaries describe recorded changes without exposing metadata", () => {
+  expect(historyOperationInfo("content.draft.edited", { changes: { title: true, bodies: 2, addedText: [{ id: "private" }] } })).toEqual({ type: "editing", label: "Document edited", summary: "Title edited; 2 explanatory bodies edited; Text block added." });
+  expect(historyOperationInfo("content.draft.section_moved", { changes: { fromPosition: 3, toPosition: 1 } }).summary).toBe("Section moved from position 3 to 1.");
+  expect(historyOperationInfo("content.draft.created", { source: "capture" }).summary).toBe("Created from captured Steps.");
+  expect(historyOperationInfo("future.internal", { secret: "never render" })).toEqual({ type: "other", label: "Saved Draft change", summary: "Saved a Document change." });
+  expect(historyOperationInfo("content.draft.edited", { changes: { bodies: -1, title: "true" } }).summary).toBe("Document edited.");
+});

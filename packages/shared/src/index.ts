@@ -15,3 +15,4 @@ export type OssieId = string;
 export function createId(): OssieId {
   return ulid();
 }
+export * from "./document-history";
