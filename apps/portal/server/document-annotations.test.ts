@@ -113,9 +113,9 @@ test("loaded Save fans out, preserves peer prose and containers, exact cold repl
         expect(status.data.draft.sections[0].blocks[0].title).toBe("Newer Step title");
         expect((await request(path(s, op), s.actor.client, { ...body, altText: "Substituted" })).status).toBe(409);
         expect((await fixture.db `SELECT count(*)::int AS n FROM document_annotation_operations WHERE content_id=${s.id}`)[0].n).toBe(1);
-        const history = await fixture.request(`/api/contents/${s.id}/history?type=annotations&q=Highlight`, s.actor.client);
+        const history = await fixture.request(`/api/contents/${s.id}/history?type=annotations&q=Annotation`, s.actor.client);
         expect(history.data.total).toBe(1);
-        expect(history.data.items[0].summary).toBe("Highlight added; Screenshot alt text edited.");
+        expect(history.data.items[0].summary).toBe("Annotation added; Screenshot alt text edited.");
     }
     finally {
         await a.close();
@@ -174,6 +174,7 @@ test("final lease loss rolls receipt, bytes, metadata, media, history and audit 
 });
 test("ordinary Member reads and saves; foreign/deleted/extension scopes cannot recover private outcomes", async () => {
     const s = await setup("annotation-member"), member = await fixture.signup("annotation-member-actor"), foreign = await fixture.signup("annotation-foreign"), body = await proposal(s), op = crypto.randomUUID();
+    body.annotations.push({ ...body.annotations[0]!, id: createId(), type: "box" });
     await fixture.db `INSERT INTO organization_memberships(organization_id,user_id,role) VALUES(${s.org},${member.userId},'member')`;
     await fixture.db `INSERT INTO project_memberships(project_id,organization_id,user_id,role) VALUES(${s.projectId},${s.org},${member.userId},'member')`;
     const a = connect(member.client, s.id);
@@ -247,6 +248,7 @@ test("old-generation exact receipt survives Restore; unmatched old proposals and
 });
 test("raw canonical-equal annotation reinsertion, marks and Decorative bypasses reject without mutation", async () => {
     const s = await setup("annotation-raw"), body = await proposal(s);
+    body.annotations.push({ ...body.annotations[0]!, id: createId(), type: "box" });
     await commitDocumentAnnotations(fixture.db, { storageRoot, maxFileBytes: 1 }, s.auth, s.id, crypto.randomUUID(), body, 1, async () => { });
     const before = await snapshot(s), state = before.state[0].encoded_state;
     for (const field of ["item", "array", "alt", "title", "mark", "decorative"]) {
@@ -376,3 +378,31 @@ test("membership removed during tenant lock wait denies Save before any durable 
         await a.close();
     }
 }, 15000);
+test("mixed Box Save retains exact kinds, replays once and same-ID type change counts as edit", async () => {
+    const s = await setup("annotation-box"), a = connect(s.actor.client, s.id);
+    try {
+        await a.ready();
+        const initial = await proposal(s), box = { ...initial.annotations[0]!, id: createId(), type: "box" as const };
+        const mixed = { ...initial, annotations: [initial.annotations[0]!, box] }, op = crypto.randomUUID();
+        const saved = await request(path(s, op), s.actor.client, mixed);
+        expect(saved.status).toBe(200);
+        expect(saved.data.draft.sections[0].blocks[0].annotations).toEqual(mixed.annotations);
+        const replay = await request(path(s, op), s.actor.client, mixed);
+        expect(replay.status).toBe(200);
+        expect(replay.data.recovered).toBe(true);
+        expect(replay.data.operation).toEqual(saved.data.operation);
+        expect((await request(path(s, op) + query(s, mixed), s.actor.client)).data.operation).toEqual(saved.data.operation);
+        const fresh = await proposal(s), changed = { ...fresh, annotations: [{ ...initial.annotations[0]!, type: "box" }, box] };
+        expect((await request(path(s, crypto.randomUUID()), s.actor.client, changed)).status).toBe(200);
+        const history = (await fixture.request(`/api/contents/${s.id}/history?type=annotations`, s.actor.client)).data;
+        expect(history.items[0].summary).toBe("Annotation edited.");
+        expect(history.items[1].summary).toBe("2 Annotations added; Screenshot alt text edited.");
+        const restored = await request(`/api/contents/${s.id}/restore-operations/${crypto.randomUUID()}`, s.actor.client, { historyId: history.items[1].id, expectedGeneration: 1, expectedRevision: 3, confirmation: true });
+        expect(restored.status).toBe(200);
+        expect(restored.data.draft.sections[0].blocks[0].annotations).toEqual(mixed.annotations);
+        expect((await request(path(s, op) + query(s, mixed), s.actor.client)).data.operation).toEqual(saved.data.operation);
+    }
+    finally {
+        await a.close();
+    }
+});

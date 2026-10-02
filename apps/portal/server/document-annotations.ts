@@ -21,7 +21,7 @@ export function annotationProposal(contentId: string, body: Record<string, unkno
         return invalid();
     }
 }
-function invalid(): never { throw new ApiError(422, "Check the Highlight labels, rectangle, screenshot alt text and saved comparison."); }
+function invalid(): never { throw new ApiError(422, "Check the annotation labels, rectangle, screenshot alt text and saved comparison."); }
 export type AnnotationGuard = {
     generation: number;
     stepId: string;
@@ -68,15 +68,15 @@ async function original(tx: TransactionSQL, storage: MediaStorage, row: LockedCo
         }
         catch { /* No paths or other private storage metadata escape this boundary. */ }
     }
-    throw new ApiError(409, "This Step's protected screenshot is unavailable. Recover its original image before saving Highlights.");
+    throw new ApiError(409, "This Step's protected screenshot is unavailable. Recover its original image before saving annotations.");
 }
 async function operation(tx: TransactionSQL, auth: Session, operationId: string) { return (await tx `SELECT content_id::text AS "contentId",proposal_digest AS "proposalDigest",operation_id::text AS "operationId",step_id::text AS "stepId",asset_id::text AS "assetId",generation,revision,state_digest AS "stateDigest",created_at AS "createdAt",changed FROM document_annotation_operations WHERE actor_id=${auth.user_id} AND operation_id=${operationId}::uuid`)[0] as OperationRow | undefined; }
 function receipt(row: OperationRow): DocumentAnnotationOperation { return { operationId: row.operationId, stepId: row.stepId, assetId: row.assetId, generation: row.generation, revision: row.revision, stateDigest: row.stateDigest, createdAt: row.createdAt.toISOString(), changed: row.changed }; }
 function match(prior: OperationRow | undefined, id: string, guard: AnnotationGuard) {
     if (prior && !prior.contentId)
-        throw new ApiError(410, "This Highlight operation is no longer available.");
+        throw new ApiError(410, "This Annotation operation is no longer available.");
     if (prior && (prior.contentId !== id || prior.proposalDigest !== guard.proposalDigest || prior.stepId !== guard.stepId || prior.generation !== guard.generation))
-        throw new ApiError(409, "This operation has another Highlight proposal. Check its exact saved outcome.");
+        throw new ApiError(409, "This operation has another annotation proposal. Check its exact saved outcome.");
 }
 async function finish(tx: TransactionSQL, auth: Session, assertOwner: () => Promise<void>) { await assertOwner(); await assertCurrentSession(tx, auth); }
 export async function reviewDocumentAnnotations(db: SQL, storage: MediaStorage, auth: Session, id: string, stepId: string, generation: number, assertOwner: () => Promise<void>) {
@@ -117,13 +117,13 @@ export async function commitDocumentAnnotations(db: SQL, storage: MediaStorage, 
         if (row.generation !== proposal.generation)
             throw new ApiError(409, "This Draft changed generation. Reopen its current saved state.");
         if (roomRevision === null || roomRevision !== row.revision)
-            throw new ApiError(503, "Reconnect before saving Highlights to this Draft.");
+            throw new ApiError(503, "Reconnect before saving annotations to this Draft.");
         const previous = collaborationScratch(new Uint8Array(row.encoded_state));
         if (previous.draft.kind !== "document")
             throw unavailableContent();
         const target = step(previous.draft, proposal.stepId);
         if (target.assetId !== proposal.assetId || annotationDigest(canonicalAnnotationBaseline(baseline(target))) !== proposal.baselineDigest)
-            throw new ApiError(409, "This Step's Highlights or screenshot description changed. Review its current saved state.");
+            throw new ApiError(409, "This Step's annotations or screenshot description changed. Review its current saved state.");
         await original(tx, storage, row, id, target);
         const doc = new Y.Doc();
         let next: ReturnType<typeof collaborationScratch>, update: Uint8Array;
@@ -155,10 +155,10 @@ export async function commitDocumentAnnotations(db: SQL, storage: MediaStorage, 
         const changes = {
             stepId: target.id,
             stepTitle: target.title,
-            highlightsAdded: proposal.annotations.filter(mark => !beforeIds.has(mark.id)).length,
-            highlightsRemoved: target.annotations.filter(mark => !afterIds.has(mark.id)).length,
-            highlightsChanged: proposal.annotations.filter(mark => beforeIds.has(mark.id) && JSON.stringify(mark) !== JSON.stringify(target.annotations.find(old => old.id === mark.id))).length,
-            highlightsOrder: JSON.stringify(target.annotations.map(mark => mark.id)) !== JSON.stringify(proposal.annotations.map(mark => mark.id))
+            annotationsAdded: proposal.annotations.filter(mark => !beforeIds.has(mark.id)).length,
+            annotationsRemoved: target.annotations.filter(mark => !afterIds.has(mark.id)).length,
+            annotationsChanged: proposal.annotations.filter(mark => beforeIds.has(mark.id) && JSON.stringify(mark) !== JSON.stringify(target.annotations.find(old => old.id === mark.id))).length,
+            annotationsOrder: JSON.stringify(target.annotations.map(mark => mark.id)) !== JSON.stringify(proposal.annotations.map(mark => mark.id))
                 && target.annotations.length === proposal.annotations.length && target.annotations.every(mark => afterIds.has(mark.id)),
             altText: target.altText !== proposal.altText,
             decorative: target.decorative !== proposal.decorative,

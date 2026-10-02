@@ -264,3 +264,12 @@ test("actual captured creation and native rich-body commit retain exact assets a
   expect((await db `SELECT count(*)::int AS n FROM media_references WHERE asset_id=${assetId}`)[0].n).toBe(3);
   expect((await db `SELECT revision FROM contents WHERE id=${id}`)[0].revision).toBe(2);
 });
+test("retained Highlight counts and new mixed annotation counts remain readable and searchable",async()=>{
+  const s=await setup("history-annotation-counts");
+  await append(s,"content.draft.annotations_saved",{changes:{highlightsAdded:1}});
+  await append(s,"content.draft.annotations_saved",{changes:{annotationsChanged:1}});
+  const legacy=await fixture.request(`/api/contents/${s.id}/history?type=annotations&q=Highlight`,s.actor.client);
+  expect(legacy.data.total).toBe(1);expect(legacy.data.items[0].summary).toBe("Highlight added.");
+  const current=await fixture.request(`/api/contents/${s.id}/history?type=annotations&q=Annotation%20edited`,s.actor.client);
+  expect(current.data.total).toBe(1);expect(current.data.items[0].label).toBe("Screenshot annotations saved");expect(current.data.items[0].summary).toBe("Annotation edited.");
+});
