@@ -1,0 +1,122 @@
+import type {
+  DocumentDraft,
+  DocumentStep,
+  DocumentText,
+  DraftBody,
+} from "@ossie/shared";
+export type HistoryChange = {
+  label: string;
+  kind: "text" | "body";
+  before: string | DraftBody | null;
+  after: string | DraftBody | null;
+};
+function blocks(draft: DocumentDraft) {
+  let step = 0;
+  return draft.sections.flatMap((section) =>
+    section.blocks.map((block, index) => ({
+      block,
+      section,
+      index,
+      name:
+        block.type === "step"
+          ? `Step ${++step}: ${block.title}`
+          : `Text block ${index + 1}`,
+    })),
+  );
+}
+export function documentHistoryChanges(
+  before: DocumentDraft | null,
+  after: DocumentDraft,
+): HistoryChange[] {
+  const changes: HistoryChange[] = [];
+  const text = (label: string, old: string | null, value: string | null) => {
+    if (old !== value)
+      changes.push({ label, kind: "text", before: old, after: value });
+  };
+  text("Document title", before?.title ?? null, after.title);
+  text("Document summary", before?.summary ?? null, after.summary);
+  const previousSections = before?.sections ?? [];
+  if (
+    JSON.stringify(previousSections.map((section) => section.id)) !==
+    JSON.stringify(after.sections.map((section) => section.id))
+  )
+    text(
+      "Section order",
+      before
+        ? previousSections
+            .map((section, index) => `${index + 1}. ${section.title}`)
+            .join("\n")
+        : null,
+      after.sections
+        .map((section, index) => `${index + 1}. ${section.title}`)
+        .join("\n"),
+    );
+  for (const id of new Set(
+    [...previousSections, ...after.sections].map((section) => section.id),
+  )) {
+    const old = previousSections.find((section) => section.id === id),
+      value = after.sections.find((section) => section.id === id);
+    if (!old || !value)
+      text(
+        old ? "Section removed" : "Section added",
+        old ? `${old.title} · ${old.blocks.length} blocks` : null,
+        value ? `${value.title} · ${value.blocks.length} blocks` : null,
+      );
+    else text(`Section “${old.title}” · title`, old.title, value.title);
+  }
+  const previousBlocks = before ? blocks(before) : [],
+    currentBlocks = blocks(after);
+  for (const id of new Set(
+    [...previousBlocks, ...currentBlocks].map((item) => item.block.id),
+  )) {
+    const old = previousBlocks.find((item) => item.block.id === id),
+      value = currentBlocks.find((item) => item.block.id === id);
+    const name = old?.name ?? value!.name;
+    if (!old || !value)
+      text(
+        old ? "Block removed" : "Block added",
+        old ? `${old.name} · ${old.section.title}` : null,
+        value ? `${value.name} · ${value.section.title}` : null,
+      );
+    else if (old.section.id !== value.section.id || old.index !== value.index)
+      text(
+        `${name} · position`,
+        `${old.section.title} · position ${old.index + 1}`,
+        `${value.section.title} · position ${value.index + 1}`,
+      );
+    const oldBlock: DocumentStep | DocumentText | undefined = old?.block,
+      newBlock = value?.block;
+    if (oldBlock?.type === "step" || newBlock?.type === "step") {
+      const oldStep = oldBlock?.type === "step" ? oldBlock : undefined,
+        newStep = newBlock?.type === "step" ? newBlock : undefined;
+      text(`${name} · title`, oldStep?.title ?? null, newStep?.title ?? null);
+      text(
+        `${name} · screenshot description`,
+        oldStep?.altText ?? null,
+        newStep?.altText ?? null,
+      );
+      text(
+        `${name} · captured page`,
+        oldStep?.sourceUrl ?? null,
+        newStep?.sourceUrl ?? null,
+      );
+      if (oldStep?.assetId !== newStep?.assetId)
+        text(
+          `${name} · screenshot`,
+          oldStep ? "Previous saved screenshot" : null,
+          newStep ? "Saved screenshot at this point" : null,
+        );
+    }
+    if (
+      JSON.stringify(oldBlock?.body ?? null) !==
+      JSON.stringify(newBlock?.body ?? null)
+    )
+      changes.push({
+        label: `${name} · body`,
+        kind: "body",
+        before: oldBlock?.body ?? null,
+        after: newBlock?.body ?? null,
+      });
+  }
+  return changes;
+}
