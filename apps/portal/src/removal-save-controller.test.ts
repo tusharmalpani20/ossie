@@ -101,7 +101,7 @@ test("lost removal response resolves its removal receipt using exact GET with ze
     id,
     1,
     stepId,
-    () => {},
+    () => { },
     async () => "allowed",
     () => {
       accepted++;
@@ -146,7 +146,7 @@ test("confirmed absence requires fresh review and explicit confirmation; older g
     id,
     1,
     stepId,
-    () => {},
+    () => { },
     async () => "stale",
     () => {
       accepted++;
@@ -187,7 +187,7 @@ test("a malformed same-revision removal state cannot be applied to the live room
     id,
     1,
     stepId,
-    () => {},
+    () => { },
     async () => "allowed",
     () => {
       accepted++;
@@ -213,11 +213,11 @@ test("known session denial during creation clears the review and invokes private
     id,
     1,
     stepId,
-    () => {},
+    () => { },
     async () => {
       throw new Error("Authority follow-up must not be needed");
     },
-    () => {},
+    () => { },
     request,
     () => {
       expect(controller.view.review).toBeNull();
@@ -251,9 +251,9 @@ test("confirmed earlier removal remains distinct from a newer current target", a
     id,
     1,
     stepId,
-    () => {},
+    () => { },
     async () => "allowed",
-    () => {},
+    () => { },
     request,
   );
   await controller.review();
@@ -278,7 +278,7 @@ test("an image-bearing same-revision result cannot confirm screenshot removal", 
     id,
     1,
     stepId,
-    () => {},
+    () => { },
     async () => "allowed",
     () => {
       accepted++;
@@ -305,7 +305,7 @@ test("screenshot-less confirmation must remove the Decorative property rather th
     id,
     1,
     stepId,
-    () => {},
+    () => { },
     async () => "allowed",
     () => {
       accepted++;
@@ -316,4 +316,30 @@ test("screenshot-less confirmation must remove the Decorative property rather th
   await controller.save();
   expect(accepted).toBe(0);
   expect(controller.view.phase).toBe("unknown");
+});
+
+test("immutable eligible removal snapshots are checked even when newer current state is different", async () => {
+  for (const malformed of ["digest", "before", "after", "valid"] as const) {
+    let accepted = 0;
+    const request = (async (path: string) => {
+      if (path.includes("removal-review")) return review;
+      const value = await receipt(path.split("/").at(-1)!);
+      value.operation!.history = {
+        before: { assetId: review.step.assetId, annotations: review.step.annotations, altText: review.step.altText, decorative: review.step.decorative },
+        after: { assetId: null, annotations: [], altText: review.step.altText, decorative: false },
+      };
+      value.content.revision = 3;
+      if (malformed === "digest") value.operation!.stateDigest = "0".repeat(64);
+      if (malformed === "before") value.operation!.history.before.assetId = removalId;
+      if (malformed === "after") value.operation!.history.after.altText = "Wrong hidden description";
+      const target = value.draft.sections[0]!.blocks[0]!; if (target.type !== "step") throw new Error();
+      target.assetId = removalId; target.altText = "Current peer description";
+      return value;
+    }) as typeof api;
+    const controller = new RemovalSaveController(id, 1, stepId, () => { }, async () => "allowed", () => { accepted++; }, request);
+    await controller.review(); await controller.save();
+    expect(accepted).toBe(malformed === "valid" ? 1 : 0);
+    expect(controller.view.phase).toBe(malformed === "valid" ? "saved" : "unknown");
+    expect(controller.view.currentMatches).toBe(false);
+  }
 });

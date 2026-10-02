@@ -13,6 +13,9 @@ import {
   type DocumentAnnotationHistoryOperation,
   canonicalAnnotationBaseline,
   canonicalReplacementState,
+  canonicalRemovalState,
+  type DocumentRemovalOperation,
+  type DocumentRemovalHistoryOperation,
   type DocumentReplacementOperation,
   type DocumentReplacementHistoryOperation,
 } from "@ossie/shared";
@@ -52,6 +55,7 @@ export type TextHistory = {
   generation: number;
   revision: number;
 };
+export type RemovalHistory = DocumentRemovalOperation & { sourceOperationId: string };
 export type ReplacementHistory = DocumentReplacementOperation & { sourceOperationId: string };
 export type AnnotationHistory = DocumentAnnotationOperation & { sourceOperationId: string };
 type Entry =
@@ -61,7 +65,8 @@ type Entry =
   | { type: "section"; section: SectionMoveHistory }
   | { type: "sectionLifecycle"; section: SectionLifecycleHistory }
   | { type: "annotation"; annotation: AnnotationHistory }
-  | { type: "replacement"; replacement: ReplacementHistory };
+  | { type: "replacement"; replacement: ReplacementHistory }
+  | { type: "removal"; removal: RemovalHistory };
 export type HistoryDirection = "undo" | "redo";
 
 /** Visible local prose may be invalid until Undo corrects it; hidden prose never may. */
@@ -152,12 +157,14 @@ export class DraftSessionHistory {
     this.actor.releaseDiscardedEntries(items);
     const retainedReceipts = new Set([...this.undo, ...this.redo].flatMap(entry =>
       entry.type === "annotation" ? [entry.annotation.sourceOperationId] :
-        entry.type === "replacement" ? [entry.replacement.sourceOperationId] : []));
+        entry.type === "replacement" ? [entry.replacement.sourceOperationId] :
+          entry.type === "removal" ? [entry.removal.sourceOperationId] : []));
     for (const id of this.screenshotReceipts)
       if (!retainedReceipts.has(id)) this.screenshotReceipts.delete(id);
     const retainedScreenshots = new Set([...this.undo, ...this.redo].flatMap(entry =>
       entry.type === "annotation" ? [entry.annotation.stepId] :
-        entry.type === "replacement" ? [entry.replacement.stepId] : []));
+        entry.type === "replacement" ? [entry.replacement.stepId] :
+          entry.type === "removal" ? [entry.removal.stepId] : []));
     for (const id of this.latestOwnScreenshot.keys())
       if (!retainedScreenshots.has(id)) this.latestOwnScreenshot.delete(id);
     const retained = new Set(
@@ -285,6 +292,24 @@ export class DraftSessionHistory {
     this.unavailable = "";
     this.changed();
   }
+  confirmRemoval(operation: DocumentRemovalOperation) {
+    if (!operation.history || this.screenshotReceipts.has(operation.operationId) ||
+      operation.revision <= this.screenshotRevision) return;
+    const { before, after } = operation.history;
+    canonicalReplacementState(before);
+    canonicalRemovalState(after);
+    if (before.assetId !== operation.sourceAssetId || after.assetId !== null || before.altText !== after.altText)
+      throw new Error("The removal history identity could not be confirmed.");
+    this.actor.stopCapturing();
+    this.drop(this.redo.splice(0));
+    this.undo.push({ type: "removal", removal: { ...structuredClone(operation), sourceOperationId: operation.operationId } });
+    this.screenshotReceipts.add(operation.operationId);
+    this.screenshotRevision = operation.revision;
+    this.latestOwnScreenshot.set(operation.stepId, operation.operationId);
+    this.trim();
+    this.unavailable = "";
+    this.changed();
+  }
   /** Scratch state retains original IDs/deleted payloads; preflight never edits the live room. */
   private preflight(item: StackItem, direction: HistoryDirection) {
     const scratch = new Y.Doc({ gc: false });
@@ -395,6 +420,11 @@ export class DraftSessionHistory {
       direction: HistoryDirection,
       latestOwnOperation: string,
     ) => Promise<DocumentReplacementHistoryOperation>,
+    removal?: (
+      entry: RemovalHistory,
+      direction: HistoryDirection,
+      latestOwnOperation: string,
+    ) => Promise<DocumentRemovalHistoryOperation>,
   ) {
     if (this.busy) return;
     const from = this[direction],
@@ -405,7 +435,13 @@ export class DraftSessionHistory {
     this.unavailable = "";
     this.changed();
     try {
-      if (entry.type === "replacement") {
+      if (entry.type === "removal") {
+        if (!removal) throw new Error("Screenshot removal history is unavailable.");
+        const receipt = await removal(entry.removal, direction,
+          this.latestOwnScreenshot.get(entry.removal.stepId) ?? entry.removal.operationId);
+        this.latestOwnScreenshot.set(receipt.stepId, receipt.operationId);
+        entry.removal = { ...entry.removal, operationId: receipt.operationId, revision: receipt.revision };
+      } else if (entry.type === "replacement") {
         if (!replacement) throw new Error("Screenshot replacement history is unavailable.");
         const receipt = await replacement(entry.replacement, direction,
           this.latestOwnScreenshot.get(entry.replacement.stepId) ?? entry.replacement.operationId);

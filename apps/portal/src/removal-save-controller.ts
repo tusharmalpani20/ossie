@@ -1,5 +1,7 @@
 import {
   canonicalRemovalProposal,
+  canonicalReplacementState,
+  canonicalRemovalState,
   type DocumentRemovalReview,
   type DocumentRemovalProposal,
   type DocumentRemovalStatus,
@@ -10,7 +12,7 @@ import { api, ApiError } from "./api";
 import { contentError, contentUnknown } from "./content-types";
 export type RemovalSaveView = {
   phase:
-    "loading" | "ready" | "pending" | "unknown" | "failed" | "stale" | "saved";
+  "loading" | "ready" | "pending" | "unknown" | "failed" | "stale" | "saved";
   review: DocumentRemovalReview | null;
   error: string;
   checking: boolean;
@@ -41,8 +43,8 @@ export class RemovalSaveController {
     private authority: () => Promise<"allowed" | "stale" | "denied">,
     private accepted: (value: DocumentRemovalStatus) => Promise<void> | void,
     private request: typeof api = api,
-    private denied: () => void = () => {},
-  ) {}
+    private denied: () => void = () => { },
+  ) { }
   get blocked() {
     return this.view.phase === "pending" || this.view.phase === "unknown";
   }
@@ -167,6 +169,25 @@ export class RemovalSaveController {
           "The server confirmed this operation did not remove the screenshot. Review the current Step before another explicit Remove.",
       });
       return;
+    }
+    if (!Number.isSafeInteger(value.operation.revision) || value.operation.revision < 1 ||
+      !/^[0-9a-f]{64}$/.test(value.operation.stateDigest))
+      throw new Error("The removal receipt could not be confirmed.");
+    const history = value.operation.history;
+    if (history) {
+      const reviewed = this.view.review?.step;
+      const before = canonicalReplacementState(history.before);
+      const after = canonicalRemovalState(history.after);
+      if (!reviewed || before !== canonicalReplacementState({
+        assetId: reviewed.assetId, annotations: reviewed.annotations, altText: reviewed.altText,
+        decorative: reviewed.decorative, ...(reviewed.crop ? { crop: reviewed.crop } : {}),
+      }) || after !== canonicalRemovalState({
+        assetId: null, annotations: [], altText: reviewed.altText, decorative: false,
+      })) throw new Error("The removal history snapshots could not be confirmed.");
+      const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(after));
+      const immutableDigest = [...new Uint8Array(bytes)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+      if (immutableDigest !== value.operation.stateDigest)
+        throw new Error("The immutable removal result could not be confirmed.");
     }
     const digest =
       value.content.generation === this.generation

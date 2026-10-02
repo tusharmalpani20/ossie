@@ -5,6 +5,14 @@ import {
   canonicalAnnotationBaseline,
   canonicalReplacementHistoryProposal,
   canonicalReplacementState,
+  canonicalRemovalHistoryProposal,
+  canonicalRemovalHistoryState,
+  removalHistoryState,
+  replacementState,
+  type DocumentRemovalHistoryState,
+  type DocumentRemovalHistoryProposal,
+  type DocumentRemovalHistoryOperation,
+  type DocumentRemovalHistoryStatus,
   type DocumentAnnotationBaseline,
   type DocumentReplacementState,
   type DocumentReplacementHistoryOperation,
@@ -17,9 +25,11 @@ import { api, ApiError } from "./api";
 import type {
   AnnotationHistory,
   ReplacementHistory,
+  RemovalHistory,
   HistoryDirection,
 } from "./draft-session-history";
 import type { StructureView } from "./draft-structure-controller";
+import { removalStepState } from "./removal-outcome";
 import { annotationStepBaseline } from "./annotation-receipt";
 
 const initial: StructureView = {
@@ -29,24 +39,26 @@ const initial: StructureView = {
   error: "",
 };
 
-type Operation = DocumentAnnotationHistoryOperation | DocumentReplacementHistoryOperation;
-type Status = DocumentAnnotationHistoryStatus | DocumentReplacementHistoryStatus;
-type Destination = DocumentAnnotationBaseline | DocumentReplacementState;
+type Operation = DocumentAnnotationHistoryOperation |
+  DocumentReplacementHistoryOperation | DocumentRemovalHistoryOperation;
+type Status = DocumentAnnotationHistoryStatus |
+  DocumentReplacementHistoryStatus | DocumentRemovalHistoryStatus;
+type Destination = DocumentAnnotationBaseline | DocumentReplacementState | DocumentRemovalHistoryState;
 
-/** Two screenshot families share exact recovery, with distinct snapshot/asset validation. */
+/** Three screenshot families share exact recovery, with distinct snapshot/asset validation. */
 export class DraftScreenshotHistoryController {
   view = { ...initial };
   private active = true;
   private attempt: {
     id: string;
-    proposal: DocumentAnnotationHistoryProposal;
+    proposal: DocumentAnnotationHistoryProposal | DocumentRemovalHistoryProposal;
     digest: string;
     destination: Destination;
     resolve: (value: Operation) => void;
     reject: (reason: Error) => void;
   } | null = null;
   constructor(
-    private readonly family: "annotation" | "replacement",
+    private readonly family: "annotation" | "replacement" | "removal",
     private readonly contentId: string,
     private readonly generation: number,
     private readonly doc: Y.Doc,
@@ -59,17 +71,20 @@ export class DraftScreenshotHistoryController {
     private readonly denied: () => void = () => { },
   ) { }
   private get label() {
-    return this.family === "annotation" ? "annotation" : "screenshot replacement";
+    return this.family === "annotation" ? "annotation"
+      : this.family === "replacement" ? "screenshot replacement" : "screenshot removal";
   }
   private get endpoint() {
     return this.family === "annotation"
       ? "annotation-history-operations"
-      : "replacement-history-operations";
+      : this.family === "replacement" ? "replacement-history-operations" : "removal-history-operations";
   }
   private canonical(value: Destination) {
+    if (this.family === "removal")
+      return canonicalRemovalHistoryState(removalHistoryState(value));
     if (this.family === "replacement") {
       if (!("assetId" in value)) throw new Error("The replacement destination is unavailable.");
-      return canonicalReplacementState(value);
+      return canonicalReplacementState(replacementState(value));
     }
     return canonicalAnnotationBaseline(value);
   }
@@ -106,7 +121,7 @@ export class DraftScreenshotHistoryController {
       !Number.isSafeInteger(operation.revision) || operation.revision < 1 || !/^[0-9a-f]{64}$/.test(operation.stateDigest))
       throw new Error(`The ${this.label} history receipt could not be confirmed.`);
     const destination = attempt.destination;
-    const wrongAsset = this.family === "replacement"
+    const wrongAsset = this.family !== "annotation"
       ? !("assetId" in destination) || !("sourceAssetId" in operation) ||
       operation.sourceAssetId !== attempt.proposal.assetId || operation.assetId !== destination.assetId
       : operation.assetId !== attempt.proposal.assetId;
@@ -116,8 +131,14 @@ export class DraftScreenshotHistoryController {
       (value.content.generation === this.generation && value.content.revision < operation.revision))
       throw new Error(`The ${this.label} inverse destination could not be confirmed.`);
     if (value.content.generation === this.generation && value.content.revision === operation.revision) {
-      const fields = annotationStepBaseline(value.draft, operation.stepId, operation.assetId);
-      const actual = this.family === "replacement" ? { assetId: operation.assetId, ...fields } : fields;
+      let actual: Destination;
+      if (this.family === "removal" && operation.assetId === null) {
+        actual = removalStepState(value.draft, operation.stepId);
+      } else {
+        if (operation.assetId === null) throw new Error("This screenshot history requires an image.");
+        const fields = annotationStepBaseline(value.draft, operation.stepId, operation.assetId);
+        actual = this.family !== "annotation" ? { assetId: operation.assetId, ...fields } : fields;
+      }
       if (this.canonical(actual) !== this.canonical(destination) || await this.digest(actual) !== operation.stateDigest)
         throw new Error(`The saved ${this.label} inverse could not be confirmed.`);
     }
@@ -175,11 +196,18 @@ export class DraftScreenshotHistoryController {
     if (!destination || !source) throw new Error("This replacement has no supported history.");
     return this.submit(entry, direction, latest, source.assetId, destination) as Promise<DocumentReplacementHistoryOperation>;
   }
+  inverseRemoval(entry: RemovalHistory, direction: HistoryDirection, latest: string) {
+    if (this.family !== "removal") throw new Error("Removal history is unavailable.");
+    const destination = direction === "undo" ? entry.history?.before : entry.history?.after;
+    const source = direction === "undo" ? entry.history?.after : entry.history?.before;
+    if (!destination || !source) throw new Error("This removal has no supported history.");
+    return this.submit(entry, direction, latest, source.assetId, destination) as Promise<DocumentRemovalHistoryOperation>;
+  }
   private async submit(
-    entry: AnnotationHistory | ReplacementHistory,
+    entry: AnnotationHistory | ReplacementHistory | RemovalHistory,
     direction: HistoryDirection,
     latest: string,
-    assetId: string,
+    assetId: string | null,
     destination: Destination,
   ) {
     if (!this.active || this.attempt || this.view.pending) throw new Error(`Resolve the current ${this.label} action first.`);
@@ -189,7 +217,7 @@ export class DraftScreenshotHistoryController {
       await this.flush();
       await this.authority();
       if (!this.active || !this.allowed()) throw new Error(`Reconnect and confirm the current Draft before reversing ${this.label}.`);
-      const proposal: DocumentAnnotationHistoryProposal = {
+      const proposal: DocumentRemovalHistoryProposal = {
         generation: this.generation,
         stepId: entry.stepId,
         assetId,
@@ -197,13 +225,16 @@ export class DraftScreenshotHistoryController {
         action: direction,
         expectedOperationId: latest,
       };
-      const canonicalProposal = this.family === "annotation"
-        ? canonicalAnnotationHistoryProposal
-        : canonicalReplacementHistoryProposal;
-      const bytes = await crypto.subtle.digest(
-        "SHA-256",
-        new TextEncoder().encode(canonicalProposal({ contentId: this.contentId, ...proposal })),
-      );
+      let canonicalProposal: string;
+      if (this.family === "removal") {
+        canonicalProposal = canonicalRemovalHistoryProposal({ contentId: this.contentId, ...proposal });
+      } else {
+        if (proposal.assetId === null) throw new Error("This screenshot history requires an image.");
+        const value = { contentId: this.contentId, ...proposal, assetId: proposal.assetId };
+        canonicalProposal = this.family === "annotation"
+          ? canonicalAnnotationHistoryProposal(value) : canonicalReplacementHistoryProposal(value);
+      }
+      const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(canonicalProposal));
       if (!this.active) throw new Error("This Draft is unavailable.");
       const digest = [...new Uint8Array(bytes)].map(byte => byte.toString(16).padStart(2, "0")).join("");
       return await new Promise<Operation>((resolve, reject) => {
