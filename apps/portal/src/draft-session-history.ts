@@ -4,6 +4,7 @@ import {
   decodeDraft,
   documentTextRecords,
   materializeDraftBody,
+  createDraftUndoDeleteFilter,
   type DocumentBlockPlacement,
 } from "@ossie/shared";
 
@@ -146,7 +147,12 @@ export class DraftSessionHistory {
               );
           }
       });
-      manager = new Y.UndoManager(scratch.getMap("draft"));
+      manager = new Y.UndoManager(scratch.getMap("draft"), {
+        // Cloned Items keep the actor's original IDs; scratch Redo allocates its own.
+        deleteFilter: createDraftUndoDeleteFilter(
+          new Set([this.actor.doc.clientID, scratch.clientID]),
+        ),
+      });
       const before = nativeTextBoundary(scratch);
       const copy = { ...item, meta: new Map() };
       if (direction === "undo") manager.undoStack = [copy];
