@@ -1,3 +1,4 @@
+import { DocumentHeader } from "./DocumentHeader";
 import { DocumentCallout } from "./DocumentCallout";
 import { documentBlockName } from "./document-block-name";
 import { DocumentAnnotatedImage } from "./DocumentAnnotatedImage";
@@ -5,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import type {
   DocumentStep,
   DocumentText,
+  DocumentHeader as HeaderBlock,
   DocumentCallout as CalloutBlock,
   DemoScreen,
   Draft,
@@ -24,6 +26,7 @@ type Item = {
   index: number;
   stepNumber?: number;
   step?: DocumentStep;
+  header?: HeaderBlock;
   text?: DocumentText | CalloutBlock;
   screen?: DemoScreen;
 };
@@ -36,7 +39,7 @@ function draftItems(draft: Draft): Item[] {
           id: step.id,
           group: section.title,
           index: 0,
-          ...(step.type === "step" ? { step } : { text: step }),
+          ...(step.type === "step" ? { step } : step.type === "header" ? { header: step } : { text: step }),
         })),
       )
       .map((item, index) => ({
@@ -296,14 +299,14 @@ export function ContentDraft({
                   onClick={() => setSelected(item.id)}
                 >
                   <span>
-                    {item.text
+                    {item.header ? documentBlockName(item.header) : item.text
                       ? documentBlockName(item.text)
                       : item.step
                         ? `Step ${item.stepNumber}`
                         : `Screen ${item.index + 1}`}
                   </span>
                   <strong>
-                    {item.text
+                    {item.header ? documentBlockName(item.header) : item.text
                       ? documentBlockName(item.text)
                       : (item.step?.title ?? item.screen?.title)}
                   </strong>
@@ -315,13 +318,13 @@ export function ContentDraft({
           <article className="workspace-card content-stage">
             <p className="content-meta">
               {active!.group} ·{" "}
-              {active?.text
+              {active?.header ? "Header" : active?.text
                 ? documentBlockName(active.text)
                 : active?.step
                   ? `Step ${active.stepNumber}`
                   : `Screen ${active!.index + 1}`}
             </p>
-            <h2>{title}</h2>
+            {active?.header ? <DocumentHeader title={active.header.title} /> : <h2>{title}</h2>}
             {(active?.step || active?.text) && (
               <DocumentCallout type={active.text?.type === "tip" || active.text?.type === "alert" ? active.text.type : undefined}>
                 <DocumentBodyRenderer body={(active.step ?? active.text)!.body} />

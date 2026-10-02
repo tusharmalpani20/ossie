@@ -204,3 +204,10 @@
   flex-wrap: wrap;
   gap: 16px;
 }
+
+.document-header-preview {
+  overflow-wrap: anywhere;
+  margin-block: 16px;
+  font-size: 1.5rem;
+  font-weight: 700;
+}

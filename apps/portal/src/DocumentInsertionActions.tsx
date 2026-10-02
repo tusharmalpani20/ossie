@@ -2,18 +2,20 @@ import type { DocumentBlockPlacement } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
 
 /** Only supported insertion choices are exposed at this exact reviewed gap. */
-export function DocumentInsertionActions({ anchor, first = false, disabled, onText, onStep, onCallout }: {
+export function DocumentInsertionActions({ anchor, first = false, disabled, onText, onStep, onHeader, onCallout }: {
   anchor: DocumentBlockPlacement;
   first?: boolean;
   disabled: boolean;
   onText: (anchor: DocumentBlockPlacement) => void;
   onStep: (anchor: DocumentBlockPlacement) => void;
+  onHeader: (anchor: DocumentBlockPlacement) => void;
   onCallout: (type: "tip" | "alert", anchor: DocumentBlockPlacement) => void;
 }) {
   const suffix = first ? "" : anchor.previousBlockId ? " after this block" : " at start of Section";
   return <div className="document-insertion-actions">
     <Button variant="neutral" disabled={disabled} onClick={() => onStep(anchor)}>{first ? "Add first Step" : `Add Step${suffix}`}</Button>
     <Button variant="neutral" disabled={disabled} onClick={() => onText(anchor)}>{first ? "Add first Text block" : `Add Text${suffix}`}</Button>
+    <Button variant="neutral" disabled={disabled} onClick={() => onHeader(anchor)}>Add Header{suffix}</Button>
     <Button variant="neutral" disabled={disabled} onClick={() => onCallout("tip", anchor)}>Add Tip{suffix}</Button>
     <Button variant="neutral" disabled={disabled} onClick={() => onCallout("alert", anchor)}>Add Alert{suffix}</Button>
   </div>;

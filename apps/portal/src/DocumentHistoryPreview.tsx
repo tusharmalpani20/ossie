@@ -1,3 +1,4 @@
+import { DocumentHeader } from "./DocumentHeader";
 import { DocumentCallout } from "./DocumentCallout";
 import { documentBlockName } from "./document-block-name";
 import { useEffect, useRef, useState } from "react";
@@ -112,7 +113,7 @@ export function DocumentHistoryPreview({
           {active && (
             <>
               <h3>{name(active)}</h3>
-              {active.block ? (
+              {active.block?.type === "header" ? <DocumentHeader title={active.block.title} /> : active.block ? (
                 <DocumentCallout type={active.block.type === "tip" || active.block.type === "alert" ? active.block.type : undefined}>
                   <DocumentBodyRenderer body={active.block.body} />
                 </DocumentCallout>
