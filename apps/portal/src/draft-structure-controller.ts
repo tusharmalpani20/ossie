@@ -40,7 +40,8 @@ export class DraftStructureController<Proposal, Result extends Operation> {
     private readonly endpoint:
       | "move-operations"
       | "text-operations"
-      | "section-move-operations" = "move-operations",
+      | "section-move-operations"
+      | "section-operations" = "move-operations",
     private readonly label = "move",
     private readonly matches: (
       proposal: Proposal,

@@ -3,6 +3,7 @@ import {
   ActorDraftUndo,
   decodeDraft,
   documentTextRecords,
+  documentSectionRecords,
   materializeDraftBody,
   createDraftUndoDeleteFilter,
   type DocumentBlockPlacement,
@@ -26,6 +27,15 @@ export type SectionMoveHistory = {
   generation: number;
   revision: number;
 };
+export type SectionLifecycleHistory = {
+  operationId: string;
+  action: "create" | "remove" | "restore";
+  sectionId: string;
+  placement: DocumentSectionPlacement;
+  titleDigest: string;
+  generation: number;
+  revision: number;
+};
 export type TextHistory = {
   operationId: string;
   action: "create" | "remove" | "restore";
@@ -39,7 +49,8 @@ type Entry =
   | { type: "native"; item: StackItem }
   | { type: "move"; move: MoveHistory }
   | { type: "text"; text: TextHistory }
-  | { type: "section"; section: SectionMoveHistory };
+  | { type: "section"; section: SectionMoveHistory }
+  | { type: "sectionLifecycle"; section: SectionLifecycleHistory };
 export type HistoryDirection = "undo" | "redo";
 
 /** Visible local prose may be invalid until Undo corrects it; hidden prose never may. */
@@ -60,6 +71,27 @@ function nativeTextBoundary(doc: Y.Doc) {
   });
 }
 
+/** Active titles may need local Undo correction; hidden titles are immutable. */
+function nativeSectionBoundary(doc: Y.Doc) {
+  const sections = doc.getMap("draft").get("sections");
+  if (!(sections instanceof Y.Map)) return [];
+  return [...sections]
+    .map(([id, section]) => {
+      if (!(section instanceof Y.Map)) throw new Error("Invalid Section");
+      const deleted = section.get("deleted") === true;
+      const title = section.get("title");
+      if (deleted && !(title instanceof Y.Text))
+        throw new Error("Invalid hidden Section title");
+      return {
+        id,
+        managed: section.has("deleted"),
+        deleted,
+        title: deleted ? (title as Y.Text).toString() : undefined,
+      };
+    })
+    .sort((a, b) => a.id.localeCompare(b.id));
+}
+
 /** One chronology; a native action never crosses an intervening server move. */
 export class DraftSessionHistory {
   readonly undo: Entry[] = [];
@@ -69,6 +101,7 @@ export class DraftSessionHistory {
   private replaying = false;
   private readonly latestOwn = new Map<string, string>();
   private readonly latestOwnMove = new Map<string, string>();
+  private readonly latestOwnSectionStructural = new Map<string, string>();
   private readonly latestOwnSection = new Map<string, string>();
   private readonly added = ({ stackItem }: { stackItem: StackItem }) => {
     if (this.replaying) return;
@@ -121,6 +154,16 @@ export class DraftSessionHistory {
     );
     for (const id of this.latestOwnSection.keys())
       if (!retainedSections.has(id)) this.latestOwnSection.delete(id);
+    const retainedSectionStructures = new Set(
+      [...this.undo, ...this.redo].flatMap((entry) =>
+        entry.type === "section" || entry.type === "sectionLifecycle"
+          ? [entry.section.sectionId]
+          : [],
+      ),
+    );
+    for (const id of this.latestOwnSectionStructural.keys())
+      if (!retainedSectionStructures.has(id))
+        this.latestOwnSectionStructural.delete(id);
   }
   private trim() {
     this.drop(
@@ -154,6 +197,16 @@ export class DraftSessionHistory {
     this.drop(this.redo.splice(0));
     this.undo.push({ type: "section", section });
     this.latestOwnSection.set(section.sectionId, section.operationId);
+    this.latestOwnSectionStructural.set(section.sectionId, section.operationId);
+    this.trim();
+    this.unavailable = "";
+    this.changed();
+  }
+  confirmSectionLifecycle(section: SectionLifecycleHistory) {
+    this.actor.stopCapturing();
+    this.drop(this.redo.splice(0));
+    this.undo.push({ type: "sectionLifecycle", section });
+    this.latestOwnSectionStructural.set(section.sectionId, section.operationId);
     this.trim();
     this.unavailable = "";
     this.changed();
@@ -190,6 +243,7 @@ export class DraftSessionHistory {
         ),
       });
       const before = nativeTextBoundary(scratch);
+      const beforeSections = nativeSectionBoundary(scratch);
       const copy = { ...item, meta: new Map() };
       if (direction === "undo") manager.undoStack = [copy];
       else manager.redoStack = [copy];
@@ -221,6 +275,12 @@ export class DraftSessionHistory {
         )
       )
         return false;
+      const afterSections = documentSectionRecords(scratch).map((record) => ({
+        ...record,
+        title: record.deleted ? record.title : undefined,
+      }));
+      if (JSON.stringify(beforeSections) !== JSON.stringify(afterSections))
+        return false;
       return true;
     } catch {
       return false;
@@ -246,6 +306,11 @@ export class DraftSessionHistory {
       direction: HistoryDirection,
       latestOwnOperation: string,
     ) => Promise<SectionMoveHistory>,
+    sectionLifecycle?: (
+      entry: SectionLifecycleHistory,
+      direction: HistoryDirection,
+      latestOwnOperation: string,
+    ) => Promise<SectionLifecycleHistory>,
   ) {
     if (this.busy) return;
     const from = this[direction],
@@ -292,6 +357,28 @@ export class DraftSessionHistory {
             entry.section.operationId,
         );
         this.latestOwnSection.set(receipt.sectionId, receipt.operationId);
+        this.latestOwnSectionStructural.set(
+          receipt.sectionId,
+          receipt.operationId,
+        );
+        entry.section = {
+          ...entry.section,
+          operationId: receipt.operationId,
+          revision: receipt.revision,
+        };
+      } else if (entry.type === "sectionLifecycle") {
+        if (!sectionLifecycle)
+          throw new Error("Section insertion history is unavailable.");
+        const receipt = await sectionLifecycle(
+          entry.section,
+          direction,
+          this.latestOwnSectionStructural.get(entry.section.sectionId) ??
+            entry.section.operationId,
+        );
+        this.latestOwnSectionStructural.set(
+          receipt.sectionId,
+          receipt.operationId,
+        );
         entry.section = {
           ...entry.section,
           operationId: receipt.operationId,
@@ -349,5 +436,6 @@ export class DraftSessionHistory {
     this.latestOwn.clear();
     this.latestOwnMove.clear();
     this.latestOwnSection.clear();
+    this.latestOwnSectionStructural.clear();
   }
 }
