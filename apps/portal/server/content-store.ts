@@ -66,6 +66,8 @@ export async function createContent(tx: TransactionSQL, auth: Session, project: 
   return { content: await readContent(tx, contentId), draft };
 }
 export async function purgeProjectContents(tx: TransactionSQL, projectId: string) {
+  await tx`DELETE FROM document_callout_watermarks WHERE content_id IN(SELECT id FROM contents WHERE project_id=${projectId})`;
+  await tx`UPDATE document_callout_operations SET project_id=NULL,content_id=NULL,generation=NULL,block_id=NULL,callout_type=NULL,action=NULL,placement=NULL,block_digest=NULL,proposal_digest=NULL,revision=NULL,source_operation_id=NULL,initial_block=NULL,causal_anchor=NULL WHERE project_id=${projectId}`;
   await tx`DELETE FROM document_step_watermarks WHERE content_id IN(SELECT id FROM contents WHERE project_id=${projectId})`;
   await tx`UPDATE document_step_operations SET project_id=NULL,content_id=NULL,generation=NULL,step_id=NULL,action=NULL,placement=NULL,step_digest=NULL,proposal_digest=NULL,revision=NULL,source_operation_id=NULL,initial_step=NULL,causal_anchor=NULL WHERE project_id=${projectId}`;
   await tx`DELETE FROM document_screenshot_watermarks WHERE content_id IN(SELECT id FROM contents WHERE project_id=${projectId})`;

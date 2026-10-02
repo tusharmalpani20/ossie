@@ -1,5 +1,7 @@
 import { readDocumentStepOperation, commitDocumentStepOperation } from "./document-step-operations";
 import type { DocumentStepProposal } from "@ossie/shared";
+import { readDocumentCalloutOperation, commitDocumentCalloutOperation } from "./document-callout-operations";
+import type { DocumentCalloutProposal } from "@ossie/shared";
 import { readDocumentRedactionHistory, commitDocumentRedactionHistory } from "./document-redaction-history";
 import type { DocumentRedactionHistoryProposal } from "@ossie/shared";
 import { readDocumentAttachmentHistory, commitDocumentAttachmentHistory } from "./document-attachment-history";
@@ -347,6 +349,12 @@ export async function createCollaboration(db: SQL, origin?: string, storageOptio
   sweep.unref();
   return {
     adapter,
+    async readCalloutOperation(auth: Session, contentId: string, generation: number, operationId: string) {
+      return inRoom(`draft:${contentId}:${generation}`, () => readDocumentCalloutOperation(db, auth, contentId, generation, operationId, () => lease!.check()));
+    },
+    async changeCalloutOperation(auth: Session, contentId: string, operationId: string, proposal: DocumentCalloutProposal) {
+      return mutateScreenshotRoom(auth, contentId, proposal.generation, revision => commitDocumentCalloutOperation(db, auth, contentId, operationId, proposal, revision, () => lease!.check()));
+    },
     async readStepOperation(auth: Session, contentId: string, generation: number, operationId: string) {
       return inRoom(`draft:${contentId}:${generation}`, () => readDocumentStepOperation(db, auth, contentId, generation, operationId, () => lease!.check()));
     },

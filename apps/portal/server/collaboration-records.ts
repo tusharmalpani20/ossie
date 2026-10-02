@@ -1,12 +1,14 @@
 import { changedManagedSteps } from "./collaboration-step-causality";
+import { changedManagedCallouts } from "./collaboration-callout-causality";
 import * as Y from "yjs";
-import type { DocumentStepRecord, DocumentSectionRecord, DocumentTextRecord } from "@ossie/shared";
+import type { DocumentCalloutRecord, DocumentStepRecord, DocumentSectionRecord, DocumentTextRecord } from "@ossie/shared";
 import { ApiError } from "./core";
 type Records = {
   state: Uint8Array;
   sections: DocumentSectionRecord[];
   texts: DocumentTextRecord[];
   steps: DocumentStepRecord[];
+  callouts: DocumentCalloutRecord[];
 };
 const invalid = () => new ApiError(422, "This Draft update is invalid or changes unsupported structure.");
 /** Raw updates retain authoring records; trusted lifecycle commands use their own guards. */
@@ -20,6 +22,15 @@ export function assertRawDraftRecords(previous: Records, current: Records) {
     if (!after || before.managed !== after.managed || before.deleted !== after.deleted || before.deleted && before.title !== after.title)
       throw invalid();
   }
+  const oldCallouts = new Map(previous.callouts.map(record => [record.id, record]));
+  const newCallouts = new Map(current.callouts.map(record => [record.id, record]));
+  if (oldCallouts.size !== newCallouts.size) throw invalid();
+  for (const [id, before] of oldCallouts) {
+    const after = newCallouts.get(id);
+    if (!after || before.managed !== after.managed || before.deleted !== after.deleted || before.block.type !== after.block.type || before.deleted && JSON.stringify(before.block) !== JSON.stringify(after.block)) throw invalid();
+  }
+  const hiddenCallouts = new Set(previous.callouts.filter(record => record.deleted).map(record => record.id));
+  if (hiddenCallouts.size && changedManagedCallouts(previous, current).some(id => hiddenCallouts.has(id))) throw invalid();
   const oldSteps = new Map(previous.steps.map(record => [record.id, record]));
   const newSteps = new Map(current.steps.map(record => [record.id, record]));
   if (oldSteps.size !== newSteps.size) throw invalid();
