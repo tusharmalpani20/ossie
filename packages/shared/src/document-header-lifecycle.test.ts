@@ -157,3 +157,12 @@ test.each(['duplicate', 'hidden-visible', 'global-collision'])('Header IDs rejec
         doc.destroy();
     }
 });
+test('direct native Header title validation rejects malformed Unicode before encoding', () => {
+    const {doc,placement}=blank(),id=createId();
+    try {
+        createDocumentHeader(doc,id,'Header',placement,{});
+        const title=getDraftLabel(doc,{type:'header',id,field:'title'});
+        doc.transact(()=>{title.delete(0,title.length);title.insert(0,'Malformed\ud800');});
+        expect(()=>documentHeaderRecords(doc)).toThrow();
+    } finally {doc.destroy();}
+});

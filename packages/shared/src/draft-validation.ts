@@ -77,7 +77,7 @@ export function materializeDocumentHeader(id: string, value: unknown): DocumentH
   literal(header.get("id"), draftId(id)); literal(header.get("type"), "header");
   if (header.has("deleted") && typeof header.get("deleted") !== "boolean") return invalidDraft();
   const title = text(header.get("title"), 1, 1000);
-  if (!title.trim()) return invalidDraft();
+  if (!title.trim() || /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(title)) return invalidDraft();
   return { id, type: "header", title };
 }
 
