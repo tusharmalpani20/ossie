@@ -283,6 +283,7 @@ test("saved callout positions and rich body changes name their fixed kinds witho
   ];
   const after = structuredClone(before);
   const tip = after.sections[0]!.blocks[1]!;
+  if (tip.type !== "tip") throw new Error("Expected Tip fixture");
   tip.body = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Compare original sources", marks: [{ type: "bold" }] }] }] };
   after.sections[0]!.blocks.reverse();
   const changes = documentHistoryChanges(before, after);
@@ -291,3 +292,29 @@ test("saved callout positions and rich body changes name their fixed kinds witho
   expect(changes).toContainEqual({ label: "Step 1: Check sources · position", kind: "text", before: "Workflow · position 1", after: "Workflow · position 3" });
   expect(changes.every(change => !change.label.includes("Text block") && !JSON.stringify(change).includes("private-"))).toBe(true);
 });
+
+test("Header text and position comparisons remain title-only and do not renumber Steps", () => {
+  const before = fixture();
+  const empty: DraftBody = { type: "doc", content: [{ type: "paragraph", content: [] }] };
+  before.sections[0]!.blocks = [
+    { id: "private-step", type: "step", title: "Check sources", body: empty, sourceUrl: null, assetId: null, altText: "", annotations: [] },
+    { id: "private-header", type: "header", title: "Original references" },
+    { id: "private-tip", type: "tip", body: empty },
+  ];
+  const after = structuredClone(before);
+  const editedHeader = after.sections[0]!.blocks[1]!;
+  if (editedHeader.type !== "header") throw new Error("Expected Header fixture");
+  editedHeader.title = "Reviewed references";
+  const [step, header, tip] = after.sections[0]!.blocks;
+  after.sections[0]!.blocks = [header!, tip!, step!];
+  const changes = documentHistoryChanges(before, after);
+  expect(changes).toContainEqual({ label: "Header: Original references · text", kind: "text", before: "Original references", after: "Reviewed references" });
+  expect(changes).toContainEqual({ label: "Header: Original references · position", kind: "text", before: "Workflow · position 2", after: "Workflow · position 1" });
+  expect(changes).toContainEqual({ label: "Step 1: Check sources · position", kind: "text", before: "Workflow · position 1", after: "Workflow · position 3" });
+  expect(changes.every(change => !change.label.includes("Text block") && !JSON.stringify(change).includes("private-"))).toBe(true);
+  expect(changes.filter(change => change.kind === "body")).toEqual([]);
+  const without = structuredClone(after);without.sections[0]!.blocks = without.sections[0]!.blocks.filter(block => block.id !== "private-header");
+  const removed = documentHistoryChanges(after, without);
+  expect(removed).toContainEqual({ label: "Block removed", kind: "text", before: "Header: Reviewed references · Workflow", after: null });
+  expect(removed.filter(change => change.kind === "body")).toEqual([]);
+ });

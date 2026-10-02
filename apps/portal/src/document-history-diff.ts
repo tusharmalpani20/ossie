@@ -20,7 +20,9 @@ function blocks(draft: DocumentDraft) {
       name:
         block.type === "step"
           ? `Step ${++step}: ${block.title}`
-          : `${block.type === "tip" ? "Tip" : block.type === "alert" ? "Alert" : "Text"} block ${index + 1}`,
+          : block.type === "header"
+            ? `Header: ${block.title}`
+            : `${block.type === "tip" ? "Tip" : block.type === "alert" ? "Alert" : "Text"} block ${index + 1}`,
     })),
   );
 }
@@ -139,15 +141,19 @@ export function documentHistoryChanges(
           newStep ? (newStep.assetId === null ? "No screenshot" : "Saved screenshot at this point") : null,
         );
     }
-    if (
-      JSON.stringify(oldBlock?.body ?? null) !==
-      JSON.stringify(newBlock?.body ?? null)
-    )
+    if (oldBlock?.type === "header" || newBlock?.type === "header") {
+      text(`${name} · text`, oldBlock?.type === "header" ? oldBlock.title : null,
+        newBlock?.type === "header" ? newBlock.title : null);
+    }
+    // Title-only Headers have no rich-body value, even when added or removed.
+    const oldBody = oldBlock && "body" in oldBlock ? oldBlock.body : null;
+    const newBody = newBlock && "body" in newBlock ? newBlock.body : null;
+    if (JSON.stringify(oldBody) !== JSON.stringify(newBody))
       changes.push({
         label: `${name} · body`,
         kind: "body",
-        before: oldBlock?.body ?? null,
-        after: newBlock?.body ?? null,
+        before: oldBody,
+        after: newBody,
       });
   }
   return changes;
