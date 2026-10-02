@@ -34,7 +34,7 @@ const fieldParts = (fields: readonly {key:string;kind:string;singular:string;plu
 });
 const editsSql = `concat_ws('; ',${fieldParts(DOCUMENT_HISTORY_EDIT_FIELDS).join(",")})`;
 const annotationSql = `concat_ws('; ',${fieldParts(DOCUMENT_HISTORY_ANNOTATION_FIELDS).join(",")})`;
-const summarySql = `CASE WHEN a.operation='content.draft.annotations_saved' AND ${annotationSql}<>'' THEN ${annotationSql} || '.'
+const summarySql = `CASE WHEN a.operation IN ('content.draft.annotations_saved','content.draft.annotations-undone','content.draft.annotations-redone') AND ${annotationSql}<>'' THEN ${annotationSql} || '.'
  WHEN a.operation='content.draft.redacted' THEN ${literal(DOCUMENT_HISTORY_REDACTION_SUMMARY)}
  WHEN a.operation='content.draft.screenshot-replaced' THEN ${literal(DOCUMENT_HISTORY_REPLACEMENT_SUMMARY)}
  WHEN a.operation='content.draft.screenshot-removed' THEN ${literal(DOCUMENT_HISTORY_REMOVAL_SUMMARY)}

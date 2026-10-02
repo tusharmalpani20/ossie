@@ -273,6 +273,19 @@ test("retained Highlight counts and new mixed annotation counts remain readable 
   const current=await fixture.request(`/api/contents/${s.id}/history?type=annotations&q=Annotation%20edited`,s.actor.client);
   expect(current.data.total).toBe(1);expect(current.data.items[0].label).toBe("Screenshot annotations saved");expect(current.data.items[0].summary).toBe("Annotation edited.");
 });
+test("annotation inverse history searches actual changes as well as Undo and Redo direction", async () => {
+  const s = await setup("history-annotation-inverse");
+  await append(s, "content.draft.annotations-undone", { changes: { annotationsRemoved: 2, crop: true } });
+  await append(s, "content.draft.annotations-redone", { changes: { annotationsAdded: 2, altText: true } });
+  const undone = await history(s, "?type=annotations&q=2%20Annotations%20removed");
+  expect(undone.status).toBe(200);
+  expect(undone.data.total).toBe(1);
+  expect(undone.data.items[0]).toMatchObject({ label: "Screenshot annotations undone", summary: "2 Annotations removed; Screenshot crop changed." });
+  const redone = await history(s, "?type=annotations&q=Screenshot%20alt%20text%20edited");
+  expect(redone.data.total).toBe(1);
+  expect(redone.data.items[0].label).toBe("Screenshot annotations redone");
+  expect((await history(s, "?type=annotations&q=undone")).data.total).toBe(1);
+});
 test("True Redaction history is separately filtered and searchable by its pixel-removal meaning", async () => {
   const s = await setup("history-redaction");
   await append(s, "content.draft.redacted", { changes: { sourceAssetId: "private-source", derivativeAssetId: "private-copy", annotationsRemoved: 2 } });
