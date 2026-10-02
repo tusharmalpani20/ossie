@@ -74,6 +74,19 @@ function assertIntegratedIdentities(previous: Records, current: Records) {
           continue;
         sameIntegratedType(old, next);
         sameIntegratedType(old.get("body"), next.get("body"));
+        if (old.get("type") === "step") {
+          for (const field of ["title", "altText", "annotations"])
+            sameIntegratedType(old.get(field), next.get(field));
+          const marks = old.get("annotations") as Y.Array<unknown>, currentMarks = next.get("annotations") as Y.Array<unknown>;
+          if (marks.length !== currentMarks.length) throw invalid();
+          for (let index = 0; index < marks.length; index++) {
+            // Public relative positions expose the stable integrated list Item,
+            // so canonically equal delete/reinsert cannot bypass semantic Save.
+            const a = Y.createRelativePositionFromTypeIndex(marks, index).item;
+            const b = Y.createRelativePositionFromTypeIndex(currentMarks, index).item;
+            if (!a || !b || a.client !== b.client || a.clock !== b.clock) throw invalid();
+          }
+        }
       }
     }
   }

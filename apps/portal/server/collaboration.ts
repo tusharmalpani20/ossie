@@ -1,3 +1,5 @@
+import { reviewDocumentAnnotations, readDocumentAnnotations, commitDocumentAnnotations, type AnnotationGuard } from "./document-annotations";
+import type { DocumentAnnotationProposal } from "@ossie/shared";
 import { reviewDocumentRestore, readDocumentRestore, commitDocumentRestore, type RestoreGuard } from "./document-restore";
 import type { DocumentRestoreProposal } from "@ossie/shared";
 import { mediaStorageConfig, type MediaStorageOptions } from "./media-storage";
@@ -298,6 +300,38 @@ export async function createCollaboration(db: SQL, origin?: string, storageOptio
   sweep.unref();
   return {
     adapter,
+    async reviewAnnotations(auth: Session, contentId: string, stepId: string, generation: number) {
+      return inRoom(`draft:${contentId}:${generation}`, () => reviewDocumentAnnotations(db, storage, auth, contentId, stepId, generation, () => lease!.check()));
+    },
+    async readAnnotations(auth: Session, contentId: string, operationId: string, guard: AnnotationGuard) {
+      return inRoom(`draft:${contentId}:${guard.generation}`, () => readDocumentAnnotations(db, auth, contentId, operationId, guard, () => lease!.check()));
+    },
+    async saveAnnotations(auth: Session, contentId: string, operationId: string, proposal: DocumentAnnotationProposal) {
+      const name = `draft:${contentId}:${proposal.generation}`;
+      return inRoom(name, async entry => {
+        // Settle public lifecycle transitions without holding SQL locks. Pin an
+        // existing room through durable commit and fanout, including disconnect.
+        await hocuspocus.loadingDocuments.get(name);
+        await hocuspocus.unloadingDocuments.get(name);
+        const document = hocuspocus.documents.get(name);
+        document?.addDirectConnection();
+        try {
+          const revision = document && !document.isLoading ? entry.revision : null;
+          const result = await commitDocumentAnnotations(db, storage, auth, contentId, operationId, proposal, revision, () => lease!.check());
+          const { update, ...outcome } = result;
+          if (update && document) {
+            entry.revision = result.content.revision;
+            Y.applyUpdate(document, update, { source: "local", context: { auth }, skipStoreHooks: true });
+          }
+          return outcome;
+        } finally {
+          if (document) {
+            document.removeDirectConnection();
+            if (hocuspocus.shouldUnloadDocument(document)) await hocuspocus.unloadDocument(document);
+          }
+        }
+      });
+    },
     async reviewRestore(auth: Session, contentId: string, historyId: string) {
       const current = (await db`SELECT generation FROM contents WHERE id=${contentId}`)[0];
       return inRoom(`draft:${contentId}:${current?.generation ?? 1}`, () => reviewDocumentRestore(db, storage, auth, contentId, historyId, () => lease!.check()));

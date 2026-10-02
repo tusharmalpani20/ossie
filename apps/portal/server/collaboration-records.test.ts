@@ -88,3 +88,18 @@ test("captured Step value-identical map/body replacement rejects", () => {
     }
   }
 });
+test("raw identical screenshot labels/annotation array/items cannot replace retained identity", () => {
+  for (const field of ["title", "altText", "annotations", "item"]) {
+    const doc=new Y.Doc();
+    Y.applyUpdate(doc,buildCaptureDraft("document","Guide","",[{assetId:createId(),width:800,height:600,instruction:"Step",altText:"Image",sourceUrl:null,click:{x:.5,y:.5}}]).state);
+    const block=[...(doc.getMap("draft").get("blocks") as Y.Map<Y.Map<unknown>>).values()][0]!;
+    const annotations=block.get("annotations") as Y.Array<unknown>;
+    const mark={id:createId(),type:"highlight",x:0,y:0,width:1,height:1,label:"Target"};annotations.insert(0,[mark]);
+    const before=collaborationScratch(Y.encodeStateAsUpdate(doc));
+    if(field==="item"){annotations.delete(0,1);annotations.insert(0,[{...mark}]);}
+    else if(field==="annotations"){const next=new Y.Array();next.insert(0,[{...mark}]);block.set(field,next);}
+    else block.set(field,text(field==="title"?"Step":"Image"));
+    const after=collaborationScratch(Y.encodeStateAsUpdate(doc));expect(after.draft).toEqual(before.draft);
+    expect(()=>assertRawDraftRecords(before,after)).toThrow("unsupported structure");doc.destroy();
+  }
+});

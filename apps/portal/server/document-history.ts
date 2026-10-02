@@ -1,5 +1,5 @@
 import type { SQL, TransactionSQL } from "bun";
-import { decodeDraft, DOCUMENT_HISTORY_EDIT_FIELDS, DOCUMENT_HISTORY_FILTERS, DOCUMENT_HISTORY_OPERATIONS, historyOperationInfo, type DocumentDraft, type DocumentHistoryContext, type DocumentHistoryEvent } from "@ossie/shared";
+import { decodeDraft, DOCUMENT_HISTORY_ANNOTATION_FIELDS, DOCUMENT_HISTORY_EDIT_FIELDS, DOCUMENT_HISTORY_FILTERS, DOCUMENT_HISTORY_OPERATIONS, historyOperationInfo, type DocumentDraft, type DocumentHistoryContext, type DocumentHistoryEvent } from "@ossie/shared";
 import { ApiError, assertCurrentSession, authenticatedMutation, type Session } from "./core";
 import { contentAccess } from "./content-store";
 import { requiredDraftId, unavailableContent } from "./content-validation";
@@ -25,15 +25,17 @@ const labelSql = operationCase("label", "Saved Draft change");
 const fromSql = `FROM content_history h JOIN audit_events a ON a.id=h.audit_event_id AND a.project_id=h.project_id AND a.target_id=h.content_id AND a.actor_id=h.actor_id JOIN users u ON u.id=h.actor_id`;
 const scopeSql = `h.content_id=$1::ulid AND h.project_id=$2::ulid AND a.organization_id=$3::ulid`;
 const selectSql = `SELECT h.id::text,h.audit_event_id::text AS "auditEventId",h.actor_id::text AS "actorId",u.name AS "actorName",h.created_at AS "createdAt",a.operation,a.summary,h.projection->>'title' AS "documentTitle",h.generation,h.revision,h.schema_version AS "schemaVersion"`;
-const editedParts = DOCUMENT_HISTORY_EDIT_FIELDS.map(field => {
+const fieldParts = (fields: readonly {key:string;kind:string;singular:string;plural:string}[]) => fields.map(field => {
   const value = `a.summary->'changes'->${literal(field.key)}`;
   if (field.kind === "boolean")
     return `CASE WHEN ${value}='true'::jsonb THEN ${literal(field.singular)} END`;
   const count = field.kind === "array" ? `CASE WHEN jsonb_typeof(${value})='array' THEN jsonb_array_length(${value}) ELSE 0 END` : `CASE WHEN jsonb_typeof(${value})='number' AND (${value})::text ~ '^[0-9]+$' THEN (${value})::text::numeric ELSE 0 END`;
   return `CASE WHEN (${count})=1 THEN ${literal(field.singular)} WHEN (${count})>1 THEN (${count})::text || ' ' || ${literal(field.plural)} END`;
 });
-const editsSql = `concat_ws('; ',${editedParts.join(",")})`;
-const summarySql = `CASE WHEN a.operation='content.draft.edited' AND ${editsSql}<>'' THEN ${editsSql} || '.'
+const editsSql = `concat_ws('; ',${fieldParts(DOCUMENT_HISTORY_EDIT_FIELDS).join(",")})`;
+const annotationSql = `concat_ws('; ',${fieldParts(DOCUMENT_HISTORY_ANNOTATION_FIELDS).join(",")})`;
+const summarySql = `CASE WHEN a.operation='content.draft.annotations_saved' AND ${annotationSql}<>'' THEN ${annotationSql} || '.'
+ WHEN a.operation='content.draft.edited' AND ${editsSql}<>'' THEN ${editsSql} || '.'
  WHEN a.operation='content.draft.created' THEN CASE WHEN a.summary->>'source'='capture' THEN 'Created from captured Steps.' ELSE 'Created a blank Document.' END
  WHEN a.operation IN ('content.draft.block_moved','content.draft.section_moved') AND a.summary->'changes'->>'fromPosition' ~ '^[1-9][0-9]*$' AND a.summary->'changes'->>'toPosition' ~ '^[1-9][0-9]*$'
  THEN CASE WHEN a.operation='content.draft.block_moved' THEN 'Block' ELSE 'Section' END || ' moved from position ' || (a.summary->'changes'->>'fromPosition') || ' to ' || (a.summary->'changes'->>'toPosition') || '.'
