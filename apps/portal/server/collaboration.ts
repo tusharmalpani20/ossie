@@ -9,6 +9,7 @@ import { contentAccess } from "./content-store";
 import { readPortalSession } from "./portal-session";
 import { acquireCollaborationLease } from "./collaboration-lease";
 import { commitCollaborationUpdate, loadCollaborationDraft } from "./collaboration-store";
+import { stampDraftPresence } from "./collaboration-presence";
 
 const MAX_FRAME = 2 * 1024 * 1024 + 8192;
 const MAX_QUEUE = 4 * 1024 * 1024;
@@ -138,7 +139,7 @@ export async function createCollaboration(db: SQL, origin?: string) {
       if (!context || !connection) throw denied();
       try { await authorize(context); } catch { throw denied(); }
       const gate = [...gates].find(item => item.scope.connectionId === context.connectionId);
-      if (!gate) throw denied();
+      if (!gate || gate.closed) throw denied();
       // Hocuspocus 4.7 decodes into a scratch Awareness whose own empty local
       // state is also present. Only the raw-validated client's state is allowed.
       for (const clientId of states.keys()) if (!gate.clients.has(clientId)) states.delete(clientId);
@@ -148,9 +149,8 @@ export async function createCollaboration(db: SQL, origin?: string) {
         // A connection owns one awareness client; arbitrary peer impersonation is rejected.
         if ([...gates].some(other => other !== gate && other.clients.has(clientId))) throw denied();
         gate.clients.add(clientId);
-        const field = state.field;
-        if (field !== null && field !== undefined && (typeof field !== "string" || field.length > 160 || !/^[a-zA-Z0-9:._-]+$/.test(field))) throw denied();
-        states.set(clientId, { user: { id: context.auth.user_id, name: context.auth.name }, field: field || null });
+        try { states.set(clientId, stampDraftPresence(state, context.auth)); }
+        catch { throw denied(); }
       }
     },
     // The default delayed store is intentionally not another database writer.
@@ -227,8 +227,19 @@ export async function createCollaboration(db: SQL, origin?: string) {
       const gate = peer.context.gate as Gate | undefined;
       if (!gate) return;
       gate.closed = true;
+      const clearPresence = () => {
+        const document = hocuspocus.documents.get(gate.scope.name);
+        const clients = [...gate.clients].filter(id => ![...gates].some(other => other !== gate && !other.closed && other.clients.has(id)));
+        if (document) removeAwarenessStates(document.awareness, clients, null);
+      };
+      // y-protocols reports a returning known client as updated, not added.
+      // Hocuspocus forgets its connection membership after null awareness, so
+      // disconnect cleanup must use our raw-validated client ownership too.
+      clearPresence();
       gate.client?.handleClose({ code: event.code ?? 1000, reason: event.reason ?? "" });
       gates.delete(gate);
+      // An already accepted async awareness hook can finish during close.
+      void rooms.get(gate.scope.name)?.tail.then(clearPresence);
     },
     error(peer) { const gate = peer.context.gate as Gate | undefined; if (gate) closeGate(gate); },
   } });

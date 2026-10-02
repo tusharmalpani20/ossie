@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { createHash, randomBytes } from "node:crypto";
 import * as Y from "yjs";
+import { getDocumentBody, insertDocumentText } from "@ossie/shared";
 import { HocuspocusProvider, HocuspocusProviderWebsocket } from "@hocuspocus/provider";
 import { IncomingMessage, OutgoingMessage } from "@hocuspocus/server";
 import { createCollaboration } from "./collaboration";
@@ -230,8 +231,8 @@ test("presence stamps authenticated identity and rejects another peer's awarenes
     a.provider.awareness!.setLocalState({user:{id:s.other.userId,name:"Impersonated private name"},field:"root:title",unknown:"private"});
     b.provider.awareness!.setLocalState({user:{id:s.actor.userId,name:"Forged"},field:"root:summary"});
     await waitFor(()=>b.provider.awareness!.getStates().get(a.doc.clientID)?.field==="root:title" && a.provider.awareness!.getStates().get(b.doc.clientID)?.field==="root:summary","server-stamped awareness");
-    expect(b.provider.awareness!.getStates().get(a.doc.clientID)).toEqual({user:{id:s.actor.userId,name:"ws-presence"},field:"root:title"});
-    expect(a.provider.awareness!.getStates().get(b.doc.clientID)).toEqual({user:{id:s.other.userId,name:"ws-presence-member"},field:"root:summary"});
+    expect(b.provider.awareness!.getStates().get(a.doc.clientID)).toEqual({user:{id:s.actor.userId,name:"ws-presence",color:expect.stringMatching(/^#[0-9a-f]{6}$/i)},field:"root:title",cursor:null});
+    expect(a.provider.awareness!.getStates().get(b.doc.clientID)).toEqual({user:{id:s.other.userId,name:"ws-presence-member",color:expect.stringMatching(/^#[0-9a-f]{6}$/i)},field:"root:summary",cursor:null});
     // Send the real other peer's awareness encoding from the wrong connection.
     const prior = structuredClone(b.provider.awareness!.getLocalState());
     a.socket().send(new OutgoingMessage(`draft:${s.id}:1`).createAwarenessUpdateMessage(b.provider.awareness!,[b.doc.clientID]).toUint8Array());
@@ -242,6 +243,94 @@ test("presence stamps authenticated identity and rejects another peer's awarenes
     expect((await fixture.request(`/api/contents/${s.id}`,s.actor.client)).data.draft.summary).toBe("Authorized after impersonation rejection");
   } finally { await destroy(a,b); }
 });
+
+async function presencePersistence(id: string) {
+  return {
+    revision: (await fixture.db`SELECT revision FROM contents WHERE id=${id}`)[0].revision as number,
+    audits: (await fixture.db`SELECT id FROM audit_events WHERE target_id=${id}`).length,
+    history: (await fixture.db`SELECT id FROM content_history WHERE content_id=${id}`).length,
+  };
+}
+async function nestedPresenceBody(a: ReturnType<typeof connect>, b: ReturnType<typeof connect>) {
+  const sectionId = (a.doc.getMap("draft").get("sectionOrder") as Y.Array<string>).get(0);
+  let id = "";
+  a.doc.transact(() => {
+    id = insertDocumentText(a.doc,{sectionId,beforeBlockId:null},{});
+    const paragraph = getDocumentBody(a.doc,id).get(0) as Y.XmlElement, text = new Y.XmlText();
+    text.insert(0,"Caret text"); paragraph.insert(0,[text]);
+  });
+  await waitFor(()=>!a.provider.hasUnsyncedChanges && (b.doc.getMap("draft").get("blocks") as Y.Map<unknown>).has(id),"nested cursor body committed");
+  const text = (getDocumentBody(a.doc,id).get(0) as Y.XmlElement).get(0) as Y.XmlText;
+  return { id, text, cursor: {
+    anchor:Y.relativePositionToJSON(Y.createRelativePositionFromTypeIndex(text,1,0)),
+    head:Y.relativePositionToJSON(Y.createRelativePositionFromTypeIndex(text,6,-1)),
+  } };
+}
+
+test("real nested-body selections forward server identity/color, clear and disappear without durable edits", async () => {
+  const s = await setup("ws-body-caret"), a = connect(s.actor.client,s.id), b = connect(s.other.client,s.id);
+  try {
+    await synced(a); await synced(b);
+    const body = await nestedPresenceBody(a,b), before = await presencePersistence(s.id);
+    a.provider.awareness!.setLocalState({user:{id:s.other.userId,name:"<img src=x onerror=evil>",color:"red;position:fixed",style:"unsafe"},field:`body:${body.id}`,cursor:body.cursor,style:"background:url(https://foreign.test)"});
+    await waitFor(()=>b.provider.awareness!.getStates().get(a.doc.clientID)?.cursor?.head,"forwarded nested caret selection");
+    const forwarded = b.provider.awareness!.getStates().get(a.doc.clientID)!;
+    expect(forwarded).toEqual({user:{id:s.actor.userId,name:"ws-body-caret",color:expect.stringMatching(/^#[0-9a-f]{6}$/i)},field:`body:${body.id}`,cursor:body.cursor});
+    const anchor = Y.createAbsolutePositionFromRelativePosition(Y.createRelativePositionFromJSON(forwarded.cursor.anchor),b.doc);
+    const head = Y.createAbsolutePositionFromRelativePosition(Y.createRelativePositionFromJSON(forwarded.cursor.head),b.doc);
+    expect(anchor?.index).toBe(1); expect(head?.index).toBe(6);
+    expect(anchor?.type).toBe((getDocumentBody(b.doc,body.id).get(0) as Y.XmlElement).get(0));
+    expect(await presencePersistence(s.id)).toEqual(before);
+    a.provider.awareness!.setLocalStateField("cursor",null);
+    await waitFor(()=>b.provider.awareness!.getStates().get(a.doc.clientID)?.cursor===null,"null cursor clears selection");
+    expect(b.provider.awareness!.getStates().get(a.doc.clientID)!.user.color).toBe(forwarded.user.color);
+    a.provider.awareness!.setLocalStateField("cursor",body.cursor);
+    await waitFor(()=>!!b.provider.awareness!.getStates().get(a.doc.clientID)?.cursor,"cursor restored");
+    a.provider.awareness!.setLocalState(null);
+    await waitFor(()=>!b.provider.awareness!.getStates().has(a.doc.clientID),"null awareness clears presence");
+    a.provider.awareness!.setLocalState({field:`body:${body.id}`,cursor:body.cursor});
+    await waitFor(()=>!!b.provider.awareness!.getStates().get(a.doc.clientID)?.cursor,"presence restored before disconnect");
+    a.websocket.disconnect();
+    await waitFor(a.closed,"writer websocket closed");
+    await waitFor(()=>!b.provider.awareness!.getStates().has(a.doc.clientID),"disconnected caret removed");
+    expect(await presencePersistence(s.id)).toEqual(before);
+  } finally { await destroy(a,b); }
+});
+
+test("malformed relative selections close the writer without peer forwarding or durable changes", async () => {
+  const s = await setup("ws-bad-caret"), receiver = connect(s.other.client,s.id);
+  const position = {type:{client:1,clock:0},item:null,assoc:0};
+  const invalid = [
+    [], {anchor:position}, {anchor:position,head:position,style:"unsafe"},
+    {anchor:{...position,type:null},head:position},
+    {anchor:{...position,type:{client:0x100000000,clock:0}},head:position},
+    {anchor:{...position,type:{client:1,clock:-1}},head:position},
+    {anchor:{...position,type:{client:1,clock:.5}},head:position},
+    {anchor:{...position,item:{client:1,clock:Number.MAX_SAFE_INTEGER+1}},head:position},
+    {anchor:{...position,assoc:2},head:position},
+    {anchor:{...position,tname:"draft"},head:position},
+    {anchor:{...position,unknown:"hidden"},head:position},
+  ];
+  try {
+    await synced(receiver); const before = await presencePersistence(s.id);
+    for (const cursor of invalid) {
+      const writer = connect(s.actor.client,s.id);
+      try {
+        await synced(writer);
+        let invalidForwarded = false;
+        const observe = () => { if(receiver.provider.awareness!.getStates().get(writer.doc.clientID)?.cursor!=null)invalidForwarded=true; };
+        receiver.provider.awareness!.on("update",observe);
+        try {
+          writer.provider.awareness!.setLocalState({field:"root:title",cursor});
+          await waitFor(writer.closed,"malformed relative cursor denied");
+          await waitFor(()=>!receiver.provider.awareness!.getStates().has(writer.doc.clientID),"malformed writer presence removed");
+          expect(invalidForwarded).toBe(false);
+          expect(await presencePersistence(s.id)).toEqual(before);
+        } finally { receiver.provider.awareness!.off("update",observe); }
+      } finally { await destroy(writer); }
+    }
+  } finally { await destroy(receiver); }
+},15000);
 
 test("concurrent authorized upgrades retain at most 128 live connections and recover capacity after closing", async () => {
   const s = await setup("ws-connection-cap");
