@@ -22,7 +22,7 @@ function blocks(draft: DocumentDraft) {
           ? `Step ${++step}: ${block.title}`
           : block.type === "header"
             ? `Header: ${block.title}`
-            : `${block.type === "tip" ? "Tip" : block.type === "alert" ? "Alert" : "Text"} block ${index + 1}`,
+            : `${block.type === "divider" ? "Divider" : block.type === "tip" ? "Tip" : block.type === "alert" ? "Alert" : "Text"} block ${index + 1}`,
     })),
   );
 }
@@ -145,7 +145,7 @@ export function documentHistoryChanges(
       text(`${name} · text`, oldBlock?.type === "header" ? oldBlock.title : null,
         newBlock?.type === "header" ? newBlock.title : null);
     }
-    // Title-only Headers have no rich-body value, even when added or removed.
+    // Headers and Dividers have no rich-body value, even when added or removed.
     const oldBody = oldBlock && "body" in oldBlock ? oldBlock.body : null;
     const newBody = newBlock && "body" in newBlock ? newBlock.body : null;
     if (JSON.stringify(oldBody) !== JSON.stringify(newBody))

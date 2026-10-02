@@ -320,3 +320,19 @@ test("Header text and position comparisons remain title-only and do not renumber
   expect(removed).toContainEqual({ label: "Block removed", kind: "text", before: "Header: Reviewed references · Workflow", after: null });
   expect(removed.filter(change => change.kind === "body")).toEqual([]);
  });
+
+test("Divider comparison names insertion and moves without invented title or body", () => {
+  const before = fixture(), after = structuredClone(before);
+  after.sections[0]!.blocks.push({ id: "divider-a", type: "divider" });
+  expect(documentHistoryChanges(before, after)).toEqual([
+    { label: "Block added", kind: "text", before: null, after: "Divider block 1 · Workflow" },
+  ]);
+  const moved = structuredClone(after);
+  moved.sections.push({ id: "review", title: "Review", blocks: [moved.sections[0]!.blocks.pop()!] });
+  const changes = documentHistoryChanges(after, moved);
+  expect(changes).toContainEqual({ label: "Divider block 1 · position", kind: "text", before: "Workflow · position 1", after: "Review · position 1" });
+  expect(changes.some(change => change.kind === "body" || change.label.endsWith(" · text") || change.label.endsWith(" · title"))).toBe(false);
+  expect(documentHistoryChanges(after, before)).toEqual([
+    { label: "Block removed", kind: "text", before: "Divider block 1 · Workflow", after: null },
+  ]);
+});
