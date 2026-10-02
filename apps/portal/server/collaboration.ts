@@ -1,3 +1,5 @@
+import { reviewDocumentReplacement, readDocumentReplacement, commitDocumentReplacement } from "./document-replacements";
+import type { DocumentReplacementProposal } from "@ossie/shared";
 import { reviewDocumentRedaction, readDocumentRedaction, commitDocumentRedaction } from "./document-redactions";
 import type { DocumentRedactionProposal } from "@ossie/shared";
 import { reviewDocumentAnnotations, readDocumentAnnotations, commitDocumentAnnotations, type AnnotationGuard } from "./document-annotations";
@@ -107,6 +109,33 @@ export async function createCollaboration(db: SQL, origin?: string, storageOptio
     });}finally{
       document.removeDirectConnection();if(hocuspocus.shouldUnloadDocument(document))await hocuspocus.unloadDocument(document);
     }
+  }
+  /** Screenshot actions share lifecycle pinning; stores decide cold replay vs new mutation. */
+  async function mutateScreenshotRoom<T extends { content: { revision: number }; update: Uint8Array | null }>(
+    auth: Session, contentId: string, generation: number, commit: (revision: number | null) => Promise<T>) {
+    const name = `draft:${contentId}:${generation}`;
+    return inRoom(name, async entry => {
+      // Settle public lifecycle before SQL locks; pin through durable commit and
+      // fanout, even if the last socket disconnects while tenant locks wait.
+      await hocuspocus.loadingDocuments.get(name);
+      await hocuspocus.unloadingDocuments.get(name);
+      const document = hocuspocus.documents.get(name);
+      document?.addDirectConnection();
+      try {
+        const revision = document && !document.isLoading ? entry.revision : null;
+        const result = await commit(revision), { update, ...outcome } = result;
+        if (update && document) {
+          entry.revision = result.content.revision;
+          Y.applyUpdate(document, update, { source: "local", context: { auth }, skipStoreHooks: true });
+        }
+        return outcome;
+      } finally {
+        if (document) {
+          document.removeDirectConnection();
+          if (hocuspocus.shouldUnloadDocument(document)) await hocuspocus.unloadDocument(document);
+        }
+      }
+    });
   }
   const hocuspocus = new Hocuspocus<Scope>({
     quiet: true, debounce: 1000, maxDebounce: 1000, unloadImmediately: true,
@@ -309,30 +338,8 @@ export async function createCollaboration(db: SQL, origin?: string, storageOptio
       return inRoom(`draft:${contentId}:${guard.generation}`, () => readDocumentAnnotations(db, auth, contentId, operationId, guard, () => lease!.check()));
     },
     async saveAnnotations(auth: Session, contentId: string, operationId: string, proposal: DocumentAnnotationProposal) {
-      const name = `draft:${contentId}:${proposal.generation}`;
-      return inRoom(name, async entry => {
-        // Settle public lifecycle transitions without holding SQL locks. Pin an
-        // existing room through durable commit and fanout, including disconnect.
-        await hocuspocus.loadingDocuments.get(name);
-        await hocuspocus.unloadingDocuments.get(name);
-        const document = hocuspocus.documents.get(name);
-        document?.addDirectConnection();
-        try {
-          const revision = document && !document.isLoading ? entry.revision : null;
-          const result = await commitDocumentAnnotations(db, storage, auth, contentId, operationId, proposal, revision, () => lease!.check());
-          const { update, ...outcome } = result;
-          if (update && document) {
-            entry.revision = result.content.revision;
-            Y.applyUpdate(document, update, { source: "local", context: { auth }, skipStoreHooks: true });
-          }
-          return outcome;
-        } finally {
-          if (document) {
-            document.removeDirectConnection();
-            if (hocuspocus.shouldUnloadDocument(document)) await hocuspocus.unloadDocument(document);
-          }
-        }
-      });
+      return mutateScreenshotRoom(auth, contentId, proposal.generation, revision =>
+        commitDocumentAnnotations(db, storage, auth, contentId, operationId, proposal, revision, () => lease!.check()));
     },
     async reviewRedaction(auth: Session, contentId: string, stepId: string, generation: number) {
       return inRoom(`draft:${contentId}:${generation}`, () => reviewDocumentRedaction(db, storage, auth, contentId, stepId, generation, () => lease!.check()));
@@ -341,30 +348,18 @@ export async function createCollaboration(db: SQL, origin?: string, storageOptio
       return inRoom(`draft:${contentId}:${guard.generation}`, () => readDocumentRedaction(db, auth, contentId, operationId, guard, () => lease!.check()));
     },
     async redactDocument(auth: Session, contentId: string, operationId: string, proposal: DocumentRedactionProposal) {
-      const name = `draft:${contentId}:${proposal.generation}`;
-      return inRoom(name, async entry => {
-        // Settle lifecycle before SQL locks and pin through commit/fanout. Cold
-        // exact replay remains valid; the store rejects cold new operations.
-        await hocuspocus.loadingDocuments.get(name);
-        await hocuspocus.unloadingDocuments.get(name);
-        const document = hocuspocus.documents.get(name);
-        document?.addDirectConnection();
-        try {
-          const revision = document && !document.isLoading ? entry.revision : null;
-          const result = await commitDocumentRedaction(db, storage, auth, contentId, operationId, proposal, revision, () => lease!.check());
-          const { update, ...outcome } = result;
-          if (update && document) {
-            entry.revision = result.content.revision;
-            Y.applyUpdate(document, update, { source: "local", context: { auth }, skipStoreHooks: true });
-          }
-          return outcome;
-        } finally {
-          if (document) {
-            document.removeDirectConnection();
-            if (hocuspocus.shouldUnloadDocument(document)) await hocuspocus.unloadDocument(document);
-          }
-        }
-      });
+      return mutateScreenshotRoom(auth, contentId, proposal.generation, revision =>
+        commitDocumentRedaction(db, storage, auth, contentId, operationId, proposal, revision, () => lease!.check()));
+    },
+    async reviewReplacement(auth: Session, contentId: string, stepId: string, generation: number, replacementAssetId: string) {
+      return inRoom(`draft:${contentId}:${generation}`, () => reviewDocumentReplacement(db, storage, auth, contentId, stepId, generation, replacementAssetId, () => lease!.check()));
+    },
+    async readReplacement(auth: Session, contentId: string, operationId: string, guard: AnnotationGuard) {
+      return inRoom(`draft:${contentId}:${guard.generation}`, () => readDocumentReplacement(db, auth, contentId, operationId, guard, () => lease!.check()));
+    },
+    async replaceScreenshot(auth: Session, contentId: string, operationId: string, proposal: DocumentReplacementProposal) {
+      return mutateScreenshotRoom(auth, contentId, proposal.generation, revision =>
+        commitDocumentReplacement(db, storage, auth, contentId, operationId, proposal, revision, () => lease!.check()));
     },
     async reviewRestore(auth: Session, contentId: string, historyId: string) {
       const current = (await db`SELECT generation FROM contents WHERE id=${contentId}`)[0];

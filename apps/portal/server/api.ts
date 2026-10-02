@@ -1,3 +1,4 @@
+import { documentReplacementRoutes } from "./document-replacement-routes";
 import { documentRedactionRoutes } from "./document-redaction-routes";
 import { documentAnnotationRoutes } from "./document-annotation-routes";
 import { documentRestoreRoutes } from "./document-restore-routes";
@@ -51,6 +52,8 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
       const auth = await readPortalSession(db, request);
       const extensionResponse = await extensionRoutes(db, storage, request, auth, configuredOrigin);
       if (extensionResponse) return extensionResponse;
+      const replacementResponse = await documentReplacementRoutes(request,auth,documentMoves,configuredOrigin);
+      if(replacementResponse)return replacementResponse;
       const redactionResponse = await documentRedactionRoutes(request,auth,documentMoves,configuredOrigin);
       if(redactionResponse)return redactionResponse;
       const annotationResponse = await documentAnnotationRoutes(request,auth,documentMoves,configuredOrigin);

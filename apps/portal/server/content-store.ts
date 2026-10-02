@@ -66,6 +66,7 @@ export async function createContent(tx: TransactionSQL, auth: Session, project: 
   return { content: await readContent(tx, contentId), draft };
 }
 export async function purgeProjectContents(tx: TransactionSQL, projectId: string) {
+  await tx`UPDATE document_replacement_operations SET project_id=NULL,content_id=NULL,step_id=NULL,source_asset_id=NULL,asset_id=NULL,proposal_digest=NULL,state_digest=NULL,generation=NULL,revision=NULL WHERE project_id=${projectId}`;
   await tx`UPDATE document_redaction_operations SET project_id=NULL,content_id=NULL,step_id=NULL,source_asset_id=NULL,asset_id=NULL,proposal_digest=NULL,state_digest=NULL,generation=NULL,revision=NULL WHERE project_id=${projectId}`;
   await tx`UPDATE document_annotation_operations SET project_id=NULL,content_id=NULL,step_id=NULL,asset_id=NULL,proposal_digest=NULL,state_digest=NULL,generation=NULL,revision=NULL,changed=NULL WHERE project_id=${projectId}`;
   await tx`UPDATE document_restore_operations SET project_id=NULL,content_id=NULL,source_history_id=NULL,history_id=NULL,proposal_digest=NULL,previous_generation=NULL,previous_revision=NULL,generation=NULL,revision=NULL WHERE project_id=${projectId}`;
