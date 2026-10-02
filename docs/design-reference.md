@@ -489,3 +489,14 @@ These are slice-030 design references, not proof of shipped removal. Library att
 | Document Step · attachment comparison · narrow | `HYXljb1788` | 390×844: stacked comparison with chosen screenshot and readable role/description/consequence, reachable Attach/Cancel actions. Actual screenshot reviewed. |
 
 These slice-031 composition references distinguish attaching to an empty Step from replacing an existing screenshot. The picker also uses the inspected paginated Library references `8Q-MkYMGRh` / `Aer-dXKHI9`, empty `ZBv_P1wJ7h` / `cUWBgCLlpG`, and failure `w0aRjw7SJ6` / `VQH42xdKeT`; their historical upload/capture controls do not define this bounded attachment flow. Static frames do not prove shipped permission, keyboard, persistence or recovery behavior.
+
+
+## Document Tip and Alert callouts — slice 038 targets
+
+These frames cover the fixed-label body-only callout subset. All six final renders were inspected for fit, spacing, hierarchy, contrast, alignment, realistic copy and original octopus branding. Narrow inset spacing and font fallback were corrected. They remain design targets until slice038 runtime verification; broader editor/reader layout is not claimed implemented.
+
+| State | Desktop | Narrow | Contract |
+| --- | --- | --- | --- |
+| Selected populated Tip | `L3RVKfcGQK` | `bxDbXE6fkK` | Fixed Tip label, lavender semantic wrapper, rich body, contextual move/insertion and unchanged Step numbers. |
+| Selected empty Alert | `Tj1Fd7MNyI` | `EAaGu5FGez` | Fixed Alert label with non-color caution cue, distinct warning surface and editable empty rich body. |
+| Tip creation outcome unknown | `4dLrAVHRQT` | `XqAYnCnbTK` | Frozen named Section/neighbor gap, exact Check Tip status, locked repeated Add and Cancel, desktop Dialog/narrow sheet. |
