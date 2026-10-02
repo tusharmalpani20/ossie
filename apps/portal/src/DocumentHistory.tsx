@@ -22,17 +22,25 @@ import {
   historyTime,
   type DocumentHistoryList,
 } from "./document-history-types";
+import { useDocumentRestore } from "./useDocumentRestore";
+import { DocumentRestoreDialog } from "./DocumentRestoreDialog";
 import "./document-history.css";
 
 export function DocumentHistory({
   contentId,
   projectId,
+  actorUserId,
+  canRestore,
+  onEditor,
   onBack,
   onAccessLost,
   checkAuthority,
 }: {
   contentId: string;
   projectId: string;
+  actorUserId: string;
+  canRestore: boolean;
+  onEditor: () => void;
   onBack: () => void;
   onAccessLost: () => void;
   checkAuthority: () => Promise<boolean>;
@@ -84,11 +92,46 @@ export function DocumentHistory({
   const loader = useRef<(background?: boolean) => Promise<void>>(
     async () => {},
   );
+  const restoreTrigger = useRef<HTMLButtonElement | null>(null);
+  const restore = useDocumentRestore({
+    actorId: actorUserId,
+    projectId,
+    contentId,
+    canRestore,
+    onDenied: async (failure) => {
+      if (!alive.current || !authorized.current) return;
+      if (failure instanceof ApiError && failure.status === 401) {
+        clearPrivate(true);
+        return;
+      }
+      const version = reads.current;
+      try {
+        const permitted = await callbacks.current.checkAuthority();
+        if (!alive.current || !authorized.current || version !== reads.current)
+          return;
+        if (!permitted) {
+          clearPrivate(true);
+        } else {
+          setError(
+            "Restore is unavailable. Your current authorized history remains available.",
+          );
+        }
+      } catch (reason) {
+        if (alive.current && authorized.current && version === reads.current)
+          setError(contentError(reason));
+      }
+    },
+  });
   function update(
     values: Record<string, string | number | null>,
     replace = false,
   ) {
-    if (!alive.current || !authorized.current) return;
+    if (!alive.current || !authorized.current || restore.blocked) return;
+    if (
+      Object.hasOwn(values, "historyEvent") &&
+      values.historyEvent !== eventId
+    )
+      restore.close();
     const next = new URLSearchParams(window.location.search);
     for (const [key, value] of Object.entries(values)) {
       if (value === null || value === "") next.delete(key);
@@ -98,6 +141,7 @@ export function DocumentHistory({
   }
   function clearPrivate(projectLost: boolean) {
     if (!alive.current || !authorized.current) return;
+    restore.clear();
     authorized.current = false;
     reads.current++;
     foreground.current = false;
@@ -155,6 +199,10 @@ export function DocumentHistory({
     }
     setError("");
     try {
+      if (background && !(await callbacks.current.checkAuthority())) {
+        if (alive.current && authorized.current) clearPrivate(true);
+        return;
+      }
       const value = await api<DocumentHistoryList>(
         `/api/contents/${encodeURIComponent(contentId)}/history?${query}`,
       );
@@ -251,6 +299,14 @@ export function DocumentHistory({
         )
       }
       onFailure={(failure) => failed(failure)}
+      onRestore={
+        canRestore
+          ? (trigger) => {
+              restoreTrigger.current = trigger;
+              void restore.review(eventId!);
+            }
+          : undefined
+      }
       onImageFailure={() => void loader.current(true)}
       onLibrary={() =>
         navigate(
@@ -386,7 +442,7 @@ export function DocumentHistory({
           {loading && !result ? (
             <div className="document-history-skeleton" aria-hidden="true">
               {[0, 1, 2, 3].map((key) => (
-                <div className="content-skeleton" key={key} />
+                <div className="document-history-loading-row" key={key} />
               ))}
             </div>
           ) : result?.items.length ? (
@@ -469,6 +525,36 @@ export function DocumentHistory({
           </aside>
         )}
       </div>
+      <DocumentRestoreDialog
+        view={restore.view}
+        onClose={restore.close}
+        onReview={() => {
+          if (restore.view.historyId)
+            void restore.review(restore.view.historyId);
+        }}
+        onSubmit={() => void restore.submit()}
+        onCheck={() => void restore.check()}
+        onEditor={() => {
+          restore.close();
+          onEditor();
+        }}
+        onLibrary={() => {
+          restore.close();
+          navigate(
+            `/projects/${encodeURIComponent(projectId)}?view=media&from=${encodeURIComponent(location)}`,
+          );
+        }}
+        onEvent={(id) => {
+          restore.close();
+          update({ historyEvent: id, historyPreview: null, historyPage: 1 });
+        }}
+        finalFocus={() =>
+          restoreTrigger.current?.isConnected &&
+          !restoreTrigger.current.disabled
+            ? restoreTrigger.current
+            : heading.current
+        }
+      />
       {actorsOpen && (
         <DocumentHistoryActors
           contentId={contentId}

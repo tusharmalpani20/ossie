@@ -23,6 +23,7 @@ import {
 import { ContentCreate } from "./ContentCreate";
 import { DocumentHistory } from "./DocumentHistory";
 import { ContentDraft } from "./ContentDraft";
+import { readRestoreIdentity } from "./document-restore-recovery";
 import {
   contentCount,
   contentDenied,
@@ -63,6 +64,24 @@ export function ContentLibrary({
     ? Number(params.get(`${prefix}PageSize`))
     : 25;
   const selected = params.get("contentId");
+  // A manually reopened saved/editor URL must resolve the same pending operation
+  // before it can mount a new collaboration room.
+  const recoveryScope = useRef<string | null>(null);
+  const selectedScope = `${actorUserId}:${project.id}:${selected}`;
+  let recoveringRestore = recoveryScope.current === selectedScope;
+  if (selected && kind === "document") {
+    try {
+      const storedRestore = readRestoreIdentity(sessionStorage, {
+        actorId: actorUserId,
+        projectId: project.id,
+        contentId: selected,
+      });
+      if (storedRestore) {
+        recoveryScope.current = selectedScope;
+        recoveringRestore = true;
+      }
+    } catch {}
+  }
   const query = new URLSearchParams({
     kind,
     q,
@@ -148,8 +167,10 @@ export function ContentLibrary({
     replace = false,
   ) {
     if (blocked.current || !authorized.current) return;
+    if (Object.hasOwn(values, "history")) recoveryScope.current = null;
     const next = new URLSearchParams(params);
     if (Object.hasOwn(values, "contentId") && values.contentId !== selected) {
+      next.delete("contentEdit");
       for (const name of [...next.keys()])
         if (name.startsWith("history")) next.delete(name);
     }
@@ -288,7 +309,7 @@ export function ContentLibrary({
   if (
     selected &&
     kind === "document" &&
-    params.get("history") === "1" &&
+    (params.get("history") === "1" || recoveringRestore) &&
     !createOpen
   )
     return (
@@ -296,6 +317,11 @@ export function ContentLibrary({
         key={selected}
         contentId={selected}
         projectId={project.id}
+        actorUserId={actorUserId}
+        canRestore={project.role === "admin" || project.role === "owner"}
+        onEditor={() =>
+          update({ history: null, historyPreview: null, contentEdit: 1 })
+        }
         checkAuthority={checkAuthority}
         onAccessLost={loseAccess}
         onBack={() => update({ history: null, historyPreview: null })}
@@ -308,9 +334,10 @@ export function ContentLibrary({
         id={selected}
         projectId={project.id}
         kind={kind}
+        initialEditing={params.get("contentEdit") === "1"}
         checkAuthority={checkAuthority}
         onAccessLost={loseAccess}
-        onHistory={() => update({ history: 1 })}
+        onHistory={() => update({ history: 1, contentEdit: null })}
         onBack={() => update({ contentId: null })}
       />
     );

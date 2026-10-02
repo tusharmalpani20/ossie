@@ -57,6 +57,7 @@ export function ContentDraft({
   kind,
   onBack,
   onHistory,
+  initialEditing = false,
   checkAuthority,
   onAccessLost,
 }: {
@@ -65,10 +66,11 @@ export function ContentDraft({
   kind: DraftKind;
   onBack: () => void;
   onHistory: () => void;
+  initialEditing?: boolean;
   checkAuthority: () => Promise<boolean>;
   onAccessLost: () => void;
 }) {
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(initialEditing);
   const [result, setResult] = useState<ContentReceipt | null>(null),
     [loading, setLoading] = useState(true),
     [error, setError] = useState(""),

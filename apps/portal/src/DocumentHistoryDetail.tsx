@@ -38,6 +38,7 @@ export function DocumentHistoryDetail({
   onFailure,
   onImageFailure,
   onLibrary,
+  onRestore,
 }: {
   contentId: string;
   projectId: string;
@@ -48,6 +49,7 @@ export function DocumentHistoryDetail({
   onFailure: (failure: unknown) => Promise<boolean>;
   onImageFailure: () => void;
   onLibrary: () => void;
+  onRestore?: (trigger: HTMLButtonElement) => void;
 }) {
   const [result, setResult] = useState<Detail | null>(null),
     [loading, setLoading] = useState(true),
@@ -109,7 +111,11 @@ export function DocumentHistoryDetail({
           {loading ? "Loading saved change…" : "Saved change unavailable"}
         </h2>
         {loading ? (
-          <div className="content-skeleton" />
+          <div className="content-skeleton" aria-hidden="true">
+            <div />
+            <div />
+            <div />
+          </div>
         ) : (
           <>
             <p className="form-error" role="alert">
@@ -144,6 +150,14 @@ export function DocumentHistoryDetail({
       <p className="content-meta">
         Saved revision {event.revision} · Read-only record
       </p>
+      {onRestore && (
+        <Button
+          variant="neutral"
+          onClick={(event) => onRestore(event.currentTarget)}
+        >
+          Review restore to Working Draft
+        </Button>
+      )}
       {preview ? (
         <DocumentHistoryPreview
           draft={after}

@@ -178,3 +178,10 @@
     --virtual-list-max-height: 65dvh;
   }
 }
+.document-history-loading-row {
+  min-height: 106px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-base);
+  background: var(--secondary-background);
+  opacity: 0.55;
+}
