@@ -1,3 +1,5 @@
+import { readDocumentHeaderOperation, commitDocumentHeaderOperation } from "./document-header-operations";
+import type { DocumentHeaderProposal } from "@ossie/shared";
 import { readDocumentStepOperation, commitDocumentStepOperation } from "./document-step-operations";
 import type { DocumentStepProposal } from "@ossie/shared";
 import { readDocumentCalloutOperation, commitDocumentCalloutOperation } from "./document-callout-operations";
@@ -354,6 +356,12 @@ export async function createCollaboration(db: SQL, origin?: string, storageOptio
     },
     async changeCalloutOperation(auth: Session, contentId: string, operationId: string, proposal: DocumentCalloutProposal) {
       return mutateScreenshotRoom(auth, contentId, proposal.generation, revision => commitDocumentCalloutOperation(db, auth, contentId, operationId, proposal, revision, () => lease!.check()));
+    },
+    async readHeaderOperation(auth: Session, contentId: string, generation: number, operationId: string) {
+      return inRoom(`draft:${contentId}:${generation}`, () => readDocumentHeaderOperation(db, auth, contentId, generation, operationId, () => lease!.check()));
+    },
+    async changeHeaderOperation(auth: Session, contentId: string, operationId: string, proposal: DocumentHeaderProposal) {
+      return mutateScreenshotRoom(auth, contentId, proposal.generation, revision => commitDocumentHeaderOperation(db, auth, contentId, operationId, proposal, revision, () => lease!.check()));
     },
     async readStepOperation(auth: Session, contentId: string, generation: number, operationId: string) {
       return inRoom(`draft:${contentId}:${generation}`, () => readDocumentStepOperation(db, auth, contentId, generation, operationId, () => lease!.check()));

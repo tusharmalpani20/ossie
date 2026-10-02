@@ -101,7 +101,7 @@ test("semantic insertion body/move Undo and lifecycle Redo preserve the same nes
         expect(getDocumentBody(b.doc, id)).toBe(peerFragment);
         undo.redo();
         await a.ready();
-        expect(canonical(a.doc).sections[0]!.blocks[0]!.body.content[0]?.content?.[0]).toMatchObject({ text: "Own explanatory prose" });
+        expect((canonical(a.doc).sections[0]!.blocks[0]! as import("@ossie/shared").DocumentText).body.content[0]?.content?.[0]).toMatchObject({ text: "Own explanatory prose" });
         const redoMove = await request(s.id, crypto.randomUUID(), s.actor.client, { ...move, expectedRevision: null, expectedMoveOperationId: undoMoveId }, "move");
         expect(redoMove.status).toBe(200);
         expect(redoMove.data.draft.sections[0].blocks[1].body.content[0].content[0].text).toBe("Own explanatory prose");
@@ -127,7 +127,7 @@ test("peer prose/digest substitution and structural away/back reject insertion i
         await b.ready();
         const before = await stored(s.id);
         expect((await request(s.id, crypto.randomUUID(), s.actor.client, inverse(operation))).status).toBe(409);
-        const digest = extensionDigest(JSON.stringify(canonical(b.doc).sections[0]!.blocks[0]!.body));
+        const digest = extensionDigest(JSON.stringify((canonical(b.doc).sections[0]!.blocks[0]! as import("@ossie/shared").DocumentText).body));
         expect((await request(s.id, crypto.randomUUID(), s.actor.client, { ...inverse(operation), expectedBodyDigest: digest })).status).toBe(409);
         expect(await stored(s.id)).toEqual(before);
         const peerMove = await request(s.id, crypto.randomUUID(), s.peer.client, { generation: 1, move: { blockId: id, source: operation.placement, destination: { sectionId: s.section, previousBlockId: s.legacy, nextBlockId: null } }, expectedRevision: 3, expectedMoveOperationId: null }, "move");

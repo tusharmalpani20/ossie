@@ -13,7 +13,8 @@ function structure(draft: Draft, excludedTextIds: Set<string>) {
     section.title = "";
     section.blocks = section.blocks.filter(block => block.type !== "text" || !excludedTextIds.has(block.id));
     for (const block of section.blocks) {
-      block.body = { type: "doc", content: [] };
+      if (block.type !== "header") block.body = { type: "doc", content: [] };
+      else block.title = "";
       if (block.type === "step") { block.title = ""; block.altText = ""; }
     }
   } else for (const chapter of copy.chapters) {
@@ -41,7 +42,7 @@ export function supportedCollaborationChange(before: Draft, after: Draft) {
 
 export function collaborationChanges(before: Draft, after: Draft) {
   const result = { title: before.title !== after.title, summary: before.summary !== after.summary,
-    sectionLabels: 0, stepLabels: 0, chapterLabels: 0, screenLabels: 0, guideLabels: 0,
+    sectionLabels: 0, headerLabels: 0, stepLabels: 0, chapterLabels: 0, screenLabels: 0, guideLabels: 0,
     bodies: 0, addedText: [] as { id: string; sectionId: string; position: number }[],
     removedText: [] as { id: string; sectionId: string; position: number }[] };
   if (before.kind === "document" && after.kind === "document") {
@@ -56,7 +57,8 @@ export function collaborationChanges(before: Draft, after: Draft) {
       for (const block of section.blocks) {
         const next = blocks.get(block.id);
         if (!next) continue;
-        if (JSON.stringify(block.body) !== JSON.stringify(next.body)) result.bodies++;
+        if (block.type !== "header" && next.type !== "header" && JSON.stringify(block.body) !== JSON.stringify(next.body)) result.bodies++;
+        if (block.type === "header" && next.type === "header" && block.title !== next.title) result.headerLabels++;
         if (block.type === "step" && next.type === "step" && (block.title !== next.title || block.altText !== next.altText))
           result.stepLabels++;
       }

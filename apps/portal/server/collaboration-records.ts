@@ -1,7 +1,8 @@
+import { changedManagedHeaders } from "./collaboration-header-causality";
 import { changedManagedSteps } from "./collaboration-step-causality";
 import { changedManagedCallouts } from "./collaboration-callout-causality";
 import * as Y from "yjs";
-import type { DocumentCalloutRecord, DocumentStepRecord, DocumentSectionRecord, DocumentTextRecord } from "@ossie/shared";
+import type { DocumentHeaderRecord, DocumentCalloutRecord, DocumentStepRecord, DocumentSectionRecord, DocumentTextRecord } from "@ossie/shared";
 import { ApiError } from "./core";
 type Records = {
   state: Uint8Array;
@@ -9,6 +10,7 @@ type Records = {
   texts: DocumentTextRecord[];
   steps: DocumentStepRecord[];
   callouts: DocumentCalloutRecord[];
+  headers: DocumentHeaderRecord[];
 };
 const invalid = () => new ApiError(422, "This Draft update is invalid or changes unsupported structure.");
 /** Raw updates retain authoring records; trusted lifecycle commands use their own guards. */
@@ -22,6 +24,15 @@ export function assertRawDraftRecords(previous: Records, current: Records) {
     if (!after || before.managed !== after.managed || before.deleted !== after.deleted || before.deleted && before.title !== after.title)
       throw invalid();
   }
+  const oldHeaders = new Map(previous.headers.map(record => [record.id, record]));
+  const newHeaders = new Map(current.headers.map(record => [record.id, record]));
+  if (oldHeaders.size !== newHeaders.size) throw invalid();
+  for (const [id, before] of oldHeaders) {
+    const after = newHeaders.get(id);
+    if (!after || before.managed !== after.managed || before.deleted !== after.deleted || before.deleted && before.header.title !== after.header.title) throw invalid();
+  }
+  const hiddenHeaders = new Set(previous.headers.filter(record => record.deleted).map(record => record.id));
+  if (hiddenHeaders.size && changedManagedHeaders(previous, current).some(id => hiddenHeaders.has(id))) throw invalid();
   const oldCallouts = new Map(previous.callouts.map(record => [record.id, record]));
   const newCallouts = new Map(current.callouts.map(record => [record.id, record]));
   if (oldCallouts.size !== newCallouts.size) throw invalid();
@@ -96,7 +107,8 @@ function assertIntegratedIdentities(previous: Records, current: Records) {
         if (!next)
           continue;
         sameIntegratedType(old, next);
-        sameIntegratedType(old.get("body"), next.get("body"));
+        if (old.get("type") === "header") sameIntegratedType(old.get("title"), next.get("title"));
+        else sameIntegratedType(old.get("body"), next.get("body"));
         if (old.get("type") === "step") {
           for (const field of ["title", "altText", "annotations"])
             sameIntegratedType(old.get(field), next.get(field));

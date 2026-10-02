@@ -37,7 +37,7 @@ test("committed edits atomically persist Yjs/projection/metadata and actor-attri
   const history = (await fixture.db`SELECT h.*,a.summary FROM content_history h JOIN audit_events a ON a.id=h.audit_event_id WHERE content_id=${s.id} ORDER BY revision DESC`)[0];
   expect(history.actor_id.toString()).toBe(s.actor.userId); expect(history.projection).toEqual(result.draft);
   expect(JSON.stringify(history.summary)).not.toContain("Private revised title"); expect(Buffer.from(history.encoded_state)).toEqual(Buffer.from(result.state));
-  expect(history.summary.changes).toEqual({ title: true, summary: false, sectionLabels: 0, stepLabels: 0, chapterLabels: 0, screenLabels: 0, guideLabels: 0, bodies: 0, addedText: [], removedText: [] });
+  expect(history.summary.changes).toEqual({ title: true, summary: false, sectionLabels: 0, headerLabels: 0, stepLabels: 0, chapterLabels: 0, screenLabels: 0, guideLabels: 0, bodies: 0, addedText: [], removedText: [] });
 });
 test("independent authorized actors merge their Yjs edits with revision fencing and exact replay deduplication", async () => {
   const s = await setup("collab-actors", "demo"); const member = await fixture.signup("collab-member");
