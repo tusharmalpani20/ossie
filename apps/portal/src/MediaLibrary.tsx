@@ -23,6 +23,7 @@ import { MediaUploads } from "./MediaUploads";
 import { MediaDetail } from "./MediaDetail";
 import {
   mediaBytes,
+  mediaOrigin,
   mediaError,
   mediaUUID,
   type MediaAsset,
@@ -313,7 +314,7 @@ export function MediaLibrary({
           <h1 id="media-library-title" tabIndex={-1}>
             Media Library
           </h1>
-          <p>Every original belongs to {project.name}.</p>
+          <p>Every media asset belongs to {project.name}.</p>
         </div>
         {!trueEmpty && (
           <Button
@@ -539,6 +540,7 @@ export function MediaLibrary({
           projectRole={project.role}
           authorityError={authorityError}
           onClose={() => update({ mediaAsset: null })}
+          onOpenSource={(id) => update({ mediaAsset: id })}
           onBusy={setBlocking}
           onSaved={saved}
           onUnavailable={missing}
@@ -634,7 +636,7 @@ function MediaCard({
           {asset.height} px
         </p>
         <p>
-          {asset.sourceType === "capture" ? "Captured" : "Uploaded"} ·{" "}
+          {mediaOrigin(asset.sourceType)} ·{" "}
           {asset.usageCount ? `Used in ${asset.usageCount}` : "Unused"} ·{" "}
           {asset.creator.name}
         </p>

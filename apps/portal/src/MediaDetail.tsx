@@ -13,6 +13,7 @@ import { api, ApiError } from "./api";
 import { beforeNavigateEvent, type NavigationRequest } from "./navigation";
 import {
   mediaBytes,
+  mediaOrigin,
   mediaError,
   mediaUnknown,
   type MediaAsset,
@@ -23,6 +24,7 @@ export function MediaDetail({
   projectRole,
   authorityError,
   onClose,
+  onOpenSource,
   onBusy,
   onSaved,
   onUnavailable,
@@ -34,6 +36,7 @@ export function MediaDetail({
   projectRole: string;
   authorityError: string;
   onClose: () => void;
+  onOpenSource: (id: string) => void;
   onBusy: (busy: boolean) => void;
   onSaved: (asset: MediaAsset) => void;
   onUnavailable: () => void;
@@ -394,7 +397,10 @@ export function MediaDetail({
             {asset?.title || asset?.filename || "Media Asset"}
           </DialogTitle>
           <DialogDescription>
-            Project-owned original. Metadata edits do not change its pixels.
+            {asset?.sourceType === "derivative"
+              ? "Project-owned redacted copy."
+              : "Project-owned original."}{" "}
+            Metadata edits do not change its pixels.
           </DialogDescription>
           {loading && !asset && (
             <div
@@ -455,16 +461,16 @@ export function MediaDetail({
                   </dd>
                 </div>
                 <div>
-                  <dt>Original</dt>
+                  <dt>
+                    {asset.sourceType === "derivative" ? "File" : "Original"}
+                  </dt>
                   <dd>
                     {asset.mimeType} · {mediaBytes(asset.byteSize)}
                   </dd>
                 </div>
                 <div>
                   <dt>Source</dt>
-                  <dd>
-                    {asset.sourceType === "capture" ? "Browser capture" : "Manual upload"}
-                  </dd>
+                  <dd>{mediaOrigin(asset.sourceType)}</dd>
                 </div>
                 <div>
                   <dt>Added by</dt>
@@ -474,6 +480,34 @@ export function MediaDetail({
                   </dd>
                 </div>
               </dl>
+              {asset.sourceType === "derivative" && (
+                <p className="content-note">
+                  This is a separate redacted Media Asset.{" "}
+                  {asset.source ? (
+                    <>
+                      <Button
+                        variant="neutral"
+                        disabled={
+                          pending || !!unknown || !!authorityError || dirty
+                        }
+                        onClick={() => onOpenSource(asset.source!.id)}
+                      >
+                        View source image: {asset.source.title}
+                      </Button>
+                      {dirty && (
+                        <small>
+                          Save or discard these metadata changes before opening
+                          the original.
+                        </small>
+                      )}
+                    </>
+                  ) : (
+                    "The original source is no longer available."
+                  )}{" "}
+                  Other Steps and retained history keep their own image
+                  references.
+                </p>
+              )}
               <Field id="media-title" label="Title" error={fields.title}>
                 <Input
                   ref={title}
@@ -563,7 +597,9 @@ export function MediaDetail({
                   className="media-download"
                   href={`${path}/original?download=1`}
                 >
-                  Download original
+                  {asset.sourceType === "derivative"
+                    ? "Download redacted copy"
+                    : "Download original"}
                 </a>
                 {projectRole !== "member" && (
                   <Button

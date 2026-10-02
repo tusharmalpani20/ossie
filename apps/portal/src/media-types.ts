@@ -10,6 +10,8 @@ export type MediaAsset = {
   height: number;
   byteSize: number;
   sourceType: string;
+  sourceAssetId?: string | null;
+  source?: { id: string; title: string } | null;
   creator: { id: string; name: string };
   createdAt: string;
   revision: number;
@@ -35,3 +37,10 @@ export const mediaDenied = (failure: unknown) =>
   failure instanceof ApiError && [401, 403, 404].includes(failure.status);
 export const mediaUUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export const mediaOrigin = (sourceType: string) =>
+  sourceType === "derivative"
+    ? "True Redaction derivative"
+    : sourceType === "capture"
+      ? "Browser capture"
+      : "Manual upload";
