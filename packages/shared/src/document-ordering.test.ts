@@ -96,3 +96,20 @@ test("a stale second move never corrupts the accepted first move", () => {
     expect(read(doc).sections[0]!.blocks.map(block => block.id)).toEqual([a, c, b]);
   } finally { doc.destroy(); }
 });
+
+test("a peer body edit based on the previous order survives a committed server move", () => {
+  const { doc, sectionId, ids } = fixture(), [a, b, c] = ids as [string, string, string];
+  const peer = new Y.Doc(); Y.applyUpdate(peer, Y.encodeStateAsUpdate(doc));
+  try {
+    const base = Y.encodeStateVector(doc), body = getDocumentBody(doc, b);
+    const text = new Y.XmlText(); text.insert(0, "Written while this Step was moving");
+    (getDocumentBody(peer, b).get(0) as Y.XmlElement).insert(0, [text]);
+    moveDocumentBlock(doc, { blockId: b, source: documentBlockPlacement(read(doc), b), destination: { sectionId, previousBlockId: c, nextBlockId: null } }, {});
+    const committedMove = Y.encodeStateAsUpdate(doc, base), pendingText = Y.encodeStateAsUpdate(peer, base);
+    Y.applyUpdate(doc, pendingText, {}); Y.applyUpdate(peer, committedMove, {});
+    expect(read(doc)).toEqual(read(peer));
+    expect(read(doc).sections[0]!.blocks.map(block => block.id)).toEqual([a, c, b]);
+    expect(getDocumentBody(doc, b)).toBe(body);
+    expect(read(doc).sections[0]!.blocks[2]!.body).toEqual({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Written while this Step was moving" }] }] });
+  } finally { doc.destroy(); peer.destroy(); }
+});
