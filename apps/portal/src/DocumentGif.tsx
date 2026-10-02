@@ -26,6 +26,7 @@ function GifImage({ projectId, gif, onImageFailure, onLibrary }: Props) {
   const src = `${base}/${playing ? "original" : "thumbnail"}?v=${attempt}`;
   return (
     <figure className="document-gif">
+      <div className="document-gif-preview">
       {failed ? (
         <div className="content-image-error" role="status">
           <strong>GIF unavailable</strong>
@@ -55,6 +56,7 @@ function GifImage({ projectId, gif, onImageFailure, onLibrary }: Props) {
         <span role="status">{loaded !== src ? "Loading GIF…" : playing ? "Playing" : "Paused"}</span>
       </div>}
       <p className="content-meta">Pause shows a still; playing again restarts.</p>
+      </div>
       <figcaption>
         <strong>{gif.decorative ? "Decorative" : "Informative"}</strong>
         {!gif.decorative && <p>Saved alt text: {gif.altText}</p>}
