@@ -1,5 +1,15 @@
 import { expect, test } from "bun:test";
 import { historyOperationInfo } from "./document-history";
+test("removal inverse history distinguishes restoring a screenshot from returning to screenshot-less state", () => {
+  expect(historyOperationInfo("content.draft.screenshot-removal-undone", { changes: { assetId: "private" } })).toEqual({
+    type: "screenshot-removal", label: "Screenshot removal undone",
+    summary: "Step screenshot, marks, crop and description restored to their state before removal; original files remain unchanged.",
+  });
+  expect(historyOperationInfo("content.draft.screenshot-removal-redone", {})).toEqual({
+    type: "screenshot-removal", label: "Screenshot removal redone",
+    summary: "Step returned to its screenshot-less state; its text, original files and earlier saved states remain unchanged.",
+  });
+});
 test("replacement inverse history distinguishes restoring the prior screenshot from reapplying its replacement", () => {
   expect(historyOperationInfo("content.draft.screenshot-replacement-undone", { changes: { sourceAssetId: "private", assetId: "private" } })).toEqual({
     type: "screenshot-replacement", label: "Screenshot replacement undone",
