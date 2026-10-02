@@ -71,7 +71,9 @@
   cursor: move;
 }
 .annotation-mark-selected .annotation-mark-hit {
-  border-color: var(--foreground);
+  border-color: var(--main);
+  border-style: dashed;
+  box-shadow: 0 0 0 2px var(--background);
 }
 .annotation-mark-hit:focus-visible,
 .annotation-resize-handle:focus-visible {

@@ -2,6 +2,7 @@ import { annotationOutcomeMatches } from "./annotation-outcome";
 import { expect, test } from "bun:test";
 import type {
   DocumentAnnotationReview,
+  DocumentAnnotationProposal,
   DocumentAnnotationStatus,
 } from "@ossie/shared";
 import { api, ApiError } from "./api";
@@ -69,13 +70,42 @@ test("lost annotation acknowledgement checks the same identity without another P
     request,
   );
   await controller.review();
-  await controller.save({ ...baseline, altText: "Changed description" });
+  await controller.save({
+    ...baseline,
+    altText: "Changed description",
+    annotations: [
+      {
+        id: stepId,
+        type: "highlight",
+        x: 0.1,
+        y: 0.1,
+        width: 0.2,
+        height: 0.2,
+        label: "Highlighted entry",
+      },
+      {
+        id: assetId,
+        type: "box",
+        x: 0.5,
+        y: 0.5,
+        width: 0.3,
+        height: 0.3,
+        label: "Outlined detail",
+      },
+    ],
+  });
   expect(controller.blocked).toBe(true);
   await controller.check();
   expect(controller.view.phase).toBe("saved");
   expect(accepted).toBeNull();
   expect(controller.view.outcome!.content.generation).toBe(2);
   expect(calls.filter((call) => call.body !== undefined)).toHaveLength(1);
+  expect(
+    (
+      calls.find((call) => call.body !== undefined)!
+        .body as DocumentAnnotationProposal
+    ).annotations.map((mark) => mark.type),
+  ).toEqual(["highlight", "box"]);
   expect(calls.at(-1)!.path).toContain(
     `/annotation-operations/${id}?generation=1&stepId=${stepId}&proposalDigest=`,
   );

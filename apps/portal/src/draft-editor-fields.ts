@@ -2,7 +2,7 @@ import type {
   Draft,
   DraftLabelPath,
   DocumentBlockPlacement,
-  DocumentHighlight,
+  DocumentAnnotation,
 } from "@ossie/shared";
 export type Field = {
   path: DraftLabelPath;
@@ -20,7 +20,7 @@ export type Group = {
   assetId?: string;
   altText?: string;
   decorative?: boolean;
-  annotations?: DocumentHighlight[];
+  annotations?: DocumentAnnotation[];
 };
 export function groups(draft: Draft): Group[] {
   const result: Group[] = [

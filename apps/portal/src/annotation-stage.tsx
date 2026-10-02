@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { DocumentStep } from "@ossie/shared";
+import type { DocumentAnnotation } from "@ossie/shared";
 import { createId } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
 import {
@@ -9,15 +9,18 @@ import {
   type Point,
   type Rectangle,
 } from "./annotation-geometry";
-type Highlight = DocumentStep["annotations"][number];
+
 type Gesture = {
   kind: "draw" | "move" | "resize";
+  type: DocumentAnnotation["type"];
   id: string;
   start: Point;
   rectangle: Rectangle | null;
   pointerId: number;
 };
 export function AnnotationStage({
+  tool,
+  onTool,
   stageRef,
   src,
   altText,
@@ -33,13 +36,15 @@ export function AnnotationStage({
   onLoaded,
   onFailed,
 }: {
+  tool: DocumentAnnotation["type"];
+  onTool: (tool: DocumentAnnotation["type"]) => void;
   stageRef?: React.RefObject<HTMLDivElement | null>;
   src: string;
   altText: string;
-  annotations: readonly Highlight[];
+  annotations: readonly DocumentAnnotation[];
   selected: string | null;
   onSelect: (id: string | null) => void;
-  onChange: (marks: Highlight[]) => void;
+  onChange: (marks: DocumentAnnotation[]) => void;
   onBegin: () => void;
   onCommit: () => void;
   onCancel: () => void;
@@ -86,6 +91,7 @@ export function AnnotationStage({
     onSelect(id);
     gesture.current = {
       kind,
+      type: tool,
       id,
       start: point(event),
       rectangle,
@@ -114,9 +120,9 @@ export function AnnotationStage({
     const mark = {
       ...(index >= 0
         ? marks[index]
-        : { id: current.id, type: "highlight" as const, label: "" }),
+        : { id: current.id, type: current.type, label: "" }),
       ...rectangle,
-    } as Highlight;
+    } as DocumentAnnotation;
     if (index >= 0) marks[index] = mark;
     else if (marks.length < 200) marks.push(mark);
     onChange(marks);
@@ -175,14 +181,20 @@ export function AnnotationStage({
   return (
     <div className="annotation-stage-area">
       <div className="annotation-stage-tools">
-        <Button
-          variant={drawing ? "default" : "neutral"}
-          aria-pressed={drawing}
-          disabled={disabled}
-          onClick={() => setDrawing(!drawing)}
-        >
-          Highlight
-        </Button>
+        {(["highlight", "box"] as const).map((kind) => (
+          <Button
+            key={kind}
+            variant={drawing && tool === kind ? "default" : "neutral"}
+            aria-pressed={drawing && tool === kind}
+            disabled={disabled}
+            onClick={() => {
+              onTool(kind);
+              setDrawing(true);
+            }}
+          >
+            {kind === "box" ? "Box" : "Highlight"}
+          </Button>
+        ))}
         <Button
           variant="neutral"
           disabled={disabled}
@@ -214,7 +226,7 @@ export function AnnotationStage({
           tabIndex={0}
           aria-label={
             selected
-              ? `Screenshot stage, selected Highlight: ${annotations.find((mark) => mark.id === selected)?.label || "Add a label"}`
+              ? `Screenshot stage, selected ${annotations.find((mark) => mark.id === selected)?.type === "box" ? "Box" : "Highlight"}: ${annotations.find((mark) => mark.id === selected)?.label || "Add a label"}`
               : "Screenshot annotation stage"
           }
           style={{
@@ -257,7 +269,9 @@ export function AnnotationStage({
                   width: mark.width,
                   height: mark.height,
                 }}
-                className="document-highlight"
+                className={
+                  mark.type === "box" ? "document-box" : "document-highlight"
+                }
               />
             ))}
           </svg>
@@ -275,7 +289,7 @@ export function AnnotationStage({
               <button
                 type="button"
                 className="annotation-mark-hit"
-                aria-label={`Highlight ${index + 1}: ${mark.label || "Add an accessible label"}`}
+                aria-label={`${mark.type === "box" ? "Box" : "Highlight"} ${index + 1}: ${mark.label || "Add an accessible label"}`}
                 disabled={disabled}
                 onFocus={() => onSelect(mark.id)}
                 onClick={(event) => {
@@ -293,7 +307,7 @@ export function AnnotationStage({
                 <button
                   type="button"
                   className="annotation-resize-handle"
-                  aria-label={`Resize Highlight ${index + 1}. Alt and arrow keys resize.`}
+                  aria-label={`Resize ${mark.type === "box" ? "Box" : "Highlight"} ${index + 1}. Alt and arrow keys resize.`}
                   disabled={disabled}
                   onPointerDown={(event) =>
                     start(event, "resize", mark.id, mark)
@@ -306,8 +320,8 @@ export function AnnotationStage({
         </div>
       </div>
       <p className="content-meta">
-        Draw a Highlight, or select one to move it. Arrow keys move one image
-        pixel; Shift moves ten. Alt and arrows resize.
+        Draw a Highlight or Box, or select a mark to move it. Arrow keys move
+        one image pixel; Shift moves ten. Alt and arrows resize.
       </p>
     </div>
   );

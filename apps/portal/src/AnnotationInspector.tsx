@@ -9,7 +9,7 @@ import {
   SelectItem,
 } from "@ossie/ui/components/select";
 import type {
-  DocumentHighlight,
+  DocumentAnnotation,
   DocumentAnnotationBaseline,
 } from "@ossie/shared";
 import type { RefObject } from "react";
@@ -27,7 +27,7 @@ export function AnnotationInspector({
   altRef,
 }: {
   value: DocumentAnnotationBaseline;
-  selected: DocumentHighlight | null;
+  selected: DocumentAnnotation | null;
   onChange: (value: DocumentAnnotationBaseline) => void;
   onBegin: () => void;
   onCommit: () => void;
@@ -51,16 +51,17 @@ export function AnnotationInspector({
     { value: "informative", label: "Informative screenshot" },
     { value: "decorative", label: "Decorative screenshot" },
   ];
+  const kind = selected?.type === "box" ? "Box" : "Highlight";
   return (
     <aside className="workspace-card annotation-inspector">
       <h2>
         {selected
-          ? `Highlight ${value.annotations.findIndex((mark) => mark.id === selected.id) + 1}`
+          ? `${kind} ${value.annotations.findIndex((mark) => mark.id === selected.id) + 1}`
           : "Screenshot details"}
       </h2>
       {selected && (
         <div className="draft-label-field">
-          <label htmlFor="annotation-label">Highlight accessible label</label>
+          <label htmlFor="annotation-label">{kind} accessible label</label>
           <Input
             ref={labelRef}
             id="annotation-label"
@@ -74,7 +75,7 @@ export function AnnotationInspector({
             onChange={(event) => label(event.target.value)}
           />
           <small id="annotation-label-help">
-            Describe the area this Highlight draws attention to.
+            Describe the area this {kind.toLowerCase()} draws attention to.
           </small>
           {errors.label && (
             <p id="annotation-label-error" className="field-error">
@@ -108,7 +109,7 @@ export function AnnotationInspector({
         </Select>
         <small>
           Choose Decorative only when the image conveys no instruction or
-          information. Highlight labels describe marks separately.
+          information. Annotation labels describe marks separately.
         </small>
       </div>
       <div className="draft-label-field">
@@ -130,8 +131,8 @@ export function AnnotationInspector({
           }
         />
         <small id="annotation-alt-help">
-          Describe the screenshot and relevant highlighted information.
-          Decorative images use empty alternative text when rendered.
+          Describe the screenshot and relevant marked information. Decorative
+          images use empty alternative text when rendered.
         </small>
         {errors.alt && (
           <p id="annotation-alt-error" className="field-error">
@@ -141,7 +142,7 @@ export function AnnotationInspector({
       </div>
       {selected && (
         <>
-          <h3>Adjust Highlight</h3>
+          <h3>Adjust {kind}</h3>
           <p className="content-meta">
             One pixel per adjustment. Keyboard Shift + arrows moves ten; Alt +
             arrows resizes.
@@ -181,7 +182,7 @@ export function AnnotationInspector({
             ))}
           </div>
           <Button variant="danger" disabled={disabled} onClick={onRemove}>
-            Remove Highlight
+            Remove {kind}
           </Button>
         </>
       )}

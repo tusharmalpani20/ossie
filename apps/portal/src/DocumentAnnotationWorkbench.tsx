@@ -3,7 +3,7 @@ import {
   createId,
   type DocumentAnnotationBaseline,
   type DocumentAnnotationStatus,
-  type DocumentHighlight,
+  type DocumentAnnotation,
 } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
 import {
@@ -57,6 +57,7 @@ export function DocumentAnnotationWorkbench({
   onSaved: (value: DocumentAnnotationStatus) => void;
   onReconnect: () => void;
 }) {
+  const [tool, setTool] = useState<DocumentAnnotation["type"]>("highlight");
   const [, render] = useState(0),
     [selected, setSelected] = useState<string | null>(null),
     [imageLoaded, setImageLoaded] = useState(false),
@@ -284,14 +285,14 @@ export function DocumentAnnotationWorkbench({
       (mark) => !mark.label.trim() || mark.label.length > 1000,
     );
     if (invalid) {
-      fields.label = "Describe this highlighted area before saving.";
+      fields.label = `Describe this ${invalid.type === "box" ? "Box" : "Highlight"} before saving.`;
       setSelected(invalid.id);
       focusLabel.current = true;
       label.current?.focus();
     }
     if (!value.decorative && !value.altText.trim()) {
       fields.alt =
-        "Describe the screenshot and highlighted information before saving.";
+        "Describe the screenshot and marked information before saving.";
       if (!invalid) alt.current?.focus();
     }
     setErrors(fields);
@@ -362,7 +363,7 @@ export function DocumentAnnotationWorkbench({
         ...value.annotations,
         {
           id,
-          type: "highlight",
+          type: tool,
           x: 0.25,
           y: 0.25,
           width: 0.25,
@@ -450,7 +451,7 @@ export function DocumentAnnotationWorkbench({
           </h1>
           <p>{review?.step.title ?? stepTitle}</p>
           <p className="content-meta">
-            Highlights affect this Step. The original Project Media Asset stays
+            Annotations affect this Step. The original Project Media Asset stays
             unchanged.
           </p>
         </div>
@@ -527,7 +528,8 @@ export function DocumentAnnotationWorkbench({
               errors.label ? label.current?.focus() : alt.current?.focus()
             }
           >
-            Correct the screenshot description or Highlight label before saving.
+            Correct the screenshot description or annotation label before
+            saving.
           </button>
         </div>
       )}
@@ -550,7 +552,7 @@ export function DocumentAnnotationWorkbench({
           disabled={disabled || value.annotations.length >= 200}
           onClick={add}
         >
-          Add Highlight
+          Add {tool === "box" ? "Box" : "Highlight"}
         </Button>
         <Button
           variant="neutral"
@@ -568,7 +570,7 @@ export function DocumentAnnotationWorkbench({
         </Button>
         <span role="status">
           {review
-            ? `${value.annotations.length} Highlight${value.annotations.length === 1 ? "" : "s"}${dirty ? " · Unsaved annotations" : ""}`
+            ? `${value.annotations.length} mark${value.annotations.length === 1 ? "" : "s"}${dirty ? " · Unsaved annotations" : ""}`
             : "Loading saved mark state…"}
         </span>
       </div>
@@ -582,8 +584,8 @@ export function DocumentAnnotationWorkbench({
       )}
       {imageLoaded && !value.annotations.length && (
         <p className="content-note">
-          No Highlights yet. Draw on the screenshot or choose Add Highlight,
-          then describe the highlighted area.
+          No annotations yet. Choose Highlight or Box, draw on the screenshot or
+          use Add, then describe the marked area.
         </p>
       )}
       <div className="annotation-layout">
@@ -591,6 +593,8 @@ export function DocumentAnnotationWorkbench({
           {review && !imageFailed ? (
             <>
               <AnnotationStage
+                tool={tool}
+                onTool={setTool}
                 stageRef={stage}
                 key={imageRetry}
                 src={`/api/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(review.step.assetId)}/original?v=${imageRetry}`}
@@ -681,7 +685,7 @@ export function DocumentAnnotationWorkbench({
       </div>
       {review && view?.phase === "ready" && dirty && (
         <p className="content-note">
-          Reviewed saved Step: {review.step.annotations.length} Highlights;
+          Reviewed saved Step: {review.step.annotations.length} marks;
           screenshot purpose{" "}
           {review.step.decorative ? "Decorative" : "Informative"}. Your staged
           values remain above. Save replaces only this Step's annotations and
@@ -698,7 +702,7 @@ export function DocumentAnnotationWorkbench({
         <DialogContent>
           <DialogTitle>Leave with unsaved annotations?</DialogTitle>
           <DialogDescription>
-            {review?.step.title ?? "This Step"} has staged Highlight or
+            {review?.step.title ?? "This Step"} has staged annotation or
             screenshot-description changes. They are only in this page. Save and
             leave continues only after confirmed success.
           </DialogDescription>
