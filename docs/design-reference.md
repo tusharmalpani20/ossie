@@ -465,3 +465,15 @@ This index records the preparation reference, not shipped UI. The [screen invent
 ## Decision precedence
 
 The [2026-10-01 accepted decisions](accepted-decisions-2026-10-01.md) settle initial public Link access, Publication immutability, Project deletion/history retention, and minimal analytics privacy. A polished historical frame cannot reopen them. Implementation details and genuinely deferred later capabilities remain qualified in their owning specifications. No email invitations, profiles, password reset, edit locking, or AI features are in the current scope.
+
+
+## Screenshot removal references
+
+| Reference | Frame ID | State and verification |
+| --- | --- | --- |
+| Document Step · remove screenshot confirmation · desktop | `9Dwzz-WEmE` | 1280×800: named Step, removed mark/Crop consequences, retained instruction/source/order and original/other-use/history/Publication boundaries; Cancel and explicit Remove. Actual screenshot reviewed. |
+| Document Step · remove screenshot confirmation · narrow | `7r0Ho2s0DM` | 390×844: stacked full-width confirmation actions, readable consequences and private editor context. Actual screenshot reviewed. |
+| Document Step · screenshot removed · desktop | `dDs4HKuGPs` | 1280×800: retained Step and source/instruction, separate theme-swappable SVG, No screenshot state without image alt or annotation controls. No nonfunctional attachment action. Actual screenshot reviewed. |
+| Document Step · screenshot removed · narrow | `J4XLnzHbNz` | 390×844: retained instruction and source, named empty screenshot distinct from failed media. Actual screenshot reviewed for fit and reachability. |
+
+These are slice-030 design references, not proof of shipped removal. Library attachment is a following implementation slice.
