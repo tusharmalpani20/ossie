@@ -25,12 +25,14 @@ import {
 /** A bounded candidate list; selection belongs to its enclosing screenshot review. */
 export function ProjectMediaPicker({
   projectId,
+  mode = "image",
   currentAssetId,
   selected,
   onChoose,
   onFailure,
 }: {
   projectId: string;
+  mode?: "image" | "gif";
   currentAssetId: string | null;
   selected: MediaAsset | null;
   onChoose: (asset: MediaAsset) => void;
@@ -65,7 +67,7 @@ export function ProjectMediaPicker({
     setLoading(true);
     setError("");
     void api<MediaPage>(
-      `/api/projects/${encodeURIComponent(projectId)}/media?${new URLSearchParams({ q: applied, filter, sort, page: String(page), pageSize: String(pageSize) })}`,
+      `/api/projects/${encodeURIComponent(projectId)}/media?${new URLSearchParams({ q: applied, filter, sort, page: String(page), pageSize: String(pageSize), ...(mode === "gif" ? { mime: "image/gif" } : {}) })}`,
     )
       .then((value) => {
         if (!alive.current || sequence !== reads.current) return;
@@ -93,7 +95,7 @@ export function ProjectMediaPicker({
       alive.current = false;
       reads.current++;
     };
-  }, [projectId, applied, filter, sort, page, pageSize, retry]);
+  }, [projectId, mode, applied, filter, sort, page, pageSize, retry]);
   const updating = loading || q.trim() !== applied;
   const options = [
     { value: "all", label: "All media" },
@@ -107,7 +109,7 @@ export function ProjectMediaPicker({
   ];
   return (
     <section className="replacement-picker">
-      <label htmlFor="replacement-media-search">Search Project media</label>
+      <label htmlFor="replacement-media-search">{mode === "gif" ? "Search Project GIFs" : "Search Project media"}</label>
       <div className="collection-search">
         <Search aria-hidden="true" />
         <Input
@@ -124,7 +126,7 @@ export function ProjectMediaPicker({
         />
       </div>
       <div className="replacement-picker-options">
-        <Field id="replacement-media-filter" label="Media type">
+        {mode !== "gif" && <Field id="replacement-media-filter" label="Media type">
           <Select
             items={options}
             value={filter}
@@ -144,7 +146,7 @@ export function ProjectMediaPicker({
               ))}
             </SelectContent>
           </Select>
-        </Field>
+        </Field>}
         <Field id="replacement-media-sort" label="Sort">
           <Select
             items={sorts}
@@ -205,7 +207,7 @@ export function ProjectMediaPicker({
       ) : (
         <>
           <h3 ref={heading} tabIndex={-1}>
-            Project media · {result.totalAll} asset
+            {mode === "gif" ? "Project GIFs" : "Project media"} · {result.totalAll} {mode === "gif" ? "GIF" : "asset"}
             {result.totalAll === 1 ? "" : "s"}
           </h3>
           <p role="status">
@@ -220,23 +222,23 @@ export function ProjectMediaPicker({
               <EmptyStateIllustration kind="media" />
               <h3>
                 {result.totalAll
-                  ? "No media matches this search"
-                  : "No Project media yet"}
+                  ? mode === "gif" ? "No GIFs match this search" : "No media matches this search"
+                  : mode === "gif" ? "No Project GIFs yet" : "No Project media yet"}
               </h3>
               <p>
                 {result.totalAll
-                  ? "Change the search or filters to find another screenshot."
-                  : "Upload an image through the Project Media Library, then return to this Step."}
+                  ? mode === "gif" ? "Change the search to find another GIF." : "Change the search or filters to find another screenshot."
+                  : mode === "gif" ? "Upload a GIF through the Project Media Library, then return to this position." : "Upload an image through the Project Media Library, then return to this Step."}
               </p>
             </div>
           ) : (
             <VirtualList
               items={result.items}
               getKey={(asset) => asset.id}
-              label="Replacement media candidates"
+              label={mode === "gif" ? "Project GIF candidates" : "Replacement media candidates"}
               total={result.total}
               offset={(result.page - 1) * result.pageSize}
-              resetKey={`${applied}:${filter}:${sort}:${result.page}:${result.pageSize}`}
+              resetKey={`${mode}:${applied}:${filter}:${sort}:${result.page}:${result.pageSize}`}
               renderItem={(asset) => (
                 <Button
                   className="replacement-media-row"
@@ -261,7 +263,7 @@ export function ProjectMediaPicker({
                         ? "Current screenshot · Choose a different image"
                         : selected?.id === asset.id
                           ? "Selected"
-                          : "Choose this image"}
+                          : mode === "gif" ? "Choose this GIF" : "Choose this image"}
                     </span>
                   </span>
                 </Button>
