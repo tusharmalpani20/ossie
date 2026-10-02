@@ -518,7 +518,7 @@ export function DraftEditor({
           </p>
         )}
       {collaboration.stale && (
-        <Button variant="neutral" onClick={() => setDiscard(true)}>
+        <Button className="draft-editor-reopen" variant="neutral" onClick={() => setDiscard(true)}>
           Discard old proposals and reopen current Draft
         </Button>
       )}

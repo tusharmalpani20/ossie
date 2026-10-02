@@ -7,6 +7,12 @@
   justify-items: start;
   gap: 12px;
 }
+.draft-editor-reopen {
+  white-space: normal;
+  height: auto;
+  min-height: 44px;
+  max-width: 100%;
+}
 .draft-editor-status,
 .draft-editor-presence {
   display: flex;
