@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import type { Draft, DraftLabelPath, DocumentTextAnchor } from "@ossie/shared";
+import type {
+  Draft,
+  DraftLabelPath,
+  DocumentBlockPlacement,
+} from "@ossie/shared";
 import { DocumentMoveDialog } from "./DocumentMoveDialog";
 import { DocumentBodyEditor } from "./DocumentBodyEditor";
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
@@ -30,7 +34,7 @@ type Group = {
   title: string;
   fields: Field[];
   blockId?: string;
-  anchor?: DocumentTextAnchor;
+  anchor?: DocumentBlockPlacement;
   assetId?: string;
   altText?: string;
 };
@@ -100,7 +104,8 @@ function groups(draft: Draft): Group[] {
       group("section", section.id, section.title);
       result[result.length - 1]!.anchor = {
         sectionId: section.id,
-        beforeBlockId: section.blocks[0]?.id ?? null,
+        previousBlockId: null,
+        nextBlockId: section.blocks[0]?.id ?? null,
       };
       for (const [index, block] of section.blocks.entries()) {
         if (block.type === "step")
@@ -110,7 +115,8 @@ function groups(draft: Draft): Group[] {
           blockId: block.id,
           anchor: {
             sectionId: section.id,
-            beforeBlockId: section.blocks[index + 1]?.id ?? null,
+            previousBlockId: block.id,
+            nextBlockId: section.blocks[index + 1]?.id ?? null,
           },
           ...(block.type === "step"
             ? { assetId: block.assetId, altText: block.altText }
@@ -163,6 +169,8 @@ export function DraftEditor({
   const moving =
     collaboration.move.pending ||
     collaboration.move.unknown ||
+    collaboration.text.pending ||
+    collaboration.text.unknown ||
     collaboration.historyBusy;
   const [outlineOpen, setOutlineOpen] = useState(false);
   const [focusInserted, setFocusInserted] = useState<string | null>(null);
@@ -221,17 +229,21 @@ export function DraftEditor({
     setImageFailed(false);
     setImageRetry(0);
   }, [active?.id]);
-  function addText(anchor: DocumentTextAnchor) {
-    try {
-      const id = collaboration.insertText(anchor);
-      setSelected(id);
-      setFocusInserted(id);
-      setNotice("");
-    } catch {
-      setNotice(
-        "The insertion position changed or the Draft limit was reached. Check the current outline before adding a Text block.",
-      );
-    }
+  function addText(anchor: DocumentBlockPlacement) {
+    setNotice("");
+    void collaboration
+      .insertText(anchor)
+      .then((id) => {
+        setSelected(id);
+        setFocusInserted(id);
+      })
+      .catch((reason) => {
+        setNotice(
+          reason instanceof Error
+            ? reason.message
+            : "The Text block could not be inserted. Review the current position before trying again.",
+        );
+      });
   }
   const outline = (
     <VirtualList
@@ -259,9 +271,13 @@ export function DraftEditor({
   const status = collaboration.stale
     ? "Draft generation changed · Local proposals retained"
     : moving
-      ? "Move awaiting confirmation · Local editing paused"
-      : collaboration.move.error || collaboration.historyUnavailable
-        ? "Move or Undo not applied · Review the retained action"
+      ? collaboration.text.pending || collaboration.text.unknown
+        ? "Text change awaiting confirmation · Editing paused"
+        : "Move awaiting confirmation · Editing paused"
+      : collaboration.move.error ||
+          collaboration.text.error ||
+          collaboration.historyUnavailable
+        ? "Draft action not applied · Review before retrying"
         : Object.keys(proposals).length
           ? "Incomplete labels · Not saved"
           : collaboration.error
@@ -362,6 +378,24 @@ export function DraftEditor({
         >
           Check move status
         </Button>
+      )}
+      {collaboration.text.unknown && (
+        <Button
+          disabled={collaboration.text.pending}
+          onClick={() => void collaboration.checkText()}
+        >
+          Check Text change status
+        </Button>
+      )}
+      {collaboration.text.error && !collaboration.historyUnavailable && (
+        <div className="form-error" role="alert">
+          <p>{collaboration.text.error}</p>
+          {!moving && (
+            <Button variant="neutral" onClick={collaboration.dismissTextError}>
+              Dismiss insertion error
+            </Button>
+          )}
+        </div>
       )}
       {collaboration.move.error && !moveBlock && (
         <p role="alert" className="form-error">
@@ -484,12 +518,16 @@ export function DraftEditor({
                       moving ||
                       collaboration.stale ||
                       collaboration.invalidLabels ||
-                      collaboration.pending > 0
+                      collaboration.pending > 0 ||
+                      Object.keys(proposals).length > 0 ||
+                      !collaboration.connected ||
+                      !collaboration.synced
                     }
                     onClick={() =>
                       addText({
                         sectionId: blankSection.id,
-                        beforeBlockId: null,
+                        previousBlockId: null,
+                        nextBlockId: null,
                       })
                     }
                   >
@@ -563,7 +601,10 @@ export function DraftEditor({
                     moving ||
                     collaboration.stale ||
                     collaboration.invalidLabels ||
-                    collaboration.pending > 0
+                    collaboration.pending > 0 ||
+                    Object.keys(proposals).length > 0 ||
+                    !collaboration.connected ||
+                    !collaboration.synced
                   }
                   onClick={() => addText(active.anchor!)}
                 >

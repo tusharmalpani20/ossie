@@ -7,8 +7,7 @@ import {
   decodeDraft,
   getDraftLabel,
   getDocumentBody,
-  insertDocumentText,
-  type DocumentTextAnchor,
+  type DocumentBlockPlacement,
   type Draft,
   type DraftLabelPath,
 } from "@ossie/shared";
@@ -17,6 +16,7 @@ import {
   DraftSessionHistory,
   type HistoryDirection,
 } from "./draft-session-history";
+import { DraftTextController } from "./draft-text-controller";
 import { DraftMoveController, type MoveView } from "./draft-move-controller";
 import type { DocumentBlockMove } from "@ossie/shared";
 import type { ContentReceipt } from "./content-types";
@@ -39,6 +39,7 @@ type View = {
   historyBusy: boolean;
   historyUnavailable: string;
   move: MoveView;
+  text: MoveView;
 };
 const initial: View = {
   draft: null,
@@ -54,6 +55,7 @@ const initial: View = {
   historyBusy: false,
   historyUnavailable: "",
   move: { pending: false, unknown: false, conflict: false, error: "" },
+  text: { pending: false, unknown: false, conflict: false, error: "" },
 };
 
 /** The HTTP projection identifies the room; only the server sync initializes Yjs. */
@@ -68,6 +70,7 @@ export function useDraftCollaboration(
     undo: ActorDraftUndo;
     history: DraftSessionHistory;
     moves: DraftMoveController;
+    texts: DraftTextController;
     denied: boolean;
     stale: boolean;
     check: () => Promise<void>;
@@ -90,6 +93,7 @@ export function useDraftCollaboration(
       "Some Draft content exceeds its limits or is incomplete. Correct the text below, then reconnect to save.";
     let provider: HocuspocusProvider;
     let moves: DraftMoveController;
+    let texts: DraftTextController;
     const history = new DraftSessionHistory(undo, () => publish());
     setView(initial);
     const publish = () => {
@@ -134,6 +138,7 @@ export function useDraftCollaboration(
         historyBusy: history.busy,
         historyUnavailable: history.unavailable,
         move: moves ? { ...moves.view } : { ...initial.move },
+        text: texts ? { ...texts.view } : { ...initial.text },
         presence,
         stale: false,
         invalidLabels,
@@ -143,6 +148,7 @@ export function useDraftCollaboration(
       if (!active || runtime.current?.denied) return;
       if (runtime.current) runtime.current.denied = true;
       moves?.destroy();
+      texts?.destroy();
       provider.disconnect();
       setView(initial);
       access.current();
@@ -162,6 +168,7 @@ export function useDraftCollaboration(
         } else if (current.content.generation !== receipt.content.generation) {
           if (runtime.current) runtime.current.stale = true;
           moves?.destroy();
+          texts?.destroy();
           provider.disconnect();
           setView((previous) => ({
             ...previous,
@@ -169,6 +176,7 @@ export function useDraftCollaboration(
             stale: true,
             presence: [],
             move: { ...initial.move },
+            text: { ...initial.text },
             historyBusy: false,
             error:
               "This Draft was replaced by a newer generation. Local proposals are retained here but cannot be applied to the new Draft. Discard them explicitly to reopen the current Draft.",
@@ -252,12 +260,28 @@ export function useDraftCollaboration(
         !runtime.current?.denied &&
         !runtime.current?.stale,
     );
+    texts = new DraftTextController(
+      receipt.content.id,
+      receipt.content.generation,
+      doc,
+      provider,
+      publish,
+      check,
+      () =>
+        active &&
+        connected &&
+        synced &&
+        !invalidLabels &&
+        !runtime.current?.denied &&
+        !runtime.current?.stale,
+    );
     runtime.current = {
       doc,
       provider,
       undo,
       history,
       moves,
+      texts,
       denied: false,
       stale: false,
       check,
@@ -278,6 +302,7 @@ export function useDraftCollaboration(
       clearInterval(timer);
       runtime.current = null;
       moves.destroy();
+      texts.destroy();
       history.destroy();
       undo.destroy();
       provider.destroy();
@@ -294,6 +319,8 @@ export function useDraftCollaboration(
         current.stale ||
         current.moves.view.pending ||
         current.moves.view.unknown ||
+        current.texts.view.pending ||
+        current.texts.view.unknown ||
         current.history.busy ||
         !view.draft
       )
@@ -325,25 +352,29 @@ export function useDraftCollaboration(
         return null;
       }
     },
-    insertText(anchor: DocumentTextAnchor) {
+    async insertText(placement: DocumentBlockPlacement) {
       const current = runtime.current;
       if (
         !current ||
         current.denied ||
         current.stale ||
+        current.history.busy ||
         current.moves.view.pending ||
         current.moves.view.unknown ||
-        current.history.busy ||
+        current.texts.view.pending ||
+        current.texts.view.unknown ||
         !view.draft
       )
-        throw new Error("Wait for the shared Draft.");
-      current.provider.flushPendingUpdates();
+        throw new Error("Wait for the current Draft action to resolve.");
       current.undo.stopCapturing();
-      const id = insertDocumentText(current.doc, anchor, current.undo.origin);
-      current.undo.stopCapturing();
-      current.provider.flushPendingUpdates();
-      return id;
+      const result = await current.texts.create(placement);
+      if (runtime.current !== current || current.denied || current.stale)
+        throw new Error("The Draft is unavailable.");
+      current.history.confirmText(result);
+      return result.blockId;
     },
+    checkText: () => runtime.current?.texts.check(),
+    dismissTextError: () => runtime.current?.texts.dismissError(),
     hasUnconfirmedChanges() {
       const current = runtime.current;
       return (
@@ -351,6 +382,8 @@ export function useDraftCollaboration(
         (current.provider.unsyncedChanges > 0 ||
           current.moves.view.pending ||
           current.moves.view.unknown ||
+          current.texts.view.pending ||
+          current.texts.view.unknown ||
           current.history.busy)
       );
     },
@@ -382,8 +415,15 @@ export function useDraftCollaboration(
     },
     async moveBlock(proposal: DocumentBlockMove) {
       const current = runtime.current;
-      if (!current || current.denied || current.stale)
-        throw new Error("The shared Draft is unavailable.");
+      if (
+        !current ||
+        current.denied ||
+        current.stale ||
+        current.texts.view.pending ||
+        current.texts.view.unknown ||
+        current.history.busy
+      )
+        throw new Error("Resolve the current Draft action first.");
       current.undo.stopCapturing();
       const result = await current.moves.move(proposal);
       if (runtime.current === current && !current.denied && !current.stale)
@@ -393,9 +433,11 @@ export function useDraftCollaboration(
     reviewMove: () => runtime.current?.moves.dismissError(),
     skipHistory(direction: HistoryDirection) {
       const current = runtime.current;
-      if (!current || current.history.busy || !current.history.unavailable) return;
+      if (!current || current.history.busy || !current.history.unavailable)
+        return;
       current.history.skip(direction);
       current.moves.dismissError();
+      current.texts.dismissError();
     },
     async runHistory(direction: HistoryDirection) {
       const current = runtime.current;
@@ -404,21 +446,27 @@ export function useDraftCollaboration(
         current.denied ||
         current.stale ||
         current.moves.view.pending ||
-        current.moves.view.unknown
+        current.moves.view.unknown ||
+        current.texts.view.pending ||
+        current.texts.view.unknown
       )
         return;
       try {
         current.undo.stopCapturing();
         current.provider.flushPendingUpdates();
-        await current.history.run(direction, (entry, direction) =>
-          current.moves.move(
-            {
-              blockId: entry.blockId,
-              source: direction === "undo" ? entry.after : entry.before,
-              destination: direction === "undo" ? entry.before : entry.after,
-            },
-            entry.operationId,
-          ),
+        await current.history.run(
+          direction,
+          (entry, direction) =>
+            current.moves.move(
+              {
+                blockId: entry.blockId,
+                source: direction === "undo" ? entry.after : entry.before,
+                destination: direction === "undo" ? entry.before : entry.after,
+              },
+              entry.operationId,
+            ),
+          (entry, direction, latest) =>
+            current.texts.inverse(entry, direction, latest),
         );
         current.provider.flushPendingUpdates();
       } catch (reason) {
