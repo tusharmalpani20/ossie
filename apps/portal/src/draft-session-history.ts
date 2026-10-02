@@ -6,6 +6,7 @@ import {
   materializeDraftBody,
   createDraftUndoDeleteFilter,
   type DocumentBlockPlacement,
+  type DocumentSectionPlacement,
 } from "@ossie/shared";
 
 type StackItem = Y.UndoManager["undoStack"][number];
@@ -16,6 +17,14 @@ export type MoveHistory = {
   after: DocumentBlockPlacement;
   revision: number;
   generation: number;
+};
+export type SectionMoveHistory = {
+  operationId: string;
+  sectionId: string;
+  before: DocumentSectionPlacement;
+  after: DocumentSectionPlacement;
+  generation: number;
+  revision: number;
 };
 export type TextHistory = {
   operationId: string;
@@ -29,7 +38,8 @@ export type TextHistory = {
 type Entry =
   | { type: "native"; item: StackItem }
   | { type: "move"; move: MoveHistory }
-  | { type: "text"; text: TextHistory };
+  | { type: "text"; text: TextHistory }
+  | { type: "section"; section: SectionMoveHistory };
 export type HistoryDirection = "undo" | "redo";
 
 /** Visible local prose may be invalid until Undo corrects it; hidden prose never may. */
@@ -58,6 +68,7 @@ export class DraftSessionHistory {
   busy = false;
   private replaying = false;
   private readonly latestOwn = new Map<string, string>();
+  private readonly latestOwnSection = new Map<string, string>();
   private readonly added = ({ stackItem }: { stackItem: StackItem }) => {
     if (this.replaying) return;
     this.drop(this.redo.splice(0));
@@ -95,6 +106,13 @@ export class DraftSessionHistory {
     );
     for (const id of this.latestOwn.keys())
       if (!retained.has(id)) this.latestOwn.delete(id);
+    const retainedSections = new Set(
+      [...this.undo, ...this.redo].flatMap((entry) =>
+        entry.type === "section" ? [entry.section.sectionId] : [],
+      ),
+    );
+    for (const id of this.latestOwnSection.keys())
+      if (!retainedSections.has(id)) this.latestOwnSection.delete(id);
   }
   private trim() {
     this.drop(
@@ -118,6 +136,15 @@ export class DraftSessionHistory {
     this.drop(this.redo.splice(0));
     this.undo.push({ type: "text", text });
     this.latestOwn.set(text.blockId, text.operationId);
+    this.trim();
+    this.unavailable = "";
+    this.changed();
+  }
+  confirmSectionMove(section: SectionMoveHistory) {
+    this.actor.stopCapturing();
+    this.drop(this.redo.splice(0));
+    this.undo.push({ type: "section", section });
+    this.latestOwnSection.set(section.sectionId, section.operationId);
     this.trim();
     this.unavailable = "";
     this.changed();
@@ -204,6 +231,11 @@ export class DraftSessionHistory {
       direction: HistoryDirection,
       latestOwnOperation: string,
     ) => Promise<TextHistory>,
+    section?: (
+      entry: SectionMoveHistory,
+      direction: HistoryDirection,
+      latestOwnOperation: string,
+    ) => Promise<SectionMoveHistory>,
   ) {
     if (this.busy) return;
     const from = this[direction],
@@ -233,6 +265,20 @@ export class DraftSessionHistory {
         this.latestOwn.set(receipt.blockId, receipt.operationId);
         entry.text = {
           ...entry.text,
+          operationId: receipt.operationId,
+          revision: receipt.revision,
+        };
+      } else if (entry.type === "section") {
+        if (!section) throw new Error("Section history is unavailable.");
+        const receipt = await section(
+          entry.section,
+          direction,
+          this.latestOwnSection.get(entry.section.sectionId) ??
+            entry.section.operationId,
+        );
+        this.latestOwnSection.set(receipt.sectionId, receipt.operationId);
+        entry.section = {
+          ...entry.section,
           operationId: receipt.operationId,
           revision: receipt.revision,
         };
@@ -286,5 +332,6 @@ export class DraftSessionHistory {
   destroy() {
     this.actor.manager.off("stack-item-added", this.added);
     this.latestOwn.clear();
+    this.latestOwnSection.clear();
   }
 }

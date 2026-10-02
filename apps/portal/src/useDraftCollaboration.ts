@@ -16,9 +16,10 @@ import {
   DraftSessionHistory,
   type HistoryDirection,
 } from "./draft-session-history";
+import { DraftSectionController } from "./draft-section-controller";
 import { DraftTextController } from "./draft-text-controller";
 import { DraftMoveController, type MoveView } from "./draft-move-controller";
-import type { DocumentBlockMove } from "@ossie/shared";
+import type { DocumentSectionMove, DocumentBlockMove } from "@ossie/shared";
 import type { ContentReceipt } from "./content-types";
 
 export function labelKey(path: DraftLabelPath) {
@@ -40,6 +41,8 @@ type View = {
   historyUnavailable: string;
   move: MoveView;
   text: MoveView;
+  sectionMove: MoveView;
+  sectionProposal: string;
 };
 const initial: View = {
   draft: null,
@@ -56,6 +59,8 @@ const initial: View = {
   historyUnavailable: "",
   move: { pending: false, unknown: false, conflict: false, error: "" },
   text: { pending: false, unknown: false, conflict: false, error: "" },
+  sectionMove: { pending: false, unknown: false, conflict: false, error: "" },
+  sectionProposal: "",
 };
 
 /** The HTTP projection identifies the room; only the server sync initializes Yjs. */
@@ -71,6 +76,8 @@ export function useDraftCollaboration(
     history: DraftSessionHistory;
     moves: DraftMoveController;
     texts: DraftTextController;
+    sectionMoves: DraftSectionController;
+    sectionProposal: string;
     denied: boolean;
     stale: boolean;
     check: () => Promise<void>;
@@ -94,6 +101,7 @@ export function useDraftCollaboration(
     let provider: HocuspocusProvider;
     let moves: DraftMoveController;
     let texts: DraftTextController;
+    let sectionMoves: DraftSectionController;
     const history = new DraftSessionHistory(undo, () => publish());
     setView(initial);
     const publish = () => {
@@ -139,6 +147,10 @@ export function useDraftCollaboration(
         historyUnavailable: history.unavailable,
         move: moves ? { ...moves.view } : { ...initial.move },
         text: texts ? { ...texts.view } : { ...initial.text },
+        sectionMove: sectionMoves
+          ? { ...sectionMoves.view }
+          : { ...initial.sectionMove },
+        sectionProposal: runtime.current?.sectionProposal ?? "",
         presence,
         stale: false,
         invalidLabels,
@@ -149,6 +161,7 @@ export function useDraftCollaboration(
       if (runtime.current) runtime.current.denied = true;
       moves?.destroy();
       texts?.destroy();
+      sectionMoves?.destroy();
       provider.disconnect();
       setView(initial);
       access.current();
@@ -169,6 +182,7 @@ export function useDraftCollaboration(
           if (runtime.current) runtime.current.stale = true;
           moves?.destroy();
           texts?.destroy();
+          sectionMoves?.destroy();
           provider.disconnect();
           setView((previous) => ({
             ...previous,
@@ -177,6 +191,8 @@ export function useDraftCollaboration(
             presence: [],
             move: { ...initial.move },
             text: { ...initial.text },
+            sectionMove: { ...initial.sectionMove },
+            sectionProposal: "",
             historyBusy: false,
             error:
               "This Draft was replaced by a newer generation. Local proposals are retained here but cannot be applied to the new Draft. Discard them explicitly to reopen the current Draft.",
@@ -275,6 +291,21 @@ export function useDraftCollaboration(
         !runtime.current?.denied &&
         !runtime.current?.stale,
     );
+    sectionMoves = new DraftSectionController(
+      receipt.content.id,
+      receipt.content.generation,
+      doc,
+      provider,
+      publish,
+      check,
+      () =>
+        active &&
+        connected &&
+        synced &&
+        !invalidLabels &&
+        !runtime.current?.denied &&
+        !runtime.current?.stale,
+    );
     runtime.current = {
       doc,
       provider,
@@ -282,6 +313,8 @@ export function useDraftCollaboration(
       history,
       moves,
       texts,
+      sectionMoves,
+      sectionProposal: "",
       denied: false,
       stale: false,
       check,
@@ -303,12 +336,37 @@ export function useDraftCollaboration(
       runtime.current = null;
       moves.destroy();
       texts.destroy();
+      sectionMoves.destroy();
       history.destroy();
       undo.destroy();
       provider.destroy();
       doc.destroy();
     };
   }, [receipt.content.id, receipt.content.generation]);
+  async function submitSection(
+    current: NonNullable<typeof runtime.current>,
+    move: DocumentSectionMove,
+    expectedMoveOperationId: string | null = null,
+  ) {
+    const draft = decodeDraft(Y.encodeStateAsUpdate(current.doc));
+    if (draft.kind !== "document")
+      throw new Error("Section moves require a Document.");
+    const title = (id: string | null) =>
+      draft.sections.find((section) => section.id === id)?.title ??
+      "the reviewed Section";
+    const gap =
+      move.destination.previousSectionId === null
+        ? "at the start"
+        : `after “${title(move.destination.previousSectionId)}”`;
+    current.sectionProposal = `Proposed move for Section “${title(move.sectionId)}”: ${gap}${move.destination.nextSectionId === null ? ", at the end" : `, before “${title(move.destination.nextSectionId)}”`}.`;
+    try {
+      return await current.sectionMoves.move(move, expectedMoveOperationId);
+    } finally {
+      current.sectionProposal = "";
+      if (runtime.current === current && !current.denied && !current.stale)
+        setView((previous) => ({ ...previous, sectionProposal: "" }));
+    }
+  }
   return {
     ...view,
     edit(path: DraftLabelPath, value: string) {
@@ -321,6 +379,8 @@ export function useDraftCollaboration(
         current.moves.view.unknown ||
         current.texts.view.pending ||
         current.texts.view.unknown ||
+        current.sectionMoves.view.pending ||
+        current.sectionMoves.view.unknown ||
         current.history.busy ||
         !view.draft
       )
@@ -363,6 +423,8 @@ export function useDraftCollaboration(
         current.moves.view.unknown ||
         current.texts.view.pending ||
         current.texts.view.unknown ||
+        current.sectionMoves.view.pending ||
+        current.sectionMoves.view.unknown ||
         !view.draft
       )
         throw new Error("Wait for the current Draft action to resolve.");
@@ -384,6 +446,8 @@ export function useDraftCollaboration(
           current.moves.view.unknown ||
           current.texts.view.pending ||
           current.texts.view.unknown ||
+          current.sectionMoves.view.pending ||
+          current.sectionMoves.view.unknown ||
           current.history.busy)
       );
     },
@@ -421,6 +485,8 @@ export function useDraftCollaboration(
         current.stale ||
         current.texts.view.pending ||
         current.texts.view.unknown ||
+        current.sectionMoves.view.pending ||
+        current.sectionMoves.view.unknown ||
         current.history.busy
       )
         throw new Error("Resolve the current Draft action first.");
@@ -429,6 +495,42 @@ export function useDraftCollaboration(
       if (runtime.current === current && !current.denied && !current.stale)
         current.history.confirmMove(result);
     },
+    async moveSection(proposal: DocumentSectionMove) {
+      const current = runtime.current;
+      if (
+        !current ||
+        current.denied ||
+        current.stale ||
+        current.history.busy ||
+        current.moves.view.pending ||
+        current.moves.view.unknown ||
+        current.texts.view.pending ||
+        current.texts.view.unknown ||
+        current.sectionMoves.view.pending ||
+        current.sectionMoves.view.unknown
+      )
+        throw new Error("Resolve the current Draft action first.");
+      current.undo.stopCapturing();
+      const result = await submitSection(current, proposal);
+      if (runtime.current !== current || current.denied || current.stale)
+        throw new Error("The Draft is unavailable.");
+      current.history.confirmSectionMove(result);
+      const draft = decodeDraft(Y.encodeStateAsUpdate(current.doc));
+      if (draft.kind !== "document")
+        throw new Error("The Document is unavailable.");
+      return {
+        title:
+          draft.sections.find((section) => section.id === proposal.sectionId)
+            ?.title ?? "Section",
+        position:
+          draft.sections.findIndex(
+            (section) => section.id === proposal.sectionId,
+          ) + 1,
+        total: draft.sections.length,
+      };
+    },
+    checkSectionMove: () => runtime.current?.sectionMoves.check(),
+    reviewSectionMove: () => runtime.current?.sectionMoves.dismissError(),
     checkMove: () => runtime.current?.moves.check(),
     reviewMove: () => runtime.current?.moves.dismissError(),
     skipHistory(direction: HistoryDirection) {
@@ -438,6 +540,7 @@ export function useDraftCollaboration(
       current.history.skip(direction);
       current.moves.dismissError();
       current.texts.dismissError();
+      current.sectionMoves.dismissError();
     },
     async runHistory(direction: HistoryDirection) {
       const current = runtime.current;
@@ -448,7 +551,9 @@ export function useDraftCollaboration(
         current.moves.view.pending ||
         current.moves.view.unknown ||
         current.texts.view.pending ||
-        current.texts.view.unknown
+        current.texts.view.unknown ||
+        current.sectionMoves.view.pending ||
+        current.sectionMoves.view.unknown
       )
         return;
       try {
@@ -467,6 +572,16 @@ export function useDraftCollaboration(
             ),
           (entry, direction, latest) =>
             current.texts.inverse(entry, direction, latest),
+          (entry, direction, latest) =>
+            submitSection(
+              current,
+              {
+                sectionId: entry.sectionId,
+                source: direction === "undo" ? entry.after : entry.before,
+                destination: direction === "undo" ? entry.before : entry.after,
+              },
+              latest,
+            ),
         );
         current.provider.flushPendingUpdates();
       } catch (reason) {

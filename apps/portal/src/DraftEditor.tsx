@@ -4,6 +4,7 @@ import type {
   DraftLabelPath,
   DocumentBlockPlacement,
 } from "@ossie/shared";
+import { DocumentSectionMoveDialog } from "./DocumentSectionMoveDialog";
 import { DocumentMoveDialog } from "./DocumentMoveDialog";
 import { DocumentBodyEditor } from "./DocumentBodyEditor";
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
@@ -162,6 +163,8 @@ export function DraftEditor({
   onAccessLost: () => void;
 }) {
   const collaboration = useDraftCollaboration(receipt, onAccessLost);
+  const [moveSection, setMoveSection] = useState<string | null>(null);
+  const [sectionNotice, setSectionNotice] = useState("");
   const [moveBlock, setMoveBlock] = useState<string | null>(null);
   const [historyDirection, setHistoryDirection] = useState<"undo" | "redo">(
     "undo",
@@ -171,6 +174,8 @@ export function DraftEditor({
     collaboration.move.unknown ||
     collaboration.text.pending ||
     collaboration.text.unknown ||
+    collaboration.sectionMove.pending ||
+    collaboration.sectionMove.unknown ||
     collaboration.historyBusy;
   const [outlineOpen, setOutlineOpen] = useState(false);
   const [focusInserted, setFocusInserted] = useState<string | null>(null);
@@ -297,8 +302,11 @@ export function DraftEditor({
     : moving
       ? collaboration.text.pending || collaboration.text.unknown
         ? "Text change awaiting confirmation · Editing paused"
-        : "Move awaiting confirmation · Editing paused"
+        : collaboration.sectionMove.pending || collaboration.sectionMove.unknown
+          ? "Section move awaiting confirmation · Editing paused"
+          : "Move awaiting confirmation · Editing paused"
       : collaboration.move.error ||
+          collaboration.sectionMove.error ||
           collaboration.text.error ||
           collaboration.historyUnavailable
         ? "Draft action not applied · Review before retrying"
@@ -383,6 +391,31 @@ export function DraftEditor({
           Reconnect &amp; check
         </Button>
       </div>
+      {sectionNotice && (
+        <p className="content-note" role="status">
+          {sectionNotice}
+        </p>
+      )}
+      {collaboration.sectionProposal && !moveSection && (
+        <p className="content-note" role="status">
+          {collaboration.sectionProposal}
+        </p>
+      )}
+      {collaboration.sectionMove.unknown && !moveSection && (
+        <Button
+          disabled={collaboration.sectionMove.pending}
+          onClick={() => void collaboration.checkSectionMove()}
+        >
+          Check Section move status
+        </Button>
+      )}
+      {collaboration.sectionMove.error &&
+        !moveSection &&
+        !collaboration.historyUnavailable && (
+          <p className="form-error" role="alert">
+            {collaboration.sectionMove.error}
+          </p>
+        )}
       {insertionProposal && (
         <p className="content-note" role="status">
           {insertionProposal}
@@ -642,6 +675,36 @@ export function DraftEditor({
                     : "Add Text at start of Section"}
                 </Button>
               )}
+            {documentDraft?.sections.some(
+              (section) => section.id === active?.id,
+            ) && (
+              <>
+                <Button
+                  variant="neutral"
+                  disabled={
+                    moving ||
+                    collaboration.stale ||
+                    collaboration.invalidLabels ||
+                    collaboration.pending > 0 ||
+                    Object.keys(proposals).length > 0 ||
+                    !collaboration.connected ||
+                    !collaboration.synced ||
+                    documentDraft.sections.length === 1
+                  }
+                  onClick={() => {
+                    setSectionNotice("");
+                    setMoveSection(active!.id);
+                  }}
+                >
+                  Move this Section
+                </Button>
+                {documentDraft.sections.length === 1 && (
+                  <small>
+                    This Document has one Section; there is no other position.
+                  </small>
+                )}
+              </>
+            )}
             {active?.fields.map((field) => {
               const key = labelKey(field.path),
                 id = `draft-label-${key.replaceAll(":", "-")}`;
@@ -693,6 +756,30 @@ export function DraftEditor({
           </div>
         </div>
       )}
+      {moveSection &&
+        documentDraft &&
+        !collaboration.stale &&
+        documentDraft.sections.some(
+          (section) => section.id === moveSection,
+        ) && (
+          <DocumentSectionMoveDialog
+            draft={documentDraft}
+            sectionId={moveSection}
+            state={collaboration.sectionMove}
+            onMove={async (proposal) => {
+              const result = await collaboration.moveSection(proposal);
+              setSectionNotice(
+                `Section “${result.title}” moved to position ${result.position} of ${result.total}. All attached blocks remain in this Section.`,
+              );
+            }}
+            onCheck={() => void collaboration.checkSectionMove()}
+            onReview={collaboration.reviewSectionMove}
+            onClose={() => {
+              collaboration.reviewSectionMove();
+              setMoveSection(null);
+            }}
+          />
+        )}
       {moveBlock &&
         documentDraft &&
         documentDraft.sections.some((section) =>

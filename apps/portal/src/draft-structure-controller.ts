@@ -3,7 +3,7 @@ import type { HocuspocusProvider } from "@hocuspocus/provider";
 import { api, ApiError } from "./api";
 import type { ContentReceipt } from "./content-types";
 
-type Operation = { operationId: string; generation: number; blockId: string };
+type Operation = { operationId: string; generation: number };
 type Receipt<T> = ContentReceipt & { operation: T | null; stateBase64: string };
 export type StructureView = {
   pending: boolean;
@@ -38,7 +38,9 @@ export class DraftStructureController<Proposal, Result extends Operation> {
     private readonly allowed: () => boolean,
     private readonly request: typeof api = api,
     private readonly endpoint:
-      "move-operations" | "text-operations" = "move-operations",
+      | "move-operations"
+      | "text-operations"
+      | "section-move-operations" = "move-operations",
     private readonly label = "move",
     private readonly matches: (
       proposal: Proposal,
