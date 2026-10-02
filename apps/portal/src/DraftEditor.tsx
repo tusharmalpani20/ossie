@@ -1,3 +1,4 @@
+import { useDraftStepCreation } from "./useDraftStepCreation";
 import { useEffect, useRef, useState } from "react";
 import type { DocumentBlockPlacement } from "@ossie/shared";
 import { DocumentSectionCreateDialog } from "./DocumentSectionCreateDialog";
@@ -54,6 +55,7 @@ export function DraftEditor({
     collaboration.annotation.unknown ||
     collaboration.move.pending ||
     collaboration.move.unknown ||
+    collaboration.step.pending || collaboration.step.unknown ||
     collaboration.text.pending ||
     collaboration.text.unknown ||
     collaboration.sectionMove.pending ||
@@ -122,6 +124,12 @@ export function DraftEditor({
     : null;
   const documentDraft =
     collaboration.draft?.kind === "document" ? collaboration.draft : null;
+  const stepCreation = useDraftStepCreation({
+    draft: documentDraft, activeId: active?.id, state: collaboration.step,
+    stale: collaboration.stale, create: collaboration.createStep,
+    check: collaboration.checkStep, review: collaboration.reviewStep,
+    onSelect: setSelected, onNotice: setSectionNotice,
+  });
   useEffect(() => {
     const id = createdSection.current;
     if (!id || createSection || collaboration.stale || active?.id !== id)
@@ -204,26 +212,28 @@ export function DraftEditor({
   const status = collaboration.stale
     ? "Draft generation changed · Local proposals retained"
     : moving
-      ? collaboration.redaction.pending || collaboration.redaction.unknown
-        ? "True Redaction awaiting confirmation · Editing paused"
-        : collaboration.attachment.pending || collaboration.attachment.unknown
-          ? "Screenshot attachment awaiting confirmation · Editing paused"
-          : collaboration.removal.pending || collaboration.removal.unknown
-            ? "Screenshot removal awaiting confirmation · Editing paused"
-            : collaboration.replacement.pending || collaboration.replacement.unknown
-              ? "Screenshot replacement awaiting confirmation · Editing paused"
-              : collaboration.annotation.pending || collaboration.annotation.unknown
-                ? "Annotation action awaiting confirmation · Editing paused"
-                : collaboration.text.pending || collaboration.text.unknown
-                  ? "Text change awaiting confirmation · Editing paused"
-                  : collaboration.sectionCreation.pending ||
-                    collaboration.sectionCreation.unknown
-                    ? "Section insertion awaiting confirmation · Editing paused"
-                    : collaboration.sectionMove.pending ||
-                      collaboration.sectionMove.unknown
-                      ? "Section move awaiting confirmation · Editing paused"
-                      : "Move awaiting confirmation · Editing paused"
-      : collaboration.redaction.error || collaboration.attachment.error || collaboration.removal.error || collaboration.replacement.error || collaboration.annotation.error || collaboration.move.error ||
+      ? collaboration.step.pending || collaboration.step.unknown
+        ? "Step insertion awaiting confirmation · Editing paused"
+        : collaboration.redaction.pending || collaboration.redaction.unknown
+          ? "True Redaction awaiting confirmation · Editing paused"
+          : collaboration.attachment.pending || collaboration.attachment.unknown
+            ? "Screenshot attachment awaiting confirmation · Editing paused"
+            : collaboration.removal.pending || collaboration.removal.unknown
+              ? "Screenshot removal awaiting confirmation · Editing paused"
+              : collaboration.replacement.pending || collaboration.replacement.unknown
+                ? "Screenshot replacement awaiting confirmation · Editing paused"
+                : collaboration.annotation.pending || collaboration.annotation.unknown
+                  ? "Annotation action awaiting confirmation · Editing paused"
+                  : collaboration.text.pending || collaboration.text.unknown
+                    ? "Text change awaiting confirmation · Editing paused"
+                    : collaboration.sectionCreation.pending ||
+                      collaboration.sectionCreation.unknown
+                      ? "Section insertion awaiting confirmation · Editing paused"
+                      : collaboration.sectionMove.pending ||
+                        collaboration.sectionMove.unknown
+                        ? "Section move awaiting confirmation · Editing paused"
+                        : "Move awaiting confirmation · Editing paused"
+      : collaboration.step.error || collaboration.redaction.error || collaboration.attachment.error || collaboration.removal.error || collaboration.replacement.error || collaboration.annotation.error || collaboration.move.error ||
         collaboration.sectionMove.error ||
         collaboration.sectionCreation.error ||
         collaboration.text.error ||
@@ -316,6 +326,10 @@ export function DraftEditor({
           Reconnect &amp; check
         </Button>
       </div>
+      {collaboration.step.unknown && (!stepCreation.isOpen || collaboration.stale) && (
+        <Button variant="neutral" disabled={collaboration.step.pending}
+          onClick={() => void collaboration.checkStep()}>Check Step insertion status</Button>
+      )}
       {collaboration.sectionCreationProposal && !createSection && (
         <p className="content-note" role="status">
           {collaboration.sectionCreationProposal}
@@ -369,6 +383,10 @@ export function DraftEditor({
       {collaboration.redaction.unknown && (
         <Button disabled={collaboration.redaction.pending} onClick={() => void collaboration.checkRedaction()}>Check True Redaction status</Button>
       )}
+      {collaboration.step.error && (!stepCreation.isOpen || collaboration.stale) &&
+        !collaboration.step.unknown && !collaboration.historyUnavailable && (
+          <p className="form-error" role="alert">{collaboration.step.error}</p>
+        )}
       {collaboration.redaction.error && !collaboration.redaction.unknown && !collaboration.historyUnavailable && (
         <p className="form-error" role="alert">{collaboration.redaction.error}</p>
       )}
@@ -564,6 +582,15 @@ export function DraftEditor({
                   <EmptyStateIllustration kind="documents" />
                   <h3>Start writing your Document</h3>
                   <Button
+                    disabled={moving || collaboration.stale || collaboration.invalidLabels ||
+                      collaboration.pending > 0 || Object.keys(proposals).length > 0 ||
+                      !collaboration.connected || !collaboration.synced}
+                    onClick={() => {
+                      collaboration.boundary();
+                      stepCreation.open({ sectionId: blankSection.id, previousBlockId: null, nextBlockId: null });
+                    }}
+                  >Add first Step</Button>
+                  <Button
                     disabled={
                       moving ||
                       collaboration.stale ||
@@ -651,23 +678,31 @@ export function DraftEditor({
               documentDraft.sections.some(
                 (section) => section.blocks.length,
               ) && (
-                <Button
-                  variant="neutral"
-                  disabled={
-                    moving ||
-                    collaboration.stale ||
-                    collaboration.invalidLabels ||
-                    collaboration.pending > 0 ||
-                    Object.keys(proposals).length > 0 ||
-                    !collaboration.connected ||
-                    !collaboration.synced
-                  }
-                  onClick={() => addText(active.anchor!)}
-                >
-                  {active.blockId
-                    ? "Add Text after this block"
-                    : "Add Text at start of Section"}
-                </Button>
+                <div className="document-insertion-actions">
+                  <Button
+                    variant="neutral"
+                    disabled={
+                      moving ||
+                      collaboration.stale ||
+                      collaboration.invalidLabels ||
+                      collaboration.pending > 0 ||
+                      Object.keys(proposals).length > 0 ||
+                      !collaboration.connected ||
+                      !collaboration.synced
+                    }
+                    onClick={() => addText(active.anchor!)}
+                  >
+                    {active.blockId
+                      ? "Add Text after this block"
+                      : "Add Text at start of Section"}
+                  </Button>
+                  <Button variant="neutral"
+                    disabled={moving || collaboration.stale || collaboration.invalidLabels ||
+                      collaboration.pending > 0 || Object.keys(proposals).length > 0 ||
+                      !collaboration.connected || !collaboration.synced}
+                    onClick={() => { collaboration.boundary(); stepCreation.open(active.anchor!); }}
+                  >{active.blockId ? "Add Step after this block" : "Add Step at start of Section"}</Button>
+                </div>
               )}
             {documentDraft?.sections.some(
               (section) => section.id === active?.id,
@@ -780,6 +815,7 @@ export function DraftEditor({
           </div>
         </div>
       )}
+      {stepCreation.dialog}
       {createSection && documentDraft && !collaboration.stale && (
         <DocumentSectionCreateDialog
           draft={documentDraft}

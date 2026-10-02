@@ -198,3 +198,9 @@
 .document-section-create-dialog .content-note {
   overflow-wrap: anywhere;
 }
+
+.document-insertion-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
