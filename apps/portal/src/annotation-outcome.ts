@@ -19,6 +19,7 @@ export function annotationOutcomeMatches(
     return (
       canonicalAnnotationBaseline({
         annotations: step.annotations,
+        ...(step.crop ? { crop: step.crop } : {}),
         altText: step.altText,
         decorative: step.decorative === true,
       }) === canonicalAnnotationBaseline(value)

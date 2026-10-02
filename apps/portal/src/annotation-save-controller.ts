@@ -190,6 +190,7 @@ export class AnnotationSaveController {
     try {
       const proposal: DocumentAnnotationProposal = {
         ...structuredClone(staged),
+        crop: staged.crop ?? null,
         generation: this.generation,
         stepId: this.stepId,
         assetId: reviewed.step.assetId,

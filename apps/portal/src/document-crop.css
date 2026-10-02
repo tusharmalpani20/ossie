@@ -1,0 +1,79 @@
+.document-crop-dialog {
+  width: 960px;
+  max-width: calc(100vw - 32px);
+}
+.crop-comparison {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.crop-comparison section {
+  min-width: 0;
+}
+.crop-comparison h3 {
+  font-size: 16px;
+  margin: 0 0 8px;
+}
+.crop-stage {
+  position: relative;
+  touch-action: none;
+}
+.crop-stage > img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+.crop-stage > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+.crop-selection {
+  position: absolute;
+  border: 2px dashed var(--main);
+  cursor: move;
+}
+.crop-resize {
+  position: absolute;
+  right: -22px;
+  bottom: -22px;
+  width: 44px;
+  height: 44px;
+  background: var(--main);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-base);
+  cursor: nwse-resize;
+}
+.crop-stage:focus-visible,
+.crop-resize:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+.crop-controls,
+.crop-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.crop-dialog-actions {
+  position: sticky;
+  bottom: -24px;
+  background: var(--background);
+  padding: 12px 0;
+  justify-content: flex-end;
+}
+@media (max-width: 600px) {
+  .crop-comparison {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .crop-controls button {
+    flex: 1 1 40%;
+  }
+  .crop-dialog-actions button {
+    flex: 1;
+  }
+}

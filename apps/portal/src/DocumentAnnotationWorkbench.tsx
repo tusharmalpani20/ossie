@@ -17,6 +17,7 @@ import { api, ApiError } from "./api";
 import { beforeNavigateEvent, type NavigationRequest } from "./navigation";
 import type { ContentReceipt } from "./content-types";
 import { annotationOutcomeMatches } from "./annotation-outcome";
+import { DocumentCropDialog } from "./DocumentCropDialog";
 import { AnnotationHistory } from "./annotation-history";
 import { AnnotationSaveController } from "./annotation-save-controller";
 import { AnnotationStage } from "./annotation-stage";
@@ -66,6 +67,7 @@ export function DocumentAnnotationWorkbench({
     [imageRetry, setImageRetry] = useState(0),
     [errors, setErrors] = useState<Record<string, string>>({}),
     [leave, setLeave] = useState(false),
+    [cropOpen, setCropOpen] = useState(false),
     [denied, setDenied] = useState(false),
     [conflict, setConflict] = useState(false);
   const alive = useRef(false),
@@ -186,6 +188,7 @@ export function DocumentAnnotationWorkbench({
           reviewDigest.current = reviewed.baselineDigest;
           const value = {
             annotations: reviewed.step.annotations,
+            ...(reviewed.step.crop ? { crop: reviewed.step.crop } : {}),
             altText: reviewed.step.altText,
             decorative: reviewed.step.decorative,
           };
@@ -437,6 +440,7 @@ export function DocumentAnnotationWorkbench({
       onKeyDown={(event) => {
         if (
           !leave &&
+          !cropOpen &&
           (event.ctrlKey || event.metaKey) &&
           event.key.toLowerCase() === "z"
         ) {
@@ -479,8 +483,9 @@ export function DocumentAnnotationWorkbench({
       {conflict && (
         <div className="form-error" role="alert">
           <p>
-            The saved annotations or screenshot description changed. Your staged
-            work remains visible, but Save is blocked to protect the newer Step.
+            The saved annotations, screenshot description or crop changed. Your
+            staged work remains visible, but Save is blocked to protect the
+            newer Step.
           </p>
           <Button variant="neutral" onClick={discard}>
             Discard staged work and reopen Step
@@ -493,8 +498,8 @@ export function DocumentAnnotationWorkbench({
           <div className="content-note" role="status">
             <p>
               {view.outcome.content.generation !== generation
-                ? "Your Save was confirmed in the earlier Draft. The current Draft has since been replaced; these marks have not been applied to it."
-                : "Your Save was confirmed. The current Step now has newer saved annotations or screenshot-description changes. The staged values shown here are no longer current."}
+                ? "Your Save was confirmed in the earlier Draft. The current Draft has since been replaced; these staged values have not been applied to it."
+                : "Your Save was confirmed. The current Step now has newer saved annotations, screenshot description or crop changes. The staged values shown here are no longer current."}
             </p>
             <Button
               onClick={() => {
@@ -578,6 +583,16 @@ export function DocumentAnnotationWorkbench({
           onClick={() => undo("redo")}
         >
           Redo ({history.current?.redoCount ?? 0})
+        </Button>
+        <Button
+          variant="neutral"
+          disabled={disabled}
+          onClick={() => {
+            commit();
+            setCropOpen(true);
+          }}
+        >
+          {value.crop ? "Edit crop" : "Crop screenshot"}
         </Button>
         <span role="status">
           {review
@@ -699,9 +714,34 @@ export function DocumentAnnotationWorkbench({
           Reviewed saved Step: {review.step.annotations.length} marks;
           screenshot purpose{" "}
           {review.step.decorative ? "Decorative" : "Informative"}. Your staged
-          values remain above. Save replaces only this Step's annotations and
-          screenshot description.
+          values remain above. Save updates this Step's annotations, screenshot
+          description and crop.
         </p>
+      )}
+      {cropOpen && review && (
+        <DocumentCropDialog
+          crop={value.crop}
+          src={`/api/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(review.step.assetId)}/original?v=${imageRetry}`}
+          altText={value.altText}
+          decorative={value.decorative}
+          annotations={value.annotations}
+          source={review.source}
+          disabled={disabled}
+          onFailed={() => {
+            setImageFailed(true);
+            setImageLoaded(false);
+            setCropOpen(false);
+            onReconnect();
+          }}
+          onClose={() => setCropOpen(false)}
+          onApply={(crop) => {
+            grouped((current) => {
+              const { crop: old, ...rest } = current;
+              return crop ? { ...rest, crop } : rest;
+            });
+            setCropOpen(false);
+          }}
+        />
       )}
       <Dialog
         open={leave}

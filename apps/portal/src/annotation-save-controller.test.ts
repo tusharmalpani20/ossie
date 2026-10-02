@@ -73,6 +73,7 @@ test("lost annotation acknowledgement checks the same identity without another P
   await controller.save({
     ...baseline,
     altText: "Changed description",
+    crop: { x: 0.2, y: 0.1, width: 0.5, height: 0.6 },
     annotations: [
       {
         id: stepId,
@@ -113,6 +114,9 @@ test("lost annotation acknowledgement checks the same identity without another P
     ],
   });
   expect(controller.blocked).toBe(true);
+  expect(
+    (calls.find((call) => call.body)?.body as DocumentAnnotationProposal).crop,
+  ).toEqual({ x: 0.2, y: 0.1, width: 0.5, height: 0.6 });
   await controller.check();
   expect(controller.view.phase).toBe("saved");
   expect(accepted).toBeNull();
@@ -298,6 +302,17 @@ test("receipt identity does not imply its annotations remain current after a pee
   expect(annotationOutcomeMatches(baseline, result, stepId, 1)).toBe(true);
   const step = result.draft.sections[0]!.blocks[0]!;
   if (step.type !== "step") throw new Error("Step fixture");
+  step.crop = { x: 0.1, y: 0.1, width: 0.8, height: 0.8 };
+  expect(annotationOutcomeMatches(baseline, result, stepId, 1)).toBe(false);
+  expect(
+    annotationOutcomeMatches(
+      { ...baseline, crop: step.crop },
+      result,
+      stepId,
+      1,
+    ),
+  ).toBe(true);
+  delete step.crop;
   step.altText = "Newer peer description";
   expect(annotationOutcomeMatches(baseline, result, stepId, 1)).toBe(false);
   expect(
