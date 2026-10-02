@@ -18,7 +18,7 @@ export type Group = {
   fields: Field[];
   blockId?: string;
   anchor?: DocumentBlockPlacement;
-  assetId?: string;
+  assetId?: string | null;
   altText?: string;
   decorative?: boolean;
   annotations?: DocumentAnnotation[];
@@ -97,7 +97,11 @@ export function groups(draft: Draft): Group[] {
         if (block.type === "step")
           item("step", block.id, block.title, block.altText, ++position);
         else result.push({ id: block.id, title: "Text block", fields: [] });
-        if (block.type === "step" && block.decorative)
+        if (block.type === "step" && block.assetId === null)
+          result[result.length - 1]!.fields = result[
+            result.length - 1
+          ]!.fields.filter((field) => field.path.field !== "altText");
+        if (block.type === "step" && block.assetId !== null && block.decorative)
           result[result.length - 1]!.fields.find(
             (field) => field.path.field === "altText",
           )!.optional = true;

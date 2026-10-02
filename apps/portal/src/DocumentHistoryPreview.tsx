@@ -121,7 +121,11 @@ export function DocumentHistoryPreview({
               )}
               {active.block?.type === "step" && (
                 <>
-                  {!imageFailed ? (
+                  {!active.block.assetId ? (
+                    <p className="content-note">
+                      This Step had no screenshot at this saved point.
+                    </p>
+                  ) : !imageFailed ? (
                     <DocumentAnnotatedImage
                       className="content-image"
                       src={`/api/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(active.block.assetId)}/original?v=${retry}`}

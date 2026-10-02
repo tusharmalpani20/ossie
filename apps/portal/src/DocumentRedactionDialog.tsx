@@ -381,7 +381,8 @@ export function DocumentRedactionDialog({
                 : "This operation was confirmed earlier. The current Step or Draft has newer changes; the earlier redaction is not a statement about the current image."}
             </p>
             {view.outcome?.content.generation === generation &&
-              currentStep?.type === "step" && (
+              currentStep?.type === "step" &&
+              currentStep.assetId && (
                 <DocumentAnnotatedImage
                   className="redaction-saved-image"
                   src={`/api/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(currentStep.assetId)}/original`}

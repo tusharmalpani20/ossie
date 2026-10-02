@@ -344,7 +344,8 @@ export function DocumentScreenshotReplacementDialog({
                 : "The replacement was confirmed earlier. The current Draft has newer changes; the receipt does not claim this image remains current."}
             </p>
             {view.outcome?.content.generation === generation &&
-              currentStep?.type === "step" && (
+              currentStep?.type === "step" &&
+              currentStep.assetId && (
                 <div
                   className="replacement-saved-image"
                   role="region"

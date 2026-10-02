@@ -290,7 +290,7 @@ test("a same-revision receipt cannot retain old Crop even with a self-consistent
       "SHA-256",
       new TextEncoder().encode(
         canonicalReplacementState({
-          assetId: step.assetId,
+          assetId: step.assetId!,
           annotations: step.annotations,
           altText: step.altText,
           decorative: false,
@@ -343,4 +343,44 @@ test("a receipt for another destination cannot confirm the reviewed replacement"
   await controller.save(candidate);
   expect(accepted).toBe(0);
   expect(controller.view.phase).toBe("unknown");
+});
+
+test("a prior confirmed replacement stays resolved after a newer same-generation screenshot removal", async () => {
+  let uuid = "",
+    accepted = 0;
+  const request = (async (path: string, body?: unknown) => {
+    if (path.includes("replacement-review")) return review;
+    if (body) {
+      uuid = path.split("/").at(-1)!;
+      throw new ApiError("Lost response");
+    }
+    const value = await receipt(uuid);
+    value.content.revision = 3;
+    const step = value.draft.sections[0]!.blocks[0]!;
+    if (step.type !== "step") throw new Error("Step fixture");
+    step.assetId = null;
+    step.annotations = [];
+    delete step.crop;
+    delete step.decorative;
+    return value;
+  }) as typeof api;
+  const controller = new ReplacementSaveController(
+    id,
+    1,
+    stepId,
+    () => {},
+    async () => "allowed",
+    () => {
+      accepted++;
+    },
+    request,
+  );
+  await controller.review(replacementId);
+  await controller.save(candidate);
+  await controller.check();
+  expect(controller.view.phase).toBe("saved");
+  expect(controller.view.currentMatches).toBe(false);
+  expect(accepted).toBe(1);
+  expect(controller.blocked).toBe(false);
+  expect(controller.view.outcome?.operation?.assetId).toBe(replacementId);
 });

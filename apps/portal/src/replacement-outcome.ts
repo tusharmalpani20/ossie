@@ -9,7 +9,7 @@ export async function replacementStateDigest(
   const step = value.draft.sections
     ?.flatMap((section) => section.blocks)
     .find((block) => block.id === stepId);
-  if (step?.type !== "step") return null;
+  if (step?.type !== "step" || !step.assetId) return null;
   try {
     const encoded = new TextEncoder().encode(
       canonicalReplacementState({
