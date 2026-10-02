@@ -289,3 +289,12 @@ test("screenshot replacement history is separately searchable by its reference-s
   expect(result.data.total).toBe(1);
   expect(result.data.items[0]).toMatchObject({ type: "screenshot-replacement", label: "Screenshot replaced", summary: "Step screenshot switched to a Project Media Asset; earlier saved states remain unchanged." });
 });
+
+test("screenshot removal history is searchable without claiming physical asset deletion", async () => {
+  const s = await setup("history-removal");
+  await append(s, "content.draft.screenshot-removed", { changes: { sourceAssetId: "private-source", annotationsRemoved: 2, cropRemoved: true } });
+  const result = await fixture.request(`/api/contents/${s.id}/history?type=screenshot-removal&q=its%20text`, s.actor.client);
+  expect(result.status).toBe(200);
+  expect(result.data.total).toBe(1);
+  expect(result.data.items[0]).toMatchObject({ type: "screenshot-removal", label: "Screenshot removed", summary: "Step screenshot removed; its text and earlier saved states remain unchanged." });
+});
