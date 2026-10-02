@@ -181,6 +181,7 @@ export function useDraftCollaboration(
       onStatus: ({ status }) => {
         connected = status === "connected";
         if (!connected) {
+          provider?.awareness?.setLocalStateField("cursor", null);
           synced = false;
           error =
             "Connection lost. Changes in this page need server confirmation.";
@@ -206,6 +207,7 @@ export function useDraftCollaboration(
         void check();
       },
       onDisconnect: () => {
+        provider?.awareness?.setLocalStateField("cursor", null);
         connected = false;
         synced = false;
         publish();
@@ -220,7 +222,7 @@ export function useDraftCollaboration(
       stale: false,
       check,
     };
-    provider.awareness?.setLocalState({ field: null });
+    provider.awareness?.setLocalState({ field: null, cursor: null });
     doc.on("update", publish);
     undo.manager.on("stack-item-added", publish);
     undo.manager.on("stack-item-popped", publish);
@@ -264,6 +266,7 @@ export function useDraftCollaboration(
         return {
           fragment: getDocumentBody(current.doc, blockId),
           manager: current.undo.manager,
+          awareness: current.provider.awareness,
         };
       } catch {
         return null;
@@ -288,6 +291,11 @@ export function useDraftCollaboration(
       runtime.current?.provider.flushPendingUpdates();
     },
     focusBody(blockId: string | null) {
+      if (!blockId)
+        runtime.current?.provider?.awareness?.setLocalStateField(
+          "cursor",
+          null,
+        );
       runtime.current?.undo.stopCapturing();
       runtime.current?.provider.flushPendingUpdates();
       runtime.current?.provider.awareness?.setLocalStateField(
@@ -296,6 +304,7 @@ export function useDraftCollaboration(
       );
     },
     focus(path: DraftLabelPath | null) {
+      runtime.current?.provider?.awareness?.setLocalStateField("cursor", null);
       runtime.current?.undo.stopCapturing();
       runtime.current?.provider.flushPendingUpdates();
       runtime.current?.provider.awareness?.setLocalStateField(

@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useEditor, EditorContent } from "@tiptap/react";
 import type * as Y from "yjs";
+import type { Awareness } from "y-protocols/awareness";
+import { yCursorPluginKey } from "@tiptap/y-tiptap";
+import { documentCarets } from "./document-body-carets";
 import { Button } from "@ossie/ui/components/button";
 import { Input } from "@ossie/ui/components/input";
 import {
@@ -14,6 +17,9 @@ import { bodyCollaboration } from "./document-body-undo";
 
 export function DocumentBodyEditor({
   fragment,
+  awareness,
+  blockId,
+  caretsEnabled,
   manager,
   disabled,
   focusInitially,
@@ -21,6 +27,9 @@ export function DocumentBodyEditor({
   onFocus,
 }: {
   fragment: Y.XmlFragment;
+  awareness: Awareness | null;
+  blockId: string;
+  caretsEnabled: boolean;
   manager: Y.UndoManager;
   disabled: boolean;
   focusInitially: boolean;
@@ -31,12 +40,17 @@ export function DocumentBodyEditor({
     [href, setHref] = useState(""),
     [error, setError] = useState("");
   const [, update] = useState(0);
+  const caretGate = useRef(caretsEnabled && !disabled);
+  caretGate.current = caretsEnabled && !disabled;
   const callbacks = useRef({ onBoundary, onFocus });
   callbacks.current = { onBoundary, onFocus };
   const editor = useEditor(
     {
       extensions: [
         ...documentBodyExtensions(),
+        ...(awareness
+          ? [documentCarets(awareness, blockId, () => caretGate.current)]
+          : []),
         bodyCollaboration(fragment, manager, () =>
           callbacks.current.onBoundary(),
         ),
@@ -58,7 +72,7 @@ export function DocumentBodyEditor({
       },
       onTransaction: () => update((value) => value + 1),
     },
-    [fragment, manager],
+    [fragment, manager, awareness, blockId],
   );
   useEffect(() => {
     editor?.setEditable(!disabled);
@@ -66,6 +80,14 @@ export function DocumentBodyEditor({
   useEffect(() => {
     if (editor && focusInitially) editor.commands.focus("start");
   }, [editor, focusInitially]);
+  useEffect(() => {
+    if (!editor) return;
+    if (!caretsEnabled || disabled)
+      awareness?.setLocalStateField("cursor", null);
+    editor.view.dispatch(
+      editor.state.tr.setMeta(yCursorPluginKey, { awarenessUpdated: true }),
+    );
+  }, [editor, awareness, caretsEnabled, disabled]);
   const act = (action: () => void) => {
     onBoundary();
     action();

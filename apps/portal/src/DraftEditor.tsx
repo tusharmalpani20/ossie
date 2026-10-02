@@ -426,6 +426,13 @@ export function DraftEditor({
               <DocumentBodyEditor
                 key={active!.blockId}
                 fragment={body.fragment}
+                awareness={body.awareness}
+                blockId={active!.blockId!}
+                caretsEnabled={
+                  collaboration.connected &&
+                  collaboration.synced &&
+                  !collaboration.stale
+                }
                 manager={body.manager}
                 disabled={collaboration.stale}
                 focusInitially={focusInserted === active!.blockId}

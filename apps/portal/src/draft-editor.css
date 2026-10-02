@@ -132,3 +132,28 @@
     display: none;
   }
 }
+.document-collaborator-caret {
+  position: relative;
+  border-left: 2px solid;
+  margin-inline: -1px;
+  pointer-events: none;
+}
+.document-collaborator-name {
+  position: absolute;
+  inset-inline-start: -2px;
+  bottom: 100%;
+  max-width: min(160px, 40vw);
+  padding: 2px 5px;
+  border: 1px solid;
+  border-radius: 4px 4px 4px 0;
+  background: var(--surface);
+  color: var(--foreground);
+  font: 600 12px/1.3 var(--font-body, sans-serif);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.document-collaborator-selection {
+  border-radius: 2px;
+  color: var(--foreground);
+}
