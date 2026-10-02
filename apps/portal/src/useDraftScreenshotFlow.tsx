@@ -136,9 +136,7 @@ export function useDraftScreenshotFlow({
           setRemoval(null);
           onAccessLost();
         }}
-        onAccepted={(value) =>
-          collaboration.acceptAnnotationState({ ...value, operation: null })
-        }
+        onAccepted={collaboration.acceptRemovalState}
         onClose={() => setRemoval(null)}
         onDone={() => {
           setRemoval(null);

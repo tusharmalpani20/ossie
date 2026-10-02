@@ -46,6 +46,7 @@ export function DraftEditor({
     "undo",
   );
   const moving =
+    collaboration.removal.pending || collaboration.removal.unknown ||
     collaboration.replacement.pending ||
     collaboration.replacement.unknown || collaboration.annotation.pending ||
     collaboration.annotation.unknown ||
@@ -201,20 +202,22 @@ export function DraftEditor({
   const status = collaboration.stale
     ? "Draft generation changed · Local proposals retained"
     : moving
-      ? collaboration.replacement.pending || collaboration.replacement.unknown
-        ? "Screenshot replacement awaiting confirmation · Editing paused"
-        : collaboration.annotation.pending || collaboration.annotation.unknown
-          ? "Annotation action awaiting confirmation · Editing paused"
-          : collaboration.text.pending || collaboration.text.unknown
-            ? "Text change awaiting confirmation · Editing paused"
-            : collaboration.sectionCreation.pending ||
-              collaboration.sectionCreation.unknown
-              ? "Section insertion awaiting confirmation · Editing paused"
-              : collaboration.sectionMove.pending ||
-                collaboration.sectionMove.unknown
-                ? "Section move awaiting confirmation · Editing paused"
-                : "Move awaiting confirmation · Editing paused"
-      : collaboration.replacement.error || collaboration.annotation.error || collaboration.move.error ||
+      ? collaboration.removal.pending || collaboration.removal.unknown
+        ? "Screenshot removal awaiting confirmation · Editing paused"
+        : collaboration.replacement.pending || collaboration.replacement.unknown
+          ? "Screenshot replacement awaiting confirmation · Editing paused"
+          : collaboration.annotation.pending || collaboration.annotation.unknown
+            ? "Annotation action awaiting confirmation · Editing paused"
+            : collaboration.text.pending || collaboration.text.unknown
+              ? "Text change awaiting confirmation · Editing paused"
+              : collaboration.sectionCreation.pending ||
+                collaboration.sectionCreation.unknown
+                ? "Section insertion awaiting confirmation · Editing paused"
+                : collaboration.sectionMove.pending ||
+                  collaboration.sectionMove.unknown
+                  ? "Section move awaiting confirmation · Editing paused"
+                  : "Move awaiting confirmation · Editing paused"
+      : collaboration.removal.error || collaboration.replacement.error || collaboration.annotation.error || collaboration.move.error ||
         collaboration.sectionMove.error ||
         collaboration.sectionCreation.error ||
         collaboration.text.error ||
@@ -356,6 +359,14 @@ export function DraftEditor({
         <p className="content-note" role="status">
           {insertionProposal}
         </p>
+      )}
+      {collaboration.removal.unknown && (
+        <Button disabled={collaboration.removal.pending} onClick={() => void collaboration.checkRemoval()}>
+          Check screenshot removal status
+        </Button>
+      )}
+      {collaboration.removal.error && !collaboration.removal.unknown && !collaboration.historyUnavailable && (
+        <p className="form-error" role="alert">{collaboration.removal.error}</p>
       )}
       {collaboration.replacement.unknown && (
         <Button disabled={collaboration.replacement.pending} onClick={() => void collaboration.checkReplacement()}>

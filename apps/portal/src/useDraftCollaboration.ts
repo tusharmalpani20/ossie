@@ -14,6 +14,7 @@ import {
   type DraftLabelPath,
   type DocumentAnnotationStatus,
   type DocumentReplacementStatus,
+  type DocumentRemovalStatus,
 } from "@ossie/shared";
 import { api, ApiError } from "./api";
 import {
@@ -23,6 +24,7 @@ import {
 } from "./draft-session-history";
 import { DraftSectionLifecycleController } from "./draft-section-lifecycle-controller";
 import { DraftSectionController } from "./draft-section-controller";
+import { DraftRemovalController } from "./draft-removal-controller";
 import { DraftReplacementController } from "./draft-replacement-controller";
 import { DraftAnnotationController } from "./draft-annotation-controller";
 import { DraftTextController } from "./draft-text-controller";
@@ -49,6 +51,7 @@ type View = {
   historyUnavailable: string;
   move: MoveView;
   text: MoveView;
+  removal: MoveView;
   replacement: MoveView;
   annotation: MoveView;
   sectionMove: MoveView;
@@ -71,6 +74,7 @@ const initial: View = {
   historyUnavailable: "",
   move: { pending: false, unknown: false, conflict: false, error: "" },
   text: { pending: false, unknown: false, conflict: false, error: "" },
+  removal: { pending: false, unknown: false, conflict: false, error: "" },
   replacement: { pending: false, unknown: false, conflict: false, error: "" },
   annotation: { pending: false, unknown: false, conflict: false, error: "" },
   sectionMove: { pending: false, unknown: false, conflict: false, error: "" },
@@ -95,6 +99,7 @@ export function useDraftCollaboration(
     provider: HocuspocusProvider;
     undo: ActorDraftUndo;
     history: DraftSessionHistory;
+    removals: DraftRemovalController;
     replacements: DraftReplacementController;
     annotations: DraftAnnotationController;
     moves: DraftMoveController;
@@ -125,6 +130,7 @@ export function useDraftCollaboration(
     const invalidMessage =
       "Some Draft content exceeds its limits or is incomplete. Correct the text below, then reconnect to save.";
     let provider: HocuspocusProvider;
+    let removals: DraftRemovalController;
     let replacements: DraftReplacementController;
     let annotations: DraftAnnotationController;
     let moves: DraftMoveController;
@@ -136,7 +142,9 @@ export function useDraftCollaboration(
     const publish = () => {
       if (active && runtime.current?.stale && !runtime.current.denied) {
         setView(previous => ({
-          ...previous, replacement: replacements ? { ...replacements.view } : { ...initial.replacement },
+          ...previous,
+          removal: removals ? { ...removals.view } : { ...initial.removal },
+          replacement: replacements ? { ...replacements.view } : { ...initial.replacement },
           annotation: annotations ? { ...annotations.view } : { ...initial.annotation },
           historyBusy: history.busy, historyUnavailable: history.unavailable
         }));
@@ -182,6 +190,7 @@ export function useDraftCollaboration(
         redo: history.redo.length,
         historyBusy: history.busy,
         historyUnavailable: history.unavailable,
+        removal: removals ? { ...removals.view } : { ...initial.removal },
         replacement: replacements ? { ...replacements.view } : { ...initial.replacement },
         annotation: annotations ? { ...annotations.view } : { ...initial.annotation },
         move: moves ? { ...moves.view } : { ...initial.move },
@@ -202,6 +211,7 @@ export function useDraftCollaboration(
     const deny = () => {
       if (!active || runtime.current?.denied) return;
       if (runtime.current) runtime.current.denied = true;
+      removals?.destroy();
       replacements?.destroy();
       annotations?.destroy();
       moves?.destroy();
@@ -227,8 +237,9 @@ export function useDraftCollaboration(
           deny();
         } else if (current.content.generation !== receipt.content.generation) {
           if (runtime.current) runtime.current.stale = true;
-          // An unresolved annotation inverse retains its exact identity after Restore.
+          // An unresolved screenshot inverse retains its exact identity after Restore.
           // Its eventual receipt can confirm the old write without applying old bytes.
+          if (!removals?.view.pending && !removals?.view.unknown) removals?.destroy();
           if (!replacements?.view.pending && !replacements?.view.unknown) replacements?.destroy();
           if (!annotations?.view.pending && !annotations?.view.unknown) annotations?.destroy();
           moves?.destroy();
@@ -241,6 +252,7 @@ export function useDraftCollaboration(
             connected: false,
             stale: true,
             presence: [],
+            removal: removals ? { ...removals.view } : { ...initial.removal },
             replacement: replacements ? { ...replacements.view } : { ...initial.replacement },
             annotation: annotations ? { ...annotations.view } : { ...initial.annotation },
             move: { ...initial.move },
@@ -391,6 +403,10 @@ export function useDraftCollaboration(
       receipt.content.id, receipt.content.generation, doc, provider, publish,
       screenshotAuthority, screenshotAllowed, () => moves.flush(), api, deny,
     );
+    removals = new DraftRemovalController(
+      receipt.content.id, receipt.content.generation, doc, provider, publish,
+      screenshotAuthority, screenshotAllowed, () => moves.flush(), api, deny,
+    );
     replacements = new DraftReplacementController(
       receipt.content.id, receipt.content.generation, doc, provider, publish,
       screenshotAuthority, screenshotAllowed, () => moves.flush(), api, deny,
@@ -400,6 +416,7 @@ export function useDraftCollaboration(
       provider,
       undo,
       history,
+      removals,
       replacements,
       annotations,
       moves,
@@ -427,6 +444,7 @@ export function useDraftCollaboration(
       window.removeEventListener("focus", fresh);
       clearInterval(timer);
       runtime.current = null;
+      removals.destroy();
       replacements.destroy();
       annotations.destroy();
       moves.destroy();
@@ -490,6 +508,8 @@ export function useDraftCollaboration(
         !current ||
         current.denied ||
         current.stale ||
+        current.removals.view.pending ||
+        current.removals.view.unknown ||
         current.replacements.view.pending ||
         current.replacements.view.unknown ||
         current.annotations.view.pending ||
@@ -540,6 +560,8 @@ export function useDraftCollaboration(
         current.denied ||
         current.stale ||
         current.history.busy ||
+        current.removals.view.pending ||
+        current.removals.view.unknown ||
         current.replacements.view.pending ||
         current.replacements.view.unknown ||
         current.annotations.view.pending ||
@@ -569,6 +591,8 @@ export function useDraftCollaboration(
       return (
         !!current &&
         (current.provider.unsyncedChanges > 0 ||
+          current.removals.view.pending ||
+          current.removals.view.unknown ||
           current.replacements.view.pending ||
           current.replacements.view.unknown ||
           current.annotations.view.pending ||
@@ -616,6 +640,8 @@ export function useDraftCollaboration(
         !current ||
         current.denied ||
         current.stale ||
+        current.removals.view.pending ||
+        current.removals.view.unknown ||
         current.replacements.view.pending ||
         current.replacements.view.unknown ||
         current.annotations.view.pending ||
@@ -641,6 +667,8 @@ export function useDraftCollaboration(
         current.denied ||
         current.stale ||
         current.history.busy ||
+        current.removals.view.pending ||
+        current.removals.view.unknown ||
         current.replacements.view.pending ||
         current.replacements.view.unknown ||
         current.annotations.view.pending ||
@@ -682,6 +710,7 @@ export function useDraftCollaboration(
         current.stale ||
         current.history.busy ||
         [
+          current.removals,
           current.replacements,
           current.annotations,
           current.moves,
@@ -705,6 +734,7 @@ export function useDraftCollaboration(
       runtime.current?.sectionCreations.dismissError(),
     checkSectionMove: () => runtime.current?.sectionMoves.check(),
     reviewSectionMove: () => runtime.current?.sectionMoves.dismissError(),
+    checkRemoval: () => runtime.current?.removals.check(),
     checkReplacement: () => runtime.current?.replacements.check(),
     checkAnnotations: () => runtime.current?.annotations.check(),
     checkMove: () => runtime.current?.moves.check(),
@@ -714,6 +744,7 @@ export function useDraftCollaboration(
       if (!current || current.history.busy || !current.history.unavailable)
         return;
       current.history.skip(direction);
+      current.removals.dismissError();
       current.replacements.dismissError();
       current.annotations.dismissError();
       current.moves.dismissError();
@@ -727,6 +758,8 @@ export function useDraftCollaboration(
         !current ||
         current.denied ||
         current.stale ||
+        current.removals.view.pending ||
+        current.removals.view.unknown ||
         current.replacements.view.pending ||
         current.replacements.view.unknown ||
         current.annotations.view.pending ||
@@ -771,6 +804,7 @@ export function useDraftCollaboration(
             inverseSection(current, entry, direction, latest),
           (entry, direction, latest) => current.annotations.inverse(entry, direction, latest),
           (entry, direction, latest) => current.replacements.inverse(entry, direction, latest),
+          (entry, direction, latest) => current.removals.inverse(entry, direction, latest),
         );
         current.provider.flushPendingUpdates();
       } catch (reason) {
@@ -794,7 +828,8 @@ export function useDraftCollaboration(
       const current = runtime.current;
       if (!current || current.denied || current.stale)
         throw new Error("This Draft is unavailable.");
-      if (current.replacements.view.pending || current.replacements.view.unknown ||
+      if (current.removals.view.pending || current.removals.view.unknown ||
+        current.replacements.view.pending || current.replacements.view.unknown ||
         current.annotations.view.pending || current.annotations.view.unknown || current.history.busy)
         throw new Error("Resolve the current annotation action first.");
       await current.moves.flush();
@@ -840,6 +875,19 @@ export function useDraftCollaboration(
       const bytes = Uint8Array.from(atob(value.stateBase64), character => character.charCodeAt(0));
       Y.applyUpdate(current.doc, bytes, current.provider);
       if (value.operation) current.history.confirmReplacement(value.operation);
+    },
+    async acceptRemovalState(value: DocumentRemovalStatus) {
+      const current = runtime.current;
+      if (!current || current.denied || current.stale) return;
+      if (value.content.id !== receipt.content.id || value.content.projectId !== receipt.content.projectId ||
+        value.content.kind !== "document") throw new Error("This screenshot removal result is unavailable.");
+      if (value.content.generation !== receipt.content.generation) {
+        await current.check();
+        return;
+      }
+      const bytes = Uint8Array.from(atob(value.stateBase64), character => character.charCodeAt(0));
+      Y.applyUpdate(current.doc, bytes, current.provider);
+      if (value.operation) current.history.confirmRemoval(value.operation);
     },
     retry() {
       const current = runtime.current;
