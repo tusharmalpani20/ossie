@@ -18,6 +18,11 @@
 .document-history-filters .collection-search {
   grid-column: 1 / -1;
 }
+.document-history-filters > button {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .document-history-type {
   display: grid;
   gap: 6px;
@@ -158,10 +163,6 @@
   }
   .document-history-filters {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .document-history-filters > button {
-    white-space: normal;
-    overflow-wrap: anywhere;
   }
   .document-history-values {
     grid-template-columns: minmax(0, 1fr);
