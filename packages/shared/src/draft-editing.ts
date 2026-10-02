@@ -5,6 +5,7 @@ export type DraftLabelPath =
   | { type: "draft"; field: "title" | "summary" }
   | { type: "section" | "chapter"; id: string; field: "title" }
   | { type: "step" | "screen"; id: string; field: "title" | "altText" }
+  | { type: "header"; id: string; field: "title" }
   | { type: "guide"; id: string; field: "title" | "accessibleText" };
 
 export function getDraftLabel(doc: Y.Doc, path: DraftLabelPath): Y.Text {
@@ -20,14 +21,14 @@ export function getDraftLabel(doc: Y.Doc, path: DraftLabelPath): Y.Text {
   } else {
     if (Object.keys(path).length !== 3) return invalidDraft();
     const collection = kind === "document"
-      ? { section: "sections", step: "blocks" }[path.type as "section" | "step"]
+      ? { section: "sections", step: "blocks", header: "blocks" }[path.type as "section" | "step" | "header"]
       : { chapter: "chapters", screen: "screens", guide: "overlays" }[path.type as "chapter" | "screen" | "guide"];
     if (!collection) return invalidDraft();
     const records = root.get(collection);
     if (!(records instanceof Y.Map)) return invalidDraft();
     const found = records.get(draftId(path.id));
-    if (!(found instanceof Y.Map) || found.get("id") !== path.id || path.type === "step" && found.get("type") !== "step" || path.type === "guide" && found.get("type") !== "guide") return invalidDraft();
-    if(path.type === "step" && found.get("deleted") === true)return invalidDraft();
+    if (!(found instanceof Y.Map) || found.get("id") !== path.id || (path.type === "step" || path.type === "header") && found.get("type") !== path.type || path.type === "guide" && found.get("type") !== "guide") return invalidDraft();
+    if((path.type === "step" || path.type === "header") && found.get("deleted") === true)return invalidDraft();
     node = found;
     fields = path.type === "step" || path.type === "screen" ? ["title", "altText"] : path.type === "guide" ? ["title", "accessibleText"] : ["title"];
   }

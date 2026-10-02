@@ -1,7 +1,7 @@
 import * as Y from "yjs";
 import { validateDocumentAnnotations, validateDocumentCrop } from "./document-annotations";
 import { materializeDraftBody } from "./draft-body-validation";
-import type { Draft, DocumentStep, DocumentText, DocumentCallout, DocumentSection, DemoGuide } from "./draft-types";
+import type { Draft, DocumentStep, DocumentText, DocumentCallout, DocumentHeader, DocumentSection, DemoGuide } from "./draft-types";
 
 export const DRAFT_MAX_ACTIONS = 200;
 export const DRAFT_MAX_STATE_BYTES = 2 * 1024 * 1024;
@@ -70,6 +70,17 @@ function ensureUsed(records: Y.Map<unknown>, used: Set<string>) {
 }
 
 
+/** Headers have only a retained native title, never a fabricated rich body. */
+export function materializeDocumentHeader(id: string, value: unknown): DocumentHeader {
+  const candidate = map(value);
+  const header = map(value, ["id", "type", "title", ...(candidate.has("deleted") ? ["deleted"] : [])]);
+  literal(header.get("id"), draftId(id)); literal(header.get("type"), "header");
+  if (header.has("deleted") && typeof header.get("deleted") !== "boolean") return invalidDraft();
+  const title = text(header.get("title"), 1, 1000);
+  if (!title.trim()) return invalidDraft();
+  return { id, type: "header", title };
+}
+
 /** Retained Step records share the same strict payload rules as visible Steps. */
 export function materializeDocumentStep(id: string, value: unknown): DocumentStep {
   const candidate = map(value);
@@ -121,6 +132,7 @@ export function materializeDraft(doc: Y.Doc): Draft {
   const inactiveSteps: DocumentStep[] = [];
   const inactiveText: DocumentText[] = [];
   const inactiveCallouts: DocumentCallout[] = [];
+  const inactiveHeaders: DocumentHeader[] = [];
   const inactiveSections: DocumentSection[] = [];
   if (kind === "document") {
     literal(root.get("locale"), "en"); literal(root.get("icon"), null);
@@ -144,8 +156,14 @@ export function materializeDraft(doc: Y.Doc): Draft {
     for (const [blockId, value] of blockRecords) {
       const candidate = map(value);
       if (!candidate.has("deleted")) continue;
-      if (!["text", "step", "tip", "alert"].includes(candidate.get("type") as string) || typeof candidate.get("deleted") !== "boolean") return invalidDraft();
+      if (!["text", "step", "tip", "alert", "header"].includes(candidate.get("type") as string) || typeof candidate.get("deleted") !== "boolean") return invalidDraft();
       if (candidate.get("deleted") !== true) continue;
+      if (candidate.get("type") === "header") {
+        node(blockId, blockRecords, ["type", "title", "deleted"]);
+        inactiveHeaders.push(materializeDocumentHeader(blockId, candidate));
+        usedBlocks.add(blockId);
+        continue;
+      }
       if (candidate.get("type") === "step") {
         const step = materializeDocumentStep(blockId, candidate);
         node(blockId, blockRecords, [...candidate.keys()].filter(key => key !== "id"));
@@ -162,7 +180,12 @@ export function materializeDraft(doc: Y.Doc): Draft {
       const blocks = ordered(section.get("blockOrder"), blockRecords).map(blockId => {
         const candidate = map(blockRecords.get(blockId));
         const type = candidate.get("type");
-        if (!["step", "text", "tip", "alert"].includes(type as string)) return invalidDraft();
+        if (!["step", "text", "tip", "alert", "header"].includes(type as string)) return invalidDraft();
+        if (type === "header") {
+          const header = node(blockId, blockRecords, candidate.has("deleted") ? ["type", "title", "deleted"] : ["type", "title"]);
+          usedBlocks.add(blockId);
+          return materializeDocumentHeader(blockId, header);
+        }
         const block = node(blockId, blockRecords, type === "step" ? ["type", "title", "body", "sourceUrl", "assetId", "altText", "annotations", ...(candidate.has("decorative") ? ["decorative"] : []), ...(candidate.has("crop") ? ["crop"] : []), ...(candidate.has("deleted")?["deleted"]:[])] : candidate.has("deleted") ? ["type", "body", "deleted"] : ["type", "body"]);
         usedBlocks.add(blockId);
         if (type === "text" || type === "tip" || type === "alert") return { id: blockId, type, body: materializeDraftBody(block.get("body")) } satisfies DocumentText | DocumentCallout;
@@ -201,7 +224,7 @@ export function materializeDraft(doc: Y.Doc): Draft {
     result = { schemaVersion: 1, kind, title, summary, cover: null, chapters };
   }
   const encoder = new TextEncoder();
-  const inactiveBytes = (inactiveText.length ? encoder.encode(JSON.stringify(inactiveText)).byteLength : 0)
+  const inactiveBytes = (inactiveHeaders.length ? encoder.encode(JSON.stringify(inactiveHeaders)).byteLength : 0) + (inactiveText.length ? encoder.encode(JSON.stringify(inactiveText)).byteLength : 0)
     + (inactiveSections.length ? encoder.encode(JSON.stringify(inactiveSections)).byteLength : 0)
     + (inactiveCallouts.length ? encoder.encode(JSON.stringify(inactiveCallouts)).byteLength : 0)
     + (inactiveSteps.length ? encoder.encode(JSON.stringify(inactiveSteps)).byteLength : 0);

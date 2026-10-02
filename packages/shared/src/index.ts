@@ -43,3 +43,6 @@ export * from "./document-step-operations";
 
 export * from "./document-callout-lifecycle";
 export * from "./document-callout-operations";
+
+export * from "./document-header-lifecycle";
+export * from "./document-header-operations";

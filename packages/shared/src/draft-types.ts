@@ -23,7 +23,8 @@ export type DocumentStep = {
 };
 export type DocumentText = { id: string; type: "text"; body: DraftBody };
 export type DocumentCallout = { id: string; type: "tip" | "alert"; body: DraftBody };
-export type DocumentBlock = DocumentStep | DocumentText | DocumentCallout;
+export type DocumentHeader = { id: string; type: "header"; title: string };
+export type DocumentBlock = DocumentStep | DocumentText | DocumentCallout | DocumentHeader;
 export type DocumentSection = { id: string; title: string; blocks: DocumentBlock[] };
 export type DocumentDraft = {
   schemaVersion: 1; kind: "document"; title: string; summary: string;
