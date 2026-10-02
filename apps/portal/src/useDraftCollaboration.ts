@@ -585,7 +585,13 @@ export function useDraftCollaboration(
         );
         current.provider.flushPendingUpdates();
       } catch (reason) {
-        if (runtime.current === current && !current.denied && !current.stale)
+        // A semantic conflict already has a persistent history message and Skip.
+        if (
+          runtime.current === current &&
+          !current.denied &&
+          !current.stale &&
+          !current.history.unavailable
+        )
           setView((previous) => ({
             ...previous,
             error:
