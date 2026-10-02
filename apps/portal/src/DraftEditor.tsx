@@ -66,7 +66,8 @@ export function DraftEditor({
     if (removal) wasRemoving.current = true;
     else if (wasRemoving.current) {
       wasRemoving.current = false;
-      screenshotHeading.current?.focus();
+      const target = removalTrigger.current ?? screenshotHeading.current;
+      target?.focus();
     }
   }, [removal]);
   const wasReplacing = useRef(false);
