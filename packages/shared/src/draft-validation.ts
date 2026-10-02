@@ -1,7 +1,7 @@
 import * as Y from "yjs";
 import { validateDocumentAnnotations, validateDocumentCrop } from "./document-annotations";
 import { materializeDraftBody } from "./draft-body-validation";
-import type { Draft, DocumentStep, DocumentText, DocumentSection, DemoGuide } from "./draft-types";
+import type { Draft, DocumentStep, DocumentText, DocumentCallout, DocumentSection, DemoGuide } from "./draft-types";
 
 export const DRAFT_MAX_ACTIONS = 200;
 export const DRAFT_MAX_STATE_BYTES = 2 * 1024 * 1024;
@@ -120,6 +120,7 @@ export function materializeDraft(doc: Y.Doc): Draft {
   let result: Draft;
   const inactiveSteps: DocumentStep[] = [];
   const inactiveText: DocumentText[] = [];
+  const inactiveCallouts: DocumentCallout[] = [];
   const inactiveSections: DocumentSection[] = [];
   if (kind === "document") {
     literal(root.get("locale"), "en"); literal(root.get("icon"), null);
@@ -138,12 +139,12 @@ export function materializeDraft(doc: Y.Doc): Draft {
       inactiveSections.push({id, title:text(section.get("title"), 1, 255), blocks:emptyArray(section.get("blockOrder"))});
       usedSections.add(id);
     }
-    // Hidden Text and Step insertions retain their nested authoring identities.
+    // Hidden Text, Step and callout insertions retain their nested identities.
     // Every payload remains validated and bounded outside the public projection.
     for (const [blockId, value] of blockRecords) {
       const candidate = map(value);
       if (!candidate.has("deleted")) continue;
-      if (!["text", "step"].includes(candidate.get("type") as string) || typeof candidate.get("deleted") !== "boolean") return invalidDraft();
+      if (!["text", "step", "tip", "alert"].includes(candidate.get("type") as string) || typeof candidate.get("deleted") !== "boolean") return invalidDraft();
       if (candidate.get("deleted") !== true) continue;
       if (candidate.get("type") === "step") {
         const step = materializeDocumentStep(blockId, candidate);
@@ -152,7 +153,8 @@ export function materializeDraft(doc: Y.Doc): Draft {
       }
       const block = node(blockId, blockRecords, ["type", "body", "deleted"]);
       usedBlocks.add(blockId);
-      inactiveText.push({ id: blockId, type: "text", body: materializeDraftBody(block.get("body")) });
+      if (candidate.get("type") === "text") inactiveText.push({ id: blockId, type: "text", body: materializeDraftBody(block.get("body")) });
+      else inactiveCallouts.push({ id: blockId, type: candidate.get("type") as "tip" | "alert", body: materializeDraftBody(block.get("body")) });
     }
     const sections = sectionIds.map(id => {
       const candidate = map(sectionRecords.get(id));
@@ -160,10 +162,10 @@ export function materializeDraft(doc: Y.Doc): Draft {
       const blocks = ordered(section.get("blockOrder"), blockRecords).map(blockId => {
         const candidate = map(blockRecords.get(blockId));
         const type = candidate.get("type");
-        if (type !== "step" && type !== "text") return invalidDraft();
+        if (!["step", "text", "tip", "alert"].includes(type as string)) return invalidDraft();
         const block = node(blockId, blockRecords, type === "step" ? ["type", "title", "body", "sourceUrl", "assetId", "altText", "annotations", ...(candidate.has("decorative") ? ["decorative"] : []), ...(candidate.has("crop") ? ["crop"] : []), ...(candidate.has("deleted")?["deleted"]:[])] : candidate.has("deleted") ? ["type", "body", "deleted"] : ["type", "body"]);
         usedBlocks.add(blockId);
-        if (type === "text") return { id: blockId, type, body: materializeDraftBody(block.get("body")) } satisfies DocumentText;
+        if (type === "text" || type === "tip" || type === "alert") return { id: blockId, type, body: materializeDraftBody(block.get("body")) } satisfies DocumentText | DocumentCallout;
         return materializeDocumentStep(blockId, block);
       });
       return { id, title: text(section.get("title"), 1, 255), blocks };
@@ -201,6 +203,7 @@ export function materializeDraft(doc: Y.Doc): Draft {
   const encoder = new TextEncoder();
   const inactiveBytes = (inactiveText.length ? encoder.encode(JSON.stringify(inactiveText)).byteLength : 0)
     + (inactiveSections.length ? encoder.encode(JSON.stringify(inactiveSections)).byteLength : 0)
+    + (inactiveCallouts.length ? encoder.encode(JSON.stringify(inactiveCallouts)).byteLength : 0)
     + (inactiveSteps.length ? encoder.encode(JSON.stringify(inactiveSteps)).byteLength : 0);
   if (encoder.encode(JSON.stringify(result)).byteLength + inactiveBytes > DRAFT_MAX_CANONICAL_BYTES) return invalidDraft();
   return result;

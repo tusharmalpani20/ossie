@@ -40,3 +40,6 @@ export * from "./document-redaction-history";
 
 export * from "./document-step-lifecycle";
 export * from "./document-step-operations";
+
+export * from "./document-callout-lifecycle";
+export * from "./document-callout-operations";

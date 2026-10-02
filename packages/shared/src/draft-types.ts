@@ -22,7 +22,8 @@ export type DocumentStep = {
   sourceUrl: string | null; assetId: string | null; altText: string; annotations: DocumentAnnotation[]; decorative?: true; crop?: DocumentCrop;
 };
 export type DocumentText = { id: string; type: "text"; body: DraftBody };
-export type DocumentBlock = DocumentStep | DocumentText;
+export type DocumentCallout = { id: string; type: "tip" | "alert"; body: DraftBody };
+export type DocumentBlock = DocumentStep | DocumentText | DocumentCallout;
 export type DocumentSection = { id: string; title: string; blocks: DocumentBlock[] };
 export type DocumentDraft = {
   schemaVersion: 1; kind: "document"; title: string; summary: string;
