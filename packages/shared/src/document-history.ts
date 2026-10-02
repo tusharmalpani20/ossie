@@ -1,5 +1,5 @@
 import type { DocumentDraft } from "./draft-types";
-export type DocumentHistoryType = "creation" | "editing" | "block-order" | "text-insertion" | "step-insertion" | "section-order" | "section-insertion" | "restoration" | "annotations" | "redaction" | "screenshot-replacement" | "screenshot-removal" | "screenshot-attachment" | "other";
+export type DocumentHistoryType = "creation" | "editing" | "block-order" | "text-insertion" | "step-insertion" | "callout-insertion" | "section-order" | "section-insertion" | "restoration" | "annotations" | "redaction" | "screenshot-replacement" | "screenshot-removal" | "screenshot-attachment" | "other";
 export type DocumentHistoryContext = {
   id: string;
   projectId: string;
@@ -56,7 +56,7 @@ export const DOCUMENT_HISTORY_FILTERS: ReadonlyArray<{
   { value: "all", label: "All changes" }, { value: "annotations", label: "Screenshot annotations" }, { value: "redaction", label: "True Redaction" }, { value: "screenshot-replacement", label: "Screenshot replacement" }, { value: "screenshot-removal", label: "Screenshot removal" }, { value: "screenshot-attachment", label: "Screenshot attachment" }, { value: "creation", label: "Creation" },
   { value: "editing", label: "Editing" }, { value: "block-order", label: "Block order" },
   { value: "text-insertion", label: "Text insertion" }, { value: "step-insertion", label: "Step insertion" }, { value: "section-order", label: "Section order" },
-  { value: "section-insertion", label: "Section insertion" }, { value: "restoration", label: "Restoration" }, { value: "other", label: "Other changes" },
+  { value: "callout-insertion", label: "Tip and Alert insertion" }, { value: "section-insertion", label: "Section insertion" }, { value: "restoration", label: "Restoration" }, { value: "other", label: "Other changes" },
 ];
 export const DOCUMENT_HISTORY_OPERATIONS: ReadonlyArray<{
   operation: string;
@@ -88,6 +88,12 @@ export const DOCUMENT_HISTORY_OPERATIONS: ReadonlyArray<{
   { operation: "content.draft.step_created", type: "step-insertion", label: "Step added" },
   { operation: "content.draft.step_removed", type: "step-insertion", label: "Step insertion undone" },
   { operation: "content.draft.step_restored", type: "step-insertion", label: "Step insertion restored" },
+  { operation: "content.draft.tip_created", type: "callout-insertion", label: "Tip added" },
+  { operation: "content.draft.tip_removed", type: "callout-insertion", label: "Tip insertion undone" },
+  { operation: "content.draft.tip_restored", type: "callout-insertion", label: "Tip insertion restored" },
+  { operation: "content.draft.alert_created", type: "callout-insertion", label: "Alert added" },
+  { operation: "content.draft.alert_removed", type: "callout-insertion", label: "Alert insertion undone" },
+  { operation: "content.draft.alert_restored", type: "callout-insertion", label: "Alert insertion restored" },
   { operation: "content.draft.section_moved", type: "section-order", label: "Section moved" },
   { operation: "content.draft.section_created", type: "section-insertion", label: "Section added" },
   { operation: "content.draft.section_removed", type: "section-insertion", label: "Section insertion undone" },

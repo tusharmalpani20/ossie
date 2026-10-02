@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { historyOperationInfo } from "./document-history";
+import { DOCUMENT_HISTORY_FILTERS, historyOperationInfo } from "./document-history";
 test("manual Step insertion history names lifecycle changes without exposing the retained Step", () => {
   const metadata = { changes: { stepId: "private-id", title: "private title", stepDigest: "private digest" } };
   expect(historyOperationInfo("content.draft.step_created", metadata)).toEqual({ type: "step-insertion", label: "Step added", summary: "Step added." });
@@ -115,4 +115,15 @@ test("redaction inverses disclose restored source pixels and reuse of the saved 
     type: "redaction", label: "True Redaction redone",
     summary: "Saved redacted derivative restored to the Step; no new image was created. Original files and earlier saved states remain unchanged.",
   });
+});
+
+
+test("Tip and Alert lifecycle history distinguishes fixed kinds without exposing body or receipt metadata", () => {
+  const metadata = { changes: { blockId: "private-id", body: "private prose", blockDigest: "private digest", sourceOperationId: "private receipt" } };
+  for (const [kind, label] of [["tip", "Tip"], ["alert", "Alert"]] as const) {
+    expect(historyOperationInfo(`content.draft.${kind}_created`, metadata)).toEqual({ type: "callout-insertion", label: `${label} added`, summary: `${label} added.` });
+    expect(historyOperationInfo(`content.draft.${kind}_removed`, metadata)).toEqual({ type: "callout-insertion", label: `${label} insertion undone`, summary: `${label} insertion undone.` });
+    expect(historyOperationInfo(`content.draft.${kind}_restored`, metadata)).toEqual({ type: "callout-insertion", label: `${label} insertion restored`, summary: `${label} insertion restored.` });
+  }
+  expect(DOCUMENT_HISTORY_FILTERS).toContainEqual({ value: "callout-insertion", label: "Tip and Alert insertion" });
 });
