@@ -17,6 +17,7 @@ import { api, ApiError } from "./api";
 import { beforeNavigateEvent, type NavigationRequest } from "./navigation";
 import type { ContentReceipt } from "./content-types";
 import { annotationOutcomeMatches } from "./annotation-outcome";
+import { DocumentRedactionDialog } from "./DocumentRedactionDialog";
 import { DocumentCropDialog } from "./DocumentCropDialog";
 import { AnnotationHistory } from "./annotation-history";
 import { AnnotationSaveController } from "./annotation-save-controller";
@@ -68,6 +69,7 @@ export function DocumentAnnotationWorkbench({
     [errors, setErrors] = useState<Record<string, string>>({}),
     [leave, setLeave] = useState(false),
     [cropOpen, setCropOpen] = useState(false),
+    [redactionOpen, setRedactionOpen] = useState(false),
     [denied, setDenied] = useState(false),
     [conflict, setConflict] = useState(false);
   const alive = useRef(false),
@@ -78,11 +80,17 @@ export function DocumentAnnotationWorkbench({
     baseline = useRef<DocumentAnnotationBaseline | null>(null),
     reviewDigest = useRef<string | null>(null),
     heading = useRef<HTMLHeadingElement>(null),
+    redactionTrigger = useRef<HTMLButtonElement>(null),
     label = useRef<HTMLInputElement>(null),
     alt = useRef<HTMLTextAreaElement>(null),
     stage = useRef<HTMLDivElement>(null),
     pendingLeave = useRef<(() => void) | null>(null),
-    focusLabel = useRef(false);
+    focusLabel = useRef(false),
+    authorityRef = useRef<() => Promise<"allowed" | "stale" | "denied">>(
+      async () => "denied",
+    ),
+    unavailableRef = useRef<() => void>(() => {}),
+    authorityScope = useRef(0);
   const callbacks = useRef({
     onClose,
     onUnavailable,
@@ -159,8 +167,9 @@ export function DocumentAnnotationWorkbench({
   }
   useEffect(() => {
     alive.current = true;
+    const scope = ++authorityScope.current;
     const unavailable = () => {
-      if (!alive.current) return;
+      if (!alive.current || authorityScope.current !== scope) return;
       controller.current?.clear();
       history.current = null;
       baseline.current = null;
@@ -170,6 +179,35 @@ export function DocumentAnnotationWorkbench({
       setLeave(false);
       setDenied(true);
       callbacks.current.onUnavailable();
+    };
+    unavailableRef.current = unavailable;
+    authorityRef.current = async () => {
+      try {
+        const receipt = await api<ContentReceipt>(`/api/contents/${contentId}`);
+        if (!alive.current || authorityScope.current !== scope) return "denied";
+        if (
+          receipt.content.projectId !== projectId ||
+          receipt.content.kind !== "document"
+        ) {
+          unavailable();
+          return "denied";
+        }
+        if (receipt.content.generation !== generation) {
+          callbacks.current.onReconnect();
+          return "stale";
+        }
+        return "allowed";
+      } catch (failure) {
+        if (!alive.current || authorityScope.current !== scope) return "denied";
+        if (
+          failure instanceof ApiError &&
+          [401, 403, 404, 410].includes(failure.status)
+        ) {
+          unavailable();
+          return "denied";
+        }
+        throw failure;
+      }
     };
     const instance = new AnnotationSaveController(
       contentId,
@@ -197,36 +235,7 @@ export function DocumentAnnotationWorkbench({
         }
         refresh();
       },
-      async () => {
-        try {
-          const receipt = await api<ContentReceipt>(
-            `/api/contents/${contentId}`,
-          );
-          if (!alive.current) return "denied";
-          if (
-            receipt.content.projectId !== projectId ||
-            receipt.content.kind !== "document"
-          ) {
-            unavailable();
-            return "denied";
-          }
-          if (receipt.content.generation !== generation) {
-            callbacks.current.onReconnect();
-            return "stale";
-          }
-          return "allowed";
-        } catch (failure) {
-          if (!alive.current) return "denied";
-          if (
-            failure instanceof ApiError &&
-            [401, 403, 404, 410].includes(failure.status)
-          ) {
-            unavailable();
-            return "denied";
-          }
-          throw failure;
-        }
-      },
+      () => authorityRef.current(),
       (value) => callbacks.current.onAccepted(value),
       api,
       unavailable,
@@ -269,6 +278,7 @@ export function DocumentAnnotationWorkbench({
     window.addEventListener("beforeunload", unload);
     return () => {
       alive.current = false;
+      authorityScope.current++;
       instance.destroy();
       history.current = null;
       baseline.current = null;
@@ -441,6 +451,7 @@ export function DocumentAnnotationWorkbench({
         if (
           !leave &&
           !cropOpen &&
+          !redactionOpen &&
           (event.ctrlKey || event.metaKey) &&
           event.key.toLowerCase() === "z"
         ) {
@@ -594,12 +605,29 @@ export function DocumentAnnotationWorkbench({
         >
           {value.crop ? "Edit crop" : "Crop screenshot"}
         </Button>
+        <Button
+          variant="neutral"
+          ref={redactionTrigger}
+          disabled={disabled || dirty || !connected}
+          onClick={() => {
+            commit();
+            setRedactionOpen(true);
+          }}
+        >
+          True Redaction
+        </Button>
         <span role="status">
           {review
             ? `${value.annotations.length} mark${value.annotations.length === 1 ? "" : "s"}${dirty ? " · Unsaved annotations" : ""}`
             : "Loading saved mark state…"}
         </span>
       </div>
+      {dirty && (
+        <p className="content-note">
+          Save or discard your staged annotation and crop edits before opening
+          True Redaction.
+        </p>
+      )}
       {!connected && !stale && (
         <p className="content-note">
           Reconnect to save annotations.
@@ -717,6 +745,33 @@ export function DocumentAnnotationWorkbench({
           values remain above. Save updates this Step's annotations, screenshot
           description and crop.
         </p>
+      )}
+      {redactionOpen && (
+        <DocumentRedactionDialog
+          contentId={contentId}
+          projectId={projectId}
+          generation={generation}
+          stepId={stepId}
+          connected={connected}
+          stale={stale}
+          authority={() => authorityRef.current()}
+          onDenied={() => unavailableRef.current()}
+          onAccepted={(value) =>
+            callbacks.current.onAccepted({ ...value, operation: null })
+          }
+          onClose={() => setRedactionOpen(false)}
+          onDone={() => {
+            setRedactionOpen(false);
+            callbacks.current.onClose();
+          }}
+          onReconnect={onReconnect}
+          finalFocus={() => {
+            const trigger = redactionTrigger.current;
+            return trigger?.isConnected && !trigger.disabled
+              ? trigger
+              : heading.current;
+          }}
+        />
       )}
       {cropOpen && review && (
         <DocumentCropDialog

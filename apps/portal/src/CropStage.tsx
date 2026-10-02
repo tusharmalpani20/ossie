@@ -15,7 +15,11 @@ export function CropStage({
   onCommit,
   onCancel,
   onFailed,
+  onLoaded,
+  regionName = "crop",
 }: {
+  regionName?: string;
+  onLoaded?: () => void;
   src: string;
   altText: string;
   annotations: readonly DocumentAnnotation[];
@@ -102,7 +106,7 @@ export function CropStage({
       ref={stage}
       className="crop-stage"
       role="group"
-      aria-label="Source screenshot crop. Arrow keys move; Alt and arrows resize."
+      aria-label={`Source screenshot ${regionName}. Arrow keys move; Alt and arrows resize.`}
       tabIndex={0}
       style={{ aspectRatio: source.width / source.height }}
       onKeyDown={key}
@@ -133,7 +137,20 @@ export function CropStage({
       onLostPointerCapture={cancel}
       onPointerCancel={cancel}
     >
-      <img src={src} alt={altText} draggable={false} onError={onFailed} />
+      <img
+        src={src}
+        alt={altText}
+        draggable={false}
+        onError={onFailed}
+        onLoad={(event) => {
+          if (
+            event.currentTarget.naturalWidth !== source.width ||
+            event.currentTarget.naturalHeight !== source.height
+          )
+            onFailed();
+          else onLoaded?.();
+        }}
+      />
       <AnnotationOverlay
         annotations={annotations}
         src={src}
@@ -153,7 +170,7 @@ export function CropStage({
           <button
             type="button"
             className="crop-resize"
-            aria-label="Resize crop. Alt and arrow keys adjust width and height."
+            aria-label={`Resize ${regionName}. Alt and arrow keys adjust width and height.`}
             disabled={disabled}
             onPointerDown={(event) => start(event, "resize")}
           />

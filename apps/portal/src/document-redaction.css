@@ -1,0 +1,25 @@
+.redaction-preview,
+.redaction-cropped-preview {
+  position: relative;
+  overflow: hidden;
+}
+.redaction-preview > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.redaction-opaque-region {
+  position: absolute;
+  pointer-events: none;
+}
+.redaction-saved-image {
+  max-height: 50vh;
+  overflow: auto;
+}
+.document-redaction-dialog textarea,
+.document-redaction-dialog [data-slot="select-trigger"] {
+  scroll-margin-block: 16px 144px;
+}
+.document-redaction-dialog .content-note {
+  margin: 0;
+}
