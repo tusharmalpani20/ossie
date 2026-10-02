@@ -1,6 +1,6 @@
 # Document body paste and online limit recovery
 
-Status: planned focused acceptance slice,2026-10-03; begins from verified pushed `ab4eb8a`. Complete application goal remains active. Do not claim a production change or browser behavior until observed.
+Status: implemented and verified, 2026-10-03; closed; coherent verified checkpoint ready to push. Begins from verified pushed `ab4eb8a`. Complete application goal remains active. Earlier pending statements below describe intermediate checkpoints and are superseded by final acceptance.
 
 ## Purpose and boundary
 
@@ -33,3 +33,16 @@ A bounded UI agent's attempted creation of four extra shared Doop frames was rej
 Editor correction `851f69b` explicitly constrains the nested field grid with minmax(0,1fr). `bun run check` passed exit0 (`/tmp/ossie-check-body-width-042.log`). Independent source review agrees this is the smallest correct fix and flagged a separate saved-body wrapping gap for actual verification. Root reloaded checked production build, selected the unchanged durable100,000-character Text and verified editor desktop1440=1440/body784px and narrow390=390/body306px. Narrow body screenshot personally inspected; captured inside the long field, so it proves wrapping rather than header/action placement.
 
 Saved Draft rendering independently reproduces overflow at390px:793644px document/body793602px, computed overflow-wrap:normal; `/tmp/ossie-body-saved-width-red-042.log`. Add only `.document-saved-body {overflow-wrap:anywhere}` shared saved presentation rule. Historical preview/comparison already wrap anywhere, so no speculative change there. Second required check and final saved/edited desktop/narrow acceptance remain pending. Both corrections preserve exact accepted text/schema and add no new control, dependency or persistence behavior.
+
+
+## Final acceptance
+
+Saved-body correction `c4cc57c` adds only overflow-wrap:anywhere. The final required `bun run check` passed exit0 (`/tmp/ossie-check-body-final-042.log`), with the existing portal chunk-size warning. The same accepted100,000-character body now fits both saved desktop1440/1440 and narrow390/390 without truncation; generation1/revision9 and the exact body digest remain unchanged. The editor track correction also fits both widths. Historical preview/comparison already have the matching wrap rule and were not changed. No server, schema, migration, dependency or input-limit change was needed.
+
+Native plain clipboard Paste produces three paragraphs with82UTF-16characters/7typednodes at revision10. Mounted editor keyboard Ctrl+Z restores100,000characters at11; Ctrl+Shift+Z restores the exact plain body at12. Independent Author Summary remains unchanged throughout. Saved navigation and full reload preserve the three paragraphs and fit390/390. Independent typed-projection assertions pass. Final read-only integrity checks confirm generation1/revision12, contiguous valid history with twelve matching atomic Audit Events, retained Text identity, the exact peer Summary and zero Draft media references. Final plain body digest is `c1f009f33e0602f0cf7fc5855ea7e61fec15274118ab283baaff7f78ad244f60`.
+
+Root personally inspected final narrow editor screenshot `/tmp/ossie-body-plain-narrow-042.png`: shared toolbar and controls wrap within390px and the body remains readable. Final editor axe checks report desktop43passes/0violations/0incomplete and narrow40/0/0. Actual width assertions reproduced both regressions before their respective CSS fixes and pass afterward; no implementation-mirroring CSS test was added. Existing strict grammar/bounds and native-history tests pass in the required check.
+
+Coverage limits: supported rich and plain clipboard interactions are native; raw hostile HTML was delivered using a synthetic ClipboardEvent through the actual mounted handler, not the system clipboard. The hostile fixture used data-image/about:blank, so no separate remote-fetch experiment is claimed. Actual browser limit acceptance covers100,000/100,001characters; node/depth/aggregate-byte boundaries remain automated evidence. This is not a claim about every paste source, physical touch,200%zoom or all six themes. Temporary clipboard fixtures were removed, and private auth/state files and screenshots remain outside Git. No unrelated user browser changes were saved.
+
+Owned `ossie-member-body042` and `ossie-author-body042` browser sessions and the owned production QA server were closed after final acceptance. User development services remain untouched.
