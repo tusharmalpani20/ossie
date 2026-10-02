@@ -477,3 +477,15 @@ The [2026-10-01 accepted decisions](accepted-decisions-2026-10-01.md) settle ini
 | Document Step · screenshot removed · narrow | `J4XLnzHbNz` | 390×844: retained instruction and source, named empty screenshot distinct from failed media. Actual screenshot reviewed for fit and reachability. |
 
 These are slice-030 design references, not proof of shipped removal. Library attachment is a following implementation slice.
+
+
+## Screenshot attachment references
+
+| Reference | Frame ID | State and verification |
+| --- | --- | --- |
+| Document Step · select screenshot from Library · desktop | `Jq-tfIIqqA` | 1280×800: screenshot-less existing Step with retained instruction/source, separate media SVG and one Select from Library action. Actual screenshot reviewed. |
+| Document Step · select screenshot from Library · narrow | `9IXIz0hRFY` | 390×844: accessible empty screenshot entry, retained instruction and source, no upload or capture controls. Actual screenshot reviewed for fit. |
+| Document Step · attachment comparison · desktop | `_a1ArCtvGD` | 1280×800: Current: No screenshot, named chosen Project asset/dimensions/MIME, source preview, explicit informative description or Decorative review and Attach/Cancel actions. Actual screenshot reviewed. |
+| Document Step · attachment comparison · narrow | `HYXljb1788` | 390×844: stacked comparison with chosen screenshot and readable role/description/consequence, reachable Attach/Cancel actions. Actual screenshot reviewed. |
+
+These slice-031 composition references distinguish attaching to an empty Step from replacing an existing screenshot. The picker also uses the inspected paginated Library references `8Q-MkYMGRh` / `Aer-dXKHI9`, empty `ZBv_P1wJ7h` / `cUWBgCLlpG`, and failure `w0aRjw7SJ6` / `VQH42xdKeT`; their historical upload/capture controls do not define this bounded attachment flow. Static frames do not prove shipped permission, keyboard, persistence or recovery behavior.
