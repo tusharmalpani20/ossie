@@ -1,6 +1,6 @@
 import type { SQL, TransactionSQL } from "bun";
 import * as Y from "yjs";
-import { canonicalAnnotationBaseline, canonicalRedactionProposal, canonicalRedactionState, editDraftLabel, type DocumentRedactionProposal, type DocumentRedactionOperation } from "@ossie/shared";
+import { replacementState, canonicalAnnotationBaseline, canonicalRedactionProposal, canonicalRedactionState, editDraftLabel, type DocumentRedactionProposal, type DocumentRedactionOperation } from "@ossie/shared";
 import { ApiError, assertCurrentSession, authenticatedMutation, type Session } from "./core";
 import { collaborationScratch, persistCollaborationDraft } from "./collaboration-store";
 import { unavailableContent } from "./content-validation";
@@ -25,15 +25,17 @@ type OperationRow = Omit<DocumentRedactionOperation, "createdAt"> & {
     contentId: string | null;
     proposalDigest: string | null;
     createdAt: Date;
+    beforeState: unknown;
+    afterState: unknown;
 };
 async function operation(tx: TransactionSQL, auth: Session, operationId: string) {
     return (await tx `SELECT content_id::text AS "contentId",proposal_digest AS "proposalDigest",operation_id::text AS "operationId",
     step_id::text AS "stepId",source_asset_id::text AS "sourceAssetId",asset_id::text AS "assetId",generation,revision,
-    state_digest AS "stateDigest",created_at AS "createdAt" FROM document_redaction_operations WHERE actor_id=${auth.user_id} AND operation_id=${operationId}::uuid`)[0] as OperationRow | undefined;
+    state_digest AS "stateDigest",created_at AS "createdAt",before_state AS "beforeState",after_state AS "afterState" FROM document_redaction_operations WHERE actor_id=${auth.user_id} AND operation_id=${operationId}::uuid`)[0] as OperationRow | undefined;
 }
 function receipt(row: OperationRow): DocumentRedactionOperation {
     return { operationId: row.operationId, stepId: row.stepId, sourceAssetId: row.sourceAssetId, assetId: row.assetId,
-        generation: row.generation, revision: row.revision, stateDigest: row.stateDigest, createdAt: row.createdAt.toISOString() };
+        generation: row.generation, revision: row.revision, stateDigest: row.stateDigest, createdAt: row.createdAt.toISOString(), history: row.beforeState && row.afterState ? { before: replacementState(row.beforeState), after: replacementState(row.afterState) } : null };
 }
 function match(prior: OperationRow | undefined, id: string, guard: AnnotationGuard) {
     if (prior && !prior.contentId)
@@ -83,8 +85,10 @@ export async function commitDocumentRedaction(db: SQL, storage: MediaStorage, au
     // Durable reservations precede the long session/tenant transaction. Rollback
     // leaves cleanup jobs; never nest a new pool transaction after taking locks.
     const keys = [newStorageKey(), newStorageKey()];
-    await db.begin(async (tx) => { for (const key of keys)
-        await tx `INSERT INTO media_file_cleanup(storage_key) VALUES (${key})`; });
+    await db.begin(async (tx) => {
+        for (const key of keys)
+            await tx `INSERT INTO media_file_cleanup(storage_key) VALUES (${key})`;
+    });
     return authenticatedMutation(db, auth, async (tx) => {
         await tx `SELECT pg_advisory_xact_lock(hashtextextended(${`${auth.user_id}:document-redaction:${operationId}`},0))`;
         const row = await screenshotAuthority(tx, auth, id), prior = await operation(tx, auth, operationId);
@@ -149,8 +153,11 @@ export async function commitDocumentRedaction(db: SQL, storage: MediaStorage, au
         if (next.draft.kind !== "document")
             throw unavailableContent();
         const stateDigest = annotationDigest(canonicalRedactionState({ assetId, ...screenshotBaseline(screenshotStep(next.draft, target.id)) }));
-        await tx `INSERT INTO document_redaction_operations(actor_id,operation_id,project_id,content_id,step_id,source_asset_id,asset_id,proposal_digest,state_digest,generation,revision)
-      VALUES(${auth.user_id},${operationId}::uuid,${row.project_id},${id},${target.id},${target.assetId},${assetId},${proposalDigest},${stateDigest},${proposal.generation},${result.revision})`;
+        const before = replacementState({ assetId: target.assetId, ...screenshotBaseline(target) });
+        const after = replacementState({ assetId, ...screenshotBaseline(screenshotStep(next.draft, target.id)) });
+        const anchor = (await tx `SELECT sequence::text FROM document_screenshot_watermarks WHERE content_id=${id} AND generation=${proposal.generation} AND step_id=${target.id} AND actor_id=${auth.user_id}`)[0]?.sequence;
+        await tx `INSERT INTO document_redaction_operations(actor_id,operation_id,project_id,content_id,step_id,source_asset_id,asset_id,proposal_digest,state_digest,generation,revision,before_state,after_state,causal_anchor)
+      VALUES(${auth.user_id},${operationId}::uuid,${row.project_id},${id},${target.id},${target.assetId},${assetId},${proposalDigest},${stateDigest},${proposal.generation},${result.revision},${JSON.stringify(before)}::text::jsonb,${JSON.stringify(after)}::text::jsonb,${anchor}::bigint)`;
         await tx `DELETE FROM media_file_cleanup WHERE storage_key IN (${keys[0]},${keys[1]})`;
         await finish(tx, auth, assertOwner);
         return { operation: receipt((await operation(tx, auth, operationId))!), ...screenshotCurrent({ ...row, revision: result.revision, encoded_state: result.state }, id), recovered: false, update };
