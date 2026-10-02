@@ -1,0 +1,6 @@
+.document-divider {
+  width: 100%;
+  margin-block: 24px;
+  border: 0;
+  border-top: 2px solid var(--border);
+}

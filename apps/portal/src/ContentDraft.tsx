@@ -1,3 +1,4 @@
+import { DocumentDivider } from "./DocumentDivider";
 import { DocumentHeader } from "./DocumentHeader";
 import { DocumentCallout } from "./DocumentCallout";
 import { documentBlockName } from "./document-block-name";
@@ -26,6 +27,7 @@ type Item = {
   index: number;
   stepNumber?: number;
   step?: DocumentStep;
+  divider?: boolean;
   header?: HeaderBlock;
   text?: DocumentText | CalloutBlock;
   screen?: DemoScreen;
@@ -39,7 +41,7 @@ function draftItems(draft: Draft): Item[] {
           id: step.id,
           group: section.title,
           index: 0,
-          ...(step.type === "step" ? { step } : step.type === "header" ? { header: step } : { text: step }),
+          ...(step.type === "step" ? { step } : step.type === "header" ? { header: step } : step.type === "divider" ? { divider: true } : { text: step }),
         })),
       )
       .map((item, index) => ({
@@ -299,14 +301,14 @@ export function ContentDraft({
                   onClick={() => setSelected(item.id)}
                 >
                   <span>
-                    {item.header ? documentBlockName(item.header) : item.text
+                    {item.divider ? "Divider block" : item.header ? documentBlockName(item.header) : item.text
                       ? documentBlockName(item.text)
                       : item.step
                         ? `Step ${item.stepNumber}`
                         : `Screen ${item.index + 1}`}
                   </span>
                   <strong>
-                    {item.header ? documentBlockName(item.header) : item.text
+                    {item.divider ? "Divider block" : item.header ? documentBlockName(item.header) : item.text
                       ? documentBlockName(item.text)
                       : (item.step?.title ?? item.screen?.title)}
                   </strong>
@@ -318,13 +320,13 @@ export function ContentDraft({
           <article className="workspace-card content-stage">
             <p className="content-meta">
               {active!.group} ·{" "}
-              {active?.header ? "Header" : active?.text
+              {active?.divider ? "Divider" : active?.header ? "Header" : active?.text
                 ? documentBlockName(active.text)
                 : active?.step
                   ? `Step ${active.stepNumber}`
                   : `Screen ${active!.index + 1}`}
             </p>
-            {active?.header ? <DocumentHeader title={active.header.title} /> : <h2>{title}</h2>}
+            {active?.divider ? <><h2>Divider</h2><DocumentDivider /></> : active?.header ? <DocumentHeader title={active.header.title} /> : <h2>{title}</h2>}
             {(active?.step || active?.text) && (
               <DocumentCallout type={active.text?.type === "tip" || active.text?.type === "alert" ? active.text.type : undefined}>
                 <DocumentBodyRenderer body={(active.step ?? active.text)!.body} />

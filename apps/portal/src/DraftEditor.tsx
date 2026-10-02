@@ -1,3 +1,5 @@
+import { DocumentDivider } from "./DocumentDivider";
+import { useDraftDividerCreation } from "./useDraftDividerCreation";
 import { DocumentHeader } from "./DocumentHeader";
 import { DocumentInsertionActions } from "./DocumentInsertionActions";
 import { DocumentCallout } from "./DocumentCallout";
@@ -61,6 +63,7 @@ export function DraftEditor({
     collaboration.annotation.unknown ||
     collaboration.move.pending ||
     collaboration.move.unknown ||
+    collaboration.divider.pending || collaboration.divider.unknown ||
     collaboration.header.pending || collaboration.header.unknown ||
     collaboration.callout.pending || collaboration.callout.unknown ||
     collaboration.step.pending || collaboration.step.unknown ||
@@ -127,7 +130,7 @@ export function DraftEditor({
   const all = collaboration.draft ? groups(collaboration.draft) : [];
   const active = all.find((group) => group.id === selected) ?? all[0];
   const ready = !!collaboration.draft;
-  const body = active?.blockId && active.headerTitle === undefined
+  const body = active?.blockId && active.headerTitle === undefined && !active.divider
     ? collaboration.bodyBinding(active.blockId)
     : null;
   const documentDraft =
@@ -144,6 +147,12 @@ export function DraftEditor({
     check: collaboration.checkHeader, review: collaboration.reviewHeader,
     onSelect: setSelected, onNotice: setSectionNotice,
   });
+  const dividerCreation = useDraftDividerCreation({
+    draft: documentDraft, activeId: active?.id, state: collaboration.divider,
+    stale: collaboration.stale, create: collaboration.createDivider,
+    check: collaboration.checkDivider, review: collaboration.reviewDivider,
+    onSelect: setSelected, onNotice: setSectionNotice,
+  });
   const calloutCreation = useDraftCalloutCreation({
     draft: documentDraft, activeId: active?.id, state: collaboration.callout, stale: collaboration.stale,
     create: collaboration.createCallout, check: collaboration.checkCallout,
@@ -152,6 +161,7 @@ export function DraftEditor({
   });
   const insertionDisabled = unresolved || !collaboration.connected || !collaboration.synced;
   const openStep = (anchor: DocumentBlockPlacement) => { collaboration.boundary(); stepCreation.open(anchor); };
+  const openDivider = (anchor: DocumentBlockPlacement) => { collaboration.boundary(); dividerCreation.open(anchor); };
   const openHeader = (anchor: DocumentBlockPlacement) => { collaboration.boundary(); headerCreation.open(anchor); };
   const openCallout = (type: "tip" | "alert", anchor: DocumentBlockPlacement) => {
     collaboration.boundary(); calloutCreation.open(type, anchor);
@@ -234,32 +244,34 @@ export function DraftEditor({
   const status = collaboration.stale
     ? "Draft generation changed · Local proposals retained"
     : moving
-      ? collaboration.header.pending || collaboration.header.unknown
-        ? "Header insertion awaiting confirmation"
-        : collaboration.callout.pending || collaboration.callout.unknown
-          ? "Callout insertion awaiting confirmation · Editing paused"
-          : collaboration.step.pending || collaboration.step.unknown
-            ? "Step insertion awaiting confirmation · Editing paused"
-            : collaboration.redaction.pending || collaboration.redaction.unknown
-              ? "True Redaction awaiting confirmation · Editing paused"
-              : collaboration.attachment.pending || collaboration.attachment.unknown
-                ? "Screenshot attachment awaiting confirmation · Editing paused"
-                : collaboration.removal.pending || collaboration.removal.unknown
-                  ? "Screenshot removal awaiting confirmation · Editing paused"
-                  : collaboration.replacement.pending || collaboration.replacement.unknown
-                    ? "Screenshot replacement awaiting confirmation · Editing paused"
-                    : collaboration.annotation.pending || collaboration.annotation.unknown
-                      ? "Annotation action awaiting confirmation · Editing paused"
-                      : collaboration.text.pending || collaboration.text.unknown
-                        ? "Text change awaiting confirmation · Editing paused"
-                        : collaboration.sectionCreation.pending ||
-                          collaboration.sectionCreation.unknown
-                          ? "Section insertion awaiting confirmation · Editing paused"
-                          : collaboration.sectionMove.pending ||
-                            collaboration.sectionMove.unknown
-                            ? "Section move awaiting confirmation · Editing paused"
-                            : "Move awaiting confirmation · Editing paused"
-      : collaboration.header.error || collaboration.callout.error || collaboration.step.error || collaboration.redaction.error || collaboration.attachment.error || collaboration.removal.error || collaboration.replacement.error || collaboration.annotation.error || collaboration.move.error ||
+      ? collaboration.divider.pending || collaboration.divider.unknown
+        ? "Divider insertion awaiting confirmation"
+        : collaboration.header.pending || collaboration.header.unknown
+          ? "Header insertion awaiting confirmation"
+          : collaboration.callout.pending || collaboration.callout.unknown
+            ? "Callout insertion awaiting confirmation · Editing paused"
+            : collaboration.step.pending || collaboration.step.unknown
+              ? "Step insertion awaiting confirmation · Editing paused"
+              : collaboration.redaction.pending || collaboration.redaction.unknown
+                ? "True Redaction awaiting confirmation · Editing paused"
+                : collaboration.attachment.pending || collaboration.attachment.unknown
+                  ? "Screenshot attachment awaiting confirmation · Editing paused"
+                  : collaboration.removal.pending || collaboration.removal.unknown
+                    ? "Screenshot removal awaiting confirmation · Editing paused"
+                    : collaboration.replacement.pending || collaboration.replacement.unknown
+                      ? "Screenshot replacement awaiting confirmation · Editing paused"
+                      : collaboration.annotation.pending || collaboration.annotation.unknown
+                        ? "Annotation action awaiting confirmation · Editing paused"
+                        : collaboration.text.pending || collaboration.text.unknown
+                          ? "Text change awaiting confirmation · Editing paused"
+                          : collaboration.sectionCreation.pending ||
+                            collaboration.sectionCreation.unknown
+                            ? "Section insertion awaiting confirmation · Editing paused"
+                            : collaboration.sectionMove.pending ||
+                              collaboration.sectionMove.unknown
+                              ? "Section move awaiting confirmation · Editing paused"
+                              : "Move awaiting confirmation · Editing paused"
+      : collaboration.divider.error || collaboration.header.error || collaboration.callout.error || collaboration.step.error || collaboration.redaction.error || collaboration.attachment.error || collaboration.removal.error || collaboration.replacement.error || collaboration.annotation.error || collaboration.move.error ||
         collaboration.sectionMove.error ||
         collaboration.sectionCreation.error ||
         collaboration.text.error ||
@@ -352,6 +364,12 @@ export function DraftEditor({
           Reconnect &amp; check
         </Button>
       </div>
+      {collaboration.divider.unknown && (!dividerCreation.isOpen || collaboration.stale) && (
+        <Button variant="neutral" disabled={collaboration.divider.pending} onClick={() => void collaboration.checkDivider()}>Check Divider insertion status</Button>
+      )}
+      {collaboration.divider.error && (!dividerCreation.isOpen || collaboration.stale) && !collaboration.divider.unknown && !collaboration.historyUnavailable && (
+        <p className="form-error" role="alert">{collaboration.divider.error}</p>
+      )}
       {collaboration.header.unknown && (!headerCreation.isOpen || collaboration.stale) && (
         <Button variant="neutral" disabled={collaboration.header.pending} onClick={() => void collaboration.checkHeader()}>Check Header insertion status</Button>
       )}
@@ -623,9 +641,10 @@ export function DraftEditor({
                   <h3>Start writing your Document</h3>
                   <DocumentInsertionActions first disabled={insertionDisabled}
                     anchor={{ sectionId: blankSection.id, previousBlockId: null, nextBlockId: null }}
-                    onText={addText} onHeader={openHeader} onStep={openStep} onCallout={openCallout} />
+                    onText={addText} onDivider={openDivider} onHeader={openHeader} onStep={openStep} onCallout={openCallout} />
                 </div>
               )}
+            {active?.divider && <div><h2 id={`draft-divider-${active.id}-heading`} tabIndex={-1}>Divider</h2><DocumentDivider /></div>}
             {active?.headerTitle !== undefined && <div className="document-header-preview"><p className="content-meta">Header preview</p><DocumentHeader title={active.headerTitle} /></div>}
             {body && (
               <DocumentCallout type={active?.calloutType}>
@@ -696,7 +715,7 @@ export function DraftEditor({
                 (section) => section.blocks.length,
               ) && (
                 <DocumentInsertionActions anchor={active.anchor} disabled={insertionDisabled}
-                  onText={addText} onHeader={openHeader} onStep={openStep} onCallout={openCallout} />
+                  onText={addText} onDivider={openDivider} onHeader={openHeader} onStep={openStep} onCallout={openCallout} />
               )}
             {documentDraft?.sections.some(
               (section) => section.id === active?.id,
@@ -812,6 +831,7 @@ export function DraftEditor({
       {calloutCreation.dialog}
       {stepCreation.dialog}
       {headerCreation.dialog}
+      {dividerCreation.dialog}
       {createSection && documentDraft && !collaboration.stale && (
         <DocumentSectionCreateDialog
           draft={documentDraft}

@@ -18,6 +18,7 @@ export type Group = {
   title: string;
   fields: Field[];
   blockId?: string;
+  divider?: boolean;
   headerTitle?: string;
   calloutType?: "tip" | "alert";
   anchor?: DocumentBlockPlacement;
@@ -99,6 +100,7 @@ export function groups(draft: Draft): Group[] {
       for (const [index, block] of section.blocks.entries()) {
         if (block.type === "step")
           item("step", block.id, block.title, block.altText, ++position);
+        else if (block.type === "divider") result.push({ id: block.id, title: "Divider block", fields: [], divider: true });
         else if (block.type === "header") result.push({
           id: block.id, title: documentBlockName(block), headerTitle: block.title,
           fields: [{ path: { type: "header", id: block.id, field: "title" }, label: "Header title", value: block.title, maximum: 1000 }]

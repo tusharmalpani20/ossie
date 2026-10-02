@@ -1,3 +1,4 @@
+import { DocumentDivider } from "./DocumentDivider";
 import { DocumentHeader } from "./DocumentHeader";
 import { DocumentCallout } from "./DocumentCallout";
 import { documentBlockName } from "./document-block-name";
@@ -113,7 +114,7 @@ export function DocumentHistoryPreview({
           {active && (
             <>
               <h3>{name(active)}</h3>
-              {active.block?.type === "header" ? <DocumentHeader title={active.block.title} /> : active.block ? (
+              {active.block?.type === "divider" ? <DocumentDivider /> : active.block?.type === "header" ? <DocumentHeader title={active.block.title} /> : active.block ? (
                 <DocumentCallout type={active.block.type === "tip" || active.block.type === "alert" ? active.block.type : undefined}>
                   <DocumentBodyRenderer body={active.block.body} />
                 </DocumentCallout>
