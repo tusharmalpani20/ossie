@@ -1,5 +1,5 @@
 import type { SQL, TransactionSQL } from "bun";
-import { decodeDraft, DOCUMENT_HISTORY_ANNOTATION_FIELDS, DOCUMENT_HISTORY_EDIT_FIELDS, DOCUMENT_HISTORY_FILTERS, DOCUMENT_HISTORY_OPERATIONS, DOCUMENT_HISTORY_REDACTION_SUMMARY, DOCUMENT_HISTORY_REPLACEMENT_SUMMARY, DOCUMENT_HISTORY_REMOVAL_SUMMARY, historyOperationInfo, type DocumentDraft, type DocumentHistoryContext, type DocumentHistoryEvent } from "@ossie/shared";
+import { decodeDraft, DOCUMENT_HISTORY_ANNOTATION_FIELDS, DOCUMENT_HISTORY_EDIT_FIELDS, DOCUMENT_HISTORY_FILTERS, DOCUMENT_HISTORY_OPERATIONS, DOCUMENT_HISTORY_REDACTION_SUMMARY, DOCUMENT_HISTORY_REPLACEMENT_SUMMARY, DOCUMENT_HISTORY_REMOVAL_SUMMARY, DOCUMENT_HISTORY_ATTACHMENT_SUMMARY, historyOperationInfo, type DocumentDraft, type DocumentHistoryContext, type DocumentHistoryEvent } from "@ossie/shared";
 import { ApiError, assertCurrentSession, authenticatedMutation, type Session } from "./core";
 import { contentAccess } from "./content-store";
 import { requiredDraftId, unavailableContent } from "./content-validation";
@@ -38,6 +38,7 @@ const summarySql = `CASE WHEN a.operation='content.draft.annotations_saved' AND 
  WHEN a.operation='content.draft.redacted' THEN ${literal(DOCUMENT_HISTORY_REDACTION_SUMMARY)}
  WHEN a.operation='content.draft.screenshot-replaced' THEN ${literal(DOCUMENT_HISTORY_REPLACEMENT_SUMMARY)}
  WHEN a.operation='content.draft.screenshot-removed' THEN ${literal(DOCUMENT_HISTORY_REMOVAL_SUMMARY)}
+ WHEN a.operation='content.draft.screenshot-attached' THEN ${literal(DOCUMENT_HISTORY_ATTACHMENT_SUMMARY)}
  WHEN a.operation='content.draft.edited' AND ${editsSql}<>'' THEN ${editsSql} || '.'
  WHEN a.operation='content.draft.created' THEN CASE WHEN a.summary->>'source'='capture' THEN 'Created from captured Steps.' ELSE 'Created a blank Document.' END
  WHEN a.operation IN ('content.draft.block_moved','content.draft.section_moved') AND a.summary->'changes'->>'fromPosition' ~ '^[1-9][0-9]*$' AND a.summary->'changes'->>'toPosition' ~ '^[1-9][0-9]*$'

@@ -298,3 +298,12 @@ test("screenshot removal history is searchable without claiming physical asset d
   expect(result.data.total).toBe(1);
   expect(result.data.items[0]).toMatchObject({ type: "screenshot-removal", label: "Screenshot removed", summary: "Step screenshot removed; its text and earlier saved states remain unchanged." });
 });
+
+test("screenshot attachment history is searchable by its Library reuse meaning", async () => {
+  const s = await setup("history-attachment");
+  await append(s, "content.draft.screenshot-attached", { changes: { attachmentAssetId: "private-target", stepTitle: "private title" } });
+  const result = await fixture.request(`/api/contents/${s.id}/history?type=screenshot-attachment&q=Project%20Library%20screenshot`, s.actor.client);
+  expect(result.status).toBe(200);
+  expect(result.data.total).toBe(1);
+  expect(result.data.items[0]).toMatchObject({ type: "screenshot-attachment", label: "Screenshot attached", summary: "Project Library screenshot attached to a Step; its text and earlier saved states remain unchanged." });
+});
