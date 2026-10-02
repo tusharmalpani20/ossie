@@ -186,3 +186,23 @@ test("a Box in mixed saved marks is named by its actual type and kind-only edits
   }]);
   expect(JSON.stringify(changes)).not.toContain("private-");
 });
+test("a saved reverse Arrow comparison names its start and end without a fabricated rectangle", () => {
+  const before = fixture();
+  before.sections[0]!.blocks = [{
+    id: "private-step", type: "step", title: "Point to controls",
+    body: { type: "doc", content: [{ type: "paragraph", content: [] }] },
+    sourceUrl: null, assetId: "private-asset", altText: "Controls", annotations: [],
+  }];
+  const after = structuredClone(before);
+  const step = after.sections[0]!.blocks[0]!;
+  if (step.type !== "step") throw new Error();
+  step.annotations = [{
+    id: "private-arrow", type: "arrow", x: .75, y: .8, endX: .25, endY: .2,
+    label: "Point to control",
+  }];
+  expect(documentHistoryChanges(before, after)).toEqual([{
+    label: "Step 1: Point to controls · annotations", kind: "text",
+    before: "No annotations",
+    after: "1. Arrow “Point to control” · start left 75%, top 80%; end left 25%, top 20%",
+  }]);
+});
