@@ -1,6 +1,6 @@
 # Ordinary Document Divider deletion
 
-Status: planned active slice, 2026-10-03, following verified pushed `8cd897e`. Complete application goal remains active.
+Status: backend and client commands verified; UI/design authorization pending, 2026-10-03, following verified pushed `8cd897e`. Complete application goal remains active. Earlier pending evidence describes intermediate checkpoints; later observations supersede it.
 
 ## Purpose and scope
 
@@ -43,3 +43,10 @@ Automatic approval review rejected the first new shared Doop frame creation: it 
 Final affected server gate passes85tests/996assertions across5files (`/tmp/ossie-divider-deletion-server-affected-043.log`), including nine new deletion cases and existing moves, collaboration persistence, history and Restore. All isolated services/pools/schema fixtures closed, returning the DB lease to root. Original creation Restore cannot consume a later own deletion; chronological deletion Undo then insertion Undo/Redo remains supported. Peer lifecycle and move round trips, stale review/gap/occupied Undo destination, exact cold/old-generation recovery with current authority, final lease rollback, atomic audit and purge are covered. Independent source review reports no concrete blocker.
 
 Migration030 applied successfully to the local development database through the existing migration runner. Root's final pre-UI client gate passes280tests/2,181assertions/47files (`/tmp/ossie-divider-deletion-all-client-final-pre-ui-043.log`), including the final stale-review regression. Required build/typecheck passed after current production edits. Backend/shared/client command changes are committed in small groups; this slice remains incomplete and unpushed pending its actual UI and browser acceptance. No user development service was stopped. Shared-canvas authorization is still pending; no automatic retry or permission inference is made.
+
+
+## Additional independent acceptance
+
+The real authorized history HTTP gate passes28tests/304assertions (`/tmp/ossie-divider-deletion-history-http-043.log`). New coverage verifies deletion is filtered separately from insertion, readable Undo/Redo outcomes are searchable, and private source/gap/Divider metadata is not searchable. A read-only main database check confirms migration030, unchanged creation uniqueness and strict tombstones; the prior synthetic body Draft remains generation1/revision12 with its exact82-character digest and atomic history unchanged.
+
+Fresh deletion review preparation now flushes native persistence before reading the authoritative current Document, returns its exact gap/revision, holds pending against overlap, and refuses missing targets or stale/disposed rooms. Confirmation retains that reviewed revision instead of silently rebasing after a peer edit. Intended initial review test failures were13pass/2fail/86assertions (missing command); final focused controller/history gate passes20tests/159assertions (`/tmp/ossie-divider-review-green-043.log`). Independent source review found no actual concern. Final required `bun run check` passes (`/tmp/ossie-divider-review-check-043.log`) after this production change; existing chunk warning remains. These checks establish preparation/contracts, not browser Delete acceptance. All owned checks/services are terminal and closed. UI implementation and actual desktop/narrow deletion remain the next dependent work, awaiting the already-presented shared-canvas authorization question.
