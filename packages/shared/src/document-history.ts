@@ -68,6 +68,8 @@ export const DOCUMENT_HISTORY_OPERATIONS: ReadonlyArray<{
   { operation: "content.draft.annotations-redone", type: "annotations", label: "Screenshot annotations redone" },
   { operation: "content.draft.redacted", type: "redaction", label: "Screenshot redacted" },
   { operation: "content.draft.screenshot-replaced", type: "screenshot-replacement", label: "Screenshot replaced" },
+  { operation: "content.draft.screenshot-replacement-undone", type: "screenshot-replacement", label: "Screenshot replacement undone" },
+  { operation: "content.draft.screenshot-replacement-redone", type: "screenshot-replacement", label: "Screenshot replacement redone" },
   { operation: "content.draft.screenshot-removed", type: "screenshot-removal", label: "Screenshot removed" },
   { operation: "content.draft.screenshot-attached", type: "screenshot-attachment", label: "Screenshot attached" },
   { operation: "content.draft.restored", type: "restoration", label: "Document restored" },
@@ -93,6 +95,8 @@ export const DOCUMENT_HISTORY_EDIT_FIELDS = [
 ] as const;
 export const DOCUMENT_HISTORY_REDACTION_SUMMARY = "Selected pixels removed in a derivative; original screenshot remains stored.";
 export const DOCUMENT_HISTORY_REPLACEMENT_SUMMARY = "Step screenshot switched to a Project Media Asset; earlier saved states remain unchanged.";
+export const DOCUMENT_HISTORY_REPLACEMENT_UNDO_SUMMARY = "Step screenshot, marks, crop and description returned to their state before replacement; original files remain unchanged.";
+export const DOCUMENT_HISTORY_REPLACEMENT_REDO_SUMMARY = "Reviewed replacement reapplied to the Step; original files and earlier saved states remain unchanged.";
 export const DOCUMENT_HISTORY_ATTACHMENT_SUMMARY = "Project Library screenshot attached to a Step; its text and earlier saved states remain unchanged.";
 export const DOCUMENT_HISTORY_REMOVAL_SUMMARY = "Step screenshot removed; its text and earlier saved states remain unchanged.";
 export const DOCUMENT_HISTORY_ANNOTATION_FIELDS = [
@@ -122,6 +126,10 @@ export function historyOperationInfo(operation: string, summary: unknown): {
     return { type: "other", label: "Saved Draft change", summary: "Saved a Document change." };
   const { type, label } = info;
   const readable = { type, label };
+  if (operation === "content.draft.screenshot-replacement-undone")
+    return { ...readable, summary: DOCUMENT_HISTORY_REPLACEMENT_UNDO_SUMMARY };
+  if (operation === "content.draft.screenshot-replacement-redone")
+    return { ...readable, summary: DOCUMENT_HISTORY_REPLACEMENT_REDO_SUMMARY };
   if (type === "redaction")
     return { ...readable, summary: DOCUMENT_HISTORY_REDACTION_SUMMARY };
   if (type === "screenshot-replacement")

@@ -1,5 +1,15 @@
 import { expect, test } from "bun:test";
 import { historyOperationInfo } from "./document-history";
+test("replacement inverse history distinguishes restoring the prior screenshot from reapplying its replacement", () => {
+  expect(historyOperationInfo("content.draft.screenshot-replacement-undone", { changes: { sourceAssetId: "private", assetId: "private" } })).toEqual({
+    type: "screenshot-replacement", label: "Screenshot replacement undone",
+    summary: "Step screenshot, marks, crop and description returned to their state before replacement; original files remain unchanged.",
+  });
+  expect(historyOperationInfo("content.draft.screenshot-replacement-redone", {})).toEqual({
+    type: "screenshot-replacement", label: "Screenshot replacement redone",
+    summary: "Reviewed replacement reapplied to the Step; original files and earlier saved states remain unchanged.",
+  });
+});
 test("saved annotation inverses retain their direction and actual change summaries", () => {
   expect(historyOperationInfo("content.draft.annotations-undone", {
     changes: { annotationsRemoved: 2, crop: true, altText: true, sourceOperationId: "private" },
