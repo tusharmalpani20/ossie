@@ -6,6 +6,8 @@ import {
   documentTextRecords,
   documentStepRecords,
   documentHeaderRecords,
+  documentDividerRecords,
+  type DocumentDividerOperation,
   type DocumentHeaderOperation,
   documentCalloutRecords,
   type DocumentCalloutOperation,
@@ -57,6 +59,7 @@ export type SectionLifecycleHistory = {
   revision: number;
 };
 export type CalloutHistory = Omit<DocumentCalloutOperation, "sourceOperationId"> & { sourceOperationId: string };
+export type DividerHistory = Omit<DocumentDividerOperation, "sourceOperationId"> & { sourceOperationId: string };
 export type HeaderHistory = Omit<DocumentHeaderOperation, "sourceOperationId"> & { sourceOperationId: string };
 export type StepHistory = Omit<DocumentStepOperation, "sourceOperationId"> & { sourceOperationId: string };
 export type TextHistory = {
@@ -79,6 +82,7 @@ type Entry =
   | { type: "text"; text: TextHistory }
   | { type: "step"; step: StepHistory }
   | { type: "header"; header: HeaderHistory }
+  | { type: "divider"; divider: DividerHistory }
   | { type: "callout"; callout: CalloutHistory }
   | { type: "section"; section: SectionMoveHistory }
   | { type: "sectionLifecycle"; section: SectionLifecycleHistory }
@@ -177,6 +181,31 @@ function nativeHeaderBoundary(doc: Y.Doc) {
   }).sort((a, b) => a.id.localeCompare(b.id));
 }
 
+/** Native prose history must not alter managed Divider identity or membership. */
+function nativeDividerBoundary(doc: Y.Doc) {
+  const root = doc.getMap("draft"), blocks = root.get("blocks"), sections = root.get("sections");
+  if (!(blocks instanceof Y.Map) || !(sections instanceof Y.Map)) return [];
+  const identity = (type: Y.AbstractType<any>) => type._item ?
+    [type._item.id.client, type._item.id.clock] : null;
+  return [...blocks].flatMap(([id, block]) => {
+    if (!(block instanceof Y.Map) || block.get("type") !== "divider") return [];
+    const deleted = block.get("deleted") === true;
+    const membership = [...sections].flatMap(([sectionId, section]) => {
+      if (!(section instanceof Y.Map)) return [];
+      const order = section.get("blockOrder");
+      if (!(order instanceof Y.Array)) return [];
+      const ids = order.toArray();
+      return ids.includes(id) ? [{ sectionId, order: ids }] : [];
+    });
+    return [{
+      id, type: block.get("type"), managed: block.has("deleted"), deleted,
+      mapIdentity: identity(block), membership,
+      // Divider payload is fixed and must never enter native label/body history.
+      payload: deleted ? JSON.stringify(block.toJSON()) : undefined
+    }];
+  }).sort((a, b) => a.id.localeCompare(b.id));
+}
+
 /** Active titles may need local Undo correction; hidden titles are immutable. */
 function nativeSectionBoundary(doc: Y.Doc) {
   const sections = doc.getMap("draft").get("sections");
@@ -211,6 +240,8 @@ export class DraftSessionHistory {
   };
   private calloutRevision = 0;
   private readonly calloutReceipts = new Set<string>();
+  private dividerRevision = 0;
+  private readonly dividerReceipts = new Set<string>();
   private headerRevision = 0;
   private readonly headerReceipts = new Set<string>();
   private stepRevision = 0;
@@ -271,6 +302,10 @@ export class DraftSessionHistory {
       entry.type === "callout" ? [entry.callout.sourceOperationId] : []));
     for (const id of this.calloutReceipts)
       if (!retainedCallouts.has(id)) this.calloutReceipts.delete(id);
+    const retainedDividers = new Set([...this.undo, ...this.redo].flatMap(entry =>
+      entry.type === "divider" ? [entry.divider.sourceOperationId] : []));
+    for (const id of this.dividerReceipts)
+      if (!retainedDividers.has(id)) this.dividerReceipts.delete(id);
     const retainedHeaders = new Set([...this.undo, ...this.redo].flatMap(entry =>
       entry.type === "header" ? [entry.header.sourceOperationId] : []));
     for (const id of this.headerReceipts)
@@ -287,11 +322,13 @@ export class DraftSessionHistory {
             ? [entry.text.blockId]
             : entry.type === "callout"
               ? [entry.callout.blockId]
-              : entry.type === "header"
-                ? [entry.header.headerId]
-                : entry.type === "step"
-                  ? [entry.step.stepId]
-                  : [],
+              : entry.type === "divider"
+                ? [entry.divider.dividerId]
+                : entry.type === "header"
+                  ? [entry.header.headerId]
+                  : entry.type === "step"
+                    ? [entry.step.stepId]
+                    : [],
       ),
     );
     for (const id of this.latestOwn.keys())
@@ -377,6 +414,20 @@ export class DraftSessionHistory {
     this.headerReceipts.add(operation.operationId);
     this.headerRevision = operation.revision;
     this.latestOwn.set(operation.headerId, operation.operationId);
+    this.trim();
+    this.unavailable = "";
+    this.changed();
+  }
+  confirmDivider(operation: DocumentDividerOperation) {
+    if (this.dividerReceipts.has(operation.operationId) || operation.revision <= this.dividerRevision) return;
+    if (operation.action !== "create" || operation.sourceOperationId !== null)
+      throw new Error("Only the original Divider insertion can enter history.");
+    this.actor.stopCapturing();
+    this.drop(this.redo.splice(0));
+    this.undo.push({ type: "divider", divider: { ...structuredClone(operation), sourceOperationId: operation.operationId } });
+    this.dividerReceipts.add(operation.operationId);
+    this.dividerRevision = operation.revision;
+    this.latestOwn.set(operation.dividerId, operation.operationId);
     this.trim();
     this.unavailable = "";
     this.changed();
@@ -560,6 +611,7 @@ export class DraftSessionHistory {
       const beforeSteps = nativeStepBoundary(scratch);
       const beforeCallouts = nativeCalloutBoundary(scratch);
       const beforeHeaders = nativeHeaderBoundary(scratch);
+      const beforeDividers = nativeDividerBoundary(scratch);
       const copy = { ...item, meta: new Map() };
       if (direction === "undo") manager.undoStack = [copy];
       else manager.redoStack = [copy];
@@ -591,6 +643,23 @@ export class DraftSessionHistory {
         )
       )
         return false;
+      documentDividerRecords(scratch);
+      // Legacy native Text insertions may change adjacent neighbors without moving
+      // a Divider. Only disappearing/appearing unmanaged Text IDs may be ignored;
+      // every surviving block and the Divider's Section/identity stay fixed.
+      const ignoredText = new Set<string>();
+      for (const records of [before, after]) for (const record of records) {
+        const other = records === before ? after : before;
+        if (!record.managed && !record.deleted && !other.some(next => next.id === record.id))
+          ignoredText.add(record.id);
+      }
+      const projectDividers = (records: ReturnType<typeof nativeDividerBoundary>) => records.map(record => ({
+        ...record, membership: record.membership.map(member => ({
+          ...member, order: member.order.filter(id => !ignoredText.has(id)),
+        })),
+      }));
+      if (JSON.stringify(projectDividers(beforeDividers)) !==
+        JSON.stringify(projectDividers(nativeDividerBoundary(scratch)))) return false;
       documentHeaderRecords(scratch);
       if (JSON.stringify(beforeHeaders) !== JSON.stringify(nativeHeaderBoundary(scratch))) return false;
       documentCalloutRecords(scratch);
@@ -665,6 +734,7 @@ export class DraftSessionHistory {
     ) => Promise<DocumentStepOperation>,
     callout?: (entry: CalloutHistory, direction: HistoryDirection, latestOwnOperation: string) => Promise<DocumentCalloutOperation>,
     header?: (entry: HeaderHistory, direction: HistoryDirection, latestOwnOperation: string) => Promise<DocumentHeaderOperation>,
+    divider?: (entry: DividerHistory, direction: HistoryDirection, latestOwnOperation: string) => Promise<DocumentDividerOperation>,
   ) {
     if (this.busy) return;
     const from = this[direction],
@@ -675,7 +745,12 @@ export class DraftSessionHistory {
     this.unavailable = "";
     this.changed();
     try {
-      if (entry.type === "header") {
+      if (entry.type === "divider") {
+        if (!divider) throw new Error("Divider insertion history is unavailable.");
+        const receipt = await divider(entry.divider, direction, this.latestOwn.get(entry.divider.dividerId) ?? entry.divider.operationId);
+        this.latestOwn.set(receipt.dividerId, receipt.operationId);
+        entry.divider = { ...entry.divider, operationId: receipt.operationId, revision: receipt.revision };
+      } else if (entry.type === "header") {
         if (!header) throw new Error("Header insertion history is unavailable.");
         const receipt = await header(entry.header, direction, this.latestOwn.get(entry.header.headerId) ?? entry.header.operationId);
         this.latestOwn.set(receipt.headerId, receipt.operationId);
@@ -835,6 +910,7 @@ export class DraftSessionHistory {
     this.calloutReceipts.clear();
     this.stepReceipts.clear();
     this.headerReceipts.clear();
+    this.dividerReceipts.clear();
     this.latestOwnScreenshot.clear();
     this.screenshotReceipts.clear();
     this.latestOwn.clear();

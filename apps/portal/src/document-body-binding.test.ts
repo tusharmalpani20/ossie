@@ -102,7 +102,7 @@ test("native minimal rich schema produces canonical permitted headings, marks, b
     const draft = decodeDraft(Y.encodeStateAsUpdate(doc));
     if (draft.kind !== "document") throw new Error("Document expected");
     const block = draft.sections[0]!.blocks[0]!;
-    if (block.type === "header") throw new Error("Body block expected");
+    if (block.type === "header" || block.type === "divider") throw new Error("Body block expected");
     const canonical = block.body;
     expect<unknown>(canonical.content[0]).toEqual(body.content[0]);
     expect<unknown>(canonical.content[2]).toEqual(body.content[2]);
