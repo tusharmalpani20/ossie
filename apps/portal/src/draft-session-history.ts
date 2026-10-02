@@ -4,6 +4,8 @@ import {
   ActorDraftUndo,
   decodeDraft,
   documentTextRecords,
+  documentStepRecords,
+  type DocumentStepOperation,
   documentSectionRecords,
   materializeDraftBody,
   createDraftUndoDeleteFilter,
@@ -50,6 +52,7 @@ export type SectionLifecycleHistory = {
   generation: number;
   revision: number;
 };
+export type StepHistory = Omit<DocumentStepOperation, "sourceOperationId"> & { sourceOperationId: string };
 export type TextHistory = {
   operationId: string;
   action: "create" | "remove" | "restore";
@@ -68,6 +71,7 @@ type Entry =
   | { type: "native"; item: StackItem }
   | { type: "move"; move: MoveHistory }
   | { type: "text"; text: TextHistory }
+  | { type: "step"; step: StepHistory }
   | { type: "section"; section: SectionMoveHistory }
   | { type: "sectionLifecycle"; section: SectionLifecycleHistory }
   | { type: "annotation"; annotation: AnnotationHistory }
@@ -93,6 +97,22 @@ function nativeTextBoundary(doc: Y.Doc) {
       },
     ];
   });
+}
+
+/** Hidden Steps are immutable; active invalid prose must remain Undo-correctable. */
+function nativeStepBoundary(doc: Y.Doc) {
+  const blocks = doc.getMap("draft").get("blocks");
+  if (!(blocks instanceof Y.Map)) return [];
+  return [...blocks].flatMap(([id, block]) => {
+    if (!(block instanceof Y.Map) || block.get("type") !== "step") return [];
+    const deleted = block.get("deleted") === true;
+    return [{
+      id, managed: block.has("deleted"), deleted,
+      // Y containers keep their identities on both sides. Their JSON captures every
+      // retained field without requiring active labels/body to validate first.
+      payload: deleted ? JSON.stringify(block.toJSON()) : undefined,
+    }];
+  }).sort((a, b) => a.id.localeCompare(b.id));
 }
 
 /** Active titles may need local Undo correction; hidden titles are immutable. */
@@ -127,6 +147,8 @@ export class DraftSessionHistory {
   private readonly updated = ({ stackItem, changedParentTypes }: { stackItem: StackItem; changedParentTypes: Map<Y.AbstractType<any>, unknown> }) => {
     this.altBoundary.capture(stackItem, changedParentTypes);
   };
+  private stepRevision = 0;
+  private readonly stepReceipts = new Set<string>();
   private readonly latestOwnScreenshot = new Map<string, string>();
   private readonly screenshotReceipts = new Set<string>();
   private screenshotRevision = 0;
@@ -179,13 +201,19 @@ export class DraftSessionHistory {
               entry.type === "redaction" ? [entry.redaction.stepId] : []));
     for (const id of this.latestOwnScreenshot.keys())
       if (!retainedScreenshots.has(id)) this.latestOwnScreenshot.delete(id);
+    const retainedSteps = new Set([...this.undo, ...this.redo].flatMap(entry =>
+      entry.type === "step" ? [entry.step.sourceOperationId] : []));
+    for (const id of this.stepReceipts)
+      if (!retainedSteps.has(id)) this.stepReceipts.delete(id);
     const retained = new Set(
       [...this.undo, ...this.redo].flatMap((entry) =>
         entry.type === "move"
           ? [entry.move.blockId]
           : entry.type === "text"
             ? [entry.text.blockId]
-            : [],
+            : entry.type === "step"
+              ? [entry.step.stepId]
+              : [],
       ),
     );
     for (const id of this.latestOwn.keys())
@@ -229,6 +257,20 @@ export class DraftSessionHistory {
     this.undo.push({ type: "move", move });
     this.latestOwn.set(move.blockId, move.operationId);
     this.latestOwnMove.set(move.blockId, move.operationId);
+    this.trim();
+    this.unavailable = "";
+    this.changed();
+  }
+  confirmStep(operation: DocumentStepOperation) {
+    if (this.stepReceipts.has(operation.operationId) || operation.revision <= this.stepRevision) return;
+    if (operation.action !== "create" || operation.sourceOperationId !== null)
+      throw new Error("Only the original Step insertion can enter history.");
+    this.actor.stopCapturing();
+    this.drop(this.redo.splice(0));
+    this.undo.push({ type: "step", step: { ...structuredClone(operation), sourceOperationId: operation.operationId } });
+    this.stepReceipts.add(operation.operationId);
+    this.stepRevision = operation.revision;
+    this.latestOwn.set(operation.stepId, operation.operationId);
     this.trim();
     this.unavailable = "";
     this.changed();
@@ -409,6 +451,7 @@ export class DraftSessionHistory {
       });
       const before = nativeTextBoundary(scratch);
       const beforeSections = nativeSectionBoundary(scratch);
+      const beforeSteps = nativeStepBoundary(scratch);
       const copy = { ...item, meta: new Map() };
       if (direction === "undo") manager.undoStack = [copy];
       else manager.redoStack = [copy];
@@ -440,6 +483,8 @@ export class DraftSessionHistory {
         )
       )
         return false;
+      documentStepRecords(scratch);
+      if (JSON.stringify(beforeSteps) !== JSON.stringify(nativeStepBoundary(scratch))) return false;
       const afterSections = documentSectionRecords(scratch).map((record) => ({
         ...record,
         title: record.deleted ? record.title : undefined,
@@ -501,6 +546,11 @@ export class DraftSessionHistory {
       direction: HistoryDirection,
       latestOwnOperation: string,
     ) => Promise<DocumentRedactionHistoryOperation>,
+    step?: (
+      entry: StepHistory,
+      direction: HistoryDirection,
+      latestOwnOperation: string,
+    ) => Promise<DocumentStepOperation>,
   ) {
     if (this.busy) return;
     const from = this[direction],
@@ -511,7 +561,12 @@ export class DraftSessionHistory {
     this.unavailable = "";
     this.changed();
     try {
-      if (entry.type === "redaction") {
+      if (entry.type === "step") {
+        if (!step) throw new Error("Step insertion history is unavailable.");
+        const receipt = await step(entry.step, direction, this.latestOwn.get(entry.step.stepId) ?? entry.step.operationId);
+        this.latestOwn.set(receipt.stepId, receipt.operationId);
+        entry.step = { ...entry.step, operationId: receipt.operationId, revision: receipt.revision };
+      } else if (entry.type === "redaction") {
         if (!redaction) throw new Error("True Redaction history is unavailable.");
         const receipt = await redaction(entry.redaction, direction, this.latestOwnScreenshot.get(entry.redaction.stepId) ?? entry.redaction.operationId);
         this.latestOwnScreenshot.set(receipt.stepId, receipt.operationId);
@@ -653,6 +708,7 @@ export class DraftSessionHistory {
   destroy() {
     this.actor.manager.off("stack-item-added", this.added);
     this.actor.manager.off("stack-item-updated", this.updated);
+    this.stepReceipts.clear();
     this.latestOwnScreenshot.clear();
     this.screenshotReceipts.clear();
     this.latestOwn.clear();

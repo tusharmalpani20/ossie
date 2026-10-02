@@ -1,0 +1,65 @@
+import type { ActorDraftUndo, DocumentBlockPlacement, DocumentSectionPlacement } from "@ossie/shared";
+import type { DraftSessionHistory } from "./draft-session-history";
+import type { DraftTextController } from "./draft-text-controller";
+import type { DraftStepController } from "./draft-step-controller";
+import type { DraftSectionLifecycleController } from "./draft-section-lifecycle-controller";
+import type { StructureView } from "./draft-structure-controller";
+
+type Controller = { view: StructureView };
+type CreationRoom = {
+  denied: boolean;
+  stale: boolean;
+  undo: ActorDraftUndo;
+  history: DraftSessionHistory;
+  texts: DraftTextController;
+  steps: DraftStepController;
+  sectionCreations: DraftSectionLifecycleController;
+  moves: Controller;
+  sectionMoves: Controller;
+  annotations: Controller;
+  replacements: Controller;
+  removals: Controller;
+  attachments: Controller;
+  redactions: Controller;
+};
+
+/** Creation commands share the live-room preparation and confirmed selection boundary. */
+export function createDraftCreationActions(getRoom: () => CreationRoom | null) {
+  function prepare() {
+    const room = getRoom();
+    if (!room || room.denied || room.stale || room.history.busy || [
+      room.texts, room.steps, room.sectionCreations, room.moves, room.sectionMoves,
+      room.annotations, room.replacements, room.removals, room.attachments, room.redactions,
+    ].some(controller => controller.view.pending || controller.view.unknown))
+      throw new Error("Resolve the current Draft action first.");
+    room.undo.stopCapturing();
+    return room;
+  }
+  function confirmed(room: CreationRoom) {
+    if (getRoom() !== room || room.denied || room.stale)
+      throw new Error("The Draft changed. Reopen its current generation before continuing.");
+  }
+  return {
+    async insertText(placement: DocumentBlockPlacement) {
+      const room = prepare();
+      const result = await room.texts.create(placement);
+      confirmed(room);
+      room.history.confirmText(result);
+      return result.blockId;
+    },
+    async createSection(title: string, placement: DocumentSectionPlacement) {
+      const room = prepare();
+      const result = await room.sectionCreations.create(title, placement);
+      confirmed(room);
+      room.history.confirmSectionLifecycle(result);
+      return result.sectionId;
+    },
+    async createStep(title: string, placement: DocumentBlockPlacement) {
+      const room = prepare();
+      const result = await room.steps.create(title, placement);
+      confirmed(room);
+      room.history.confirmStep(result);
+      return result.stepId;
+    },
+  };
+}

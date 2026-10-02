@@ -1,0 +1,215 @@
+import * as Y from "yjs";
+import type { HocuspocusProvider } from "@hocuspocus/provider";
+import {
+  canonicalInitialDocumentStep, canonicalDocumentStepProposal, initialDocumentStep,
+  documentStepRecords, type DocumentBlockPlacement, type DocumentStepProposal,
+  type DocumentStepOperation, type DocumentStepStatus,
+} from "@ossie/shared";
+import { api, ApiError } from "./api";
+import type { ContentReceipt } from "./content-types";
+import type { StepHistory } from "./draft-session-history";
+import type { StructureView } from "./draft-structure-controller";
+
+const initial: StructureView = { pending: false, unknown: false, conflict: false, error: "" };
+async function digest(value: string) {
+  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return [...new Uint8Array(bytes)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+}
+function samePlacement(a: DocumentBlockPlacement, b: DocumentBlockPlacement) {
+  return a.sectionId === b.sectionId && a.previousBlockId === b.previousBlockId && a.nextBlockId === b.nextBlockId;
+}
+
+/** Step insertion has strict immutable receipts and GET-only uncertain recovery. */
+export class DraftStepController {
+  view = { ...initial };
+  private active = true;
+  private sequence = 0;
+  private attempt: {
+    id: string;
+    projectId: string;
+    proposal: DocumentStepProposal;
+    expectedDigest: string | null;
+    resolve: (operation: DocumentStepOperation) => void;
+    reject: (reason: Error) => void;
+  } | null = null;
+  constructor(
+    private readonly contentId: string,
+    private readonly generation: number,
+    private readonly doc: Y.Doc,
+    private readonly provider: HocuspocusProvider,
+    private readonly changed: () => void,
+    private readonly authority: () => Promise<void>,
+    private readonly allowed: () => boolean,
+    private readonly flush: () => Promise<void>,
+    private readonly request: typeof api = api,
+    private readonly denied: () => void = () => { },
+    private readonly roomCurrent: () => boolean = allowed,
+    private readonly olderGeneration: () => void = () => { },
+  ) { }
+  private publish() { if (this.active) this.changed(); }
+  private path(id: string) { return `/api/contents/${this.contentId}/step-operations/${id}`; }
+  private async accept(value: DocumentStepStatus, attempt: NonNullable<DraftStepController["attempt"]>) {
+    if (!this.active || this.attempt !== attempt) return;
+    if (value.content.id !== this.contentId || value.content.projectId !== attempt.projectId || value.content.kind !== "document")
+      throw new Error("The Step insertion result is unavailable.");
+    const operation = value.operation;
+    if (!operation) {
+      if (value.content.generation !== this.generation) {
+        this.olderGeneration();
+        await this.authority();
+        throw new Error("Check this insertion in its original Draft before reopening.");
+      }
+      this.attempt = null;
+      this.view = { ...initial, conflict: true, error: "This operation has no saved receipt. Review the current position before another explicit Step insertion." };
+      attempt.reject(new Error(this.view.error));
+      this.publish();
+      return;
+    }
+    const proposal = attempt.proposal;
+    if (operation.operationId !== attempt.id || operation.generation !== this.generation ||
+      operation.action !== proposal.action || operation.sourceOperationId !== proposal.sourceOperationId ||
+      (proposal.stepId !== null && operation.stepId !== proposal.stepId) ||
+      !samePlacement(operation.placement, proposal.placement) ||
+      !Number.isSafeInteger(operation.revision) || operation.revision < 1 ||
+      (proposal.action === "create" && operation.revision !== proposal.expectedRevision! + 1) ||
+      !/^[0-9a-f]{64}$/.test(operation.stepDigest))
+      throw new Error("The Step insertion receipt could not be confirmed.");
+    const expectedDigest = attempt.expectedDigest ?? await digest(canonicalInitialDocumentStep(operation.stepId, proposal.title!));
+    if (!this.active || this.attempt !== attempt) return;
+    if (operation.stepDigest !== expectedDigest ||
+      (value.content.generation === this.generation && value.content.revision < operation.revision))
+      throw new Error("The immutable initial Step could not be confirmed.");
+    const bytes = Uint8Array.from(atob(value.stateBase64), char => char.charCodeAt(0));
+    if (value.content.generation === this.generation && value.content.revision === operation.revision) {
+      const scratch = new Y.Doc();
+      try {
+        Y.applyUpdate(scratch, bytes);
+        const record = documentStepRecords(scratch).find(record => record.id === operation.stepId);
+        if (!record || !record.managed || record.deleted !== (proposal.action === "remove"))
+          throw new Error("The saved Step lifecycle could not be confirmed.");
+        // Every lifecycle result retains the exact initial payload, including hidden Steps.
+        if (await digest(JSON.stringify(record.step)) !== expectedDigest ||
+          (proposal.action === "create" && JSON.stringify(record.step) !== JSON.stringify(initialDocumentStep(operation.stepId, proposal.title!))))
+          throw new Error("The saved initial Step could not be confirmed.");
+      } finally { scratch.destroy(); }
+    }
+    if (!this.active || this.attempt !== attempt) return;
+    if (value.content.generation !== this.generation) {
+      // Never resolve an old creation into the facade: authority is asynchronous,
+      // so the old room may still look live while that read is in flight.
+      this.olderGeneration();
+      try { await this.authority(); } catch { /* The immutable receipt still confirms the earlier outcome. */ }
+      if (!this.active || this.attempt !== attempt) return;
+      this.attempt = null;
+      this.view = { ...initial, error: "This Step change was confirmed in an earlier Draft. Reopen the current Draft." };
+      attempt.reject(new Error(this.view.error));
+      this.publish();
+      return;
+    }
+    if (this.roomCurrent())
+      Y.applyUpdate(this.doc, bytes, this.provider);
+    this.attempt = null;
+    this.view = { ...initial };
+    attempt.resolve(operation);
+    this.publish();
+  }
+  private async failure(reason: unknown, attempt: NonNullable<DraftStepController["attempt"]>, checking: boolean) {
+    if (!this.active || this.attempt !== attempt) return;
+    if (reason instanceof ApiError && reason.status === 401) {
+      this.attempt = null;
+      this.view = { ...initial };
+      attempt.reject(reason);
+      this.denied();
+      return;
+    }
+    const uncertain = checking || !(reason instanceof ApiError) || !reason.status || reason.status >= 500;
+    if (!uncertain) {
+      this.attempt = null;
+      attempt.reject(reason);
+    }
+    this.view = {
+      pending: false, unknown: uncertain, conflict: !uncertain && reason instanceof ApiError && reason.status === 409,
+      error: reason instanceof Error ? reason.message : "The Step insertion outcome is unconfirmed. Check its status.",
+    };
+    this.publish();
+    if (reason instanceof ApiError && [403, 404, 409, 410].includes(reason.status)) {
+      try { await this.authority(); } catch { /* Preserve the proposal and the original failure. */ }
+    }
+  }
+  private async send(attempt: NonNullable<DraftStepController["attempt"]>) {
+    try {
+      const value = await this.request<DocumentStepStatus>(this.path(attempt.id), attempt.proposal);
+      await this.accept(value, attempt);
+    } catch (reason) { await this.failure(reason, attempt, false); }
+  }
+  private async submit(build: (current: ContentReceipt) => DocumentStepProposal, expectedDigest: string | null) {
+    if (!this.active || this.attempt || this.view.pending) throw new Error("Resolve the current Step insertion first.");
+    const sequence = ++this.sequence;
+    this.view = { ...initial, pending: true };
+    this.publish();
+    try {
+      await this.flush();
+      const current = await this.request<ContentReceipt>(`/api/contents/${this.contentId}`);
+      if (!this.active || sequence !== this.sequence) throw new Error("The Draft room closed.");
+      if (current.content.id !== this.contentId || current.content.kind !== "document" || current.content.generation !== this.generation) {
+        if (current.content.generation !== this.generation) this.olderGeneration();
+        await this.authority();
+        throw new Error("The Draft changed. Reopen its current generation before adding a Step.");
+      }
+      if (!this.allowed()) throw new Error("The current Draft needs fresh confirmation.");
+      const proposal = build(current);
+      canonicalDocumentStepProposal({ contentId: this.contentId, ...proposal });
+      return await new Promise<DocumentStepOperation>((resolve, reject) => {
+        this.attempt = { id: crypto.randomUUID(), projectId: current.content.projectId, proposal: structuredClone(proposal), expectedDigest, resolve, reject };
+        void this.send(this.attempt);
+      });
+    } catch (reason) {
+      if (this.active && !this.attempt) {
+        this.view.pending = false;
+        this.view.error = reason instanceof Error ? reason.message : "The Step insertion failed.";
+        this.publish();
+      }
+      if (reason instanceof ApiError && reason.status === 401) this.denied();
+      else if (reason instanceof ApiError && [403, 404, 409, 410].includes(reason.status)) {
+        try { await this.authority(); } catch { /* Keep the original failure. */ }
+      }
+      throw reason;
+    }
+  }
+  create(title: string, placement: DocumentBlockPlacement) {
+    return this.submit(current => ({
+      generation: this.generation, action: "create", stepId: null, title: title.trim(), placement,
+      expectedRevision: current.content.revision, sourceOperationId: null, expectedOperationId: null,
+    }), null);
+  }
+  inverse(entry: StepHistory, direction: "undo" | "redo", latest: string) {
+    return this.submit(() => ({
+      generation: this.generation, action: direction === "undo" ? "remove" : "restore",
+      stepId: entry.stepId, title: null, placement: entry.placement, expectedRevision: null,
+      sourceOperationId: entry.sourceOperationId, expectedOperationId: latest,
+    }), entry.stepDigest);
+  }
+  async check() {
+    const attempt = this.attempt;
+    if (!this.active || !attempt || this.view.pending) return;
+    this.view.pending = true;
+    this.publish();
+    try {
+      const value = await this.request<DocumentStepStatus>(`${this.path(attempt.id)}?generation=${this.generation}`);
+      await this.accept(value, attempt);
+    } catch (reason) { await this.failure(reason, attempt, true); }
+    finally {
+      if (this.active && this.attempt === attempt) { this.view.pending = false; this.publish(); }
+    }
+  }
+  dismissError() {
+    if (!this.attempt && !this.view.pending) { this.view = { ...initial }; this.publish(); }
+  }
+  destroy() {
+    this.active = false;
+    this.sequence++;
+    this.attempt?.reject(new Error("The Draft room closed."));
+    this.attempt = null;
+    this.view = { ...initial };
+  }
+}
