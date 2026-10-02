@@ -211,7 +211,7 @@ export function DocumentSectionMoveDialog({
               setError("");
             }}
           >
-            Review current Section order and choose again
+            Review current Section order
           </Button>
         )}
         {state.unknown && (
