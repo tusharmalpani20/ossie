@@ -1,10 +1,12 @@
+import { changedManagedSteps } from "./collaboration-step-causality";
 import * as Y from "yjs";
-import type { DocumentSectionRecord, DocumentTextRecord } from "@ossie/shared";
+import type { DocumentStepRecord, DocumentSectionRecord, DocumentTextRecord } from "@ossie/shared";
 import { ApiError } from "./core";
 type Records = {
   state: Uint8Array;
   sections: DocumentSectionRecord[];
   texts: DocumentTextRecord[];
+  steps: DocumentStepRecord[];
 };
 const invalid = () => new ApiError(422, "This Draft update is invalid or changes unsupported structure.");
 /** Raw updates retain authoring records; trusted lifecycle commands use their own guards. */
@@ -18,6 +20,16 @@ export function assertRawDraftRecords(previous: Records, current: Records) {
     if (!after || before.managed !== after.managed || before.deleted !== after.deleted || before.deleted && before.title !== after.title)
       throw invalid();
   }
+  const oldSteps = new Map(previous.steps.map(record => [record.id, record]));
+  const newSteps = new Map(current.steps.map(record => [record.id, record]));
+  if (oldSteps.size !== newSteps.size) throw invalid();
+  for (const [id, before] of oldSteps) {
+    const after = newSteps.get(id);
+    if (!after || before.managed !== after.managed || before.deleted !== after.deleted || before.deleted && JSON.stringify(before.step) !== JSON.stringify(after.step)) throw invalid();
+  }
+  // Hidden payload includes surviving native ownership, not only its projection.
+  const hidden = new Set(previous.steps.filter(record => record.deleted).map(record => record.id));
+  if (hidden.size && changedManagedSteps(previous, current).some(id => hidden.has(id))) throw invalid();
   const oldTexts = new Map(previous.texts.map(record => [record.id, record]));
   const newTexts = new Map(current.texts.map(record => [record.id, record]));
   for (const [id, before] of oldTexts) {

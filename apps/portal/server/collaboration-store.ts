@@ -1,7 +1,8 @@
+import { persistStepCausality } from "./collaboration-step-causality";
 import { persistScreenshotCausality } from "./collaboration-screenshot-causality";
 import type { SQL, TransactionSQL } from "bun";
 import * as Y from "yjs";
-import { decodeDraft, documentTextRecords, documentSectionRecords, DRAFT_MAX_STATE_BYTES, type Draft } from "@ossie/shared";
+import { decodeDraft, documentStepRecords, documentTextRecords, documentSectionRecords, DRAFT_MAX_STATE_BYTES, type Draft } from "@ossie/shared";
 import { ApiError, assertCurrentSession, authenticatedMutation, type Session } from "./core";
 import { contentAccess } from "./content-store";
 import { unavailableContent } from "./content-validation";
@@ -51,7 +52,7 @@ export function collaborationScratch(state: Uint8Array, update?: Uint8Array) {
     if (doc.store.pendingStructs || doc.store.pendingDs) throw invalid();
     const encoded = Y.encodeStateAsUpdate(doc);
     if (encoded.byteLength > DRAFT_MAX_STATE_BYTES) throw new ApiError(413, "This Draft exceeds the supported size.");
-    return { state: encoded, draft: decodeDraft(encoded), texts: documentTextRecords(doc), sections: documentSectionRecords(doc) };
+    return { state: encoded, draft: decodeDraft(encoded), texts: documentTextRecords(doc), sections: documentSectionRecords(doc), steps: documentStepRecords(doc) };
   } catch (error) { if (error instanceof ApiError) throw error; throw invalid(); }
   finally { doc.destroy(); }
 }
@@ -101,6 +102,7 @@ export async function persistCollaborationDraft(tx: TransactionSQL, auth: Sessio
   const assetIds = collaborationAssets(current.draft); await validateCollaborationAssets(tx, row.project_id, assetIds);
   // Causal metadata shares even canonical-equal encoded-state transactions.
   await persistScreenshotCausality(tx, auth.user_id, contentId, generation, previous, current);
+  await persistStepCausality(tx, auth.user_id, contentId, generation, previous, current);
   const changed = JSON.stringify(previous.draft) !== JSON.stringify(current.draft);
   const revision = row.revision + (changed ? 1 : 0), projection = JSON.stringify(current.draft), state = Buffer.from(current.state);
   if (!state.equals(Buffer.from(row.encoded_state))) await tx`UPDATE content_drafts SET encoded_state=${state},projection=${projection}::text::jsonb,revision=${revision} WHERE content_id=${contentId}`;
