@@ -1,3 +1,7 @@
+import { DocumentInsertionActions } from "./DocumentInsertionActions";
+import { DocumentCallout } from "./DocumentCallout";
+import { useDraftCalloutCreation } from "./useDraftCalloutCreation";
+import { documentBlockName } from "./document-block-name";
 import { useDraftStepCreation } from "./useDraftStepCreation";
 import { useEffect, useRef, useState } from "react";
 import type { DocumentBlockPlacement } from "@ossie/shared";
@@ -55,6 +59,7 @@ export function DraftEditor({
     collaboration.annotation.unknown ||
     collaboration.move.pending ||
     collaboration.move.unknown ||
+    collaboration.callout.pending || collaboration.callout.unknown ||
     collaboration.step.pending || collaboration.step.unknown ||
     collaboration.text.pending ||
     collaboration.text.unknown ||
@@ -130,6 +135,17 @@ export function DraftEditor({
     check: collaboration.checkStep, review: collaboration.reviewStep,
     onSelect: setSelected, onNotice: setSectionNotice,
   });
+  const calloutCreation = useDraftCalloutCreation({
+    draft: documentDraft, activeId: active?.id, state: collaboration.callout, stale: collaboration.stale,
+    create: collaboration.createCallout, check: collaboration.checkCallout,
+    review: collaboration.reviewCallout,
+    onSelect: setSelected, onFocus: setFocusInserted, onNotice: setSectionNotice,
+  });
+  const insertionDisabled = unresolved || !collaboration.connected || !collaboration.synced;
+  const openStep = (anchor: DocumentBlockPlacement) => { collaboration.boundary(); stepCreation.open(anchor); };
+  const openCallout = (type: "tip" | "alert", anchor: DocumentBlockPlacement) => {
+    collaboration.boundary(); calloutCreation.open(type, anchor);
+  };
   useEffect(() => {
     const id = createdSection.current;
     if (!id || createSection || collaboration.stale || active?.id !== id)
@@ -156,11 +172,7 @@ export function DraftEditor({
     const blockName = (id: string) => {
       const index = section?.blocks.findIndex((block) => block.id === id) ?? -1;
       const block = section?.blocks[index];
-      return block?.type === "step"
-        ? `“${block.title}”`
-        : index >= 0
-          ? `Text block ${index + 1}`
-          : "the reviewed block";
+      return block ? `“${documentBlockName(block)}”` : "the reviewed block";
     };
     const gap =
       anchor.previousBlockId === null
@@ -212,28 +224,30 @@ export function DraftEditor({
   const status = collaboration.stale
     ? "Draft generation changed · Local proposals retained"
     : moving
-      ? collaboration.step.pending || collaboration.step.unknown
-        ? "Step insertion awaiting confirmation · Editing paused"
-        : collaboration.redaction.pending || collaboration.redaction.unknown
-          ? "True Redaction awaiting confirmation · Editing paused"
-          : collaboration.attachment.pending || collaboration.attachment.unknown
-            ? "Screenshot attachment awaiting confirmation · Editing paused"
-            : collaboration.removal.pending || collaboration.removal.unknown
-              ? "Screenshot removal awaiting confirmation · Editing paused"
-              : collaboration.replacement.pending || collaboration.replacement.unknown
-                ? "Screenshot replacement awaiting confirmation · Editing paused"
-                : collaboration.annotation.pending || collaboration.annotation.unknown
-                  ? "Annotation action awaiting confirmation · Editing paused"
-                  : collaboration.text.pending || collaboration.text.unknown
-                    ? "Text change awaiting confirmation · Editing paused"
-                    : collaboration.sectionCreation.pending ||
-                      collaboration.sectionCreation.unknown
-                      ? "Section insertion awaiting confirmation · Editing paused"
-                      : collaboration.sectionMove.pending ||
-                        collaboration.sectionMove.unknown
-                        ? "Section move awaiting confirmation · Editing paused"
-                        : "Move awaiting confirmation · Editing paused"
-      : collaboration.step.error || collaboration.redaction.error || collaboration.attachment.error || collaboration.removal.error || collaboration.replacement.error || collaboration.annotation.error || collaboration.move.error ||
+      ? collaboration.callout.pending || collaboration.callout.unknown
+        ? "Callout insertion awaiting confirmation · Editing paused"
+        : collaboration.step.pending || collaboration.step.unknown
+          ? "Step insertion awaiting confirmation · Editing paused"
+          : collaboration.redaction.pending || collaboration.redaction.unknown
+            ? "True Redaction awaiting confirmation · Editing paused"
+            : collaboration.attachment.pending || collaboration.attachment.unknown
+              ? "Screenshot attachment awaiting confirmation · Editing paused"
+              : collaboration.removal.pending || collaboration.removal.unknown
+                ? "Screenshot removal awaiting confirmation · Editing paused"
+                : collaboration.replacement.pending || collaboration.replacement.unknown
+                  ? "Screenshot replacement awaiting confirmation · Editing paused"
+                  : collaboration.annotation.pending || collaboration.annotation.unknown
+                    ? "Annotation action awaiting confirmation · Editing paused"
+                    : collaboration.text.pending || collaboration.text.unknown
+                      ? "Text change awaiting confirmation · Editing paused"
+                      : collaboration.sectionCreation.pending ||
+                        collaboration.sectionCreation.unknown
+                        ? "Section insertion awaiting confirmation · Editing paused"
+                        : collaboration.sectionMove.pending ||
+                          collaboration.sectionMove.unknown
+                          ? "Section move awaiting confirmation · Editing paused"
+                          : "Move awaiting confirmation · Editing paused"
+      : collaboration.callout.error || collaboration.step.error || collaboration.redaction.error || collaboration.attachment.error || collaboration.removal.error || collaboration.replacement.error || collaboration.annotation.error || collaboration.move.error ||
         collaboration.sectionMove.error ||
         collaboration.sectionCreation.error ||
         collaboration.text.error ||
@@ -326,6 +340,14 @@ export function DraftEditor({
           Reconnect &amp; check
         </Button>
       </div>
+      {collaboration.callout.unknown && (!calloutCreation.isOpen || collaboration.stale) && (
+        <Button variant="neutral" disabled={collaboration.callout.pending}
+          onClick={() => void collaboration.checkCallout()}>Check callout insertion status</Button>
+      )}
+      {collaboration.callout.error && (!calloutCreation.isOpen || collaboration.stale) &&
+        !collaboration.callout.unknown && !collaboration.historyUnavailable && (
+          <p className="form-error" role="alert">{collaboration.callout.error}</p>
+        )}
       {collaboration.step.unknown && (!stepCreation.isOpen || collaboration.stale) && (
         <Button variant="neutral" disabled={collaboration.step.pending}
           onClick={() => void collaboration.checkStep()}>Check Step insertion status</Button>
@@ -581,66 +603,42 @@ export function DraftEditor({
                 <div className="document-first-text">
                   <EmptyStateIllustration kind="documents" />
                   <h3>Start writing your Document</h3>
-                  <Button
-                    disabled={moving || collaboration.stale || collaboration.invalidLabels ||
-                      collaboration.pending > 0 || Object.keys(proposals).length > 0 ||
-                      !collaboration.connected || !collaboration.synced}
-                    onClick={() => {
-                      collaboration.boundary();
-                      stepCreation.open({ sectionId: blankSection.id, previousBlockId: null, nextBlockId: null });
-                    }}
-                  >Add first Step</Button>
-                  <Button
-                    disabled={
-                      moving ||
-                      collaboration.stale ||
-                      collaboration.invalidLabels ||
-                      collaboration.pending > 0 ||
-                      Object.keys(proposals).length > 0 ||
-                      !collaboration.connected ||
-                      !collaboration.synced
-                    }
-                    onClick={() =>
-                      addText({
-                        sectionId: blankSection.id,
-                        previousBlockId: null,
-                        nextBlockId: null,
-                      })
-                    }
-                  >
-                    Add first Text block
-                  </Button>
+                  <DocumentInsertionActions first disabled={insertionDisabled}
+                    anchor={{ sectionId: blankSection.id, previousBlockId: null, nextBlockId: null }}
+                    onText={addText} onStep={openStep} onCallout={openCallout} />
                 </div>
               )}
             {body && (
-              <DocumentBodyEditor
-                key={active!.blockId}
-                fragment={body.fragment}
-                awareness={body.awareness}
-                blockId={active!.blockId!}
-                caretsEnabled={
-                  collaboration.connected &&
-                  collaboration.synced &&
-                  !collaboration.stale
-                }
-                manager={body.manager}
-                disabled={collaboration.stale || moving}
-                focusInitially={focusInserted === active!.blockId}
-                onBoundary={collaboration.boundary}
-                onUndo={() => {
-                  setHistoryDirection("undo");
-                  if (!Object.keys(proposals).length)
-                    void collaboration.runHistory("undo");
-                }}
-                onRedo={() => {
-                  setHistoryDirection("redo");
-                  if (!Object.keys(proposals).length)
-                    void collaboration.runHistory("redo");
-                }}
-                onFocus={(focused) =>
-                  collaboration.focusBody(focused ? active!.blockId! : null)
-                }
-              />
+              <DocumentCallout type={active?.calloutType}>
+                <DocumentBodyEditor
+                  key={active!.blockId}
+                  fragment={body.fragment}
+                  awareness={body.awareness}
+                  blockId={active!.blockId!}
+                  caretsEnabled={
+                    collaboration.connected &&
+                    collaboration.synced &&
+                    !collaboration.stale
+                  }
+                  manager={body.manager}
+                  disabled={collaboration.stale || moving}
+                  focusInitially={focusInserted === active!.blockId}
+                  onBoundary={collaboration.boundary}
+                  onUndo={() => {
+                    setHistoryDirection("undo");
+                    if (!Object.keys(proposals).length)
+                      void collaboration.runHistory("undo");
+                  }}
+                  onRedo={() => {
+                    setHistoryDirection("redo");
+                    if (!Object.keys(proposals).length)
+                      void collaboration.runHistory("redo");
+                  }}
+                  onFocus={(focused) =>
+                    collaboration.focusBody(focused ? active!.blockId! : null)
+                  }
+                />
+              </DocumentCallout>
             )}
             {active && (
               <DraftScreenshotPanel
@@ -678,31 +676,8 @@ export function DraftEditor({
               documentDraft.sections.some(
                 (section) => section.blocks.length,
               ) && (
-                <div className="document-insertion-actions">
-                  <Button
-                    variant="neutral"
-                    disabled={
-                      moving ||
-                      collaboration.stale ||
-                      collaboration.invalidLabels ||
-                      collaboration.pending > 0 ||
-                      Object.keys(proposals).length > 0 ||
-                      !collaboration.connected ||
-                      !collaboration.synced
-                    }
-                    onClick={() => addText(active.anchor!)}
-                  >
-                    {active.blockId
-                      ? "Add Text after this block"
-                      : "Add Text at start of Section"}
-                  </Button>
-                  <Button variant="neutral"
-                    disabled={moving || collaboration.stale || collaboration.invalidLabels ||
-                      collaboration.pending > 0 || Object.keys(proposals).length > 0 ||
-                      !collaboration.connected || !collaboration.synced}
-                    onClick={() => { collaboration.boundary(); stepCreation.open(active.anchor!); }}
-                  >{active.blockId ? "Add Step after this block" : "Add Step at start of Section"}</Button>
-                </div>
+                <DocumentInsertionActions anchor={active.anchor} disabled={insertionDisabled}
+                  onText={addText} onStep={openStep} onCallout={openCallout} />
               )}
             {documentDraft?.sections.some(
               (section) => section.id === active?.id,
@@ -815,6 +790,7 @@ export function DraftEditor({
           </div>
         </div>
       )}
+      {calloutCreation.dialog}
       {stepCreation.dialog}
       {createSection && documentDraft && !collaboration.stale && (
         <DocumentSectionCreateDialog

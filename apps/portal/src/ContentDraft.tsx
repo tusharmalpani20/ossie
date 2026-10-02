@@ -1,8 +1,11 @@
+import { DocumentCallout } from "./DocumentCallout";
+import { documentBlockName } from "./document-block-name";
 import { DocumentAnnotatedImage } from "./DocumentAnnotatedImage";
 import { useEffect, useRef, useState } from "react";
 import type {
   DocumentStep,
   DocumentText,
+  DocumentCallout as CalloutBlock,
   DemoScreen,
   Draft,
   DraftKind,
@@ -21,36 +24,36 @@ type Item = {
   index: number;
   stepNumber?: number;
   step?: DocumentStep;
-  text?: DocumentText;
+  text?: DocumentText | CalloutBlock;
   screen?: DemoScreen;
 };
 function draftItems(draft: Draft): Item[] {
   let stepNumber = 0;
   return draft.kind === "document"
     ? draft.sections
-        .flatMap((section) =>
-          section.blocks.map((step) => ({
-            id: step.id,
-            group: section.title,
-            index: 0,
-            ...(step.type === "step" ? { step } : { text: step }),
-          })),
-        )
-        .map((item, index) => ({
-          ...item,
-          index,
-          ...("step" in item ? { stepNumber: ++stepNumber } : {}),
-        }))
+      .flatMap((section) =>
+        section.blocks.map((step) => ({
+          id: step.id,
+          group: section.title,
+          index: 0,
+          ...(step.type === "step" ? { step } : { text: step }),
+        })),
+      )
+      .map((item, index) => ({
+        ...item,
+        index,
+        ...("step" in item ? { stepNumber: ++stepNumber } : {}),
+      }))
     : draft.chapters
-        .flatMap((chapter) =>
-          chapter.screens.map((screen) => ({
-            id: screen.id,
-            group: chapter.title,
-            index: 0,
-            screen,
-          })),
-        )
-        .map((item, index) => ({ ...item, index }));
+      .flatMap((chapter) =>
+        chapter.screens.map((screen) => ({
+          id: screen.id,
+          group: chapter.title,
+          index: 0,
+          screen,
+        })),
+      )
+      .map((item, index) => ({ ...item, index }));
 }
 export function ContentDraft({
   id,
@@ -88,7 +91,7 @@ export function ContentDraft({
   const callbacks = useRef({ checkAuthority, onAccessLost });
   callbacks.current = { checkAuthority, onAccessLost };
   const loader = useRef<(background?: boolean) => Promise<void>>(
-    async () => {},
+    async () => { },
   );
   async function load(background = false) {
     if (background && editingRef.current) return;
@@ -209,7 +212,7 @@ export function ContentDraft({
   const { content, draft } = result;
   const noun = draft.kind === "document" ? "Block" : "Screen";
   const title = active?.text
-    ? "Text block"
+    ? documentBlockName(active.text)
     : (active?.step?.title ?? active?.screen?.title);
   const asset = active?.step?.assetId ?? active?.screen?.assetId;
   const alt = active?.step?.altText ?? active?.screen?.altText ?? title ?? "";
@@ -294,14 +297,14 @@ export function ContentDraft({
                 >
                   <span>
                     {item.text
-                      ? "Text block"
+                      ? documentBlockName(item.text)
                       : item.step
                         ? `Step ${item.stepNumber}`
                         : `Screen ${item.index + 1}`}
                   </span>
                   <strong>
                     {item.text
-                      ? "Text block"
+                      ? documentBlockName(item.text)
                       : (item.step?.title ?? item.screen?.title)}
                   </strong>
                   <small>{item.group}</small>
@@ -313,14 +316,16 @@ export function ContentDraft({
             <p className="content-meta">
               {active!.group} ·{" "}
               {active?.text
-                ? "Text block"
+                ? documentBlockName(active.text)
                 : active?.step
                   ? `Step ${active.stepNumber}`
                   : `Screen ${active!.index + 1}`}
             </p>
             <h2>{title}</h2>
             {(active?.step || active?.text) && (
-              <DocumentBodyRenderer body={(active.step ?? active.text)!.body} />
+              <DocumentCallout type={active.text?.type === "tip" || active.text?.type === "alert" ? active.text.type : undefined}>
+                <DocumentBodyRenderer body={(active.step ?? active.text)!.body} />
+              </DocumentCallout>
             )}
             {active?.step && !asset && (
               <p className="content-note">

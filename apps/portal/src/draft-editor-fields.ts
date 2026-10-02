@@ -1,3 +1,4 @@
+import { documentBlockName } from "./document-block-name";
 import type {
   Draft,
   DraftLabelPath,
@@ -17,6 +18,7 @@ export type Group = {
   title: string;
   fields: Field[];
   blockId?: string;
+  calloutType?: "tip" | "alert";
   anchor?: DocumentBlockPlacement;
   assetId?: string | null;
   altText?: string;
@@ -96,7 +98,10 @@ export function groups(draft: Draft): Group[] {
       for (const [index, block] of section.blocks.entries()) {
         if (block.type === "step")
           item("step", block.id, block.title, block.altText, ++position);
-        else result.push({ id: block.id, title: "Text block", fields: [] });
+        else result.push({
+          id: block.id, title: documentBlockName(block), fields: [],
+          ...(block.type === "tip" || block.type === "alert" ? { calloutType: block.type } : {})
+        });
         if (block.type === "step" && block.assetId === null)
           result[result.length - 1]!.fields = result[
             result.length - 1
@@ -114,12 +119,12 @@ export function groups(draft: Draft): Group[] {
           },
           ...(block.type === "step"
             ? {
-                assetId: block.assetId,
-                altText: block.altText,
-                decorative: block.decorative === true,
-                annotations: block.annotations,
-                crop: block.crop,
-              }
+              assetId: block.assetId,
+              altText: block.altText,
+              decorative: block.decorative === true,
+              annotations: block.annotations,
+              crop: block.crop,
+            }
             : {}),
         });
       }

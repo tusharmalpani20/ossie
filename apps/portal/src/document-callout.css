@@ -1,0 +1,23 @@
+.document-callout {
+  min-width: 0;
+  padding: 16px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-base);
+  background: var(--secondary-background);
+  color: var(--foreground);
+}
+.document-callout-alert {
+  background: color-mix(in srgb, var(--highlight) 24%, var(--surface));
+}
+.document-callout-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 16px;
+  font-weight: 700;
+}
+.document-callout-label svg { width: 20px; height: 20px; flex: none; }
+.document-callout .document-body-editor { margin-top: 0; }
+@media (max-width: 600px) {
+  .document-callout { padding: 12px; }
+}

@@ -1,3 +1,4 @@
+import { documentBlockName } from "./document-block-name";
 import { useState } from "react";
 import {
   documentBlockPlacement,
@@ -69,7 +70,7 @@ export function DocumentMoveDialog({
         ? "At the start"
         : i === blocks.length
           ? "At the end"
-          : `Before ${blocks[i]!.type === "step" ? blocks[i]!.title : `Text block ${i + 1}`}`,
+          : `Before ${documentBlockName(blocks[i]!)}`,
   }));
   const destination = {
     sectionId,
@@ -214,9 +215,9 @@ export function DocumentMoveDialog({
               {i === index
                 ? `${i + 1}. ${name} · proposed`
                 : (() => {
-                    const block = blocks[i < index ? i : i - 1]!;
-                    return `${i + 1}. ${block.type === "step" ? block.title : "Text block"}`;
-                  })()}
+                  const block = blocks[i < index ? i : i - 1]!;
+                  return `${i + 1}. ${documentBlockName(block)}`;
+                })()}
             </div>
           )}
         />

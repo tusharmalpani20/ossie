@@ -1,3 +1,5 @@
+import { DocumentCallout } from "./DocumentCallout";
+import { documentBlockName } from "./document-block-name";
 import { useEffect, useRef, useState } from "react";
 import type {
   DocumentBlock,
@@ -59,7 +61,7 @@ export function DocumentHistoryPreview({
     item.block?.type === "step"
       ? `Step ${item.stepNumber}: ${item.block.title}`
       : item.block
-        ? `Text block in ${item.section.title}`
+        ? `${documentBlockName(item.block)} in ${item.section.title}`
         : item.section.title;
   const choose = (item: Item) => {
     setSelected(item.id);
@@ -111,7 +113,9 @@ export function DocumentHistoryPreview({
             <>
               <h3>{name(active)}</h3>
               {active.block ? (
-                <DocumentBodyRenderer body={active.block.body} />
+                <DocumentCallout type={active.block.type === "tip" || active.block.type === "alert" ? active.block.type : undefined}>
+                  <DocumentBodyRenderer body={active.block.body} />
+                </DocumentCallout>
               ) : (
                 <p>
                   {active.section.blocks.length

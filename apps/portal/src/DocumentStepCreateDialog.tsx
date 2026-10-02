@@ -1,3 +1,4 @@
+import { documentBlockName } from "./document-block-name";
 import { useRef, useState } from "react";
 import {
   normalizeDocumentStepTitle,
@@ -16,9 +17,9 @@ function sectionSnapshot(draft: DocumentDraft, sectionId: string) {
   return section ? {
     id: section.id,
     title: section.title,
-    blocks: section.blocks.map((block, index) => ({
+    blocks: section.blocks.map((block) => ({
       id: block.id,
-      title: block.type === "step" ? block.title : `Text block ${index + 1}`,
+      title: documentBlockName(block),
     })),
   } : null;
 }
