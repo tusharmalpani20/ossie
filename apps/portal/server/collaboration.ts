@@ -9,6 +9,7 @@ import { contentAccess } from "./content-store";
 import { readPortalSession } from "./portal-session";
 import { acquireCollaborationLease } from "./collaboration-lease";
 import { commitCollaborationUpdate, loadCollaborationDraft } from "./collaboration-store";
+import { commitDocumentMove, readDocumentMove, type MoveProposal } from "./document-moves";
 import { stampDraftPresence } from "./collaboration-presence";
 
 const MAX_FRAME = 2 * 1024 * 1024 + 8192;
@@ -20,12 +21,14 @@ type Scope = { auth: Session; contentId: string; generation: number; name: strin
 type Gate = { scope: Scope; peer: Peer; client: ReturnType<Hocuspocus<Scope>["handleConnection"]> | null;
   closed: boolean; outgoing: Promise<void>; queuedBytes: number; queuedCount: number;
   incomingBytes: number; incomingCount: number; clients: Set<number> };
-type Room = { revision: number | null; tail: Promise<void> };
+type Room = { revision: number | null; tail: Promise<void>; pending: number };
 
 /** One process owns rooms; every accepted edit commits before Hocuspocus applies it. */
 export async function createCollaboration(db: SQL, origin?: string) {
   const gates = new Set<Gate>();
   const rooms = new Map<string, Room>();
+  const moveRequests = new Map<string, Promise<void>>();
+  let moveRequestCount = 0, closing = false;
   const releaseMessage = new WeakMap<Connection<Scope>, () => void>();
   const closeGate = (gate: Gate, code = 4003, reason = denied().reason) => {
     if (gate.closed) return;
@@ -52,10 +55,28 @@ export async function createCollaboration(db: SQL, origin?: string) {
     let entry = rooms.get(name);
     if (!entry) {
       if (rooms.size >= ROOM_LIMIT) throw new ApiError(503, "Draft collaboration is busy. Retry later.");
-      entry = { revision: null, tail: Promise.resolve() };
+      entry = { revision: null, tail: Promise.resolve(), pending: 0 };
       rooms.set(name, entry);
     }
     return entry;
+  }
+  function reserveRoom(name: string) {
+    const entry = room(name), previous = entry.tail;
+    entry.pending++;
+    let resolve!: () => void;
+    entry.tail = new Promise<void>(done => { resolve = done; });
+    let released = false;
+    return { entry, previous, release() {
+      if (released) return; released = true;
+      entry.pending--; resolve();
+      if (!entry.pending && !hocuspocus.documents.has(name) && !hocuspocus.loadingDocuments.has(name)) rooms.delete(name);
+    } };
+  }
+  async function inRoom<T>(name: string, work: (entry: Room) => Promise<T>) {
+    const queue = reserveRoom(name);
+    await queue.previous;
+    try { await lease?.check(); if (!lease) throw new ApiError(503,"Draft collaboration is temporarily unavailable."); return await work(queue.entry); }
+    finally { queue.release(); }
   }
   const hocuspocus = new Hocuspocus<Scope>({
     quiet: true, debounce: 1000, maxDebounce: 1000, unloadImmediately: true,
@@ -81,14 +102,12 @@ export async function createCollaboration(db: SQL, origin?: string) {
       } catch { rooms.delete(documentName); throw denied(); }
     },
     async beforeHandleMessage({ context, documentName, document, connection, update }) {
-      const entry = room(documentName);
-      const previous = entry.tail;
-      let release!: () => void;
-      entry.tail = new Promise<void>(resolve => { release = resolve; });
-      await previous;
+      const queue = reserveRoom(documentName);
+      await queue.previous;
+      const release = queue.release;
       releaseMessage.set(connection, release);
       try {
-        if (update.byteLength > MAX_FRAME || ![...gates].some(gate => gate.scope.connectionId === context.connectionId && !gate.closed)) throw denied();
+        if (closing || update.byteLength > MAX_FRAME || ![...gates].some(gate => gate.scope.connectionId === context.connectionId && !gate.closed)) throw denied();
         await authorize(context);
         const parsed = new IncomingMessage(update);
         parsed.readVarString();
@@ -155,11 +174,12 @@ export async function createCollaboration(db: SQL, origin?: string) {
     },
     // The default delayed store is intentionally not another database writer.
     async onStoreDocument() {},
-    async afterUnloadDocument({ documentName }) { rooms.delete(documentName); },
+    async afterUnloadDocument({ documentName }) { if (!rooms.get(documentName)?.pending) rooms.delete(documentName); },
   });
   const adapter = crossws({ hooks: {
     async upgrade(request) {
       try {
+        if (closing) throw new ApiError(503,"Draft collaboration is temporarily unavailable.");
         const url = new URL(request.url);
         const matched = /^\/api\/collaboration\/([0-7][0-9A-HJKMNP-TV-Z]{25})\/([1-9][0-9]{0,8})$/.exec(url.pathname);
         if (!matched || url.search || request.method !== "GET") throw new ApiError(404, "This Draft is unavailable.");
@@ -169,6 +189,7 @@ export async function createCollaboration(db: SQL, origin?: string) {
         if (!auth) throw new ApiError(401, "Sign in to continue.");
         const scope = { auth, contentId: matched[1]!, generation: Number(matched[2]), name: `draft:${matched[1]}:${matched[2]}`, connectionId: crypto.randomUUID() };
         await authorize(scope);
+        if (closing) throw new ApiError(503,"Draft collaboration is temporarily unavailable.");
         return { context: { scope } };
       } catch (error) {
         return new Response(error instanceof ApiError ? error.message : "Draft collaboration is temporarily unavailable.",
@@ -177,7 +198,7 @@ export async function createCollaboration(db: SQL, origin?: string) {
     },
     open(peer) {
       // Authorization awaits must not let simultaneous upgrades bypass the cap.
-      if (gates.size >= CONNECTION_LIMIT) { peer.close(1013, "Draft collaboration is busy. Retry later."); return; }
+      if (closing || gates.size >= CONNECTION_LIMIT) { peer.close(1013, "Draft collaboration is busy. Retry later."); return; }
       const scope = peer.context.scope as Scope;
       const gate: Gate = { scope, peer, client: null, closed: false, outgoing: Promise.resolve(), queuedBytes: 0, queuedCount: 0,
         incomingBytes: 0, incomingCount: 0, clients: new Set() };
@@ -251,8 +272,49 @@ export async function createCollaboration(db: SQL, origin?: string) {
   sweep.unref();
   return {
     adapter,
+    async moveRequest<T>(auth: Session, contentId: string, work: () => Promise<T>) {
+      if (!lease || closing) throw new ApiError(503,"Draft collaboration is temporarily unavailable.");
+      const key = `${auth.user_id}:${contentId}`, previous = moveRequests.get(key) ?? Promise.resolve();
+      if (moveRequestCount >= 128) throw new ApiError(503,"Draft collaboration is busy. Retry later.");
+      let release!: () => void;
+      const tail = new Promise<void>(done => { release = done; });
+      moveRequests.set(key,tail); moveRequestCount++;
+      await previous;
+      try { await lease.check(); return await work(); }
+      finally { moveRequestCount--; release(); if (moveRequests.get(key) === tail) moveRequests.delete(key); }
+    },
+    async readMoveOperation(auth: Session, contentId: string, generation: number, operationId: string) {
+      return inRoom(`draft:${contentId}:${generation}`,() => readDocumentMove(db,auth,contentId,generation,operationId,() => lease!.check()));
+    },
+    async moveDocument(auth: Session, contentId: string, operationId: string, proposal: MoveProposal) {
+      const name = `draft:${contentId}:${proposal.generation}`, document = hocuspocus.documents.get(name);
+      if (!document || document.isLoading || hocuspocus.unloadingDocuments.has(name)) {
+        return inRoom(name,async () => {
+          // Authorize even cold targets before exposing a reconnect state.
+          await loadCollaborationDraft(db,auth,contentId,proposal.generation,() => lease!.check());
+          throw new ApiError(503,"Reconnect to this Draft before moving blocks.");
+        });
+      }
+      // Pin the public Document lifecycle while queued and committing. No live
+      // mutation occurs until the SQL state, audit, history and receipt commit.
+      document.addDirectConnection();
+      try {
+        return await inRoom(name,async entry => {
+          if (entry.revision === null) throw new ApiError(503,"Reconnect before moving blocks.");
+          const result = await commitDocumentMove(db,auth,contentId,operationId,proposal,entry.revision,() => lease!.check());
+          entry.revision = result.content.revision as number;
+          if (result.update) Y.applyUpdate(document,result.update,{source:"local",context:{auth},skipStoreHooks:true});
+          const {update,...response} = result; return response;
+        });
+      } finally {
+        document.removeDirectConnection();
+        if (hocuspocus.shouldUnloadDocument(document)) await hocuspocus.unloadDocument(document);
+      }
+    },
     async close() {
+      closing = true;
       clearInterval(sweep);
+      await Promise.all([...moveRequests.values()]);
       for (const gate of gates) closeGate(gate, 1001, "The server is restarting. Reconnect shortly.");
       hocuspocus.closeConnections();
       await Promise.all([...rooms.values()].map(entry => entry.tail));

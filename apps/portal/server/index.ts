@@ -13,8 +13,8 @@ const db = Bun.env.DATABASE_URL ? connectDatabase() : null;
 if (db) await migrate(db);
 const storage = db ? mediaStorageConfig() : null;
 if (db && storage) { await verifyMediaStorage(db, storage); startProjectMaintenance(db, storage); }
-const api = db ? createApi(db, Bun.env.PUBLIC_BASE_URL, storage || undefined) : null;
 const collaboration = db ? await createCollaboration(db, Bun.env.PUBLIC_BASE_URL) : null;
+const api = db ? createApi(db, Bun.env.PUBLIC_BASE_URL, storage || undefined, collaboration) : null;
 const server = Bun.serve({
   port,
   maxRequestBodySize: Math.max(storage ? storage.maxFileBytes + CAPTURE_TRANSPORT_ALLOWANCE : 0, FINISH_BODY_BYTES),

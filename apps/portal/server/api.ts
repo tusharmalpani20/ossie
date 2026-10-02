@@ -1,3 +1,4 @@
+import { documentMoveRoutes, type DocumentMoveService } from "./document-move-routes";
 import { contentRoutes } from "./contents";
 import type { SQL, TransactionSQL } from "bun";
 import { ApiError, assertCurrentSession, requiredId, jsonBody, value, audit, authenticatedMutation as mutate, type Session } from "./core";
@@ -20,7 +21,7 @@ function cookie(request: Request, credential: string, clear = false, publicOrigi
   const secure = new URL(publicOrigin || request.url).protocol === "https:";
   return `${cookieName}=${credential}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${clear ? 0 : 2592000}${secure ? "; Secure" : ""}`;
 }
-export function createApi(db: SQL, publicOrigin?: string, storageOptions?: MediaStorageOptions) {
+export function createApi(db: SQL, publicOrigin?: string, storageOptions?: MediaStorageOptions, documentMoves?: DocumentMoveService | null) {
   const configuredOrigin = publicOrigin ? new URL(publicOrigin).origin : undefined;
   const storage = mediaStorageConfig(storageOptions);
   async function state(auth: Session | null, queryDb: SQL | TransactionSQL = db) {
@@ -46,6 +47,8 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
       const auth = await readPortalSession(db, request);
       const extensionResponse = await extensionRoutes(db, storage, request, auth, configuredOrigin);
       if (extensionResponse) return extensionResponse;
+      const moveResponse = await documentMoveRoutes(request,auth,documentMoves,configuredOrigin);
+      if (moveResponse) return moveResponse;
       const contentResponse = await contentRoutes(db, request, auth, configuredOrigin);
       if (contentResponse) return contentResponse;
       const mediaResponse = await projectMediaRoutes(db, storage, request, auth, configuredOrigin);
