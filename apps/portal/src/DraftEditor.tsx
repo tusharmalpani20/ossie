@@ -181,6 +181,9 @@ export function DraftEditor({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [discard, setDiscard] = useState(false);
   const [notice, setNotice] = useState("");
+  const [insertionProposal, setInsertionProposal] = useState<string | null>(
+    null,
+  );
   const heading = useRef<HTMLHeadingElement>(null);
   const unresolved =
     moving ||
@@ -230,6 +233,26 @@ export function DraftEditor({
     setImageRetry(0);
   }, [active?.id]);
   function addText(anchor: DocumentBlockPlacement) {
+    const section = documentDraft?.sections.find(
+      (section) => section.id === anchor.sectionId,
+    );
+    const blockName = (id: string) => {
+      const index = section?.blocks.findIndex((block) => block.id === id) ?? -1;
+      const block = section?.blocks[index];
+      return block?.type === "step"
+        ? `“${block.title}”`
+        : index >= 0
+          ? `Text block ${index + 1}`
+          : "the reviewed block";
+    };
+    const gap =
+      anchor.previousBlockId === null
+        ? `at the start${anchor.nextBlockId ? ` before ${blockName(anchor.nextBlockId)}` : " as its first block"}`
+        : `after ${blockName(anchor.previousBlockId)}${anchor.nextBlockId === null ? " at the end" : ` and before ${blockName(anchor.nextBlockId)}`}`;
+    // Keep the clicked labels, rather than relabeling the proposal after a peer move.
+    setInsertionProposal(
+      `Proposed Text insertion ${gap} in ${section?.title ? `“${section.title}”` : "the selected Section"}.`,
+    );
     setNotice("");
     void collaboration
       .insertText(anchor)
@@ -243,7 +266,8 @@ export function DraftEditor({
             ? reason.message
             : "The Text block could not be inserted. Review the current position before trying again.",
         );
-      });
+      })
+      .finally(() => setInsertionProposal(null));
   }
   const outline = (
     <VirtualList
@@ -359,6 +383,11 @@ export function DraftEditor({
           Reconnect &amp; check
         </Button>
       </div>
+      {insertionProposal && (
+        <p className="content-note" role="status">
+          {insertionProposal}
+        </p>
+      )}
       {collaboration.historyUnavailable && (
         <div role="alert" className="form-error">
           <p>{collaboration.historyUnavailable}</p>
