@@ -416,3 +416,19 @@ test("Tip and Alert lifecycle history searches fixed readable kinds without priv
   expect((await history(s, "?type=callout-insertion&q=Alert%20insertion%20undone")).data.total).toBe(1);
   expect((await history(s, "?type=callout-insertion&q=private%20callout%20prose")).data.total).toBe(0);
 });
+
+test("Header history searches lifecycle and native title summaries without private metadata", async () => {
+  const s = await setup("history-header-lifecycle");
+  for (const action of ["created", "removed", "restored"])
+    await append(s, `content.draft.header_${action}`, { changes: { headerId: "private-header", title: "private Header text", headerDigest: "private digest" } });
+  await append(s, "content.draft.edited", { changes: { headerLabels: 1, titleText: "private Header text" } });
+  const result = await history(s, "?type=header-insertion");
+  expect(result.status).toBe(200);
+  expect(result.data.total).toBe(3);
+  expect(result.data.items.map((item: { summary: string }) => item.summary)).toEqual(["Header insertion restored.", "Header insertion undone.", "Header added."]);
+  const native = await history(s, "?type=editing&q=Header%20text%20edited");
+  expect(native.status).toBe(200);
+  expect(native.data.total).toBe(1);
+  expect(native.data.items[0].summary).toBe("Header text edited.");
+  expect((await history(s, "?q=private%20Header%20text")).data.total).toBe(0);
+});
