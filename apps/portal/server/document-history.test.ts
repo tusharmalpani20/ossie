@@ -397,3 +397,22 @@ test("manual Step lifecycle history searches and filters its readable meaning", 
   expect((await history(s, "?type=step-insertion&q=insertion%20undone")).data.total).toBe(1);
   expect((await history(s, "?type=step-insertion&q=private%20Step%20title")).data.total).toBe(0);
 });
+
+test("Tip and Alert lifecycle history searches fixed readable kinds without private metadata", async () => {
+  const s = await setup("history-callout-lifecycle");
+  for (const kind of ["tip", "alert"])
+    for (const action of ["created", "removed", "restored"])
+      await append(s, `content.draft.${kind}_${action}`, { changes: { blockId: "private-block", body: "private callout prose", blockDigest: "private digest" } });
+  const result = await history(s, "?type=callout-insertion");
+  expect(result.status).toBe(200);
+  expect(result.data.total).toBe(6);
+  expect(result.data.items.map((item: { summary: string }) => item.summary)).toEqual([
+    "Alert insertion restored.", "Alert insertion undone.", "Alert added.",
+    "Tip insertion restored.", "Tip insertion undone.", "Tip added.",
+  ]);
+  const tips = await history(s, "?type=callout-insertion&q=Tip");
+  expect(tips.status).toBe(200);
+  expect(tips.data.total).toBe(3);
+  expect((await history(s, "?type=callout-insertion&q=Alert%20insertion%20undone")).data.total).toBe(1);
+  expect((await history(s, "?type=callout-insertion&q=private%20callout%20prose")).data.total).toBe(0);
+});
