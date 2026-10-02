@@ -2,6 +2,7 @@ import {
   canonicalRedactionState,
   type DocumentRedactionStatus,
 } from "@ossie/shared";
+import { annotationStepBaseline } from "./annotation-receipt";
 export async function redactionStateDigest(
   value: DocumentRedactionStatus,
   stepId: string,
@@ -14,10 +15,7 @@ export async function redactionStateDigest(
     const encoded = new TextEncoder().encode(
       canonicalRedactionState({
         assetId: step.assetId,
-        annotations: step.annotations,
-        altText: step.altText,
-        decorative: step.decorative === true,
-        ...(step.crop ? { crop: step.crop } : {}),
+        ...annotationStepBaseline(value.draft, stepId, step.assetId),
       }),
     );
     const digest = await crypto.subtle.digest("SHA-256", encoded);

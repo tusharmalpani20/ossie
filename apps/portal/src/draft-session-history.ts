@@ -15,6 +15,8 @@ import {
   canonicalReplacementState,
   canonicalRemovalState,
   type DocumentRemovalOperation,
+  type DocumentRedactionOperation,
+  type DocumentRedactionHistoryOperation,
   type DocumentAttachmentOperation,
   type DocumentAttachmentHistoryOperation,
   type DocumentRemovalHistoryOperation,
@@ -57,6 +59,7 @@ export type TextHistory = {
   generation: number;
   revision: number;
 };
+export type RedactionHistory = DocumentRedactionOperation & { sourceOperationId: string };
 export type AttachmentHistory = DocumentAttachmentOperation & { sourceOperationId: string };
 export type RemovalHistory = DocumentRemovalOperation & { sourceOperationId: string };
 export type ReplacementHistory = DocumentReplacementOperation & { sourceOperationId: string };
@@ -70,7 +73,8 @@ type Entry =
   | { type: "annotation"; annotation: AnnotationHistory }
   | { type: "replacement"; replacement: ReplacementHistory }
   | { type: "removal"; removal: RemovalHistory }
-  | { type: "attachment"; attachment: AttachmentHistory };
+  | { type: "attachment"; attachment: AttachmentHistory }
+  | { type: "redaction"; redaction: RedactionHistory };
 export type HistoryDirection = "undo" | "redo";
 
 /** Visible local prose may be invalid until Undo corrects it; hidden prose never may. */
@@ -163,14 +167,16 @@ export class DraftSessionHistory {
       entry.type === "annotation" ? [entry.annotation.sourceOperationId] :
         entry.type === "replacement" ? [entry.replacement.sourceOperationId] :
           entry.type === "removal" ? [entry.removal.sourceOperationId] :
-            entry.type === "attachment" ? [entry.attachment.sourceOperationId] : []));
+            entry.type === "attachment" ? [entry.attachment.sourceOperationId] :
+              entry.type === "redaction" ? [entry.redaction.sourceOperationId] : []));
     for (const id of this.screenshotReceipts)
       if (!retainedReceipts.has(id)) this.screenshotReceipts.delete(id);
     const retainedScreenshots = new Set([...this.undo, ...this.redo].flatMap(entry =>
       entry.type === "annotation" ? [entry.annotation.stepId] :
         entry.type === "replacement" ? [entry.replacement.stepId] :
           entry.type === "removal" ? [entry.removal.stepId] :
-            entry.type === "attachment" ? [entry.attachment.stepId] : []));
+            entry.type === "attachment" ? [entry.attachment.stepId] :
+              entry.type === "redaction" ? [entry.redaction.stepId] : []));
     for (const id of this.latestOwnScreenshot.keys())
       if (!retainedScreenshots.has(id)) this.latestOwnScreenshot.delete(id);
     const retained = new Set(
@@ -338,6 +344,38 @@ export class DraftSessionHistory {
     this.unavailable = "";
     this.changed();
   }
+  confirmRedaction(operation: DocumentRedactionOperation) {
+    if (
+      !operation.history ||
+      this.screenshotReceipts.has(operation.operationId) ||
+      operation.revision <= this.screenshotRevision
+    ) return;
+    const { before, after } = operation.history;
+    canonicalReplacementState(before);
+    canonicalReplacementState(after);
+    const expectedAfter = canonicalReplacementState({
+      ...before, assetId: after.assetId, annotations: [],
+      altText: after.altText, decorative: after.decorative,
+    });
+    if (
+      before.assetId !== operation.sourceAssetId ||
+      after.assetId !== operation.assetId ||
+      before.assetId === after.assetId ||
+      expectedAfter !== canonicalReplacementState(after)
+    ) throw new Error("The redaction history identity could not be confirmed.");
+    this.actor.stopCapturing();
+    this.drop(this.redo.splice(0));
+    this.undo.push({
+      type: "redaction",
+      redaction: { ...structuredClone(operation), sourceOperationId: operation.operationId },
+    });
+    this.screenshotReceipts.add(operation.operationId);
+    this.screenshotRevision = operation.revision;
+    this.latestOwnScreenshot.set(operation.stepId, operation.operationId);
+    this.trim();
+    this.unavailable = "";
+    this.changed();
+  }
   /** Scratch state retains original IDs/deleted payloads; preflight never edits the live room. */
   private preflight(item: StackItem, direction: HistoryDirection) {
     const scratch = new Y.Doc({ gc: false });
@@ -458,6 +496,11 @@ export class DraftSessionHistory {
       direction: HistoryDirection,
       latestOwnOperation: string,
     ) => Promise<DocumentAttachmentHistoryOperation>,
+    redaction?: (
+      entry: RedactionHistory,
+      direction: HistoryDirection,
+      latestOwnOperation: string,
+    ) => Promise<DocumentRedactionHistoryOperation>,
   ) {
     if (this.busy) return;
     const from = this[direction],
@@ -468,7 +511,12 @@ export class DraftSessionHistory {
     this.unavailable = "";
     this.changed();
     try {
-      if (entry.type === "attachment") {
+      if (entry.type === "redaction") {
+        if (!redaction) throw new Error("True Redaction history is unavailable.");
+        const receipt = await redaction(entry.redaction, direction, this.latestOwnScreenshot.get(entry.redaction.stepId) ?? entry.redaction.operationId);
+        this.latestOwnScreenshot.set(receipt.stepId, receipt.operationId);
+        entry.redaction = { ...entry.redaction, operationId: receipt.operationId, revision: receipt.revision };
+      } else if (entry.type === "attachment") {
         if (!attachment) throw new Error("Screenshot attachment history is unavailable.");
         const receipt = await attachment(entry.attachment, direction,
           this.latestOwnScreenshot.get(entry.attachment.stepId) ?? entry.attachment.operationId);

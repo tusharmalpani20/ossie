@@ -1,5 +1,7 @@
 import {
   canonicalRedactionProposal,
+  canonicalRedactionState,
+  canonicalReplacementState,
   type DocumentRedactionReview,
   type DocumentRedactionProposal,
   type DocumentRedactionStatus,
@@ -14,7 +16,7 @@ export type RedactionCandidate = Pick<
 >;
 export type RedactionSaveView = {
   phase:
-    "loading" | "ready" | "pending" | "unknown" | "failed" | "stale" | "saved";
+  "loading" | "ready" | "pending" | "unknown" | "failed" | "stale" | "saved";
   review: DocumentRedactionReview | null;
   error: string;
   checking: boolean;
@@ -45,8 +47,8 @@ export class RedactionSaveController {
     private authority: () => Promise<"allowed" | "stale" | "denied">,
     private accepted: (value: DocumentRedactionStatus) => Promise<void> | void,
     private request: typeof api = api,
-    private denied: () => void = () => {},
-  ) {}
+    private denied: () => void = () => { },
+  ) { }
   get blocked() {
     return this.view.phase === "pending" || this.view.phase === "unknown";
   }
@@ -172,6 +174,41 @@ export class RedactionSaveController {
           "The server confirmed this redacted copy was not created. Review the current Step before another explicit Save.",
       });
       return;
+    }
+    if (
+      !Number.isSafeInteger(value.operation.revision) ||
+      value.operation.revision < 1 ||
+      !/^[0-9a-f]{64}$/.test(value.operation.stateDigest)
+    ) throw new Error("The redaction receipt could not be confirmed.");
+    const reviewed = this.view.review?.step;
+    if (!reviewed) throw new Error("The redaction review is unavailable.");
+    // The returned derivative is new, while Crop remains the reviewed source viewport.
+    // This static result also binds legacy receipts and earlier recovered generations.
+    const after = canonicalRedactionState({
+      assetId: value.operation.assetId,
+      annotations: [],
+      altText: attempt.proposal.altText,
+      decorative: attempt.proposal.decorative,
+      ...(reviewed.crop ? { crop: reviewed.crop } : {}),
+    });
+    const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(after));
+    const immutableDigest = [...new Uint8Array(bytes)]
+      .map(byte => byte.toString(16).padStart(2, "0")).join("");
+    if (immutableDigest !== value.operation.stateDigest)
+      throw new Error("The immutable redaction result could not be confirmed.");
+    if (value.operation.history) {
+      const history = value.operation.history;
+      const before = canonicalReplacementState({
+        assetId: reviewed.assetId,
+        annotations: reviewed.annotations,
+        altText: reviewed.altText,
+        decorative: reviewed.decorative,
+        ...(reviewed.crop ? { crop: reviewed.crop } : {}),
+      });
+      if (
+        canonicalReplacementState(history.before) !== before ||
+        canonicalRedactionState(history.after) !== after
+      ) throw new Error("The redaction history snapshots could not be confirmed.");
     }
     const digest =
       value.content.generation === this.generation

@@ -4,6 +4,10 @@ import {
   canonicalAnnotationHistoryProposal,
   canonicalAnnotationBaseline,
   canonicalReplacementHistoryProposal,
+  canonicalRedactionHistoryProposal,
+  canonicalRedactionState,
+  type DocumentRedactionHistoryOperation,
+  type DocumentRedactionHistoryStatus,
   canonicalReplacementState,
   canonicalRemovalHistoryProposal,
   canonicalAttachmentHistoryProposal,
@@ -32,6 +36,7 @@ import type {
   ReplacementHistory,
   RemovalHistory,
   AttachmentHistory,
+  RedactionHistory,
   HistoryDirection,
 } from "./draft-session-history";
 import type { StructureView } from "./draft-structure-controller";
@@ -46,12 +51,12 @@ const initial: StructureView = {
 };
 
 type Operation = DocumentAnnotationHistoryOperation |
-  DocumentReplacementHistoryOperation | DocumentRemovalHistoryOperation | DocumentAttachmentHistoryOperation;
+  DocumentReplacementHistoryOperation | DocumentRemovalHistoryOperation | DocumentAttachmentHistoryOperation | DocumentRedactionHistoryOperation;
 type Status = DocumentAnnotationHistoryStatus |
-  DocumentReplacementHistoryStatus | DocumentRemovalHistoryStatus | DocumentAttachmentHistoryStatus;
+  DocumentReplacementHistoryStatus | DocumentRemovalHistoryStatus | DocumentAttachmentHistoryStatus | DocumentRedactionHistoryStatus;
 type Destination = DocumentAnnotationBaseline | DocumentReplacementState | DocumentRemovalHistoryState;
 
-/** Four screenshot families share exact recovery, with distinct snapshot/asset validation. */
+/** Five screenshot families share exact recovery, with distinct snapshot/asset validation. */
 export class DraftScreenshotHistoryController {
   view = { ...initial };
   private active = true;
@@ -64,7 +69,7 @@ export class DraftScreenshotHistoryController {
     reject: (reason: Error) => void;
   } | null = null;
   constructor(
-    private readonly family: "annotation" | "replacement" | "removal" | "attachment",
+    private readonly family: "annotation" | "replacement" | "removal" | "attachment" | "redaction",
     private readonly contentId: string,
     private readonly generation: number,
     private readonly doc: Y.Doc,
@@ -79,15 +84,18 @@ export class DraftScreenshotHistoryController {
   private get label() {
     return this.family === "annotation" ? "annotation"
       : this.family === "replacement" ? "screenshot replacement"
-        : this.family === "removal" ? "screenshot removal" : "screenshot attachment";
+        : this.family === "removal" ? "screenshot removal"
+          : this.family === "attachment" ? "screenshot attachment" : "True Redaction";
   }
   private get endpoint() {
     return this.family === "annotation"
       ? "annotation-history-operations"
       : this.family === "replacement" ? "replacement-history-operations"
-        : this.family === "removal" ? "removal-history-operations" : "attachment-history-operations";
+        : this.family === "removal" ? "removal-history-operations"
+          : this.family === "attachment" ? "attachment-history-operations" : "redaction-history-operations";
   }
   private canonical(value: Destination) {
+    if (this.family === "redaction") return canonicalRedactionState(replacementState(value));
     if (this.family === "attachment")
       return canonicalAttachmentHistoryState(attachmentHistoryState(value));
     if (this.family === "removal")
@@ -220,8 +228,15 @@ export class DraftScreenshotHistoryController {
     if (!destination || !source) throw new Error("This attachment has no supported history.");
     return this.submit(entry, direction, latest, source.assetId, destination) as Promise<DocumentAttachmentHistoryOperation>;
   }
+  inverseRedaction(entry: RedactionHistory, direction: HistoryDirection, latest: string) {
+    if (this.family !== "redaction") throw new Error("True Redaction history is unavailable.");
+    const destination = direction === "undo" ? entry.history?.before : entry.history?.after;
+    const source = direction === "undo" ? entry.history?.after : entry.history?.before;
+    if (!destination || !source) throw new Error("This True Redaction has no supported history.");
+    return this.submit(entry, direction, latest, source.assetId, destination) as Promise<DocumentRedactionHistoryOperation>;
+  }
   private async submit(
-    entry: AnnotationHistory | ReplacementHistory | RemovalHistory | AttachmentHistory,
+    entry: AnnotationHistory | ReplacementHistory | RemovalHistory | AttachmentHistory | RedactionHistory,
     direction: HistoryDirection,
     latest: string,
     assetId: string | null,
@@ -251,7 +266,8 @@ export class DraftScreenshotHistoryController {
         if (proposal.assetId === null) throw new Error("This screenshot history requires an image.");
         const value = { contentId: this.contentId, ...proposal, assetId: proposal.assetId };
         canonicalProposal = this.family === "annotation"
-          ? canonicalAnnotationHistoryProposal(value) : canonicalReplacementHistoryProposal(value);
+          ? canonicalAnnotationHistoryProposal(value) : this.family === "redaction"
+            ? canonicalRedactionHistoryProposal(value) : canonicalReplacementHistoryProposal(value);
       }
       const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(canonicalProposal));
       if (!this.active) throw new Error("This Draft is unavailable.");
