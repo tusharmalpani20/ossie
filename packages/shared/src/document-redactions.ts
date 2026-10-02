@@ -1,3 +1,4 @@
+import type { DocumentRedactionSaveHistory } from "./document-redaction-history";
 import type { DocumentCrop, DocumentDraft } from "./draft-types";
 import type { DocumentHistoryContext } from "./document-history";
 import { annotationBaseline, validateDocumentCrop, type DocumentAnnotationReview, type DocumentAnnotationBaseline } from "./document-annotations";
@@ -20,6 +21,7 @@ export type DocumentRedactionProposal = {
     confirmation: true;
 };
 export type DocumentRedactionOperation = {
+    history?: DocumentRedactionSaveHistory | null;
     operationId: string;
     stepId: string;
     sourceAssetId: string;
