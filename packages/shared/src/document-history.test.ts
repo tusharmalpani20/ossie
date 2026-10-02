@@ -30,3 +30,12 @@ test("True Redaction history distinguishes removed derivative pixels from revers
     summary: "Selected pixels removed in a derivative; original screenshot remains stored.",
   });
 });
+test("screenshot replacement history distinguishes a reference switch from pixel removal", () => {
+  expect(historyOperationInfo("content.draft.screenshot-replaced", {
+    changes: { sourceAssetId: "private-source", replacementAssetId: "private-target", annotationsRemoved: 2, cropRemoved: true },
+  })).toEqual({
+    type: "screenshot-replacement",
+    label: "Screenshot replaced",
+    summary: "Step screenshot switched to a Project Media Asset; earlier saved states remain unchanged.",
+  });
+});

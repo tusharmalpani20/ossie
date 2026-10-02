@@ -1,5 +1,5 @@
 import type { DocumentDraft } from "./draft-types";
-export type DocumentHistoryType = "creation" | "editing" | "block-order" | "text-insertion" | "section-order" | "section-insertion" | "restoration" | "annotations" | "redaction" | "other";
+export type DocumentHistoryType = "creation" | "editing" | "block-order" | "text-insertion" | "section-order" | "section-insertion" | "restoration" | "annotations" | "redaction" | "screenshot-replacement" | "other";
 export type DocumentHistoryContext = {
   id: string;
   projectId: string;
@@ -53,7 +53,7 @@ export const DOCUMENT_HISTORY_FILTERS: ReadonlyArray<{
   value: DocumentHistoryType | "all";
   label: string;
 }> = [
-  { value: "all", label: "All changes" }, { value: "annotations", label: "Screenshot annotations" }, { value: "redaction", label: "True Redaction" }, { value: "creation", label: "Creation" },
+  { value: "all", label: "All changes" }, { value: "annotations", label: "Screenshot annotations" }, { value: "redaction", label: "True Redaction" }, { value: "screenshot-replacement", label: "Screenshot replacement" }, { value: "creation", label: "Creation" },
   { value: "editing", label: "Editing" }, { value: "block-order", label: "Block order" },
   { value: "text-insertion", label: "Text insertion" }, { value: "section-order", label: "Section order" },
   { value: "section-insertion", label: "Section insertion" }, { value: "restoration", label: "Restoration" }, { value: "other", label: "Other changes" },
@@ -65,6 +65,7 @@ export const DOCUMENT_HISTORY_OPERATIONS: ReadonlyArray<{
 }> = [
   { operation: "content.draft.annotations_saved", type: "annotations", label: "Screenshot annotations saved" },
   { operation: "content.draft.redacted", type: "redaction", label: "Screenshot redacted" },
+  { operation: "content.draft.screenshot-replaced", type: "screenshot-replacement", label: "Screenshot replaced" },
   { operation: "content.draft.restored", type: "restoration", label: "Document restored" },
   { operation: "content.draft.created", type: "creation", label: "Document created" },
   { operation: "content.draft.edited", type: "editing", label: "Document edited" },
@@ -87,6 +88,7 @@ export const DOCUMENT_HISTORY_EDIT_FIELDS = [
   { key: "removedText", kind: "array", singular: "Text block removed", plural: "Text blocks removed" },
 ] as const;
 export const DOCUMENT_HISTORY_REDACTION_SUMMARY = "Selected pixels removed in a derivative; original screenshot remains stored.";
+export const DOCUMENT_HISTORY_REPLACEMENT_SUMMARY = "Step screenshot switched to a Project Media Asset; earlier saved states remain unchanged.";
 export const DOCUMENT_HISTORY_ANNOTATION_FIELDS = [
   { key: "annotationsAdded", kind: "count", singular: "Annotation added", plural: "Annotations added" },
   { key: "annotationsRemoved", kind: "count", singular: "Annotation removed", plural: "Annotations removed" },
@@ -116,6 +118,8 @@ export function historyOperationInfo(operation: string, summary: unknown): {
   const readable = { type, label };
   if (type === "redaction")
     return { ...readable, summary: DOCUMENT_HISTORY_REDACTION_SUMMARY };
+  if (type === "screenshot-replacement")
+    return { ...readable, summary: DOCUMENT_HISTORY_REPLACEMENT_SUMMARY };
   const data = record(summary), changes = record(data.changes);
   const parts: string[] = [];
   if (info.type === "editing" || info.type === "annotations") {
