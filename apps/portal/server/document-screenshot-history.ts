@@ -12,6 +12,7 @@ export async function latestScreenshotOperation(tx: TransactionSQL, id: string, 
  UNION ALL SELECT actor_id,operation_id,revision FROM document_attachment_operations WHERE content_id=${id} AND generation=${generation} AND step_id=${stepId}
  UNION ALL SELECT actor_id,operation_id,revision FROM document_annotation_history_operations WHERE content_id=${id} AND generation=${generation} AND step_id=${stepId}
  UNION ALL SELECT actor_id,operation_id,revision FROM document_replacement_history_operations WHERE content_id=${id} AND generation=${generation} AND step_id=${stepId}
+ UNION ALL SELECT actor_id,operation_id,revision FROM document_removal_history_operations WHERE content_id=${id} AND generation=${generation} AND step_id=${stepId}
  ) actions ORDER BY revision DESC LIMIT 1`)[0] as {
         actorId: string;
         operationId: string;
