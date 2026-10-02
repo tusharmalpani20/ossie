@@ -42,6 +42,8 @@ export async function projectMediaRoutes(db: SQL, storage: MediaStorage, request
     throw new ApiError(404, "This endpoint is unavailable.");
   }
   if (request.method === "GET" && !assetId) {
+    const mime = url.searchParams.get("mime");
+    if (mime !== null && mime !== "image/gif") throw new ApiError(422, "Choose a valid media scope.");
     const q = (url.searchParams.get("q") || "").trim();
     const filter = url.searchParams.get("filter") || "all";
     const sort = url.searchParams.get("sort") || "newest";
@@ -50,9 +52,9 @@ export async function projectMediaRoutes(db: SQL, storage: MediaStorage, request
     if (!["all", "screenshots", "images", "unused"].includes(filter) || !["newest", "name"].includes(sort) || !Number.isSafeInteger(page) || page < 1 || page > 1000000 || ![25, 50, 100].includes(pageSize)) throw new ApiError(422, "Choose valid media filters and pagination.");
     return respond(await authenticatedMutation(db, auth, async tx => {
       await projectAccess(tx, auth, projectId);
-      const all = await tx`SELECT count(*)::int AS count FROM media_assets WHERE project_id=${projectId}`;
+      const all = await tx`SELECT count(*)::int AS count FROM media_assets WHERE project_id=${projectId} AND (${mime}::text IS NULL OR mime_type=${mime})`;
       const criteria = filter === "screenshots" ? "a.has_capture" : filter === "unused" ? "NOT EXISTS(SELECT 1 FROM media_references r WHERE r.asset_id=a.id)" : "TRUE";
-      const where = ` AND ${criteria} AND (position(lower($2) in lower(a.filename))>0 OR position(lower($2) in lower(a.title))>0)`;
+      const where = ` AND ${mime ? "a.mime_type='image/gif' AND " : ""}${criteria} AND (position(lower($2) in lower(a.filename))>0 OR position(lower($2) in lower(a.title))>0)`;
       const counts = await tx.unsafe(`SELECT count(*)::int AS count FROM (${mediaSelect}${where}) assets`, [projectId, q]);
       const total = counts[0].count;
       const effectivePage = Math.min(page, Math.max(1, Math.ceil(total / pageSize)));
