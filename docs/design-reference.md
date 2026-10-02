@@ -531,3 +531,25 @@ A Divider is a body-free, title-free semantic rule inside an existing Section. R
 Review verdicts: fit complete controls/shadows at1280×800 and390×844; spacing separates preview/gap/error/actions; hierarchy distinguishes Document/inspector/Dialog/rule; visible contrast is readable with browser checks pending; alignment shares edges and wraps narrow actions; realistic Check sources/article/References copy contains no opaque IDs; branding retains original octopus. Supporting insertion `rtiX6mOT9l` / `gNpdGbmfdr` and empty `5uM2q_lH5L` / `bm8FgbAFrB` were personally inspected. Runtime must focus the mounted selected heading after Dialog closes and avoid every prior non-Header branch that assumes a rich body.
 
 The reviewed-gap pair was refined after initial inspection to replace technical inspector-focus copy with “The Divider will appear at this position. You can move it afterward.” Root personally re-inspected both updated screenshots: actions, text wrapping, fit and all seven visual criteria remain sound. Focus behavior remains an implementation requirement, separate from product copy.
+
+## Document standalone GIF — slice 041 targets
+
+These twenty-two new frames cover an existing same-Project GIF inserted at an exact reviewed Section gap. The original frames are preserved. The GIF payload is fixed after insertion: no body, title or native alt editor is implied. The outline label is GIF block, and GIFs do not consume Step numbers. Static poster content follows the inspected synthetic Reference Library screenshot; it is a composition reference, not evidence of animated playback.
+
+| State | Desktop | Narrow | Contract |
+| --- | --- | --- | --- |
+| Selected paused GIF | `_zHUV2JM4K` | `FLQRfhKxnv` | Static poster, explicit Play GIF, fixed informative description/role and contextual move/insertion. Pause shows a still; next Play restarts. |
+| Selected playing GIF | `tuFuqnWNXS` | `4oqZjYLGkd` | Explicit Pause GIF and Playing state; fixed payload remains readable. Actual motion and restart behavior require browser verification. |
+| Blank first action | `UZsF5H9nkV` | `7rN13GW8ao` | Empty Section offers Add GIF alongside existing Step/Text actions, without invented upload/capture controls. |
+| No Project GIF assets | `8ebTKUewcM` | `j3N584_mAb` | Separate SVG empty illustration, Cancel and Project Media Library route. No unfiltered Library count is inferred from MIME-scoped counts. |
+| Project GIF picker | `2Y823lN-U1` | `II0Gj_uLmx` | GIF-only search, visible Sort, scoped counts, paging/page size, retained selection and Review selected GIF. Runtime must window and expose all results to keyboard users. |
+| Reviewed named gap | `S0ldvQ7AwP` | `QBc_UdAc2Z` | Static selected poster, named Section/after/before neighbors, explicit informative/Decorative purpose and required alt review. Description/purpose stay fixed after insertion. |
+| Invalid informative alt | `7worQIoU7T` | `kL_qdzHEFR` | Error summary and adjacent invalid field treatment, retained exact gap, disabled Add and reachable Cancel. |
+| Creation outcome unknown | `_6h2bihkJZ` | `NDJQfJYQ7j` | Frozen chosen GIF, human gap and reviewed alt; exact Check GIF status is active while Cancel/repeated Add and editing/navigation are paused. |
+| Changed-position failure | `sZg66RSmPx` | `B_8zpnISZW` | Original gap remains visible, readable peer-order conflict, explicit Review current position, disabled Add and Cancel. |
+| Reviewed Section unavailable | `Kz9_OvB4sI` | `7xi-LGumb4` | Frozen human gap, explicit unavailable Section error, disabled Review/Add and Cancel guidance to choose a new available position. |
+| GIF original unavailable | `H4XdXmBOaT` | `U12tvxAQ1x` | Failed-image SVG, retained proposal, no inserted-block claim, Retry GIF/Choose another/Cancel and verified-source requirement before Add. |
+
+All twenty-two final screenshots were personally inspected. **Fit:** complete controls and shadows fit 1280×800 and 390×844 without clipping. **Spacing:** fields, previews, errors and actions remain separated; action gaps are 16px. **Hierarchy:** Document, inspector, modal, selected asset and recovery messages are distinguishable. **Contrast:** ink/white/lavender and error treatments are visibly readable, with runtime theme checks still required. **Alignment:** picker rows and fields share edges; narrow actions wrap inside the sheet. **Realism:** named article/References neighbors, plausible filenames/dimensions and GIF-only counts replace opaque identifiers. **Branding:** the original purple octopus is retained, with separate SVG empty/failure illustrations.
+
+Screenshot review prompted targeted fixes: fixed GIF block outline labels, no-GIF copy without an unsupported total-Library count, visible narrow Sort, a wider desktop Sort field and contained miniature poster text. Purpose-choice appearance must use an existing shared purpose control, not authorize a custom primitive. These frames do not establish shipped persistence, permissions, source verification, virtualization, focus or motion behavior; actual browser verification remains required.
