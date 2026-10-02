@@ -1,3 +1,7 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import type { DocumentAnnotation } from "@ossie/shared";
+import { DocumentAnnotatedImage } from "./DocumentAnnotatedImage";
 import { expect, test } from "bun:test";
 import {
   adjustRectangle,
@@ -66,4 +70,39 @@ test("one drag is one staged Undo action, a divergent edit drops Redo, retention
   expect(history.undoCount).toBe(100);
   for (let i = 0; i < 100; i++) history.undo();
   expect(history.value.x).toBe(13);
+});
+
+test("mixed marks preserve kind and array order in the saved screenshot renderer", () => {
+  const marks: DocumentAnnotation[] = [
+    {
+      id: "01M3XCHYABZKBWQS08VDFWX74P",
+      type: "highlight",
+      x: 0.1,
+      y: 0.1,
+      width: 0.2,
+      height: 0.2,
+      label: "Highlighted entry",
+    },
+    {
+      id: "01M3XCHYABZKBWQS08VDFWX74Q",
+      type: "box",
+      x: 0.5,
+      y: 0.5,
+      width: 0.3,
+      height: 0.3,
+      label: "Outlined details",
+    },
+  ];
+  const rendered = renderToStaticMarkup(
+    createElement(DocumentAnnotatedImage, {
+      src: "/protected-original",
+      altText: "Workflow",
+      annotations: marks,
+    }),
+  );
+  expect(rendered).toContain('class="document-highlight"');
+  expect(rendered).toContain('class="document-box"');
+  expect(rendered.indexOf("Highlight 1:")).toBeLessThan(
+    rendered.indexOf("Box 2:"),
+  );
 });

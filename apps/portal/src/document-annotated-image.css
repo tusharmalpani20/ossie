@@ -31,3 +31,10 @@
 .document-highlight-labels ol {
   padding-left: 24px;
 }
+
+.document-box {
+  fill: none;
+  stroke: var(--foreground);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}

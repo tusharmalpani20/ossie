@@ -1,7 +1,6 @@
 import type { SyntheticEvent } from "react";
-import type { DocumentStep } from "@ossie/shared";
+import type { DocumentAnnotation } from "@ossie/shared";
 import "./document-annotated-image.css";
-type Highlight = DocumentStep["annotations"][number];
 export function DocumentAnnotatedImage({
   src,
   altText,
@@ -14,7 +13,7 @@ export function DocumentAnnotatedImage({
   src: string;
   altText: string;
   decorative?: boolean;
-  annotations: readonly Highlight[];
+  annotations: readonly DocumentAnnotation[];
   className?: string;
   onLoad?: (event: SyntheticEvent<HTMLImageElement>) => void;
   onError?: (event: SyntheticEvent<HTMLImageElement>) => void;
@@ -36,17 +35,22 @@ export function DocumentAnnotatedImage({
               y={mark.y}
               width={mark.width}
               height={mark.height}
-              className="document-highlight"
+              className={
+                mark.type === "box" ? "document-box" : "document-highlight"
+              }
             />
           ))}
         </svg>
       </div>
       {!!annotations.length && (
         <figcaption className="document-highlight-labels">
-          <strong>Highlights:</strong>
+          <strong>Annotations:</strong>
           <ol>
-            {annotations.map((mark) => (
-              <li key={mark.id}>{mark.label}</li>
+            {annotations.map((mark, index) => (
+              <li key={mark.id}>
+                {mark.type === "box" ? "Box" : "Highlight"} {index + 1}:{" "}
+                {mark.label}
+              </li>
             ))}
           </ol>
         </figcaption>
