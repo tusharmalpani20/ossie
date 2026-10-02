@@ -13,6 +13,7 @@ import {
   DialogDescription,
 } from "@ossie/ui/components/dialog";
 import { DocumentBodyRenderer } from "./DocumentBodyRenderer";
+import { DocumentAnnotatedImage } from "./DocumentAnnotatedImage";
 
 type Item = {
   id: string;
@@ -121,10 +122,12 @@ export function DocumentHistoryPreview({
               {active.block?.type === "step" && (
                 <>
                   {!imageFailed ? (
-                    <img
+                    <DocumentAnnotatedImage
                       className="content-image"
                       src={`/api/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(active.block.assetId)}/original?v=${retry}`}
-                      alt={active.block.altText}
+                      altText={active.block.altText}
+                      decorative={active.block.decorative}
+                      annotations={active.block.annotations}
                       onError={() => {
                         setImageFailed(true);
                         onImageFailure();
@@ -161,7 +164,9 @@ export function DocumentHistoryPreview({
                   )}
                   <p className="content-meta">
                     Saved screenshot description:{" "}
-                    {active.block.altText || "Empty description"}
+                    {active.block.decorative
+                      ? "Decorative image"
+                      : active.block.altText || "Empty description"}
                   </p>
                 </>
               )}
