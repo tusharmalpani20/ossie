@@ -6,6 +6,11 @@ import {
   canonicalReplacementHistoryProposal,
   canonicalReplacementState,
   canonicalRemovalHistoryProposal,
+  canonicalAttachmentHistoryProposal,
+  canonicalAttachmentHistoryState,
+  attachmentHistoryState,
+  type DocumentAttachmentHistoryOperation,
+  type DocumentAttachmentHistoryStatus,
   canonicalRemovalHistoryState,
   removalHistoryState,
   replacementState,
@@ -26,6 +31,7 @@ import type {
   AnnotationHistory,
   ReplacementHistory,
   RemovalHistory,
+  AttachmentHistory,
   HistoryDirection,
 } from "./draft-session-history";
 import type { StructureView } from "./draft-structure-controller";
@@ -40,12 +46,12 @@ const initial: StructureView = {
 };
 
 type Operation = DocumentAnnotationHistoryOperation |
-  DocumentReplacementHistoryOperation | DocumentRemovalHistoryOperation;
+  DocumentReplacementHistoryOperation | DocumentRemovalHistoryOperation | DocumentAttachmentHistoryOperation;
 type Status = DocumentAnnotationHistoryStatus |
-  DocumentReplacementHistoryStatus | DocumentRemovalHistoryStatus;
+  DocumentReplacementHistoryStatus | DocumentRemovalHistoryStatus | DocumentAttachmentHistoryStatus;
 type Destination = DocumentAnnotationBaseline | DocumentReplacementState | DocumentRemovalHistoryState;
 
-/** Three screenshot families share exact recovery, with distinct snapshot/asset validation. */
+/** Four screenshot families share exact recovery, with distinct snapshot/asset validation. */
 export class DraftScreenshotHistoryController {
   view = { ...initial };
   private active = true;
@@ -58,7 +64,7 @@ export class DraftScreenshotHistoryController {
     reject: (reason: Error) => void;
   } | null = null;
   constructor(
-    private readonly family: "annotation" | "replacement" | "removal",
+    private readonly family: "annotation" | "replacement" | "removal" | "attachment",
     private readonly contentId: string,
     private readonly generation: number,
     private readonly doc: Y.Doc,
@@ -72,14 +78,18 @@ export class DraftScreenshotHistoryController {
   ) { }
   private get label() {
     return this.family === "annotation" ? "annotation"
-      : this.family === "replacement" ? "screenshot replacement" : "screenshot removal";
+      : this.family === "replacement" ? "screenshot replacement"
+        : this.family === "removal" ? "screenshot removal" : "screenshot attachment";
   }
   private get endpoint() {
     return this.family === "annotation"
       ? "annotation-history-operations"
-      : this.family === "replacement" ? "replacement-history-operations" : "removal-history-operations";
+      : this.family === "replacement" ? "replacement-history-operations"
+        : this.family === "removal" ? "removal-history-operations" : "attachment-history-operations";
   }
   private canonical(value: Destination) {
+    if (this.family === "attachment")
+      return canonicalAttachmentHistoryState(attachmentHistoryState(value));
     if (this.family === "removal")
       return canonicalRemovalHistoryState(removalHistoryState(value));
     if (this.family === "replacement") {
@@ -132,7 +142,7 @@ export class DraftScreenshotHistoryController {
       throw new Error(`The ${this.label} inverse destination could not be confirmed.`);
     if (value.content.generation === this.generation && value.content.revision === operation.revision) {
       let actual: Destination;
-      if (this.family === "removal" && operation.assetId === null) {
+      if ((this.family === "removal" || this.family === "attachment") && operation.assetId === null) {
         actual = removalStepState(value.draft, operation.stepId);
       } else {
         if (operation.assetId === null) throw new Error("This screenshot history requires an image.");
@@ -203,8 +213,15 @@ export class DraftScreenshotHistoryController {
     if (!destination || !source) throw new Error("This removal has no supported history.");
     return this.submit(entry, direction, latest, source.assetId, destination) as Promise<DocumentRemovalHistoryOperation>;
   }
+  inverseAttachment(entry: AttachmentHistory, direction: HistoryDirection, latest: string) {
+    if (this.family !== "attachment") throw new Error("Attachment history is unavailable.");
+    const destination = direction === "undo" ? entry.history?.before : entry.history?.after;
+    const source = direction === "undo" ? entry.history?.after : entry.history?.before;
+    if (!destination || !source) throw new Error("This attachment has no supported history.");
+    return this.submit(entry, direction, latest, source.assetId, destination) as Promise<DocumentAttachmentHistoryOperation>;
+  }
   private async submit(
-    entry: AnnotationHistory | ReplacementHistory | RemovalHistory,
+    entry: AnnotationHistory | ReplacementHistory | RemovalHistory | AttachmentHistory,
     direction: HistoryDirection,
     latest: string,
     assetId: string | null,
@@ -226,7 +243,9 @@ export class DraftScreenshotHistoryController {
         expectedOperationId: latest,
       };
       let canonicalProposal: string;
-      if (this.family === "removal") {
+      if (this.family === "attachment") {
+        canonicalProposal = canonicalAttachmentHistoryProposal({ contentId: this.contentId, ...proposal });
+      } else if (this.family === "removal") {
         canonicalProposal = canonicalRemovalHistoryProposal({ contentId: this.contentId, ...proposal });
       } else {
         if (proposal.assetId === null) throw new Error("This screenshot history requires an image.");

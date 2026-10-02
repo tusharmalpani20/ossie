@@ -15,6 +15,8 @@ import {
   canonicalReplacementState,
   canonicalRemovalState,
   type DocumentRemovalOperation,
+  type DocumentAttachmentOperation,
+  type DocumentAttachmentHistoryOperation,
   type DocumentRemovalHistoryOperation,
   type DocumentReplacementOperation,
   type DocumentReplacementHistoryOperation,
@@ -55,6 +57,7 @@ export type TextHistory = {
   generation: number;
   revision: number;
 };
+export type AttachmentHistory = DocumentAttachmentOperation & { sourceOperationId: string };
 export type RemovalHistory = DocumentRemovalOperation & { sourceOperationId: string };
 export type ReplacementHistory = DocumentReplacementOperation & { sourceOperationId: string };
 export type AnnotationHistory = DocumentAnnotationOperation & { sourceOperationId: string };
@@ -66,7 +69,8 @@ type Entry =
   | { type: "sectionLifecycle"; section: SectionLifecycleHistory }
   | { type: "annotation"; annotation: AnnotationHistory }
   | { type: "replacement"; replacement: ReplacementHistory }
-  | { type: "removal"; removal: RemovalHistory };
+  | { type: "removal"; removal: RemovalHistory }
+  | { type: "attachment"; attachment: AttachmentHistory };
 export type HistoryDirection = "undo" | "redo";
 
 /** Visible local prose may be invalid until Undo corrects it; hidden prose never may. */
@@ -158,13 +162,15 @@ export class DraftSessionHistory {
     const retainedReceipts = new Set([...this.undo, ...this.redo].flatMap(entry =>
       entry.type === "annotation" ? [entry.annotation.sourceOperationId] :
         entry.type === "replacement" ? [entry.replacement.sourceOperationId] :
-          entry.type === "removal" ? [entry.removal.sourceOperationId] : []));
+          entry.type === "removal" ? [entry.removal.sourceOperationId] :
+            entry.type === "attachment" ? [entry.attachment.sourceOperationId] : []));
     for (const id of this.screenshotReceipts)
       if (!retainedReceipts.has(id)) this.screenshotReceipts.delete(id);
     const retainedScreenshots = new Set([...this.undo, ...this.redo].flatMap(entry =>
       entry.type === "annotation" ? [entry.annotation.stepId] :
         entry.type === "replacement" ? [entry.replacement.stepId] :
-          entry.type === "removal" ? [entry.removal.stepId] : []));
+          entry.type === "removal" ? [entry.removal.stepId] :
+            entry.type === "attachment" ? [entry.attachment.stepId] : []));
     for (const id of this.latestOwnScreenshot.keys())
       if (!retainedScreenshots.has(id)) this.latestOwnScreenshot.delete(id);
     const retained = new Set(
@@ -310,6 +316,28 @@ export class DraftSessionHistory {
     this.unavailable = "";
     this.changed();
   }
+  confirmAttachment(operation: DocumentAttachmentOperation) {
+    if (!operation.history || this.screenshotReceipts.has(operation.operationId) ||
+      operation.revision <= this.screenshotRevision) return;
+    const { before, after } = operation.history;
+    canonicalRemovalState(before);
+    canonicalReplacementState(after);
+    if (before.assetId !== null || after.assetId !== operation.assetId || after.annotations.length || Object.hasOwn(after, "crop"))
+      throw new Error("The attachment history identity could not be confirmed.");
+    this.actor.stopCapturing();
+    this.drop(this.redo.splice(0));
+    this.undo.push({
+      type: "attachment", attachment: {
+        ...structuredClone(operation), sourceOperationId: operation.operationId,
+      },
+    });
+    this.screenshotReceipts.add(operation.operationId);
+    this.screenshotRevision = operation.revision;
+    this.latestOwnScreenshot.set(operation.stepId, operation.operationId);
+    this.trim();
+    this.unavailable = "";
+    this.changed();
+  }
   /** Scratch state retains original IDs/deleted payloads; preflight never edits the live room. */
   private preflight(item: StackItem, direction: HistoryDirection) {
     const scratch = new Y.Doc({ gc: false });
@@ -425,6 +453,11 @@ export class DraftSessionHistory {
       direction: HistoryDirection,
       latestOwnOperation: string,
     ) => Promise<DocumentRemovalHistoryOperation>,
+    attachment?: (
+      entry: AttachmentHistory,
+      direction: HistoryDirection,
+      latestOwnOperation: string,
+    ) => Promise<DocumentAttachmentHistoryOperation>,
   ) {
     if (this.busy) return;
     const from = this[direction],
@@ -435,7 +468,13 @@ export class DraftSessionHistory {
     this.unavailable = "";
     this.changed();
     try {
-      if (entry.type === "removal") {
+      if (entry.type === "attachment") {
+        if (!attachment) throw new Error("Screenshot attachment history is unavailable.");
+        const receipt = await attachment(entry.attachment, direction,
+          this.latestOwnScreenshot.get(entry.attachment.stepId) ?? entry.attachment.operationId);
+        this.latestOwnScreenshot.set(receipt.stepId, receipt.operationId);
+        entry.attachment = { ...entry.attachment, operationId: receipt.operationId, revision: receipt.revision };
+      } else if (entry.type === "removal") {
         if (!removal) throw new Error("Screenshot removal history is unavailable.");
         const receipt = await removal(entry.removal, direction,
           this.latestOwnScreenshot.get(entry.removal.stepId) ?? entry.removal.operationId);

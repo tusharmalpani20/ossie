@@ -1,5 +1,7 @@
 import {
   canonicalAttachmentProposal,
+  canonicalAttachmentBaseline,
+  canonicalAttachmentState,
   type DocumentAttachmentReview,
   type DocumentAttachmentProposal,
   type DocumentAttachmentStatus,
@@ -14,7 +16,7 @@ export type AttachmentCandidate = Pick<
 >;
 export type AttachmentSaveView = {
   phase:
-    "loading" | "ready" | "pending" | "unknown" | "failed" | "stale" | "saved";
+  "loading" | "ready" | "pending" | "unknown" | "failed" | "stale" | "saved";
   review: DocumentAttachmentReview | null;
   error: string;
   checking: boolean;
@@ -47,8 +49,8 @@ export class AttachmentSaveController {
       value: DocumentAttachmentStatus,
     ) => Promise<void> | void,
     private request: typeof api = api,
-    private denied: () => void = () => {},
-  ) {}
+    private denied: () => void = () => { },
+  ) { }
   get blocked() {
     return this.view.phase === "pending" || this.view.phase === "unknown";
   }
@@ -175,6 +177,28 @@ export class AttachmentSaveController {
           "This operation has no saved attachment receipt. Review the current Step before another explicit Attach.",
       });
       return;
+    }
+    if (!Number.isSafeInteger(value.operation.revision) || value.operation.revision < 1 ||
+      !/^[0-9a-f]{64}$/.test(value.operation.stateDigest)) throw new Error("The attachment receipt could not be confirmed.");
+    // The exact proposal determines the saved result even for a legacy receipt
+    // without Undo eligibility, or when the current Step has changed afterward.
+    const proposedAfter = canonicalAttachmentState({
+      assetId: attempt.proposal.attachmentAssetId, annotations: [],
+      altText: attempt.proposal.altText, decorative: attempt.proposal.decorative,
+    });
+    const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(proposedAfter));
+    const immutableDigest = [...new Uint8Array(bytes)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+    if (immutableDigest !== value.operation.stateDigest)
+      throw new Error("The immutable attachment result could not be confirmed.");
+    const history = value.operation.history;
+    if (history) {
+      const reviewed = this.view.review?.step;
+      const before = canonicalAttachmentBaseline(history.before);
+      const after = canonicalAttachmentState(history.after);
+      if (!reviewed || before !== canonicalAttachmentBaseline({
+        assetId: null, annotations: [], altText: reviewed.altText, decorative: false,
+      }) || after !== proposedAfter)
+        throw new Error("The attachment history snapshots could not be confirmed.");
     }
     const digest =
       value.content.generation === this.generation

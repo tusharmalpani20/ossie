@@ -74,7 +74,7 @@ async function receipt(
     operation: {
       operationId,
       stepId,
-            assetId: attachmentId,
+      assetId: attachmentId,
       generation: 1,
       revision: 2,
       stateDigest,
@@ -98,7 +98,7 @@ async function receipt(
 test("a screenshot-less Step receives a verified Library attachment review without pretending it is a replacement", async () => {
   const request = (async () => review) as typeof api;
   const controller = new AttachmentSaveController(
-    id, 1, stepId, () => {}, async () => "allowed", () => {}, request,
+    id, 1, stepId, () => { }, async () => "allowed", () => { }, request,
   );
   await controller.review(attachmentId);
   expect(controller.view.phase).toBe("ready");
@@ -121,7 +121,7 @@ test("lost attachment response resolves its attachment receipt using exact GET w
     id,
     1,
     stepId,
-    () => {},
+    () => { },
     async () => "allowed",
     () => {
       accepted++;
@@ -168,7 +168,7 @@ test("confirmed absence requires fresh review and explicit confirmation; older g
     id,
     1,
     stepId,
-    () => {},
+    () => { },
     async () => "stale",
     () => {
       accepted++;
@@ -209,7 +209,7 @@ test("a malformed same-revision attachment state cannot be applied to the live r
     id,
     1,
     stepId,
-    () => {},
+    () => { },
     async () => "allowed",
     () => {
       accepted++;
@@ -235,11 +235,11 @@ test("known session denial during creation clears the review and invokes private
     id,
     1,
     stepId,
-    () => {},
+    () => { },
     async () => {
       throw new Error("Authority follow-up must not be needed");
     },
-    () => {},
+    () => { },
     request,
     () => {
       expect(controller.view.review).toBeNull();
@@ -273,9 +273,9 @@ test("confirmed earlier attachment remains distinct from a newer current target"
     id,
     1,
     stepId,
-    () => {},
+    () => { },
     async () => "allowed",
-    () => {},
+    () => { },
     request,
   );
   await controller.review(attachmentId);
@@ -315,7 +315,7 @@ test("an attachment same-revision receipt cannot invent Crop even with a self-co
     id,
     1,
     stepId,
-    () => {},
+    () => { },
     async () => "allowed",
     () => {
       accepted++;
@@ -340,7 +340,7 @@ test("a receipt for another destination cannot confirm the reviewed attachment",
     id,
     1,
     stepId,
-    () => {},
+    () => { },
     async () => "allowed",
     () => {
       accepted++;
@@ -376,7 +376,7 @@ test("a prior confirmed attachment stays resolved after a newer same-generation 
     id,
     1,
     stepId,
-    () => {},
+    () => { },
     async () => "allowed",
     () => {
       accepted++;
@@ -403,7 +403,7 @@ test("same-revision attachment rejects noncanonical decorative and Crop fields b
       return value;
     }) as typeof api;
     const controller = new AttachmentSaveController(
-      id, 1, stepId, () => {}, async () => "allowed",
+      id, 1, stepId, () => { }, async () => "allowed",
       () => { accepted++; },
       request,
     );
@@ -411,5 +411,33 @@ test("same-revision attachment rejects noncanonical decorative and Crop fields b
     await controller.save(candidate);
     expect(accepted).toBe(0);
     expect(controller.view.phase).toBe("unknown");
+  }
+});
+
+test("eligible attachment history binds the original hidden alt and reviewed result independently of newer current state", async () => {
+  for (const malformed of ["valid", "digest", "before", "after", "marks", "crop", "legacy-valid", "legacy-digest"] as const) {
+    let accepted = 0;
+    const request = (async (path: string) => {
+      if (path.includes("attachment-review")) return review;
+      const value = await receipt(path.split("/").at(-1)!); value.content.revision = 3;
+      value.operation!.history = {
+        before: { assetId: null, annotations: [], altText: review.step.altText, decorative: false },
+        after: { assetId: attachmentId, annotations: [], altText: candidate.altText, decorative: false },
+      };
+      if (malformed === "legacy-valid" || malformed === "legacy-digest") value.operation!.history = null;
+      if (malformed === "digest" || malformed === "legacy-digest") value.operation!.stateDigest = "0".repeat(64);
+      if (malformed === "before") value.operation!.history!.before.altText = "Wrong previous hidden description";
+      if (malformed === "after") value.operation!.history!.after.assetId = sourceId;
+      if (malformed === "marks") value.operation!.history!.after.annotations = [{ id: sourceId, type: "box", x: .1, y: .1, width: .2, height: .2, label: "Unreviewed mark" }];
+      if (malformed === "crop") value.operation!.history!.after.crop = { x: .1, y: .1, width: .2, height: .2 };
+      const target = value.draft.sections[0]!.blocks[0]!; if (target.type !== "step") throw new Error();
+      target.assetId = null; target.altText = "Later hidden peer description";
+      return value;
+    }) as typeof api;
+    const controller = new AttachmentSaveController(id, 1, stepId, () => { }, async () => "allowed", () => { accepted++; }, request);
+    await controller.review(attachmentId); await controller.save(candidate);
+    expect(accepted).toBe(malformed === "valid" || malformed === "legacy-valid" ? 1 : 0);
+    expect(controller.view.phase).toBe(malformed === "valid" || malformed === "legacy-valid" ? "saved" : "unknown");
+    expect(controller.view.currentMatches).toBe(false);
   }
 });
