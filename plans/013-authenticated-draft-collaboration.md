@@ -1,6 +1,6 @@
 # Authenticated live Draft labels and durable edits
 
-Status: planned, 2026-10-02. Builds on typed initial Drafts (011) and verified browser capture (012).
+Status: implemented and verified, 2026-10-02. Builds on typed initial Drafts (011) and verified browser capture (012).
 
 ## Small useful path
 
@@ -43,3 +43,15 @@ Primary integration references: [Bun support](https://tiptap.dev/docs/hocuspocus
 ## Actual design inspection
 
 The UI reviewer read the governing theme/control/screen/reference documents and screenshot-inspected populated Document HGF9FFFsKF / 7U4aSl2lFF, blank 5uM2q_lH5L / bm8FgbAFrB, save failure acToprI-fy / VBzrUZgPYU and coediting/actor Undo XWrd0eJBqx / AXakZPZbik. Demo disconnected VxKHhgcynD / uUuVcDK2MF was inspected only as shared reconnect composition; no Document-specific disconnected pair is indexed. This slice composes the existing outline/protected image shell with supported label fields and actual presence; body/structural controls stay absent. Rich Document canvas is a later deliberate schema/binding addition.
+
+## Closeout evidence and limits
+
+Implemented label-only shared editing for existing Document and Demo structures, server-stamped presence, actor-only 100-group Undo/Redo, explicit reconnect and in-page proposal retention. PostgreSQL commit precedes room application and saved ACK. Every outbound frame sends under fresh Session/Organization/Project permission locks; a final pinned-owner check inside persistence rolls back ownership loss during a Content lock wait. Concurrent upgrades recheck the 128-connection cap synchronously; application queues and native Bun backpressure are bounded, and failed/backpressured sends close rather than masquerading as delivered ACKs.
+
+Verification: full server suite 136 tests / 2,527 assertions passed before the final connection-cap regression; the final real transport suite then passed 10 / 89, including concurrent cap/recovery. Store suite passes 10 / 102, shared suite 12 / 95, extension suite 36 / 149; final `bun run check` passes. Actual providers test async commit gating, two actors, reload, rejected origins/credentials/rooms, invalid updates and audit rollback without fan-out/ACK, queue recovery, fresh revoked recipients, presence impersonation and pinned-backend loss/replacement. The store tests also cover authority expiry during locks, full-state size/dependencies, frozen structure, media protection, exact replay and final owner rollback.
+
+Actual Chromium accounts Synthetic Capture Author and Synthetic Second Editor coedited the captured two-Step Document and one-Screen Demo. Title/summary and captured Step alt text converged; own Undo/Redo preserved the other actor's summary. A required blank label showed incomplete/unsaved state and disabled leaving while peers retained the last valid value. A real server stop retained an in-page summary; explicit reconnect after restart saved it and delivered it to the peer. Two disconnected 255-character proposals merged to 260: the rejected editor retained visible raw text, corrected it, reconnected and saved the corrected value to both browsers. Project membership removal through the real HTTP route cleared all private editor fields and showed the unavailable Project state. Demo Guide accessible text converged through the same boundary.
+
+Desktop and 390×844 layouts were screenshot-inspected. Added heading spacing and bounded narrow outline height through the shared VirtualList viewport variable. Desktop and narrow Document axe audits reported zero violations/incomplete checks; narrow Demo reported zero violations and one color-contrast manual category for outline rows clipped outside the bounded viewport. Screenshots/logs are disposable `/tmp` QA artifacts; synthetic data stays in the local development database.
+
+This is still a labels editor, not the complete rich Document/Demo canvas. Each meaningful incoming update creates its own audit/history record; actor-bound grouped autosaves, rich text/first Text block, structural actions, annotations/redaction, history UI/whole-Draft Restore, existing-Draft capture insertion and playback remain subsequent work. Generation denial is tested in transport/store; a real Restore-driven generation transition awaits Restore implementation. No actual slow-socket stress test, multi-worker fan-out, browser process-restart proposal recovery or six-theme browser coverage is claimed. Proposals and Undo are in-memory and disappear on reload. Ordinary dependency teardown can emit bounded 4003 messages; no credentials or private text enter those messages.

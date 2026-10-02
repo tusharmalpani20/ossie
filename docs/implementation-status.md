@@ -82,8 +82,16 @@ Evidence: 117 real server tests / 2,346 assertions, 36 extension tests / 149 Bun
 
 Restart does not restore recording authority: Finish/review or discard and start again. Review is bounded to 200 actions; instructions are generic and alt text requires human input. Cached false connections need sign-out and re-verification. Existing-Draft insertion, recents, retake/annotation/redaction and editor/player behavior remain later work.
 
+## Authenticated live Draft labels
+
+Implemented: shared title/summary and existing section/Step/Chapter/Screen/Guide label editing, server-stamped presence, actor-scoped 100-group Undo/Redo, commit-before-ACK persistence, explicit reconnect and in-page proposal recovery. Full-state validation freezes unsupported structure. Atomic actor-attributed audit/history and protected media references accompany each meaningful update. Exact-origin portal cookies alone enter rooms; outgoing frames reauthorize recipients under permission locks. A pinned PostgreSQL advisory lease enforces one collaboration owner; queues, native backpressure and concurrent connection capacity are bounded.
+
+Evidence: full server suite passed 136 / 2,527 before the final resource regression; final transport suite passes 10 / 89, store 10 / 102, shared 12 / 95 and extension 36 / 149. Final `bun run check` passes. Real two-account Chromium checks cover convergence, own Undo/Redo, required-label validation, captured Step/Guide labels, real server interruption and explicit recovery, visible correction of a 260-character merged title, and private editor clearing after actual membership removal. Inspected desktop/narrow layouts and three axe audits found zero violations; Document had zero incomplete checks, while Demo had one manual contrast category for clipped outline rows. See [slice 013](../plans/013-authenticated-draft-collaboration.md) for exact Doop references and limits.
+
+Only labels ship here. Each meaningful network update persists separately; grouped autosaves and rich text/structure/history/Restore/player remain future work. Local proposals/Undo are in-memory; no browser-process recovery or multi-worker synchronization claim is made.
+
 ## Remaining ordered work
 
-Existing-Draft insertion, Document and Demo editing/collaboration/history inspection/restore/redaction, Publications/Links/readers/embeds, Document exports, minimal analytics, appearance settings, and verified self-host deployment remain unimplemented. No production-readiness claim is made.
+Existing-Draft insertion, rich Document/Demo editing, grouped autosaves, history inspection/restore/redaction, Publications/Links/readers/embeds, Document exports, minimal analytics, appearance settings, and verified self-host deployment remain unimplemented. No production-readiness claim is made.
 
 The current Organization/invitation landing is an entry slice, not the full Organization overview. Its invitation administration now uses the shared server-paginated/windowed collection pattern. Only the default theme is exercised in these browser checks; six-preset appearance verification remains outstanding. Synthetic browser fixtures remain only in the local development database, never as production seed data.
