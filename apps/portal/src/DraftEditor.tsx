@@ -459,11 +459,13 @@ export function DraftEditor({
           )}
         </div>
       )}
-      {collaboration.move.error && !moveBlock && (
-        <p role="alert" className="form-error">
-          {collaboration.move.error}
-        </p>
-      )}
+      {collaboration.move.error &&
+        !moveBlock &&
+        !collaboration.historyUnavailable && (
+          <p role="alert" className="form-error">
+            {collaboration.move.error}
+          </p>
+        )}
       {collaboration.stale && (
         <Button variant="neutral" onClick={() => setDiscard(true)}>
           Discard old proposals and reopen current Draft
