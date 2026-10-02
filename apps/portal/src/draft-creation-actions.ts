@@ -1,6 +1,7 @@
 import type { ActorDraftUndo, DocumentBlockPlacement, DocumentSectionPlacement } from "@ossie/shared";
 import type { DraftSessionHistory } from "./draft-session-history";
 import type { DraftTextController } from "./draft-text-controller";
+import type { DraftCalloutController } from "./draft-callout-controller";
 import type { DraftStepController } from "./draft-step-controller";
 import type { DraftSectionLifecycleController } from "./draft-section-lifecycle-controller";
 import type { StructureView } from "./draft-structure-controller";
@@ -13,6 +14,7 @@ type CreationRoom = {
   history: DraftSessionHistory;
   texts: DraftTextController;
   steps: DraftStepController;
+  callouts: DraftCalloutController;
   sectionCreations: DraftSectionLifecycleController;
   moves: Controller;
   sectionMoves: Controller;
@@ -28,7 +30,7 @@ export function createDraftCreationActions(getRoom: () => CreationRoom | null) {
   function prepare() {
     const room = getRoom();
     if (!room || room.denied || room.stale || room.history.busy || [
-      room.texts, room.steps, room.sectionCreations, room.moves, room.sectionMoves,
+      room.texts, room.steps, room.callouts, room.sectionCreations, room.moves, room.sectionMoves,
       room.annotations, room.replacements, room.removals, room.attachments, room.redactions,
     ].some(controller => controller.view.pending || controller.view.unknown))
       throw new Error("Resolve the current Draft action first.");
@@ -53,6 +55,13 @@ export function createDraftCreationActions(getRoom: () => CreationRoom | null) {
       confirmed(room);
       room.history.confirmSectionLifecycle(result);
       return result.sectionId;
+    },
+    async createCallout(type: "tip" | "alert", placement: DocumentBlockPlacement) {
+      const room = prepare();
+      const result = await room.callouts.create(type, placement);
+      confirmed(room);
+      room.history.confirmCallout(result);
+      return result.blockId;
     },
     async createStep(title: string, placement: DocumentBlockPlacement) {
       const room = prepare();
