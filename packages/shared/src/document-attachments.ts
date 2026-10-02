@@ -1,3 +1,4 @@
+import type { DocumentAttachmentSaveHistory } from "./document-attachment-history";
 import type { DocumentDraft } from "./draft-types";
 import type { DocumentHistoryContext } from "./document-history";
 import { canonicalRemovalState } from "./document-removals";
@@ -37,6 +38,7 @@ export type DocumentAttachmentProposal = {
     confirmation: true;
 };
 export type DocumentAttachmentOperation = {
+    history?: DocumentAttachmentSaveHistory | null;
     operationId: string;
     stepId: string;
     assetId: string;

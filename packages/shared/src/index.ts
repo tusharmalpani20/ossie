@@ -33,3 +33,5 @@ export * from "./document-annotation-history";
 export * from "./document-replacement-history";
 
 export * from "./document-removal-history";
+
+export * from "./document-attachment-history";
