@@ -25,6 +25,8 @@ export function DocumentBodyEditor({
   focusInitially,
   onBoundary,
   onFocus,
+  onUndo,
+  onRedo,
 }: {
   fragment: Y.XmlFragment;
   awareness: Awareness | null;
@@ -34,6 +36,8 @@ export function DocumentBodyEditor({
   disabled: boolean;
   focusInitially: boolean;
   onBoundary: () => void;
+  onUndo: () => void;
+  onRedo: () => void;
   onFocus: (focused: boolean) => void;
 }) {
   const [linkOpen, setLinkOpen] = useState(false),
@@ -42,8 +46,8 @@ export function DocumentBodyEditor({
   const [, update] = useState(0);
   const caretGate = useRef(caretsEnabled && !disabled);
   caretGate.current = caretsEnabled && !disabled;
-  const callbacks = useRef({ onBoundary, onFocus });
-  callbacks.current = { onBoundary, onFocus };
+  const callbacks = useRef({ onBoundary, onFocus, onUndo, onRedo });
+  callbacks.current = { onBoundary, onFocus, onUndo, onRedo };
   const editor = useEditor(
     {
       extensions: [
@@ -51,8 +55,14 @@ export function DocumentBodyEditor({
         ...(awareness
           ? [documentCarets(awareness, blockId, () => caretGate.current)]
           : []),
-        bodyCollaboration(fragment, manager, () =>
-          callbacks.current.onBoundary(),
+        bodyCollaboration(
+          fragment,
+          manager,
+          () => callbacks.current.onBoundary(),
+          {
+            undo: () => callbacks.current.onUndo(),
+            redo: () => callbacks.current.onRedo(),
+          },
         ),
       ],
       editable: !disabled,

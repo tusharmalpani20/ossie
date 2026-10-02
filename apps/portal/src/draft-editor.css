@@ -157,3 +157,29 @@
   border-radius: 2px;
   color: var(--foreground);
 }
+
+.document-move-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.document-move-dialog > label {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.document-move-row,
+.document-move-position {
+  padding: 8px;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+.document-move-position {
+  background: var(--secondary-background);
+  border: 2px dashed var(--border);
+  font-weight: 700;
+}
+
+.document-move-dialog {
+  --virtual-list-max-height: min(180px, 22dvh);
+}

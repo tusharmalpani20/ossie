@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { Draft, DraftLabelPath, DocumentTextAnchor } from "@ossie/shared";
+import { DocumentMoveDialog } from "./DocumentMoveDialog";
 import { DocumentBodyEditor } from "./DocumentBodyEditor";
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
 import { Button } from "@ossie/ui/components/button";
@@ -155,6 +156,14 @@ export function DraftEditor({
   onAccessLost: () => void;
 }) {
   const collaboration = useDraftCollaboration(receipt, onAccessLost);
+  const [moveBlock, setMoveBlock] = useState<string | null>(null);
+  const [historyDirection, setHistoryDirection] = useState<"undo" | "redo">(
+    "undo",
+  );
+  const moving =
+    collaboration.move.pending ||
+    collaboration.move.unknown ||
+    collaboration.historyBusy;
   const [outlineOpen, setOutlineOpen] = useState(false);
   const [focusInserted, setFocusInserted] = useState<string | null>(null);
   const [imageFailed, setImageFailed] = useState(false);
@@ -166,6 +175,7 @@ export function DraftEditor({
   const [notice, setNotice] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
   const unresolved =
+    moving ||
     Object.keys(proposals).length > 0 ||
     collaboration.pending > 0 ||
     collaboration.stale ||
@@ -248,25 +258,36 @@ export function DraftEditor({
   );
   const status = collaboration.stale
     ? "Draft generation changed · Local proposals retained"
-    : Object.keys(proposals).length
-      ? "Incomplete labels · Not saved"
-      : collaboration.error
-        ? "Sync unconfirmed · Check connection"
-        : !collaboration.connected
-          ? ready
-            ? "Disconnected · Sync unconfirmed"
-            : "Connecting…"
-          : !collaboration.synced
-            ? "Syncing Draft…"
-            : collaboration.pending
-              ? "Saving…"
-              : "All changes saved";
+    : moving
+      ? "Move awaiting confirmation · Local editing paused"
+      : collaboration.move.error || collaboration.historyUnavailable
+        ? "Move or Undo not applied · Review the retained action"
+        : Object.keys(proposals).length
+          ? "Incomplete labels · Not saved"
+          : collaboration.error
+            ? "Sync unconfirmed · Check connection"
+            : !collaboration.connected
+              ? ready
+                ? "Disconnected · Sync unconfirmed"
+                : "Connecting…"
+              : !collaboration.synced
+                ? "Syncing Draft…"
+                : collaboration.pending
+                  ? "Saving…"
+                  : "All changes saved";
   function edit(field: Field, value: string) {
     const key = labelKey(field.path);
     setNotice("");
     setProposals((previous) => ({ ...previous, [key]: value }));
     try {
-      collaboration.edit(field.path, value);
+      if (!collaboration.edit(field.path, value)) {
+        setErrors((previous) => ({
+          ...previous,
+          [key]:
+            "Editing is temporarily unavailable. Your proposal remains here; wait for the current action to resolve.",
+        }));
+        return;
+      }
       setProposals((previous) => {
         const next = { ...previous };
         delete next[key];
@@ -322,6 +343,31 @@ export function DraftEditor({
           Reconnect &amp; check
         </Button>
       </div>
+      {collaboration.historyUnavailable && (
+        <div role="alert" className="form-error">
+          <p>{collaboration.historyUnavailable}</p>
+          <Button
+            variant="neutral"
+            disabled={moving}
+            onClick={() => collaboration.skipHistory(historyDirection)}
+          >
+            Skip unavailable {historyDirection} action
+          </Button>
+        </div>
+      )}
+      {collaboration.move.unknown && (
+        <Button
+          disabled={collaboration.move.pending}
+          onClick={() => void collaboration.checkMove()}
+        >
+          Check move status
+        </Button>
+      )}
+      {collaboration.move.error && !moveBlock && (
+        <p role="alert" className="form-error">
+          {collaboration.move.error}
+        </p>
+      )}
       {collaboration.stale && (
         <Button variant="neutral" onClick={() => setDiscard(true)}>
           Discard old proposals and reopen current Draft
@@ -350,24 +396,32 @@ export function DraftEditor({
           <Button
             variant="neutral"
             disabled={
+              moving ||
               !ready ||
               collaboration.stale ||
               !collaboration.undo ||
               Object.keys(proposals).length > 0
             }
-            onClick={collaboration.undoEdit}
+            onClick={() => {
+              setHistoryDirection("undo");
+              void collaboration.runHistory("undo");
+            }}
           >
             Undo
           </Button>
           <Button
             variant="neutral"
             disabled={
+              moving ||
               !ready ||
               collaboration.stale ||
               !collaboration.redo ||
               Object.keys(proposals).length > 0
             }
-            onClick={collaboration.redoEdit}
+            onClick={() => {
+              setHistoryDirection("redo");
+              void collaboration.runHistory("redo");
+            }}
           >
             Redo
           </Button>
@@ -397,6 +451,26 @@ export function DraftEditor({
           </aside>
           <div className="workspace-card draft-editor-fields">
             <h2>{active?.title}</h2>
+            {documentDraft && active?.blockId && (
+              <Button
+                variant="neutral"
+                disabled={
+                  moving ||
+                  collaboration.stale ||
+                  collaboration.invalidLabels ||
+                  Object.keys(proposals).length > 0 ||
+                  !collaboration.connected ||
+                  !collaboration.synced
+                }
+                onClick={() => {
+                  collaboration.boundary();
+                  collaboration.reviewMove();
+                  setMoveBlock(active.blockId!);
+                }}
+              >
+                Move this block
+              </Button>
+            )}
             {documentDraft &&
               !documentDraft.sections.some(
                 (section) => section.blocks.length,
@@ -407,6 +481,7 @@ export function DraftEditor({
                   <h3>Start writing your Document</h3>
                   <Button
                     disabled={
+                      moving ||
                       collaboration.stale ||
                       collaboration.invalidLabels ||
                       collaboration.pending > 0
@@ -434,9 +509,19 @@ export function DraftEditor({
                   !collaboration.stale
                 }
                 manager={body.manager}
-                disabled={collaboration.stale}
+                disabled={collaboration.stale || moving}
                 focusInitially={focusInserted === active!.blockId}
                 onBoundary={collaboration.boundary}
+                onUndo={() => {
+                  setHistoryDirection("undo");
+                  if (!Object.keys(proposals).length)
+                    void collaboration.runHistory("undo");
+                }}
+                onRedo={() => {
+                  setHistoryDirection("redo");
+                  if (!Object.keys(proposals).length)
+                    void collaboration.runHistory("redo");
+                }}
                 onFocus={(focused) =>
                   collaboration.focusBody(focused ? active!.blockId! : null)
                 }
@@ -475,6 +560,7 @@ export function DraftEditor({
                 <Button
                   variant="neutral"
                   disabled={
+                    moving ||
                     collaboration.stale ||
                     collaboration.invalidLabels ||
                     collaboration.pending > 0
@@ -494,7 +580,7 @@ export function DraftEditor({
                 collaboration.getLabelValue(field.path) ??
                 field.value;
               const attributes = {
-                disabled: collaboration.stale,
+                disabled: collaboration.stale || moving,
                 id,
                 value,
                 maxLength: field.maximum,
@@ -537,6 +623,27 @@ export function DraftEditor({
           </div>
         </div>
       )}
+      {moveBlock &&
+        documentDraft &&
+        documentDraft.sections.some((section) =>
+          section.blocks.some((block) => block.id === moveBlock),
+        ) && (
+          <DocumentMoveDialog
+            draft={documentDraft}
+            blockId={moveBlock}
+            name={
+              all.find((group) => group.blockId === moveBlock)?.title ?? "block"
+            }
+            state={collaboration.move}
+            onMove={collaboration.moveBlock}
+            onCheck={() => void collaboration.checkMove()}
+            onReview={collaboration.reviewMove}
+            onClose={() => {
+              collaboration.reviewMove();
+              setMoveBlock(null);
+            }}
+          />
+        )}
       <Dialog open={outlineOpen} onOpenChange={setOutlineOpen}>
         <DialogContent>
           <DialogTitle>Draft Contents</DialogTitle>
@@ -551,8 +658,8 @@ export function DraftEditor({
           <DialogTitle>Discard local proposals?</DialogTitle>
           <DialogDescription>
             The current Draft has changed generation. This discards the old
-            labels retained in this page and reopens the current saved Draft. It
-            does not overwrite the newer Draft.
+            proposals retained in this page and reopens the current saved Draft.
+            It does not overwrite the newer Draft.
           </DialogDescription>
           <Button variant="neutral" onClick={() => setDiscard(false)}>
             Keep local proposals

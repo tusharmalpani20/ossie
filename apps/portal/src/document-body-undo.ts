@@ -48,6 +48,14 @@ export function bodyCollaboration(
   fragment: Y.XmlFragment,
   manager: Y.UndoManager,
   boundary: () => void = () => manager.stopCapturing(),
+  history: { undo: () => void; redo: () => void } = {
+    undo: () => {
+      manager.undo();
+    },
+    redo: () => {
+      manager.redo();
+    },
+  },
 ) {
   return Collaboration.extend({
     addProseMirrorPlugins() {
@@ -93,19 +101,19 @@ export function bodyCollaboration(
           }),
         "Mod-z": () => {
           boundary();
-          manager.undo();
+          history.undo();
           boundary();
           return true;
         },
         "Mod-Shift-z": () => {
           boundary();
-          manager.redo();
+          history.redo();
           boundary();
           return true;
         },
         "Mod-y": () => {
           boundary();
-          manager.redo();
+          history.redo();
           boundary();
           return true;
         },
