@@ -281,3 +281,11 @@ test("True Redaction history is separately filtered and searchable by its pixel-
   expect(result.data.total).toBe(1);
   expect(result.data.items[0]).toMatchObject({ type: "redaction", label: "Screenshot redacted", summary: "Selected pixels removed in a derivative; original screenshot remains stored." });
 });
+test("screenshot replacement history is separately searchable by its reference-switch meaning", async () => {
+  const s = await setup("history-replacement");
+  await append(s, "content.draft.screenshot-replaced", { changes: { sourceAssetId: "private-source", replacementAssetId: "private-target", annotationsRemoved: 2, cropRemoved: true } });
+  const result = await fixture.request(`/api/contents/${s.id}/history?type=screenshot-replacement&q=earlier%20saved%20states`, s.actor.client);
+  expect(result.status).toBe(200);
+  expect(result.data.total).toBe(1);
+  expect(result.data.items[0]).toMatchObject({ type: "screenshot-replacement", label: "Screenshot replaced", summary: "Step screenshot switched to a Project Media Asset; earlier saved states remain unchanged." });
+});
