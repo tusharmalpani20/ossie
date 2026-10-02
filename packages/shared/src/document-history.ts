@@ -95,6 +95,7 @@ export const DOCUMENT_HISTORY_ANNOTATION_FIELDS = [
   { key: "highlightsRemoved", kind: "count", singular: "Highlight removed", plural: "Highlights removed" },
   { key: "highlightsChanged", kind: "count", singular: "Highlight edited", plural: "Highlights edited" },
   { key: "highlightsOrder", kind: "boolean", singular: "Highlights order changed", plural: "Highlights order changed" },
+  { key: "crop", kind: "boolean", singular: "Screenshot crop changed", plural: "Screenshot crop changed" },
   { key: "altText", kind: "boolean", singular: "Screenshot alt text edited", plural: "Screenshot alt text edited" },
   { key: "decorative", kind: "boolean", singular: "Screenshot role changed", plural: "Screenshot role changed" },
 ] as const;

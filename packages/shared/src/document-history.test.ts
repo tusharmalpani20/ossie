@@ -18,3 +18,6 @@ test("mixed mark audit counts stay generic while retained Highlight-only summari
   expect(historyOperationInfo("content.draft.annotations_saved",{changes:{annotationsAdded:2,annotationsRemoved:1,annotationsChanged:1,annotationsOrder:true}})).toEqual({type:"annotations",label:"Screenshot annotations saved",summary:"2 Annotations added; Annotation removed; Annotation edited; Annotations order changed."});
   expect(historyOperationInfo("content.draft.annotations_saved",{changes:{highlightsAdded:1,highlightsRemoved:2,highlightsChanged:1,highlightsOrder:true}}).summary).toBe("Highlight added; 2 Highlights removed; Highlight edited; Highlights order changed.");
 });
+test("crop-only saved history has a truthful readable summary",()=>{
+  expect(historyOperationInfo("content.draft.annotations_saved",{changes:{crop:true}}).summary).toBe("Screenshot crop changed.");
+});

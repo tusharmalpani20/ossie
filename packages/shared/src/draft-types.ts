@@ -16,9 +16,10 @@ export type DocumentBox = Omit<DocumentHighlight, "type"> & { type: "box" };
 export type DocumentBlur = Omit<DocumentHighlight, "type"> & { type: "blur" };
 export type DocumentArrow = { id: string; type: "arrow"; x: number; y: number; endX: number; endY: number; label: string };
 export type DocumentAnnotation = DocumentHighlight | DocumentBox | DocumentArrow | DocumentBlur;
+export type DocumentCrop = { x: number; y: number; width: number; height: number };
 export type DocumentStep = {
   id: string; type: "step"; title: string; body: DraftBody;
-  sourceUrl: string | null; assetId: string; altText: string; annotations: DocumentAnnotation[]; decorative?: true;
+  sourceUrl: string | null; assetId: string; altText: string; annotations: DocumentAnnotation[]; decorative?: true; crop?: DocumentCrop;
 };
 export type DocumentText = { id: string; type: "text"; body: DraftBody };
 export type DocumentBlock = DocumentStep | DocumentText;

@@ -136,3 +136,37 @@ test("visual Blur rejects unsupported strength/privacy fields and obeys strict m
     expect(() => canonicalAnnotationBaseline({ ...baseline, annotations: [...mixed, { ...blur, id: createId() }] })).toThrow(DraftValidationError);
     expect(JSON.parse(canonicalAnnotationBaseline({ ...baseline, annotations: [{ ...blur, x: 0, y: 0, width: 1, height: 1 }] })).annotations[0]).toEqual({ ...blur, x: 0, y: 0, width: 1, height: 1 });
 });
+test("optional Crop baseline and explicit proposal geometry retain source coordinates", () => {
+    const crop = { x: 0.2, y: 0.1, width: 0.6, height: 0.8 }, baseline = { annotations: [mark], altText: "Screenshot", decorative: false, crop };
+    expect(JSON.parse(canonicalAnnotationBaseline(baseline))).toEqual(baseline);
+});
+test("strict Crop presence and proposal omission/null/object have distinct canonical meanings", () => {
+    const baseline = { annotations: [mark], altText: "Screenshot", decorative: false }, crop = { x: 0.2, y: 0.1, width: 0.6, height: 0.8 }, proposal = { contentId: createId(), generation: 1, stepId: createId(), assetId: createId(), baselineDigest: "a".repeat(64), ...baseline };
+    const omitted = canonicalAnnotationProposal(proposal), removed = canonicalAnnotationProposal({ ...proposal, crop: null }), applied = canonicalAnnotationProposal({ ...proposal, crop });
+    expect(new Set([omitted, removed, applied]).size).toBe(3);
+    expect(JSON.parse(omitted)).not.toHaveProperty("crop");
+    expect(JSON.parse(removed).crop).toBeNull();
+    expect(JSON.parse(applied).crop).toEqual(crop);
+    for (const invalid of [null, undefined, { ...crop, width: 0 }, { ...crop, height: -1 }, { ...crop, x: NaN }, { ...crop, y: Infinity }, { ...crop, x: 0.9 }, { ...crop, unknown: true }, { ...crop, x: 1, width: Number.MIN_VALUE }, { ...crop, y: 1, height: Number.MIN_VALUE }, { ...crop, width: "0.6" }])
+        expect(() => canonicalAnnotationBaseline({ ...baseline, crop: invalid } as unknown as Parameters<typeof canonicalAnnotationBaseline>[0])).toThrow(DraftValidationError);
+    expect(() => canonicalAnnotationProposal({ ...proposal, crop: undefined })).toThrow(DraftValidationError);
+    const full = { x: 0, y: 0, width: 1, height: 1 };
+    expect(JSON.parse(canonicalAnnotationBaseline({ ...baseline, crop: full })).crop).toEqual(full);
+    const tiny = { x: 0, y: 0, width: Number.MIN_VALUE, height: Number.MIN_VALUE };
+    expect(JSON.parse(canonicalAnnotationBaseline({ ...baseline, crop: tiny })).crop).toEqual(tiny);
+    const doc = new Y.Doc();
+    try {
+        Y.applyUpdate(doc, buildCaptureDraft("document", "Guide", "", [{ assetId: createId(), width: 800, height: 600, instruction: "Click", altText: "Screenshot", sourceUrl: null, click: { x: 0.2, y: 0.2 } }]).state);
+        const step = [...(doc.getMap("draft").get("blocks") as Y.Map<Y.Map<unknown>>).values()][0]!;
+        step.set("crop", crop);
+        const draft = decodeDraft(Y.encodeStateAsUpdate(doc));
+        if (draft.kind !== "document")
+            throw new Error("Wrong Draft kind");
+        expect(draft.sections[0]!.blocks[0]).toMatchObject({ crop });
+        step.set("crop", null);
+        expect(() => decodeDraft(Y.encodeStateAsUpdate(doc))).toThrow(DraftValidationError);
+    }
+    finally {
+        doc.destroy();
+    }
+});

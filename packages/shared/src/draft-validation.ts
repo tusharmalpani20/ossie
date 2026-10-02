@@ -1,5 +1,5 @@
 import * as Y from "yjs";
-import { validateDocumentAnnotations } from "./document-annotations";
+import { validateDocumentAnnotations, validateDocumentCrop } from "./document-annotations";
 import { materializeDraftBody } from "./draft-body-validation";
 import type { Draft, DocumentStep, DocumentText, DocumentSection, DemoGuide } from "./draft-types";
 
@@ -126,13 +126,13 @@ export function materializeDraft(doc: Y.Doc): Draft {
         const candidate = map(blockRecords.get(blockId));
         const type = candidate.get("type");
         if (type !== "step" && type !== "text") return invalidDraft();
-        const block = node(blockId, blockRecords, type === "step" ? ["type", "title", "body", "sourceUrl", "assetId", "altText", "annotations", ...(candidate.has("decorative") ? ["decorative"] : [])] : candidate.has("deleted") ? ["type", "body", "deleted"] : ["type", "body"]);
+        const block = node(blockId, blockRecords, type === "step" ? ["type", "title", "body", "sourceUrl", "assetId", "altText", "annotations", ...(candidate.has("decorative") ? ["decorative"] : []), ...(candidate.has("crop") ? ["crop"] : [])] : candidate.has("deleted") ? ["type", "body", "deleted"] : ["type", "body"]);
         usedBlocks.add(blockId);
         if (type === "text") return { id: blockId, type, body: materializeDraftBody(block.get("body")) } satisfies DocumentText;
         if (block.has("decorative") && block.get("decorative") !== true) return invalidDraft();
         const decorative = block.get("decorative") === true;
         const annotations = validateDocumentAnnotations(array(block.get("annotations")).toArray());
-        const step: DocumentStep = { id: blockId, type: "step", title: text(block.get("title"), 1, 1000), body: materializeDraftBody(block.get("body")), sourceUrl: draftSource(block.get("sourceUrl")), assetId: draftId(block.get("assetId")), altText: text(block.get("altText"), decorative ? 0 : 1, 1000), annotations, ...(decorative ? { decorative: true as const } : {}) };
+        const step: DocumentStep = { id: blockId, type: "step", title: text(block.get("title"), 1, 1000), body: materializeDraftBody(block.get("body")), sourceUrl: draftSource(block.get("sourceUrl")), assetId: draftId(block.get("assetId")), altText: text(block.get("altText"), decorative ? 0 : 1, 1000), annotations, ...(decorative ? { decorative: true as const } : {}), ...(block.has("crop") ? { crop: validateDocumentCrop(block.get("crop")) } : {}) };
         if (!step.title.trim() || !decorative && !step.altText.trim()) return invalidDraft();
         return step;
       });
