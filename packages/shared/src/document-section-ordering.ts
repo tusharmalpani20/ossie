@@ -13,7 +13,7 @@ export type DocumentSectionMove = {
   source: DocumentSectionPlacement;
   destination: DocumentSectionPlacement;
 };
-function placement(value: DocumentSectionPlacement): DocumentSectionPlacement {
+export function validateDocumentSectionPlacement(value: DocumentSectionPlacement): DocumentSectionPlacement {
   if (!value || typeof value !== "object" || Array.isArray(value)
     || Object.keys(value).length !== 2
     || Object.keys(value).some(key => !["previousSectionId", "nextSectionId"].includes(key))) return invalidDraft();
@@ -39,7 +39,7 @@ export function moveDocumentSection(doc: Y.Doc, proposal: DocumentSectionMove, o
     || Object.keys(proposal).length !== 3
     || Object.keys(proposal).some(key => !["sectionId", "source", "destination"].includes(key))
     || !origin || typeof origin !== "object") return invalidDraft();
-  const sectionId = draftId(proposal.sectionId), source = placement(proposal.source), destination = placement(proposal.destination);
+  const sectionId = draftId(proposal.sectionId), source = validateDocumentSectionPlacement(proposal.source), destination = validateDocumentSectionPlacement(proposal.destination);
   const draft = materializeDraft(doc);
   if (draft.kind !== "document") return invalidDraft();
   const before = documentSectionPlacement(draft, sectionId);

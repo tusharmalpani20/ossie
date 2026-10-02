@@ -1,6 +1,6 @@
 import * as Y from "yjs";
 import { materializeDraftBody } from "./draft-body-validation";
-import type { Draft, DocumentStep, DocumentText, DemoGuide } from "./draft-types";
+import type { Draft, DocumentStep, DocumentText, DocumentSection, DemoGuide } from "./draft-types";
 
 export const DRAFT_MAX_ACTIONS = 200;
 export const DRAFT_MAX_STATE_BYTES = 2 * 1024 * 1024;
@@ -89,12 +89,24 @@ export function materializeDraft(doc: Y.Doc): Draft {
   };
   let result: Draft;
   const inactiveText: DocumentText[] = [];
+  const inactiveSections: DocumentSection[] = [];
   if (kind === "document") {
     literal(root.get("locale"), "en"); literal(root.get("icon"), null);
     const tags = emptyArray(root.get("tags")), sectionRecords = records(root.get("sections")), blockRecords = records(root.get("blocks"));
     const sectionIds = ordered(root.get("sectionOrder"), sectionRecords);
     if (!sectionIds.length) return invalidDraft();
-    const usedBlocks = new Set<string>();
+    const usedSections = new Set(sectionIds), usedBlocks = new Set<string>();
+    // Hidden insertion history retains empty Section identity and title. It is
+    // validated and bounded just like visible authoring state.
+    for (const [id, value] of sectionRecords) {
+      const candidate = map(value);
+      if (!candidate.has("deleted")) continue;
+      if (typeof candidate.get("deleted") !== "boolean") return invalidDraft();
+      if (candidate.get("deleted") !== true) continue;
+      const section = node(id, sectionRecords, ["title", "blockOrder", "deleted"]);
+      inactiveSections.push({id, title:text(section.get("title"), 1, 255), blocks:emptyArray(section.get("blockOrder"))});
+      usedSections.add(id);
+    }
     // Keep removed Text identities alive for semantic insertion Redo. Their
     // bodies remain bounded and validated even though the public Draft omits them.
     for (const [blockId, value] of blockRecords) {
@@ -107,7 +119,8 @@ export function materializeDraft(doc: Y.Doc): Draft {
       inactiveText.push({ id: blockId, type: "text", body: materializeDraftBody(block.get("body")) });
     }
     const sections = sectionIds.map(id => {
-      const section = node(id, sectionRecords, ["title", "blockOrder"]);
+      const candidate = map(sectionRecords.get(id));
+      const section = node(id, sectionRecords, candidate.has("deleted") ? ["title", "blockOrder", "deleted"] : ["title", "blockOrder"]);
       const blocks = ordered(section.get("blockOrder"), blockRecords).map(blockId => {
         const candidate = map(blockRecords.get(blockId));
         const type = candidate.get("type");
@@ -121,7 +134,7 @@ export function materializeDraft(doc: Y.Doc): Draft {
       });
       return { id, title: text(section.get("title"), 1, 255), blocks };
     });
-    ensureUsed(sectionRecords, new Set(sectionIds)); ensureUsed(blockRecords, usedBlocks);
+    ensureUsed(sectionRecords, usedSections); ensureUsed(blockRecords, usedBlocks);
     result = { schemaVersion: 1, kind, title, summary, locale: "en", cover: null, icon: null, tags, sections };
   } else {
     const chapterRecords = records(root.get("chapters")), screenRecords = records(root.get("screens")), overlayRecords = records(root.get("overlays"));
@@ -152,7 +165,8 @@ export function materializeDraft(doc: Y.Doc): Draft {
     result = { schemaVersion: 1, kind, title, summary, cover: null, chapters };
   }
   const encoder = new TextEncoder();
-  const inactiveBytes = inactiveText.length ? encoder.encode(JSON.stringify(inactiveText)).byteLength : 0;
+  const inactiveBytes = (inactiveText.length ? encoder.encode(JSON.stringify(inactiveText)).byteLength : 0)
+    + (inactiveSections.length ? encoder.encode(JSON.stringify(inactiveSections)).byteLength : 0);
   if (encoder.encode(JSON.stringify(result)).byteLength + inactiveBytes > DRAFT_MAX_CANONICAL_BYTES) return invalidDraft();
   return result;
 }
