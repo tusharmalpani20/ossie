@@ -485,3 +485,95 @@ test("Member saves visual Blur with mixed exact recovery and retained original m
         await a.close();
     }
 });
+test("Member applies Crop, legacy omission preserves it, and explicit removal/recovery/Restore retain marks", async () => {
+    const s = await setup("annotation-crop"), member = await fixture.signup("annotation-crop-member");
+    await fixture.db `INSERT INTO organization_memberships(organization_id,user_id,role) VALUES(${s.org},${member.userId},'member')`;
+    await fixture.db `INSERT INTO project_memberships(project_id,organization_id,user_id,role) VALUES(${s.projectId},${s.org},${member.userId},'member')`;
+    const a = connect(member.client, s.id);
+    const review = () => request(`/api/contents/${s.id}/steps/${s.stepId}/annotation-review?generation=1`, member.client);
+    try {
+        await a.ready();
+        const body = await proposal(s), crop = { x: 0.2, y: 0.1, width: 0.6, height: 0.8 };
+        const annotations = [...body.annotations, { ...rectangle(body), id: createId(), type: "box" as const }, { ...rectangle(body), id: createId(), type: "blur" as const }, { id: createId(), type: "arrow" as const, x: 1, y: 0, endX: 0, endY: 1, label: "Direction" }];
+        const initial = { ...body, annotations, crop }, op = crypto.randomUUID();
+        const block = (a.doc.getMap("draft").get("blocks") as Y.Map<Y.Map<unknown>>).get(s.stepId)!, marks = block.get("annotations"), alt = block.get("altText"), title = block.get("title"), fragment = getDocumentBody(a.doc, s.stepId);
+        const mediaBefore = await fixture.db `SELECT original_key,sha256,byte_size,width,height FROM media_assets WHERE id=${s.assetId}`;
+        const saved = await request(path(s, op), member.client, initial);
+        expect(saved.status).toBe(200);
+        expect(saved.data.draft.sections[0].blocks[0]).toMatchObject({ crop, annotations, assetId: s.assetId });
+        const fresh = await review();
+        expect(fresh.data.step.crop).toEqual(crop);
+        expect(fresh.data.baselineDigest).toBe(annotationDigest(canonicalAnnotationBaseline({ annotations, altText: initial.altText, decorative: false, crop })));
+        const legacy = { generation: 1, stepId: s.stepId, assetId: s.assetId, baselineDigest: fresh.data.baselineDigest, annotations, altText: "Legacy client description", decorative: false };
+        const preserved = await request(path(s, crypto.randomUUID()), member.client, legacy);
+        expect(preserved.status).toBe(200);
+        expect(preserved.data.draft.sections[0].blocks[0].crop).toEqual(crop);
+        expect(preserved.data.operation.stateDigest).toBe(annotationDigest(canonicalAnnotationBaseline({ annotations, altText: legacy.altText, decorative: false, crop })));
+        const prose = new Y.XmlText();
+        prose.insert(0, "Peer prose survives viewport edit");
+        (fragment.get(0) as Y.XmlElement).insert(0, [prose]);
+        await a.ready();
+        const current = await review(), changedCrop = { x: 0.1, y: 0.2, width: 0.8, height: 0.6 }, change = { ...legacy, baselineDigest: current.data.baselineDigest, crop: changedCrop };
+        const changed = await request(path(s, crypto.randomUUID()), member.client, change);
+        expect(changed.status).toBe(200);
+        expect(changed.data.draft.sections[0].blocks[0].crop).toEqual(changedCrop);
+        expect(changed.data.draft.sections[0].blocks[0].body.content[0].content[0].text).toBe("Peer prose survives viewport edit");
+        expect(block.get("annotations")).toBe(marks);
+        expect(block.get("altText")).toBe(alt);
+        expect(block.get("title")).toBe(title);
+        expect(getDocumentBody(a.doc, s.stepId)).toBe(fragment);
+        const cropPoint = (await fixture.request(`/api/contents/${s.id}/history?type=annotations&q=Screenshot%20crop%20changed`, member.client)).data;
+        expect(cropPoint.total).toBe(2);
+        expect(cropPoint.items[0].summary).toBe("Screenshot crop changed.");
+        const noop = { ...change, baselineDigest: (await review()).data.baselineDigest }, before = await snapshot(s), noSave = await request(path(s, crypto.randomUUID()), member.client, noop);
+        expect(noSave.status).toBe(200);
+        expect(noSave.data.operation.changed).toBe(false);
+        const after = await snapshot(s);
+        expect({ ...after, receipts: [] }).toEqual({ ...before, receipts: [] });
+        expect((await request(path(s, crypto.randomUUID()), member.client, initial)).status).toBe(409);
+        const removed = await request(path(s, crypto.randomUUID()), member.client, { ...noop, crop: null });
+        expect(removed.status).toBe(200);
+        expect(removed.data.draft.sections[0].blocks[0]).not.toHaveProperty("crop");
+        expect((await request(path(s, op) + query(s, initial), member.client)).data.operation).toEqual(saved.data.operation);
+        expect((await request(path(s, op), member.client, initial)).data.recovered).toBe(true);
+        const restored = await request(`/api/contents/${s.id}/restore-operations/${crypto.randomUUID()}`, s.actor.client, { historyId: cropPoint.items[0].id, expectedGeneration: 1, expectedRevision: removed.data.content.revision, confirmation: true });
+        expect(restored.status).toBe(200);
+        expect(restored.data.draft.sections[0].blocks[0]).toMatchObject({ crop: changedCrop, annotations, assetId: s.assetId });
+        const status = await request(path(s, op) + query(s, initial), member.client);
+        expect(status.data.operation).toEqual(saved.data.operation);
+        expect(status.data.content.generation).toBe(2);
+        expect(status.data.draft.sections[0].blocks[0].crop).toEqual(changedCrop);
+        expect(await fixture.db `SELECT original_key,sha256,byte_size,width,height FROM media_assets WHERE id=${s.assetId}`).toEqual(mediaBefore);
+        expect(Buffer.from(await readMediaFile({ storageRoot, maxFileBytes: 1 }, s.key, s.bytes.length))).toEqual(s.bytes);
+    }
+    finally {
+        await a.close();
+    }
+});
+test("raw Crop add/change/remove and null storage reject; final lease rollback retains uncropped state", async () => {
+    const s = await setup("annotation-crop-raw"), body = await proposal(s), crop = { x: 0.2, y: 0.1, width: 0.6, height: 0.8 }, before = await snapshot(s);
+    await expect(commitDocumentAnnotations(fixture.db, { storageRoot, maxFileBytes: 1 }, s.auth, s.id, crypto.randomUUID(), { ...body, crop }, 1, async () => { throw new Error("ownership lost"); })).rejects.toThrow("ownership lost");
+    expect(await snapshot(s)).toEqual(before);
+    const raw = async (state: Uint8Array, revision: number, value: unknown, remove = false) => { const doc = new Y.Doc(); try {
+        Y.applyUpdate(doc, state);
+        const vector = Y.encodeStateVector(doc), block = (doc.getMap("draft").get("blocks") as Y.Map<Y.Map<unknown>>).get(s.stepId)!;
+        if (remove)
+            block.delete("crop");
+        else
+            block.set("crop", value);
+        await expect(commitCollaborationUpdate(fixture.db, s.auth, s.id, 1, Y.encodeStateAsUpdate(doc, vector), revision)).rejects.toThrow("unsupported structure");
+    }
+    finally {
+        doc.destroy();
+    } };
+    await raw(new Uint8Array(before.state[0].encoded_state), 1, crop);
+    expect(await snapshot(s)).toEqual(before);
+    await commitDocumentAnnotations(fixture.db, { storageRoot, maxFileBytes: 1 }, s.auth, s.id, crypto.randomUUID(), { ...body, crop }, 1, async () => { });
+    const cropped = await snapshot(s);
+    for (const value of [{ ...crop, x: 0.1 }, null]) {
+        await raw(new Uint8Array(cropped.state[0].encoded_state), 2, value);
+        expect(await snapshot(s)).toEqual(cropped);
+    }
+    await raw(new Uint8Array(cropped.state[0].encoded_state), 2, undefined, true);
+    expect(await snapshot(s)).toEqual(cropped);
+});

@@ -53,9 +53,9 @@ function step(draft: DocumentDraft, id: string): DocumentAnnotationStep {
     const block = draft.sections.flatMap(section => section.blocks).find(block => block.id === id);
     if (!block || block.type !== "step")
         throw unavailableContent();
-    return { id: block.id, title: block.title, assetId: block.assetId, annotations: block.annotations, altText: block.altText, decorative: block.decorative === true };
+    return { id: block.id, title: block.title, assetId: block.assetId, annotations: block.annotations, altText: block.altText, decorative: block.decorative === true, ...(block.crop ? { crop: block.crop } : {}) };
 }
-function baseline(value: DocumentAnnotationStep | DocumentAnnotationProposal) { return { annotations: value.annotations, altText: value.altText, decorative: value.decorative }; }
+function baseline(value: DocumentAnnotationStep) { return { annotations: value.annotations, altText: value.altText, decorative: value.decorative, ...(value.crop ? { crop: value.crop } : {}) }; }
 async function original(tx: TransactionSQL, storage: MediaStorage, row: LockedCollaborationDraft, id: string, target: DocumentAnnotationStep) {
     const asset = (await tx `SELECT width,height,original_key,byte_size::float8 AS size,sha256 FROM media_assets a WHERE a.id=${target.assetId} AND a.project_id=${row.project_id}
     AND EXISTS(SELECT 1 FROM media_references r WHERE r.asset_id=a.id AND r.project_id=${row.project_id} AND r.reference_kind='draft' AND r.reference_id=${id}) FOR UPDATE OF a`)[0];
@@ -123,7 +123,7 @@ export async function commitDocumentAnnotations(db: SQL, storage: MediaStorage, 
             throw unavailableContent();
         const target = step(previous.draft, proposal.stepId);
         if (target.assetId !== proposal.assetId || annotationDigest(canonicalAnnotationBaseline(baseline(target))) !== proposal.baselineDigest)
-            throw new ApiError(409, "This Step's annotations or screenshot description changed. Review its current saved state.");
+            throw new ApiError(409, "This Step's annotations, viewport or screenshot description changed. Review its current saved state.");
         await original(tx, storage, row, id, target);
         const doc = new Y.Doc();
         let next: ReturnType<typeof collaborationScratch>, update: Uint8Array;
@@ -139,6 +139,14 @@ export async function commitDocumentAnnotations(db: SQL, storage: MediaStorage, 
                 editDraftLabel(doc, { type: "step", id: proposal.stepId, field: "altText" }, proposal.altText, origin);
                 if (!proposal.decorative)
                     block.delete("decorative");
+                // Legacy wire omission preserves crop; only explicit null removes.
+                // Crop is a plain value, while all retained nested types stay intact.
+                if (Object.hasOwn(proposal, "crop") && JSON.stringify(target.crop ?? null) !== JSON.stringify(proposal.crop)) {
+                    if (proposal.crop === null)
+                        block.delete("crop");
+                    else
+                        block.set("crop", proposal.crop);
+                }
                 if (JSON.stringify(target.annotations) !== JSON.stringify(proposal.annotations)) {
                     const marks = block.get("annotations") as Y.Array<unknown>;
                     marks.delete(0, marks.length);
@@ -162,9 +170,12 @@ export async function commitDocumentAnnotations(db: SQL, storage: MediaStorage, 
                 && target.annotations.length === proposal.annotations.length && target.annotations.every(mark => afterIds.has(mark.id)),
             altText: target.altText !== proposal.altText,
             decorative: target.decorative !== proposal.decorative,
+            crop: Object.hasOwn(proposal, "crop") && JSON.stringify(target.crop ?? null) !== JSON.stringify(proposal.crop),
         };
         const result = await persistCollaborationDraft(tx, auth, id, proposal.generation, row, previous, next, "content.draft.annotations_saved", changes);
-        const stateDigest = annotationDigest(canonicalAnnotationBaseline(baseline(proposal)));
+        if (next.draft.kind !== "document")
+            throw unavailableContent();
+        const stateDigest = annotationDigest(canonicalAnnotationBaseline(baseline(step(next.draft, proposal.stepId))));
         await tx `INSERT INTO document_annotation_operations(actor_id,operation_id,project_id,content_id,step_id,asset_id,proposal_digest,state_digest,generation,revision,changed) VALUES(${auth.user_id},${operationId}::uuid,${row.project_id},${id},${proposal.stepId},${proposal.assetId},${proposalDigest},${stateDigest},${proposal.generation},${result.revision},${result.changed})`;
         await finish(tx, auth, assertOwner);
         const saved = current({ ...row, revision: result.revision, encoded_state: result.state }, id);
