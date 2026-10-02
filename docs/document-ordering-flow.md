@@ -1,6 +1,6 @@
 # Document block and section ordering
 
-This is a **design target**, not shipped behavior. A Document Working Draft stores ordered sections and ordered blocks within each section. A Step is a block with a stable ID; its displayed number is derived from its current reading position. Moving a block changes its Draft position and, when moved between sections, its section membership. The block's title, instruction, source URL, annotations, and Project Media Asset reference remain attached to that same ID. An existing Publication remains immutable.
+This describes the **full design target**. The shipped subset is guarded Step/Text moves in slice 016 and existing Section unit moves in [slice 018](../plans/018-document-section-ordering.md), with named controls and exact-position Dialogs. Drag and broader structural controls remain deferred. A Document Working Draft stores ordered sections and ordered blocks within each section. A Step is a block with a stable ID; its displayed number is derived from its current reading position. Moving a block changes its Draft position and, when moved between sections, its section membership. The block's title, instruction, source URL, annotations, and Project Media Asset reference remain attached to that same ID. An existing Publication remains immutable.
 
 ## Author interaction
 

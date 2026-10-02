@@ -1,6 +1,6 @@
 # Guarded Document Section ordering
 
-Status: planned, 2026-10-02. Builds on verified slice 017 (`90330dc`).
+Status: verified, 2026-10-02. Builds on verified slice 017 (`90330dc`).
 
 ## Purpose and scope
 
@@ -29,3 +29,19 @@ Pending/unknown operations disable conflicting edits/navigation and retain a fro
 Test-first shared regressions cover unit moves with original nested identities/metadata, empty and first/last positions, peer body convergence, stale source/destination/no-op/malformed atomic rejection. PostgreSQL/HTTP/provider checks cover durable receipt/audit, duplicate/recovery, latest inverse and peer away/back, unrelated child edits, raw-order rejection, fresh authority/generation/final-owner rollback, status queue/pin and purge. Client checks cover mixed native/block/Text/Section chronology, exact unknown recovery and bounded history.
 
 Run affected checks and required `bun run check`. Actual synthetic two-account desktop/narrow QA covers unit order, Step numbers, body identity/peer edits, Undo/Redo/conflicts, lost response, single-Section boundaries, keyboard/focus and accessibility. Record screenshots, limitations and verified origin/main checkpoint before advancing the overall application build.
+
+## Recorded implementation evidence
+
+Migration 011, the guarded Section command/receipt store, shared identity-preserving helper, client controller, chronological history and selected-Section Dialog are implemented. Two test-first regressions resolved chronological inverses after repeated own moves and preserved attached nested authoring nodes. The client keeps a separate latest own Section receipt per retained Section; peer receipts never become its inverse authority.
+
+Automated verification: all 17 real server files pass **169 tests / 2,987 assertions** (`/tmp/ossie-server-all-018.log`); the affected seven files pass **52 / 641**, including Section operations **9 / 105**. Client/shared pass **57 / 489** across 15 files (`/tmp/ossie-client-shared-018.log`), including four shared Section tests / 38 assertions and mixed native/semantic chronological history. Required `bun run check` passes (`/tmp/ossie-check-018.log`). The last change only shortens recovery review copy; it was included in that build.
+
+Actual two-account Chromium checks used a disposable three-Section Document containing two captured Steps, an explanatory Text and an empty Section. Two own Section moves followed by both Undo actions and both Redo actions preserved the original mounted body fragment, metadata and derived Step numbers. Peer body edits survived an inverse. Peer Section move-away/back refused the older inverse, retained the action and allowed explicit Skip. A duplicate generic error discovered during that check was removed; the final browser check showed one persistent history message. A one-Section Document exposes a disabled move control with its boundary reason. The empty Section moved and undid successfully with attached-block count zero.
+
+Two successful narrow POST responses were deliberately dropped after durable commit. Each frozen proposal recovered through its exact GET without another POST. Operation UUIDs were `aaad60ce-7464-4c80-beda-1b43794d18cf` and `f53ed854-00de-4a4a-8411-973afa67a887`. The first exposed long review-button copy clipping the recovery footer; shorter copy resolved it. Final measurements were page 390/390 and Dialog client/scroll width 386/386. Keyboard Tab reached Check Section move status, and Enter recovered the operation with trigger focus restored. Final read-only SQL inspection found revision 18, 16 Section receipts/16 Section audits, 18 retained history states and two protected assets; captured Step metadata matched the initial state.
+
+Actual normal Dialog checks at desktop 1440×1000 and narrow 390×844 kept forward/reverse Tab within the Dialog and restored trigger focus on Escape. Axe found zero violations: desktop had two incomplete categories (inert guards and obscured/disabled contrast), narrow one (inert guards). The recovered narrow Dialog also had zero violations and one incomplete inert-guard category. These still require manual interpretation; no all-clear automated accessibility claim is made.
+
+Visually inspected final artifacts: `/tmp/ossie-ossie-extension009-section-dialog-final-018.png`, `/tmp/ossie-ossie-collab013-section-dialog-final-018.png`, `/tmp/ossie-section-lost-response-fixed-narrow-018.png` and `/tmp/ossie-section-recovery-footer-narrow-018.png`. Six actual Doop frames listed above were inspected; adapting the existing ordering composition remains an explicit reference gap.
+
+No actual Section-specific server-stop recovery, all-theme, 200% zoom, drag, paste or online body-overflow claim is made. History and proposals remain in-page only. Section creation/deletion, broader block controls, Demo ordering and the remaining application build are still deferred. This checkpoint does not establish completion of the overall goal.
