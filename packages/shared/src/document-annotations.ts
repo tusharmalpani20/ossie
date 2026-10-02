@@ -1,3 +1,4 @@
+import type { DocumentAnnotationSaveHistory } from "./document-annotation-history";
 import type { DocumentDraft, DocumentHighlight, DocumentAnnotation, DocumentCrop } from "./draft-types";
 import type { DocumentHistoryContext } from "./document-history";
 import { draftId, draftString, draftPosition, invalidDraft, DRAFT_MAX_ACTIONS } from "./draft-validation";
@@ -37,6 +38,7 @@ export type DocumentAnnotationOperation = {
     stateDigest: string;
     createdAt: string;
     changed: boolean;
+    history?: DocumentAnnotationSaveHistory | null;
 };
 export type DocumentAnnotationStatus = {
     operation: DocumentAnnotationOperation | null;

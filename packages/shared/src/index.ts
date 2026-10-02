@@ -27,3 +27,5 @@ export * from "./document-replacements";
 export * from "./document-removals";
 
 export * from "./document-attachments";
+
+export * from "./document-annotation-history";
