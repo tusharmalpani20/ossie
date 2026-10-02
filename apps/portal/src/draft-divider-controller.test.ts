@@ -278,7 +278,7 @@ test("ordinary Divider deletion preserves the reviewed revision and resolves a l
   createDocumentDivider(f.doc, f.dividerId, f.placement, {});
   let posts = 0, checks = 0, operationId = "";
   const request = (async (path: string, body?: DocumentDividerProposal) => {
-    if (path.endsWith(f.content.id)) return { ...f.current(), content: { ...f.content, revision: 4 } };
+    if (path.endsWith(f.content.id)) return { ...f.current(), content: { ...f.content, revision: 3 } };
     if (body) {
       posts++; operationId = path.split("/").at(-1)!;
       expect(body).toEqual({ generation: 1, action: "delete", dividerId: f.dividerId, placement: f.placement, expectedRevision: 3, sourceOperationId: null, expectedOperationId: null });
@@ -353,4 +353,26 @@ test("ordinary deletion refuses wrong source, gap, revision and visible lifecycl
       expect(Y.encodeStateAsUpdate(f.doc)).toEqual(before);
     } finally { c.destroy(); await pending; f.doc.destroy(); }
   }
+});
+
+
+test("stale ordinary deletion never rebases its reviewed revision to the fresh read", async () => {
+  const f = fixture();
+  createDocumentDivider(f.doc, f.dividerId, f.placement, {});
+  const before = Y.encodeStateAsUpdate(f.doc);
+  let posts = 0;
+  const request = (async (path: string, body?: DocumentDividerProposal) => {
+    if (path.endsWith(f.content.id)) return { ...f.current(), content: { ...f.content, revision: 4 } };
+    posts++;
+    expect(body!.expectedRevision).toBe(3);
+    throw new ApiError("The reviewed Draft changed", 409);
+  }) as typeof api;
+  const c = controller(f, request);
+  try {
+    await expect(c.delete(f.dividerId, f.placement, 3)).rejects.toThrow("reviewed Draft changed");
+    expect(posts).toBe(1);
+    expect(c.view.conflict).toBe(true);
+    expect(c.view.unknown).toBe(false);
+    expect(Y.encodeStateAsUpdate(f.doc)).toEqual(before);
+  } finally { c.destroy(); f.doc.destroy(); }
 });
