@@ -62,6 +62,15 @@ export function DocumentMoveDialog({
   const section = snapshot.sections.find((section) => section.id === sectionId);
   const blocks = section?.blocks.filter((block) => block.id !== blockId) ?? [];
   const index = position;
+  const positions = Array.from({ length: blocks.length + 1 }, (_, i) => ({
+    value: String(i),
+    label:
+      i === 0
+        ? "At the start"
+        : i === blocks.length
+          ? "At the end"
+          : `Before ${blocks[i]!.type === "step" ? blocks[i]!.title : `Text block ${i + 1}`}`,
+  }));
   const destination = {
     sectionId,
     previousBlockId: blocks[index - 1]?.id ?? null,
@@ -102,6 +111,10 @@ export function DocumentMoveDialog({
         <label>
           Destination Section
           <Select
+            items={snapshot.sections.map((section) => ({
+              value: section.id,
+              label: section.title,
+            }))}
             value={sectionId}
             disabled={locked || orderChanged || state.conflict}
             onValueChange={(id) => {
@@ -126,6 +139,7 @@ export function DocumentMoveDialog({
         <label>
           Position
           <Select
+            items={positions}
             value={String(index)}
             disabled={locked || orderChanged || state.conflict}
             onValueChange={(value) => {
@@ -137,13 +151,9 @@ export function DocumentMoveDialog({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {Array.from({ length: blocks.length + 1 }, (_, i) => (
-                <SelectItem key={i} value={String(i)}>
-                  {i === 0
-                    ? "At the start"
-                    : i === blocks.length
-                      ? "At the end"
-                      : `Before ${blocks[i]!.type === "step" ? blocks[i]!.title : `Text block ${i + 1}`}`}
+              {positions.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
                 </SelectItem>
               ))}
             </SelectContent>
