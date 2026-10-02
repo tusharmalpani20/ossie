@@ -432,3 +432,16 @@ test("Header history searches lifecycle and native title summaries without priva
   expect(native.data.items[0].summary).toBe("Header text edited.");
   expect((await history(s, "?q=private%20Header%20text")).data.total).toBe(0);
 });
+
+test("Divider history searches fixed lifecycle summaries without private IDs or digest", async () => {
+  const s = await setup("history-divider-lifecycle");
+  for (const action of ["created", "removed", "restored"])
+    await append(s, `content.draft.divider_${action}`, { changes: { dividerId: "private-divider", dividerDigest: "private-digest", placement: "private-gap" } });
+  const result = await history(s, "?type=divider-insertion");
+  expect(result.status).toBe(200);
+  expect(result.data.total).toBe(3);
+  expect(result.data.items.map((item: { summary: string }) => item.summary)).toEqual(["Divider insertion restored.", "Divider insertion undone.", "Divider added."]);
+  expect((await history(s, "?type=divider-insertion&q=insertion%20undone")).data.total).toBe(1);
+  for (const query of ["private-divider", "private-digest", "private-gap"])
+    expect((await history(s, `?q=${query}`)).data.total).toBe(0);
+});
