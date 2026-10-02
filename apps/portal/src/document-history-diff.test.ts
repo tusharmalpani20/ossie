@@ -270,3 +270,23 @@ test("removed screenshot comparison names absence rather than an informative ful
   expect(changes.find(change => change.label.endsWith("screenshot"))?.after).toBe("No screenshot");
   expect(changes.find(change => change.label.endsWith("screenshot crop"))?.after).toBe("No screenshot");
 });
+
+
+test("saved callout positions and rich body changes name their fixed kinds without renumbering Steps", () => {
+  const before = fixture();
+  const empty = { type: "doc", content: [{ type: "paragraph", content: [] }] };
+  before.sections[0]!.blocks = [
+    { id: "private-step", type: "step", title: "Check sources", body: empty, sourceUrl: null, assetId: null, altText: "", annotations: [] },
+    { id: "private-tip", type: "tip", body: empty },
+    { id: "private-alert", type: "alert", body: empty },
+  ] as unknown as DocumentDraft["sections"][number]["blocks"];
+  const after = structuredClone(before);
+  const tip = after.sections[0]!.blocks[1]!;
+  tip.body = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Compare original sources", marks: [{ type: "bold" }] }] }] };
+  after.sections[0]!.blocks.reverse();
+  const changes = documentHistoryChanges(before, after);
+  expect(changes).toContainEqual({ label: "Tip block 2 · body", kind: "body", before: empty, after: tip.body });
+  expect(changes).toContainEqual({ label: "Alert block 3 · position", kind: "text", before: "Workflow · position 3", after: "Workflow · position 1" });
+  expect(changes).toContainEqual({ label: "Step 1: Check sources · position", kind: "text", before: "Workflow · position 1", after: "Workflow · position 3" });
+  expect(changes.every(change => !change.label.includes("Text block") && !JSON.stringify(change).includes("private-"))).toBe(true);
+});

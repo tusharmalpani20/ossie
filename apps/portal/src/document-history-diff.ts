@@ -1,7 +1,7 @@
 import type {
   DocumentDraft,
   DocumentStep,
-  DocumentText,
+  DocumentBlock,
   DraftBody,
 } from "@ossie/shared";
 export type HistoryChange = {
@@ -20,7 +20,7 @@ function blocks(draft: DocumentDraft) {
       name:
         block.type === "step"
           ? `Step ${++step}: ${block.title}`
-          : `Text block ${index + 1}`,
+          : `${block.type === "tip" ? "Tip" : block.type === "alert" ? "Alert" : "Text"} block ${index + 1}`,
     })),
   );
 }
@@ -104,7 +104,7 @@ export function documentHistoryChanges(
         `${old.section.title} · position ${old.index + 1}`,
         `${value.section.title} · position ${value.index + 1}`,
       );
-    const oldBlock: DocumentStep | DocumentText | undefined = old?.block,
+    const oldBlock: DocumentBlock | undefined = old?.block,
       newBlock = value?.block;
     if (oldBlock?.type === "step" || newBlock?.type === "step") {
       const oldStep = oldBlock?.type === "step" ? oldBlock : undefined,
