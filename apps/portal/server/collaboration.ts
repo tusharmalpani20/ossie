@@ -11,6 +11,7 @@ import { acquireCollaborationLease } from "./collaboration-lease";
 import { commitCollaborationUpdate, loadCollaborationDraft } from "./collaboration-store";
 import { commitDocumentTextOperation, readDocumentTextOperation, type TextProposal } from "./document-text-operations";
 import { commitDocumentMove, readDocumentMove, type MoveProposal } from "./document-moves";
+import { commitDocumentSectionMove, readDocumentSectionMove, type SectionMoveProposal } from "./document-section-moves";
 import { stampDraftPresence } from "./collaboration-presence";
 
 const MAX_FRAME = 2 * 1024 * 1024 + 8192;
@@ -308,6 +309,12 @@ export async function createCollaboration(db: SQL, origin?: string) {
     },
     async moveDocument(auth: Session, contentId: string, operationId: string, proposal: MoveProposal) {
       return mutateRoom(auth,contentId,proposal.generation,revision=>commitDocumentMove(db,auth,contentId,operationId,proposal,revision,()=>lease!.check()));
+    },
+    async readSectionMoveOperation(auth:Session,contentId:string,generation:number,operationId:string) {
+      return inRoom(`draft:${contentId}:${generation}`,()=>readDocumentSectionMove(db,auth,contentId,generation,operationId,()=>lease!.check()));
+    },
+    async moveDocumentSection(auth:Session,contentId:string,operationId:string,proposal:SectionMoveProposal) {
+      return mutateRoom(auth,contentId,proposal.generation,revision=>commitDocumentSectionMove(db,auth,contentId,operationId,proposal,revision,()=>lease!.check()));
     },
     async readTextOperation(auth:Session,contentId:string,generation:number,operationId:string) {
       return inRoom(`draft:${contentId}:${generation}`,()=>readDocumentTextOperation(db,auth,contentId,generation,operationId,()=>lease!.check()));
