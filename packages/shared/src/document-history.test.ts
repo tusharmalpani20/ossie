@@ -87,3 +87,15 @@ test("screenshot attachment history distinguishes adding an image from replaceme
     summary: "Project Library screenshot attached to a Step; its text and earlier saved states remain unchanged.",
   });
 });
+
+
+test("attachment inverse history distinguishes returning to no screenshot from restoring the reviewed image", () => {
+  expect(historyOperationInfo("content.draft.screenshot-attachment-undone", { changes: { assetId: "private", hiddenAlt: "private prose" } })).toEqual({
+    type: "screenshot-attachment", label: "Screenshot attachment undone",
+    summary: "Step returned to its state before attachment, without a screenshot; original files and earlier saved states remain unchanged.",
+  });
+  expect(historyOperationInfo("content.draft.screenshot-attachment-redone", {})).toEqual({
+    type: "screenshot-attachment", label: "Screenshot attachment redone",
+    summary: "Reviewed Library screenshot and description restored to the Step; original files and earlier saved states remain unchanged.",
+  });
+});

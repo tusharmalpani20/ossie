@@ -74,6 +74,8 @@ export const DOCUMENT_HISTORY_OPERATIONS: ReadonlyArray<{
   { operation: "content.draft.screenshot-removal-undone", type: "screenshot-removal", label: "Screenshot removal undone" },
   { operation: "content.draft.screenshot-removal-redone", type: "screenshot-removal", label: "Screenshot removal redone" },
   { operation: "content.draft.screenshot-attached", type: "screenshot-attachment", label: "Screenshot attached" },
+  { operation: "content.draft.screenshot-attachment-undone", type: "screenshot-attachment", label: "Screenshot attachment undone" },
+  { operation: "content.draft.screenshot-attachment-redone", type: "screenshot-attachment", label: "Screenshot attachment redone" },
   { operation: "content.draft.restored", type: "restoration", label: "Document restored" },
   { operation: "content.draft.created", type: "creation", label: "Document created" },
   { operation: "content.draft.edited", type: "editing", label: "Document edited" },
@@ -100,6 +102,8 @@ export const DOCUMENT_HISTORY_REPLACEMENT_SUMMARY = "Step screenshot switched to
 export const DOCUMENT_HISTORY_REPLACEMENT_UNDO_SUMMARY = "Step screenshot, marks, crop and description returned to their state before replacement; original files remain unchanged.";
 export const DOCUMENT_HISTORY_REPLACEMENT_REDO_SUMMARY = "Reviewed replacement reapplied to the Step; original files and earlier saved states remain unchanged.";
 export const DOCUMENT_HISTORY_ATTACHMENT_SUMMARY = "Project Library screenshot attached to a Step; its text and earlier saved states remain unchanged.";
+export const DOCUMENT_HISTORY_ATTACHMENT_UNDO_SUMMARY = "Step returned to its state before attachment, without a screenshot; original files and earlier saved states remain unchanged.";
+export const DOCUMENT_HISTORY_ATTACHMENT_REDO_SUMMARY = "Reviewed Library screenshot and description restored to the Step; original files and earlier saved states remain unchanged.";
 export const DOCUMENT_HISTORY_REMOVAL_SUMMARY = "Step screenshot removed; its text and earlier saved states remain unchanged.";
 export const DOCUMENT_HISTORY_REMOVAL_UNDO_SUMMARY = "Step screenshot, marks, crop and description restored to their state before removal; original files remain unchanged.";
 export const DOCUMENT_HISTORY_REMOVAL_REDO_SUMMARY = "Step returned to its screenshot-less state; its text, original files and earlier saved states remain unchanged.";
@@ -138,6 +142,10 @@ export function historyOperationInfo(operation: string, summary: unknown): {
     return { ...readable, summary: DOCUMENT_HISTORY_REMOVAL_UNDO_SUMMARY };
   if (operation === "content.draft.screenshot-removal-redone")
     return { ...readable, summary: DOCUMENT_HISTORY_REMOVAL_REDO_SUMMARY };
+  if (operation === "content.draft.screenshot-attachment-undone")
+    return { ...readable, summary: DOCUMENT_HISTORY_ATTACHMENT_UNDO_SUMMARY };
+  if (operation === "content.draft.screenshot-attachment-redone")
+    return { ...readable, summary: DOCUMENT_HISTORY_ATTACHMENT_REDO_SUMMARY };
   if (type === "redaction")
     return { ...readable, summary: DOCUMENT_HISTORY_REDACTION_SUMMARY };
   if (type === "screenshot-replacement")
