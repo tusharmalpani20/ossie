@@ -1,4 +1,5 @@
 import * as Y from "yjs";
+import { NativeAltBoundary } from "./draft-native-alt-boundary";
 import {
   ActorDraftUndo,
   decodeDraft,
@@ -8,6 +9,9 @@ import {
   createDraftUndoDeleteFilter,
   type DocumentBlockPlacement,
   type DocumentSectionPlacement,
+  type DocumentAnnotationOperation,
+  type DocumentAnnotationHistoryOperation,
+  canonicalAnnotationBaseline,
 } from "@ossie/shared";
 
 type StackItem = Y.UndoManager["undoStack"][number];
@@ -45,12 +49,14 @@ export type TextHistory = {
   generation: number;
   revision: number;
 };
+export type AnnotationHistory = DocumentAnnotationOperation & { sourceOperationId: string };
 type Entry =
   | { type: "native"; item: StackItem }
   | { type: "move"; move: MoveHistory }
   | { type: "text"; text: TextHistory }
   | { type: "section"; section: SectionMoveHistory }
-  | { type: "sectionLifecycle"; section: SectionLifecycleHistory };
+  | { type: "sectionLifecycle"; section: SectionLifecycleHistory }
+  | { type: "annotation"; annotation: AnnotationHistory };
 export type HistoryDirection = "undo" | "redo";
 
 /** Visible local prose may be invalid until Undo corrects it; hidden prose never may. */
@@ -99,11 +105,19 @@ export class DraftSessionHistory {
   unavailable = "";
   busy = false;
   private replaying = false;
+  private readonly altBoundary: NativeAltBoundary;
+  private readonly updated = ({ stackItem, changedParentTypes }: { stackItem: StackItem; changedParentTypes: Map<Y.AbstractType<any>, unknown> }) => {
+    this.altBoundary.capture(stackItem, changedParentTypes);
+  };
+  private readonly latestOwnAnnotation = new Map<string, string>();
+  private readonly annotationReceipts = new Set<string>();
+  private annotationRevision = 0;
   private readonly latestOwn = new Map<string, string>();
   private readonly latestOwnMove = new Map<string, string>();
   private readonly latestOwnSectionStructural = new Map<string, string>();
   private readonly latestOwnSection = new Map<string, string>();
-  private readonly added = ({ stackItem }: { stackItem: StackItem }) => {
+  private readonly added = ({ stackItem, changedParentTypes }: { stackItem: StackItem; changedParentTypes: Map<Y.AbstractType<any>, unknown> }) => {
+    this.altBoundary.capture(stackItem, changedParentTypes);
     if (this.replaying) return;
     this.drop(this.redo.splice(0));
     this.undo.push({ type: "native", item: stackItem });
@@ -115,7 +129,9 @@ export class DraftSessionHistory {
     readonly actor: ActorDraftUndo,
     private readonly changed: () => void,
   ) {
+    this.altBoundary = new NativeAltBoundary(actor.doc);
     actor.manager.on("stack-item-added", this.added);
+    actor.manager.on("stack-item-updated", this.updated);
   }
   private drop(entries: Entry[]) {
     const items = entries.flatMap((entry) =>
@@ -129,6 +145,14 @@ export class DraftSessionHistory {
       (item) => !items.includes(item),
     );
     this.actor.releaseDiscardedEntries(items);
+    const retainedReceipts = new Set([...this.undo, ...this.redo].flatMap(entry =>
+      entry.type === "annotation" ? [entry.annotation.sourceOperationId] : []));
+    for (const id of this.annotationReceipts)
+      if (!retainedReceipts.has(id)) this.annotationReceipts.delete(id);
+    const retainedAnnotations = new Set([...this.undo, ...this.redo].flatMap(entry =>
+      entry.type === "annotation" ? [entry.annotation.stepId] : []));
+    for (const id of this.latestOwnAnnotation.keys())
+      if (!retainedAnnotations.has(id)) this.latestOwnAnnotation.delete(id);
     const retained = new Set(
       [...this.undo, ...this.redo].flatMap((entry) =>
         entry.type === "move"
@@ -207,6 +231,25 @@ export class DraftSessionHistory {
     this.drop(this.redo.splice(0));
     this.undo.push({ type: "sectionLifecycle", section });
     this.latestOwnSectionStructural.set(section.sectionId, section.operationId);
+    this.trim();
+    this.unavailable = "";
+    this.changed();
+  }
+  confirmAnnotation(operation: DocumentAnnotationOperation) {
+    // A pending Save freezes other main actions. Original Save revisions therefore
+    // arrive monotonically; a watermark fences late evicted receipts without a growing UUID set.
+    if (!operation.changed || !operation.history || this.annotationReceipts.has(operation.operationId) ||
+      operation.revision <= this.annotationRevision) return;
+    if (canonicalAnnotationBaseline(operation.history.before) === canonicalAnnotationBaseline(operation.history.after))
+      throw new Error("An unchanged annotation Save cannot enter history.");
+    this.actor.stopCapturing();
+    this.drop(this.redo.splice(0));
+    this.undo.push({ type: "annotation", annotation: {
+      ...structuredClone(operation), sourceOperationId: operation.operationId,
+    } });
+    this.annotationReceipts.add(operation.operationId);
+    this.annotationRevision = operation.revision;
+    this.latestOwnAnnotation.set(operation.stepId, operation.operationId);
     this.trim();
     this.unavailable = "";
     this.changed();
@@ -311,6 +354,11 @@ export class DraftSessionHistory {
       direction: HistoryDirection,
       latestOwnOperation: string,
     ) => Promise<SectionLifecycleHistory>,
+    annotation?: (
+      entry: AnnotationHistory,
+      direction: HistoryDirection,
+      latestOwnOperation: string,
+    ) => Promise<DocumentAnnotationHistoryOperation>,
   ) {
     if (this.busy) return;
     const from = this[direction],
@@ -321,7 +369,13 @@ export class DraftSessionHistory {
     this.unavailable = "";
     this.changed();
     try {
-      if (entry.type === "move") {
+      if (entry.type === "annotation") {
+        if (!annotation) throw new Error("Annotation history is unavailable.");
+        const receipt = await annotation(entry.annotation, direction,
+          this.latestOwnAnnotation.get(entry.annotation.stepId) ?? entry.annotation.operationId);
+        this.latestOwnAnnotation.set(receipt.stepId, receipt.operationId);
+        entry.annotation = { ...entry.annotation, operationId: receipt.operationId, revision: receipt.revision };
+      } else if (entry.type === "move") {
         const receipt = await move(
           entry.move,
           direction,
@@ -385,7 +439,7 @@ export class DraftSessionHistory {
           revision: receipt.revision,
         };
       } else {
-        if (!this.preflight(entry.item, direction)) {
+        if (!this.altBoundary.available(entry.item) || !this.preflight(entry.item, direction)) {
           this.unavailable =
             "This action cannot be applied to the current Draft. It remains in your history. You can explicitly skip it.";
           return;
@@ -433,6 +487,9 @@ export class DraftSessionHistory {
   }
   destroy() {
     this.actor.manager.off("stack-item-added", this.added);
+    this.actor.manager.off("stack-item-updated", this.updated);
+    this.latestOwnAnnotation.clear();
+    this.annotationReceipts.clear();
     this.latestOwn.clear();
     this.latestOwnMove.clear();
     this.latestOwnSection.clear();
