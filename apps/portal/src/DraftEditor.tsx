@@ -20,10 +20,8 @@ import type { ContentReceipt } from "./content-types";
 import { labelKey, useDraftCollaboration } from "./useDraftCollaboration";
 import "./draft-editor.css";
 import { groups, type Field } from "./draft-editor-fields";
-import { DocumentAnnotationWorkbench } from "./DocumentAnnotationWorkbench";
-import { DocumentScreenshotReplacementDialog } from "./DocumentScreenshotReplacementDialog";
+import { useDraftScreenshotFlow } from "./useDraftScreenshotFlow";
 import { DraftScreenshotPanel } from "./DraftScreenshotPanel";
-import { DocumentScreenshotRemovalDialog } from "./DocumentScreenshotRemovalDialog";
 
 export function DraftEditor({
   receipt,
@@ -37,47 +35,6 @@ export function DraftEditor({
   onHistory?: () => void;
 }) {
   const collaboration = useDraftCollaboration(receipt, onAccessLost);
-  const annotationTrigger = useRef<HTMLButtonElement>(null),
-    wasAnnotating = useRef(false);
-  const [annotationStep, setAnnotationStep] = useState<{
-    id: string;
-    title: string;
-  } | null>(null);
-  useEffect(() => {
-    if (annotationStep) wasAnnotating.current = true;
-    else if (wasAnnotating.current) {
-      wasAnnotating.current = false;
-      annotationTrigger.current?.focus();
-    }
-  }, [annotationStep]);
-  const [replacement, setReplacement] = useState<{
-    id: string;
-    title: string;
-    assetId: string;
-  } | null>(null);
-  const replacementTrigger = useRef<HTMLButtonElement>(null);
-  const removalTrigger = useRef<HTMLButtonElement>(null),
-    screenshotHeading = useRef<HTMLHeadingElement>(null);
-  const [removal, setRemoval] = useState<{ id: string; title: string } | null>(
-    null,
-  );
-  const wasRemoving = useRef(false);
-  useEffect(() => {
-    if (removal) wasRemoving.current = true;
-    else if (wasRemoving.current) {
-      wasRemoving.current = false;
-      const target = removalTrigger.current ?? screenshotHeading.current;
-      target?.focus();
-    }
-  }, [removal]);
-  const wasReplacing = useRef(false);
-  useEffect(() => {
-    if (replacement) wasReplacing.current = true;
-    else if (wasReplacing.current) {
-      wasReplacing.current = false;
-      replacementTrigger.current?.focus();
-    }
-  }, [replacement]);
   const [createSection, setCreateSection] = useState<{
     afterSectionId: string | null;
   } | null>(null);
@@ -111,6 +68,14 @@ export function DraftEditor({
     null,
   );
   const heading = useRef<HTMLHeadingElement>(null);
+  const screenshotFlow = useDraftScreenshotFlow({
+    receipt, collaboration, onAccessLost,
+    onNotice: setNotice, onSelect: setSelected, editorHeading: heading,
+  });
+  const {
+    annotationTrigger, replacementTrigger, removalTrigger,
+    attachmentTrigger, screenshotHeading,
+  } = screenshotFlow;
   const unresolved =
     moving ||
     Object.keys(proposals).length > 0 ||
@@ -291,138 +256,7 @@ export function DraftEditor({
       }));
     }
   }
-  function openScreenshot(action: "annotate" | "replace" | "remove") {
-    if (
-      !active?.assetId ||
-      unresolved ||
-      !collaboration.connected ||
-      !collaboration.synced
-    )
-      return;
-    const candidate = {
-      id: active.id,
-      title: active.fields[0]?.value ?? active.title,
-      assetId: active.assetId,
-    };
-    void collaboration
-      .prepareAnnotations()
-      .then(() => {
-        setSelected(candidate.id);
-        if (action === "annotate") setAnnotationStep(candidate);
-        else if (action === "replace") setReplacement(candidate);
-        else setRemoval(candidate);
-        collaboration.focus(null);
-      })
-      .catch((reason) =>
-        setNotice(
-          reason instanceof Error
-            ? reason.message
-            : "Reconnect before changing this screenshot.",
-        ),
-      );
-  }
-  if (removal)
-    return (
-      <DocumentScreenshotRemovalDialog
-        contentId={receipt.content.id}
-        projectId={receipt.content.projectId}
-        generation={receipt.content.generation}
-        stepId={removal.id}
-        stepTitle={removal.title}
-        connected={
-          collaboration.connected &&
-          collaboration.synced &&
-          !collaboration.invalidLabels &&
-          collaboration.pending === 0
-        }
-        onDenied={() => {
-          setRemoval(null);
-          onAccessLost();
-        }}
-        onAccepted={(value) =>
-          collaboration.acceptAnnotationState({ ...value, operation: null })
-        }
-        onClose={() => setRemoval(null)}
-        onDone={() => {
-          setRemoval(null);
-          setNotice("Screenshot removal confirmed.");
-        }}
-        onReconnect={collaboration.retry}
-        finalFocus={() =>
-          removalTrigger.current?.isConnected
-            ? removalTrigger.current
-            : screenshotHeading.current
-        }
-      />
-    );
-  if (replacement)
-    return (
-      <DocumentScreenshotReplacementDialog
-        contentId={receipt.content.id}
-        projectId={receipt.content.projectId}
-        generation={receipt.content.generation}
-        stepId={replacement.id}
-        stepTitle={replacement.title}
-        currentAssetId={replacement.assetId}
-        connected={
-          collaboration.connected &&
-          collaboration.synced &&
-          !collaboration.invalidLabels &&
-          collaboration.pending === 0
-        }
-        onDenied={() => {
-          setReplacement(null);
-          onAccessLost();
-        }}
-        onAccepted={(value) =>
-          collaboration.acceptAnnotationState({ ...value, operation: null })
-        }
-        onClose={() => setReplacement(null)}
-        onDone={() => {
-          setReplacement(null);
-          setNotice("Screenshot replacement confirmed.");
-        }}
-        onReconnect={collaboration.retry}
-        finalFocus={() =>
-          replacementTrigger.current?.isConnected
-            ? replacementTrigger.current
-            : heading.current
-        }
-      />
-    );
-  if (annotationStep)
-    return (
-      <DocumentAnnotationWorkbench
-        contentId={receipt.content.id}
-        projectId={receipt.content.projectId}
-        generation={receipt.content.generation}
-        stepId={annotationStep.id}
-        stepTitle={annotationStep.title}
-        presence={collaboration.presence}
-        connected={
-          collaboration.connected &&
-          collaboration.synced &&
-          !collaboration.invalidLabels &&
-          collaboration.pending === 0
-        }
-        stale={collaboration.stale}
-        onClose={() => setAnnotationStep(null)}
-        onUnavailable={() => {
-          setAnnotationStep(null);
-          onAccessLost();
-        }}
-        onAccepted={collaboration.acceptAnnotationState}
-        onSaved={(outcome) => {
-          setAnnotationStep(null);
-          setNotice(
-            outcome.operation?.changed
-              ? "Annotations saved."
-              : "The saved annotations already match your review.",
-          );
-        }}
-        onReconnect={collaboration.retry}
-      />
-    );
+  if (screenshotFlow.view) return screenshotFlow.view;
   return (
     <section className="draft-editor">
       <div className="collection-heading">
@@ -743,6 +577,8 @@ export function DraftEditor({
                 annotationTrigger={annotationTrigger}
                 replacementTrigger={replacementTrigger}
                 removalTrigger={removalTrigger}
+                attachmentTrigger={attachmentTrigger}
+                onAttach={() => screenshotFlow.open(active, unresolved, "attach")}
                 heading={screenshotHeading}
                 onImageError={() => {
                   setImageFailed(true);
@@ -752,9 +588,9 @@ export function DraftEditor({
                   setImageFailed(false);
                   setImageRetry((value) => value + 1);
                 }}
-                onAnnotate={() => openScreenshot("annotate")}
-                onReplace={() => openScreenshot("replace")}
-                onRemove={() => openScreenshot("remove")}
+                onAnnotate={() => screenshotFlow.open(active, unresolved, "annotate")}
+                onReplace={() => screenshotFlow.open(active, unresolved, "replace")}
+                onRemove={() => screenshotFlow.open(active, unresolved, "remove")}
               />
             )}
             {active?.anchor &&

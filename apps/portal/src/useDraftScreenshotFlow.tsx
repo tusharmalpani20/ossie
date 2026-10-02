@@ -1,0 +1,260 @@
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import type { ContentReceipt } from "./content-types";
+import type { Group } from "./draft-editor-fields";
+import type { useDraftCollaboration } from "./useDraftCollaboration";
+import { DocumentAnnotationWorkbench } from "./DocumentAnnotationWorkbench";
+import { DocumentScreenshotReplacementDialog } from "./DocumentScreenshotReplacementDialog";
+import { DocumentScreenshotRemovalDialog } from "./DocumentScreenshotRemovalDialog";
+import { DocumentScreenshotAttachmentDialog } from "./DocumentScreenshotAttachmentDialog";
+
+/** Screenshot workflows retain their own selected Step and focus handoff. */
+export function useDraftScreenshotFlow({
+  receipt,
+  collaboration,
+  onAccessLost,
+  onNotice,
+  onSelect,
+  editorHeading,
+}: {
+  receipt: ContentReceipt;
+  collaboration: ReturnType<typeof useDraftCollaboration>;
+  onAccessLost: () => void;
+  onNotice: (notice: string) => void;
+  onSelect: (id: string) => void;
+  editorHeading: RefObject<HTMLHeadingElement | null>;
+}) {
+  const annotationTrigger = useRef<HTMLButtonElement>(null),
+    wasAnnotating = useRef(false);
+  const [annotationStep, setAnnotationStep] = useState<{
+    id: string;
+    title: string;
+  } | null>(null);
+  useEffect(() => {
+    if (annotationStep) wasAnnotating.current = true;
+    else if (wasAnnotating.current) {
+      wasAnnotating.current = false;
+      annotationTrigger.current?.focus();
+    }
+  }, [annotationStep]);
+  const [replacement, setReplacement] = useState<{
+    id: string;
+    title: string;
+    assetId: string;
+  } | null>(null);
+  const replacementTrigger = useRef<HTMLButtonElement>(null);
+  const removalTrigger = useRef<HTMLButtonElement>(null),
+    screenshotHeading = useRef<HTMLHeadingElement>(null);
+  const [removal, setRemoval] = useState<{ id: string; title: string } | null>(
+    null,
+  );
+  const wasRemoving = useRef(false);
+  useEffect(() => {
+    if (removal) wasRemoving.current = true;
+    else if (wasRemoving.current) {
+      wasRemoving.current = false;
+      const target = removalTrigger.current ?? screenshotHeading.current;
+      target?.focus();
+    }
+  }, [removal]);
+  const wasReplacing = useRef(false);
+  useEffect(() => {
+    if (replacement) wasReplacing.current = true;
+    else if (wasReplacing.current) {
+      wasReplacing.current = false;
+      replacementTrigger.current?.focus();
+    }
+  }, [replacement]);
+  const [attachment, setAttachment] = useState<{
+    id: string;
+    title: string;
+  } | null>(null);
+  const attachmentTrigger = useRef<HTMLButtonElement>(null),
+    wasAttaching = useRef(false);
+  useEffect(() => {
+    if (attachment) wasAttaching.current = true;
+    else if (wasAttaching.current) {
+      wasAttaching.current = false;
+      (attachmentTrigger.current ?? screenshotHeading.current)?.focus();
+    }
+  }, [attachment]);
+  const alive = useRef(false),
+    preparing = useRef(false);
+  useEffect(() => {
+    alive.current = true;
+    return () => { alive.current = false; };
+  }, []);
+  function open(
+    active: Group | undefined,
+    unresolved: boolean,
+    action: "annotate" | "replace" | "remove" | "attach",
+  ) {
+    if (
+      !active || preparing.current || unresolved ||
+      !collaboration.connected || !collaboration.synced ||
+      (action === "attach" ? active.assetId !== null : !active.assetId)
+    ) return;
+    const candidate = {
+      id: active.id,
+      title: active.fields[0]?.value ?? active.title,
+      assetId: active.assetId,
+    };
+    preparing.current = true;
+    void collaboration.prepareAnnotations()
+      .then(() => {
+        if (!alive.current) return;
+        onSelect(candidate.id);
+        if (action === "attach") setAttachment(candidate);
+        else if (action === "annotate") setAnnotationStep(candidate);
+        else if (action === "replace" && candidate.assetId)
+          setReplacement({ ...candidate, assetId: candidate.assetId });
+        else setRemoval(candidate);
+        collaboration.focus(null);
+      })
+      .catch((reason) => {
+        if (alive.current) onNotice(
+          reason instanceof Error ? reason.message : "Reconnect before changing this screenshot.",
+        );
+      })
+      .finally(() => { preparing.current = false; });
+  }
+  let view: ReactNode = null;
+  if (removal)
+    view = (
+      <DocumentScreenshotRemovalDialog
+        contentId={receipt.content.id}
+        projectId={receipt.content.projectId}
+        generation={receipt.content.generation}
+        stepId={removal.id}
+        stepTitle={removal.title}
+        connected={
+          collaboration.connected &&
+          collaboration.synced &&
+          !collaboration.invalidLabels &&
+          collaboration.pending === 0
+        }
+        onDenied={() => {
+          setRemoval(null);
+          onAccessLost();
+        }}
+        onAccepted={(value) =>
+          collaboration.acceptAnnotationState({ ...value, operation: null })
+        }
+        onClose={() => setRemoval(null)}
+        onDone={() => {
+          setRemoval(null);
+          onNotice("Screenshot removal confirmed.");
+        }}
+        onReconnect={collaboration.retry}
+        finalFocus={() =>
+          removalTrigger.current?.isConnected
+            ? removalTrigger.current
+            : screenshotHeading.current
+        }
+      />
+    );
+  else if (replacement)
+    view = (
+      <DocumentScreenshotReplacementDialog
+        contentId={receipt.content.id}
+        projectId={receipt.content.projectId}
+        generation={receipt.content.generation}
+        stepId={replacement.id}
+        stepTitle={replacement.title}
+        currentAssetId={replacement.assetId}
+        connected={
+          collaboration.connected &&
+          collaboration.synced &&
+          !collaboration.invalidLabels &&
+          collaboration.pending === 0
+        }
+        onDenied={() => {
+          setReplacement(null);
+          onAccessLost();
+        }}
+        onAccepted={(value) =>
+          collaboration.acceptAnnotationState({ ...value, operation: null })
+        }
+        onClose={() => setReplacement(null)}
+        onDone={() => {
+          setReplacement(null);
+          onNotice("Screenshot replacement confirmed.");
+        }}
+        onReconnect={collaboration.retry}
+        finalFocus={() =>
+          replacementTrigger.current?.isConnected
+            ? replacementTrigger.current
+            : editorHeading.current
+        }
+      />
+    );
+  else if (annotationStep)
+    view = (
+      <DocumentAnnotationWorkbench
+        contentId={receipt.content.id}
+        projectId={receipt.content.projectId}
+        generation={receipt.content.generation}
+        stepId={annotationStep.id}
+        stepTitle={annotationStep.title}
+        presence={collaboration.presence}
+        connected={
+          collaboration.connected &&
+          collaboration.synced &&
+          !collaboration.invalidLabels &&
+          collaboration.pending === 0
+        }
+        stale={collaboration.stale}
+        onClose={() => setAnnotationStep(null)}
+        onUnavailable={() => {
+          setAnnotationStep(null);
+          onAccessLost();
+        }}
+        onAccepted={collaboration.acceptAnnotationState}
+        onSaved={(outcome) => {
+          setAnnotationStep(null);
+          onNotice(
+            outcome.operation?.changed
+              ? "Annotations saved."
+              : "The saved annotations already match your review.",
+          );
+        }}
+        onReconnect={collaboration.retry}
+      />
+    );
+  if (attachment)
+    view = (
+      <DocumentScreenshotAttachmentDialog
+        contentId={receipt.content.id}
+        projectId={receipt.content.projectId}
+        generation={receipt.content.generation}
+        stepId={attachment.id}
+        stepTitle={attachment.title}
+        currentAssetId={null}
+        connected={
+          collaboration.connected && collaboration.synced &&
+          !collaboration.invalidLabels && collaboration.pending === 0
+        }
+        onDenied={() => {
+          setAttachment(null);
+          onAccessLost();
+        }}
+        onAccepted={(value) =>
+          collaboration.acceptAnnotationState({ ...value, operation: null })
+        }
+        onClose={() => setAttachment(null)}
+        onDone={() => {
+          setAttachment(null);
+          onNotice("Screenshot attachment confirmed.");
+        }}
+        onReconnect={collaboration.retry}
+        finalFocus={() =>
+          attachmentTrigger.current?.isConnected
+            ? attachmentTrigger.current
+            : screenshotHeading.current
+        }
+      />
+    );
+  return {
+    view, open, annotationTrigger, replacementTrigger,
+    removalTrigger, attachmentTrigger, screenshotHeading,
+  };
+}

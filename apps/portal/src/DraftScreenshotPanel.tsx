@@ -18,9 +18,11 @@ export function DraftScreenshotPanel({
   onAnnotate,
   onReplace,
   onRemove,
+  onAttach,
   annotationTrigger,
   replacementTrigger,
   removalTrigger,
+  attachmentTrigger,
   heading,
 }: {
   group: Group;
@@ -34,9 +36,11 @@ export function DraftScreenshotPanel({
   onAnnotate: () => void;
   onReplace: () => void;
   onRemove: () => void;
+  onAttach: () => void;
   annotationTrigger: RefObject<HTMLButtonElement | null>;
   replacementTrigger: RefObject<HTMLButtonElement | null>;
   removalTrigger: RefObject<HTMLButtonElement | null>;
+  attachmentTrigger: RefObject<HTMLButtonElement | null>;
   heading: RefObject<HTMLHeadingElement | null>;
 }) {
   if (group.assetId === undefined) return null;
@@ -98,6 +102,11 @@ export function DraftScreenshotPanel({
         <div className="draft-screenshot-empty">
           <EmptyStateIllustration kind="media" />
           <p>Keep editing this Step’s instruction.</p>
+          {document && (
+            <Button ref={attachmentTrigger} disabled={disabled} onClick={onAttach}>
+              Select from Library
+            </Button>
+          )}
         </div>
       )}
     </section>

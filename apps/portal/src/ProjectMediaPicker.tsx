@@ -22,7 +22,7 @@ import {
   type MediaPage,
 } from "./media-types";
 
-/** A bounded candidate list; selection belongs to the enclosing replacement review. */
+/** A bounded candidate list; selection belongs to its enclosing screenshot review. */
 export function ProjectMediaPicker({
   projectId,
   currentAssetId,
@@ -31,7 +31,7 @@ export function ProjectMediaPicker({
   onFailure,
 }: {
   projectId: string;
-  currentAssetId: string;
+  currentAssetId: string | null;
   selected: MediaAsset | null;
   onChoose: (asset: MediaAsset) => void;
   onFailure: (reason: unknown) => Promise<boolean>;
