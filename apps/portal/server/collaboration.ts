@@ -1,3 +1,5 @@
+import { readDocumentAttachmentHistory, commitDocumentAttachmentHistory } from "./document-attachment-history";
+import type { DocumentAttachmentHistoryProposal } from "@ossie/shared";
 import { readDocumentRemovalHistory, commitDocumentRemovalHistory } from "./document-removal-history";
 import type { DocumentRemovalHistoryProposal } from "@ossie/shared";
 import { readDocumentReplacementHistory, commitDocumentReplacementHistory } from "./document-replacement-history";
@@ -341,6 +343,13 @@ export async function createCollaboration(db: SQL, origin?: string, storageOptio
   sweep.unref();
   return {
     adapter,
+    async readAttachmentHistory(auth: Session, contentId: string, operationId: string, guard: AnnotationGuard) {
+      return inRoom(`draft:${contentId}:${guard.generation}`, () => readDocumentAttachmentHistory(db, auth, contentId, operationId, guard, () => lease!.check()));
+    },
+    async changeAttachmentHistory(auth: Session, contentId: string, operationId: string, proposal: DocumentAttachmentHistoryProposal) {
+      return mutateScreenshotRoom(auth, contentId, proposal.generation, revision =>
+        commitDocumentAttachmentHistory(db, storage, auth, contentId, operationId, proposal, revision, () => lease!.check()));
+    },
     async readRemovalHistory(auth: Session, contentId: string, operationId: string, guard: AnnotationGuard) {
       return inRoom(`draft:${contentId}:${guard.generation}`, () => readDocumentRemovalHistory(db, auth, contentId, operationId, guard, () => lease!.check()));
     },

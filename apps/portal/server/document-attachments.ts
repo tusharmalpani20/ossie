@@ -1,6 +1,6 @@
 import type { SQL, TransactionSQL } from "bun";
 import * as Y from "yjs";
-import { canonicalAttachmentBaseline, canonicalAttachmentProposal, canonicalAttachmentState, editDraftLabel, type DocumentAttachmentProposal, type DocumentAttachmentOperation, type DocumentAttachmentStep, type DocumentDraft } from "@ossie/shared";
+import { replacementState, removalState, canonicalAttachmentBaseline, canonicalAttachmentProposal, canonicalAttachmentState, editDraftLabel, type DocumentAttachmentProposal, type DocumentAttachmentOperation, type DocumentAttachmentStep, type DocumentDraft } from "@ossie/shared";
 import { ApiError, assertCurrentSession, authenticatedMutation, type Session } from "./core";
 import { collaborationScratch, persistCollaborationDraft } from "./collaboration-store";
 import { unavailableContent } from "./content-validation";
@@ -24,15 +24,17 @@ type OperationRow = Omit<DocumentAttachmentOperation, "createdAt"> & {
     contentId: string | null;
     proposalDigest: string | null;
     createdAt: Date;
+    beforeState: unknown;
+    afterState: unknown;
 };
 async function operation(tx: TransactionSQL, auth: Session, operationId: string) {
     return (await tx `SELECT content_id::text AS "contentId",proposal_digest AS "proposalDigest",operation_id::text AS "operationId",
     step_id::text AS "stepId",asset_id::text AS "assetId",generation,revision,
-    state_digest AS "stateDigest",created_at AS "createdAt" FROM document_attachment_operations WHERE actor_id=${auth.user_id} AND operation_id=${operationId}::uuid`)[0] as OperationRow | undefined;
+    state_digest AS "stateDigest",created_at AS "createdAt",before_state AS "beforeState",after_state AS "afterState" FROM document_attachment_operations WHERE actor_id=${auth.user_id} AND operation_id=${operationId}::uuid`)[0] as OperationRow | undefined;
 }
 function receipt(row: OperationRow): DocumentAttachmentOperation {
     return { operationId: row.operationId, stepId: row.stepId, assetId: row.assetId,
-        generation: row.generation, revision: row.revision, stateDigest: row.stateDigest, createdAt: row.createdAt.toISOString() };
+        generation: row.generation, revision: row.revision, stateDigest: row.stateDigest, createdAt: row.createdAt.toISOString(), history: row.beforeState && row.afterState ? { before: removalState(row.beforeState), after: replacementState(row.afterState) } : null };
 }
 function match(prior: OperationRow | undefined, id: string, guard: AnnotationGuard) {
     if (prior && !prior.contentId)
@@ -129,8 +131,11 @@ export async function commitDocumentAttachment(db: SQL, storage: MediaStorage, a
         if (next.draft.kind !== "document")
             throw unavailableContent();
         const stateDigest = annotationDigest(canonicalAttachmentState({ assetId, ...screenshotBaseline(screenshotStep(next.draft, target.id)) }));
-        await tx `INSERT INTO document_attachment_operations(actor_id,operation_id,project_id,content_id,step_id,asset_id,proposal_digest,state_digest,generation,revision)
-      VALUES(${auth.user_id},${operationId}::uuid,${row.project_id},${id},${target.id},${assetId},${proposalDigest},${stateDigest},${proposal.generation},${result.revision})`;
+        const before = removalState(emptyBaseline(target));
+        const after = replacementState({ assetId, ...screenshotBaseline(screenshotStep(next.draft, target.id)) });
+        const anchor = (await tx `SELECT sequence::text FROM document_screenshot_watermarks WHERE content_id=${id} AND generation=${proposal.generation} AND step_id=${target.id} AND actor_id=${auth.user_id}`)[0]?.sequence;
+        await tx `INSERT INTO document_attachment_operations(actor_id,operation_id,project_id,content_id,step_id,asset_id,proposal_digest,state_digest,generation,revision,before_state,after_state,causal_anchor)
+      VALUES(${auth.user_id},${operationId}::uuid,${row.project_id},${id},${target.id},${assetId},${proposalDigest},${stateDigest},${proposal.generation},${result.revision},${JSON.stringify(before)}::text::jsonb,${JSON.stringify(after)}::text::jsonb,${anchor}::bigint)`;
         await finish(tx, auth, assertOwner);
         return { operation: receipt((await operation(tx, auth, operationId))!), ...screenshotCurrent({ ...row, revision: result.revision, encoded_state: result.state }, id), recovered: false, update };
     });

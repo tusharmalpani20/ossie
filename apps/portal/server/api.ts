@@ -1,3 +1,4 @@
+import { documentAttachmentHistoryRoutes } from "./document-attachment-history-routes";
 import { documentRemovalHistoryRoutes } from "./document-removal-history-routes";
 import { documentReplacementHistoryRoutes } from "./document-replacement-history-routes";
 import { documentAnnotationHistoryRoutes } from "./document-annotation-history-routes";
@@ -57,6 +58,8 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
       const auth = await readPortalSession(db, request);
       const extensionResponse = await extensionRoutes(db, storage, request, auth, configuredOrigin);
       if (extensionResponse) return extensionResponse;
+      const attachmentHistoryResponse = await documentAttachmentHistoryRoutes(request,auth,documentMoves,configuredOrigin);
+      if(attachmentHistoryResponse)return attachmentHistoryResponse;
       const removalHistoryResponse = await documentRemovalHistoryRoutes(request,auth,documentMoves,configuredOrigin);
       if(removalHistoryResponse)return removalHistoryResponse;
       const replacementHistoryResponse = await documentReplacementHistoryRoutes(request,auth,documentMoves,configuredOrigin);
