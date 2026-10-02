@@ -350,3 +350,20 @@ test("screenshot attachment history is searchable by its Library reuse meaning",
   expect(result.data.total).toBe(1);
   expect(result.data.items[0]).toMatchObject({ type: "screenshot-attachment", label: "Screenshot attached", summary: "Project Library screenshot attached to a Step; its text and earlier saved states remain unchanged." });
 });
+
+
+test("attachment inverses search prior empty state and restored Library meaning within the attachment family", async () => {
+  const s = await setup("history-attachment-inverse");
+  await append(s, "content.draft.screenshot-attachment-undone", { changes: { assetId: "private", hiddenAlt: "private prose" } });
+  await append(s, "content.draft.screenshot-attachment-redone");
+  const undone = await history(s, "?type=screenshot-attachment&q=state%20before%20attachment");
+  expect(undone.status).toBe(200);
+  expect(undone.data.total).toBe(1);
+  expect(undone.data.items[0]).toMatchObject({ label: "Screenshot attachment undone",
+    summary: "Step returned to its state before attachment, without a screenshot; original files and earlier saved states remain unchanged." });
+  const redone = await history(s, "?type=screenshot-attachment&q=Library%20screenshot%20and%20description%20restored");
+  expect(redone.data.total).toBe(1);
+  expect(redone.data.items[0]).toMatchObject({ label: "Screenshot attachment redone",
+    summary: "Reviewed Library screenshot and description restored to the Step; original files and earlier saved states remain unchanged." });
+  expect((await history(s, "?type=screenshot-attachment")).data.total).toBe(2);
+});
