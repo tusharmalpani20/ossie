@@ -1,8 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import type { DocumentStep, DemoScreen, Draft, DraftKind } from "@ossie/shared";
+import type {
+  DocumentStep,
+  DocumentText,
+  DemoScreen,
+  Draft,
+  DraftKind,
+} from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
 import { VirtualList } from "@ossie/ui/components/virtual-list";
+import { DocumentBodyRenderer } from "./DocumentBodyRenderer";
 import { DraftEditor } from "./DraftEditor";
 import { api, ApiError } from "./api";
 import { contentError, type ContentReceipt } from "./content-types";
@@ -11,10 +18,13 @@ type Item = {
   id: string;
   group: string;
   index: number;
+  stepNumber?: number;
   step?: DocumentStep;
+  text?: DocumentText;
   screen?: DemoScreen;
 };
 function draftItems(draft: Draft): Item[] {
+  let stepNumber = 0;
   return draft.kind === "document"
     ? draft.sections
         .flatMap((section) =>
@@ -22,10 +32,14 @@ function draftItems(draft: Draft): Item[] {
             id: step.id,
             group: section.title,
             index: 0,
-            step,
+            ...(step.type === "step" ? { step } : { text: step }),
           })),
         )
-        .map((item, index) => ({ ...item, index }))
+        .map((item, index) => ({
+          ...item,
+          index,
+          ...("step" in item ? { stepNumber: ++stepNumber } : {}),
+        }))
     : draft.chapters
         .flatMap((chapter) =>
           chapter.screens.map((screen) => ({
@@ -187,8 +201,10 @@ export function ContentDraft({
       />
     );
   const { content, draft } = result;
-  const noun = draft.kind === "document" ? "Step" : "Screen";
-  const title = active?.step?.title ?? active?.screen?.title;
+  const noun = draft.kind === "document" ? "Block" : "Screen";
+  const title = active?.text
+    ? "Text block"
+    : (active?.step?.title ?? active?.screen?.title);
   const asset = active?.step?.assetId ?? active?.screen?.assetId;
   const alt = active?.step?.altText ?? active?.screen?.altText ?? title ?? "";
   return (
@@ -203,12 +219,12 @@ export function ContentDraft({
           </h1>
           <p>{content.summary || "Private saved Draft"}</p>
         </div>
-        <Button onClick={() => setEditing(true)}>Edit labels</Button>
+        <Button onClick={() => setEditing(true)}>
+          {draft.kind === "document" ? "Edit Document" : "Edit labels"}
+        </Button>
       </div>
       <p className="content-note">
-        You are inspecting the saved Draft. Edit labels to change existing text.
-        Body editing, playback, Preview and Publish are not available in this
-        version.
+        You are inspecting the saved Draft. Open the editor to work together.
       </p>
       {error && (
         <div className="form-error" role="alert">
@@ -237,8 +253,8 @@ export function ContentDraft({
               ? `${draft.sections.length} empty Section${draft.sections.length === 1 ? "" : "s"} saved.`
               : `${draft.chapters.length} empty Chapter${draft.chapters.length === 1 ? "" : "s"} saved.`}{" "}
             This blank Draft is saved. You can edit its title, summary and
-            existing Section or Chapter labels. Adding content is not available
-            yet.
+            existing Section or Chapter labels. Documents can begin with a Text
+            block.
           </p>
         </div>
       ) : (
@@ -264,9 +280,17 @@ export function ContentDraft({
                   onClick={() => setSelected(item.id)}
                 >
                   <span>
-                    {noun} {item.index + 1}
+                    {item.text
+                      ? "Text block"
+                      : item.step
+                        ? `Step ${item.stepNumber}`
+                        : `Screen ${item.index + 1}`}
                   </span>
-                  <strong>{item.step?.title ?? item.screen?.title}</strong>
+                  <strong>
+                    {item.text
+                      ? "Text block"
+                      : (item.step?.title ?? item.screen?.title)}
+                  </strong>
                   <small>{item.group}</small>
                 </button>
               )}
@@ -274,9 +298,17 @@ export function ContentDraft({
           </aside>
           <article className="workspace-card content-stage">
             <p className="content-meta">
-              {active!.group} · {noun} {active!.index + 1} of {items.length}
+              {active!.group} ·{" "}
+              {active?.text
+                ? "Text block"
+                : active?.step
+                  ? `Step ${active.stepNumber}`
+                  : `Screen ${active!.index + 1}`}
             </p>
             <h2>{title}</h2>
+            {(active?.step || active?.text) && (
+              <DocumentBodyRenderer body={(active.step ?? active.text)!.body} />
+            )}
             {asset &&
               (!imageFailed ? (
                 <img
@@ -309,7 +341,6 @@ export function ContentDraft({
               ))}
             {active?.step && (
               <>
-                <p>No additional text in this Step.</p>
                 {active.step.sourceUrl && (
                   <p className="content-source">
                     Captured page: {active.step.sourceUrl}

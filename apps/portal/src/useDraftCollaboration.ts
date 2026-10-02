@@ -1,10 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { HocuspocusProvider } from "@hocuspocus/provider";
 import * as Y from "yjs";
+import { ySyncPluginKey } from "@tiptap/y-tiptap";
 import {
   ActorDraftUndo,
   decodeDraft,
   getDraftLabel,
+  getDocumentBody,
+  insertDocumentText,
+  type DocumentTextAnchor,
   type Draft,
   type DraftLabelPath,
 } from "@ossie/shared";
@@ -61,13 +65,15 @@ export function useDraftCollaboration(
       authoritySequence = 0;
     const doc = new Y.Doc();
     const undo = new ActorDraftUndo(doc);
+    undo.manager.addTrackedOrigin(ySyncPluginKey);
     let connected = false,
       synced = false,
       error = "";
     let lastReadableDraft: Draft | null = null;
+    let initialized = false;
     let invalidLabels = false;
     const invalidMessage =
-      "Some merged labels exceed their limits or are incomplete. Correct the text below, then reconnect to save.";
+      "Some Draft content exceeds its limits or is incomplete. Correct the text below, then reconnect to save.";
     let provider: HocuspocusProvider;
     setView(initial);
     const publish = () => {
@@ -79,7 +85,7 @@ export function useDraftCollaboration(
       )
         return;
       let draft = lastReadableDraft;
-      if (synced) {
+      if (initialized) {
         try {
           draft = decodeDraft(Y.encodeStateAsUpdate(doc));
           lastReadableDraft = draft;
@@ -171,6 +177,7 @@ export function useDraftCollaboration(
       url: url.href,
       name: `draft:${receipt.content.id}:${receipt.content.generation}`,
       document: doc,
+      flushDelay: 500,
       onStatus: ({ status }) => {
         connected = status === "connected";
         if (!connected) {
@@ -182,7 +189,10 @@ export function useDraftCollaboration(
       },
       onSynced: ({ state }) => {
         synced = state;
-        if (state) error = "";
+        if (state) {
+          initialized = true;
+          error = "";
+        }
         publish();
       },
       onUnsyncedChanges: () => publish(),
@@ -247,15 +257,62 @@ export function useDraftCollaboration(
         return null;
       }
     },
+    bodyBinding(blockId: string) {
+      const current = runtime.current;
+      if (!current || current.denied || !view.draft) return null;
+      try {
+        return {
+          fragment: getDocumentBody(current.doc, blockId),
+          manager: current.undo.manager,
+        };
+      } catch {
+        return null;
+      }
+    },
+    insertText(anchor: DocumentTextAnchor) {
+      const current = runtime.current;
+      if (!current || current.denied || current.stale || !view.draft)
+        throw new Error("Wait for the shared Draft.");
+      current.provider.flushPendingUpdates();
+      current.undo.stopCapturing();
+      const id = insertDocumentText(current.doc, anchor, current.undo.origin);
+      current.undo.stopCapturing();
+      current.provider.flushPendingUpdates();
+      return id;
+    },
+    hasUnconfirmedChanges() {
+      return (runtime.current?.provider.unsyncedChanges ?? 0) > 0;
+    },
+    boundary() {
+      runtime.current?.undo.stopCapturing();
+      runtime.current?.provider.flushPendingUpdates();
+    },
+    focusBody(blockId: string | null) {
+      runtime.current?.undo.stopCapturing();
+      runtime.current?.provider.flushPendingUpdates();
+      runtime.current?.provider.awareness?.setLocalStateField(
+        "field",
+        blockId ? `body:${blockId}` : null,
+      );
+    },
     focus(path: DraftLabelPath | null) {
       runtime.current?.undo.stopCapturing();
+      runtime.current?.provider.flushPendingUpdates();
       runtime.current?.provider.awareness?.setLocalStateField(
         "field",
         path ? labelKey(path) : null,
       );
     },
-    undoEdit: () => runtime.current?.undo.undo(),
-    redoEdit: () => runtime.current?.undo.redo(),
+    undoEdit: () => {
+      runtime.current?.provider.flushPendingUpdates();
+      runtime.current?.undo.undo();
+      runtime.current?.provider.flushPendingUpdates();
+    },
+    redoEdit: () => {
+      runtime.current?.provider.flushPendingUpdates();
+      runtime.current?.undo.redo();
+      runtime.current?.provider.flushPendingUpdates();
+    },
     retry() {
       const current = runtime.current;
       if (current && !current.denied && !current.stale)

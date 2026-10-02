@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import type { Draft, DraftLabelPath } from "@ossie/shared";
+import type { Draft, DraftLabelPath, DocumentTextAnchor } from "@ossie/shared";
+import { DocumentBodyEditor } from "./DocumentBodyEditor";
+import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
 import { Button } from "@ossie/ui/components/button";
 import {
   Dialog,
@@ -22,7 +24,15 @@ type Field = {
   maximum: number;
   optional?: boolean;
 };
-type Group = { id: string; title: string; fields: Field[] };
+type Group = {
+  id: string;
+  title: string;
+  fields: Field[];
+  blockId?: string;
+  anchor?: DocumentTextAnchor;
+  assetId?: string;
+  altText?: string;
+};
 function groups(draft: Draft): Group[] {
   const result: Group[] = [
     {
@@ -87,8 +97,25 @@ function groups(draft: Draft): Group[] {
   if (draft.kind === "document")
     for (const section of draft.sections) {
       group("section", section.id, section.title);
-      for (const step of section.blocks)
-        item("step", step.id, step.title, step.altText, ++position);
+      result[result.length - 1]!.anchor = {
+        sectionId: section.id,
+        beforeBlockId: section.blocks[0]?.id ?? null,
+      };
+      for (const [index, block] of section.blocks.entries()) {
+        if (block.type === "step")
+          item("step", block.id, block.title, block.altText, ++position);
+        else result.push({ id: block.id, title: "Text block", fields: [] });
+        Object.assign(result[result.length - 1]!, {
+          blockId: block.id,
+          anchor: {
+            sectionId: section.id,
+            beforeBlockId: section.blocks[index + 1]?.id ?? null,
+          },
+          ...(block.type === "step"
+            ? { assetId: block.assetId, altText: block.altText }
+            : {}),
+        });
+      }
     }
   else
     for (const chapter of draft.chapters) {
@@ -128,6 +155,10 @@ export function DraftEditor({
   onAccessLost: () => void;
 }) {
   const collaboration = useDraftCollaboration(receipt, onAccessLost);
+  const [outlineOpen, setOutlineOpen] = useState(false);
+  const [focusInserted, setFocusInserted] = useState<string | null>(null);
+  const [imageFailed, setImageFailed] = useState(false);
+  const [imageRetry, setImageRetry] = useState(0);
   const [selected, setSelected] = useState("draft");
   const [proposals, setProposals] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -144,15 +175,16 @@ export function DraftEditor({
   useEffect(() => {
     heading.current?.focus();
     const guard = (event: Event) => {
-      if (guarded.current) {
+      collaboration.boundary();
+      if (guarded.current || collaboration.hasUnconfirmedChanges()) {
         event.preventDefault();
         setNotice(
-          "Your changes are not confirmed. Correct incomplete labels and reconnect before leaving.",
+          "Your changes are not confirmed. Correct incomplete content and reconnect before leaving.",
         );
       }
     };
     const unload = (event: BeforeUnloadEvent) => {
-      if (guarded.current) {
+      if (guarded.current || collaboration.hasUnconfirmedChanges()) {
         event.preventDefault();
         event.returnValue = "";
       }
@@ -167,6 +199,53 @@ export function DraftEditor({
   const all = collaboration.draft ? groups(collaboration.draft) : [];
   const active = all.find((group) => group.id === selected) ?? all[0];
   const ready = !!collaboration.draft;
+  const body = active?.blockId
+    ? collaboration.bodyBinding(active.blockId)
+    : null;
+  const documentDraft =
+    collaboration.draft?.kind === "document" ? collaboration.draft : null;
+  const blankSection = documentDraft?.sections.find(
+    (section) => !section.blocks.length,
+  );
+  useEffect(() => {
+    setImageFailed(false);
+    setImageRetry(0);
+  }, [active?.id]);
+  function addText(anchor: DocumentTextAnchor) {
+    try {
+      const id = collaboration.insertText(anchor);
+      setSelected(id);
+      setFocusInserted(id);
+      setNotice("");
+    } catch {
+      setNotice(
+        "The insertion position changed or the Draft limit was reached. Check the current outline before adding a Text block.",
+      );
+    }
+  }
+  const outline = (
+    <VirtualList
+      items={all}
+      getKey={(group) => group.id}
+      resetKey={receipt.content.id}
+      label="Draft contents"
+      total={all.length}
+      renderItem={(group) => (
+        <button
+          className="content-outline-item"
+          aria-current={group.id === active?.id ? "true" : undefined}
+          onClick={() => {
+            collaboration.focus(null);
+            setSelected(group.id);
+            setFocusInserted(null);
+            setOutlineOpen(false);
+          }}
+        >
+          {group.title}
+        </button>
+      )}
+    />
+  );
   const status = collaboration.stale
     ? "Draft generation changed · Local proposals retained"
     : Object.keys(proposals).length
@@ -213,7 +292,9 @@ export function DraftEditor({
             Back to saved Draft
           </Button>
           <h1 ref={heading} tabIndex={-1}>
-            Edit Draft labels
+            {receipt.content.kind === "document"
+              ? "Edit Document"
+              : "Edit Draft labels"}
           </h1>
           <p>
             Private Working Draft ·{" "}
@@ -222,8 +303,9 @@ export function DraftEditor({
         </div>
       </div>
       <p className="content-note">
-        Edit Draft titles, summary and screenshot descriptions. Open the saved
-        Draft to inspect screenshots.
+        {receipt.content.kind === "document"
+          ? "Write your Document and edit its titles and screenshot descriptions."
+          : "Edit Draft titles, summary and screenshot descriptions."}
       </p>
       <div className="draft-editor-status" role="status" aria-live="polite">
         <strong>{status}</strong>
@@ -257,7 +339,7 @@ export function DraftEditor({
             ? collaboration.presence
                 .map(
                   (person) =>
-                    `${person.name}${person.field ? " · editing a label" : " · here"}`,
+                    `${person.name}${person.field ? (person.field.startsWith("body:") ? " · editing a body" : " · editing a label") : " · here"}`,
                 )
                 .join("; ")
             : collaboration.connected && collaboration.synced
@@ -302,30 +384,101 @@ export function DraftEditor({
         </div>
       ) : (
         <div className="draft-editor-layout">
-          <aside className="workspace-card">
-            <h2>Labels</h2>
-            <VirtualList
-              items={all}
-              getKey={(group) => group.id}
-              resetKey={receipt.content.id}
-              label="Draft label groups"
-              total={all.length}
-              renderItem={(group) => (
-                <button
-                  className="content-outline-item"
-                  aria-current={group.id === active?.id ? "true" : undefined}
-                  onClick={() => {
-                    collaboration.focus(null);
-                    setSelected(group.id);
-                  }}
-                >
-                  {group.title}
-                </button>
-              )}
-            />
+          <Button
+            className="draft-outline-toggle"
+            variant="neutral"
+            onClick={() => setOutlineOpen(true)}
+          >
+            Open Contents
+          </Button>
+          <aside className="workspace-card draft-outline-desktop">
+            <h2>Contents</h2>
+            {outline}
           </aside>
           <div className="workspace-card draft-editor-fields">
             <h2>{active?.title}</h2>
+            {documentDraft &&
+              !documentDraft.sections.some(
+                (section) => section.blocks.length,
+              ) &&
+              blankSection && (
+                <div className="document-first-text">
+                  <EmptyStateIllustration kind="documents" />
+                  <h3>Start writing your Document</h3>
+                  <Button
+                    disabled={
+                      collaboration.stale ||
+                      collaboration.invalidLabels ||
+                      collaboration.pending > 0
+                    }
+                    onClick={() =>
+                      addText({
+                        sectionId: blankSection.id,
+                        beforeBlockId: null,
+                      })
+                    }
+                  >
+                    Add first Text block
+                  </Button>
+                </div>
+              )}
+            {body && (
+              <DocumentBodyEditor
+                key={active!.blockId}
+                fragment={body.fragment}
+                manager={body.manager}
+                disabled={collaboration.stale}
+                focusInitially={focusInserted === active!.blockId}
+                onBoundary={collaboration.boundary}
+                onFocus={(focused) =>
+                  collaboration.focusBody(focused ? active!.blockId! : null)
+                }
+              />
+            )}
+            {active?.assetId &&
+              (!imageFailed ? (
+                <img
+                  className="content-image"
+                  alt={active.altText || ""}
+                  src={`/api/projects/${encodeURIComponent(receipt.content.projectId)}/media/${encodeURIComponent(active.assetId)}/original?v=${imageRetry}`}
+                  onError={() => {
+                    setImageFailed(true);
+                    collaboration.retry();
+                  }}
+                />
+              ) : (
+                <div className="content-image-error">
+                  <p role="alert">This screenshot could not load.</p>
+                  <Button
+                    variant="neutral"
+                    onClick={() => {
+                      setImageFailed(false);
+                      setImageRetry((value) => value + 1);
+                    }}
+                  >
+                    Retry screenshot
+                  </Button>
+                </div>
+              ))}
+            {active?.anchor &&
+              documentDraft &&
+              documentDraft.sections.some(
+                (section) => section.blocks.length,
+              ) && (
+                <Button
+                  variant="neutral"
+                  disabled={
+                    collaboration.stale ||
+                    collaboration.invalidLabels ||
+                    collaboration.pending > 0
+                  }
+                  onClick={() => addText(active.anchor!)}
+                >
+                  {active.blockId
+                    ? "Add Text after this block"
+                    : "Add Text at start of Section"}
+                </Button>
+              )}
             {active?.fields.map((field) => {
               const key = labelKey(field.path),
                 id = `draft-label-${key.replaceAll(":", "-")}`;
@@ -377,6 +530,15 @@ export function DraftEditor({
           </div>
         </div>
       )}
+      <Dialog open={outlineOpen} onOpenChange={setOutlineOpen}>
+        <DialogContent>
+          <DialogTitle>Draft Contents</DialogTitle>
+          <DialogDescription>
+            Choose a block or the Draft details.
+          </DialogDescription>
+          {outline}
+        </DialogContent>
+      </Dialog>
       <Dialog open={discard} onOpenChange={setDiscard}>
         <DialogContent>
           <DialogTitle>Discard local proposals?</DialogTitle>
