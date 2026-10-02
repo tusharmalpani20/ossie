@@ -355,7 +355,7 @@ export function DraftEditor({
           </Button>
         </div>
       )}
-      {collaboration.move.unknown && (
+      {collaboration.move.unknown && !moveBlock && (
         <Button
           disabled={collaboration.move.pending}
           onClick={() => void collaboration.checkMove()}

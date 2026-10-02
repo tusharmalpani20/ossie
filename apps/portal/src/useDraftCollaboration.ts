@@ -392,7 +392,10 @@ export function useDraftCollaboration(
     checkMove: () => runtime.current?.moves.check(),
     reviewMove: () => runtime.current?.moves.dismissError(),
     skipHistory(direction: HistoryDirection) {
-      runtime.current?.history.skip(direction);
+      const current = runtime.current;
+      if (!current || current.history.busy || !current.history.unavailable) return;
+      current.history.skip(direction);
+      current.moves.dismissError();
     },
     async runHistory(direction: HistoryDirection) {
       const current = runtime.current;
