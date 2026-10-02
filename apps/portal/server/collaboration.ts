@@ -1,3 +1,6 @@
+import { reviewDocumentRestore, readDocumentRestore, commitDocumentRestore, type RestoreGuard } from "./document-restore";
+import type { DocumentRestoreProposal } from "@ossie/shared";
+import { mediaStorageConfig, type MediaStorageOptions } from "./media-storage";
 import type { SQL } from "bun";
 import * as Y from "yjs";
 import { removeAwarenessStates } from "y-protocols/awareness";
@@ -27,7 +30,8 @@ type Gate = { scope: Scope; peer: Peer; client: ReturnType<Hocuspocus<Scope>["ha
 type Room = { revision: number | null; tail: Promise<void>; pending: number };
 
 /** One process owns rooms; every accepted edit commits before Hocuspocus applies it. */
-export async function createCollaboration(db: SQL, origin?: string) {
+export async function createCollaboration(db: SQL, origin?: string, storageOptions?: MediaStorageOptions) {
+  const storage = mediaStorageConfig(storageOptions);
   const gates = new Set<Gate>();
   const rooms = new Map<string, Room>();
   const moveRequests = new Map<string, Promise<void>>();
@@ -294,6 +298,37 @@ export async function createCollaboration(db: SQL, origin?: string) {
   sweep.unref();
   return {
     adapter,
+    async reviewRestore(auth: Session, contentId: string, historyId: string) {
+      const current = (await db`SELECT generation FROM contents WHERE id=${contentId}`)[0];
+      return inRoom(`draft:${contentId}:${current?.generation ?? 1}`, () => reviewDocumentRestore(db, storage, auth, contentId, historyId, () => lease!.check()));
+    },
+    async readRestore(auth: Session, contentId: string, operationId: string, guard: RestoreGuard) {
+      return inRoom(`draft:${contentId}:${guard.expectedGeneration}`, () => readDocumentRestore(db, auth, contentId, operationId, guard, () => lease!.check()));
+    },
+    async restoreDocument(auth: Session, contentId: string, operationId: string, proposal: DocumentRestoreProposal) {
+      const name = `draft:${contentId}:${proposal.expectedGeneration}`;
+      // Load/unload transitions settle before pinning. These public lifecycle
+      // promises never acquire a room message tail, and no SQL locks are held.
+      return inRoom(name, async () => {
+        await hocuspocus.loadingDocuments.get(name);
+        await hocuspocus.unloadingDocuments.get(name);
+        const document = hocuspocus.documents.get(name);
+        document?.addDirectConnection();
+        try {
+          const result = await commitDocumentRestore(db, storage, auth, contentId, operationId, proposal, () => lease!.check());
+          // Generation replacement is never a Yjs merge. Retire every obsolete
+          // connection after durable success, including exact recovered commits.
+          for (const gate of gates) if (gate.scope.contentId === contentId && gate.scope.generation !== result.content.generation)
+            closeGate(gate, 4003, "This Draft changed generation. Reopen its current saved state.");
+          return result;
+        } finally {
+          if (document) {
+            document.removeDirectConnection();
+            if (hocuspocus.shouldUnloadDocument(document)) await hocuspocus.unloadDocument(document);
+          }
+        }
+      });
+    },
     async moveRequest<T>(auth: Session, contentId: string, work: () => Promise<T>) {
       if (!lease || closing) throw new ApiError(503,"Draft collaboration is temporarily unavailable.");
       const key = `${auth.user_id}:${contentId}`, previous = moveRequests.get(key) ?? Promise.resolve();

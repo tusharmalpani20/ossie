@@ -1,4 +1,4 @@
-import type { SQL } from "bun";
+import type { SQL, TransactionSQL } from "bun";
 import { decodeDraft, DOCUMENT_HISTORY_EDIT_FIELDS, DOCUMENT_HISTORY_FILTERS, DOCUMENT_HISTORY_OPERATIONS, historyOperationInfo, type DocumentDraft, type DocumentHistoryContext, type DocumentHistoryEvent } from "@ossie/shared";
 import { ApiError, assertCurrentSession, authenticatedMutation, type Session } from "./core";
 import { contentAccess } from "./content-store";
@@ -37,6 +37,7 @@ const summarySql = `CASE WHEN a.operation='content.draft.edited' AND ${editsSql}
  WHEN a.operation='content.draft.created' THEN CASE WHEN a.summary->>'source'='capture' THEN 'Created from captured Steps.' ELSE 'Created a blank Document.' END
  WHEN a.operation IN ('content.draft.block_moved','content.draft.section_moved') AND a.summary->'changes'->>'fromPosition' ~ '^[1-9][0-9]*$' AND a.summary->'changes'->>'toPosition' ~ '^[1-9][0-9]*$'
  THEN CASE WHEN a.operation='content.draft.block_moved' THEN 'Block' ELSE 'Section' END || ' moved from position ' || (a.summary->'changes'->>'fromPosition') || ' to ' || (a.summary->'changes'->>'toPosition') || '.'
+ WHEN a.operation='content.draft.restored' AND a.summary->>'sourceCreatedAt' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[.][0-9]{3}Z$' THEN 'Restored the Draft saved at ' || (a.summary->>'sourceCreatedAt') || '.'
  WHEN ${typeSql}='other' THEN 'Saved a Document change.' ELSE ${labelSql} || '.' END`;
 const searchSql = `position(lower($4) in lower(concat_ws(' ',${labelSql},u.name,h.projection->>'title',${summarySql})))>0`;
 const filteredSql = `${scopeSql} AND ${searchSql} AND ($5='all' OR ${typeSql}=$5) AND ($6='' OR h.actor_id::text=$6)`;
@@ -131,4 +132,14 @@ export async function documentHistoryRoutes(db: SQL, request: Request, auth: Ses
     return response;
   });
   return Response.json(result, { headers: { "Cache-Control": "no-store" } });
+}
+
+/** Internal authorized source read: Restore does not depend on an unrelated predecessor. */
+export async function readDocumentHistoryPoint(tx: TransactionSQL, content: { id: string; projectId: string; organizationId: string }, historyId: string) {
+  const rows: HistoryRow[] = await tx.unsafe(`${selectSql},h.encoded_state AS "encodedState" ${fromSql} WHERE ${scopeSql} AND h.id=$4::ulid`, [content.id, content.projectId, content.organizationId, historyId]);
+  const row = rows[0];
+  if (!row) throw unavailableContent();
+  const draft = snapshot(row), selectedEvent = event(row);
+  selectedEvent.documentTitle = draft.title;
+  return { event: selectedEvent, draft, state: new Uint8Array(row.encodedState!) };
 }

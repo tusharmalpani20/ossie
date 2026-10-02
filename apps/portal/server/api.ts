@@ -1,3 +1,4 @@
+import { documentRestoreRoutes } from "./document-restore-routes";
 import { documentHistoryRoutes } from "./document-history";
 import { documentMoveRoutes, type DocumentMoveService } from "./document-move-routes";
 import { contentRoutes } from "./contents";
@@ -50,6 +51,8 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
       if (extensionResponse) return extensionResponse;
       const moveResponse = await documentMoveRoutes(request,auth,documentMoves,configuredOrigin);
       if (moveResponse) return moveResponse;
+      const restoreResponse = await documentRestoreRoutes(request, auth, documentMoves, configuredOrigin);
+      if (restoreResponse) return restoreResponse;
       const historyResponse = await documentHistoryRoutes(db, request, auth);
       if (historyResponse) return historyResponse;
       const contentResponse = await contentRoutes(db, request, auth, configuredOrigin);
