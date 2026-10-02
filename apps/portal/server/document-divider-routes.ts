@@ -12,11 +12,11 @@ export async function documentDividerRoutes(request: Request, auth: Session | nu
         throw new ApiError(401, 'Sign in to continue.');
     const id = requiredDraftId(match[1]!), operationId = moveOperationId(match[2]);
     if (request.method !== 'GET' && request.method !== 'POST')
-        throw new ApiError(405, 'Use GET or POST for a Divider insertion.');
+        throw new ApiError(405, 'Use GET or POST for a Divider action.');
     if (request.method === 'POST')
         requirePortalOrigin(request, origin);
     if (!service)
-        throw new ApiError(503, 'Divider insertion is temporarily unavailable.');
+        throw new ApiError(503, 'Divider editing is temporarily unavailable.');
     const result = await service.moveRequest(auth, id, async () => {
         if (request.method === 'GET') {
             if ([...url.searchParams.keys()].some(key => key !== 'generation') || url.searchParams.getAll('generation').length !== 1 || !/^[1-9][0-9]*$/.test(url.searchParams.get('generation')!))
@@ -24,7 +24,7 @@ export async function documentDividerRoutes(request: Request, auth: Session | nu
             return service.readDividerOperation(auth, id, moveGeneration(Number(url.searchParams.get('generation'))), operationId);
         }
         if (url.search)
-            throw new ApiError(422, 'Submit the Divider insertion in JSON.');
+            throw new ApiError(422, 'Submit the Divider action in JSON.');
         return service.changeDividerOperation(auth, id, operationId, dividerProposal(id, await finishBody(request, 16384)));
     });
     return Response.json(result, { headers: { 'Cache-Control': 'no-store' }

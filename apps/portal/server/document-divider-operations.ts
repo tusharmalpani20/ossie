@@ -16,7 +16,7 @@ export function dividerProposal(contentId: string, body: Record<string, unknown>
         return proposal;
     }
     catch {
-        throw new ApiError(422, 'Submit the exact Divider insertion fields.');
+        throw new ApiError(422, 'Submit the exact Divider action fields.');
     }
 }
 type Row = DocumentDividerOperation & {
@@ -36,7 +36,7 @@ function match(row: Row | undefined, id: string, generation: number, digest?: st
     if (row && (row.contentId !== id || row.generation !== generation || digest !== undefined && row.proposalDigest !== digest))
         throw new ApiError(409, 'This operation has another Divider insertion proposal. Check its exact outcome.');
 }
-const conflict = () => new ApiError(409, 'This Divider or its position changed. Keep it or explicitly Skip this insertion action.');
+const conflict = () => new ApiError(409, 'This Divider or its position changed. Review it or explicitly Skip this history action.');
 async function finish(tx: TransactionSQL, auth: Session, assertOwner: () => Promise<void>) {
     await assertOwner();
     await assertCurrentSession(tx, auth);
@@ -73,24 +73,27 @@ export async function commitDocumentDividerOperation(db: SQL, auth: Session, id:
             Y.applyUpdate(doc, previous.state);
             const vector = Y.encodeStateVector(doc), dividerId = proposal.dividerId ?? createId();
             let original: Row | undefined;
-            if (proposal.action !== 'create') {
+            if (proposal.action === 'remove' || proposal.action === 'restore') {
                 original = await prior(tx, auth.user_id, proposal.sourceOperationId!);
-                if (!original || original.contentId !== id || original.generation !== proposal.generation || original.dividerId !== dividerId || original.action !== 'create')
+                if (!original || original.contentId !== id || original.generation !== proposal.generation || original.dividerId !== dividerId || (original.action !== 'create' && original.action !== 'delete'))
                     throw conflict();
                 const latest = (await tx `SELECT actor_id,operation_id,action,placement FROM(
  SELECT actor_id::text,operation_id::text,action,placement,revision FROM document_divider_operations WHERE content_id=${id} AND generation=${proposal.generation} AND divider_id=${dividerId}
  UNION ALL SELECT actor_id::text,operation_id::text,NULL::text,after_placement,revision FROM document_move_operations WHERE content_id=${id} AND generation=${proposal.generation} AND block_id=${dividerId}) operations ORDER BY revision DESC LIMIT 1`)[0];
                 const target = documentDividerRecords(doc).find(record => record.id === dividerId);
-                if (!target || !target.managed || target.deleted !== (proposal.action === 'restore') || extensionDigest(JSON.stringify(target.divider)) !== original.dividerDigest || extensionDigest(canonicalInitialDocumentDivider(dividerId)) !== original.dividerDigest || latest?.actor_id !== auth.user_id || latest.operation_id !== proposal.expectedOperationId || (proposal.action === 'restore' && (latest.action !== 'remove' || !isDeepStrictEqual(latest.placement, proposal.placement))))
+                const restorable = latest?.action === 'remove' || (original.action === 'delete' && latest?.action === 'delete' && latest.operation_id === original.operationId);
+                if (!target || !target.managed || target.deleted !== (proposal.action === 'restore') || extensionDigest(JSON.stringify(target.divider)) !== original.dividerDigest || extensionDigest(canonicalInitialDocumentDivider(dividerId)) !== original.dividerDigest || latest?.actor_id !== auth.user_id || latest.operation_id !== proposal.expectedOperationId || (proposal.action === 'restore' && (!restorable || !isDeepStrictEqual(latest.placement, proposal.placement))))
                     throw conflict();
-                // With no mutable payload, foreign target moves are the only supported
-                // peer effect. Keep their barrier at the immutable creation revision.
-                if ((await tx `SELECT id FROM document_move_operations WHERE content_id=${id} AND generation=${proposal.generation} AND block_id=${dividerId} AND actor_id<>${auth.user_id} AND revision>${original.revision} LIMIT 1`)[0])
+                // A later own move cannot mask another actor's move or lifecycle
+                // round trip. The original action's revision never advances.
+                if ((await tx `SELECT id FROM (
+ SELECT id FROM document_move_operations WHERE content_id=${id} AND generation=${proposal.generation} AND block_id=${dividerId} AND actor_id<>${auth.user_id} AND revision>${original.revision}
+ UNION ALL SELECT id FROM document_divider_operations WHERE content_id=${id} AND generation=${proposal.generation} AND divider_id=${dividerId} AND actor_id<>${auth.user_id} AND revision>${original.revision}) foreign_effects LIMIT 1`)[0])
                     throw conflict();
             }
             let changed: ReturnType<typeof createDocumentDivider>;
             try {
-                changed = proposal.action === 'create' ? createDocumentDivider(doc, dividerId, proposal.placement, {}) : proposal.action === 'remove' ? removeDocumentDivider(doc, dividerId, proposal.placement, {}) : restoreDocumentDivider(doc, dividerId, proposal.placement, {});
+                changed = proposal.action === 'create' ? createDocumentDivider(doc, dividerId, proposal.placement, {}) : proposal.action === 'restore' ? restoreDocumentDivider(doc, dividerId, proposal.placement, {}) : removeDocumentDivider(doc, dividerId, proposal.placement, {});
             }
             catch (error) {
                 if (error instanceof DocumentMoveConflict)
@@ -98,7 +101,10 @@ export async function commitDocumentDividerOperation(db: SQL, auth: Session, id:
                 throw new ApiError(422, 'This Divider position is invalid.');
             }
             const next = collaborationScratch(Y.encodeStateAsUpdate(doc)), update = Y.encodeStateAsUpdate(doc, vector), dividerDigest = original?.dividerDigest ?? extensionDigest(canonicalInitialDocumentDivider(dividerId));
-            const committed = await persistCollaborationDraft(tx, auth, id, proposal.generation, row, previous, next, `content.draft.divider_${proposal.action}d`, { dividerId, action: proposal.action, placement: changed.placement });
+            const auditOperation = original?.action === 'delete'
+                ? `content.draft.divider_deletion_${proposal.action === 'restore' ? 'undone' : 'redone'}`
+                : `content.draft.divider_${proposal.action}d`;
+            const committed = await persistCollaborationDraft(tx, auth, id, proposal.generation, row, previous, next, auditOperation, { dividerId, action: proposal.action, sourceAction: original?.action ?? proposal.action, placement: changed.placement });
             if (!committed.changed)
                 throw conflict();
             await tx `INSERT INTO document_divider_operations(actor_id,operation_id,project_id,content_id,generation,divider_id,action,placement,divider_digest,proposal_digest,revision,source_operation_id) VALUES(${auth.user_id},${operationId}::uuid,${row.project_id},${id},${proposal.generation},${dividerId},${proposal.action},${JSON.stringify(changed.placement)}::text::jsonb,${dividerDigest},${digest},${committed.revision},${proposal.sourceOperationId}::uuid)`;

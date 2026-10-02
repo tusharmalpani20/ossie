@@ -70,6 +70,49 @@ async function setup(label: string) {
     return { actor, other, auth, org, projectId, id: created.content.id as string };
 }
 function createProposal(doc: Y.Doc, revision = 1) { return { generation: 1, action: 'create', dividerId: null, placement: { sectionId: canonical(doc).sections[0]!.id, previousBlockId: null, nextBlockId: null }, expectedRevision: revision, sourceOperationId: null, expectedOperationId: null }; }
+function deleteProposal(saved: { operation: { dividerId: string; placement: DocumentDividerProposal['placement'] } }, revision: number) {
+    return { generation: 1, action: 'delete' as const, dividerId: saved.operation.dividerId, placement: saved.operation.placement, expectedRevision: revision, sourceOperationId: null, expectedOperationId: null };
+}
+test('ordinary Member deletes another actor Divider and inverses the deletion', async () => {
+    const s = await setup('divider-delete-member'), a = connect(s.actor.client, s.id), b = connect(s.other.client, s.id);
+    try {
+        await a.ready(); await b.ready();
+        const creationId = crypto.randomUUID(), created = await request(s.id, creationId, s.actor.client, createProposal(a.doc));
+        expect(created.status).toBe(200);
+        await waitFor(() => canonical(b.doc).sections[0]!.blocks.length === 1, 'other creator fanout');
+        const map = (b.doc.getMap('draft').get('blocks') as Y.Map<Y.Map<unknown>>).get(created.data.operation.dividerId)!;
+        const deletionId = crypto.randomUUID(), proposal = deleteProposal(created.data, 2);
+        const deleted = await request(s.id, deletionId, s.other.client, proposal);
+        expect(deleted.status).toBe(200);
+        expect(deleted.data.draft.sections[0].blocks).toHaveLength(0);
+        expect(deleted.data.operation).toMatchObject({ action: 'delete', sourceOperationId: null, revision: 3 });
+        // Creation ownership grants no authority over someone else's deletion.
+        expect((await request(s.id, crypto.randomUUID(), s.actor.client, inverse(deleted.data, deletionId, 'restore'))).status).toBe(409);
+        expect((await request(s.id, crypto.randomUUID(), s.actor.client, inverse(created.data, creationId, 'restore'))).status).toBe(409);
+        const restored = await request(s.id, crypto.randomUUID(), s.other.client, inverse(deleted.data, deletionId, 'restore'));
+        expect(restored.status).toBe(200);
+        await waitFor(() => canonical(b.doc).sections[0]!.blocks.length === 1, 'deletion Undo fanout');
+        expect((b.doc.getMap('draft').get('blocks') as Y.Map<Y.Map<unknown>>).get(created.data.operation.dividerId)).toBe(map);
+        a.doc.transact(() => (a.doc.getMap('draft').get('summary') as Y.Text).insert(0, 'Independent peer prose'));
+        await a.ready();
+        const redone = await request(s.id, crypto.randomUUID(), s.other.client, inverse(restored.data, deletionId, 'remove'));
+        expect(redone.status).toBe(200);
+        expect(redone.data.draft.sections[0].blocks).toHaveLength(0);
+        expect(redone.data.draft.summary).toBe('Independent peer prose');
+        expect((await request(s.id, deletionId, s.other.client, proposal)).data.recovered).toBe(true);
+        expect((await request(s.id, deletionId, s.other.client)).data.operation).toEqual(deleted.data.operation);
+        expect((await request(s.id, deletionId, s.other.client, { ...proposal, expectedRevision: 3 })).status).toBe(409);
+        const operations = await fixture.db `SELECT operation FROM audit_events WHERE target_id=${s.id} ORDER BY created_at,id`;
+        expect(operations.map((row: { operation: string }) => row.operation)).toContain('content.draft.divider_deleted');
+        expect(operations.map((row: { operation: string }) => row.operation)).toContain('content.draft.divider_deletion_undone');
+        expect(operations.map((row: { operation: string }) => row.operation)).toContain('content.draft.divider_deletion_redone');
+        expect(await counts(s.id)).toEqual({ history: 6, audit: 6, operations: 4 });
+        const history = await otherRequest(`/api/contents/${s.id}/history?type=divider-deletion`, s.other.client);
+        expect(history.status).toBe(200);
+        expect(history.data.total).toBe(3);
+        expect(history.data.items.map((item: { label: string }) => item.label).sort()).toEqual(['Divider deleted', 'Divider deletion redone', 'Divider deletion undone']);
+    } finally { await a.close(); await b.close(); }
+});
 test('Member creates first payload-free Divider through durable HTTP', async () => {
     const s = await setup('divider-create'), a = connect(s.other.client, s.id);
     try {
@@ -191,6 +234,131 @@ test('audit and final owner failure roll back bytes, history and receipts', asyn
     }
 });
 async function otherRequest(path: string, client: Client, body?: object) { const response = await fetch(server.url.origin + path, { method: body ? 'POST' : 'GET', headers: { cookie: client.cookie, ...(body ? { origin: fixture.origin, 'content-type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) }); return { status: response.status, data: await response.json() }; }
+for (const sourceAction of ['create', 'delete'] as const) for (const peerEffect of ['lifecycle', 'move'] as const) {
+    test(`${sourceAction} inverse refuses peer ${peerEffect} round trip despite a newer own move`, async () => {
+        const s = await setup(`divider-delete-barrier-${sourceAction}-${peerEffect}`), a = connect(s.actor.client, s.id);
+        try {
+            await a.ready();
+            const creationId = crypto.randomUUID(), created = await request(s.id, creationId, s.actor.client, createProposal(a.doc));
+            let sourceId = creationId, source = created;
+            if (sourceAction === 'delete') {
+                sourceId = crypto.randomUUID();
+                source = await request(s.id, sourceId, s.actor.client, deleteProposal(created.data, 2));
+                expect(source.status).toBe(200);
+                expect((await request(s.id, crypto.randomUUID(), s.actor.client, inverse(source.data, sourceId, 'restore'))).status).toBe(200);
+            }
+            const id = created.data.operation.dividerId, sectionId = created.data.operation.placement.sectionId;
+            const live = await durable(s.id);
+            const text = await otherRequest(`/api/contents/${s.id}/text-operations/${crypto.randomUUID()}`, s.actor.client, { generation: 1, action: 'create', blockId: null, placement: { sectionId, previousBlockId: id, nextBlockId: null }, expectedRevision: live.revision, expectedOperationId: null, expectedBodyDigest: null });
+            expect(text.status).toBe(200);
+            const A = { sectionId, previousBlockId: null, nextBlockId: text.data.operation.blockId }, B = { sectionId, previousBlockId: text.data.operation.blockId, nextBlockId: null };
+            if (peerEffect === 'lifecycle') {
+                const peerId = crypto.randomUUID(), deleted = await request(s.id, peerId, s.other.client, { ...deleteProposal(created.data, text.data.content.revision), placement: A });
+                expect(deleted.status).toBe(200);
+                expect((await request(s.id, crypto.randomUUID(), s.other.client, inverse(deleted.data, peerId, 'restore'))).status).toBe(200);
+            } else {
+                for (const [from, to] of [[A, B], [B, A]]) {
+                    const revision = (await durable(s.id)).revision;
+                    expect((await otherRequest(`/api/contents/${s.id}/move-operations/${crypto.randomUUID()}`, s.other.client, { generation: 1, move: { blockId: id, source: from, destination: to }, expectedRevision: revision, expectedMoveOperationId: null })).status).toBe(200);
+                }
+            }
+            const ownId = crypto.randomUUID(), revision = (await durable(s.id)).revision;
+            expect((await otherRequest(`/api/contents/${s.id}/move-operations/${ownId}`, s.actor.client, { generation: 1, move: { blockId: id, source: A, destination: B }, expectedRevision: revision, expectedMoveOperationId: null })).status).toBe(200);
+            const before = await durable(s.id), initial = await counts(s.id);
+            expect((await request(s.id, crypto.randomUUID(), s.actor.client, { ...inverse(source.data, sourceId, 'remove'), placement: B, expectedOperationId: ownId })).status).toBe(409);
+            expect(await counts(s.id)).toEqual(initial);
+            expect(Buffer.from((await durable(s.id)).encoded_state)).toEqual(Buffer.from(before.encoded_state));
+            // A fresh, reviewed deletion remains permitted after the peer effect.
+            expect((await request(s.id, crypto.randomUUID(), s.actor.client, { ...deleteProposal(created.data, revision + 1), placement: B })).status).toBe(200);
+        } finally { await a.close(); }
+    });
+}
+test('ordinary deletion rejects stale review, wrong gap and occupied Undo destination without writes', async () => {
+    const s = await setup('divider-delete-stale'), a = connect(s.actor.client, s.id);
+    try {
+        await a.ready();
+        const created = await request(s.id, crypto.randomUUID(), s.actor.client, createProposal(a.doc));
+        const body = deleteProposal(created.data, 2), before = await durable(s.id), initial = await counts(s.id);
+        for (const bad of [{ ...body, expectedRevision: 1 }, { ...body, placement: { ...body.placement, previousBlockId: createId() } }, { ...body, sourceOperationId: crypto.randomUUID() }])
+            expect((await request(s.id, crypto.randomUUID(), s.other.client, bad)).status).toBe(bad.sourceOperationId ? 422 : 409);
+        expect(await counts(s.id)).toEqual(initial);
+        expect(Buffer.from((await durable(s.id)).encoded_state)).toEqual(Buffer.from(before.encoded_state));
+        const op = crypto.randomUUID(), deleted = await request(s.id, op, s.other.client, body);
+        expect(deleted.status).toBe(200);
+        const replacement = await request(s.id, crypto.randomUUID(), s.actor.client, { ...createProposal(a.doc, 3), placement: body.placement });
+        expect(replacement.status).toBe(200);
+        const occupied = await durable(s.id), count = await counts(s.id);
+        expect((await request(s.id, crypto.randomUUID(), s.other.client, inverse(deleted.data, op, 'restore'))).status).toBe(409);
+        expect(await counts(s.id)).toEqual(count);
+        expect(Buffer.from((await durable(s.id)).encoded_state)).toEqual(Buffer.from(occupied.encoded_state));
+    } finally { await a.close(); }
+});
+test('insertion history cannot restore a newer own ordinary deletion before deletion Undo', async () => {
+    const s = await setup('divider-delete-orientation'), a = connect(s.actor.client, s.id);
+    try {
+        await a.ready();
+        const createId = crypto.randomUUID(), created = await request(s.id, createId, s.actor.client, createProposal(a.doc));
+        const deleteId = crypto.randomUUID(), deleted = await request(s.id, deleteId, s.actor.client, deleteProposal(created.data, 2));
+        expect(deleted.status).toBe(200);
+        const before = await counts(s.id);
+        expect((await request(s.id, crypto.randomUUID(), s.actor.client, inverse(deleted.data, createId, 'restore'))).status).toBe(409);
+        expect(await counts(s.id)).toEqual(before);
+        const restored = await request(s.id, crypto.randomUUID(), s.actor.client, inverse(deleted.data, deleteId, 'restore'));
+        expect(restored.status).toBe(200);
+        const insertionUndo = await request(s.id, crypto.randomUUID(), s.actor.client, inverse(restored.data, createId, 'remove'));
+        expect(insertionUndo.status).toBe(200);
+        expect((await request(s.id, crypto.randomUUID(), s.actor.client, inverse(insertionUndo.data, createId, 'restore'))).status).toBe(200);
+    } finally { await a.close(); }
+});
+test('ordinary deletion exact receipts recover cold and after Restore but require current authority', async () => {
+    const s = await setup('divider-delete-recovery'), a = connect(s.actor.client, s.id), op = crypto.randomUUID();
+    let body!: ReturnType<typeof deleteProposal>, deleted!: Awaited<ReturnType<typeof request>>;
+    try {
+        await a.ready();
+        const created = await request(s.id, crypto.randomUUID(), s.actor.client, createProposal(a.doc));
+        body = deleteProposal(created.data, 2);
+        deleted = await request(s.id, op, s.other.client, body);
+        expect(deleted.status).toBe(200);
+    } finally { await a.close(); }
+    expect((await request(s.id, op, s.other.client, body)).data.recovered).toBe(true);
+    const history = (await fixture.db `SELECT id::text FROM content_history WHERE content_id=${s.id} AND revision=2`)[0].id;
+    expect((await otherRequest(`/api/contents/${s.id}/restore-operations/${crypto.randomUUID()}`, s.actor.client, { historyId: history, expectedGeneration: 1, expectedRevision: 3, confirmation: true })).status).toBe(200);
+    const recovered = await request(s.id, op, s.other.client, body);
+    expect(recovered.status).toBe(200);
+    expect(recovered.data.operation).toEqual(deleted.data.operation);
+    expect(recovered.data.content.generation).toBe(2);
+    expect(recovered.data.draft.sections[0].blocks).toHaveLength(1);
+    expect((await request(s.id, op, s.other.client)).data.operation).toEqual(deleted.data.operation);
+    await fixture.db `DELETE FROM project_memberships WHERE project_id=${s.projectId} AND user_id=${s.other.userId}`;
+    expect((await request(s.id, op, s.other.client)).status).toBe(404);
+});
+test('ordinary deletion final lease and audit failures roll back and successful deletion purges strictly', async () => {
+    const s = await setup('divider-delete-rollback'), a = connect(s.actor.client, s.id);
+    try {
+        await a.ready();
+        const created = await request(s.id, crypto.randomUUID(), s.actor.client, createProposal(a.doc));
+        const body = dividerProposal(s.id, deleteProposal(created.data, 2)), initial = await counts(s.id), before = await durable(s.id);
+        let reached = false;
+        await expect(commitDocumentDividerOperation(fixture.db, s.auth, s.id, crypto.randomUUID(), body, 2, async () => { reached = true; throw new Error('Synthetic deletion lease loss'); })).rejects.toThrow('Synthetic deletion lease loss');
+        expect(reached).toBe(true);
+        await fixture.db.unsafe(`CREATE FUNCTION reject_delete_audit() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.operation='content.draft.divider_deleted' THEN RAISE EXCEPTION 'synthetic rollback'; END IF; RETURN NEW; END $$`);
+        await fixture.db.unsafe('CREATE TRIGGER reject_delete_audit BEFORE INSERT ON audit_events FOR EACH ROW EXECUTE FUNCTION reject_delete_audit()');
+        try { expect((await request(s.id, crypto.randomUUID(), s.actor.client, body)).status).toBe(503); }
+        finally {
+            await fixture.db.unsafe('DROP TRIGGER reject_delete_audit ON audit_events');
+            await fixture.db.unsafe('DROP FUNCTION reject_delete_audit()');
+        }
+        expect(await counts(s.id)).toEqual(initial);
+        expect(Buffer.from((await durable(s.id)).encoded_state)).toEqual(Buffer.from(before.encoded_state));
+        const op = crypto.randomUUID();
+        expect((await request(s.id, op, s.actor.client, body)).status).toBe(200);
+        await a.close();
+        await fixture.db.begin(tx => purgeProjectContents(tx, s.projectId));
+        const tombstone = (await fixture.db `SELECT * FROM document_divider_operations WHERE operation_id=${op}::uuid`)[0];
+        expect(tombstone.actor_id).toBe(s.actor.userId);
+        for (const field of ['content_id', 'project_id', 'generation', 'divider_id', 'action', 'placement', 'divider_digest', 'proposal_digest', 'revision', 'source_operation_id']) expect(tombstone[field]).toBeNull();
+    } finally { if (!a.doc.isDestroyed) await a.close(); }
+});
 test('peer block away/back remains a barrier after a newer own block move', async () => {
     const s = await setup('divider-peer-move'), a = connect(s.actor.client, s.id);
     try {
