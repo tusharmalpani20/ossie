@@ -1,3 +1,4 @@
+import { documentHistoryRoutes } from "./document-history";
 import { documentMoveRoutes, type DocumentMoveService } from "./document-move-routes";
 import { contentRoutes } from "./contents";
 import type { SQL, TransactionSQL } from "bun";
@@ -49,6 +50,8 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
       if (extensionResponse) return extensionResponse;
       const moveResponse = await documentMoveRoutes(request,auth,documentMoves,configuredOrigin);
       if (moveResponse) return moveResponse;
+      const historyResponse = await documentHistoryRoutes(db, request, auth);
+      if (historyResponse) return historyResponse;
       const contentResponse = await contentRoutes(db, request, auth, configuredOrigin);
       if (contentResponse) return contentResponse;
       const mediaResponse = await projectMediaRoutes(db, storage, request, auth, configuredOrigin);
