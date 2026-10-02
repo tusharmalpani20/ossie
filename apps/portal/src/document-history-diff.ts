@@ -22,7 +22,7 @@ function blocks(draft: DocumentDraft) {
           ? `Step ${++step}: ${block.title}`
           : block.type === "header"
             ? `Header: ${block.title}`
-            : `${block.type === "divider" ? "Divider" : block.type === "tip" ? "Tip" : block.type === "alert" ? "Alert" : "Text"} block ${index + 1}`,
+            : `${block.type === "gif" ? "GIF" : block.type === "divider" ? "Divider" : block.type === "tip" ? "Tip" : block.type === "alert" ? "Alert" : "Text"} block ${index + 1}`,
     })),
   );
 }
@@ -141,11 +141,21 @@ export function documentHistoryChanges(
           newStep ? (newStep.assetId === null ? "No screenshot" : "Saved screenshot at this point") : null,
         );
     }
+    if (oldBlock?.type === "gif" || newBlock?.type === "gif") {
+      const oldGif = oldBlock?.type === "gif" ? oldBlock : undefined,
+        newGif = newBlock?.type === "gif" ? newBlock : undefined;
+      text(`${name} · image description`, oldGif?.altText ?? null, newGif?.altText ?? null);
+      text(`${name} · image role`, oldGif ? (oldGif.decorative ? "Decorative" : "Informative") : null,
+        newGif ? (newGif.decorative ? "Decorative" : "Informative") : null);
+      if (oldGif?.assetId !== newGif?.assetId)
+        text(`${name} · image`, oldGif ? "Previous saved GIF" : null,
+          newGif ? "Saved GIF at this point" : null);
+    }
     if (oldBlock?.type === "header" || newBlock?.type === "header") {
       text(`${name} · text`, oldBlock?.type === "header" ? oldBlock.title : null,
         newBlock?.type === "header" ? newBlock.title : null);
     }
-    // Headers and Dividers have no rich-body value, even when added or removed.
+    // Body-free blocks have no rich-body value, even when added or removed.
     const oldBody = oldBlock && "body" in oldBlock ? oldBlock.body : null;
     const newBody = newBlock && "body" in newBlock ? newBlock.body : null;
     if (JSON.stringify(oldBody) !== JSON.stringify(newBody))

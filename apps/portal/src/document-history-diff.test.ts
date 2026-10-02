@@ -339,8 +339,7 @@ test("Divider comparison names insertion and moves without invented title or bod
 
 test("GIF comparison describes protected image, description and role without a title or body", () => {
   const before = fixture(), after = structuredClone(before);
-  // This future-kind fixture exercises the comparison boundary before schema support lands.
-  after.sections[0]!.blocks = [{ id: "private-gif", type: "gif", assetId: "private-asset", altText: "References panel opens" }] as unknown as DocumentDraft["sections"][number]["blocks"];
+  after.sections[0]!.blocks = [{ id: "private-gif", type: "gif", assetId: "private-asset", altText: "References panel opens" }];
   expect(documentHistoryChanges(before, after)).toEqual([
     { label: "Block added", kind: "text", before: null, after: "GIF block 1 · Workflow" },
     { label: "GIF block 1 · image description", kind: "text", before: null, after: "References panel opens" },
