@@ -110,3 +110,59 @@ test("formatting-only bodies remain rich before/after values rather than identic
   expect(changes[0]!.before).toEqual(before.sections[0]!.blocks[0]!.body);
   expect(changes[0]!.after).toEqual(block.body);
 });
+test("saved Highlights and explicit Decorative role produce readable changes without private IDs", () => {
+  const before = fixture();
+  before.sections[0]!.blocks = [
+    {
+      id: "private-step-id",
+      type: "step",
+      title: "Find References",
+      body: { type: "doc", content: [{ type: "paragraph", content: [] }] },
+      sourceUrl: null,
+      assetId: "private-asset-id",
+      altText: "References entry",
+      annotations: [],
+    },
+  ];
+  const after = structuredClone(before);
+  const step = after.sections[0]!.blocks[0]!;
+  if (step.type !== "step") throw new Error();
+  step.annotations = [
+    {
+      id: "private-mark-id",
+      type: "highlight",
+      label: "References entry",
+      x: 0.1,
+      y: 0.2,
+      width: 0.25,
+      height: 0.1,
+    },
+  ];
+  step.decorative = true;
+  expect(documentHistoryChanges(before, after)).toEqual([
+    {
+      label: "Step 1: Find References · screenshot role",
+      kind: "text",
+      before: "Informative",
+      after: "Decorative",
+    },
+    {
+      label: "Step 1: Find References · Highlights",
+      kind: "text",
+      before: "No Highlights",
+      after:
+        "1. Highlight “References entry” · left 10%, top 20%, width 25%, height 10%",
+    },
+  ]);
+  const moved = structuredClone(after);
+  const movedStep = moved.sections[0]!.blocks[0]!;
+  if (movedStep.type !== "step") throw new Error();
+  movedStep.annotations[0]!.x = 0.15;
+  const changes = documentHistoryChanges(after, moved);
+  expect(changes).toHaveLength(1);
+  expect(changes[0]!.before).toContain("left 10%");
+  expect(changes[0]!.after).toContain("left 15%");
+  expect(JSON.stringify(changes)).not.toContain("private-");
+  movedStep.annotations = [];
+  expect(documentHistoryChanges(moved, after)[0]!.before).toBe("No Highlights");
+});
