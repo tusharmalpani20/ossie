@@ -18,7 +18,7 @@ export class DocumentMoveConflict extends Error {
     super(message); this.name = "DocumentMoveConflict";
   }
 }
-function placement(value: DocumentBlockPlacement): DocumentBlockPlacement {
+export function validateDocumentBlockPlacement(value: DocumentBlockPlacement): DocumentBlockPlacement {
   if (!value || typeof value !== "object" || Array.isArray(value)
     || Object.keys(value).length !== 3
     || Object.keys(value).some(key => !["sectionId", "previousBlockId", "nextBlockId"].includes(key))) return invalidDraft();
@@ -51,7 +51,7 @@ export function moveDocumentBlock(doc: Y.Doc, proposal: DocumentBlockMove, origi
     || Object.keys(proposal).length !== 3
     || Object.keys(proposal).some(key => !["blockId", "source", "destination"].includes(key))
     || !origin || typeof origin !== "object") return invalidDraft();
-  const blockId = draftId(proposal.blockId), source = placement(proposal.source), destination = placement(proposal.destination);
+  const blockId = draftId(proposal.blockId), source = validateDocumentBlockPlacement(proposal.source), destination = validateDocumentBlockPlacement(proposal.destination);
   const draft = materializeDraft(doc);
   if (draft.kind !== "document") return invalidDraft();
   const before = documentBlockPlacement(draft, blockId);

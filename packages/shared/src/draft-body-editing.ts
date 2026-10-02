@@ -14,7 +14,7 @@ function documentRoot(doc: Y.Doc) {
 export function getDocumentBody(doc: Y.Doc, blockId: string): Y.XmlFragment {
   const { blocks } = documentRoot(doc);
   const block = blocks.get(draftId(blockId));
-  if (!(block instanceof Y.Map) || block.get("id") !== blockId || !["step", "text"].includes(block.get("type") as string)) return invalidDraft();
+  if (!(block instanceof Y.Map) || block.get("id") !== blockId || block.get("deleted") === true || !["step", "text"].includes(block.get("type") as string)) return invalidDraft();
   const body = block.get("body");
   if (!(body instanceof Y.XmlFragment) || body instanceof Y.XmlElement) return invalidDraft();
   return body;

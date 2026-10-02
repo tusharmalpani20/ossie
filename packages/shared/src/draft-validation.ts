@@ -88,19 +88,31 @@ export function materializeDraft(doc: Y.Doc): Draft {
     return result;
   };
   let result: Draft;
+  const inactiveText: DocumentText[] = [];
   if (kind === "document") {
     literal(root.get("locale"), "en"); literal(root.get("icon"), null);
     const tags = emptyArray(root.get("tags")), sectionRecords = records(root.get("sections")), blockRecords = records(root.get("blocks"));
     const sectionIds = ordered(root.get("sectionOrder"), sectionRecords);
     if (!sectionIds.length) return invalidDraft();
     const usedBlocks = new Set<string>();
+    // Keep removed Text identities alive for semantic insertion Redo. Their
+    // bodies remain bounded and validated even though the public Draft omits them.
+    for (const [blockId, value] of blockRecords) {
+      const candidate = map(value);
+      if (!candidate.has("deleted")) continue;
+      if (candidate.get("type") !== "text" || typeof candidate.get("deleted") !== "boolean") return invalidDraft();
+      if (candidate.get("deleted") !== true) continue;
+      const block = node(blockId, blockRecords, ["type", "body", "deleted"]);
+      usedBlocks.add(blockId);
+      inactiveText.push({ id: blockId, type: "text", body: materializeDraftBody(block.get("body")) });
+    }
     const sections = sectionIds.map(id => {
       const section = node(id, sectionRecords, ["title", "blockOrder"]);
       const blocks = ordered(section.get("blockOrder"), blockRecords).map(blockId => {
         const candidate = map(blockRecords.get(blockId));
         const type = candidate.get("type");
         if (type !== "step" && type !== "text") return invalidDraft();
-        const block = node(blockId, blockRecords, type === "step" ? ["type", "title", "body", "sourceUrl", "assetId", "altText", "annotations"] : ["type", "body"]);
+        const block = node(blockId, blockRecords, type === "step" ? ["type", "title", "body", "sourceUrl", "assetId", "altText", "annotations"] : candidate.has("deleted") ? ["type", "body", "deleted"] : ["type", "body"]);
         usedBlocks.add(blockId);
         if (type === "text") return { id: blockId, type, body: materializeDraftBody(block.get("body")) } satisfies DocumentText;
         const step: DocumentStep = { id: blockId, type: "step", title: text(block.get("title"), 1, 1000), body: materializeDraftBody(block.get("body")), sourceUrl: draftSource(block.get("sourceUrl")), assetId: draftId(block.get("assetId")), altText: text(block.get("altText"), 1, 1000), annotations: emptyArray(block.get("annotations")) };
@@ -139,6 +151,8 @@ export function materializeDraft(doc: Y.Doc): Draft {
     if (screens.at(-1)?.overlays.some(overlay => overlay.destination.type === "next")) return invalidDraft();
     result = { schemaVersion: 1, kind, title, summary, cover: null, chapters };
   }
-  if (new TextEncoder().encode(JSON.stringify(result)).byteLength > DRAFT_MAX_CANONICAL_BYTES) return invalidDraft();
+  const encoder = new TextEncoder();
+  const inactiveBytes = inactiveText.length ? encoder.encode(JSON.stringify(inactiveText)).byteLength : 0;
+  if (encoder.encode(JSON.stringify(result)).byteLength + inactiveBytes > DRAFT_MAX_CANONICAL_BYTES) return invalidDraft();
   return result;
 }

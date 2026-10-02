@@ -1,6 +1,7 @@
 import { ulid } from "ulid";
 export * from "./draft-types";
 export { documentBlockPlacement, moveDocumentBlock, DocumentMoveConflict, type DocumentBlockPlacement, type DocumentBlockMove } from "./document-ordering";
+export { createDocumentText, removeDocumentText, restoreDocumentText, documentTextRecords, type DocumentTextRecord } from "./document-text-lifecycle";
 export { getDocumentBody, insertDocumentText, type DocumentTextAnchor } from "./draft-body-editing";
 export { draftBodyLink, materializeDraftBody, DRAFT_BODY_MAX_CHARACTERS, DRAFT_BODY_MAX_NODES, DRAFT_BODY_MAX_DEPTH } from "./draft-body-validation";
 export { ActorDraftUndo, editDraftLabel, getDraftLabel, type DraftLabelPath } from "./draft-editing";
