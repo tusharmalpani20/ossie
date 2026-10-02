@@ -171,9 +171,7 @@ export function useDraftScreenshotFlow({
           setReplacement(null);
           onAccessLost();
         }}
-        onAccepted={(value) =>
-          collaboration.acceptAnnotationState({ ...value, operation: null })
-        }
+        onAccepted={collaboration.acceptReplacementState}
         onClose={() => setReplacement(null)}
         onDone={() => {
           setReplacement(null);
@@ -183,7 +181,7 @@ export function useDraftScreenshotFlow({
         finalFocus={() =>
           replacementTrigger.current?.isConnected
             ? replacementTrigger.current
-            : editorHeading.current
+            : screenshotHeading.current
         }
       />
     );

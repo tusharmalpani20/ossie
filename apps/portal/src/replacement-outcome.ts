@@ -1,3 +1,4 @@
+import { annotationStepBaseline } from "./annotation-receipt";
 import {
   canonicalReplacementState,
   type DocumentReplacementStatus,
@@ -14,10 +15,7 @@ export async function replacementStateDigest(
     const encoded = new TextEncoder().encode(
       canonicalReplacementState({
         assetId: step.assetId,
-        annotations: step.annotations,
-        altText: step.altText,
-        decorative: step.decorative === true,
-        ...(step.crop ? { crop: step.crop } : {}),
+        ...annotationStepBaseline(value.draft, stepId, step.assetId),
       }),
     );
     const digest = await crypto.subtle.digest("SHA-256", encoded);

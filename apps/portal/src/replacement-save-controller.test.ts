@@ -113,7 +113,7 @@ test("lost replacement response resolves its replacement receipt using exact GET
     id,
     1,
     stepId,
-    () => {},
+    () => { },
     async () => "allowed",
     () => {
       accepted++;
@@ -160,7 +160,7 @@ test("confirmed absence requires fresh review and explicit confirmation; older g
     id,
     1,
     stepId,
-    () => {},
+    () => { },
     async () => "stale",
     () => {
       accepted++;
@@ -201,7 +201,7 @@ test("a malformed same-revision replacement state cannot be applied to the live 
     id,
     1,
     stepId,
-    () => {},
+    () => { },
     async () => "allowed",
     () => {
       accepted++;
@@ -227,11 +227,11 @@ test("known session denial during creation clears the review and invokes private
     id,
     1,
     stepId,
-    () => {},
+    () => { },
     async () => {
       throw new Error("Authority follow-up must not be needed");
     },
-    () => {},
+    () => { },
     request,
     () => {
       expect(controller.view.review).toBeNull();
@@ -265,9 +265,9 @@ test("confirmed earlier replacement remains distinct from a newer current target
     id,
     1,
     stepId,
-    () => {},
+    () => { },
     async () => "allowed",
-    () => {},
+    () => { },
     request,
   );
   await controller.review(replacementId);
@@ -307,7 +307,7 @@ test("a same-revision receipt cannot retain old Crop even with a self-consistent
     id,
     1,
     stepId,
-    () => {},
+    () => { },
     async () => "allowed",
     () => {
       accepted++;
@@ -332,7 +332,7 @@ test("a receipt for another destination cannot confirm the reviewed replacement"
     id,
     1,
     stepId,
-    () => {},
+    () => { },
     async () => "allowed",
     () => {
       accepted++;
@@ -368,7 +368,7 @@ test("a prior confirmed replacement stays resolved after a newer same-generation
     id,
     1,
     stepId,
-    () => {},
+    () => { },
     async () => "allowed",
     () => {
       accepted++;
@@ -383,4 +383,57 @@ test("a prior confirmed replacement stays resolved after a newer same-generation
   expect(accepted).toBe(1);
   expect(controller.blocked).toBe(false);
   expect(controller.view.outcome?.operation?.assetId).toBe(replacementId);
+});
+
+test("an eligible replacement receipt registers even after a newer peer removal", async () => {
+  let accepted: DocumentReplacementStatus | null = null;
+  const before = { assetId: sourceId, annotations: [], altText: review.step.altText, decorative: false };
+  const after = { assetId: replacementId, annotations: [], ...candidate };
+  const request = (async (path: string, body?: unknown) => {
+    if (!body) return review;
+    const value = await receipt(path.split("/").at(-1)!);
+    value.operation!.history = { before, after };
+    value.content.revision = 3;
+    const step = value.draft.sections[0]!.blocks[0]!;
+    if (step.type !== "step") throw new Error();
+    step.assetId = null;
+    return value;
+  }) as typeof api;
+  const controller = new ReplacementSaveController(id, 1, stepId, () => { }, async () => "allowed",
+    value => { accepted = value; }, request);
+  await controller.review(replacementId);
+  await controller.save(candidate);
+  expect(controller.view.phase).toBe("saved");
+  expect(controller.view.currentMatches).toBe(false);
+  expect(accepted!.operation!.history).toEqual({ before, after });
+});
+
+test("eligible immutable replacement result is checked independently of newer current state", async () => {
+  for (const malformed of ["digest", "source", "destination", "marks"] as const) {
+    let accepted = 0;
+    const request = (async (path: string, body?: unknown) => {
+      if (!body) return review;
+      const value = await receipt(path.split("/").at(-1)!);
+      value.content.revision = 3;
+      value.operation!.history = {
+        before: { assetId: sourceId, annotations: [], altText: review.step.altText, decorative: false },
+        after: { assetId: replacementId, annotations: [], ...candidate },
+      };
+      if (malformed === "digest") value.operation!.stateDigest = "0".repeat(64);
+      if (malformed === "source") value.operation!.history.before.assetId = replacementId;
+      if (malformed === "destination") value.operation!.history.after.assetId = sourceId;
+      if (malformed === "marks") value.operation!.history.after.annotations = [{
+        id: sourceId, type: "box", x: .1, y: .1,
+        width: .2, height: .2, label: "Unexpected retained mark"
+      }];
+      return value;
+    }) as typeof api;
+    const controller = new ReplacementSaveController(id, 1, stepId, () => { }, async () => "allowed",
+      () => { accepted++; }, request);
+    await controller.review(replacementId);
+    await controller.save(candidate);
+    expect(controller.view.phase).toBe("unknown");
+    expect(accepted).toBe(0);
+    controller.destroy();
+  }
 });

@@ -46,7 +46,8 @@ export function DraftEditor({
     "undo",
   );
   const moving =
-    collaboration.annotation.pending ||
+    collaboration.replacement.pending ||
+    collaboration.replacement.unknown || collaboration.annotation.pending ||
     collaboration.annotation.unknown ||
     collaboration.move.pending ||
     collaboration.move.unknown ||
@@ -200,22 +201,24 @@ export function DraftEditor({
   const status = collaboration.stale
     ? "Draft generation changed · Local proposals retained"
     : moving
-      ? collaboration.annotation.pending || collaboration.annotation.unknown
-        ? "Annotation action awaiting confirmation · Editing paused"
-        : collaboration.text.pending || collaboration.text.unknown
-        ? "Text change awaiting confirmation · Editing paused"
-        : collaboration.sectionCreation.pending ||
-            collaboration.sectionCreation.unknown
-          ? "Section insertion awaiting confirmation · Editing paused"
-          : collaboration.sectionMove.pending ||
-              collaboration.sectionMove.unknown
-            ? "Section move awaiting confirmation · Editing paused"
-            : "Move awaiting confirmation · Editing paused"
-      : collaboration.annotation.error || collaboration.move.error ||
-          collaboration.sectionMove.error ||
-          collaboration.sectionCreation.error ||
-          collaboration.text.error ||
-          collaboration.historyUnavailable
+      ? collaboration.replacement.pending || collaboration.replacement.unknown
+        ? "Screenshot replacement awaiting confirmation · Editing paused"
+        : collaboration.annotation.pending || collaboration.annotation.unknown
+          ? "Annotation action awaiting confirmation · Editing paused"
+          : collaboration.text.pending || collaboration.text.unknown
+            ? "Text change awaiting confirmation · Editing paused"
+            : collaboration.sectionCreation.pending ||
+              collaboration.sectionCreation.unknown
+              ? "Section insertion awaiting confirmation · Editing paused"
+              : collaboration.sectionMove.pending ||
+                collaboration.sectionMove.unknown
+                ? "Section move awaiting confirmation · Editing paused"
+                : "Move awaiting confirmation · Editing paused"
+      : collaboration.replacement.error || collaboration.annotation.error || collaboration.move.error ||
+        collaboration.sectionMove.error ||
+        collaboration.sectionCreation.error ||
+        collaboration.text.error ||
+        collaboration.historyUnavailable
         ? "Draft action not applied · Review before retrying"
         : Object.keys(proposals).length
           ? "Incomplete labels · Not saved"
@@ -354,6 +357,14 @@ export function DraftEditor({
           {insertionProposal}
         </p>
       )}
+      {collaboration.replacement.unknown && (
+        <Button disabled={collaboration.replacement.pending} onClick={() => void collaboration.checkReplacement()}>
+          Check screenshot replacement status
+        </Button>
+      )}
+      {collaboration.replacement.error && !collaboration.replacement.unknown && !collaboration.historyUnavailable && (
+        <p className="form-error" role="alert">{collaboration.replacement.error}</p>
+      )}
       {collaboration.annotation.unknown && (
         <Button disabled={collaboration.annotation.pending} onClick={() => void collaboration.checkAnnotations()}>
           Check annotation action status
@@ -427,11 +438,11 @@ export function DraftEditor({
         <span>
           {collaboration.presence.length
             ? collaboration.presence
-                .map(
-                  (person) =>
-                    `${person.name}${person.field ? (person.field.startsWith("body:") ? " · editing a body" : " · editing a label") : " · here"}`,
-                )
-                .join("; ")
+              .map(
+                (person) =>
+                  `${person.name}${person.field ? (person.field.startsWith("body:") ? " · editing a body" : " · editing a label") : " · here"}`,
+              )
+              .join("; ")
             : collaboration.connected && collaboration.synced
               ? "No other editors connected"
               : "Presence unavailable until connected"}
@@ -632,33 +643,33 @@ export function DraftEditor({
             {documentDraft?.sections.some(
               (section) => section.id === active?.id,
             ) && (
-              <>
-                <Button
-                  variant="neutral"
-                  disabled={
-                    moving ||
-                    collaboration.stale ||
-                    collaboration.invalidLabels ||
-                    collaboration.pending > 0 ||
-                    Object.keys(proposals).length > 0 ||
-                    !collaboration.connected ||
-                    !collaboration.synced ||
-                    documentDraft.sections.length === 1
-                  }
-                  onClick={() => {
-                    setSectionNotice("");
-                    setMoveSection(active!.id);
-                  }}
-                >
-                  Move this Section
-                </Button>
-                {documentDraft.sections.length === 1 && (
-                  <small>
-                    This Document has one Section; there is no other position.
-                  </small>
-                )}
-              </>
-            )}
+                <>
+                  <Button
+                    variant="neutral"
+                    disabled={
+                      moving ||
+                      collaboration.stale ||
+                      collaboration.invalidLabels ||
+                      collaboration.pending > 0 ||
+                      Object.keys(proposals).length > 0 ||
+                      !collaboration.connected ||
+                      !collaboration.synced ||
+                      documentDraft.sections.length === 1
+                    }
+                    onClick={() => {
+                      setSectionNotice("");
+                      setMoveSection(active!.id);
+                    }}
+                  >
+                    Move this Section
+                  </Button>
+                  {documentDraft.sections.length === 1 && (
+                    <small>
+                      This Document has one Section; there is no other position.
+                    </small>
+                  )}
+                </>
+              )}
             {documentDraft &&
               (active?.id === "draft" ||
                 documentDraft.sections.some(

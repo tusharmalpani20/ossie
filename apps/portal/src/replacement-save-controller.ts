@@ -1,5 +1,6 @@
 import {
   canonicalReplacementProposal,
+  canonicalReplacementState,
   type DocumentReplacementReview,
   type DocumentReplacementProposal,
   type DocumentReplacementStatus,
@@ -14,7 +15,7 @@ export type ReplacementCandidate = Pick<
 >;
 export type ReplacementSaveView = {
   phase:
-    "loading" | "ready" | "pending" | "unknown" | "failed" | "stale" | "saved";
+  "loading" | "ready" | "pending" | "unknown" | "failed" | "stale" | "saved";
   review: DocumentReplacementReview | null;
   error: string;
   checking: boolean;
@@ -47,8 +48,8 @@ export class ReplacementSaveController {
       value: DocumentReplacementStatus,
     ) => Promise<void> | void,
     private request: typeof api = api,
-    private denied: () => void = () => {},
-  ) {}
+    private denied: () => void = () => { },
+  ) { }
   get blocked() {
     return this.view.phase === "pending" || this.view.phase === "unknown";
   }
@@ -176,6 +177,27 @@ export class ReplacementSaveController {
           "The server confirmed this screenshot was not replaced. Review the current Step before another explicit Replace.",
       });
       return;
+    }
+    if (!Number.isSafeInteger(value.operation.revision) || value.operation.revision < 1 ||
+      !/^[0-9a-f]{64}$/.test(value.operation.stateDigest))
+      throw new Error("The replacement receipt could not be confirmed.");
+    const history = value.operation.history;
+    if (history) {
+      const reviewed = this.view.review?.step;
+      const proposed = {
+        assetId: attempt.proposal.replacementAssetId, annotations: [],
+        altText: attempt.proposal.altText, decorative: attempt.proposal.decorative
+      };
+      const after = canonicalReplacementState(history.after);
+      if (!reviewed || canonicalReplacementState(history.before) !== canonicalReplacementState({
+        assetId: reviewed.assetId, annotations: reviewed.annotations, altText: reviewed.altText,
+        decorative: reviewed.decorative, ...(reviewed.crop ? { crop: reviewed.crop } : {}),
+      }) || after !== canonicalReplacementState(proposed) || history.before.assetId === history.after.assetId)
+        throw new Error("The replacement history snapshots could not be confirmed.");
+      const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(after));
+      const immutableDigest = [...new Uint8Array(bytes)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+      if (immutableDigest !== value.operation.stateDigest)
+        throw new Error("The immutable replacement result could not be confirmed.");
     }
     const digest =
       value.content.generation === this.generation
