@@ -154,7 +154,7 @@ export function DraftEditor({
   useEffect(() => {
     setImageFailed(false);
     setImageRetry(0);
-  }, [active?.id]);
+  }, [active?.id, active?.assetId]);
   function addText(anchor: DocumentBlockPlacement) {
     const section = documentDraft?.sections.find(
       (section) => section.id === anchor.sectionId,

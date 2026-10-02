@@ -345,7 +345,12 @@ export function DocumentScreenshotReplacementDialog({
             </p>
             {view.outcome?.content.generation === generation &&
               currentStep?.type === "step" && (
-                <div className="replacement-saved-image">
+                <div
+                  className="replacement-saved-image"
+                  role="region"
+                  aria-label="Current saved screenshot"
+                  tabIndex={0}
+                >
                   <DocumentAnnotatedImage
                     src={`/api/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(currentStep.assetId)}/original`}
                     altText={currentStep.altText}

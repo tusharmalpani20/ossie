@@ -21,7 +21,8 @@
 }
 .replacement-media-row {
   display: flex;
-  width: 100%;
+  /* Reserve room for the shared Button shadow inside the scroll viewport. */
+  width: calc(100% - 4px);
   height: auto;
   min-height: 112px;
   gap: 16px;
