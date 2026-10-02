@@ -1,0 +1,263 @@
+import { annotationOutcomeMatches } from "./annotation-outcome";
+import { expect, test } from "bun:test";
+import type {
+  DocumentAnnotationReview,
+  DocumentAnnotationStatus,
+} from "@ossie/shared";
+import { api, ApiError } from "./api";
+import { AnnotationSaveController } from "./annotation-save-controller";
+const contentId = "01M3XCHYABZKBWQS08VDFWX74N",
+  stepId = "01M3XCHYABZKBWQS08VDFWX74P",
+  assetId = "01M3XCHYABZKBWQS08VDFWX74Q";
+const baseline = {
+  annotations: [],
+  altText: "An example workflow",
+  decorative: false,
+};
+const review: DocumentAnnotationReview = {
+  content: {
+    id: contentId,
+    projectId: contentId,
+    kind: "document",
+    title: "Workflow",
+    revision: 1,
+    generation: 1,
+  },
+  step: { id: stepId, title: "Step", assetId, ...baseline },
+  source: { width: 800, height: 600 },
+  baselineDigest: "a".repeat(64),
+};
+function status(operationId: string, generation = 1): DocumentAnnotationStatus {
+  return {
+    content: { ...review.content, generation },
+    draft: { kind: "document" } as DocumentAnnotationStatus["draft"],
+    stateBase64: "",
+    operation: {
+      operationId,
+      stepId,
+      assetId,
+      generation: 1,
+      revision: 2,
+      stateDigest: "b".repeat(64),
+      createdAt: "2026-10-02T00:00:00Z",
+      changed: true,
+    },
+  };
+}
+test("lost annotation acknowledgement checks the same identity without another POST, including a newer generation", async () => {
+  const calls: { path: string; body: unknown }[] = [];
+  let id = "",
+    accepted: DocumentAnnotationStatus | null = null;
+  const request = (async (path: string, body?: unknown) => {
+    calls.push({ path, body });
+    if (path.includes("annotation-review")) return review;
+    if (body) {
+      id = path.split("/").at(-1)!;
+      throw new ApiError("Lost response");
+    }
+    return status(id, 2);
+  }) as typeof api;
+  const controller = new AnnotationSaveController(
+    contentId,
+    1,
+    stepId,
+    () => {},
+    async () => "stale",
+    (value) => {
+      accepted = value;
+    },
+    request,
+  );
+  await controller.review();
+  await controller.save({ ...baseline, altText: "Changed description" });
+  expect(controller.blocked).toBe(true);
+  await controller.check();
+  expect(controller.view.phase).toBe("saved");
+  expect(accepted).toBeNull();
+  expect(controller.view.outcome!.content.generation).toBe(2);
+  expect(calls.filter((call) => call.body !== undefined)).toHaveLength(1);
+  expect(calls.at(-1)!.path).toContain(
+    `/annotation-operations/${id}?generation=1&stepId=${stepId}&proposalDigest=`,
+  );
+});
+test("known session denial clears immediately without an authority follow-up", async () => {
+  let authorityCalls = 0,
+    denied = 0;
+  const request = (async (path: string) => {
+    if (path.includes("annotation-review")) return review;
+    throw new ApiError("Session unavailable", 401);
+  }) as typeof api;
+  const controller = new AnnotationSaveController(
+    contentId,
+    1,
+    stepId,
+    () => {},
+    async () => {
+      authorityCalls++;
+      throw new Error("Offline");
+    },
+    () => {},
+    request,
+    () => {
+      denied++;
+    },
+  );
+  await controller.review();
+  await controller.save({ ...baseline, altText: "Changed" });
+  expect(authorityCalls).toBe(0);
+  expect(denied).toBe(1);
+  expect(controller.view.review).toBeNull();
+  expect(controller.blocked).toBe(false);
+});
+test("failed exact status after generation replacement retains the unresolved identity and navigation lock", async () => {
+  let id = "",
+    checks = 0;
+  const request = (async (path: string, body?: unknown) => {
+    if (path.includes("annotation-review")) return review;
+    if (body) {
+      id = path.split("/").at(-1)!;
+      throw new ApiError("Lost response");
+    }
+    checks++;
+    if (checks === 1) throw new ApiError("Generation changed", 409);
+    return status(id, 2);
+  }) as typeof api;
+  const controller = new AnnotationSaveController(
+    contentId,
+    1,
+    stepId,
+    () => {},
+    async () => "stale",
+    () => {},
+    request,
+  );
+  await controller.review();
+  await controller.save({ ...baseline, altText: "Changed" });
+  await controller.check();
+  expect(controller.view.phase).toBe("unknown");
+  expect(controller.blocked).toBe(true);
+  await controller.check();
+  expect(controller.view.phase).toBe("saved");
+});
+
+test("confirmed absence requires a fresh review and explicit Save instead of replay", async () => {
+  let posts = 0;
+  const request = (async (path: string, body?: unknown) => {
+    if (path.includes("annotation-review")) return review;
+    if (body) {
+      posts++;
+      throw new ApiError("Lost response");
+    }
+    return { ...status("unused"), operation: null };
+  }) as typeof api;
+  const controller = new AnnotationSaveController(
+    contentId,
+    1,
+    stepId,
+    () => {},
+    async () => "allowed",
+    () => {},
+    request,
+  );
+  await controller.review();
+  await controller.save({ ...baseline, altText: "Changed" });
+  await controller.check();
+  expect(controller.view.phase).toBe("failed");
+  expect(controller.blocked).toBe(false);
+  expect(posts).toBe(1);
+  await controller.save({ ...baseline, altText: "Changed" });
+  expect(posts).toBe(1);
+  await controller.review();
+  await controller.save({ ...baseline, altText: "Changed" });
+  expect(posts).toBe(2);
+});
+
+test("authority clearing during state acceptance prevents late private receipt publication", async () => {
+  let release!: () => void, started!: () => void;
+  const accepting = new Promise<void>((resolve) => {
+    started = resolve;
+  });
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const request = (async (path: string, body?: unknown) =>
+    path.includes("annotation-review")
+      ? review
+      : status(path.split("/").at(-1)!)) as typeof api;
+  const controller = new AnnotationSaveController(
+    contentId,
+    1,
+    stepId,
+    () => {},
+    async () => "allowed",
+    async () => {
+      started();
+      await pending;
+    },
+    request,
+  );
+  await controller.review();
+  const saving = controller.save({ ...baseline, altText: "Changed" });
+  await accepting;
+  controller.clear();
+  release();
+  await saving;
+  expect(controller.view.outcome).toBeNull();
+  expect(controller.view.review).toBeNull();
+  expect(controller.view.phase).toBe("loading");
+});
+
+test("receipt identity does not imply its annotations remain current after a peer change", () => {
+  const result = status("receipt");
+  result.draft = {
+    kind: "document",
+    schemaVersion: 1,
+    title: "Workflow",
+    summary: "",
+    locale: "en",
+    cover: null,
+    icon: null,
+    tags: [],
+    sections: [
+      {
+        id: "section",
+        title: "Workflow",
+        blocks: [
+          {
+            id: stepId,
+            type: "step",
+            title: "Step",
+            sourceUrl: null,
+            assetId,
+            altText: baseline.altText,
+            annotations: [],
+            body: { type: "doc", content: [] },
+          },
+        ],
+      },
+    ],
+  };
+  expect(annotationOutcomeMatches(baseline, result, stepId, 1)).toBe(true);
+  result.draft.sections[0]!.blocks[0]!.body = {
+    type: "doc",
+    content: [
+      {
+        type: "paragraph",
+        content: [{ type: "text", text: "Later peer prose" }],
+      },
+    ],
+  };
+  expect(annotationOutcomeMatches(baseline, result, stepId, 1)).toBe(true);
+  const step = result.draft.sections[0]!.blocks[0]!;
+  if (step.type !== "step") throw new Error("Step fixture");
+  step.altText = "Newer peer description";
+  expect(annotationOutcomeMatches(baseline, result, stepId, 1)).toBe(false);
+  expect(
+    annotationOutcomeMatches(
+      baseline,
+      { ...result, content: { ...result.content, generation: 2 } },
+      stepId,
+      1,
+    ),
+  ).toBe(false);
+});
