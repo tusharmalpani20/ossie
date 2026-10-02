@@ -551,6 +551,12 @@ export function DocumentAnnotationWorkbench({
           editor and reopen the current Draft.
         </p>
       )}
+      {tool === "blur" && (
+        <p className="content-note" role="note">
+          Blur changes appearance only. The original screenshot still contains
+          these pixels.
+        </p>
+      )}
       <div className="annotation-toolbar">
         <Button
           variant="neutral"
@@ -589,7 +595,7 @@ export function DocumentAnnotationWorkbench({
       )}
       {imageLoaded && !value.annotations.length && (
         <p className="content-note">
-          No annotations yet. Choose Highlight, Arrow or Box, draw on the
+          No annotations yet. Choose Highlight, Arrow, Box or Blur, draw on the
           screenshot or use Add, then describe the marked area.
         </p>
       )}

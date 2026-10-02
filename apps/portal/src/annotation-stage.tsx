@@ -208,7 +208,7 @@ export function AnnotationStage({
   return (
     <div className="annotation-stage-area">
       <div className="annotation-stage-tools">
-        {(["highlight", "arrow", "box"] as const).map((kind) => (
+        {(["highlight", "arrow", "box", "blur"] as const).map((kind) => (
           <Button
             key={kind}
             variant={drawing && tool === kind ? "default" : "neutral"}
@@ -288,6 +288,8 @@ export function AnnotationStage({
           />
           <AnnotationOverlay
             annotations={annotations}
+            src={src}
+            onImageError={onFailed}
             onArrowPointerDown={(mark, event) => {
               if (disabled) return;
               setDrawing(false);
@@ -355,7 +357,7 @@ export function AnnotationStage({
                 <button
                   type="button"
                   className="annotation-mark-hit"
-                  aria-label={`${mark.type === "box" ? "Box" : "Highlight"} ${index + 1}: ${mark.label || "Add an accessible label"}`}
+                  aria-label={`${annotationKind(mark.type)} ${index + 1}: ${mark.label || "Add an accessible label"}`}
                   disabled={disabled}
                   onFocus={() => onSelect(mark.id)}
                   onClick={(event) => {
@@ -373,7 +375,7 @@ export function AnnotationStage({
                   <button
                     type="button"
                     className="annotation-resize-handle"
-                    aria-label={`Resize ${mark.type === "box" ? "Box" : "Highlight"} ${index + 1}. Alt and arrow keys resize.`}
+                    aria-label={`Resize ${annotationKind(mark.type)} ${index + 1}. Alt and arrow keys resize.`}
                     disabled={disabled}
                     onPointerDown={(event) =>
                       start(event, "resize", mark.id, mark)
@@ -387,9 +389,9 @@ export function AnnotationStage({
         </div>
       </div>
       <p className="content-meta">
-        Draw a Highlight, Arrow or Box, or select a mark to move it. Arrow keys
-        move one image pixel; Shift moves ten. Alt and arrows resize a rectangle
-        or adjust an Arrow’s end point.
+        Draw a Highlight, Arrow, Box or Blur, or select a mark to move it. Arrow
+        keys move one image pixel; Shift moves ten. Alt and arrows resize a
+        rectangle or adjust an Arrow’s end point.
       </p>
     </div>
   );

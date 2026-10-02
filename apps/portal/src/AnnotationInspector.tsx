@@ -61,6 +61,12 @@ export function AnnotationInspector({
           ? `${kind} ${value.annotations.findIndex((mark) => mark.id === selected.id) + 1}`
           : "Screenshot details"}
       </h2>
+      {selected?.type === "blur" && (
+        <p className="content-note">
+          Blur changes appearance only. The original screenshot still contains
+          these pixels.
+        </p>
+      )}
       {selected && (
         <div className="draft-label-field">
           <label htmlFor="annotation-label">{kind} accessible label</label>
