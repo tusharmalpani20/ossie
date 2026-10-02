@@ -19,3 +19,5 @@ export * from "./document-history";
 export * from "./document-restore";
 
 export * from "./document-annotations";
+
+export * from "./document-redactions";
