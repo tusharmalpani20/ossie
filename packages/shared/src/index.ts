@@ -25,3 +25,5 @@ export * from "./document-redactions";
 export * from "./document-replacements";
 
 export * from "./document-removals";
+
+export * from "./document-attachments";
