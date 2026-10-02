@@ -5,6 +5,7 @@ import { ApiError, assertCurrentSession, authenticatedMutation, type Session } f
 import { contentAccess } from "./content-store";
 import { unavailableContent } from "./content-validation";
 import { protectMediaReference } from "./media-assets";
+import { supportedCollaborationChange, collaborationChanges } from "./collaboration-differences";
 
 export type CollaborationDraft = {
   state: Uint8Array; draft: Draft; revision: number; changed: boolean;
@@ -48,45 +49,9 @@ function scratch(state: Uint8Array, update?: Uint8Array) {
   } catch (error) { if (error instanceof ApiError) throw error; throw invalid(); }
   finally { doc.destroy(); }
 }
-/** This slice permits labels only. IDs, order, assets, geometry and body stay frozen. */
-function structure(draft: Draft) {
-  const copy = structuredClone(draft); copy.title = ""; copy.summary = "";
-  if (copy.kind === "document") for (const section of copy.sections) {
-    section.title = "";
-    for (const step of section.blocks) { step.title = ""; step.altText = ""; }
-  } else for (const chapter of copy.chapters) {
-    chapter.title = "";
-    for (const screen of chapter.screens) {
-      screen.title = ""; screen.altText = "";
-      for (const guide of screen.overlays) { guide.title = ""; guide.accessibleText = ""; }
-    }
-  }
-  return JSON.stringify(copy);
-}
 function assets(draft: Draft) {
-  return [...new Set(draft.kind === "document" ? draft.sections.flatMap(section => section.blocks.map(step => step.assetId))
+  return [...new Set(draft.kind === "document" ? draft.sections.flatMap(section => section.blocks.flatMap(block => block.type === "step" ? [block.assetId] : []))
     : draft.chapters.flatMap(chapter => chapter.screens.map(screen => screen.assetId)))].sort();
-}
-function changes(before: Draft, after: Draft) {
-  const result = { title: before.title !== after.title, summary: before.summary !== after.summary,
-    sectionLabels: 0, stepLabels: 0, chapterLabels: 0, screenLabels: 0, guideLabels: 0 };
-  // Structure equality has already established identical IDs/order. Record only
-  // changed domain counts, never private label text or complete proposals.
-  if (before.kind === "document" && after.kind === "document") before.sections.forEach((section, index) => {
-    const current = after.sections[index]!;
-    if (section.title !== current.title) result.sectionLabels++;
-    section.blocks.forEach((step, i) => { const next = current.blocks[i]!; if (step.title !== next.title || step.altText !== next.altText) result.stepLabels++; });
-  });
-  if (before.kind === "demo" && after.kind === "demo") before.chapters.forEach((chapter, index) => {
-    const current = after.chapters[index]!;
-    if (chapter.title !== current.title) result.chapterLabels++;
-    chapter.screens.forEach((screen, i) => {
-      const next = current.screens[i]!;
-      if (screen.title !== next.title || screen.altText !== next.altText) result.screenLabels++;
-      screen.overlays.forEach((guide, j) => { const other = next.overlays[j]!; if (guide.title !== other.title || guide.accessibleText !== other.accessibleText) result.guideLabels++; });
-    });
-  });
-  return result;
 }
 async function validateAssets(tx: TransactionSQL, projectId: string, assetIds: string[]) {
   for (const id of assetIds) if (!(await tx`SELECT id FROM media_assets WHERE id=${id} AND project_id=${projectId}`)[0]) throw invalid();
@@ -112,7 +77,7 @@ export async function commitCollaborationUpdate(db: SQL, auth: Session, contentI
     const row = await lockedDraft(tx, auth, contentId, generation);
     if (row.revision !== expectedRevision) throw conflict();
     const previous = scratch(new Uint8Array(row.encoded_state)), current = scratch(previous.state, update);
-    if (current.draft.kind !== row.kind || current.draft.schemaVersion !== row.schema_version || structure(previous.draft) !== structure(current.draft)) throw invalid();
+    if (current.draft.kind !== row.kind || current.draft.schemaVersion !== row.schema_version || !supportedCollaborationChange(previous.draft, current.draft)) throw invalid();
     const assetIds = assets(current.draft); await validateAssets(tx, row.project_id, assetIds);
     const changed = JSON.stringify(previous.draft) !== JSON.stringify(current.draft);
     const revision = row.revision + (changed ? 1 : 0), projection = JSON.stringify(current.draft), state = Buffer.from(current.state);
@@ -120,7 +85,7 @@ export async function commitCollaborationUpdate(db: SQL, auth: Session, contentI
     if (changed) {
       await tx`UPDATE contents SET title=${current.draft.title},summary=${current.draft.summary},revision=${revision},editor_id=${auth.user_id},updated_at=clock_timestamp() WHERE id=${contentId}`;
       const audit = (await tx`INSERT INTO audit_events(actor_id,organization_id,project_id,target_id,operation,summary)
-        VALUES (${auth.user_id},${row.organization_id},${row.project_id},${contentId},'content.draft.edited',${JSON.stringify({ kind: row.kind, generation, revision, changes: changes(previous.draft, current.draft) })}::text::jsonb) RETURNING id::text`)[0];
+        VALUES (${auth.user_id},${row.organization_id},${row.project_id},${contentId},'content.draft.edited',${JSON.stringify({ kind: row.kind, generation, revision, changes: collaborationChanges(previous.draft, current.draft) })}::text::jsonb) RETURNING id::text`)[0];
       const history = (await tx`INSERT INTO content_history(content_id,project_id,actor_id,audit_event_id,schema_version,generation,revision,encoded_state,projection)
         VALUES (${contentId},${row.project_id},${auth.user_id},${audit.id},${row.schema_version},${generation},${revision},${state},${projection}::text::jsonb) RETURNING id::text`)[0];
       for (const assetId of assetIds) {

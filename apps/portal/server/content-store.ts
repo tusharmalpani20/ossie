@@ -9,7 +9,8 @@ export const contentSelect = `SELECT c.id::text,c.organization_id::text AS "orga
  'draft' AS status,c.revision,c.generation,c.created_at AS "createdAt",c.updated_at AS "updatedAt",
  json_build_object('id',creator.id::text,'name',creator.name) AS "createdBy",json_build_object('id',editor.id::text,'name',editor.name) AS "updatedBy",
  CASE WHEN c.kind='document' THEN jsonb_array_length(d.projection->'sections') END AS "sectionCount",
- CASE WHEN c.kind='document' THEN (SELECT coalesce(sum(jsonb_array_length(section->'blocks')),0)::int FROM jsonb_array_elements(d.projection->'sections') section) END AS "stepCount",
+ CASE WHEN c.kind='document' THEN (SELECT count(*)::int FROM jsonb_array_elements(d.projection->'sections') section,
+   jsonb_array_elements(section->'blocks') block WHERE block->>'type'='step') END AS "stepCount",
  CASE WHEN c.kind='demo' THEN jsonb_array_length(d.projection->'chapters') END AS "chapterCount",
  CASE WHEN c.kind='demo' THEN (SELECT coalesce(sum(jsonb_array_length(chapter->'screens')),0)::int FROM jsonb_array_elements(d.projection->'chapters') chapter) END AS "screenCount"
  FROM contents c JOIN content_drafts d ON d.content_id=c.id JOIN users creator ON creator.id=c.creator_id JOIN users editor ON editor.id=c.editor_id`;

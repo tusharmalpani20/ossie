@@ -1,0 +1,78 @@
+import type { Draft, DocumentDraft } from "@ossie/shared";
+
+function textPositions(draft: DocumentDraft) {
+  return draft.sections.flatMap(section => section.blocks.flatMap((block, position) =>
+    block.type === "text" ? [{ id: block.id, sectionId: section.id, position }] : []));
+}
+
+/** Freeze existing identities/order/assets while permitting bodies and new Texts. */
+function structure(draft: Draft, excludedTextIds: Set<string>) {
+  const copy = structuredClone(draft);
+  copy.title = ""; copy.summary = "";
+  if (copy.kind === "document") for (const section of copy.sections) {
+    section.title = "";
+    section.blocks = section.blocks.filter(block => block.type !== "text" || !excludedTextIds.has(block.id));
+    for (const block of section.blocks) {
+      block.body = { type: "doc", content: [] };
+      if (block.type === "step") { block.title = ""; block.altText = ""; }
+    }
+  } else for (const chapter of copy.chapters) {
+    chapter.title = "";
+    for (const screen of chapter.screens) {
+      screen.title = ""; screen.altText = "";
+      for (const guide of screen.overlays) { guide.title = ""; guide.accessibleText = ""; }
+    }
+  }
+  return JSON.stringify(copy);
+}
+
+export function supportedCollaborationChange(before: Draft, after: Draft) {
+  const excluded = new Set<string>();
+  if (before.kind === "document" && after.kind === "document") {
+    const previous = new Set(textPositions(before).map(block => block.id));
+    const current = new Set(textPositions(after).map(block => block.id));
+    for (const id of previous) if (!current.has(id)) excluded.add(id);
+    for (const id of current) if (!previous.has(id)) excluded.add(id);
+  }
+  // Filtering only added/removed Texts still compares all common blocks in
+  // their sections, so a client cannot hide an existing Text move here.
+  return structure(before, excluded) === structure(after, excluded);
+}
+
+export function collaborationChanges(before: Draft, after: Draft) {
+  const result = { title: before.title !== after.title, summary: before.summary !== after.summary,
+    sectionLabels: 0, stepLabels: 0, chapterLabels: 0, screenLabels: 0, guideLabels: 0,
+    bodies: 0, addedText: [] as { id: string; sectionId: string; position: number }[],
+    removedText: [] as { id: string; sectionId: string; position: number }[] };
+  if (before.kind === "document" && after.kind === "document") {
+    const oldText = textPositions(before), newText = textPositions(after);
+    const oldIds = new Set(oldText.map(block => block.id)), newIds = new Set(newText.map(block => block.id));
+    result.addedText = newText.filter(block => !oldIds.has(block.id));
+    result.removedText = oldText.filter(block => !newIds.has(block.id));
+    before.sections.forEach((section, index) => {
+      const current = after.sections[index]!;
+      if (section.title !== current.title) result.sectionLabels++;
+      const blocks = new Map(current.blocks.map(block => [block.id, block]));
+      for (const block of section.blocks) {
+        const next = blocks.get(block.id);
+        if (!next) continue;
+        if (JSON.stringify(block.body) !== JSON.stringify(next.body)) result.bodies++;
+        if (block.type === "step" && next.type === "step" && (block.title !== next.title || block.altText !== next.altText))
+          result.stepLabels++;
+      }
+    });
+  }
+  if (before.kind === "demo" && after.kind === "demo") before.chapters.forEach((chapter, index) => {
+    const current = after.chapters[index]!;
+    if (chapter.title !== current.title) result.chapterLabels++;
+    chapter.screens.forEach((screen, i) => {
+      const next = current.screens[i]!;
+      if (screen.title !== next.title || screen.altText !== next.altText) result.screenLabels++;
+      screen.overlays.forEach((guide, j) => {
+        const other = next.overlays[j]!;
+        if (guide.title !== other.title || guide.accessibleText !== other.accessibleText) result.guideLabels++;
+      });
+    });
+  });
+  return result;
+}
