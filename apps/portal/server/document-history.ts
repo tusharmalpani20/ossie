@@ -1,5 +1,5 @@
 import type { SQL, TransactionSQL } from "bun";
-import { decodeDraft, DOCUMENT_HISTORY_ANNOTATION_FIELDS, DOCUMENT_HISTORY_EDIT_FIELDS, DOCUMENT_HISTORY_FILTERS, DOCUMENT_HISTORY_OPERATIONS, DOCUMENT_HISTORY_REDACTION_SUMMARY, DOCUMENT_HISTORY_REPLACEMENT_SUMMARY, DOCUMENT_HISTORY_REPLACEMENT_UNDO_SUMMARY, DOCUMENT_HISTORY_REPLACEMENT_REDO_SUMMARY, DOCUMENT_HISTORY_REMOVAL_SUMMARY, DOCUMENT_HISTORY_REMOVAL_UNDO_SUMMARY, DOCUMENT_HISTORY_REMOVAL_REDO_SUMMARY, DOCUMENT_HISTORY_ATTACHMENT_SUMMARY, DOCUMENT_HISTORY_ATTACHMENT_UNDO_SUMMARY, DOCUMENT_HISTORY_ATTACHMENT_REDO_SUMMARY, historyOperationInfo, type DocumentDraft, type DocumentHistoryContext, type DocumentHistoryEvent } from "@ossie/shared";
+import { decodeDraft, DOCUMENT_HISTORY_ANNOTATION_FIELDS, DOCUMENT_HISTORY_EDIT_FIELDS, DOCUMENT_HISTORY_FILTERS, DOCUMENT_HISTORY_OPERATIONS, DOCUMENT_HISTORY_REDACTION_SUMMARY, DOCUMENT_HISTORY_REDACTION_UNDO_SUMMARY, DOCUMENT_HISTORY_REDACTION_REDO_SUMMARY, DOCUMENT_HISTORY_REPLACEMENT_SUMMARY, DOCUMENT_HISTORY_REPLACEMENT_UNDO_SUMMARY, DOCUMENT_HISTORY_REPLACEMENT_REDO_SUMMARY, DOCUMENT_HISTORY_REMOVAL_SUMMARY, DOCUMENT_HISTORY_REMOVAL_UNDO_SUMMARY, DOCUMENT_HISTORY_REMOVAL_REDO_SUMMARY, DOCUMENT_HISTORY_ATTACHMENT_SUMMARY, DOCUMENT_HISTORY_ATTACHMENT_UNDO_SUMMARY, DOCUMENT_HISTORY_ATTACHMENT_REDO_SUMMARY, historyOperationInfo, type DocumentDraft, type DocumentHistoryContext, type DocumentHistoryEvent } from "@ossie/shared";
 import { ApiError, assertCurrentSession, authenticatedMutation, type Session } from "./core";
 import { contentAccess } from "./content-store";
 import { requiredDraftId, unavailableContent } from "./content-validation";
@@ -36,6 +36,8 @@ const editsSql = `concat_ws('; ',${fieldParts(DOCUMENT_HISTORY_EDIT_FIELDS).join
 const annotationSql = `concat_ws('; ',${fieldParts(DOCUMENT_HISTORY_ANNOTATION_FIELDS).join(",")})`;
 const summarySql = `CASE WHEN a.operation IN ('content.draft.annotations_saved','content.draft.annotations-undone','content.draft.annotations-redone') AND ${annotationSql}<>'' THEN ${annotationSql} || '.'
  WHEN a.operation='content.draft.redacted' THEN ${literal(DOCUMENT_HISTORY_REDACTION_SUMMARY)}
+ WHEN a.operation='content.draft.redaction-undone' THEN ${literal(DOCUMENT_HISTORY_REDACTION_UNDO_SUMMARY)}
+ WHEN a.operation='content.draft.redaction-redone' THEN ${literal(DOCUMENT_HISTORY_REDACTION_REDO_SUMMARY)}
  WHEN a.operation='content.draft.screenshot-replaced' THEN ${literal(DOCUMENT_HISTORY_REPLACEMENT_SUMMARY)}
  WHEN a.operation='content.draft.screenshot-replacement-undone' THEN ${literal(DOCUMENT_HISTORY_REPLACEMENT_UNDO_SUMMARY)}
  WHEN a.operation='content.draft.screenshot-replacement-redone' THEN ${literal(DOCUMENT_HISTORY_REPLACEMENT_REDO_SUMMARY)}

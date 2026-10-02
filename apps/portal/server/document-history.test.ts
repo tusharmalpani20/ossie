@@ -367,3 +367,19 @@ test("attachment inverses search prior empty state and restored Library meaning 
     summary: "Reviewed Library screenshot and description restored to the Step; original files and earlier saved states remain unchanged." });
   expect((await history(s, "?type=screenshot-attachment")).data.total).toBe(2);
 });
+
+test("redaction inverses search restored source pixels and reused derivative without private metadata", async () => {
+  const s = await setup("history-redaction-inverse");
+  await append(s, "content.draft.redaction-undone", { changes: { assetId: "private-source", region: "private" } });
+  await append(s, "content.draft.redaction-redone");
+  const undone = await history(s, "?type=redaction&q=original%20pixels%20are%20available%20again");
+  expect(undone.status).toBe(200);
+  expect(undone.data.total).toBe(1);
+  expect(undone.data.items[0]).toMatchObject({ label: "True Redaction undone",
+    summary: "Step source screenshot, marks, crop and description restored; its original pixels are available again. Stored files remain unchanged." });
+  const redone = await history(s, "?type=redaction&q=no%20new%20image%20was%20created");
+  expect(redone.data.total).toBe(1);
+  expect(redone.data.items[0]).toMatchObject({ label: "True Redaction redone",
+    summary: "Saved redacted derivative restored to the Step; no new image was created. Original files and earlier saved states remain unchanged." });
+  expect((await history(s, "?type=redaction")).data.total).toBe(2);
+});
