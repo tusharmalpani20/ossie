@@ -19,7 +19,7 @@ function samePlacement(a: DocumentBlockPlacement, b: DocumentBlockPlacement) {
   return a.sectionId === b.sectionId && a.previousBlockId === b.previousBlockId && a.nextBlockId === b.nextBlockId;
 }
 
-/** Divider insertion has strict immutable receipts and GET-only uncertain recovery. */
+/** Divider change has strict immutable receipts and GET-only uncertain recovery. */
 export class DraftDividerController {
   view = { ...initial };
   private active = true;
@@ -51,7 +51,7 @@ export class DraftDividerController {
   private async accept(value: DocumentDividerStatus, attempt: NonNullable<DraftDividerController["attempt"]>) {
     if (!this.active || this.attempt !== attempt) return;
     if (value.content.id !== this.contentId || value.content.projectId !== attempt.projectId || value.content.kind !== "document")
-      throw new Error("The Divider insertion result is unavailable.");
+      throw new Error("The Divider change result is unavailable.");
     // Authorized current metadata is decisive even while immutable receipt hashing
     // is pending. Keep the exact attempt locked, but stop editing the old room now.
     if (value.content.generation !== this.generation) this.olderGeneration();
@@ -59,10 +59,10 @@ export class DraftDividerController {
     if (!operation) {
       if (value.content.generation !== this.generation) {
         await this.authority();
-        throw new Error("Check this insertion in its original Draft before reopening.");
+        throw new Error("Check this change in its original Draft before reopening.");
       }
       this.attempt = null;
-      this.view = { ...initial, conflict: true, error: "This operation has no saved receipt. Review the current position before another explicit Divider insertion." };
+      this.view = { ...initial, conflict: true, error: "This operation has no saved receipt. Review the current position before another explicit Divider change." };
       attempt.reject(new Error(this.view.error));
       this.publish();
       return;
@@ -73,9 +73,9 @@ export class DraftDividerController {
       (proposal.dividerId !== null && operation.dividerId !== proposal.dividerId) ||
       !samePlacement(operation.placement, proposal.placement) ||
       !Number.isSafeInteger(operation.revision) || operation.revision < 1 ||
-      (proposal.action === "create" && operation.revision !== proposal.expectedRevision! + 1) ||
+      (proposal.expectedRevision !== null && operation.revision !== proposal.expectedRevision + 1) ||
       !/^[0-9a-f]{64}$/.test(operation.dividerDigest))
-      throw new Error("The Divider insertion receipt could not be confirmed.");
+      throw new Error("The Divider change receipt could not be confirmed.");
     const expectedDigest = attempt.expectedDigest ?? await digest(canonicalInitialDocumentDivider(operation.dividerId));
     if (!this.active || this.attempt !== attempt) return;
     if (operation.dividerDigest !== expectedDigest ||
@@ -87,7 +87,7 @@ export class DraftDividerController {
       try {
         Y.applyUpdate(scratch, bytes);
         const record = documentDividerRecords(scratch).find(record => record.id === operation.dividerId);
-        if (!record || !record.managed || record.deleted !== (proposal.action === "remove"))
+        if (!record || !record.managed || record.deleted !== (proposal.action === "remove" || proposal.action === "delete"))
           throw new Error("The saved Divider lifecycle could not be confirmed.");
         // Every lifecycle result retains the exact initial payload, including hidden Dividers.
         if (await digest(JSON.stringify(record.divider)) !== expectedDigest ||
@@ -130,7 +130,7 @@ export class DraftDividerController {
     }
     this.view = {
       pending: false, unknown: uncertain, conflict: !uncertain && reason instanceof ApiError && reason.status === 409,
-      error: reason instanceof Error ? reason.message : "The Divider insertion outcome is unconfirmed. Check its status.",
+      error: reason instanceof Error ? reason.message : "The Divider change outcome is unconfirmed. Check its status.",
     };
     this.publish();
     if (reason instanceof ApiError && [403, 404, 409, 410].includes(reason.status)) {
@@ -144,7 +144,7 @@ export class DraftDividerController {
     } catch (reason) { await this.failure(reason, attempt, false); }
   }
   private async submit(build: (current: ContentReceipt) => DocumentDividerProposal, expectedDigest: string | null) {
-    if (!this.active || this.attempt || this.view.pending) throw new Error("Resolve the current Divider insertion first.");
+    if (!this.active || this.attempt || this.view.pending) throw new Error("Resolve the current Divider change first.");
     const sequence = ++this.sequence;
     this.view = { ...initial, pending: true };
     this.publish();
@@ -155,7 +155,7 @@ export class DraftDividerController {
       if (current.content.id !== this.contentId || current.content.kind !== "document" || current.content.generation !== this.generation) {
         if (current.content.generation !== this.generation) this.olderGeneration();
         await this.authority();
-        throw new Error("The Draft changed. Reopen its current generation before adding a Divider.");
+        throw new Error("The Draft changed. Reopen its current generation before changing a Divider.");
       }
       if (!this.allowed()) throw new Error("The current Draft needs fresh confirmation.");
       const proposal = build(current);
@@ -167,7 +167,7 @@ export class DraftDividerController {
     } catch (reason) {
       if (this.active && !this.attempt) {
         this.view.pending = false;
-        this.view.error = reason instanceof Error ? reason.message : "The Divider insertion failed.";
+        this.view.error = reason instanceof Error ? reason.message : "The Divider change failed.";
         this.publish();
       }
       if (reason instanceof ApiError && reason.status === 401) this.denied();
@@ -183,9 +183,16 @@ export class DraftDividerController {
       expectedRevision: current.content.revision, sourceOperationId: null, expectedOperationId: null,
     }), null);
   }
+  delete(dividerId: string, placement: DocumentBlockPlacement, expectedRevision: number) {
+    return this.submit(() => ({
+      generation: this.generation, action: "delete", dividerId, placement,
+      expectedRevision, sourceOperationId: null, expectedOperationId: null,
+    }), null);
+  }
   inverse(entry: DividerHistory, direction: "undo" | "redo", latest: string) {
     return this.submit(() => ({
-      generation: this.generation, action: direction === "undo" ? "remove" : "restore",
+      // A deletion reverses creation orientation; the entry retains its original action.
+      generation: this.generation, action: (direction === "undo") !== (entry.action === "delete") ? "remove" : "restore",
       dividerId: entry.dividerId, placement: entry.placement, expectedRevision: null,
       sourceOperationId: entry.sourceOperationId, expectedOperationId: latest,
     }), entry.dividerDigest);

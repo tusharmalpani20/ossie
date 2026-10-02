@@ -312,8 +312,8 @@ export class DraftSessionHistory {
   }
   confirmDivider(operation: DocumentDividerOperation) {
     if (this.dividerReceipts.has(operation.operationId) || operation.revision <= this.dividerRevision) return;
-    if (operation.action !== "create" || operation.sourceOperationId !== null)
-      throw new Error("Only the original Divider insertion can enter history.");
+    if (!["create", "delete"].includes(operation.action) || operation.sourceOperationId !== null)
+      throw new Error("Only an original Divider insertion or deletion can enter history.");
     this.actor.stopCapturing();
     this.drop(this.redo.splice(0));
     this.undo.push({ type: "divider", divider: { ...structuredClone(operation), sourceOperationId: operation.operationId } });

@@ -272,3 +272,85 @@ test("a known newer generation locks the editor before receipt hashing finishes"
     expect((await pending).message).toContain("confirmed in an earlier Draft");
   } finally { digest.mockRestore(); release(hash); c.destroy(); await pending; f.doc.destroy(); }
 });
+
+test("ordinary Divider deletion preserves the reviewed revision and resolves a lost response with one exact GET", async () => {
+  const f = fixture();
+  createDocumentDivider(f.doc, f.dividerId, f.placement, {});
+  let posts = 0, checks = 0, operationId = "";
+  const request = (async (path: string, body?: DocumentDividerProposal) => {
+    if (path.endsWith(f.content.id)) return { ...f.current(), content: { ...f.content, revision: 4 } };
+    if (body) {
+      posts++; operationId = path.split("/").at(-1)!;
+      expect(body).toEqual({ generation: 1, action: "delete", dividerId: f.dividerId, placement: f.placement, expectedRevision: 3, sourceOperationId: null, expectedOperationId: null });
+      throw new ApiError("Lost response");
+    }
+    checks++;
+    expect(path).toBe(`/api/contents/${f.content.id}/divider-operations/${operationId}?generation=1`);
+    const copy = new Y.Doc();
+    try {
+      Y.applyUpdate(copy, Y.encodeStateAsUpdate(f.doc));
+      removeDocumentDivider(copy, f.dividerId, f.placement, {});
+      return { content: { ...f.content, revision: 4 }, draft: decodeDraft(Y.encodeStateAsUpdate(copy)), stateBase64: Buffer.from(Y.encodeStateAsUpdate(copy)).toString("base64"),
+        operation: { operationId, action: "delete", dividerId: f.dividerId, placement: f.placement, dividerDigest: await dividerDigest(f.dividerId), sourceOperationId: null, generation: 1, revision: 4 } };
+    } finally { copy.destroy(); }
+  }) as typeof api;
+  const c = controller(f, request);
+  try {
+    const pending = c.delete(f.dividerId, f.placement, 3);
+    await until(() => c.view.unknown);
+    c.dismissError();
+    expect(c.view.unknown).toBe(true);
+    await c.check();
+    expect((await pending).action).toBe("delete");
+    expect(posts).toBe(1); expect(checks).toBe(1);
+    expect(decodeDraft(Y.encodeStateAsUpdate(f.doc))).toHaveProperty("sections.0.blocks", []);
+  } finally { c.destroy(); f.doc.destroy(); }
+});
+
+test("ordinary deletion inverses restore on Undo and remove on Redo without changing the original source", async () => {
+  const f = fixture();
+  createDocumentDivider(f.doc, f.dividerId, f.placement, {});
+  const entry = { operationId: crypto.randomUUID(), sourceOperationId: crypto.randomUUID(), action: "delete" as const,
+    dividerId: f.dividerId, placement: f.placement, generation: 1, revision: 3, dividerDigest: await dividerDigest(f.dividerId) };
+  for (const direction of ["undo", "redo"] as const) {
+    let captured: DocumentDividerProposal | undefined;
+    const request = (async (path: string, body?: DocumentDividerProposal) => {
+      if (path.endsWith(f.content.id)) return { ...f.current(), content: { ...f.content, revision: 3 } };
+      captured = body;
+      throw new ApiError("Concurrent change", 409);
+    }) as typeof api;
+    const c = controller(f, request);
+    try {
+      await expect(c.inverse(entry, direction, entry.operationId)).rejects.toThrow("Concurrent change");
+      expect(captured).toMatchObject({ action: direction === "undo" ? "restore" : "remove", sourceOperationId: entry.sourceOperationId,
+        expectedOperationId: entry.operationId, expectedRevision: null });
+    } finally { c.destroy(); }
+  }
+  f.doc.destroy();
+});
+
+test("ordinary deletion refuses wrong source, gap, revision and visible lifecycle receipts before applying state", async () => {
+  for (const malformed of ["source", "gap", "revision", "lifecycle"] as const) {
+    const f = fixture();
+    createDocumentDivider(f.doc, f.dividerId, f.placement, {});
+    const before = Y.encodeStateAsUpdate(f.doc);
+    const request = (async (path: string) => {
+      if (path.endsWith(f.content.id)) return { ...f.current(), content: { ...f.content, revision: 2 } };
+      const copy = new Y.Doc();
+      try {
+        Y.applyUpdate(copy, before);
+        if (malformed !== "lifecycle") removeDocumentDivider(copy, f.dividerId, f.placement, {});
+        return { content: { ...f.content, revision: 3 }, draft: decodeDraft(Y.encodeStateAsUpdate(copy)), stateBase64: Buffer.from(Y.encodeStateAsUpdate(copy)).toString("base64"),
+          operation: { operationId: path.split("/").at(-1)!, action: "delete", dividerId: f.dividerId,
+            placement: malformed === "gap" ? { ...f.placement, nextBlockId: createId() } : f.placement,
+            dividerDigest: await dividerDigest(f.dividerId), sourceOperationId: malformed === "source" ? crypto.randomUUID() : null,
+            generation: 1, revision: malformed === "revision" ? 4 : 3 } };
+      } finally { copy.destroy(); }
+    }) as typeof api;
+    const c = controller(f, request), pending = c.delete(f.dividerId, f.placement, 2).catch(reason => reason);
+    try {
+      await until(() => c.view.unknown);
+      expect(Y.encodeStateAsUpdate(f.doc)).toEqual(before);
+    } finally { c.destroy(); await pending; f.doc.destroy(); }
+  }
+});
