@@ -1,6 +1,6 @@
 # Document Box annotations
 
-Status: implementation plan, 2026-10-02. Starts from verified origin/main `1faf319`.
+Status: implemented and verified, 2026-10-02. Starts from verified origin/main `1faf319`; full application work continues.
 
 ## Purpose and scope
 
@@ -21,3 +21,15 @@ Tool choice changes drawing mode without creating a mark. A named Add action cre
 ## Verification
 
 Observe a failing mixed-mark round-trip/Save contract before implementation, then verify legacy Highlight bytes, strict invalid Box schema/IDs/bounds, mixed cap, raw semantic bypass, real Member Save, exact replay/status and target conflict. Extend existing focused tests rather than duplicating the previous suite. Check readable old/new audit and typed kind differences. Run affected client/shared/server tests and `bun run check`. Real desktop/narrow browser checks cover choosing Box without creation, keyboard Add, direct placement, label correction, move/resize, staged Undo/Redo, mixed Save, saved/history rendering, re-entry and discard/leave; confirm the narrow footer and accessibility. Record evidence, deviations and gaps, then push/verify a coherent origin/main checkpoint and continue authoring.
+
+## Observed evidence and remaining scope
+
+Intended reds: shared mixed marks **3 pass / 1 fail / 27 assertions**, real mixed HTTP Save **0 pass / 1 fail / 4 assertions** (422 before supported Box), and typed historical kind-only change **4 pass / 1 fail / 17 assertions** (the old formatter suppressed the change). The renderer regression also failed because a Box used the Highlight class. Final affected annotations/raw-identity/history/Restore server checks pass **49 / 548** across four files; focused shared schema/history **9 / 51**; full client/shared **94 / 724**. Final `bun run check` passes after the browser spacing fix. Evidence logs: `/tmp/ossie-box-shared-red-024.log`, `/tmp/ossie-box-http-red-024.log`, `/tmp/ossie-box-history-red-024.log`, `/tmp/ossie-box-history-green-024.log`, `/tmp/ossie-box-affected-final-024.log`, `/tmp/ossie-client-shared-final-024.log`, and `/tmp/ossie-check-final-024.log`.
+
+Actual 1440×1000 desktop and 390×844 Member browser checks verify tool choice without mark/history creation; named Add Box; actual-kind invalid label correction retaining work; pointer draw and drag; source-pixel nudge/Shift movement/Alt resize; grouped Undo/Redo; Save of a Box with two existing Highlights; stale peer proposal retained and frozen after review, then explicitly discarded; Member label Save; re-entry; and staged removal followed by Cancel/Discard leaving the saved Box intact. Live preview and retained revision 63 distinguish outlined Box from filled Highlights and show ordered typed labels. The history list retains the old “2 Highlights added” summary while the new Box event says “Annotation added.”
+
+Read-only SQL confirms final generation/revision **3/64**, three saved marks, six total annotation receipts/audits/retained changes (four from slice023, two from this slice), unchanged first two Highlights, and all unrelated Draft structure/Step metadata/prose equal to retained revision 55. The stale Member Save and discarded removal create no extra event. The original screenshot role/alt and restored membership remain unchanged.
+
+Desktop and narrow axe each report **0 violations / 0 incomplete / 40 passes**. Browser review found touching nudge controls; adding the nudge group to existing flex/gap styling creates 10px separation. Corrected narrow width is **390/390**, footer occupies y770–844, and at the bottom of the inspector Remove is fully above it (bottom666). Screenshots inspected: `/tmp/ossie-box-selected-desktop-024.png`, `/tmp/ossie-box-historical-preview-desktop-024.png`, `/tmp/ossie-box-selected-narrow-024.png`, `/tmp/ossie-box-controls-narrow-final-024.png`.
+
+No new dependency, migration or route contract. This focused extension does not repeat the previous slice's live original loss, access removal and held-response recovery; mixed controller/HTTP/Restore regressions exercise the corresponding shared contracts. Physical touch, six-theme contrast and actual browser-zoom verification remain outstanding. Arrow, Blur, crop, True Redaction, replacement, published rendering and saved annotation Undo remain subsequent work.
