@@ -147,7 +147,8 @@ export function AnnotationInspector({
           <h3>Adjust {kind}</h3>
           <p className="content-meta">
             One pixel per adjustment. Keyboard Shift + arrows moves ten; Alt +
-            arrows adjusts the Arrow end point or resizes a rectangle.
+            arrows{" "}
+            {selected.type === "arrow" ? "adjusts the end point." : "resizes."}
           </p>
           <div className="annotation-nudge">
             {[
