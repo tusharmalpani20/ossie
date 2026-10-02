@@ -96,7 +96,7 @@ test("Save, Replace and Remove share the latest own screenshot guard through all
     expect(calls.map(c => c.family)).toEqual(["removal", "replacement", "annotation", "annotation", "replacement", "removal"]);
     expect(calls.map(c => c.latest)).toEqual([remove.operationId, ...ids.slice(0, 5)]);
     expect(calls.map(c => c.source)).toEqual([remove.operationId, replace.operationId, save.operationId, save.operationId, replace.operationId, remove.operationId]);
-    const draft = decodeDraft(Y.encodeStateAsUpdate(f.doc)); if (draft.kind !== "document") throw new Error();
+    const draft = decodeDraft(Y.encodeStateAsUpdate(f.doc)); if (draft.kind !== "document" || draft.sections[0]!.blocks[0]!.type !== "step") throw new Error();
     expect(draft.sections[0]!.blocks[0]).toMatchObject({ assetId: null, annotations: [], altText: f.after.altText });
     f.history.confirmRemoval(remove); expect(f.history.undo).toHaveLength(3);
   } finally { f.destroy(); }
@@ -107,10 +107,10 @@ test("hidden native alt Undo and Redo do not reattach the removed screenshot", a
     const removal = f.removal(2, f.before); f.apply(removal.history.after); f.history.confirmRemoval(removal);
     f.actor.edit({ type: "step", id: f.stepId, field: "altText" }, "Hidden own description"); f.actor.stopCapturing();
     await f.history.run("undo", async () => { throw new Error(); });
-    let draft = decodeDraft(Y.encodeStateAsUpdate(f.doc)); if (draft.kind !== "document") throw new Error();
+    let draft = decodeDraft(Y.encodeStateAsUpdate(f.doc)); if (draft.kind !== "document" || draft.sections[0]!.blocks[0]!.type !== "step") throw new Error();
     expect(draft.sections[0]!.blocks[0]).toMatchObject({ assetId: null, altText: f.before.altText });
     await f.history.run("redo", async () => { throw new Error(); });
-    draft = decodeDraft(Y.encodeStateAsUpdate(f.doc)); if (draft.kind !== "document") throw new Error();
+    draft = decodeDraft(Y.encodeStateAsUpdate(f.doc)); if (draft.kind !== "document" || draft.sections[0]!.blocks[0]!.type !== "step") throw new Error();
     expect(draft.sections[0]!.blocks[0]).toMatchObject({ assetId: null, altText: "Hidden own description" });
   } finally { f.destroy(); }
 });
@@ -138,7 +138,7 @@ test("same-alt removal preserves native alt identity, while a rewritten inverse 
         });
       await f.history.run("undo", async () => { throw new Error(); });
       const draft = decodeDraft(Y.encodeStateAsUpdate(f.doc));
-      if (draft.kind !== "document") throw new Error();
+      if (draft.kind !== "document" || draft.sections[0]!.blocks[0]!.type !== "step") throw new Error();
       const step = draft.sections[0]!.blocks[0]!;
       if (step.type !== "step") throw new Error();
       expect(step.assetId).toBe(before.assetId);
@@ -188,11 +188,11 @@ test("removal history preserves a preceding native body binding and its own Undo
       });
     await f.history.run("undo", async () => { throw new Error(); });
     let draft = decodeDraft(Y.encodeStateAsUpdate(f.doc));
-    if (draft.kind !== "document") throw new Error();
+    if (draft.kind !== "document" || draft.sections[0]!.blocks[0]!.type !== "step") throw new Error();
     expect(draft.sections[0]!.blocks[0]!.body.content[0]).toEqual({ type: "paragraph", content: [] });
     await f.history.run("redo", async () => { throw new Error(); });
     draft = decodeDraft(Y.encodeStateAsUpdate(f.doc));
-    if (draft.kind !== "document") throw new Error();
+    if (draft.kind !== "document" || draft.sections[0]!.blocks[0]!.type !== "step") throw new Error();
     expect(draft.sections[0]!.blocks[0]!.body.content[0]).toEqual({ type: "paragraph", content: [{ type: "text", text: "Own body prose" }] });
     expect(getDocumentBody(f.doc, f.stepId)).toBe(fragment);
   } finally { f.destroy(); }

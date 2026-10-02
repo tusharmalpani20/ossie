@@ -290,7 +290,9 @@ test("receipt identity does not imply its annotations remain current after a pee
     ],
   };
   expect(annotationOutcomeMatches(baseline, result, stepId, 1)).toBe(true);
-  result.draft.sections[0]!.blocks[0]!.body = {
+  const block = result.draft.sections[0]!.blocks[0]!;
+  if (block.type === "header") throw new Error("Step expected");
+  block.body = {
     type: "doc",
     content: [
       {

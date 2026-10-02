@@ -160,7 +160,7 @@ test("same-alt replacement preserves native alt identity, while a rewritten inve
         });
       await f.history.run("undo", async () => { throw new Error(); });
       const draft = decodeDraft(Y.encodeStateAsUpdate(f.doc));
-      if (draft.kind !== "document") throw new Error();
+      if (draft.kind !== "document" || draft.sections[0]!.blocks[0]!.type !== "step") throw new Error();
       const step = draft.sections[0]!.blocks[0]!;
       if (step.type !== "step") throw new Error();
       expect(step.assetId).toBe(before.assetId);
@@ -209,11 +209,11 @@ test("replacement history preserves a preceding native body binding and its own 
       });
     await f.history.run("undo", async () => { throw new Error(); });
     let draft = decodeDraft(Y.encodeStateAsUpdate(f.doc));
-    if (draft.kind !== "document") throw new Error();
+    if (draft.kind !== "document" || draft.sections[0]!.blocks[0]!.type !== "step") throw new Error();
     expect(draft.sections[0]!.blocks[0]!.body.content[0]).toEqual({ type: "paragraph", content: [] });
     await f.history.run("redo", async () => { throw new Error(); });
     draft = decodeDraft(Y.encodeStateAsUpdate(f.doc));
-    if (draft.kind !== "document") throw new Error();
+    if (draft.kind !== "document" || draft.sections[0]!.blocks[0]!.type !== "step") throw new Error();
     expect(draft.sections[0]!.blocks[0]!.body.content[0]).toEqual({ type: "paragraph", content: [{ type: "text", text: "Own body prose" }] });
     expect(getDocumentBody(f.doc, f.stepId)).toBe(fragment);
   } finally { f.destroy(); }

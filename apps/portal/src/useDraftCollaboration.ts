@@ -22,6 +22,7 @@ import {
 import { DraftSectionLifecycleController } from "./draft-section-lifecycle-controller";
 import { DraftSectionController } from "./draft-section-controller";
 import { invalidateDraftGeneration } from "./draft-generation-boundary";
+import { DraftHeaderController } from "./draft-header-controller";
 import { DraftCalloutController } from "./draft-callout-controller";
 import { DraftStepController } from "./draft-step-controller";
 import { createDraftCreationActions } from "./draft-creation-actions";
@@ -56,6 +57,7 @@ type View = {
   move: MoveView;
   text: MoveView;
   step: MoveView;
+  header: MoveView;
   callout: MoveView;
   redaction: MoveView;
   attachment: MoveView;
@@ -82,6 +84,7 @@ const initial: View = {
   historyUnavailable: "",
   move: { pending: false, unknown: false, conflict: false, error: "" },
   text: { pending: false, unknown: false, conflict: false, error: "" },
+  header: { pending: false, unknown: false, conflict: false, error: "" },
   callout: { pending: false, unknown: false, conflict: false, error: "" },
   step: { pending: false, unknown: false, conflict: false, error: "" },
   redaction: { pending: false, unknown: false, conflict: false, error: "" },
@@ -120,6 +123,7 @@ export function useDraftCollaboration(
     moves: DraftMoveController;
     texts: DraftTextController;
     steps: DraftStepController;
+    headers: DraftHeaderController;
     callouts: DraftCalloutController;
     sectionMoves: DraftSectionController;
     sectionCreations: DraftSectionLifecycleController;
@@ -155,6 +159,7 @@ export function useDraftCollaboration(
     let moves: DraftMoveController;
     let texts: DraftTextController;
     let steps: DraftStepController;
+    let headers: DraftHeaderController;
     let callouts: DraftCalloutController;
     let sectionMoves: DraftSectionController;
     let sectionCreations: DraftSectionLifecycleController;
@@ -165,6 +170,7 @@ export function useDraftCollaboration(
         setView(previous => ({
           ...previous,
           step: steps ? { ...steps.view } : { ...initial.step },
+          header: headers ? { ...headers.view } : { ...initial.header },
           callout: callouts ? { ...callouts.view } : { ...initial.callout },
           redaction: redactions ? { ...redactions.view } : { ...initial.redaction },
           attachment: attachments ? { ...attachments.view } : { ...initial.attachment },
@@ -223,6 +229,7 @@ export function useDraftCollaboration(
         move: moves ? { ...moves.view } : { ...initial.move },
         text: texts ? { ...texts.view } : { ...initial.text },
         step: steps ? { ...steps.view } : { ...initial.step },
+        header: headers ? { ...headers.view } : { ...initial.header },
         callout: callouts ? { ...callouts.view } : { ...initial.callout },
         sectionMove: sectionMoves
           ? { ...sectionMoves.view }
@@ -248,6 +255,7 @@ export function useDraftCollaboration(
       moves?.destroy();
       steps?.destroy();
       callouts?.destroy();
+      headers?.destroy();
       texts?.destroy();
       sectionMoves?.destroy();
       sectionCreations?.destroy();
@@ -278,6 +286,7 @@ export function useDraftCollaboration(
           if (!replacements?.view.pending && !replacements?.view.unknown) replacements?.destroy();
           if (!annotations?.view.pending && !annotations?.view.unknown) annotations?.destroy();
           moves?.destroy();
+          if (!headers?.view.pending && !headers?.view.unknown) headers?.destroy();
           if (!callouts?.view.pending && !callouts?.view.unknown) callouts?.destroy();
           if (!steps?.view.pending && !steps?.view.unknown) steps?.destroy();
           texts?.destroy();
@@ -290,6 +299,7 @@ export function useDraftCollaboration(
             stale: true,
             presence: [],
             step: steps ? { ...steps.view } : { ...initial.step },
+            header: headers ? { ...headers.view } : { ...initial.header },
             callout: callouts ? { ...callouts.view } : { ...initial.callout },
             redaction: redactions ? { ...redactions.view } : { ...initial.redaction },
             attachment: attachments ? { ...attachments.view } : { ...initial.attachment },
@@ -470,6 +480,16 @@ export function useDraftCollaboration(
         publish();
       },
     );
+    headers = new DraftHeaderController(
+      receipt.content.id, receipt.content.generation, doc, provider, publish,
+      screenshotAuthority, screenshotAllowed, () => moves.flush(), api, deny,
+      () => active && runtime.current?.doc === doc && !runtime.current.denied && !runtime.current.stale,
+      () => {
+        if (!active || runtime.current?.doc !== doc || runtime.current.denied) return;
+        invalidateDraftGeneration(runtime.current, setView);
+        publish();
+      },
+    );
     callouts = new DraftCalloutController(
       receipt.content.id, receipt.content.generation, doc, provider, publish,
       screenshotAuthority, screenshotAllowed, () => moves.flush(), api, deny,
@@ -495,6 +515,7 @@ export function useDraftCollaboration(
       texts,
       steps,
       callouts,
+      headers,
       sectionMoves,
       sectionCreations,
       sectionCreationProposal: "",
@@ -526,6 +547,7 @@ export function useDraftCollaboration(
       moves.destroy();
       steps.destroy();
       callouts.destroy();
+      headers.destroy();
       texts.destroy();
       sectionMoves.destroy();
       sectionCreations.destroy();
@@ -598,6 +620,7 @@ export function useDraftCollaboration(
         current.annotations.view.unknown ||
         current.moves.view.pending ||
         current.moves.view.unknown ||
+        current.headers.view.pending || current.headers.view.unknown ||
         current.callouts.view.pending || current.callouts.view.unknown ||
         current.steps.view.pending || current.steps.view.unknown ||
         current.texts.view.pending ||
@@ -638,6 +661,8 @@ export function useDraftCollaboration(
       }
     },
     ...createDraftCreationActions(() => runtime.current),
+    checkHeader: () => runtime.current?.headers.check(),
+    reviewHeader: () => runtime.current?.headers.dismissError(),
     checkCallout: () => runtime.current?.callouts.check(),
     reviewCallout: () => runtime.current?.callouts.dismissError(),
     checkStep: () => runtime.current?.steps.check(),
@@ -661,6 +686,7 @@ export function useDraftCollaboration(
           current.annotations.view.unknown ||
           current.moves.view.pending ||
           current.moves.view.unknown ||
+          current.headers.view.pending || current.headers.view.unknown ||
           current.callouts.view.pending || current.callouts.view.unknown ||
           current.steps.view.pending || current.steps.view.unknown ||
           current.texts.view.pending ||
@@ -714,6 +740,7 @@ export function useDraftCollaboration(
         current.replacements.view.unknown ||
         current.annotations.view.pending ||
         current.annotations.view.unknown ||
+        current.headers.view.pending || current.headers.view.unknown ||
         current.callouts.view.pending || current.callouts.view.unknown ||
         current.steps.view.pending || current.steps.view.unknown ||
         current.texts.view.pending ||
@@ -749,6 +776,7 @@ export function useDraftCollaboration(
         current.annotations.view.unknown ||
         current.moves.view.pending ||
         current.moves.view.unknown ||
+        current.headers.view.pending || current.headers.view.unknown ||
         current.callouts.view.pending || current.callouts.view.unknown ||
         current.steps.view.pending || current.steps.view.unknown ||
         current.texts.view.pending ||
@@ -797,6 +825,7 @@ export function useDraftCollaboration(
       current.history.skip(direction);
       current.steps.dismissError();
       current.callouts.dismissError();
+      current.headers.dismissError();
       current.redactions.dismissError();
       current.attachments.dismissError();
       current.removals.dismissError();
@@ -825,6 +854,7 @@ export function useDraftCollaboration(
         current.annotations.view.unknown ||
         current.moves.view.pending ||
         current.moves.view.unknown ||
+        current.headers.view.pending || current.headers.view.unknown ||
         current.callouts.view.pending || current.callouts.view.unknown ||
         current.steps.view.pending || current.steps.view.unknown ||
         current.texts.view.pending ||
@@ -870,6 +900,7 @@ export function useDraftCollaboration(
           (entry, direction, latest) => current.redactions.inverse(entry, direction, latest),
           (entry, direction, latest) => current.steps.inverse(entry, direction, latest),
           (entry, direction, latest) => current.callouts.inverse(entry, direction, latest),
+          (entry, direction, latest) => current.headers.inverse(entry, direction, latest),
         );
         current.provider.flushPendingUpdates();
       } catch (reason) {
@@ -893,7 +924,8 @@ export function useDraftCollaboration(
       const current = runtime.current;
       if (!current || current.denied || current.stale)
         throw new Error("This Draft is unavailable.");
-      if (current.callouts.view.pending || current.callouts.view.unknown ||
+      if (current.headers.view.pending || current.headers.view.unknown ||
+        current.callouts.view.pending || current.callouts.view.unknown ||
         current.steps.view.pending || current.steps.view.unknown ||
         current.redactions.view.pending || current.redactions.view.unknown ||
         current.attachments.view.pending || current.attachments.view.unknown ||

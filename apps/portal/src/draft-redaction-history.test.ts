@@ -161,7 +161,7 @@ test("same-alt redaction preserves native alt identity, while a rewritten invers
         });
       await f.history.run("undo", async () => { throw new Error(); });
       const draft = decodeDraft(Y.encodeStateAsUpdate(f.doc));
-      if (draft.kind !== "document") throw new Error();
+      if (draft.kind !== "document" || draft.sections[0]!.blocks[0]!.type !== "step") throw new Error();
       const step = draft.sections[0]!.blocks[0]!;
       if (step.type !== "step") throw new Error();
       expect(step.assetId).toBe(before.assetId);
@@ -210,11 +210,11 @@ test("redaction history preserves a preceding native body binding and its own Un
       });
     await f.history.run("undo", async () => { throw new Error(); });
     let draft = decodeDraft(Y.encodeStateAsUpdate(f.doc));
-    if (draft.kind !== "document") throw new Error();
+    if (draft.kind !== "document" || draft.sections[0]!.blocks[0]!.type !== "step") throw new Error();
     expect(draft.sections[0]!.blocks[0]!.body.content[0]).toEqual({ type: "paragraph", content: [] });
     await f.history.run("redo", async () => { throw new Error(); });
     draft = decodeDraft(Y.encodeStateAsUpdate(f.doc));
-    if (draft.kind !== "document") throw new Error();
+    if (draft.kind !== "document" || draft.sections[0]!.blocks[0]!.type !== "step") throw new Error();
     expect(draft.sections[0]!.blocks[0]!.body.content[0]).toEqual({ type: "paragraph", content: [{ type: "text", text: "Own body prose" }] });
     expect(getDocumentBody(f.doc, f.stepId)).toBe(fragment);
   } finally { f.destroy(); }
@@ -301,7 +301,7 @@ test("all five screenshot families share one chronological guard while preservin
       }));
     for (let i = 0; i < 5; i++) await run("undo");
     let draft = decodeDraft(Y.encodeStateAsUpdate(f.doc));
-    if (draft.kind !== "document") throw new Error();
+    if (draft.kind !== "document" || draft.sections[0]!.blocks[0]!.type !== "step") throw new Error();
     expect(draft.sections[0]!.blocks[0]).toHaveProperty("assetId", f.before.assetId);
     for (let i = 0; i < 5; i++) await run("redo");
     expect(observed.map(call => call.source)).toEqual([
@@ -311,7 +311,7 @@ test("all five screenshot families share one chronological guard while preservin
     expect(observed.map(call => call.latest)).toEqual([redaction.operationId, ...receipts.slice(0, 9)]);
     draft = decodeDraft(Y.encodeStateAsUpdate(f.doc));
     expect(draft.summary).toBe("Peer prose survives");
-    if (draft.kind !== "document") throw new Error();
+    if (draft.kind !== "document" || draft.sections[0]!.blocks[0]!.type !== "step") throw new Error();
     expect(draft.sections[0]!.blocks[0]).toHaveProperty("assetId", redacted.assetId);
   } finally { f.destroy(); }
 });

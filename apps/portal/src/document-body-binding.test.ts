@@ -101,7 +101,9 @@ test("native minimal rich schema produces canonical permitted headings, marks, b
     prosemirrorJSONToYXmlFragment(schema, body, fragment);
     const draft = decodeDraft(Y.encodeStateAsUpdate(doc));
     if (draft.kind !== "document") throw new Error("Document expected");
-    const canonical = draft.sections[0]!.blocks[0]!.body;
+    const block = draft.sections[0]!.blocks[0]!;
+    if (block.type === "header") throw new Error("Body block expected");
+    const canonical = block.body;
     expect<unknown>(canonical.content[0]).toEqual(body.content[0]);
     expect<unknown>(canonical.content[2]).toEqual(body.content[2]);
     expect<unknown>(canonical.content[3]).toEqual(body.content[3]);

@@ -5,6 +5,8 @@ import {
   decodeDraft,
   documentTextRecords,
   documentStepRecords,
+  documentHeaderRecords,
+  type DocumentHeaderOperation,
   documentCalloutRecords,
   type DocumentCalloutOperation,
   type DocumentStepOperation,
@@ -55,6 +57,7 @@ export type SectionLifecycleHistory = {
   revision: number;
 };
 export type CalloutHistory = Omit<DocumentCalloutOperation, "sourceOperationId"> & { sourceOperationId: string };
+export type HeaderHistory = Omit<DocumentHeaderOperation, "sourceOperationId"> & { sourceOperationId: string };
 export type StepHistory = Omit<DocumentStepOperation, "sourceOperationId"> & { sourceOperationId: string };
 export type TextHistory = {
   operationId: string;
@@ -75,6 +78,7 @@ type Entry =
   | { type: "move"; move: MoveHistory }
   | { type: "text"; text: TextHistory }
   | { type: "step"; step: StepHistory }
+  | { type: "header"; header: HeaderHistory }
   | { type: "callout"; callout: CalloutHistory }
   | { type: "section"; section: SectionMoveHistory }
   | { type: "sectionLifecycle"; section: SectionLifecycleHistory }
@@ -146,6 +150,33 @@ function nativeCalloutBoundary(doc: Y.Doc) {
   }).sort((a, b) => a.id.localeCompare(b.id));
 }
 
+/** Native prose history must not alter managed Header identity or membership. */
+function nativeHeaderBoundary(doc: Y.Doc) {
+  const root = doc.getMap("draft"), blocks = root.get("blocks"), sections = root.get("sections");
+  if (!(blocks instanceof Y.Map) || !(sections instanceof Y.Map)) return [];
+  const identity = (type: Y.AbstractType<any>) => type._item ?
+    [type._item.id.client, type._item.id.clock] : null;
+  return [...blocks].flatMap(([id, block]) => {
+    if (!(block instanceof Y.Map) || block.get("type") !== "header") return [];
+    const deleted = block.get("deleted") === true;
+    const title = block.get("title");
+    if (!(title instanceof Y.Text)) throw new Error("Invalid Header title");
+    const membership = [...sections].flatMap(([sectionId, section]) => {
+      if (!(section instanceof Y.Map)) return [];
+      const order = section.get("blockOrder");
+      if (!(order instanceof Y.Array)) return [];
+      const ids = order.toArray(), index = ids.indexOf(id);
+      return index < 0 ? [] : [{ sectionId, previous: ids[index - 1] ?? null, next: ids[index + 1] ?? null }];
+    });
+    return [{
+      id, type: block.get("type"), managed: block.has("deleted"), deleted,
+      mapIdentity: identity(block), titleIdentity: identity(title), membership,
+      // Active invalid titles can be corrected. Hidden payload is never editable.
+      payload: deleted ? JSON.stringify(block.toJSON()) : undefined
+    }];
+  }).sort((a, b) => a.id.localeCompare(b.id));
+}
+
 /** Active titles may need local Undo correction; hidden titles are immutable. */
 function nativeSectionBoundary(doc: Y.Doc) {
   const sections = doc.getMap("draft").get("sections");
@@ -180,6 +211,8 @@ export class DraftSessionHistory {
   };
   private calloutRevision = 0;
   private readonly calloutReceipts = new Set<string>();
+  private headerRevision = 0;
+  private readonly headerReceipts = new Set<string>();
   private stepRevision = 0;
   private readonly stepReceipts = new Set<string>();
   private readonly latestOwnScreenshot = new Map<string, string>();
@@ -238,6 +271,10 @@ export class DraftSessionHistory {
       entry.type === "callout" ? [entry.callout.sourceOperationId] : []));
     for (const id of this.calloutReceipts)
       if (!retainedCallouts.has(id)) this.calloutReceipts.delete(id);
+    const retainedHeaders = new Set([...this.undo, ...this.redo].flatMap(entry =>
+      entry.type === "header" ? [entry.header.sourceOperationId] : []));
+    for (const id of this.headerReceipts)
+      if (!retainedHeaders.has(id)) this.headerReceipts.delete(id);
     const retainedSteps = new Set([...this.undo, ...this.redo].flatMap(entry =>
       entry.type === "step" ? [entry.step.sourceOperationId] : []));
     for (const id of this.stepReceipts)
@@ -250,9 +287,11 @@ export class DraftSessionHistory {
             ? [entry.text.blockId]
             : entry.type === "callout"
               ? [entry.callout.blockId]
-              : entry.type === "step"
-                ? [entry.step.stepId]
-                : [],
+              : entry.type === "header"
+                ? [entry.header.headerId]
+                : entry.type === "step"
+                  ? [entry.step.stepId]
+                  : [],
       ),
     );
     for (const id of this.latestOwn.keys())
@@ -324,6 +363,20 @@ export class DraftSessionHistory {
     this.stepReceipts.add(operation.operationId);
     this.stepRevision = operation.revision;
     this.latestOwn.set(operation.stepId, operation.operationId);
+    this.trim();
+    this.unavailable = "";
+    this.changed();
+  }
+  confirmHeader(operation: DocumentHeaderOperation) {
+    if (this.headerReceipts.has(operation.operationId) || operation.revision <= this.headerRevision) return;
+    if (operation.action !== "create" || operation.sourceOperationId !== null)
+      throw new Error("Only the original Header insertion can enter history.");
+    this.actor.stopCapturing();
+    this.drop(this.redo.splice(0));
+    this.undo.push({ type: "header", header: { ...structuredClone(operation), sourceOperationId: operation.operationId } });
+    this.headerReceipts.add(operation.operationId);
+    this.headerRevision = operation.revision;
+    this.latestOwn.set(operation.headerId, operation.operationId);
     this.trim();
     this.unavailable = "";
     this.changed();
@@ -506,6 +559,7 @@ export class DraftSessionHistory {
       const beforeSections = nativeSectionBoundary(scratch);
       const beforeSteps = nativeStepBoundary(scratch);
       const beforeCallouts = nativeCalloutBoundary(scratch);
+      const beforeHeaders = nativeHeaderBoundary(scratch);
       const copy = { ...item, meta: new Map() };
       if (direction === "undo") manager.undoStack = [copy];
       else manager.redoStack = [copy];
@@ -537,6 +591,8 @@ export class DraftSessionHistory {
         )
       )
         return false;
+      documentHeaderRecords(scratch);
+      if (JSON.stringify(beforeHeaders) !== JSON.stringify(nativeHeaderBoundary(scratch))) return false;
       documentCalloutRecords(scratch);
       if (JSON.stringify(beforeCallouts) !== JSON.stringify(nativeCalloutBoundary(scratch))) return false;
       documentStepRecords(scratch);
@@ -608,6 +664,7 @@ export class DraftSessionHistory {
       latestOwnOperation: string,
     ) => Promise<DocumentStepOperation>,
     callout?: (entry: CalloutHistory, direction: HistoryDirection, latestOwnOperation: string) => Promise<DocumentCalloutOperation>,
+    header?: (entry: HeaderHistory, direction: HistoryDirection, latestOwnOperation: string) => Promise<DocumentHeaderOperation>,
   ) {
     if (this.busy) return;
     const from = this[direction],
@@ -618,7 +675,12 @@ export class DraftSessionHistory {
     this.unavailable = "";
     this.changed();
     try {
-      if (entry.type === "callout") {
+      if (entry.type === "header") {
+        if (!header) throw new Error("Header insertion history is unavailable.");
+        const receipt = await header(entry.header, direction, this.latestOwn.get(entry.header.headerId) ?? entry.header.operationId);
+        this.latestOwn.set(receipt.headerId, receipt.operationId);
+        entry.header = { ...entry.header, operationId: receipt.operationId, revision: receipt.revision };
+      } else if (entry.type === "callout") {
         if (!callout) throw new Error("Callout insertion history is unavailable.");
         const receipt = await callout(entry.callout, direction, this.latestOwn.get(entry.callout.blockId) ?? entry.callout.operationId);
         this.latestOwn.set(receipt.blockId, receipt.operationId);
@@ -772,6 +834,7 @@ export class DraftSessionHistory {
     this.actor.manager.off("stack-item-updated", this.updated);
     this.calloutReceipts.clear();
     this.stepReceipts.clear();
+    this.headerReceipts.clear();
     this.latestOwnScreenshot.clear();
     this.screenshotReceipts.clear();
     this.latestOwn.clear();
