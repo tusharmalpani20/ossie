@@ -4,7 +4,7 @@ import { draftId, invalidDraft } from './draft-validation';
 import { validateDocumentBlockPlacement, type DocumentBlockPlacement } from './document-ordering';
 export type DocumentDividerProposal = {
     generation: number;
-    action: 'create' | 'remove' | 'restore';
+    action: 'create' | 'delete' | 'remove' | 'restore';
     dividerId: string | null;
     placement: DocumentBlockPlacement;
     expectedRevision: number | null;
@@ -45,6 +45,8 @@ export function canonicalDocumentDividerProposal(value: DocumentDividerProposal 
     const contentId = draftId(value.contentId), placement = validateDocumentBlockPlacement(value.placement);
     if (value.action === 'create' && value.dividerId === null && Number.isSafeInteger(value.expectedRevision) && value.expectedRevision! >= 1 && value.sourceOperationId === null && value.expectedOperationId === null)
         return JSON.stringify({ contentId, generation: value.generation, action: value.action, dividerId: null, placement, expectedRevision: value.expectedRevision, sourceOperationId: null, expectedOperationId: null });
+    if (value.action === 'delete' && Number.isSafeInteger(value.expectedRevision) && value.expectedRevision! >= 1 && value.sourceOperationId === null && value.expectedOperationId === null)
+        return JSON.stringify({ contentId, generation: value.generation, action: value.action, dividerId: draftId(value.dividerId), placement, expectedRevision: value.expectedRevision, sourceOperationId: null, expectedOperationId: null });
     if ((value.action === 'remove' || value.action === 'restore') && value.expectedRevision === null)
         return JSON.stringify({ contentId, generation: value.generation, action: value.action, dividerId: draftId(value.dividerId), placement, expectedRevision: null, sourceOperationId: uuid(value.sourceOperationId), expectedOperationId: uuid(value.expectedOperationId) });
     return invalidDraft();

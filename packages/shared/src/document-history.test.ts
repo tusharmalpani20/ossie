@@ -1,5 +1,11 @@
 import { expect, test } from "bun:test";
 import { DOCUMENT_HISTORY_FILTERS, historyOperationInfo } from "./document-history";
+test("ordinary Divider deletion history distinguishes its Undo/Redo from insertion", () => {
+  for (const [operation, label] of [["divider_deleted", "Divider deleted"], ["divider_deletion_undone", "Divider deletion undone"], ["divider_deletion_redone", "Divider deletion redone"]]) {
+    expect(historyOperationInfo(`content.draft.${operation}`, { changes: { sourceOperationId: "private" } })).toEqual({ type: "divider-deletion", label, summary: `${label}.` });
+  }
+  expect(DOCUMENT_HISTORY_FILTERS).toContainEqual({ value: "divider-deletion", label: "Divider deletion" });
+});
 test("manual Step insertion history names lifecycle changes without exposing the retained Step", () => {
   const metadata = { changes: { stepId: "private-id", title: "private title", stepDigest: "private digest" } };
   expect(historyOperationInfo("content.draft.step_created", metadata)).toEqual({ type: "step-insertion", label: "Step added", summary: "Step added." });

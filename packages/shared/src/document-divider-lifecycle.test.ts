@@ -19,6 +19,15 @@ test('schema accepts an active and retained hidden payload-free Divider', () => 
 });
 import { createDocumentDivider, removeDocumentDivider, restoreDocumentDivider, documentDividerRecords, canonicalInitialDocumentDivider, canonicalDocumentDividerProposal, getDraftLabel, getDocumentBody, createDocumentText, type DocumentBlockPlacement } from './index';
 function blank() { const doc = new Y.Doc(); Y.applyUpdate(doc, buildBlankDraft('document', 'Guide', '').state); const placement: DocumentBlockPlacement = { sectionId: [...(doc.getMap('draft').get('sections') as Y.Map<unknown>).keys()][0]!, previousBlockId: null, nextBlockId: null }; return { doc, placement }; }
+test('ordinary Divider deletion binds an existing ID and fresh revision without insertion ownership', () => {
+    const { doc, placement } = blank();
+    try {
+        const proposal = { contentId: createId(), generation: 1, action: 'delete' as const, dividerId: createId(), placement, expectedRevision: 3, sourceOperationId: null, expectedOperationId: null };
+        expect(JSON.parse(canonicalDocumentDividerProposal(proposal))).toEqual(proposal);
+        for (const bad of [{ ...proposal, dividerId: null }, { ...proposal, expectedRevision: null }, { ...proposal, sourceOperationId: crypto.randomUUID() }, { ...proposal, expectedOperationId: crypto.randomUUID() }])
+            expect(() => canonicalDocumentDividerProposal(bad as never)).toThrow();
+    } finally { doc.destroy(); }
+});
 test('Divider retains original map across exact lifecycle and denies native payload selectors', () => {
     const { doc, placement } = blank(), id = createId();
     try {
