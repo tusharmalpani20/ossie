@@ -376,3 +376,40 @@ test("stale ordinary deletion never rebases its reviewed revision to the fresh r
     expect(Y.encodeStateAsUpdate(f.doc)).toEqual(before);
   } finally { c.destroy(); f.doc.destroy(); }
 });
+
+test("Divider deletion review flushes first and returns the authoritative exact gap and revision", async () => {
+  const f = fixture();
+  createDocumentDivider(f.doc, f.dividerId, f.placement, {});
+  let flushed = false, reads = 0;
+  const request = (async (path: string) => {
+    expect(flushed).toBe(true);
+    expect(path).toBe(`/api/contents/${f.content.id}`);
+    reads++;
+    return { content: { ...f.content, revision: 7 }, draft: decodeDraft(Y.encodeStateAsUpdate(f.doc)) };
+  }) as typeof api;
+  const c = new DraftDividerController(f.content.id, 1, f.doc, {} as HocuspocusProvider, () => {}, async () => {}, () => true,
+    async () => { flushed = true; }, request);
+  try {
+    const review = await c.reviewDeletion(f.dividerId);
+    expect(review.revision).toBe(7);
+    expect(review.placement).toEqual(f.placement);
+    expect(review.draft.sections[0]!.blocks[0]).toEqual({ id: f.dividerId, type: "divider" });
+    expect(reads).toBe(1);
+    expect(c.view.pending).toBe(false);
+  } finally { c.destroy(); f.doc.destroy(); }
+});
+
+test("Divider deletion review refuses an older room and a missing target without exposing a proposal", async () => {
+  for (const generation of [1, 2]) {
+    const f = fixture();
+    let checked = 0, stale = false;
+    const request = (async () => ({ ...f.current(), content: { ...f.content, generation } })) as typeof api;
+    const c = controller(f, request, () => true, async () => { checked++; }, () => { stale = true; });
+    try {
+      await expect(c.reviewDeletion(f.dividerId)).rejects.toThrow(generation === 2 ? "current generation" : "no longer available");
+      expect(stale).toBe(generation === 2);
+      expect(checked).toBe(generation === 2 ? 1 : 0);
+      expect(c.view.pending).toBe(false);
+    } finally { c.destroy(); f.doc.destroy(); }
+  }
+});
