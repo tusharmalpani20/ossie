@@ -55,3 +55,13 @@
   vector-effect: non-scaling-stroke;
   cursor: move;
 }
+
+.document-crop-viewport {
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+}
+.document-crop-viewport .document-annotated-source img {
+  width: 100%;
+  height: 100%;
+}

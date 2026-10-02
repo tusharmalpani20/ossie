@@ -128,6 +128,7 @@ export function DocumentHistoryPreview({
                       altText={active.block.altText}
                       decorative={active.block.decorative}
                       annotations={active.block.annotations}
+                      crop={active.block.crop}
                       onError={() => {
                         setImageFailed(true);
                         onImageFailure();

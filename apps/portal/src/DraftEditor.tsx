@@ -606,6 +606,7 @@ export function DraftEditor({
                   altText={active.altText || ""}
                   decorative={active.decorative}
                   annotations={active.annotations ?? []}
+                  crop={active.crop}
                   src={`/api/projects/${encodeURIComponent(receipt.content.projectId)}/media/${encodeURIComponent(active.assetId)}/original?v=${imageRetry}`}
                   onError={() => {
                     setImageFailed(true);

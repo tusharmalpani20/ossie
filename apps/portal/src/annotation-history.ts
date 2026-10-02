@@ -2,14 +2,14 @@
 export class AnnotationHistory<T> {
   private past: T[] = [];
   private future: T[] = [];
-  private started: T | null = null;
+  private started: T | undefined;
+  private active = false;
   constructor(public value: T) {
     this.value = structuredClone(value);
   }
   private changed() {
     return (
-      this.started !== null &&
-      JSON.stringify(this.started) !== JSON.stringify(this.value)
+      this.active && JSON.stringify(this.started) !== JSON.stringify(this.value)
     );
   }
   get undoCount() {
@@ -19,7 +19,10 @@ export class AnnotationHistory<T> {
     return this.future.length;
   }
   begin() {
-    if (this.started === null) this.started = structuredClone(this.value);
+    if (!this.active) {
+      this.started = structuredClone(this.value);
+      this.active = true;
+    }
   }
   change(value: T) {
     this.begin();
@@ -31,11 +34,13 @@ export class AnnotationHistory<T> {
       this.past = this.past.slice(-100);
       this.future = [];
     }
-    this.started = null;
+    this.started = undefined;
+    this.active = false;
   }
   cancel() {
-    if (this.started !== null) this.value = this.started;
-    this.started = null;
+    if (this.active) this.value = this.started!;
+    this.started = undefined;
+    this.active = false;
   }
   undo() {
     this.commit();

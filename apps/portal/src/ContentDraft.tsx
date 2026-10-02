@@ -327,6 +327,7 @@ export function ContentDraft({
                 <DocumentAnnotatedImage
                   className="content-image"
                   annotations={active?.step?.annotations ?? []}
+                  crop={active?.step?.crop}
                   decorative={active?.step?.decorative}
                   src={`/api/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(asset)}/original?v=${imageRetry}`}
                   altText={alt}

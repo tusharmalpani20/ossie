@@ -3,6 +3,7 @@ import type {
   DraftLabelPath,
   DocumentBlockPlacement,
   DocumentAnnotation,
+  DocumentCrop,
 } from "@ossie/shared";
 export type Field = {
   path: DraftLabelPath;
@@ -21,6 +22,7 @@ export type Group = {
   altText?: string;
   decorative?: boolean;
   annotations?: DocumentAnnotation[];
+  crop?: DocumentCrop;
 };
 export function groups(draft: Draft): Group[] {
   const result: Group[] = [
@@ -112,6 +114,7 @@ export function groups(draft: Draft): Group[] {
                 altText: block.altText,
                 decorative: block.decorative === true,
                 annotations: block.annotations,
+                crop: block.crop,
               }
             : {}),
         });
