@@ -46,6 +46,8 @@ export function DraftEditor({
     "undo",
   );
   const moving =
+    collaboration.annotation.pending ||
+    collaboration.annotation.unknown ||
     collaboration.move.pending ||
     collaboration.move.unknown ||
     collaboration.text.pending ||
@@ -198,7 +200,9 @@ export function DraftEditor({
   const status = collaboration.stale
     ? "Draft generation changed · Local proposals retained"
     : moving
-      ? collaboration.text.pending || collaboration.text.unknown
+      ? collaboration.annotation.pending || collaboration.annotation.unknown
+        ? "Annotation action awaiting confirmation · Editing paused"
+        : collaboration.text.pending || collaboration.text.unknown
         ? "Text change awaiting confirmation · Editing paused"
         : collaboration.sectionCreation.pending ||
             collaboration.sectionCreation.unknown
@@ -207,7 +211,7 @@ export function DraftEditor({
               collaboration.sectionMove.unknown
             ? "Section move awaiting confirmation · Editing paused"
             : "Move awaiting confirmation · Editing paused"
-      : collaboration.move.error ||
+      : collaboration.annotation.error || collaboration.move.error ||
           collaboration.sectionMove.error ||
           collaboration.sectionCreation.error ||
           collaboration.text.error ||
@@ -350,6 +354,14 @@ export function DraftEditor({
           {insertionProposal}
         </p>
       )}
+      {collaboration.annotation.unknown && (
+        <Button disabled={collaboration.annotation.pending} onClick={() => void collaboration.checkAnnotations()}>
+          Check annotation action status
+        </Button>
+      )}
+      {collaboration.annotation.error && !collaboration.annotation.unknown && !collaboration.historyUnavailable && (
+        <p className="form-error" role="alert">{collaboration.annotation.error}</p>
+      )}
       {collaboration.historyUnavailable && (
         <div role="alert" className="form-error">
           <p>{collaboration.historyUnavailable}</p>
@@ -398,6 +410,7 @@ export function DraftEditor({
       {collaboration.stale && (
         <Button
           className="draft-editor-reopen"
+          disabled={moving}
           variant="neutral"
           onClick={() => setDiscard(true)}
         >
@@ -815,7 +828,9 @@ export function DraftEditor({
           </Button>
           <Button
             variant="danger"
+            disabled={moving}
             onClick={() => {
+              if (moving) return;
               guarded.current = false;
               onBack();
             }}

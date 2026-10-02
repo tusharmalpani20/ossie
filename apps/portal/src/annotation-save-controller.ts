@@ -1,11 +1,13 @@
 import {
   canonicalAnnotationProposal,
+  canonicalAnnotationBaseline,
   type DocumentAnnotationBaseline,
   type DocumentAnnotationReview,
   type DocumentAnnotationProposal,
   type DocumentAnnotationStatus,
   type DocumentAnnotationOutcome,
 } from "@ossie/shared";
+import { annotationDigest, annotationStepBaseline } from "./annotation-receipt";
 import { api, ApiError } from "./api";
 import { contentError, contentUnknown } from "./content-types";
 export type AnnotationSaveView = {
@@ -164,6 +166,36 @@ export class AnnotationSaveController {
       });
       return;
     }
+    if (!Number.isSafeInteger(value.operation.revision) || value.operation.revision < 1 ||
+      !/^[0-9a-f]{64}$/.test(value.operation.stateDigest))
+      throw new Error("The annotation receipt could not be confirmed.");
+    const proposed: DocumentAnnotationBaseline = {
+      annotations: attempt.proposal.annotations, altText: attempt.proposal.altText,
+      decorative: attempt.proposal.decorative,
+      ...(attempt.proposal.crop ? { crop: attempt.proposal.crop } : {}),
+    };
+    if (value.content.generation === this.generation && value.content.revision < value.operation.revision)
+      throw new Error("The current annotation state is older than its receipt.");
+    const eligible = value.operation.history;
+    if (eligible) {
+      if (!value.operation.changed ||
+        canonicalAnnotationBaseline(eligible.after) !== canonicalAnnotationBaseline(proposed) ||
+        canonicalAnnotationBaseline(eligible.before) === canonicalAnnotationBaseline(eligible.after) ||
+        await annotationDigest(eligible.after) !== value.operation.stateDigest)
+        throw new Error("The annotation history receipt could not be confirmed.");
+      const reviewed = this.view.review?.step;
+      if (!reviewed || canonicalAnnotationBaseline(eligible.before) !== canonicalAnnotationBaseline({
+        annotations: reviewed.annotations, altText: reviewed.altText, decorative: reviewed.decorative,
+        ...(reviewed.crop ? { crop: reviewed.crop } : {}),
+      })) throw new Error("The annotation history baseline could not be confirmed.");
+    }
+    if (value.content.generation === this.generation && value.content.revision === value.operation.revision) {
+      const actual = annotationStepBaseline(value.draft, this.stepId, attempt.proposal.assetId);
+      if (canonicalAnnotationBaseline(actual) !== canonicalAnnotationBaseline(proposed) ||
+        await annotationDigest(actual) !== value.operation.stateDigest)
+        throw new Error("The saved annotation state could not be confirmed.");
+    }
+    if (!this.active || sequence !== this.sequence) return;
     // A receipt remains authoritative after Restore; only its current-generation state may be applied.
     if (value.content.generation === this.generation)
       await this.accepted(value);

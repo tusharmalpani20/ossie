@@ -30,7 +30,7 @@ const review: DocumentAnnotationReview = {
 };
 function status(operationId: string, generation = 1): DocumentAnnotationStatus {
   return {
-    content: { ...review.content, generation },
+    content: { ...review.content, generation, revision: 3 },
     draft: { kind: "document" } as DocumentAnnotationStatus["draft"],
     stateBase64: "",
     operation: {
@@ -323,4 +323,54 @@ test("receipt identity does not imply its annotations remain current after a pee
       1,
     ),
   ).toBe(false);
+});
+
+test("eligible earlier Save receipt reaches registration even when newer peer state is current", async () => {
+  const staged = { ...baseline, altText: "Changed description" };
+  const { annotationDigest } = await import("./annotation-receipt");
+  const digest = await annotationDigest(staged);
+  let accepted: DocumentAnnotationStatus | null = null;
+  const request = (async (path: string, body?: unknown) => {
+    if (!body) return review;
+    return { ...status(path.split("/").at(-1)!), operation: {
+      ...status("unused").operation!, operationId: path.split("/").at(-1)!, stateDigest: digest,
+      history: { before: baseline, after: staged },
+    } };
+  }) as typeof api;
+  const controller = new AnnotationSaveController(contentId, 1, stepId, () => {}, async () => "allowed",
+    value => { accepted = value; }, request);
+  await controller.review();
+  await controller.save(staged);
+  expect(controller.view.phase).toBe("saved");
+  expect(accepted!).not.toBeNull();
+  expect(accepted!.operation!.history!.after).toEqual(staged);
+  expect(accepted!.content.revision).toBeGreaterThan(accepted!.operation!.revision);
+});
+
+test("malformed immutable Save snapshots and older current revision cannot register history", async () => {
+  const staged = { ...baseline, altText: "Changed description" };
+  const { annotationDigest } = await import("./annotation-receipt");
+  const digest = await annotationDigest(staged);
+  for (const malformed of ["digest", "baseline", "unchanged", "older-current"] as const) {
+    let accepted = 0;
+    const request = (async (path: string, body?: unknown) => {
+      if (!body) return review;
+      const value = { ...status(path.split("/").at(-1)!), operation: {
+        ...status("unused").operation!, operationId: path.split("/").at(-1)!, stateDigest: digest,
+        history: { before: baseline, after: staged },
+      } };
+      if (malformed === "digest") value.operation.stateDigest = "0".repeat(64);
+      if (malformed === "baseline") value.operation.history.before = { ...baseline, altText: "Foreign baseline" };
+      if (malformed === "unchanged") value.operation.history.before = staged;
+      if (malformed === "older-current") value.content.revision = 1;
+      return value;
+    }) as typeof api;
+    const controller = new AnnotationSaveController(contentId, 1, stepId, () => {}, async () => "allowed",
+      () => { accepted++; }, request);
+    await controller.review();
+    await controller.save(staged);
+    expect(controller.view.phase).toBe("unknown");
+    expect(accepted).toBe(0);
+    controller.destroy();
+  }
 });
