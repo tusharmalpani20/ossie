@@ -1,6 +1,6 @@
 # Document history, inspection, and restore
 
-This is a **design target**, not shipped behavior. The editor's **History** action opens a Project-authorized view of immutable Audit Events for one Document. An Audit Event records a persisted Working Draft change with actor, time, operation, target, and concise before/after summary. Rapid autosaves may be grouped as one truthful persisted operation. A historical state must be reconstructable for the supported retention period; the UI never presents an unsaved local edit as an Audit Event.
+This describes the **design target**. Document inspection and supported whole-Document Restore now ship in [slice 021](../plans/021-document-history-inspection.md) and [slice 022](../plans/022-document-draft-restore.md); future annotation/publication models and the ordinary Save/Discard/Cancel entry shortcut remain targets. Consult those plans for verified scope and recovery limits. The editor's **History** action opens a Project-authorized view of immutable Audit Events for one Document. An Audit Event records a persisted Working Draft change with actor, time, operation, target, and concise before/after summary. Rapid autosaves may be grouped as one truthful persisted operation. A historical state must be reconstructable for the supported retention period; the UI never presents an unsaved local edit as an Audit Event.
 
 ## History list and detail
 
