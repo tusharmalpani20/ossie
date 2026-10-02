@@ -248,9 +248,10 @@ export function DraftEditor({
     title.focus();
     createdSection.current = null;
   }, [createSection, active?.id, collaboration.stale, documentDraft]);
-  const blankSection = documentDraft?.sections.find(
-    (section) => !section.blocks.length,
-  );
+  const blankSection =
+    documentDraft?.sections.find(
+      (section) => section.id === active?.id && !section.blocks.length,
+    ) ?? documentDraft?.sections.find((section) => !section.blocks.length);
   useEffect(() => {
     setImageFailed(false);
     setImageRetry(0);
