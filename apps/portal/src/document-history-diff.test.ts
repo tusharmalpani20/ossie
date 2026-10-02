@@ -94,6 +94,8 @@ test("formatting-only bodies remain rich before/after values rather than identic
   ];
   const after = structuredClone(before);
   const block = after.sections[0]!.blocks[0]!;
+  const oldBlock = before.sections[0]!.blocks[0]!;
+  if (block.type !== "text" || oldBlock.type !== "text") throw new Error("Expected Text body fixtures");
   block.body = {
     type: "doc",
     content: [
@@ -108,7 +110,7 @@ test("formatting-only bodies remain rich before/after values rather than identic
   const changes = documentHistoryChanges(before, after);
   expect(changes.length).toBe(1);
   expect(changes[0]!.kind).toBe("body");
-  expect(changes[0]!.before).toEqual(before.sections[0]!.blocks[0]!.body);
+  expect(changes[0]!.before).toEqual(oldBlock.body);
   expect(changes[0]!.after).toEqual(block.body);
 });
 test("saved Highlights and explicit Decorative role produce readable changes without private IDs", () => {
