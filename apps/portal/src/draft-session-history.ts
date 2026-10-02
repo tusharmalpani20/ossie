@@ -12,6 +12,9 @@ import {
   type DocumentAnnotationOperation,
   type DocumentAnnotationHistoryOperation,
   canonicalAnnotationBaseline,
+  canonicalReplacementState,
+  type DocumentReplacementOperation,
+  type DocumentReplacementHistoryOperation,
 } from "@ossie/shared";
 
 type StackItem = Y.UndoManager["undoStack"][number];
@@ -49,6 +52,7 @@ export type TextHistory = {
   generation: number;
   revision: number;
 };
+export type ReplacementHistory = DocumentReplacementOperation & { sourceOperationId: string };
 export type AnnotationHistory = DocumentAnnotationOperation & { sourceOperationId: string };
 type Entry =
   | { type: "native"; item: StackItem }
@@ -56,7 +60,8 @@ type Entry =
   | { type: "text"; text: TextHistory }
   | { type: "section"; section: SectionMoveHistory }
   | { type: "sectionLifecycle"; section: SectionLifecycleHistory }
-  | { type: "annotation"; annotation: AnnotationHistory };
+  | { type: "annotation"; annotation: AnnotationHistory }
+  | { type: "replacement"; replacement: ReplacementHistory };
 export type HistoryDirection = "undo" | "redo";
 
 /** Visible local prose may be invalid until Undo corrects it; hidden prose never may. */
@@ -109,9 +114,9 @@ export class DraftSessionHistory {
   private readonly updated = ({ stackItem, changedParentTypes }: { stackItem: StackItem; changedParentTypes: Map<Y.AbstractType<any>, unknown> }) => {
     this.altBoundary.capture(stackItem, changedParentTypes);
   };
-  private readonly latestOwnAnnotation = new Map<string, string>();
-  private readonly annotationReceipts = new Set<string>();
-  private annotationRevision = 0;
+  private readonly latestOwnScreenshot = new Map<string, string>();
+  private readonly screenshotReceipts = new Set<string>();
+  private screenshotRevision = 0;
   private readonly latestOwn = new Map<string, string>();
   private readonly latestOwnMove = new Map<string, string>();
   private readonly latestOwnSectionStructural = new Map<string, string>();
@@ -146,13 +151,15 @@ export class DraftSessionHistory {
     );
     this.actor.releaseDiscardedEntries(items);
     const retainedReceipts = new Set([...this.undo, ...this.redo].flatMap(entry =>
-      entry.type === "annotation" ? [entry.annotation.sourceOperationId] : []));
-    for (const id of this.annotationReceipts)
-      if (!retainedReceipts.has(id)) this.annotationReceipts.delete(id);
-    const retainedAnnotations = new Set([...this.undo, ...this.redo].flatMap(entry =>
-      entry.type === "annotation" ? [entry.annotation.stepId] : []));
-    for (const id of this.latestOwnAnnotation.keys())
-      if (!retainedAnnotations.has(id)) this.latestOwnAnnotation.delete(id);
+      entry.type === "annotation" ? [entry.annotation.sourceOperationId] :
+        entry.type === "replacement" ? [entry.replacement.sourceOperationId] : []));
+    for (const id of this.screenshotReceipts)
+      if (!retainedReceipts.has(id)) this.screenshotReceipts.delete(id);
+    const retainedScreenshots = new Set([...this.undo, ...this.redo].flatMap(entry =>
+      entry.type === "annotation" ? [entry.annotation.stepId] :
+        entry.type === "replacement" ? [entry.replacement.stepId] : []));
+    for (const id of this.latestOwnScreenshot.keys())
+      if (!retainedScreenshots.has(id)) this.latestOwnScreenshot.delete(id);
     const retained = new Set(
       [...this.undo, ...this.redo].flatMap((entry) =>
         entry.type === "move"
@@ -236,20 +243,44 @@ export class DraftSessionHistory {
     this.changed();
   }
   confirmAnnotation(operation: DocumentAnnotationOperation) {
-    // A pending Save freezes other main actions. Original Save revisions therefore
+    // A pending Save freezes other main actions. Original screenshot Save revisions therefore
     // arrive monotonically; a watermark fences late evicted receipts without a growing UUID set.
-    if (!operation.changed || !operation.history || this.annotationReceipts.has(operation.operationId) ||
-      operation.revision <= this.annotationRevision) return;
+    if (!operation.changed || !operation.history || this.screenshotReceipts.has(operation.operationId) ||
+      operation.revision <= this.screenshotRevision) return;
     if (canonicalAnnotationBaseline(operation.history.before) === canonicalAnnotationBaseline(operation.history.after))
       throw new Error("An unchanged annotation Save cannot enter history.");
     this.actor.stopCapturing();
     this.drop(this.redo.splice(0));
-    this.undo.push({ type: "annotation", annotation: {
-      ...structuredClone(operation), sourceOperationId: operation.operationId,
-    } });
-    this.annotationReceipts.add(operation.operationId);
-    this.annotationRevision = operation.revision;
-    this.latestOwnAnnotation.set(operation.stepId, operation.operationId);
+    this.undo.push({
+      type: "annotation", annotation: {
+        ...structuredClone(operation), sourceOperationId: operation.operationId,
+      }
+    });
+    this.screenshotReceipts.add(operation.operationId);
+    this.screenshotRevision = operation.revision;
+    this.latestOwnScreenshot.set(operation.stepId, operation.operationId);
+    this.trim();
+    this.unavailable = "";
+    this.changed();
+  }
+  confirmReplacement(operation: DocumentReplacementOperation) {
+    if (!operation.history || this.screenshotReceipts.has(operation.operationId) ||
+      operation.revision <= this.screenshotRevision) return;
+    const before = operation.history.before, after = operation.history.after;
+    canonicalReplacementState(before);
+    canonicalReplacementState(after);
+    if (before.assetId !== operation.sourceAssetId || after.assetId !== operation.assetId || before.assetId === after.assetId)
+      throw new Error("The replacement history identity could not be confirmed.");
+    this.actor.stopCapturing();
+    this.drop(this.redo.splice(0));
+    this.undo.push({
+      type: "replacement", replacement: {
+        ...structuredClone(operation), sourceOperationId: operation.operationId,
+      }
+    });
+    this.screenshotReceipts.add(operation.operationId);
+    this.screenshotRevision = operation.revision;
+    this.latestOwnScreenshot.set(operation.stepId, operation.operationId);
     this.trim();
     this.unavailable = "";
     this.changed();
@@ -359,6 +390,11 @@ export class DraftSessionHistory {
       direction: HistoryDirection,
       latestOwnOperation: string,
     ) => Promise<DocumentAnnotationHistoryOperation>,
+    replacement?: (
+      entry: ReplacementHistory,
+      direction: HistoryDirection,
+      latestOwnOperation: string,
+    ) => Promise<DocumentReplacementHistoryOperation>,
   ) {
     if (this.busy) return;
     const from = this[direction],
@@ -369,11 +405,17 @@ export class DraftSessionHistory {
     this.unavailable = "";
     this.changed();
     try {
-      if (entry.type === "annotation") {
+      if (entry.type === "replacement") {
+        if (!replacement) throw new Error("Screenshot replacement history is unavailable.");
+        const receipt = await replacement(entry.replacement, direction,
+          this.latestOwnScreenshot.get(entry.replacement.stepId) ?? entry.replacement.operationId);
+        this.latestOwnScreenshot.set(receipt.stepId, receipt.operationId);
+        entry.replacement = { ...entry.replacement, operationId: receipt.operationId, revision: receipt.revision };
+      } else if (entry.type === "annotation") {
         if (!annotation) throw new Error("Annotation history is unavailable.");
         const receipt = await annotation(entry.annotation, direction,
-          this.latestOwnAnnotation.get(entry.annotation.stepId) ?? entry.annotation.operationId);
-        this.latestOwnAnnotation.set(receipt.stepId, receipt.operationId);
+          this.latestOwnScreenshot.get(entry.annotation.stepId) ?? entry.annotation.operationId);
+        this.latestOwnScreenshot.set(receipt.stepId, receipt.operationId);
         entry.annotation = { ...entry.annotation, operationId: receipt.operationId, revision: receipt.revision };
       } else if (entry.type === "move") {
         const receipt = await move(
@@ -408,7 +450,7 @@ export class DraftSessionHistory {
           entry.section,
           direction,
           this.latestOwnSection.get(entry.section.sectionId) ??
-            entry.section.operationId,
+          entry.section.operationId,
         );
         this.latestOwnSection.set(receipt.sectionId, receipt.operationId);
         this.latestOwnSectionStructural.set(
@@ -427,7 +469,7 @@ export class DraftSessionHistory {
           entry.section,
           direction,
           this.latestOwnSectionStructural.get(entry.section.sectionId) ??
-            entry.section.operationId,
+          entry.section.operationId,
         );
         this.latestOwnSectionStructural.set(
           receipt.sectionId,
@@ -488,8 +530,8 @@ export class DraftSessionHistory {
   destroy() {
     this.actor.manager.off("stack-item-added", this.added);
     this.actor.manager.off("stack-item-updated", this.updated);
-    this.latestOwnAnnotation.clear();
-    this.annotationReceipts.clear();
+    this.latestOwnScreenshot.clear();
+    this.screenshotReceipts.clear();
     this.latestOwn.clear();
     this.latestOwnMove.clear();
     this.latestOwnSection.clear();
