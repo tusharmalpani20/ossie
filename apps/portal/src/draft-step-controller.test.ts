@@ -161,7 +161,7 @@ test("an earlier-generation receipt cannot register insertion while fresh author
   const idle = { view: { pending: false, unknown: false, conflict: false, error: "" } };
   const room = {
     denied: false, stale: false, undo: actor, history, steps: c,
-    headers: idle, dividers: idle, texts: idle, callouts: idle, sectionCreations: idle, moves: idle, sectionMoves: idle,
+    gifs: idle, headers: idle, dividers: idle, texts: idle, callouts: idle, sectionCreations: idle, moves: idle, sectionMoves: idle,
     annotations: idle, replacements: idle, removals: idle, attachments: idle, redactions: idle
   };
   const getRoom = (() => room) as Parameters<typeof createDraftCreationActions>[0];
@@ -196,7 +196,7 @@ test("room loss during awaited immutable digest cannot apply or register a confi
   const idle = { view: { pending: false, unknown: false, conflict: false, error: "" } };
   const room = {
     denied: false, stale: false, undo: actor, history, steps: c,
-    headers: idle, dividers: idle, texts: idle, callouts: idle, sectionCreations: idle, moves: idle, sectionMoves: idle,
+    gifs: idle, headers: idle, dividers: idle, texts: idle, callouts: idle, sectionCreations: idle, moves: idle, sectionMoves: idle,
     annotations: idle, replacements: idle, removals: idle, attachments: idle, redactions: idle
   };
   const getRoom = (() => allowed ? room : null) as Parameters<typeof createDraftCreationActions>[0];

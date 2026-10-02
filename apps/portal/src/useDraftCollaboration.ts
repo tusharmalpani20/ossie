@@ -1,3 +1,5 @@
+import { createDraftInsertionControllers } from "./draft-insertion-controllers";
+import { DraftGifController } from "./draft-gif-controller";
 import { useEffect, useRef, useState } from "react";
 import { HocuspocusProvider } from "@hocuspocus/provider";
 import * as Y from "yjs";
@@ -59,6 +61,7 @@ type View = {
   text: MoveView;
   step: MoveView;
   divider: MoveView;
+  gif: MoveView;
   header: MoveView;
   callout: MoveView;
   redaction: MoveView;
@@ -86,6 +89,7 @@ const initial: View = {
   historyUnavailable: "",
   move: { pending: false, unknown: false, conflict: false, error: "" },
   text: { pending: false, unknown: false, conflict: false, error: "" },
+  gif: { pending: false, unknown: false, conflict: false, error: "" },
   divider: { pending: false, unknown: false, conflict: false, error: "" },
   header: { pending: false, unknown: false, conflict: false, error: "" },
   callout: { pending: false, unknown: false, conflict: false, error: "" },
@@ -127,6 +131,7 @@ export function useDraftCollaboration(
     texts: DraftTextController;
     steps: DraftStepController;
     dividers: DraftDividerController;
+    gifs: DraftGifController;
     headers: DraftHeaderController;
     callouts: DraftCalloutController;
     sectionMoves: DraftSectionController;
@@ -164,6 +169,7 @@ export function useDraftCollaboration(
     let texts: DraftTextController;
     let steps: DraftStepController;
     let dividers: DraftDividerController;
+    let gifs: DraftGifController;
     let headers: DraftHeaderController;
     let callouts: DraftCalloutController;
     let sectionMoves: DraftSectionController;
@@ -175,6 +181,7 @@ export function useDraftCollaboration(
         setView(previous => ({
           ...previous,
           step: steps ? { ...steps.view } : { ...initial.step },
+          gif: gifs ? { ...gifs.view } : { ...initial.gif },
           divider: dividers ? { ...dividers.view } : { ...initial.divider },
           header: headers ? { ...headers.view } : { ...initial.header },
           callout: callouts ? { ...callouts.view } : { ...initial.callout },
@@ -235,6 +242,7 @@ export function useDraftCollaboration(
         move: moves ? { ...moves.view } : { ...initial.move },
         text: texts ? { ...texts.view } : { ...initial.text },
         step: steps ? { ...steps.view } : { ...initial.step },
+        gif: gifs ? { ...gifs.view } : { ...initial.gif },
         divider: dividers ? { ...dividers.view } : { ...initial.divider },
         header: headers ? { ...headers.view } : { ...initial.header },
         callout: callouts ? { ...callouts.view } : { ...initial.callout },
@@ -264,6 +272,7 @@ export function useDraftCollaboration(
       callouts?.destroy();
       headers?.destroy();
       dividers?.destroy();
+      gifs?.destroy();
       texts?.destroy();
       sectionMoves?.destroy();
       sectionCreations?.destroy();
@@ -294,6 +303,7 @@ export function useDraftCollaboration(
           if (!replacements?.view.pending && !replacements?.view.unknown) replacements?.destroy();
           if (!annotations?.view.pending && !annotations?.view.unknown) annotations?.destroy();
           moves?.destroy();
+          if (!gifs?.view.pending && !gifs?.view.unknown) gifs?.destroy();
           if (!dividers?.view.pending && !dividers?.view.unknown) dividers?.destroy();
           if (!headers?.view.pending && !headers?.view.unknown) headers?.destroy();
           if (!callouts?.view.pending && !callouts?.view.unknown) callouts?.destroy();
@@ -308,6 +318,7 @@ export function useDraftCollaboration(
             stale: true,
             presence: [],
             step: steps ? { ...steps.view } : { ...initial.step },
+            gif: gifs ? { ...gifs.view } : { ...initial.gif },
             divider: dividers ? { ...dividers.view } : { ...initial.divider },
             header: headers ? { ...headers.view } : { ...initial.header },
             callout: callouts ? { ...callouts.view } : { ...initial.callout },
@@ -485,30 +496,12 @@ export function useDraftCollaboration(
       invalidateDraftGeneration(runtime.current, setView);
       publish();
     };
-    steps = new DraftStepController(
+    ({ steps, headers, dividers, gifs, callouts } = createDraftInsertionControllers(
       receipt.content.id, receipt.content.generation, doc, provider, publish,
-      screenshotAuthority, screenshotAllowed, () => moves.flush(), api, deny,
+      screenshotAuthority, screenshotAllowed, () => moves.flush(), deny,
       () => active && runtime.current?.doc === doc && !runtime.current.denied && !runtime.current.stale,
       olderGeneration,
-    );
-    headers = new DraftHeaderController(
-      receipt.content.id, receipt.content.generation, doc, provider, publish,
-      screenshotAuthority, screenshotAllowed, () => moves.flush(), api, deny,
-      () => active && runtime.current?.doc === doc && !runtime.current.denied && !runtime.current.stale,
-      olderGeneration,
-    );
-    dividers = new DraftDividerController(
-      receipt.content.id, receipt.content.generation, doc, provider, publish,
-      screenshotAuthority, screenshotAllowed, () => moves.flush(), api, deny,
-      () => active && runtime.current?.doc === doc && !runtime.current.denied && !runtime.current.stale,
-      olderGeneration,
-    );
-    callouts = new DraftCalloutController(
-      receipt.content.id, receipt.content.generation, doc, provider, publish,
-      screenshotAuthority, screenshotAllowed, () => moves.flush(), api, deny,
-      () => active && runtime.current?.doc === doc && !runtime.current.denied && !runtime.current.stale,
-      olderGeneration,
-    );
+    ));
     runtime.current = {
       content: receipt.content,
       doc,
@@ -526,6 +519,7 @@ export function useDraftCollaboration(
       callouts,
       headers,
       dividers,
+      gifs,
       sectionMoves,
       sectionCreations,
       sectionCreationProposal: "",
@@ -559,6 +553,7 @@ export function useDraftCollaboration(
       callouts.destroy();
       headers.destroy();
       dividers.destroy();
+      gifs.destroy();
       texts.destroy();
       sectionMoves.destroy();
       sectionCreations.destroy();
@@ -631,6 +626,7 @@ export function useDraftCollaboration(
         current.annotations.view.unknown ||
         current.moves.view.pending ||
         current.moves.view.unknown ||
+        current.gifs.view.pending || current.gifs.view.unknown ||
         current.dividers.view.pending || current.dividers.view.unknown ||
         current.headers.view.pending || current.headers.view.unknown ||
         current.callouts.view.pending || current.callouts.view.unknown ||
@@ -673,6 +669,8 @@ export function useDraftCollaboration(
       }
     },
     ...createDraftCreationActions(() => runtime.current),
+    checkGif: () => runtime.current?.gifs.check(),
+    reviewGif: () => runtime.current?.gifs.dismissError(),
     checkDivider: () => runtime.current?.dividers.check(),
     reviewDivider: () => runtime.current?.dividers.dismissError(),
     checkHeader: () => runtime.current?.headers.check(),
@@ -700,6 +698,7 @@ export function useDraftCollaboration(
           current.annotations.view.unknown ||
           current.moves.view.pending ||
           current.moves.view.unknown ||
+          current.gifs.view.pending || current.gifs.view.unknown ||
           current.dividers.view.pending || current.dividers.view.unknown ||
           current.headers.view.pending || current.headers.view.unknown ||
           current.callouts.view.pending || current.callouts.view.unknown ||
@@ -755,6 +754,7 @@ export function useDraftCollaboration(
         current.replacements.view.unknown ||
         current.annotations.view.pending ||
         current.annotations.view.unknown ||
+        current.gifs.view.pending || current.gifs.view.unknown ||
         current.dividers.view.pending || current.dividers.view.unknown ||
         current.headers.view.pending || current.headers.view.unknown ||
         current.callouts.view.pending || current.callouts.view.unknown ||
@@ -792,6 +792,7 @@ export function useDraftCollaboration(
         current.annotations.view.unknown ||
         current.moves.view.pending ||
         current.moves.view.unknown ||
+        current.gifs.view.pending || current.gifs.view.unknown ||
         current.dividers.view.pending || current.dividers.view.unknown ||
         current.headers.view.pending || current.headers.view.unknown ||
         current.callouts.view.pending || current.callouts.view.unknown ||
@@ -844,6 +845,7 @@ export function useDraftCollaboration(
       current.callouts.dismissError();
       current.headers.dismissError();
       current.dividers.dismissError();
+      current.gifs.dismissError();
       current.redactions.dismissError();
       current.attachments.dismissError();
       current.removals.dismissError();
@@ -872,6 +874,7 @@ export function useDraftCollaboration(
         current.annotations.view.unknown ||
         current.moves.view.pending ||
         current.moves.view.unknown ||
+        current.gifs.view.pending || current.gifs.view.unknown ||
         current.dividers.view.pending || current.dividers.view.unknown ||
         current.headers.view.pending || current.headers.view.unknown ||
         current.callouts.view.pending || current.callouts.view.unknown ||
@@ -921,6 +924,7 @@ export function useDraftCollaboration(
           (entry, direction, latest) => current.callouts.inverse(entry, direction, latest),
           (entry, direction, latest) => current.headers.inverse(entry, direction, latest),
           (entry, direction, latest) => current.dividers.inverse(entry, direction, latest),
+          (entry, direction, latest) => current.gifs.inverse(entry, direction, latest),
         );
         current.provider.flushPendingUpdates();
       } catch (reason) {
@@ -944,7 +948,8 @@ export function useDraftCollaboration(
       const current = runtime.current;
       if (!current || current.denied || current.stale)
         throw new Error("This Draft is unavailable.");
-      if (current.dividers.view.pending || current.dividers.view.unknown ||
+      if (current.gifs.view.pending || current.gifs.view.unknown ||
+        current.dividers.view.pending || current.dividers.view.unknown ||
         current.headers.view.pending || current.headers.view.unknown ||
         current.callouts.view.pending || current.callouts.view.unknown ||
         current.steps.view.pending || current.steps.view.unknown ||

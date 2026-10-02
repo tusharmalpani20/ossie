@@ -1,4 +1,5 @@
-import type { ActorDraftUndo, DocumentBlockPlacement, DocumentSectionPlacement } from "@ossie/shared";
+import type { DraftGifController } from "./draft-gif-controller";
+import type { ActorDraftUndo, DocumentGifInput, DocumentBlockPlacement, DocumentSectionPlacement } from "@ossie/shared";
 import type { DraftSessionHistory } from "./draft-session-history";
 import type { DraftTextController } from "./draft-text-controller";
 import type { DraftCalloutController } from "./draft-callout-controller";
@@ -18,6 +19,7 @@ type CreationRoom = {
   steps: DraftStepController;
   headers: DraftHeaderController;
   dividers: DraftDividerController;
+  gifs: DraftGifController;
   callouts: DraftCalloutController;
   sectionCreations: DraftSectionLifecycleController;
   moves: Controller;
@@ -34,7 +36,7 @@ export function createDraftCreationActions(getRoom: () => CreationRoom | null) {
   function prepare() {
     const room = getRoom();
     if (!room || room.denied || room.stale || room.history.busy || [
-      room.texts, room.steps, room.headers, room.dividers, room.callouts, room.sectionCreations, room.moves, room.sectionMoves,
+      room.gifs, room.texts, room.steps, room.headers, room.dividers, room.callouts, room.sectionCreations, room.moves, room.sectionMoves,
       room.annotations, room.replacements, room.removals, room.attachments, room.redactions,
     ].some(controller => controller.view.pending || controller.view.unknown))
       throw new Error("Resolve the current Draft action first.");
@@ -66,6 +68,13 @@ export function createDraftCreationActions(getRoom: () => CreationRoom | null) {
       confirmed(room);
       room.history.confirmCallout(result);
       return result.blockId;
+    },
+    async createGif(gif: DocumentGifInput, placement: DocumentBlockPlacement) {
+      const room = prepare();
+      const result = await room.gifs.create(gif, placement);
+      confirmed(room);
+      room.history.confirmGif(result);
+      return result.gifId;
     },
     async createDivider(placement: DocumentBlockPlacement) {
       const room = prepare();
