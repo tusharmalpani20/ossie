@@ -22,7 +22,8 @@ import "./draft-editor.css";
 import { groups, type Field } from "./draft-editor-fields";
 import { DocumentAnnotationWorkbench } from "./DocumentAnnotationWorkbench";
 import { DocumentScreenshotReplacementDialog } from "./DocumentScreenshotReplacementDialog";
-import { DocumentAnnotatedImage } from "./DocumentAnnotatedImage";
+import { DraftScreenshotPanel } from "./DraftScreenshotPanel";
+import { DocumentScreenshotRemovalDialog } from "./DocumentScreenshotRemovalDialog";
 
 export function DraftEditor({
   receipt,
@@ -55,6 +56,19 @@ export function DraftEditor({
     assetId: string;
   } | null>(null);
   const replacementTrigger = useRef<HTMLButtonElement>(null);
+  const removalTrigger = useRef<HTMLButtonElement>(null),
+    screenshotHeading = useRef<HTMLHeadingElement>(null);
+  const [removal, setRemoval] = useState<{ id: string; title: string } | null>(
+    null,
+  );
+  const wasRemoving = useRef(false);
+  useEffect(() => {
+    if (removal) wasRemoving.current = true;
+    else if (wasRemoving.current) {
+      wasRemoving.current = false;
+      screenshotHeading.current?.focus();
+    }
+  }, [removal]);
   const wasReplacing = useRef(false);
   useEffect(() => {
     if (replacement) wasReplacing.current = true;
@@ -276,6 +290,70 @@ export function DraftEditor({
       }));
     }
   }
+  function openScreenshot(action: "annotate" | "replace" | "remove") {
+    if (
+      !active?.assetId ||
+      unresolved ||
+      !collaboration.connected ||
+      !collaboration.synced
+    )
+      return;
+    const candidate = {
+      id: active.id,
+      title: active.fields[0]?.value ?? active.title,
+      assetId: active.assetId,
+    };
+    void collaboration
+      .prepareAnnotations()
+      .then(() => {
+        setSelected(candidate.id);
+        if (action === "annotate") setAnnotationStep(candidate);
+        else if (action === "replace") setReplacement(candidate);
+        else setRemoval(candidate);
+        collaboration.focus(null);
+      })
+      .catch((reason) =>
+        setNotice(
+          reason instanceof Error
+            ? reason.message
+            : "Reconnect before changing this screenshot.",
+        ),
+      );
+  }
+  if (removal)
+    return (
+      <DocumentScreenshotRemovalDialog
+        contentId={receipt.content.id}
+        projectId={receipt.content.projectId}
+        generation={receipt.content.generation}
+        stepId={removal.id}
+        stepTitle={removal.title}
+        connected={
+          collaboration.connected &&
+          collaboration.synced &&
+          !collaboration.invalidLabels &&
+          collaboration.pending === 0
+        }
+        onDenied={() => {
+          setRemoval(null);
+          onAccessLost();
+        }}
+        onAccepted={(value) =>
+          collaboration.acceptAnnotationState({ ...value, operation: null })
+        }
+        onClose={() => setRemoval(null)}
+        onDone={() => {
+          setRemoval(null);
+          setNotice("Screenshot removal confirmed.");
+        }}
+        onReconnect={collaboration.retry}
+        finalFocus={() =>
+          removalTrigger.current?.isConnected
+            ? removalTrigger.current
+            : screenshotHeading.current
+        }
+      />
+    );
   if (replacement)
     return (
       <DocumentScreenshotReplacementDialog
@@ -649,99 +727,34 @@ export function DraftEditor({
                 }
               />
             )}
-            {active?.assetId &&
-              (!imageFailed ? (
-                <DocumentAnnotatedImage
-                  className="content-image"
-                  altText={active.altText || ""}
-                  decorative={active.decorative}
-                  annotations={active.annotations ?? []}
-                  crop={active.crop}
-                  src={`/api/projects/${encodeURIComponent(receipt.content.projectId)}/media/${encodeURIComponent(active.assetId)}/original?v=${imageRetry}`}
-                  onError={() => {
-                    setImageFailed(true);
-                    collaboration.retry();
-                  }}
-                />
-              ) : (
-                <div className="content-image-error">
-                  <p role="alert">This screenshot could not load.</p>
-                  <Button
-                    variant="neutral"
-                    onClick={() => {
-                      setImageFailed(false);
-                      setImageRetry((value) => value + 1);
-                    }}
-                  >
-                    Retry screenshot
-                  </Button>
-                </div>
-              ))}
-            {documentDraft && active?.assetId && (
-              <Button
-                ref={replacementTrigger}
-                variant="neutral"
+            {active && (
+              <DraftScreenshotPanel
+                group={active}
+                projectId={receipt.content.projectId}
+                document={!!documentDraft}
                 disabled={
                   unresolved ||
                   !collaboration.connected ||
                   !collaboration.synced
                 }
-                onClick={() => {
-                  const candidate = {
-                    id: active.id,
-                    title: active.fields[0]?.value ?? active.title,
-                    assetId: active.assetId!,
-                  };
-                  void collaboration
-                    .prepareAnnotations()
-                    .then(() => {
-                      setReplacement(candidate);
-                      collaboration.focus(null);
-                    })
-                    .catch((reason) =>
-                      setNotice(
-                        reason instanceof Error
-                          ? reason.message
-                          : "Reconnect before replacing this screenshot.",
-                      ),
-                    );
+                imageFailed={imageFailed}
+                imageRetry={imageRetry}
+                annotationTrigger={annotationTrigger}
+                replacementTrigger={replacementTrigger}
+                removalTrigger={removalTrigger}
+                heading={screenshotHeading}
+                onImageError={() => {
+                  setImageFailed(true);
+                  collaboration.retry();
                 }}
-              >
-                Replace screenshot
-              </Button>
-            )}
-            {documentDraft && active?.assetId && (
-              <Button
-                ref={annotationTrigger}
-                variant="neutral"
-                disabled={
-                  unresolved ||
-                  !collaboration.connected ||
-                  !collaboration.synced ||
-                  imageFailed
-                }
-                onClick={() => {
-                  const step = {
-                    id: active.id,
-                    title: active.fields[0]?.value ?? active.title,
-                  };
-                  void collaboration
-                    .prepareAnnotations()
-                    .then(() => {
-                      setAnnotationStep(step);
-                      collaboration.focus(null);
-                    })
-                    .catch((reason) =>
-                      setNotice(
-                        reason instanceof Error
-                          ? reason.message
-                          : "Reconnect before annotating.",
-                      ),
-                    );
+                onRetryImage={() => {
+                  setImageFailed(false);
+                  setImageRetry((value) => value + 1);
                 }}
-              >
-                Annotate image
-              </Button>
+                onAnnotate={() => openScreenshot("annotate")}
+                onReplace={() => openScreenshot("replace")}
+                onRemove={() => openScreenshot("remove")}
+              />
             )}
             {active?.anchor &&
               documentDraft &&
