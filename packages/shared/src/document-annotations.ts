@@ -1,6 +1,6 @@
 import type { DocumentDraft, DocumentHighlight, DocumentAnnotation } from "./draft-types";
 import type { DocumentHistoryContext } from "./document-history";
-import { draftId, draftString, invalidDraft, DRAFT_MAX_ACTIONS } from "./draft-validation";
+import { draftId, draftString, draftPosition, invalidDraft, DRAFT_MAX_ACTIONS } from "./draft-validation";
 export type DocumentAnnotationBaseline = {
     annotations: DocumentAnnotation[];
     altText: string;
@@ -61,24 +61,39 @@ export function validateDocumentAnnotations(value: unknown): DocumentAnnotation[
         return invalidDraft();
     const ids = new Set<string>();
     return value.map<DocumentAnnotation>(value => {
-        const mark = fields(value, ["id", "type", "x", "y", "width", "height", "label"]);
+        const type = value && typeof value === "object" ? (value as {
+            type?: unknown;
+        }).type : undefined;
+        const mark = fields(value, type === "arrow"
+            ? ["id", "type", "x", "y", "endX", "endY", "label"]
+            : ["id", "type", "x", "y", "width", "height", "label"]);
         const id = draftId(mark.id);
-        if (ids.has(id) || mark.type !== "highlight" && mark.type !== "box")
+        if (ids.has(id) || mark.type !== "highlight" && mark.type !== "box" && mark.type !== "arrow")
             return invalidDraft();
         ids.add(id);
-        const { x, y, width, height } = mark;
-        if ([x, y, width, height].some(n => typeof n !== "number" || !Number.isFinite(n)) || (x as number) < 0 || (y as number) < 0 || (width as number) <= 0 || (height as number) <= 0 || (x as number) + (width as number) > 1 || (y as number) + (height as number) > 1)
-            return invalidDraft();
         const label = unicode(draftString(mark.label, 1, 1000));
         if (!label.trim())
             return invalidDraft();
-        return { id, type: mark.type, x: x as number, y: y as number, width: width as number, height: height as number, label };
+        const x = draftPosition(mark.x), y = draftPosition(mark.y);
+        if (mark.type === "arrow") {
+            const endX = draftPosition(mark.endX), endY = draftPosition(mark.endY);
+            if (x === endX && y === endY)
+                return invalidDraft();
+            return { id, type: "arrow", x, y, endX, endY, label };
+        }
+        const { width, height } = mark;
+        if ([width, height].some(n => typeof n !== "number" || !Number.isFinite(n)) || (width as number) <= 0 || (height as number) <= 0 || x + (width as number) > 1 || y + (height as number) > 1)
+            return invalidDraft();
+        // Keep the original rectangle key order and exact valid values: existing
+        // baseline/proposal digests remain valid after adding the new mark kind.
+        return { id, type: mark.type, x, y, width: width as number, height: height as number, label };
     });
 }
 /** Compatibility validator for consumers explicitly requiring Highlight-only marks. */
 export function validateDocumentHighlights(value: unknown): DocumentHighlight[] {
     const annotations = validateDocumentAnnotations(value);
-    if (annotations.some(mark => mark.type !== "highlight")) return invalidDraft();
+    if (annotations.some(mark => mark.type !== "highlight"))
+        return invalidDraft();
     return annotations as DocumentHighlight[];
 }
 export function annotationBaseline(value: unknown): DocumentAnnotationBaseline {

@@ -13,7 +13,8 @@ export type DraftBodyBlock =
 export type DraftBody = { type: "doc"; content: DraftBodyBlock[] };
 export type DocumentHighlight = { id: string; type: "highlight"; x: number; y: number; width: number; height: number; label: string };
 export type DocumentBox = Omit<DocumentHighlight, "type"> & { type: "box" };
-export type DocumentAnnotation = DocumentHighlight | DocumentBox;
+export type DocumentArrow = { id: string; type: "arrow"; x: number; y: number; endX: number; endY: number; label: string };
+export type DocumentAnnotation = DocumentHighlight | DocumentBox | DocumentArrow;
 export type DocumentStep = {
   id: string; type: "step"; title: string; body: DraftBody;
   sourceUrl: string | null; assetId: string; altText: string; annotations: DocumentAnnotation[]; decorative?: true;
