@@ -4,6 +4,7 @@ import { DecorationSet } from "@tiptap/pm/view";
 import { yCursorPlugin } from "@tiptap/y-tiptap";
 import type { Awareness } from "y-protocols/awareness";
 
+const cursorOwners = new WeakMap<Awareness, object>();
 const fallbackColor = "#6C4DF6";
 export function caretColor(user: { color?: unknown }): string {
   return typeof user.color === "string" && /^#[0-9a-f]{6}$/i.test(user.color)
@@ -121,30 +122,13 @@ export function documentCaretPlugin(
   blockId: string,
   enabled: () => boolean,
 ) {
-  // Tiptap may destroy a previous view after the next body already has focus.
-  // Scope the published plugin's cursor setter without clearing/restoring a
-  // new body's state or changing awareness listener ownership.
-  const scoped = new Proxy(awareness, {
-    get(target, key) {
-      if (key === "setLocalStateField")
-        return (field: string, value: unknown) => {
-          if (
-            field === "cursor" &&
-            target.getLocalState()?.field !== `body:${blockId}`
-          )
-            return;
-          target.setLocalStateField(field, value);
-        };
-      const value = Reflect.get(target, key, target);
-      return typeof value === "function" ? value.bind(target) : value;
-    },
-  });
-  const original = yCursorPlugin(scoped, {
+  const options = {
     awarenessStateFilter: (own: number, remote: number, state: unknown) =>
       sameBodyCaret(own, remote, state, blockId, enabled()),
     cursorBuilder: buildDocumentCaret,
     selectionBuilder: documentSelection,
-  });
+  };
+  const original = yCursorPlugin(awareness, options);
   return new Plugin({
     ...original.spec,
     props: {
@@ -155,6 +139,27 @@ export function documentCaretPlugin(
           : DecorationSet.empty,
     },
     view(view) {
+      // Delayed teardown must not clear a newer view, even after A → B → A.
+      // Ownership is local to this mounted view and never enters awareness.
+      const owner = {};
+      const scoped = new Proxy(awareness, {
+        get(target, key) {
+          if (key === "setLocalStateField")
+            return (field: string, value: unknown) => {
+              if (field === "cursor") {
+                if (target.getLocalState()?.field !== `body:${blockId}`) return;
+                const current = cursorOwners.get(target);
+                if (value == null) {
+                  if (current && current !== owner) return;
+                  cursorOwners.delete(target);
+                } else cursorOwners.set(target, owner);
+              }
+              target.setLocalStateField(field, value);
+            };
+          const value = Reflect.get(target, key, target);
+          return typeof value === "function" ? value.bind(target) : value;
+        },
+      });
       // Published focus handlers otherwise publish cursors while offline. The
       // proxy leaves its named DOM/awareness listeners and teardown intact.
       const gated = new Proxy(view, {
@@ -164,7 +169,7 @@ export function documentCaretPlugin(
           return typeof value === "function" ? value.bind(target) : value;
         },
       });
-      const borrowed = original.spec.view?.(gated);
+      const borrowed = yCursorPlugin(scoped, options).spec.view?.(gated);
       let frame: number | null = null;
       const schedule = () => {
         if (typeof requestAnimationFrame === "undefined") return;

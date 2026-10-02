@@ -62,7 +62,8 @@ function boundState(fragment: Y.XmlFragment) {
     doc: yXmlFragmentToProseMirrorRootNode(fragment, schema),
     plugins: [ySyncPlugin(fragment)],
   });
-  let dispatches = 0;
+  let dispatches = 0,
+    focused = false;
   const dom = new EventTarget();
   const view = {
     get state() {
@@ -70,7 +71,7 @@ function boundState(fragment: Y.XmlFragment) {
     },
     dom,
     docView: {},
-    hasFocus: () => false,
+    hasFocus: () => focused,
     dispatch(transaction: Parameters<EditorState["apply"]>[0]) {
       dispatches++;
       state = state.apply(transaction);
@@ -84,6 +85,9 @@ function boundState(fragment: Y.XmlFragment) {
       return state;
     },
     view,
+    focus(value: boolean) {
+      focused = value;
+    },
     get dispatches() {
       return dispatches;
     },
@@ -310,6 +314,44 @@ test("delayed old-body teardown preserves the newly focused body cursor", () => 
       ),
     };
     awareness.setLocalState({ field: `body:${siblingId}`, cursor });
+    let clears = 0;
+    const changed = () => {
+      if (awareness.getLocalState()?.cursor == null) clears++;
+    };
+    awareness.on("change", changed);
+    oldView.destroy?.();
+    expect(awareness.getLocalState()?.cursor).toEqual(cursor);
+    expect(clears).toBe(0);
+    newView.destroy?.();
+    expect(awareness.getLocalState()?.cursor).toBeNull();
+    expect(clears).toBe(1);
+    awareness.off("change", changed);
+  } finally {
+    first.binding.destroy();
+    second.binding.destroy();
+    awareness.destroy();
+    doc.destroy();
+  }
+});
+
+test("a newly published same-body cursor survives delayed previous-view disposal", () => {
+  const { doc, awareness, id, fragment } = fixture();
+  const first = boundState(fragment),
+    second = boundState(fragment);
+  const plugin = documentCaretPlugin(awareness, id, () => true);
+  const oldView = plugin.spec.view!(first.view),
+    newView = plugin.spec.view!(second.view);
+  try {
+    awareness.setLocalState({ field: `body:${id}`, cursor: null });
+    first.focus(true);
+    oldView.update?.(first.view, first.state);
+    expect(awareness.getLocalState()?.cursor).not.toBeNull();
+    first.focus(false);
+    awareness.setLocalStateField("cursor", null);
+    second.focus(true);
+    newView.update?.(second.view, second.state);
+    const cursor = awareness.getLocalState()?.cursor;
+    expect(cursor).not.toBeNull();
     let clears = 0;
     const changed = () => {
       if (awareness.getLocalState()?.cursor == null) clears++;
