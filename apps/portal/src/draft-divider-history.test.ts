@@ -141,3 +141,46 @@ test("Divider creation, native title and own move Undo/Redo preserve the fixed m
     expect(history.unavailable).toBe("");
   } finally { history.destroy(); actor.destroy(); doc.destroy(); }
 });
+
+test("ordinary Divider deletion is its own actor group and keeps its original direction through Undo/Redo", async () => {
+  const { createDocumentDivider, removeDocumentDivider, restoreDocumentDivider, decodeDraft, editDraftLabel, documentDividerRecords } = await import("@ossie/shared");
+  const doc = new Y.Doc();
+  Y.applyUpdate(doc, buildBlankDraft("document", "Guide", "").state);
+  const actor = new ActorDraftUndo(doc), history = new DraftSessionHistory(actor, () => {});
+  try {
+    const draft = decodeDraft(Y.encodeStateAsUpdate(doc));
+    if (draft.kind !== "document") throw new Error();
+    const dividerId = createId(), placement = { sectionId: draft.sections[0]!.id, previousBlockId: null, nextBlockId: null };
+    createDocumentDivider(doc, dividerId, placement, {}); // Created by another actor; no local insertion group.
+    const blocks = doc.getMap("draft").get("blocks") as Y.Map<Y.Map<unknown>>, originalMap = blocks.get(dividerId);
+    actor.edit({ type: "draft", field: "title" }, "Own revised title");
+    actor.stopCapturing();
+    removeDocumentDivider(doc, dividerId, placement, {});
+    const deletionId = crypto.randomUUID();
+    history.confirmDivider({ operationId: deletionId, sourceOperationId: null, action: "delete", dividerId, placement, dividerDigest: "a".repeat(64), generation: 1, revision: 3 });
+    editDraftLabel(doc, { type: "draft", field: "summary" }, "Independent peer Summary", {});
+    let revision = 3;
+    const run = (direction: "undo" | "redo") => history.run(direction, async () => { throw new Error("Unexpected move"); },
+      undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined,
+      async (entry, actualDirection) => {
+        expect(entry.action).toBe("delete");
+        expect(entry.sourceOperationId).toBe(deletionId);
+        if (actualDirection === "undo") restoreDocumentDivider(doc, dividerId, entry.placement, {});
+        else removeDocumentDivider(doc, dividerId, entry.placement, {});
+        return { ...entry, action: actualDirection === "undo" ? "restore" : "remove", operationId: crypto.randomUUID(), revision: ++revision };
+      });
+    expect(history.undo).toHaveLength(2);
+    await run("undo");
+    expect(documentDividerRecords(doc)[0]!.deleted).toBe(false);
+    await run("undo");
+    expect(decodeDraft(Y.encodeStateAsUpdate(doc)).title).toBe("Guide");
+    await run("redo"); await run("redo");
+    expect(documentDividerRecords(doc)[0]!.deleted).toBe(true);
+    await run("undo");
+    expect(blocks.get(dividerId)).toBe(originalMap);
+    const saved = decodeDraft(Y.encodeStateAsUpdate(doc));
+    expect(saved.summary).toBe("Independent peer Summary");
+    expect(saved.title).toBe("Own revised title");
+    expect(history.unavailable).toBe("");
+  } finally { history.destroy(); actor.destroy(); doc.destroy(); }
+});
