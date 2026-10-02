@@ -1,5 +1,5 @@
 import type { DocumentDraft } from "./draft-types";
-export type DocumentHistoryType = "creation" | "editing" | "block-order" | "text-insertion" | "step-insertion" | "callout-insertion" | "section-order" | "section-insertion" | "restoration" | "annotations" | "redaction" | "screenshot-replacement" | "screenshot-removal" | "screenshot-attachment" | "other";
+export type DocumentHistoryType = "creation" | "editing" | "block-order" | "text-insertion" | "step-insertion" | "callout-insertion" | "header-insertion" | "section-order" | "section-insertion" | "restoration" | "annotations" | "redaction" | "screenshot-replacement" | "screenshot-removal" | "screenshot-attachment" | "other";
 export type DocumentHistoryContext = {
   id: string;
   projectId: string;
@@ -56,7 +56,7 @@ export const DOCUMENT_HISTORY_FILTERS: ReadonlyArray<{
   { value: "all", label: "All changes" }, { value: "annotations", label: "Screenshot annotations" }, { value: "redaction", label: "True Redaction" }, { value: "screenshot-replacement", label: "Screenshot replacement" }, { value: "screenshot-removal", label: "Screenshot removal" }, { value: "screenshot-attachment", label: "Screenshot attachment" }, { value: "creation", label: "Creation" },
   { value: "editing", label: "Editing" }, { value: "block-order", label: "Block order" },
   { value: "text-insertion", label: "Text insertion" }, { value: "step-insertion", label: "Step insertion" }, { value: "section-order", label: "Section order" },
-  { value: "callout-insertion", label: "Tip and Alert insertion" }, { value: "section-insertion", label: "Section insertion" }, { value: "restoration", label: "Restoration" }, { value: "other", label: "Other changes" },
+  { value: "callout-insertion", label: "Tip and Alert insertion" }, { value: "header-insertion", label: "Header insertion" }, { value: "section-insertion", label: "Section insertion" }, { value: "restoration", label: "Restoration" }, { value: "other", label: "Other changes" },
 ];
 export const DOCUMENT_HISTORY_OPERATIONS: ReadonlyArray<{
   operation: string;
@@ -94,6 +94,9 @@ export const DOCUMENT_HISTORY_OPERATIONS: ReadonlyArray<{
   { operation: "content.draft.alert_created", type: "callout-insertion", label: "Alert added" },
   { operation: "content.draft.alert_removed", type: "callout-insertion", label: "Alert insertion undone" },
   { operation: "content.draft.alert_restored", type: "callout-insertion", label: "Alert insertion restored" },
+  { operation: "content.draft.header_created", type: "header-insertion", label: "Header added" },
+  { operation: "content.draft.header_removed", type: "header-insertion", label: "Header insertion undone" },
+  { operation: "content.draft.header_restored", type: "header-insertion", label: "Header insertion restored" },
   { operation: "content.draft.section_moved", type: "section-order", label: "Section moved" },
   { operation: "content.draft.section_created", type: "section-insertion", label: "Section added" },
   { operation: "content.draft.section_removed", type: "section-insertion", label: "Section insertion undone" },
@@ -104,6 +107,7 @@ export const DOCUMENT_HISTORY_EDIT_FIELDS = [
   { key: "summary", kind: "boolean", singular: "Summary edited", plural: "Summary edited" },
   { key: "sectionLabels", kind: "count", singular: "Section title edited", plural: "Section titles edited" },
   { key: "stepLabels", kind: "count", singular: "Step label edited", plural: "Step labels edited" },
+  { key: "headerLabels", kind: "count", singular: "Header text edited", plural: "Header texts edited" },
   { key: "bodies", kind: "count", singular: "explanatory body edited", plural: "explanatory bodies edited" },
   { key: "addedText", kind: "array", singular: "Text block added", plural: "Text blocks added" },
   { key: "removedText", kind: "array", singular: "Text block removed", plural: "Text blocks removed" },

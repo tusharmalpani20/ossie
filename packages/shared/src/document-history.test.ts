@@ -127,3 +127,13 @@ test("Tip and Alert lifecycle history distinguishes fixed kinds without exposing
   }
   expect(DOCUMENT_HISTORY_FILTERS).toContainEqual({ value: "callout-insertion", label: "Tip and Alert insertion" });
 });
+
+test("Header lifecycle and native title summaries use fixed readable labels without private metadata", () => {
+  const metadata = { changes: { headerId: "private-id", title: "private Header text", headerDigest: "private digest" } };
+  for (const [action, label] of [["created", "Header added"], ["removed", "Header insertion undone"], ["restored", "Header insertion restored"]]) {
+    expect(historyOperationInfo(`content.draft.header_${action}`, metadata)).toEqual({ type: "header-insertion", label, summary: `${label}.` });
+  }
+  expect(DOCUMENT_HISTORY_FILTERS).toContainEqual({ value: "header-insertion", label: "Header insertion" });
+  expect(historyOperationInfo("content.draft.edited", { changes: { headerLabels: 1, titleText: "private Header text" } }).summary).toBe("Header text edited.");
+  expect(historyOperationInfo("content.draft.edited", { changes: { headerLabels: 2 } }).summary).toBe("2 Header texts edited.");
+ });
