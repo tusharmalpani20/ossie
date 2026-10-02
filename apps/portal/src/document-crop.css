@@ -55,14 +55,14 @@
   outline: 3px solid var(--focus-ring);
   outline-offset: 3px;
 }
-.crop-controls,
 .crop-controls button {
   scroll-margin-block: 16px 104px;
 }
+.crop-controls,
 .crop-dialog-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 16px;
 }
 .crop-dialog-actions {
   position: sticky;
