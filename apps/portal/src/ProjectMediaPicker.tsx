@@ -1,0 +1,292 @@
+import { useEffect, useRef, useState } from "react";
+import { Search } from "lucide-react";
+import { Button } from "@ossie/ui/components/button";
+import { Field } from "@ossie/ui/components/field";
+import { Input } from "@ossie/ui/components/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@ossie/ui/components/select";
+import { VirtualList } from "@ossie/ui/components/virtual-list";
+import { CollectionPagination } from "@ossie/ui/components/collection-pagination";
+import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
+import { api } from "./api";
+import {
+  mediaBytes,
+  mediaError,
+  mediaOrigin,
+  type MediaAsset,
+  type MediaPage,
+} from "./media-types";
+
+/** A bounded candidate list; selection belongs to the enclosing replacement review. */
+export function ProjectMediaPicker({
+  projectId,
+  currentAssetId,
+  selected,
+  onChoose,
+  onFailure,
+}: {
+  projectId: string;
+  currentAssetId: string;
+  selected: MediaAsset | null;
+  onChoose: (asset: MediaAsset) => void;
+  onFailure: (reason: unknown) => Promise<boolean>;
+}) {
+  const [q, setQ] = useState(""),
+    [applied, setApplied] = useState(""),
+    [filter, setFilter] = useState("all"),
+    [sort, setSort] = useState("newest"),
+    [page, setPage] = useState(1),
+    [pageSize, setPageSize] = useState(25),
+    [retry, setRetry] = useState(0);
+  const [result, setResult] = useState<MediaPage | null>(null),
+    [loading, setLoading] = useState(true),
+    [error, setError] = useState("");
+  const reads = useRef(0),
+    alive = useRef(false),
+    heading = useRef<HTMLHeadingElement>(null),
+    pageFocus = useRef(false),
+    failure = useRef(onFailure);
+  failure.current = onFailure;
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setApplied(q.trim());
+      setPage(1);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [q]);
+  useEffect(() => {
+    alive.current = true;
+    const sequence = ++reads.current;
+    setLoading(true);
+    setError("");
+    void api<MediaPage>(
+      `/api/projects/${encodeURIComponent(projectId)}/media?${new URLSearchParams({ q: applied, filter, sort, page: String(page), pageSize: String(pageSize) })}`,
+    )
+      .then((value) => {
+        if (!alive.current || sequence !== reads.current) return;
+        setResult(value);
+        if (pageFocus.current) {
+          pageFocus.current = false;
+          heading.current?.focus();
+          heading.current?.scrollIntoView({ block: "nearest" });
+        }
+      })
+      .catch(async (reason) => {
+        if (!alive.current || sequence !== reads.current) return;
+        try {
+          if (await failure.current(reason)) return;
+        } catch (authorityFailure) {
+          reason = authorityFailure;
+        }
+        if (alive.current && sequence === reads.current)
+          setError(mediaError(reason));
+      })
+      .finally(() => {
+        if (alive.current && sequence === reads.current) setLoading(false);
+      });
+    return () => {
+      alive.current = false;
+      reads.current++;
+    };
+  }, [projectId, applied, filter, sort, page, pageSize, retry]);
+  const updating = loading || q.trim() !== applied;
+  const options = [
+    { value: "all", label: "All media" },
+    { value: "screenshots", label: "Screenshots" },
+    { value: "images", label: "Images & GIFs" },
+    { value: "unused", label: "Unused" },
+  ];
+  const sorts = [
+    { value: "newest", label: "Recently added" },
+    { value: "name", label: "Name" },
+  ];
+  return (
+    <section className="replacement-picker">
+      <label htmlFor="replacement-media-search">Search Project media</label>
+      <div className="collection-search">
+        <Search aria-hidden="true" />
+        <Input
+          id="replacement-media-search"
+          value={q}
+          onChange={(event) => setQ(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              setApplied(q.trim());
+              setPage(1);
+            }
+          }}
+        />
+      </div>
+      <div className="replacement-picker-options">
+        <Field id="replacement-media-filter" label="Media type">
+          <Select
+            items={options}
+            value={filter}
+            onValueChange={(value) => {
+              setFilter(value ?? "all");
+              setPage(1);
+            }}
+          >
+            <SelectTrigger id="replacement-media-filter">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {options.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+        <Field id="replacement-media-sort" label="Sort">
+          <Select
+            items={sorts}
+            value={sort}
+            onValueChange={(value) => {
+              setSort(value ?? "newest");
+              setPage(1);
+            }}
+          >
+            <SelectTrigger id="replacement-media-sort">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {sorts.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+      </div>
+      {(applied || filter !== "all") && (
+        <div className="replacement-actions">
+          <p>
+            Search {applied ? `“${applied}” · ` : ""}
+            {options.find((option) => option.value === filter)?.label}
+          </p>
+          <Button
+            variant="neutral"
+            onClick={() => {
+              setQ("");
+              setFilter("all");
+              setPage(1);
+            }}
+          >
+            Clear search and filters
+          </Button>
+        </div>
+      )}
+      {error ? (
+        <div role="alert">
+          <p>{error}</p>
+          <Button onClick={() => setRetry((value) => value + 1)}>
+            Retry loading media
+          </Button>
+        </div>
+      ) : !result ? (
+        <div
+          className="collection-skeleton"
+          role="status"
+          aria-label="Loading Project media"
+        >
+          <div />
+          <div />
+          <div />
+        </div>
+      ) : (
+        <>
+          <h3 ref={heading} tabIndex={-1}>
+            Project media · {result.totalAll} asset
+            {result.totalAll === 1 ? "" : "s"}
+          </h3>
+          <p role="status">
+            {updating ? "Updating · Last confirmed: " : ""}
+            {result.total} matching ·{" "}
+            {result.total ? (result.page - 1) * result.pageSize + 1 : 0}–
+            {Math.min(result.page * result.pageSize, result.total)} · Page{" "}
+            {result.page}
+          </p>
+          {!result.items.length ? (
+            <div className="replacement-empty">
+              <EmptyStateIllustration kind="media" />
+              <h3>
+                {result.totalAll
+                  ? "No media matches this search"
+                  : "No Project media yet"}
+              </h3>
+              <p>
+                {result.totalAll
+                  ? "Change the search or filters to find another screenshot."
+                  : "Upload an image through the Project Media Library, then return to this Step."}
+              </p>
+            </div>
+          ) : (
+            <VirtualList
+              items={result.items}
+              getKey={(asset) => asset.id}
+              label="Replacement media candidates"
+              total={result.total}
+              offset={(result.page - 1) * result.pageSize}
+              resetKey={`${applied}:${filter}:${sort}:${result.page}:${result.pageSize}`}
+              renderItem={(asset) => (
+                <Button
+                  className="replacement-media-row"
+                  variant="neutral"
+                  disabled={updating || asset.id === currentAssetId}
+                  aria-pressed={selected?.id === asset.id}
+                  onClick={() => onChoose(asset)}
+                >
+                  <img
+                    src={`/api/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(asset.id)}/thumbnail`}
+                    alt=""
+                  />
+                  <span>
+                    <strong>{asset.title}</strong>
+                    <span>
+                      {asset.width} × {asset.height} ·{" "}
+                      {mediaBytes(asset.byteSize)} ·{" "}
+                      {mediaOrigin(asset.sourceType)}
+                    </span>
+                    <span>
+                      {asset.id === currentAssetId
+                        ? "Current screenshot · Choose a different image"
+                        : selected?.id === asset.id
+                          ? "Selected"
+                          : "Choose this image"}
+                    </span>
+                  </span>
+                </Button>
+              )}
+            />
+          )}
+          {result.total > 0 && (
+            <CollectionPagination
+              total={result.total}
+              page={result.page}
+              pageSize={result.pageSize}
+              disabled={updating}
+              onPage={(value) => {
+                pageFocus.current = true;
+                setPage(value);
+              }}
+              onPageSize={(value) => {
+                pageFocus.current = true;
+                setPageSize(value);
+                setPage(1);
+              }}
+            />
+          )}
+        </>
+      )}
+    </section>
+  );
+}

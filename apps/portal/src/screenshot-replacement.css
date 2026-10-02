@@ -1,0 +1,114 @@
+.screenshot-replacement-dialog {
+  width: min(900px, calc(100vw - 32px));
+  max-width: min(900px, calc(100vw - 32px));
+  --virtual-list-max-height: min(360px, 45dvh);
+  scroll-padding-bottom: 112px;
+}
+.replacement-picker {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.replacement-picker-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.replacement-picker-options label {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.replacement-media-row {
+  display: flex;
+  width: 100%;
+  height: auto;
+  min-height: 112px;
+  gap: 16px;
+  padding: 12px;
+  text-align: left;
+  white-space: normal;
+}
+.replacement-media-row img {
+  width: 112px;
+  height: 80px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.replacement-media-row > span {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.replacement-media-row[aria-pressed="true"] {
+  background: var(--accent);
+}
+.replacement-image {
+  width: 100%;
+  max-height: 40dvh;
+  background: var(--secondary-background);
+}
+.replacement-image img {
+  width: 100%;
+  height: 100%;
+  max-height: 40dvh;
+  object-fit: contain;
+}
+.replacement-saved-image {
+  max-height: 40dvh;
+  overflow: auto;
+}
+.replacement-policy {
+  background: var(--secondary-background);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-base);
+  padding: 16px;
+}
+.replacement-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+}
+.screenshot-replacement-dialog > .replacement-actions:last-child {
+  position: sticky;
+  bottom: -24px;
+  padding: 16px 0;
+  background: var(--background);
+  z-index: 2;
+}
+.screenshot-replacement-dialog button,
+.screenshot-replacement-dialog textarea {
+  scroll-margin-bottom: 144px;
+}
+.replacement-empty {
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+  text-align: center;
+}
+.replacement-empty svg {
+  width: 160px;
+  max-height: 140px;
+}
+@media (max-width: 600px) {
+  .screenshot-replacement-dialog {
+    padding: 16px;
+    scroll-padding-bottom: 232px;
+  }
+  .screenshot-replacement-dialog button,
+  .screenshot-replacement-dialog textarea {
+    scroll-margin-bottom: 248px;
+  }
+  .replacement-media-row img {
+    width: 76px;
+    height: 60px;
+  }
+  .replacement-actions > button {
+    flex: 1 1 100%;
+  }
+  .screenshot-replacement-dialog > .replacement-actions:last-child {
+    bottom: -16px;
+  }
+}

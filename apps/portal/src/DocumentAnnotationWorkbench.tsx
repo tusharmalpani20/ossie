@@ -17,6 +17,7 @@ import { api, ApiError } from "./api";
 import { beforeNavigateEvent, type NavigationRequest } from "./navigation";
 import type { ContentReceipt } from "./content-types";
 import { annotationOutcomeMatches } from "./annotation-outcome";
+import { DocumentScreenshotReplacementDialog } from "./DocumentScreenshotReplacementDialog";
 import { DocumentRedactionDialog } from "./DocumentRedactionDialog";
 import { DocumentCropDialog } from "./DocumentCropDialog";
 import { AnnotationHistory } from "./annotation-history";
@@ -69,6 +70,7 @@ export function DocumentAnnotationWorkbench({
     [errors, setErrors] = useState<Record<string, string>>({}),
     [leave, setLeave] = useState(false),
     [cropOpen, setCropOpen] = useState(false),
+    [replacementOpen, setReplacementOpen] = useState(false),
     [redactionOpen, setRedactionOpen] = useState(false),
     [denied, setDenied] = useState(false),
     [conflict, setConflict] = useState(false);
@@ -80,6 +82,7 @@ export function DocumentAnnotationWorkbench({
     baseline = useRef<DocumentAnnotationBaseline | null>(null),
     reviewDigest = useRef<string | null>(null),
     heading = useRef<HTMLHeadingElement>(null),
+    replacementTrigger = useRef<HTMLButtonElement>(null),
     redactionTrigger = useRef<HTMLButtonElement>(null),
     label = useRef<HTMLInputElement>(null),
     alt = useRef<HTMLTextAreaElement>(null),
@@ -452,6 +455,7 @@ export function DocumentAnnotationWorkbench({
           !leave &&
           !cropOpen &&
           !redactionOpen &&
+          !replacementOpen &&
           (event.ctrlKey || event.metaKey) &&
           event.key.toLowerCase() === "z"
         ) {
@@ -606,6 +610,17 @@ export function DocumentAnnotationWorkbench({
           {value.crop ? "Edit crop" : "Crop screenshot"}
         </Button>
         <Button
+          ref={replacementTrigger}
+          variant="neutral"
+          disabled={locked || dirty || !connected || !review || stale}
+          onClick={() => {
+            commit();
+            setReplacementOpen(true);
+          }}
+        >
+          Replace screenshot
+        </Button>
+        <Button
           variant="neutral"
           ref={redactionTrigger}
           disabled={disabled || dirty || !connected}
@@ -625,7 +640,7 @@ export function DocumentAnnotationWorkbench({
       {dirty && (
         <p className="content-note">
           Save or discard your staged annotation and crop edits before opening
-          True Redaction.
+          True Redaction or replacing this screenshot.
         </p>
       )}
       {!connected && !stale && (
@@ -745,6 +760,33 @@ export function DocumentAnnotationWorkbench({
           values remain above. Save updates this Step's annotations, screenshot
           description and crop.
         </p>
+      )}
+      {replacementOpen && review && (
+        <DocumentScreenshotReplacementDialog
+          contentId={contentId}
+          projectId={projectId}
+          generation={generation}
+          stepId={stepId}
+          stepTitle={stepTitle}
+          currentAssetId={review.step.assetId}
+          connected={connected}
+          onDenied={() => unavailableRef.current()}
+          onAccepted={(value) =>
+            callbacks.current.onAccepted({ ...value, operation: null })
+          }
+          onClose={() => setReplacementOpen(false)}
+          onDone={() => {
+            setReplacementOpen(false);
+            callbacks.current.onClose();
+          }}
+          onReconnect={onReconnect}
+          finalFocus={() =>
+            replacementTrigger.current?.isConnected &&
+            !replacementTrigger.current.disabled
+              ? replacementTrigger.current
+              : heading.current
+          }
+        />
       )}
       {redactionOpen && (
         <DocumentRedactionDialog

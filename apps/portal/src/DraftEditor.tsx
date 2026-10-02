@@ -21,6 +21,7 @@ import { labelKey, useDraftCollaboration } from "./useDraftCollaboration";
 import "./draft-editor.css";
 import { groups, type Field } from "./draft-editor-fields";
 import { DocumentAnnotationWorkbench } from "./DocumentAnnotationWorkbench";
+import { DocumentScreenshotReplacementDialog } from "./DocumentScreenshotReplacementDialog";
 import { DocumentAnnotatedImage } from "./DocumentAnnotatedImage";
 
 export function DraftEditor({
@@ -48,6 +49,20 @@ export function DraftEditor({
       annotationTrigger.current?.focus();
     }
   }, [annotationStep]);
+  const [replacement, setReplacement] = useState<{
+    id: string;
+    title: string;
+    assetId: string;
+  } | null>(null);
+  const replacementTrigger = useRef<HTMLButtonElement>(null);
+  const wasReplacing = useRef(false);
+  useEffect(() => {
+    if (replacement) wasReplacing.current = true;
+    else if (wasReplacing.current) {
+      wasReplacing.current = false;
+      replacementTrigger.current?.focus();
+    }
+  }, [replacement]);
   const [createSection, setCreateSection] = useState<{
     afterSectionId: string | null;
   } | null>(null);
@@ -261,6 +276,41 @@ export function DraftEditor({
       }));
     }
   }
+  if (replacement)
+    return (
+      <DocumentScreenshotReplacementDialog
+        contentId={receipt.content.id}
+        projectId={receipt.content.projectId}
+        generation={receipt.content.generation}
+        stepId={replacement.id}
+        stepTitle={replacement.title}
+        currentAssetId={replacement.assetId}
+        connected={
+          collaboration.connected &&
+          collaboration.synced &&
+          !collaboration.invalidLabels &&
+          collaboration.pending === 0
+        }
+        onDenied={() => {
+          setReplacement(null);
+          onAccessLost();
+        }}
+        onAccepted={(value) =>
+          collaboration.acceptAnnotationState({ ...value, operation: null })
+        }
+        onClose={() => setReplacement(null)}
+        onDone={() => {
+          setReplacement(null);
+          setNotice("Screenshot replacement confirmed.");
+        }}
+        onReconnect={collaboration.retry}
+        finalFocus={() =>
+          replacementTrigger.current?.isConnected
+            ? replacementTrigger.current
+            : heading.current
+        }
+      />
+    );
   if (annotationStep)
     return (
       <DocumentAnnotationWorkbench
@@ -627,6 +677,39 @@ export function DraftEditor({
                   </Button>
                 </div>
               ))}
+            {documentDraft && active?.assetId && (
+              <Button
+                ref={replacementTrigger}
+                variant="neutral"
+                disabled={
+                  unresolved ||
+                  !collaboration.connected ||
+                  !collaboration.synced
+                }
+                onClick={() => {
+                  const candidate = {
+                    id: active.id,
+                    title: active.fields[0]?.value ?? active.title,
+                    assetId: active.assetId!,
+                  };
+                  void collaboration
+                    .prepareAnnotations()
+                    .then(() => {
+                      setReplacement(candidate);
+                      collaboration.focus(null);
+                    })
+                    .catch((reason) =>
+                      setNotice(
+                        reason instanceof Error
+                          ? reason.message
+                          : "Reconnect before replacing this screenshot.",
+                      ),
+                    );
+                }}
+              >
+                Replace screenshot
+              </Button>
+            )}
             {documentDraft && active?.assetId && (
               <Button
                 ref={annotationTrigger}
