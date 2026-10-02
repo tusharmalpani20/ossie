@@ -199,7 +199,8 @@
   overflow-wrap: anywhere;
 }
 
-.document-insertion-actions {
+.document-insertion-actions,
+.document-dialog-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
