@@ -88,13 +88,14 @@ export async function commitDocumentMove(db: SQL, auth: Session, contentId: stri
     }
     if (row.revision !== roomRevision || row.kind !== "document") throw stale();
     if (proposal.expectedRevision !== null && row.revision !== proposal.expectedRevision) throw stale();
+    // Chronological Undo may follow a newer own inverse. Guard the latest
+    // current source; the shared helper still validates the exact destination.
     if (proposal.expectedMoveOperationId !== null) {
-      const last = (await tx`SELECT actor_id::text,operation_id::text,before_placement,after_placement FROM document_move_operations
+      const last = (await tx`SELECT actor_id::text,operation_id::text,after_placement FROM document_move_operations
         WHERE content_id=${contentId} AND generation=${proposal.generation} AND block_id=${proposal.move.blockId}
         ORDER BY revision DESC LIMIT 1`)[0];
       if (!last || last.actor_id !== auth.user_id || last.operation_id !== proposal.expectedMoveOperationId
-        || !samePlacement(last.after_placement,proposal.move.source)
-        || !samePlacement(last.before_placement,proposal.move.destination)) throw stale();
+        || !samePlacement(last.after_placement,proposal.move.source)) throw stale();
     }
     const previous = collaborationScratch(new Uint8Array(row.encoded_state)), doc = new Y.Doc();
     try {

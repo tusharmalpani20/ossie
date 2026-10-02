@@ -1,7 +1,7 @@
 import {afterAll,beforeAll,expect,test} from "bun:test";
 import * as Y from "yjs";
 import {HocuspocusProvider,HocuspocusProviderWebsocket} from "@hocuspocus/provider";
-import {buildCaptureDraft,createId,decodeDraft,documentBlockPlacement,insertDocumentText,type DocumentDraft} from "@ossie/shared";
+import {buildCaptureDraft,createId,decodeDraft,documentBlockPlacement,getDocumentBody,insertDocumentText,type DocumentDraft} from "@ossie/shared";
 import {createHttpFixture,type Client} from "./http-test-fixture";
 import {createApi} from "./api";
 import {createCollaboration} from "./collaboration";
@@ -192,4 +192,36 @@ test("another process without the owner lease cannot report operation absence",a
     const response=await api(new Request(`${fixture.origin}/api/contents/${s.id}/move-operations/${crypto.randomUUID()}?generation=1`,{headers:{cookie:s.actor.client.cookie}}));
     expect(response.status).toBe(503);expect(await response.json()).not.toHaveProperty("operation");
   }finally{await other.close();}
+});
+
+test("two own block moves Undo and Redo chronologically with the latest guard and attached body", async () => {
+    const s = await setup("move-chain"), a = connect(s.actor.client, s.id), b = connect(s.other.client, s.id);
+    try {
+        await a.ready();
+        await b.ready();
+        const [blockId, textId, last] = s.blocks, body = getDocumentBody(a.doc, blockId!), prose = new Y.XmlText();
+        prose.insert(0, "Attached explanation");
+        (body.get(0) as Y.XmlElement).insert(0, [prose]);
+        await waitFor(() => !a.provider.hasUnsyncedChanges && JSON.stringify(canonical(b.doc)).includes("Attached explanation"), "body committed");
+        const original = canonical(a.doc).sections[0]!.blocks[0];
+        const first = await request(s.id, crypto.randomUUID(), s.actor.client, proposal(a.doc, blockId!, s.first, textId!, last!, 2));
+        expect(first.status).toBe(200);
+        const second = await request(s.id, crypto.randomUUID(), s.actor.client, { generation: 1, move: { blockId, source: first.data.operation.after, destination: { sectionId: s.first, previousBlockId: last, nextBlockId: null } }, expectedRevision: 3, expectedMoveOperationId: null });
+        expect(second.status).toBe(200);
+        let current = second;
+        for (const destination of [first.data.operation.after, first.data.operation.before, first.data.operation.after, second.data.operation.after]) {
+            current = await request(s.id, crypto.randomUUID(), s.actor.client, { generation: 1, move: { blockId, source: current.data.operation.after, destination }, expectedRevision: null, expectedMoveOperationId: current.data.operation.operationId });
+            expect(current.status).toBe(200);
+            expect(current.data.draft.sections[0].blocks.find((block: {
+                id: string;
+            }) => block.id === blockId)).toEqual(original);
+        }
+        await waitFor(() => canonical(a.doc).sections[0]!.blocks[2]?.id === blockId && canonical(b.doc).sections[0]!.blocks[2]?.id === blockId, "chronological Redo fanout");
+        expect(getDocumentBody(a.doc, blockId!)).toBe(body);
+        expect(await counts(s.id)).toEqual({ history: 8, audit: 8, operations: 6 });
+    }
+    finally {
+        await a.close();
+        await b.close();
+    }
 });
