@@ -7,7 +7,7 @@ test("strict Highlight geometry and canonical input preserve exact coordinates/o
     expect(JSON.parse(canonicalAnnotationBaseline(baseline))).toEqual(baseline);
     const proposal = { contentId: createId(), generation: 1, stepId: createId(), assetId: createId(), baselineDigest: "a".repeat(64), ...baseline };
     expect(JSON.parse(canonicalAnnotationProposal(proposal))).toEqual(proposal);
-    for (const bad of [{ width: 0 }, { x: -1 }, { y: NaN }, { height: Infinity }, { x: 0.9 }, { label: " " }, { label: "a".repeat(1001) }, { unknown: true }, { id: "bad" }, { type: "blur" }])
+    for (const bad of [{ width: 0 }, { x: -1 }, { y: NaN }, { height: Infinity }, { x: 0.9 }, { label: " " }, { label: "a".repeat(1001) }, { unknown: true }, { id: "bad" }, { type: "redaction" }])
         expect(() => canonicalAnnotationBaseline({ ...baseline, annotations: [{ ...mark, ...bad }] as DocumentHighlight[] })).toThrow(DraftValidationError);
     expect(() => canonicalAnnotationBaseline({ ...baseline, annotations: [mark, mark] })).toThrow(DraftValidationError);
     expect(() => canonicalAnnotationBaseline({ ...baseline, annotations: Array.from({ length: 201 }, () => ({ ...mark, id: createId() })) })).toThrow(DraftValidationError);
@@ -59,7 +59,7 @@ test("mixed Highlights and Boxes retain kind and exact legacy Highlight canonica
 test("Box geometry/schema and mixed limits reject unsupported fields, duplicate identities and invalid labels", () => {
     const box = { ...mark, type: "box" as const };
     const baseline = { annotations: [mark, { ...box, id: createId() }], altText: "Screenshot", decorative: false };
-    for (const bad of [{ width: 0 }, { height: -1 }, { x: Infinity }, { y: NaN }, { x: 0.9 }, { id: "invalid" }, { label: " " }, { label: "\uD800" }, { stroke: "private" }, { type: "blur" }])
+    for (const bad of [{ width: 0 }, { height: -1 }, { x: Infinity }, { y: NaN }, { x: 0.9 }, { id: "invalid" }, { label: " " }, { label: "\uD800" }, { stroke: "private" }, { type: "redaction" }])
         expect(() => canonicalAnnotationBaseline({ ...baseline, annotations: [{ ...box, ...bad }] } as unknown as Parameters<typeof canonicalAnnotationBaseline>[0])).toThrow(DraftValidationError);
     expect(() => canonicalAnnotationBaseline({ ...baseline, annotations: [mark, box] })).toThrow(DraftValidationError);
     const marks = Array.from({ length: 200 }, (_, index) => ({ ...mark, id: createId(), type: index % 2 ? "box" as const : "highlight" as const }));
@@ -90,7 +90,7 @@ test("directed Arrow endpoints preserve reverse, horizontal and vertical lines i
 test("strict Arrow endpoints, exact keys and total mixed cap reject invalid state", () => {
     const arrow = { id: createId(), type: "arrow" as const, x: 0.1, y: 0.2, endX: 0.9, endY: 0.8, label: "Destination" };
     const baseline = { annotations: [arrow], altText: "Screenshot", decorative: false };
-    for (const invalid of [{ endX: 0.1, endY: 0.2 }, { x: -0.1 }, { y: NaN }, { endX: 1.1 }, { endY: Infinity }, { endX: "0.9" }, { endY: null }, { width: 0.5 }, { height: 0.5 }, { end: null }, { id: "invalid" }, { label: " " }, { label: "\uD800" }, { label: "a".repeat(1001) }, { type: "blur" }])
+    for (const invalid of [{ endX: 0.1, endY: 0.2 }, { x: -0.1 }, { y: NaN }, { endX: 1.1 }, { endY: Infinity }, { endX: "0.9" }, { endY: null }, { width: 0.5 }, { height: 0.5 }, { end: null }, { type: "highlight" }, { type: "box" }, { type: "blur" }, { id: "invalid" }, { label: " " }, { label: "\uD800" }, { label: "a".repeat(1001) }, { type: "redaction" }])
         expect(() => canonicalAnnotationBaseline({ ...baseline, annotations: [{ ...arrow, ...invalid }] } as unknown as Parameters<typeof canonicalAnnotationBaseline>[0])).toThrow(DraftValidationError);
     expect(() => canonicalAnnotationBaseline({ ...baseline, annotations: [mark, { ...arrow, id: mark.id }] })).toThrow(DraftValidationError);
     const mixed = Array.from({ length: 200 }, (_, index) => index % 3 === 0 ? { ...arrow, id: createId() } : { ...mark, id: createId(), type: index % 3 === 1 ? "box" as const : "highlight" as const });
@@ -119,4 +119,20 @@ test("legacy Box baseline and rectangle proposal bytes remain exact with Arrow s
     expect(canonicalAnnotationBaseline(baseline)).toBe(expected);
     const proposal = { contentId: "01ARZ3NDEKTSV4RRFFQ69G5FAW", generation: 1, stepId: "01ARZ3NDEKTSV4RRFFQ69G5FAX", assetId: "01ARZ3NDEKTSV4RRFFQ69G5FAY", baselineDigest: "a".repeat(64), ...baseline };
     expect(canonicalAnnotationProposal(proposal)).toBe('{"contentId":"01ARZ3NDEKTSV4RRFFQ69G5FAW","generation":1,"stepId":"01ARZ3NDEKTSV4RRFFQ69G5FAX","assetId":"01ARZ3NDEKTSV4RRFFQ69G5FAY","baselineDigest":"' + "a".repeat(64) + '",' + expected.slice(1));
+});
+test("visual Blur joins mixed annotations without altering rectangle values", () => {
+    const blur = { ...mark, id: createId(), type: "blur" as const };
+    const baseline = { annotations: [mark, { ...mark, id: createId(), type: "box" as const }, { id: createId(), type: "arrow" as const, x: 1, y: 0, endX: 0, endY: 1, label: "Direction" }, blur], altText: "Screenshot", decorative: false };
+    expect(JSON.parse(canonicalAnnotationBaseline(baseline))).toEqual(baseline);
+});
+test("visual Blur rejects unsupported strength/privacy fields and obeys strict mixed rectangle limits", () => {
+    const blur = { ...mark, type: "blur" as const };
+    const baseline = { annotations: [blur], altText: "Screenshot", decorative: false };
+    for (const invalid of [{ width: 0 }, { height: -1 }, { x: NaN }, { y: Infinity }, { x: 0.9 }, { label: " " }, { label: "\uD800" }, { id: "bad" }, { strength: 4 }, { assetId: createId() }, { original_key: "private" }, { endX: 0.1, endY: 0.2 }, { secure: true }, { redacted: true }, { source: "private" }, { type: "redaction" }])
+        expect(() => canonicalAnnotationBaseline({ ...baseline, annotations: [{ ...blur, ...invalid }] } as unknown as Parameters<typeof canonicalAnnotationBaseline>[0])).toThrow(DraftValidationError);
+    expect(() => canonicalAnnotationBaseline({ ...baseline, annotations: [mark, blur] })).toThrow(DraftValidationError);
+    const mixed = Array.from({ length: 200 }, (_, index) => index % 4 === 0 ? { id: createId(), type: "arrow" as const, x: 0, y: 0, endX: 1, endY: 1, label: "Arrow" } : { ...mark, id: createId(), type: index % 4 === 1 ? "blur" as const : index % 4 === 2 ? "box" as const : "highlight" as const });
+    expect(JSON.parse(canonicalAnnotationBaseline({ ...baseline, annotations: mixed })).annotations.length).toBe(200);
+    expect(() => canonicalAnnotationBaseline({ ...baseline, annotations: [...mixed, { ...blur, id: createId() }] })).toThrow(DraftValidationError);
+    expect(JSON.parse(canonicalAnnotationBaseline({ ...baseline, annotations: [{ ...blur, x: 0, y: 0, width: 1, height: 1 }] })).annotations[0]).toEqual({ ...blur, x: 0, y: 0, width: 1, height: 1 });
 });

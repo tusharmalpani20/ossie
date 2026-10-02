@@ -68,7 +68,7 @@ export function validateDocumentAnnotations(value: unknown): DocumentAnnotation[
             ? ["id", "type", "x", "y", "endX", "endY", "label"]
             : ["id", "type", "x", "y", "width", "height", "label"]);
         const id = draftId(mark.id);
-        if (ids.has(id) || mark.type !== "highlight" && mark.type !== "box" && mark.type !== "arrow")
+        if (ids.has(id) || mark.type !== "highlight" && mark.type !== "box" && mark.type !== "arrow" && mark.type !== "blur")
             return invalidDraft();
         ids.add(id);
         const label = unicode(draftString(mark.label, 1, 1000));
