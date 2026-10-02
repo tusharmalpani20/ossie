@@ -209,6 +209,7 @@ export function AnnotationStage({
       <div className="annotation-stage-scroll">
         <div
           ref={stage}
+          role="group"
           className={`annotation-stage ${drawing ? "annotation-stage-drawing" : ""}`}
           tabIndex={0}
           aria-label={
