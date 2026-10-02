@@ -1,6 +1,6 @@
 import type { SQL, TransactionSQL } from "bun";
 import * as Y from "yjs";
-import { decodeDraft, DRAFT_MAX_STATE_BYTES, type Draft } from "@ossie/shared";
+import { decodeDraft, documentTextRecords, DRAFT_MAX_STATE_BYTES, type Draft } from "@ossie/shared";
 import { ApiError, assertCurrentSession, authenticatedMutation, type Session } from "./core";
 import { contentAccess } from "./content-store";
 import { unavailableContent } from "./content-validation";
@@ -49,7 +49,7 @@ export function collaborationScratch(state: Uint8Array, update?: Uint8Array) {
     if (doc.store.pendingStructs || doc.store.pendingDs) throw invalid();
     const encoded = Y.encodeStateAsUpdate(doc);
     if (encoded.byteLength > DRAFT_MAX_STATE_BYTES) throw new ApiError(413, "This Draft exceeds the supported size.");
-    return { state: encoded, draft: decodeDraft(encoded) };
+    return { state: encoded, draft: decodeDraft(encoded), texts: documentTextRecords(doc) };
   } catch (error) { if (error instanceof ApiError) throw error; throw invalid(); }
   finally { doc.destroy(); }
 }
@@ -81,6 +81,16 @@ export async function commitCollaborationUpdate(db: SQL, auth: Session, contentI
     const row = await lockedDraft(tx, auth, contentId, generation);
     if (row.revision !== expectedRevision) throw conflict();
     const previous = collaborationScratch(new Uint8Array(row.encoded_state)), current = collaborationScratch(previous.state, update);
+    // Hidden retained Text must not become a byte-only unaudited mutation.
+    // Flag presence distinguishes semantic records from legacy native insertions.
+    const oldTexts=new Map(previous.texts.map(record=>[record.id,record]));
+    const newTexts=new Map(current.texts.map(record=>[record.id,record]));
+    for(const [id,before] of oldTexts){
+      const after=newTexts.get(id);
+      if(!after){if(before.managed)throw invalid();continue;}
+      if(before.managed!==after.managed||before.deleted!==after.deleted||before.deleted&&JSON.stringify(before.body)!==JSON.stringify(after.body))throw invalid();
+    }
+    for(const [id,after] of newTexts)if(!oldTexts.has(id)&&after.managed)throw invalid();
     if (current.draft.kind !== row.kind || current.draft.schemaVersion !== row.schema_version || !supportedCollaborationChange(previous.draft, current.draft)) throw invalid();
     const receipt = await persistCollaborationDraft(tx, auth, contentId, generation, row, previous, current,
       "content.draft.edited", collaborationChanges(previous.draft, current.draft));

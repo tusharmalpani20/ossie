@@ -1,6 +1,6 @@
 import type { SQL, TransactionSQL } from "bun";
 import * as Y from "yjs";
-import { decodeDraft, moveDocumentBlock, DocumentMoveConflict, type DocumentBlockMove } from "@ossie/shared";
+import { decodeDraft, moveDocumentBlock, DocumentMoveConflict, type DocumentBlockPlacement, type DocumentBlockMove } from "@ossie/shared";
 import { ApiError, assertCurrentSession, authenticatedMutation, type Session } from "./core";
 import { requiredDraftId } from "./content-validation";
 import { readContent } from "./content-store";
@@ -9,7 +9,7 @@ import { lockedDraft, collaborationScratch, persistCollaborationDraft } from "./
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function moveOperationId(value: unknown): string {
-  if (typeof value !== "string" || !uuidPattern.test(value)) throw new ApiError(422, "Use a valid move operation UUID.");
+  if (typeof value !== "string" || !uuidPattern.test(value)) throw new ApiError(422, "Use a valid Draft action UUID.");
   return value.toLowerCase();
 }
 export function moveGeneration(value: unknown): number {
@@ -20,6 +20,14 @@ function exactMoveFields(value: Record<string, unknown>, fields: string[]) {
   if (Object.keys(value).length !== fields.length || Object.keys(value).some(key=>!fields.includes(key)))
     throw new ApiError(422,"Submit the exact supported move fields.");
 }
+export function documentPlacement(value: unknown): DocumentBlockPlacement {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new ApiError(422,"Choose an exact Text position.");
+  const p = value as Record<string,unknown>;
+  exactMoveFields(p,["sectionId","previousBlockId","nextBlockId"]);
+  requiredDraftId(String(p.sectionId));
+  for (const key of ["previousBlockId","nextBlockId"]) if(p[key]!==null)requiredDraftId(String(p[key]));
+  return {sectionId:p.sectionId as string,previousBlockId:p.previousBlockId as string|null,nextBlockId:p.nextBlockId as string|null};
+}
 export type MoveProposal = { generation: number; move: DocumentBlockMove; expectedRevision: number | null; expectedMoveOperationId: string | null };
 export function moveProposal(body: Record<string, unknown>): MoveProposal {
   exactMoveFields(body, ["generation", "move", "expectedRevision", "expectedMoveOperationId"]);
@@ -28,16 +36,7 @@ export function moveProposal(body: Record<string, unknown>): MoveProposal {
   const move = body.move as Record<string, unknown>;
   exactMoveFields(move, ["blockId", "source", "destination"]);
   requiredDraftId(String(move.blockId));
-  const places: Record<string, DocumentBlockMove["source"]> = {};
-  for (const field of ["source", "destination"]) {
-    const place = move[field];
-    if (!place || typeof place !== "object" || Array.isArray(place)) throw new ApiError(422, "Choose an exact block destination.");
-    exactMoveFields(place as Record<string, unknown>, ["sectionId", "previousBlockId", "nextBlockId"]);
-    const p = place as Record<string, unknown>;
-    requiredDraftId(String(p.sectionId));
-    for (const key of ["previousBlockId", "nextBlockId"]) if (p[key] !== null) requiredDraftId(String(p[key]));
-    places[field] = {sectionId: p.sectionId as string,previousBlockId: p.previousBlockId as string|null,nextBlockId: p.nextBlockId as string|null};
-  }
+  const places = {source:documentPlacement(move.source),destination:documentPlacement(move.destination)};
   const normalized: DocumentBlockMove = {blockId: move.blockId as string,source:places.source!,destination:places.destination!};
   const revision = body.expectedRevision, operation = body.expectedMoveOperationId;
   if (Number.isSafeInteger(revision) && Number(revision) >= 1 && operation === null)

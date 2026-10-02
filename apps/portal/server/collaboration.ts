@@ -9,6 +9,7 @@ import { contentAccess } from "./content-store";
 import { readPortalSession } from "./portal-session";
 import { acquireCollaborationLease } from "./collaboration-lease";
 import { commitCollaborationUpdate, loadCollaborationDraft } from "./collaboration-store";
+import { commitDocumentTextOperation, readDocumentTextOperation, type TextProposal } from "./document-text-operations";
 import { commitDocumentMove, readDocumentMove, type MoveProposal } from "./document-moves";
 import { stampDraftPresence } from "./collaboration-presence";
 
@@ -77,6 +78,25 @@ export async function createCollaboration(db: SQL, origin?: string) {
     await queue.previous;
     try { await lease?.check(); if (!lease) throw new ApiError(503,"Draft collaboration is temporarily unavailable."); return await work(queue.entry); }
     finally { queue.release(); }
+  }
+  /** Share room serialization before SQL locks; commit before touching the live Document. */
+  async function mutateRoom<T extends {content:Record<string,unknown>;update:Uint8Array|null}>(auth:Session,contentId:string,generation:number,commit:(revision:number)=>Promise<T>) {
+    const name=`draft:${contentId}:${generation}`,document=hocuspocus.documents.get(name);
+    if(!document||document.isLoading||hocuspocus.unloadingDocuments.has(name))return inRoom(name,async()=>{
+      // Cold state must not disclose whether an unauthorized target is loaded.
+      await loadCollaborationDraft(db,auth,contentId,generation,()=>lease!.check());
+      throw new ApiError(503,"Reconnect to this Draft before changing its structure.");
+    });
+    // Public lifecycle pin survives disconnect while the command awaits SQL.
+    document.addDirectConnection();
+    try{return await inRoom(name,async entry=>{
+      if(entry.revision===null)throw new ApiError(503,"Reconnect before changing Draft structure.");
+      const result=await commit(entry.revision);entry.revision=result.content.revision as number;
+      if(result.update)Y.applyUpdate(document,result.update,{source:"local",context:{auth},skipStoreHooks:true});
+      const {update,...response}=result;return response;
+    });}finally{
+      document.removeDirectConnection();if(hocuspocus.shouldUnloadDocument(document))await hocuspocus.unloadDocument(document);
+    }
   }
   const hocuspocus = new Hocuspocus<Scope>({
     quiet: true, debounce: 1000, maxDebounce: 1000, unloadImmediately: true,
@@ -287,29 +307,13 @@ export async function createCollaboration(db: SQL, origin?: string) {
       return inRoom(`draft:${contentId}:${generation}`,() => readDocumentMove(db,auth,contentId,generation,operationId,() => lease!.check()));
     },
     async moveDocument(auth: Session, contentId: string, operationId: string, proposal: MoveProposal) {
-      const name = `draft:${contentId}:${proposal.generation}`, document = hocuspocus.documents.get(name);
-      if (!document || document.isLoading || hocuspocus.unloadingDocuments.has(name)) {
-        return inRoom(name,async () => {
-          // Authorize even cold targets before exposing a reconnect state.
-          await loadCollaborationDraft(db,auth,contentId,proposal.generation,() => lease!.check());
-          throw new ApiError(503,"Reconnect to this Draft before moving blocks.");
-        });
-      }
-      // Pin the public Document lifecycle while queued and committing. No live
-      // mutation occurs until the SQL state, audit, history and receipt commit.
-      document.addDirectConnection();
-      try {
-        return await inRoom(name,async entry => {
-          if (entry.revision === null) throw new ApiError(503,"Reconnect before moving blocks.");
-          const result = await commitDocumentMove(db,auth,contentId,operationId,proposal,entry.revision,() => lease!.check());
-          entry.revision = result.content.revision as number;
-          if (result.update) Y.applyUpdate(document,result.update,{source:"local",context:{auth},skipStoreHooks:true});
-          const {update,...response} = result; return response;
-        });
-      } finally {
-        document.removeDirectConnection();
-        if (hocuspocus.shouldUnloadDocument(document)) await hocuspocus.unloadDocument(document);
-      }
+      return mutateRoom(auth,contentId,proposal.generation,revision=>commitDocumentMove(db,auth,contentId,operationId,proposal,revision,()=>lease!.check()));
+    },
+    async readTextOperation(auth:Session,contentId:string,generation:number,operationId:string) {
+      return inRoom(`draft:${contentId}:${generation}`,()=>readDocumentTextOperation(db,auth,contentId,generation,operationId,()=>lease!.check()));
+    },
+    async changeDocumentText(auth:Session,contentId:string,operationId:string,proposal:TextProposal) {
+      return mutateRoom(auth,contentId,proposal.generation,revision=>commitDocumentTextOperation(db,auth,contentId,operationId,proposal,revision,()=>lease!.check()));
     },
     async close() {
       closing = true;
