@@ -32,7 +32,8 @@ function annotations(step: DocumentStep | undefined): string | null {
     .map((mark, index) => {
       if (mark.type === "arrow")
         return `${index + 1}. Arrow “${mark.label}” · start left ${percent(mark.x)}, top ${percent(mark.y)}; end left ${percent(mark.endX)}, top ${percent(mark.endY)}`;
-      return `${index + 1}. ${mark.type === "highlight" ? "Highlight" : "Box"} “${mark.label}” · left ${percent(mark.x)}, top ${percent(mark.y)}, width ${percent(mark.width)}, height ${percent(mark.height)}`;
+      const kind = mark.type === "highlight" ? "Highlight" : mark.type === "blur" ? "Blur" : "Box";
+      return `${index + 1}. ${kind} “${mark.label}” · left ${percent(mark.x)}, top ${percent(mark.y)}, width ${percent(mark.width)}, height ${percent(mark.height)}`;
     })
     .join("\n");
 }

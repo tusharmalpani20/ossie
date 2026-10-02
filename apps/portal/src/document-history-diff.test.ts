@@ -208,3 +208,23 @@ test("a saved reverse Arrow comparison names its start and end without a fabrica
     after: "1. Arrow “Point to control” · start left 75%, top 80%; end left 25%, top 20%",
   }]);
 });
+test("visual Blur history names the presentation mark rather than a Box", () => {
+  const before = fixture();
+  before.sections[0]!.blocks = [{
+    id: "private-step", type: "step", title: "Review screenshot",
+    body: { type: "doc", content: [{ type: "paragraph", content: [] }] },
+    sourceUrl: null, assetId: "private-asset", altText: "Controls", annotations: [],
+  }];
+  const after = structuredClone(before);
+  const step = after.sections[0]!.blocks[0]!;
+  if (step.type !== "step") throw new Error();
+  step.annotations = [{
+    id: "private-blur", type: "blur", x: .1, y: .2, width: .3, height: .4,
+    label: "Visually obscure the disposable entry",
+  }];
+  expect(documentHistoryChanges(before, after)).toEqual([{
+    label: "Step 1: Review screenshot · annotations", kind: "text",
+    before: "No annotations",
+    after: "1. Blur “Visually obscure the disposable entry” · left 10%, top 20%, width 30%, height 40%",
+  }]);
+});
