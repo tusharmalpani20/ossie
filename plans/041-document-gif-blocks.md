@@ -1,6 +1,6 @@
 # Standalone Document GIF blocks
 
-Status: planning and design review, 2026-10-03. Starts from verified pushed `43f7c67`. Complete application goal remains active; implementation waits for matching actual design review and contract checkpoint.
+Status: contract reviewed; shared/server implementation authorized, 2026-10-03. Starts from verified pushed `43f7c67`. Complete application goal remains active. Corresponding UI implementation waits for matching dedicated actual design review; independent shared/server work follows the frozen contract.
 
 ## Purpose and scope
 
