@@ -3,6 +3,9 @@ import * as Y from "yjs";
 import {
   ActorDraftUndo,
   buildBlankDraft,
+  buildCaptureDraft,
+  createId,
+  editDraftLabel,
   decodeDraft,
   insertDocumentText,
   moveDocumentBlock,
@@ -248,4 +251,95 @@ test("overlapping native edits survive repeated Undo/Redo; combined retention is
   } finally {
     destroy();
   }
+});
+
+
+function screenshotRoom(hiddenAlt: string) {
+  const doc = new Y.Doc();
+  Y.applyUpdate(doc, buildCaptureDraft("document", "Guide", "", [{
+    assetId: createId(), width: 800, height: 600, instruction: "Open settings",
+    altText: "Original image", sourceUrl: "https://example.test/settings", click: { x: .5, y: .5 },
+  }]).state);
+  const blocks = doc.getMap("draft").get("blocks") as Y.Map<Y.Map<unknown>>;
+  const [stepId, step] = [...blocks][0]!;
+  const label = step.get("altText") as Y.Text;
+  // A previously confirmed removal retains the same alt container, now hidden.
+  doc.transact(() => {
+    step.set("assetId", null);
+    label.delete(0, label.length);
+    label.insert(0, hiddenAlt);
+  }, {});
+  const actor = new ActorDraftUndo(doc);
+  const history = new DraftSessionHistory(actor, () => {});
+  const destination = createId();
+  function attach() {
+    const server = new Y.Doc();
+    try {
+      Y.applyUpdate(server, Y.encodeStateAsUpdate(doc));
+      const vector = Y.encodeStateVector(doc);
+      const target = (server.getMap("draft").get("blocks") as Y.Map<Y.Map<unknown>>).get(stepId)!;
+      const origin = {};
+      server.transact(() => {
+        target.set("assetId", destination);
+        editDraftLabel(server, { type: "step", id: stepId, field: "altText" }, label.toString(), origin);
+      }, origin);
+      Y.applyUpdate(doc, Y.encodeStateAsUpdate(server, vector), {});
+    } finally { server.destroy(); }
+  }
+  function current() {
+    const draft = decodeDraft(Y.encodeStateAsUpdate(doc));
+    if (draft.kind !== "document") throw new Error("Expected Document");
+    const result = draft.sections[0]!.blocks[0]!;
+    if (result.type !== "step") throw new Error("Expected Step");
+    return result;
+  }
+  return { doc, actor, history, stepId, step, label, destination, attach, current,
+    destroy() { history.destroy(); actor.destroy(); doc.destroy(); } };
+}
+
+test("native blank hidden-alt Undo after remote attachment is unavailable and skippable without changing the image", async () => {
+  const room = screenshotRoom("");
+  try {
+    room.actor.edit({ type: "step", id: room.stepId, field: "altText" }, "Settings screenshot");
+    room.actor.stopCapturing();
+    room.attach();
+    const bytes = Y.encodeStateAsUpdate(room.doc);
+    const entry = room.history.undo[0];
+    await room.history.run("undo", nativeOnly);
+    expect(room.history.unavailable).toContain("cannot be applied");
+    expect(room.history.undo).toHaveLength(1);
+    expect(room.history.undo[0]).toBe(entry);
+    expect(room.history.redo).toHaveLength(0);
+    expect(Y.encodeStateAsUpdate(room.doc)).toEqual(bytes);
+    expect(room.current()).toMatchObject({ assetId: room.destination, altText: "Settings screenshot" });
+    room.history.skip("undo");
+    expect(room.history.undo).toHaveLength(0);
+    expect(room.actor.manager.undoStack).toHaveLength(0);
+    expect(room.history.unavailable).toBe("");
+    expect(Y.encodeStateAsUpdate(room.doc)).toEqual(bytes);
+  } finally { room.destroy(); }
+});
+
+test("valid hidden-alt native Undo and Redo after remote attachment preserve the Step and image containers", async () => {
+  const room = screenshotRoom("Earlier screenshot description");
+  try {
+    const body = room.step.get("body"), marks = room.step.get("annotations");
+    const section = [...(room.doc.getMap("draft").get("sections") as Y.Map<Y.Map<unknown>>).values()][0]!;
+    const order = section.get("blockOrder");
+    room.actor.edit({ type: "step", id: room.stepId, field: "altText" }, "Current screenshot description");
+    room.actor.stopCapturing();
+    room.attach();
+    expect(room.history.undo).toHaveLength(1);
+    await room.history.run("undo", nativeOnly);
+    expect(room.current()).toMatchObject({ assetId: room.destination, altText: "Earlier screenshot description", sourceUrl: "https://example.test/settings", annotations: [] });
+    expect(room.history.unavailable).toBe("");
+    await room.history.run("redo", nativeOnly);
+    expect(room.current()).toMatchObject({ assetId: room.destination, altText: "Current screenshot description" });
+    expect(room.history.unavailable).toBe("");
+    expect((room.doc.getMap("draft").get("blocks") as Y.Map<unknown>).get(room.stepId)).toBe(room.step);
+    expect(room.step.get("altText")).toBe(room.label);
+    expect(room.step.get("body")).toBe(body);
+    expect(room.step.get("annotations")).toBe(marks);
+    expect(section.get("blockOrder")).toBe(order);
+  } finally { room.destroy(); }
 });
