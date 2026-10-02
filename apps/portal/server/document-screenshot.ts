@@ -1,3 +1,4 @@
+import { decodeMediaImage } from "./media-image";
 import type { TransactionSQL } from "bun";
 import { createHash } from "node:crypto";
 import type { DocumentAnnotationStep, DocumentStep, DocumentDraft, DocumentHistoryContext } from "@ossie/shared";
@@ -49,4 +50,33 @@ export async function protectedScreenshot(tx: TransactionSQL, storage: MediaStor
         catch { /* Private paths never leave this boundary. */ }
     }
     throw new ApiError(409, "This Step's protected screenshot is unavailable. Recover its original image before editing it.");
+}
+
+export async function verifiedLibraryScreenshot(tx: TransactionSQL, storage: MediaStorage, projectId: string, assetId: string) {
+    // Destinations may be unused Library assets. Never require an existing Draft
+    // claim, and never read the old screenshot as a replacement precondition.
+    const asset = (await tx `SELECT id::text,title,alt_text AS "altText",mime_type AS "mimeType",width,height,
+      filename,original_key,byte_size::float8 AS size,sha256 FROM media_assets WHERE project_id=${projectId} AND id=${assetId} FOR UPDATE`)[0];
+    if (!asset)
+        throw new ApiError(404, "This Library screenshot is unavailable.");
+    if (!Number.isSafeInteger(asset.size) || asset.size < 1 || !/^[0-9a-f]{64}$/i.test(asset.sha256))
+        throw new ApiError(409, "The chosen screenshot's original is unavailable.");
+    let bytes: Buffer;
+    try {
+        bytes = await readMediaFile(storage, asset.original_key, asset.size);
+    }
+    catch {
+        throw new ApiError(409, "The chosen screenshot's original is unavailable.");
+    }
+    if (bytes.length !== asset.size)
+        throw new ApiError(409, "The chosen screenshot's original is unavailable.");
+    if (createHash("sha256").update(bytes).digest("hex") !== asset.sha256.toLowerCase())
+        throw new ApiError(409, "The chosen screenshot's original is unavailable.");
+    // Reuse complete accepted-format decoding and oriented dimensions. Retained
+    // byte_size is authoritative even when today's upload cap is lower.
+    const decoded = await decodeMediaImage(bytes, asset.mimeType, asset.filename);
+    if (decoded.width !== asset.width || decoded.height !== asset.height)
+        throw new ApiError(409, "The chosen screenshot's retained dimensions are unavailable.");
+    return { id: asset.id as string, title: asset.title as string, width: asset.width as number,
+        height: asset.height as number, mimeType: asset.mimeType as string, altText: asset.altText as string };
 }

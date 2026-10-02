@@ -1,3 +1,5 @@
+import { reviewDocumentAttachment, readDocumentAttachment, commitDocumentAttachment } from "./document-attachments";
+import type { DocumentAttachmentProposal } from "@ossie/shared";
 import { reviewDocumentRemoval, readDocumentRemoval, commitDocumentRemoval } from "./document-removals";
 import type { DocumentRemovalProposal } from "@ossie/shared";
 import { reviewDocumentReplacement, readDocumentReplacement, commitDocumentReplacement } from "./document-replacements";
@@ -372,6 +374,16 @@ export async function createCollaboration(db: SQL, origin?: string, storageOptio
     async removeScreenshot(auth: Session, contentId: string, operationId: string, proposal: DocumentRemovalProposal) {
       return mutateScreenshotRoom(auth, contentId, proposal.generation, revision =>
         commitDocumentRemoval(db, auth, contentId, operationId, proposal, revision, () => lease!.check()));
+    },
+    async reviewAttachment(auth: Session, contentId: string, stepId: string, generation: number, attachmentAssetId: string) {
+      return inRoom(`draft:${contentId}:${generation}`, () => reviewDocumentAttachment(db, storage, auth, contentId, stepId, generation, attachmentAssetId, () => lease!.check()));
+    },
+    async readAttachment(auth: Session, contentId: string, operationId: string, guard: AnnotationGuard) {
+      return inRoom(`draft:${contentId}:${guard.generation}`, () => readDocumentAttachment(db, auth, contentId, operationId, guard, () => lease!.check()));
+    },
+    async attachScreenshot(auth: Session, contentId: string, operationId: string, proposal: DocumentAttachmentProposal) {
+      return mutateScreenshotRoom(auth, contentId, proposal.generation, revision =>
+        commitDocumentAttachment(db, storage, auth, contentId, operationId, proposal, revision, () => lease!.check()));
     },
     async reviewRestore(auth: Session, contentId: string, historyId: string) {
       const current = (await db`SELECT generation FROM contents WHERE id=${contentId}`)[0];

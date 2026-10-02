@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import type { SQL, TransactionSQL } from "bun";
 import * as Y from "yjs";
 import { canonicalAnnotationBaseline, canonicalReplacementProposal, canonicalReplacementState, editDraftLabel, type DocumentReplacementProposal, type DocumentReplacementOperation } from "@ossie/shared";
@@ -6,9 +5,8 @@ import { ApiError, assertCurrentSession, authenticatedMutation, type Session } f
 import { collaborationScratch, persistCollaborationDraft } from "./collaboration-store";
 import { unavailableContent } from "./content-validation";
 import { annotationDigest, type AnnotationGuard } from "./document-annotations";
-import { documentStep, screenshotAuthority, screenshotCurrent, screenshotStep, screenshotBaseline } from "./document-screenshot";
-import { decodeMediaImage } from "./media-image";
-import { readMediaFile, type MediaStorage } from "./media-storage";
+import { documentStep, screenshotAuthority, screenshotCurrent, screenshotStep, screenshotBaseline, verifiedLibraryScreenshot } from "./document-screenshot";
+import type { MediaStorage } from "./media-storage";
 export function replacementProposal(contentId: string, body: Record<string, unknown>): DocumentReplacementProposal {
     try {
         if (Object.hasOwn(body, "contentId"))
@@ -46,34 +44,6 @@ async function finish(tx: TransactionSQL, auth: Session, assertOwner: () => Prom
     await assertOwner();
     await assertCurrentSession(tx, auth);
 }
-async function destination(tx: TransactionSQL, storage: MediaStorage, projectId: string, assetId: string) {
-    // Destinations may be unused Library assets. Never require an existing Draft
-    // claim, and never read the old screenshot as a replacement precondition.
-    const asset = (await tx `SELECT id::text,title,alt_text AS "altText",mime_type AS "mimeType",width,height,
-      filename,original_key,byte_size::float8 AS size,sha256 FROM media_assets WHERE project_id=${projectId} AND id=${assetId} FOR UPDATE`)[0];
-    if (!asset)
-        throw new ApiError(404, "This replacement screenshot is unavailable.");
-    if (!Number.isSafeInteger(asset.size) || asset.size < 1 || !/^[0-9a-f]{64}$/i.test(asset.sha256))
-        throw new ApiError(409, "The chosen screenshot's original is unavailable.");
-    let bytes: Buffer;
-    try {
-        bytes = await readMediaFile(storage, asset.original_key, asset.size);
-    }
-    catch {
-        throw new ApiError(409, "The chosen screenshot's original is unavailable.");
-    }
-    if (bytes.length !== asset.size)
-        throw new ApiError(409, "The chosen screenshot's original is unavailable.");
-    if (createHash("sha256").update(bytes).digest("hex") !== asset.sha256.toLowerCase())
-        throw new ApiError(409, "The chosen screenshot's original is unavailable.");
-    // Reuse complete accepted-format decoding and oriented dimensions. Retained
-    // byte_size is authoritative even when today's upload cap is lower.
-    const decoded = await decodeMediaImage(bytes, asset.mimeType, asset.filename);
-    if (decoded.width !== asset.width || decoded.height !== asset.height)
-        throw new ApiError(409, "The chosen screenshot's retained dimensions are unavailable.");
-    return { id: asset.id as string, title: asset.title as string, width: asset.width as number,
-        height: asset.height as number, mimeType: asset.mimeType as string, altText: asset.altText as string };
-}
 export async function reviewDocumentReplacement(db: SQL, storage: MediaStorage, auth: Session, id: string, stepId: string, generation: number, replacementAssetId: string, assertOwner: () => Promise<void>) {
     return authenticatedMutation(db, auth, async (tx) => {
         const row = await screenshotAuthority(tx, auth, id), saved = screenshotCurrent(row, id);
@@ -82,7 +52,7 @@ export async function reviewDocumentReplacement(db: SQL, storage: MediaStorage, 
         const target = screenshotStep(saved.draft, stepId);
         if (target.assetId === replacementAssetId)
             throw new ApiError(422, "Choose a different screenshot.");
-        const replacement = await destination(tx, storage, row.project_id, replacementAssetId);
+        const replacement = await verifiedLibraryScreenshot(tx, storage, row.project_id, replacementAssetId);
         await finish(tx, auth, assertOwner);
         return { content: saved.content, step: target, replacement,
             baselineDigest: annotationDigest(canonicalAnnotationBaseline(screenshotBaseline(target))) };
@@ -122,7 +92,7 @@ export async function commitDocumentReplacement(db: SQL, storage: MediaStorage, 
         const target = screenshotStep(previous.draft, proposal.stepId);
         if (target.assetId !== proposal.assetId || annotationDigest(canonicalAnnotationBaseline(screenshotBaseline(target))) !== proposal.baselineDigest)
             throw new ApiError(409, "This Step's screenshot, annotations, viewport or description changed. Review its current saved state.");
-        await destination(tx, storage, row.project_id, proposal.replacementAssetId);
+        await verifiedLibraryScreenshot(tx, storage, row.project_id, proposal.replacementAssetId);
         const assetId = proposal.replacementAssetId;
         const doc = new Y.Doc();
         let next: ReturnType<typeof collaborationScratch>, update: Uint8Array;

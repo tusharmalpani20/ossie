@@ -1,3 +1,4 @@
+import { documentAttachmentRoutes } from "./document-attachment-routes";
 import { documentRemovalRoutes } from "./document-removal-routes";
 import { documentReplacementRoutes } from "./document-replacement-routes";
 import { documentRedactionRoutes } from "./document-redaction-routes";
@@ -53,6 +54,8 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
       const auth = await readPortalSession(db, request);
       const extensionResponse = await extensionRoutes(db, storage, request, auth, configuredOrigin);
       if (extensionResponse) return extensionResponse;
+      const attachmentResponse = await documentAttachmentRoutes(request,auth,documentMoves,configuredOrigin);
+      if(attachmentResponse)return attachmentResponse;
       const removalResponse = await documentRemovalRoutes(request,auth,documentMoves,configuredOrigin);
       if(removalResponse)return removalResponse;
       const replacementResponse = await documentReplacementRoutes(request,auth,documentMoves,configuredOrigin);
