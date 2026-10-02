@@ -1,7 +1,7 @@
 import * as Y from "yjs";
 import { validateDocumentAnnotations, validateDocumentCrop } from "./document-annotations";
 import { materializeDraftBody } from "./draft-body-validation";
-import type { Draft, DocumentStep, DocumentText, DocumentCallout, DocumentHeader, DocumentDivider, DocumentSection, DemoGuide } from "./draft-types";
+import type { Draft, DocumentStep, DocumentText, DocumentCallout, DocumentHeader, DocumentDivider, DocumentGif, DocumentGifInput, DocumentSection, DemoGuide } from "./draft-types";
 
 export const DRAFT_MAX_ACTIONS = 200;
 export const DRAFT_MAX_STATE_BYTES = 2 * 1024 * 1024;
@@ -117,6 +117,24 @@ export function materializeDocumentStep(id: string, value: unknown): DocumentSte
   return step;
 }
 
+export function validateDocumentGifInput(value: unknown): DocumentGifInput {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return invalidDraft();
+  const input = value as Record<string, unknown>;
+  if (Object.keys(input).some(key => !["assetId", "altText", "decorative"].includes(key)) || !Object.hasOwn(input, "assetId") || !Object.hasOwn(input, "altText")) return invalidDraft();
+  const assetId = draftId(input.assetId), altText = input.altText;
+  if (typeof altText !== "string" || altText.length > 1000 || altText.includes("\0") || /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(altText)) return invalidDraft();
+  if (Object.hasOwn(input, "decorative") && input.decorative !== true) return invalidDraft();
+  if (input.decorative !== true && !altText.trim()) return invalidDraft();
+  return { assetId, altText, ...(input.decorative === true ? { decorative: true as const } : {}) };
+}
+export function materializeDocumentGif(id: string, value: unknown): DocumentGif {
+  const block = map(value);
+  map(block, ["id", "type", "assetId", "altText", ...(block.has("decorative") ? ["decorative"] : []), ...(block.has("deleted") ? ["deleted"] : [])]);
+  literal(block.get("id"), draftId(id)); literal(block.get("type"), "gif");
+  if (block.has("deleted") && typeof block.get("deleted") !== "boolean") return invalidDraft();
+  return { id, type: "gif", ...validateDocumentGifInput({ assetId: block.get("assetId"), altText: block.get("altText"), ...(block.has("decorative") ? { decorative: block.get("decorative") } : {}) }) };
+}
+
 /** Strict initial schema: future editor node types require deliberate additions here. */
 export function materializeDraft(doc: Y.Doc): Draft {
   if (doc.share.size !== 1 || !doc.share.has("draft")) return invalidDraft();
@@ -141,6 +159,7 @@ export function materializeDraft(doc: Y.Doc): Draft {
   const inactiveText: DocumentText[] = [];
   const inactiveCallouts: DocumentCallout[] = [];
   const inactiveHeaders: DocumentHeader[] = [];
+  const inactiveGifs: DocumentGif[] = [];
   const inactiveDividers: DocumentDivider[] = [];
   const inactiveSections: DocumentSection[] = [];
   if (kind === "document") {
@@ -165,8 +184,12 @@ export function materializeDraft(doc: Y.Doc): Draft {
     for (const [blockId, value] of blockRecords) {
       const candidate = map(value);
       if (!candidate.has("deleted")) continue;
-      if (!["text", "step", "tip", "alert", "header", "divider"].includes(candidate.get("type") as string) || typeof candidate.get("deleted") !== "boolean") return invalidDraft();
+      if (!["text", "step", "tip", "alert", "header", "divider", "gif"].includes(candidate.get("type") as string) || typeof candidate.get("deleted") !== "boolean") return invalidDraft();
       if (candidate.get("deleted") !== true) continue;
+      if (candidate.get("type") === "gif") {
+        const gif = node(blockId, blockRecords, ["type", "assetId", "altText", ...(candidate.has("decorative") ? ["decorative"] : []), "deleted"]);
+        inactiveGifs.push(materializeDocumentGif(blockId, gif)); usedBlocks.add(blockId); continue;
+      }
       if (candidate.get("type") === "divider") {
         const divider = node(blockId, blockRecords, ["type", "deleted"]);
         inactiveDividers.push(materializeDocumentDivider(blockId, divider));
@@ -194,7 +217,11 @@ export function materializeDraft(doc: Y.Doc): Draft {
       const blocks = ordered(section.get("blockOrder"), blockRecords).map(blockId => {
         const candidate = map(blockRecords.get(blockId));
         const type = candidate.get("type");
-        if (!["step", "text", "tip", "alert", "header", "divider"].includes(type as string)) return invalidDraft();
+        if (!["step", "text", "tip", "alert", "header", "divider", "gif"].includes(type as string)) return invalidDraft();
+        if (type === "gif") {
+          const gif = node(blockId, blockRecords, ["type", "assetId", "altText", ...(candidate.has("decorative") ? ["decorative"] : []), ...(candidate.has("deleted") ? ["deleted"] : [])]);
+          usedBlocks.add(blockId); return materializeDocumentGif(blockId, gif);
+        }
         if (type === "divider") {
           const divider = node(blockId, blockRecords, candidate.has("deleted") ? ["type", "deleted"] : ["type"]);
           usedBlocks.add(blockId); return materializeDocumentDivider(blockId, divider);
@@ -242,7 +269,7 @@ export function materializeDraft(doc: Y.Doc): Draft {
     result = { schemaVersion: 1, kind, title, summary, cover: null, chapters };
   }
   const encoder = new TextEncoder();
-  const inactiveBytes = (inactiveDividers.length ? encoder.encode(JSON.stringify(inactiveDividers)).byteLength : 0) + (inactiveHeaders.length ? encoder.encode(JSON.stringify(inactiveHeaders)).byteLength : 0) + (inactiveText.length ? encoder.encode(JSON.stringify(inactiveText)).byteLength : 0)
+  const inactiveBytes = (inactiveGifs.length ? encoder.encode(JSON.stringify(inactiveGifs)).byteLength : 0) + (inactiveDividers.length ? encoder.encode(JSON.stringify(inactiveDividers)).byteLength : 0) + (inactiveHeaders.length ? encoder.encode(JSON.stringify(inactiveHeaders)).byteLength : 0) + (inactiveText.length ? encoder.encode(JSON.stringify(inactiveText)).byteLength : 0)
     + (inactiveSections.length ? encoder.encode(JSON.stringify(inactiveSections)).byteLength : 0)
     + (inactiveCallouts.length ? encoder.encode(JSON.stringify(inactiveCallouts)).byteLength : 0)
     + (inactiveSteps.length ? encoder.encode(JSON.stringify(inactiveSteps)).byteLength : 0);

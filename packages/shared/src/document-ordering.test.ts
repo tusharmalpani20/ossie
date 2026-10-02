@@ -110,6 +110,6 @@ test("a peer body edit based on the previous order survives a committed server m
     expect(read(doc)).toEqual(read(peer));
     expect(read(doc).sections[0]!.blocks.map(block => block.id)).toEqual([a, c, b]);
     expect(getDocumentBody(doc, b)).toBe(body);
-    expect((read(doc).sections[0]!.blocks[2]! as Exclude<import("./draft-types").DocumentBlock, import("./draft-types").DocumentHeader | import("./draft-types").DocumentDivider>).body).toEqual({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Written while this Step was moving" }] }] });
+    expect((read(doc).sections[0]!.blocks[2]! as Exclude<import("./draft-types").DocumentBlock, import("./draft-types").DocumentHeader | import("./draft-types").DocumentDivider | import("./draft-types").DocumentGif>).body).toEqual({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Written while this Step was moving" }] }] });
   } finally { doc.destroy(); peer.destroy(); }
 });

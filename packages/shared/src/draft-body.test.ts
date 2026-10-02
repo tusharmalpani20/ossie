@@ -93,7 +93,7 @@ test("first Text insertion, mixed Step bodies and encoded state roundtrip preser
     paragraph.insert(0, [text("Step explanation")]);
     expect(document(capture).sections[0]!.blocks.map(block => block.type)).toEqual(["text", "step"]);
     expect(document(capture).sections[0]!.blocks[0]!.id).toBe(id);
-    expect((document(capture).sections[0]!.blocks[1]! as Exclude<import("./draft-types").DocumentBlock, import("./draft-types").DocumentHeader | import("./draft-types").DocumentDivider>).body).toEqual({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Step explanation" }] }] });
+    expect((document(capture).sections[0]!.blocks[1]! as Exclude<import("./draft-types").DocumentBlock, import("./draft-types").DocumentHeader | import("./draft-types").DocumentDivider | import("./draft-types").DocumentGif>).body).toEqual({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Step explanation" }] }] });
   } finally { capture.destroy(); }
 });
 
@@ -118,7 +118,7 @@ test("stale insertion anchors reject atomically and concurrent insertions conver
     const body = getDocumentBody(a, own), paragraph = body.get(0) as Y.XmlElement;
     a.transact(() => paragraph.insert(0, [text("own body")]), undo.origin);
     undo.undo(); expect(getDocumentBody(a, own)).toBe(body);
-    expect((document(a).sections[0]!.blocks.find(block => block.id === own)! as Exclude<import("./draft-types").DocumentBlock, import("./draft-types").DocumentHeader | import("./draft-types").DocumentDivider>).body).toEqual({ type: "doc", content: [{ type: "paragraph", content: [] }] });
-    undo.redo(); expect((document(a).sections[0]!.blocks.find(block => block.id === own)! as Exclude<import("./draft-types").DocumentBlock, import("./draft-types").DocumentHeader | import("./draft-types").DocumentDivider>).body).toMatchObject({ content: [{ content: [{ text: "own body" }] }] });
+    expect((document(a).sections[0]!.blocks.find(block => block.id === own)! as Exclude<import("./draft-types").DocumentBlock, import("./draft-types").DocumentHeader | import("./draft-types").DocumentDivider | import("./draft-types").DocumentGif>).body).toEqual({ type: "doc", content: [{ type: "paragraph", content: [] }] });
+    undo.redo(); expect((document(a).sections[0]!.blocks.find(block => block.id === own)! as Exclude<import("./draft-types").DocumentBlock, import("./draft-types").DocumentHeader | import("./draft-types").DocumentDivider | import("./draft-types").DocumentGif>).body).toMatchObject({ content: [{ content: [{ text: "own body" }] }] });
   } finally { undo.destroy(); a.destroy(); b.destroy(); }
 });

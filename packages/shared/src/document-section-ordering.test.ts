@@ -59,7 +59,7 @@ test("peer body changes and child membership remain attached when Section order 
     shared.moveDocumentBlock(doc,{blockId:text,source:shared.documentBlockPlacement(read(doc),text),destination:{sectionId:empty,previousBlockId:null,nextBlockId:null}},{});
     shared.moveDocumentSection(doc,{sectionId:last,source:moved.after,destination:moved.before},{});
     expect(read(doc).sections.map(s=>s.id)).toEqual([first,empty,last]);
-    expect((read(doc).sections[1]!.blocks[0]! as Exclude<import("./draft-types").DocumentBlock, import("./draft-types").DocumentHeader | import("./draft-types").DocumentDivider>).body).toEqual({type:"doc",content:[{type:"paragraph",content:[{type:"text",text:"Peer explanation"}]}]});
+    expect((read(doc).sections[1]!.blocks[0]! as Exclude<import("./draft-types").DocumentBlock, import("./draft-types").DocumentHeader | import("./draft-types").DocumentDivider | import("./draft-types").DocumentGif>).body).toEqual({type:"doc",content:[{type:"paragraph",content:[{type:"text",text:"Peer explanation"}]}]});
     expect(shared.getDocumentBody(doc,text)).toBe(fragment);
   } finally {doc.destroy();peer.destroy();}
 });

@@ -24,8 +24,10 @@ export type DocumentStep = {
 export type DocumentText = { id: string; type: "text"; body: DraftBody };
 export type DocumentCallout = { id: string; type: "tip" | "alert"; body: DraftBody };
 export type DocumentHeader = { id: string; type: "header"; title: string };
+export type DocumentGif = { id: string; type: "gif"; assetId: string; altText: string; decorative?: true };
+export type DocumentGifInput = Omit<DocumentGif, "id" | "type">;
 export type DocumentDivider = { id: string; type: "divider" };
-export type DocumentBlock = DocumentStep | DocumentText | DocumentCallout | DocumentHeader | DocumentDivider;
+export type DocumentBlock = DocumentStep | DocumentText | DocumentCallout | DocumentHeader | DocumentDivider | DocumentGif;
 export type DocumentSection = { id: string; title: string; blocks: DocumentBlock[] };
 export type DocumentDraft = {
   schemaVersion: 1; kind: "document"; title: string; summary: string;

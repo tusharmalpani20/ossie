@@ -49,3 +49,6 @@ export * from "./document-header-operations";
 
 export * from "./document-divider-lifecycle";
 export * from "./document-divider-operations";
+
+export * from "./document-gif-lifecycle";
+export * from "./document-gif-operations";
