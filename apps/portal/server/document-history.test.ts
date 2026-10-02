@@ -273,3 +273,11 @@ test("retained Highlight counts and new mixed annotation counts remain readable 
   const current=await fixture.request(`/api/contents/${s.id}/history?type=annotations&q=Annotation%20edited`,s.actor.client);
   expect(current.data.total).toBe(1);expect(current.data.items[0].label).toBe("Screenshot annotations saved");expect(current.data.items[0].summary).toBe("Annotation edited.");
 });
+test("True Redaction history is separately filtered and searchable by its pixel-removal meaning", async () => {
+  const s = await setup("history-redaction");
+  await append(s, "content.draft.redacted", { changes: { sourceAssetId: "private-source", derivativeAssetId: "private-copy", annotationsRemoved: 2 } });
+  const result = await fixture.request(`/api/contents/${s.id}/history?type=redaction&q=Selected%20pixels`, s.actor.client);
+  expect(result.status).toBe(200);
+  expect(result.data.total).toBe(1);
+  expect(result.data.items[0]).toMatchObject({ type: "redaction", label: "Screenshot redacted", summary: "Selected pixels removed in a derivative; original screenshot remains stored." });
+});
