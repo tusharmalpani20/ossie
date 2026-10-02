@@ -18,7 +18,6 @@ export function DocumentSectionCreateDialog({
   onCheck,
   onReview,
   onClose,
-  onCreatedFocus,
 }: {
   draft: DocumentDraft;
   afterSectionId: string | null;
@@ -30,7 +29,6 @@ export function DocumentSectionCreateDialog({
   onCheck: () => void;
   onReview: () => void;
   onClose: () => void;
-  onCreatedFocus: () => HTMLElement | null;
 }) {
   const [snapshot, setSnapshot] = useState(() =>
     draft.sections.map((section) => ({ id: section.id, title: section.title })),
@@ -71,7 +69,7 @@ export function DocumentSectionCreateDialog({
         initialFocus={input}
         finalFocus={() =>
           confirmed.current
-            ? onCreatedFocus()
+            ? false
             : trigger.current?.isConnected
               ? trigger.current
               : null

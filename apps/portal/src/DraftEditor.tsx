@@ -237,6 +237,17 @@ export function DraftEditor({
     : null;
   const documentDraft =
     collaboration.draft?.kind === "document" ? collaboration.draft : null;
+  useEffect(() => {
+    const id = createdSection.current;
+    if (!id || createSection || collaboration.stale || active?.id !== id)
+      return;
+    const title = document.getElementById(`draft-label-section-${id}-title`);
+    if (!title) return;
+    // The new selection must mount and the modal must close before handing off
+    // focus. Confirmed creation disables the Dialog's ordinary trigger return.
+    title.focus();
+    createdSection.current = null;
+  }, [createSection, active?.id, collaboration.stale, documentDraft]);
   const blankSection = documentDraft?.sections.find(
     (section) => !section.blocks.length,
   );
@@ -839,13 +850,6 @@ export function DraftEditor({
             collaboration.reviewSectionCreation();
             setCreateSection(null);
           }}
-          onCreatedFocus={() =>
-            createdSection.current
-              ? (document.getElementById(
-                  `draft-label-section-${createdSection.current}-title`,
-                ) ?? heading.current)
-              : heading.current
-          }
         />
       )}
       {moveSection &&
