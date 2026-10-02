@@ -173,7 +173,7 @@ export function ProjectMediaPicker({
         <div className="replacement-actions">
           <p>
             Search {applied ? `“${applied}” · ` : ""}
-            {options.find((option) => option.value === filter)?.label}
+            {mode === "gif" ? "GIFs" : options.find((option) => option.value === filter)?.label}
           </p>
           <Button
             variant="neutral"
