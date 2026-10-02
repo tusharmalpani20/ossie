@@ -1,3 +1,4 @@
+import type { DocumentAnnotation } from "@ossie/shared";
 export type Rectangle = { x: number; y: number; width: number; height: number };
 export type Point = { x: number; y: number };
 const bound = (value: number, low = 0, high = 1) =>
@@ -35,5 +36,108 @@ export function sourcePoint(
   return {
     x: bound((client.x - bounds.left) / bounds.width),
     y: bound((client.y - bounds.top) / bounds.height),
+  };
+}
+export type ArrowPoints = Point & { endX: number; endY: number };
+export function drawnArrow(start: Point, end: Point): ArrowPoints | null {
+  const arrow = {
+    x: bound(start.x),
+    y: bound(start.y),
+    endX: bound(end.x),
+    endY: bound(end.y),
+  };
+  return arrow.x === arrow.endX && arrow.y === arrow.endY ? null : arrow;
+}
+export function adjustArrow<T extends ArrowPoints>(
+  arrow: T,
+  dx: number,
+  dy: number,
+  endpoint: "start" | "end" | null = null,
+): T {
+  let next: T;
+  if (endpoint === "start")
+    next = { ...arrow, x: bound(arrow.x + dx), y: bound(arrow.y + dy) };
+  else if (endpoint === "end")
+    next = {
+      ...arrow,
+      endX: bound(arrow.endX + dx),
+      endY: bound(arrow.endY + dy),
+    };
+  else {
+    const x = bound(
+      dx,
+      -Math.min(arrow.x, arrow.endX),
+      1 - Math.max(arrow.x, arrow.endX),
+    );
+    const y = bound(
+      dy,
+      -Math.min(arrow.y, arrow.endY),
+      1 - Math.max(arrow.y, arrow.endY),
+    );
+    next = {
+      ...arrow,
+      x: arrow.x + x,
+      y: arrow.y + y,
+      endX: arrow.endX + x,
+      endY: arrow.endY + y,
+    };
+  }
+  return next.x === next.endX && next.y === next.endY ? arrow : next;
+}
+/** Arrowhead distances are display pixels, not normalized units on a non-square image. */
+export function displayedArrow(
+  arrow: ArrowPoints,
+  viewport: { width: number; height: number },
+) {
+  const start = { x: arrow.x * viewport.width, y: arrow.y * viewport.height },
+    end = { x: arrow.endX * viewport.width, y: arrow.endY * viewport.height };
+  const dx = end.x - start.x,
+    dy = end.y - start.y,
+    length = Math.hypot(dx, dy);
+  if (!length) return { start, end, head: [end, end, end] };
+  const ux = dx / length,
+    uy = dy / length,
+    headLength = Math.min(12, length / 2),
+    halfWidth = Math.min(5, length / 4);
+  const base = { x: end.x - ux * headLength, y: end.y - uy * headLength };
+  return {
+    start,
+    end,
+    head: [
+      end,
+      { x: base.x - uy * halfWidth, y: base.y + ux * halfWidth },
+      { x: base.x + uy * halfWidth, y: base.y - ux * halfWidth },
+    ],
+  };
+}
+
+export type MarkAdjustment = "move" | "resize" | "start" | "end";
+export function adjustAnnotation(
+  mark: DocumentAnnotation,
+  dx: number,
+  dy: number,
+  adjustment: MarkAdjustment,
+  source: { width: number; height: number },
+): DocumentAnnotation {
+  if (mark.type === "arrow")
+    return adjustArrow(
+      mark,
+      dx,
+      dy,
+      adjustment === "start"
+        ? "start"
+        : adjustment === "end" || adjustment === "resize"
+          ? "end"
+          : null,
+    );
+  return {
+    ...mark,
+    ...adjustRectangle(
+      mark,
+      dx,
+      dy,
+      adjustment === "resize" || adjustment === "end",
+      { width: 1 / source.width, height: 1 / source.height },
+    ),
   };
 }

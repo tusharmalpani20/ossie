@@ -1,3 +1,4 @@
+import { AnnotationOverlay, annotationKind } from "./AnnotationOverlay";
 import type { SyntheticEvent } from "react";
 import type { DocumentAnnotation } from "@ossie/shared";
 import "./document-annotated-image.css";
@@ -27,20 +28,7 @@ export function DocumentAnnotatedImage({
           onLoad={onLoad}
           onError={onError}
         />
-        <svg viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
-          {annotations.map((mark) => (
-            <rect
-              key={mark.id}
-              x={mark.x}
-              y={mark.y}
-              width={mark.width}
-              height={mark.height}
-              className={
-                mark.type === "box" ? "document-box" : "document-highlight"
-              }
-            />
-          ))}
-        </svg>
+        <AnnotationOverlay annotations={annotations} />
       </div>
       {!!annotations.length && (
         <figcaption className="document-highlight-labels">
@@ -48,8 +36,7 @@ export function DocumentAnnotatedImage({
           <ol>
             {annotations.map((mark, index) => (
               <li key={mark.id}>
-                {mark.type === "box" ? "Box" : "Highlight"} {index + 1}:{" "}
-                {mark.label}
+                {annotationKind(mark.type)} {index + 1}: {mark.label}
               </li>
             ))}
           </ol>

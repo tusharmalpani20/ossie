@@ -5,6 +5,9 @@ import { DocumentAnnotatedImage } from "./DocumentAnnotatedImage";
 import { expect, test } from "bun:test";
 import {
   adjustRectangle,
+  drawnArrow,
+  adjustArrow,
+  displayedArrow,
   drawnRectangle,
   sourcePoint,
 } from "./annotation-geometry";
@@ -92,6 +95,15 @@ test("mixed marks preserve kind and array order in the saved screenshot renderer
       height: 0.3,
       label: "Outlined details",
     },
+    {
+      id: "01M3XCHYABZKBWQS08VDFWX74R",
+      type: "arrow",
+      x: 0.8,
+      y: 0.8,
+      endX: 0.2,
+      endY: 0.2,
+      label: "Follow this direction",
+    },
   ];
   const rendered = renderToStaticMarkup(
     createElement(DocumentAnnotatedImage, {
@@ -102,7 +114,99 @@ test("mixed marks preserve kind and array order in the saved screenshot renderer
   );
   expect(rendered).toContain('class="document-highlight"');
   expect(rendered).toContain('class="document-box"');
+  expect(rendered).toContain('class="document-arrow-line"');
+  expect(rendered).toContain("Arrow 3:");
   expect(rendered.indexOf("Highlight 1:")).toBeLessThan(
     rendered.indexOf("Box 2:"),
   );
+});
+
+test("directed drawing preserves reverse/horizontal/vertical endpoints and bounded adjustments never collapse a line", () => {
+  expect(drawnArrow({ x: 0.8, y: 0.7 }, { x: 0.2, y: 0.1 })).toEqual({
+    x: 0.8,
+    y: 0.7,
+    endX: 0.2,
+    endY: 0.1,
+  });
+  expect(drawnArrow({ x: 0.2, y: 0.3 }, { x: 0.7, y: 0.3 })).toEqual({
+    x: 0.2,
+    y: 0.3,
+    endX: 0.7,
+    endY: 0.3,
+  });
+  expect(drawnArrow({ x: 0.2, y: 0.3 }, { x: 0.2, y: 0.7 })).toEqual({
+    x: 0.2,
+    y: 0.3,
+    endX: 0.2,
+    endY: 0.7,
+  });
+  expect(drawnArrow({ x: 0.2, y: 0.3 }, { x: 0.2, y: 0.3 })).toBeNull();
+  const arrow = { x: 0.8, y: 0.8, endX: 0.2, endY: 0.2 };
+  const moved = adjustArrow(arrow, 0.5, -0.5);
+  expect(moved.x).toBe(1);
+  expect(moved.endX).toBeCloseTo(0.4);
+  expect(moved.y).toBeCloseTo(0.6);
+  expect(moved.endY).toBe(0);
+  expect(adjustArrow(arrow, 0.6, 0.6, "end")).toBe(arrow);
+  const end = adjustArrow(arrow, 1 / 800, 0, "end");
+  expect(end.x).toBe(0.8);
+  expect(end.y).toBe(0.8);
+  expect(end.endX).toBeCloseTo(0.20125);
+  expect(end.endY).toBe(0.2);
+  const start = adjustArrow(arrow, -1 / 800, 0, "start");
+  expect(start.x).toBeCloseTo(0.79875);
+  expect(start.endX).toBe(0.2);
+  const history = new AnnotationHistory(arrow);
+  history.begin();
+  history.change(adjustArrow(history.value, 1 / 800, 0));
+  history.change(adjustArrow(history.value, 1 / 800, 0));
+  history.commit();
+  expect(history.undoCount).toBe(1);
+  const saved = { ...history.value };
+  history.undo();
+  expect(history.value).toEqual(arrow);
+  history.redo();
+  expect(history.value).toEqual(saved);
+});
+test("display-only Arrow heads follow independently known directions on non-square viewports", () => {
+  const horizontal = displayedArrow(
+    { x: 0.1, y: 0.5, endX: 0.9, endY: 0.5 },
+    { width: 200, height: 100 },
+  );
+  expect(horizontal).toEqual({
+    start: { x: 20, y: 50 },
+    end: { x: 180, y: 50 },
+    head: [
+      { x: 180, y: 50 },
+      { x: 168, y: 55 },
+      { x: 168, y: 45 },
+    ],
+  });
+  const reverse = displayedArrow(
+    { x: 0.9, y: 0.5, endX: 0.1, endY: 0.5 },
+    { width: 200, height: 100 },
+  );
+  expect(reverse.head).toEqual([
+    { x: 20, y: 50 },
+    { x: 32, y: 45 },
+    { x: 32, y: 55 },
+  ]);
+  const diagonal = displayedArrow(
+    { x: 0, y: 0, endX: 0.1, endY: 0.4 },
+    { width: 300, height: 100 },
+  );
+  expect(diagonal.end).toEqual({ x: 30, y: 40 });
+  expect(diagonal.head[1]!.x).toBeCloseTo(18.8);
+  expect(diagonal.head[1]!.y).toBeCloseTo(33.4);
+  expect(diagonal.head[2]!.x).toBeCloseTo(26.8);
+  expect(diagonal.head[2]!.y).toBeCloseTo(27.4);
+  const short = displayedArrow(
+    { x: 0, y: 0.5, endX: 0.01, endY: 0.5 },
+    { width: 200, height: 100 },
+  );
+  expect(short.head).toEqual([
+    { x: 2, y: 50 },
+    { x: 1, y: 50.5 },
+    { x: 1, y: 49.5 },
+  ]);
 });
