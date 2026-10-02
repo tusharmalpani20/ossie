@@ -3,6 +3,7 @@ import {
   buildBlankDraft,
   decodeDraft,
   type DocumentDraft,
+  type DraftBody,
 } from "@ossie/shared";
 import { documentHistoryChanges } from "./document-history-diff";
 function fixture(): DocumentDraft {
@@ -274,12 +275,12 @@ test("removed screenshot comparison names absence rather than an informative ful
 
 test("saved callout positions and rich body changes name their fixed kinds without renumbering Steps", () => {
   const before = fixture();
-  const empty = { type: "doc", content: [{ type: "paragraph", content: [] }] };
+  const empty: DraftBody = { type: "doc", content: [{ type: "paragraph", content: [] }] };
   before.sections[0]!.blocks = [
     { id: "private-step", type: "step", title: "Check sources", body: empty, sourceUrl: null, assetId: null, altText: "", annotations: [] },
     { id: "private-tip", type: "tip", body: empty },
     { id: "private-alert", type: "alert", body: empty },
-  ] as unknown as DocumentDraft["sections"][number]["blocks"];
+  ];
   const after = structuredClone(before);
   const tip = after.sections[0]!.blocks[1]!;
   tip.body = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Compare original sources", marks: [{ type: "bold" }] }] }] };
