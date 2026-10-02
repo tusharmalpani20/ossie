@@ -1,3 +1,4 @@
+import { latestScreenshotOperation } from "./document-screenshot-history";
 import type { SQL, TransactionSQL } from "bun";
 import * as Y from "yjs";
 import { annotationBaseline, canonicalAnnotationBaseline, canonicalAnnotationHistoryProposal, editDraftLabel, type DocumentAnnotationBaseline, type DocumentAnnotationHistoryProposal, type DocumentAnnotationHistoryOperation } from "@ossie/shared";
@@ -52,17 +53,6 @@ export async function readDocumentAnnotationHistory(db: SQL, auth: Session, id: 
         return { operation: prior ? receipt(prior) : null, ...saved };
     });
 }
-/** All successful screenshot mutations participate; harmless annotation no-ops do not. */
-async function latest(tx: TransactionSQL, id: string, generation: number, stepId: string) {
-    return (await tx `SELECT actor_id::text,operation_id::text FROM (
-  SELECT actor_id,operation_id,revision FROM document_annotation_operations WHERE content_id=${id} AND generation=${generation} AND step_id=${stepId} AND changed IS TRUE
-  UNION ALL SELECT actor_id,operation_id,revision FROM document_redaction_operations WHERE content_id=${id} AND generation=${generation} AND step_id=${stepId}
-  UNION ALL SELECT actor_id,operation_id,revision FROM document_replacement_operations WHERE content_id=${id} AND generation=${generation} AND step_id=${stepId}
-  UNION ALL SELECT actor_id,operation_id,revision FROM document_removal_operations WHERE content_id=${id} AND generation=${generation} AND step_id=${stepId}
-  UNION ALL SELECT actor_id,operation_id,revision FROM document_attachment_operations WHERE content_id=${id} AND generation=${generation} AND step_id=${stepId}
-  UNION ALL SELECT actor_id,operation_id,revision FROM document_annotation_history_operations WHERE content_id=${id} AND generation=${generation} AND step_id=${stepId}
- ) actions ORDER BY revision DESC LIMIT 1`)[0];
-}
 function changes(stepId: string, stepTitle: string, before: DocumentAnnotationBaseline, after: DocumentAnnotationBaseline) {
     const old = new Map(before.annotations.map(mark => [mark.id, mark])), next = new Set(after.annotations.map(mark => mark.id));
     return { stepId, stepTitle, annotationsAdded: after.annotations.filter(mark => !old.has(mark.id)).length,
@@ -97,8 +87,8 @@ export async function commitDocumentAnnotationHistory(db: SQL, storage: MediaSto
         catch {
             throw conflict();
         }
-        const last = await latest(tx, id, proposal.generation, proposal.stepId);
-        if (last?.actor_id !== auth.user_id || last.operation_id !== proposal.expectedOperationId)
+        const last = await latestScreenshotOperation(tx, id, proposal.generation, proposal.stepId);
+        if (last?.actorId !== auth.user_id || last.operationId !== proposal.expectedOperationId)
             throw conflict();
         // Never move this anchor forward on another own Save or inverse. Any foreign
         // target effect after the original Save stays visible, even after away/back.
