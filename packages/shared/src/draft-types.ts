@@ -11,9 +11,10 @@ export type DraftBodyBlock =
   | { type: "bulletList"; content: DraftListItem[] }
   | { type: "orderedList"; attrs: { start: number }; content: DraftListItem[] };
 export type DraftBody = { type: "doc"; content: DraftBodyBlock[] };
+export type DocumentHighlight = { id: string; type: "highlight"; x: number; y: number; width: number; height: number; label: string };
 export type DocumentStep = {
   id: string; type: "step"; title: string; body: DraftBody;
-  sourceUrl: string | null; assetId: string; altText: string; annotations: [];
+  sourceUrl: string | null; assetId: string; altText: string; annotations: DocumentHighlight[]; decorative?: true;
 };
 export type DocumentText = { id: string; type: "text"; body: DraftBody };
 export type DocumentBlock = DocumentStep | DocumentText;

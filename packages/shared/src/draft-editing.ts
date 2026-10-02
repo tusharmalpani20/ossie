@@ -35,6 +35,15 @@ export function getDraftLabel(doc: Y.Doc, path: DraftLabelPath): Y.Text {
   return label;
 }
 
+/** Only an explicitly saved Decorative screenshot permits blank native alt text. */
+export function draftLabelAllowsEmpty(doc: Y.Doc, path: DraftLabelPath): boolean {
+  getDraftLabel(doc, path);
+  if (path.type === "draft" && path.field === "summary") return true;
+  if (path.type !== "step" || path.field !== "altText") return false;
+  const blocks = doc.getMap("draft").get("blocks") as Y.Map<Y.Map<unknown>>;
+  return blocks.get(path.id)?.get("decorative") === true;
+}
+
 function splitSurrogate(text: string, index: number) {
   return index > 0 && index < text.length && /[\uD800-\uDBFF]/.test(text[index - 1]!) && /[\uDC00-\uDFFF]/.test(text[index]!);
 }
@@ -43,7 +52,7 @@ function splitSurrogate(text: string, index: number) {
 export function editDraftLabel(doc: Y.Doc, path: DraftLabelPath, value: string, origin: object): boolean {
   const label = getDraftLabel(doc, path);
   const maximum = path.type === "draft" ? path.field === "summary" ? 2000 : 255 : path.type === "section" || path.type === "chapter" ? 255 : 1000;
-  const minimum = path.type === "draft" && path.field === "summary" ? 0 : 1;
+  const minimum = draftLabelAllowsEmpty(doc, path) ? 0 : 1;
   draftString(value, minimum, maximum);
   if (minimum && !value.trim() || /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(value) || !origin || typeof origin !== "object") return invalidDraft();
   const before = label.toString();
