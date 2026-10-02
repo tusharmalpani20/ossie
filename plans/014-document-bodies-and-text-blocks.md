@@ -1,6 +1,6 @@
 # Collaborative Document bodies and first Text blocks
 
-Status: planned, 2026-10-02. Builds on verified label rooms (013).
+Status: implemented and verified, 2026-10-02. Builds on verified label rooms (013).
 
 ## Small useful path
 
@@ -33,3 +33,17 @@ Shared tests cover real binding XML roundtrip, marks/lists/links, empty/mixed bl
 Run affected checks and bun run check. Two-account Chromium desktop/390px verifies first Text, captured Step bodies, formatting/link/keyboard, coedit/grouping, switching/Undo, reconnect, access loss and axe. Record exact frames, deviations and limitations before origin/main.
 
 Reference: [Collaboration fragment and Undo](https://tiptap.dev/docs/editor/extensions/functionality/collaboration), official pinned package source. No unresolved product security/privacy decision is settled by this slice.
+
+## Verification and remaining limits
+
+Pinned Tiptap 3.31.4/y-tiptap 3.0.9 now bind existing nested XML fragments after room initialization. The room explicitly tracks the binding origin; a non-owning Undo plugin removes view-specific listeners/selection metadata on disposal without destroying room history. Bootstrap transactions marked nonhistorical are excluded. Native schema/converter and published binding lifecycle tests pass. Toolbar and keyboard format/Undo actions flush provider batches at both boundaries.
+
+Affected verification: 46 tests / 487 assertions pass across transport, persistence, Document persistence, shared schema/helpers and native binding tests. Final portal/extension/shared/UI typechecks and production builds pass through bun run check. Logs: /tmp/ossie-tests-014.log and /tmp/ossie-check-014.log. PostgreSQL fixtures are isolated; application fixtures are synthetic only.
+
+Final full server regression also passes: 143 tests / 2,636 assertions across 13 files (/tmp/ossie-server-all-014.log).
+
+Actual two-account Chromium verifies first Text insertion, converged body text and formatting, own Undo preserving the other actor's characters, permitted HTTPS link convergence, inline rejection of javascript links, keyboard Heading 2, switching between labels/bodies with shared Undo intact, and a retained body proposal after a real server stop followed by explicit reconnect. A captured Step body saves beside its unchanged 1920×1080 protected screenshot; an anchored Text lands between the two Steps while their displayed numbers remain 1/2. Text bodies do not create image placeholders or increase Step counts. Desktop 1440×1000 and narrow 390×844 screenshots were inspected. Narrow scroll width is 390. Both rich editor axe audits report zero violations and zero incomplete checks. Artifacts remain in /tmp/ossie-body-*014*.
+
+Actual Doop screenshots inspected before implementation: populated HGF9FFFsKF / 7U4aSl2lFF, blank 5uM2q_lH5L / bm8FgbAFrB, failure acToprI-fy / VBzrUZgPYU, insertion rtiX6mOT9l / gNpdGbmfdr. The insertion frames enumerate other block kinds and lack a dedicated first-Text/rich-toolbar composition. The focused selected-block canvas, minimal toolbar and first-Text action are an explicit composition deviation; shared controls and narrow Contents Dialog follow the existing system. No design frames were modified.
+
+Limits: field presence ships; rich relative-position collaborator carets remain future work. Fixed 500ms batching is not inactivity-only autosave. Local proposals/Undo remain browser-memory only. No actual browser rich paste, body-limit correction, body-specific membership-loss transition or six-theme claim is made; strict malformed/unsafe/bounded bodies and permission/atomicity behavior have server/shared tests, and prior label-room membership removal was verified in 013. General block/section moves, other block kinds, capture insertion into existing Drafts, annotations/redaction, retained history UI/Restore, Demo geometry/playback and distribution remain ordered work. No multi-worker or production-readiness claim is made.

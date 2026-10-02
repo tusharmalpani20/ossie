@@ -72,7 +72,7 @@ Evidence: nine real server files pass 111 tests / 2,241 assertions, including 16
 
 Controlled denial/management-role responses verified private shell clearing, safe Back focus and Member read-only fallback; actual membership loss is covered by server tests. Five inspected library/Draft/denied surfaces had zero accessibility violations/incomplete checks; no modal audit claim is made. Existing app shell and shared controls are reused; read-only Draft inspection is an explicit composition deviation. See [slice 011](../plans/011-draft-bootstrap-and-capture-finish.md) for exact frames, scenarios and limits.
 
-Slice 011 established server Finish; slice 012 below adds browser recording and review. Existing-Draft insertion, editor/collaboration/playback and Publication remain unimplemented.
+Slice 011 established server Finish; slice 012 below adds browser recording and review. Labels and Document bodies/Text insertion are delivered by slices 013–014 below; capture insertion into existing Drafts, playback and Publication remain unimplemented.
 
 ## Browser capture, recovery and new-Draft review
 
@@ -80,7 +80,7 @@ Implemented: native activeTab main-frame recording, immediate screenshot upload,
 
 Evidence: 117 real server tests / 2,346 assertions, 36 extension tests / 149 Bun assertions and `bun run check`. Actual Chromium native capture without a persistent capture-site host grant created a two-Step Document and one-Screen Demo with 1920×1080 originals. Lost action and Finish acknowledgements survived actual worker termination and recovered the original operations without duplicated uploads/content. In-page Pause, explicit/native shortcut Resume, navigation interruption, actual side-panel opening and private thumbnails were verified. Portal Document/Demo axe checks had zero violations/incomplete checks; narrow idle extension had zero violations and one offscreen contrast manual category. See [slice 012](../plans/012-browser-capture-runtime.md) for actual frame inspection, dimensions and coverage limits.
 
-Restart does not restore recording authority: Finish/review or discard and start again. Review is bounded to 200 actions; instructions are generic and alt text requires human input. Cached false connections need sign-out and re-verification. Existing-Draft insertion, recents, retake/annotation/redaction and editor/player behavior remain later work.
+Restart does not restore recording authority: Finish/review or discard and start again. Review is bounded to 200 actions; instructions are generic and alt text requires human input. Cached false connections need sign-out and re-verification. Capture insertion into existing Drafts, recents, retake/annotation/redaction and broader editor/player behavior remain later work.
 
 ## Authenticated live Draft labels
 
@@ -88,10 +88,20 @@ Implemented: shared title/summary and existing section/Step/Chapter/Screen/Guide
 
 Evidence: full server suite passed 136 / 2,527 before the final resource regression; final transport suite passes 10 / 89, store 10 / 102, shared 12 / 95 and extension 36 / 149. Final `bun run check` passes. Real two-account Chromium checks cover convergence, own Undo/Redo, required-label validation, captured Step/Guide labels, real server interruption and explicit recovery, visible correction of a 260-character merged title, and private editor clearing after actual membership removal. Inspected desktop/narrow layouts and three axe audits found zero violations; Document had zero incomplete checks, while Demo had one manual contrast category for clipped outline rows. See [slice 013](../plans/013-authenticated-draft-collaboration.md) for exact Doop references and limits.
 
-Only labels ship here. Each meaningful network update persists separately; grouped autosaves and rich text/structure/history/Restore/player remain future work. Local proposals/Undo are in-memory; no browser-process recovery or multi-worker synchronization claim is made.
+At the slice 013 checkpoint, only labels shipped and each meaningful network update persisted separately. Slice 014 below adds bounded Document bodies, Text insertion and grouped provider saves. Local proposals/Undo remain in memory; browser-process recovery and multi-worker synchronization remain unimplemented.
+
+## Collaborative Document bodies and Text insertion
+
+Implemented: rich explanatory bodies in captured Steps and Text blocks, explicit anchored Text insertion including a blank Document's first block, safe saved-body rendering, and grouped provider saves. Pinned Tiptap 3.31.4/y-tiptap 3.0.9 binds each existing nested Y.XmlFragment directly. Supported content is paragraphs, headings 2/3, hard breaks, bold/italic, bullet/decimal ordered lists and deliberate absolute HTTP/HTTPS links without credentials. Unknown nodes/attributes/marks, embedded data, NUL/unpaired UTF-16 and excessive bodies reject. Each body is bounded to 100,000 UTF-16 characters, 2,000 nodes and depth 12 within the existing 2 MiB state/1 MiB canonical limits.
+
+The provider batches local proposals in fixed 500 ms windows; discrete/focus/navigation boundaries flush explicitly. Buffered changes remain unsaved until server commit/ACK. Existing room authentication, fresh permission/session checks, revision/generation fences and atomic actor-attributed audit/history/media protection remain in force. Audit summaries count body changes and added/removed Text identities/positions without private prose. Existing captured Step identities, relative order, sources, assets and annotations stay frozen, as do sections and moves of common Text blocks; Demo structure is unchanged. Missing or stale insertion anchors reject without relocating the insertion. One root actor Undo manager covers labels, bodies and own Text insertion through a non-owning binding adapter; editor switches do not discard that history, and binding initialization is excluded.
+
+Evidence: affected suites pass 46 tests / 487 assertions and `bun run check`. Real two-account Chromium checks at 1440×1000 and 390×844 cover first Text, body editing, safe-link validation/error, keyboard heading/Bold actions, Undo surviving editor switches, convergence and a real server stop retaining the local proposal until explicit Retry. A captured Step body saved beside its complete 1920×1080 screenshot; inserting Text between two Steps preserved displayed Step numbers 1/2. Document width checks measured 1425≤1440 at desktop and 390=390 at narrow. Desktop and narrow axe checks found zero violations and zero incomplete checks. Browser body-limit overflow, authority loss during body editing and paste safety are not yet claimed. See [slice 014](../plans/014-document-bodies-and-text-blocks.md) for the bounded scope and ongoing evidence.
 
 ## Remaining ordered work
 
-Existing-Draft insertion, rich Document/Demo editing, grouped autosaves, history inspection/restore/redaction, Publications/Links/readers/embeds, Document exports, minimal analytics, appearance settings, and verified self-host deployment remain unimplemented. No production-readiness claim is made.
+Slice 014's final full server regression passes 143 tests / 2,636 assertions across 13 files; the focused shared/native-binding checks and final build also pass.
+
+Capture insertion into existing Drafts, broader Document structural controls and rich Demo editing, annotations/redaction, history inspection/restore, Publications/Links/readers/embeds, Document exports, minimal analytics, appearance settings and verified self-host deployment remain unimplemented. Slice 014's remaining browser checks are listed above; no production-readiness claim is made.
 
 The current Organization/invitation landing is an entry slice, not the full Organization overview. Its invitation administration now uses the shared server-paginated/windowed collection pattern. Only the default theme is exercised in these browser checks; six-preset appearance verification remains outstanding. Synthetic browser fixtures remain only in the local development database, never as production seed data.
