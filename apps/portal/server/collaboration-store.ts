@@ -1,10 +1,11 @@
+import { retainedDraftAssets } from "./draft-media-references";
 import { persistHeaderCausality } from "./collaboration-header-causality";
 import { persistStepCausality } from "./collaboration-step-causality";
 import { persistCalloutCausality } from "./collaboration-callout-causality";
 import { persistScreenshotCausality } from "./collaboration-screenshot-causality";
 import type { SQL, TransactionSQL } from "bun";
 import * as Y from "yjs";
-import { decodeDraft, documentDividerRecords, documentHeaderRecords, documentCalloutRecords, documentStepRecords, documentTextRecords, documentSectionRecords, DRAFT_MAX_STATE_BYTES, type Draft } from "@ossie/shared";
+import { decodeDraft, documentGifRecords, documentDividerRecords, documentHeaderRecords, documentCalloutRecords, documentStepRecords, documentTextRecords, documentSectionRecords, DRAFT_MAX_STATE_BYTES, type Draft } from "@ossie/shared";
 import { ApiError, assertCurrentSession, authenticatedMutation, type Session } from "./core";
 import { contentAccess } from "./content-store";
 import { unavailableContent } from "./content-validation";
@@ -54,13 +55,9 @@ export function collaborationScratch(state: Uint8Array, update?: Uint8Array) {
     if (doc.store.pendingStructs || doc.store.pendingDs) throw invalid();
     const encoded = Y.encodeStateAsUpdate(doc);
     if (encoded.byteLength > DRAFT_MAX_STATE_BYTES) throw new ApiError(413, "This Draft exceeds the supported size.");
-    return { state: encoded, draft: decodeDraft(encoded), texts: documentTextRecords(doc), sections: documentSectionRecords(doc), steps: documentStepRecords(doc), callouts: documentCalloutRecords(doc), headers: documentHeaderRecords(doc), dividers: documentDividerRecords(doc) };
+    return { state: encoded, draft: decodeDraft(encoded), texts: documentTextRecords(doc), sections: documentSectionRecords(doc), steps: documentStepRecords(doc), callouts: documentCalloutRecords(doc), headers: documentHeaderRecords(doc), dividers: documentDividerRecords(doc), gifs: documentGifRecords(doc) };
   } catch (error) { if (error instanceof ApiError) throw error; throw invalid(); }
   finally { doc.destroy(); }
-}
-function collaborationAssets(draft: Draft) {
-  return [...new Set(draft.kind === "document" ? draft.sections.flatMap(section => section.blocks.flatMap(block => block.type === "step" && block.assetId !== null ? [block.assetId] : []))
-    : draft.chapters.flatMap(chapter => chapter.screens.map(screen => screen.assetId)))].sort();
 }
 async function validateCollaborationAssets(tx: TransactionSQL, projectId: string, assetIds: string[]) {
   for (const id of assetIds) if (!(await tx`SELECT id FROM media_assets WHERE id=${id} AND project_id=${projectId}`)[0]) throw invalid();
@@ -71,7 +68,7 @@ export async function loadCollaborationDraft(db: SQL, auth: Session, contentId: 
     const row = await lockedDraft(tx, auth, contentId, generation);
     const current = collaborationScratch(new Uint8Array(row.encoded_state));
     if (current.draft.kind !== row.kind || current.draft.schemaVersion !== row.schema_version) throw invalid();
-    await validateCollaborationAssets(tx, row.project_id, collaborationAssets(current.draft));
+    await validateCollaborationAssets(tx, row.project_id, retainedDraftAssets(current));
     const who = await collaborationIdentity(tx, auth); await assertCurrentSession(tx, auth);
     await assertOwner?.();
     return { ...current, revision: row.revision, changed: false, identity: who };
@@ -99,9 +96,9 @@ export async function commitCollaborationUpdate(db: SQL, auth: Session, contentI
 
 /** Trusted callers validate the permitted change and finish with a lease guard inside this transaction. */
 export async function persistCollaborationDraft(tx: TransactionSQL, auth: Session, contentId: string, generation: number,
-  row: LockedCollaborationDraft, previous: {state: Uint8Array; draft: Draft}, current: {state: Uint8Array; draft: Draft},
+  row: LockedCollaborationDraft, previous: {state: Uint8Array; draft: Draft}, current: ReturnType<typeof collaborationScratch>,
   operation: string, summary: object): Promise<CollaborationDraft> {
-  const assetIds = collaborationAssets(current.draft); await validateCollaborationAssets(tx, row.project_id, assetIds);
+  const assetIds = retainedDraftAssets(current); await validateCollaborationAssets(tx, row.project_id, assetIds);
   // Causal metadata shares even canonical-equal encoded-state transactions.
   await persistScreenshotCausality(tx, auth.user_id, contentId, generation, previous, current);
   await persistStepCausality(tx, auth.user_id, contentId, generation, previous, current);

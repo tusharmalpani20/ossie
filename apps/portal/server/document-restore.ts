@@ -1,3 +1,5 @@
+import { retainedDraftAssets } from "./draft-media-references";
+import { verifiedLibraryScreenshot } from "./document-screenshot";
 import type { SQL, TransactionSQL } from "bun";
 import { createHash } from "node:crypto";
 import { type DocumentDraft, type DocumentHistoryContext, type DocumentRestoreMedia, type DocumentRestoreOperation, type DocumentRestoreProposal } from "@ossie/shared";
@@ -72,26 +74,35 @@ async function authority(tx: TransactionSQL, auth: Session, id: string): Promise
   await assertCurrentSession(tx, auth);
   return row;
 }
-function draft(state: Uint8Array): DocumentDraft {
+function documentSnapshot(state: Uint8Array) {
   try {
-    const decoded = collaborationScratch(new Uint8Array(state)).draft;
-    if (decoded.kind !== "document")
+    const snapshot = collaborationScratch(new Uint8Array(state));
+    if (snapshot.draft.kind !== "document")
       throw unavailableContent();
-    return decoded;
+    return {...snapshot, draft: snapshot.draft};
   }
   catch {
     throw unavailableContent();
   }
 }
+function draft(state: Uint8Array): DocumentDraft { return documentSnapshot(state).draft; }
 function context(row: RestoreRow): DocumentHistoryContext {
   return { id: row.id, projectId: row.projectId, kind: "document", title: row.title, revision: row.revision, generation: row.generation };
 }
-async function verifyOriginals(tx: TransactionSQL, storage: MediaStorage, row: RestoreRow, sourceHistoryId: string, requested: DocumentDraft): Promise<DocumentRestoreMedia> {
+async function verifyOriginals(tx: TransactionSQL, storage: MediaStorage, row: RestoreRow, sourceHistoryId: string, snapshot: ReturnType<typeof collaborationScratch>): Promise<DocumentRestoreMedia> {
+  const requested = snapshot.draft;
+  if (requested.kind !== "document") throw unavailableContent();
   const titles = new Map<string, string[]>();
   for (const section of requested.sections)
     for (const block of section.blocks)
       if (block.type === "step" && block.assetId !== null)
         titles.set(block.assetId, [...(titles.get(block.assetId) ?? []), block.title]);
+  const gifAssets = new Set(snapshot.gifs.map(record => record.gif.assetId));
+  for (const record of snapshot.gifs) {
+    const section = requested.sections.find(section => section.blocks.some(block => block.id === record.id));
+    const label = section ? `GIF in ${section.title}` : 'Retained GIF';
+    titles.set(record.gif.assetId, [...(titles.get(record.gif.assetId) ?? []), label]);
+  }
   const missing: DocumentRestoreMedia["missing"] = [];
   // Read sequentially under the Project lock. Immutable retained originals use
   // their durable size, not today's potentially lowered upload allowance.
@@ -104,8 +115,12 @@ async function verifyOriginals(tx: TransactionSQL, storage: MediaStorage, row: R
       try {
         const bytes = await readMediaFile(storage, asset.original_key, asset.size);
         available = bytes.byteLength === asset.size && createHash("sha256").update(bytes).digest("hex") === asset.sha256.toLowerCase();
+        if (available && gifAssets.has(assetId)) {
+          const verified = await verifiedLibraryScreenshot(tx, storage, row.projectId, assetId);
+          available = verified.mimeType === "image/gif";
+        }
       }
-      catch { /* The authorized Step context identifies the recovery blocker. */ }
+      catch { /* Saved Step/GIF locations identify the authorized recovery blocker. */ }
     }
     if (!available)
       missing.push({ assetId, stepTitles });
@@ -131,7 +146,7 @@ async function outcome(row: RestoreRow, prior: OperationRow | undefined) { retur
 export async function reviewDocumentRestore(db: SQL, storage: MediaStorage, auth: Session, id: string, historyId: string, assertOwner: () => Promise<void>) {
   return authenticatedMutation(db, auth, async (tx) => {
     const row = await authority(tx, auth, id), source = await readDocumentHistoryPoint(tx, row, historyId);
-    const requested = draft(source.state), current = draft(row.encodedState), media = await verifyOriginals(tx, storage, row, historyId, requested);
+    const snapshot = documentSnapshot(source.state), requested = snapshot.draft, current = draft(row.encodedState), media = await verifyOriginals(tx, storage, row, historyId, snapshot);
     await assertOwner();
     await assertCurrentSession(tx, auth);
     return { content: context(row), current, event: source.event, requested, media };
@@ -167,8 +182,8 @@ export async function commitDocumentRestore(db: SQL, storage: MediaStorage, auth
       throw new ApiError(409, "The current Draft changed. Review and confirm the comparison again.");
     if (row.generation >= 999999999 || row.revision >= 2147483647)
       throw new ApiError(503, "This Draft cannot be restored within the supported revision range.");
-    const source = await readDocumentHistoryPoint(tx, row, proposal.historyId), requested = draft(source.state);
-    const media = await verifyOriginals(tx, storage, row, proposal.historyId, requested);
+    const source = await readDocumentHistoryPoint(tx, row, proposal.historyId), snapshot = documentSnapshot(source.state), requested = snapshot.draft;
+    const media = await verifyOriginals(tx, storage, row, proposal.historyId, snapshot);
     if (media.missing.length)
       throw new ApiError(409, "Protected images are unavailable. Recover the recorded images before restoring this Draft.", undefined, { media });
     const generation = row.generation + 1, revision = row.revision + 1, state = Buffer.from(source.state), projection = JSON.stringify(requested);
@@ -178,7 +193,7 @@ export async function commitDocumentRestore(db: SQL, storage: MediaStorage, auth
     const auditId = (await tx `INSERT INTO audit_events(actor_id,organization_id,project_id,target_id,operation,summary) VALUES (${auth.user_id},${row.organizationId},${row.projectId},${id},'content.draft.restored',${JSON.stringify(summary)}::text::jsonb) RETURNING id::text`)[0].id as string;
     const historyId = (await tx `INSERT INTO content_history(content_id,project_id,actor_id,audit_event_id,schema_version,generation,revision,encoded_state,projection) VALUES (${id},${row.projectId},${auth.user_id},${auditId},1,${generation},${revision},${state},${projection}::text::jsonb) RETURNING id::text`)[0].id as string;
     await tx `DELETE FROM media_references WHERE project_id=${row.projectId} AND reference_kind='draft' AND reference_id=${id}`;
-    for (const assetId of [...new Set(requested.sections.flatMap(section => section.blocks.flatMap(block => block.type === "step" && block.assetId !== null ? [block.assetId] : [])))].sort()) {
+    for (const assetId of retainedDraftAssets(snapshot)) {
       await protectMediaReference(tx, row.projectId, assetId, "draft", id);
       await protectMediaReference(tx, row.projectId, assetId, "history", historyId);
     }

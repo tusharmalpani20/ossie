@@ -13,7 +13,7 @@ function structure(draft: Draft, excludedTextIds: Set<string>) {
     section.title = "";
     section.blocks = section.blocks.filter(block => block.type !== "text" || !excludedTextIds.has(block.id));
     for (const block of section.blocks) {
-      if (block.type !== "header" && block.type !== "divider") block.body = { type: "doc", content: [] };
+      if (block.type !== "header" && block.type !== "divider" && block.type !== "gif") block.body = { type: "doc", content: [] };
       else if (block.type === "header") block.title = "";
       if (block.type === "step") { block.title = ""; block.altText = ""; }
     }
@@ -57,7 +57,7 @@ export function collaborationChanges(before: Draft, after: Draft) {
       for (const block of section.blocks) {
         const next = blocks.get(block.id);
         if (!next) continue;
-        if (block.type !== "header" && block.type !== "divider" && next.type !== "header" && next.type !== "divider" && JSON.stringify(block.body) !== JSON.stringify(next.body)) result.bodies++;
+        if (block.type !== "header" && block.type !== "divider" && block.type !== "gif" && next.type !== "header" && next.type !== "divider" && next.type !== "gif" && JSON.stringify(block.body) !== JSON.stringify(next.body)) result.bodies++;
         if (block.type === "header" && next.type === "header" && block.title !== next.title) result.headerLabels++;
         if (block.type === "step" && next.type === "step" && (block.title !== next.title || block.altText !== next.altText))
           result.stepLabels++;
