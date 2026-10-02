@@ -27,6 +27,7 @@ export function getDraftLabel(doc: Y.Doc, path: DraftLabelPath): Y.Text {
     if (!(records instanceof Y.Map)) return invalidDraft();
     const found = records.get(draftId(path.id));
     if (!(found instanceof Y.Map) || found.get("id") !== path.id || path.type === "step" && found.get("type") !== "step" || path.type === "guide" && found.get("type") !== "guide") return invalidDraft();
+    if(path.type === "step" && found.get("deleted") === true)return invalidDraft();
     node = found;
     fields = path.type === "step" || path.type === "screen" ? ["title", "altText"] : path.type === "guide" ? ["title", "accessibleText"] : ["title"];
   }

@@ -37,3 +37,6 @@ export * from "./document-removal-history";
 export * from "./document-attachment-history";
 
 export * from "./document-redaction-history";
+
+export * from "./document-step-lifecycle";
+export * from "./document-step-operations";

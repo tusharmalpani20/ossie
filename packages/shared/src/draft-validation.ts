@@ -69,6 +69,35 @@ function ensureUsed(records: Y.Map<unknown>, used: Set<string>) {
   if (records.size !== used.size || [...records.keys()].some(id => !used.has(id))) invalidDraft();
 }
 
+
+/** Retained Step records share the same strict payload rules as visible Steps. */
+export function materializeDocumentStep(id: string, value: unknown): DocumentStep {
+  const candidate = map(value);
+  const block = map(value, [
+    "id", "type", "title", "body", "sourceUrl", "assetId", "altText", "annotations",
+    ...(candidate.has("deleted") ? ["deleted"] : []),
+    ...(candidate.has("decorative") ? ["decorative"] : []),
+    ...(candidate.has("crop") ? ["crop"] : [])
+  ]);
+  literal(block.get("id"), draftId(id)); literal(block.get("type"), "step");
+  if (block.has("deleted") && typeof block.get("deleted") !== "boolean") return invalidDraft();
+  if (block.has("decorative") && block.get("decorative") !== true) return invalidDraft();
+  const decorative = block.get("decorative") === true;
+  const assetId = block.get("assetId") === null ? null : draftId(block.get("assetId"));
+  const annotations = validateDocumentAnnotations(array(block.get("annotations")).toArray());
+  const step: DocumentStep = {
+    id, type: "step", title: text(block.get("title"), 1, 1000),
+    body: materializeDraftBody(block.get("body")), sourceUrl: draftSource(block.get("sourceUrl")),
+    assetId, altText: text(block.get("altText"), decorative || assetId === null ? 0 : 1, 1000), annotations,
+    ...(decorative ? { decorative: true as const } : {}),
+    ...(block.has("crop") ? { crop: validateDocumentCrop(block.get("crop")) } : {})
+  };
+  if (assetId === null && (annotations.length || block.has("crop") || block.has("decorative"))) return invalidDraft();
+  if (block.get("deleted") === true && assetId !== null) return invalidDraft();
+  if (!step.title.trim() || assetId !== null && !decorative && !step.altText.trim()) return invalidDraft();
+  return step;
+}
+
 /** Strict initial schema: future editor node types require deliberate additions here. */
 export function materializeDraft(doc: Y.Doc): Draft {
   if (doc.share.size !== 1 || !doc.share.has("draft")) return invalidDraft();
@@ -89,6 +118,7 @@ export function materializeDraft(doc: Y.Doc): Draft {
     return result;
   };
   let result: Draft;
+  const inactiveSteps: DocumentStep[] = [];
   const inactiveText: DocumentText[] = [];
   const inactiveSections: DocumentSection[] = [];
   if (kind === "document") {
@@ -108,13 +138,18 @@ export function materializeDraft(doc: Y.Doc): Draft {
       inactiveSections.push({id, title:text(section.get("title"), 1, 255), blocks:emptyArray(section.get("blockOrder"))});
       usedSections.add(id);
     }
-    // Keep removed Text identities alive for semantic insertion Redo. Their
-    // bodies remain bounded and validated even though the public Draft omits them.
+    // Hidden Text and Step insertions retain their nested authoring identities.
+    // Every payload remains validated and bounded outside the public projection.
     for (const [blockId, value] of blockRecords) {
       const candidate = map(value);
       if (!candidate.has("deleted")) continue;
-      if (candidate.get("type") !== "text" || typeof candidate.get("deleted") !== "boolean") return invalidDraft();
+      if (!["text", "step"].includes(candidate.get("type") as string) || typeof candidate.get("deleted") !== "boolean") return invalidDraft();
       if (candidate.get("deleted") !== true) continue;
+      if (candidate.get("type") === "step") {
+        const step = materializeDocumentStep(blockId, candidate);
+        node(blockId, blockRecords, [...candidate.keys()].filter(key => key !== "id"));
+        inactiveSteps.push(step); usedBlocks.add(blockId); continue;
+      }
       const block = node(blockId, blockRecords, ["type", "body", "deleted"]);
       usedBlocks.add(blockId);
       inactiveText.push({ id: blockId, type: "text", body: materializeDraftBody(block.get("body")) });
@@ -126,17 +161,10 @@ export function materializeDraft(doc: Y.Doc): Draft {
         const candidate = map(blockRecords.get(blockId));
         const type = candidate.get("type");
         if (type !== "step" && type !== "text") return invalidDraft();
-        const block = node(blockId, blockRecords, type === "step" ? ["type", "title", "body", "sourceUrl", "assetId", "altText", "annotations", ...(candidate.has("decorative") ? ["decorative"] : []), ...(candidate.has("crop") ? ["crop"] : [])] : candidate.has("deleted") ? ["type", "body", "deleted"] : ["type", "body"]);
+        const block = node(blockId, blockRecords, type === "step" ? ["type", "title", "body", "sourceUrl", "assetId", "altText", "annotations", ...(candidate.has("decorative") ? ["decorative"] : []), ...(candidate.has("crop") ? ["crop"] : []), ...(candidate.has("deleted")?["deleted"]:[])] : candidate.has("deleted") ? ["type", "body", "deleted"] : ["type", "body"]);
         usedBlocks.add(blockId);
         if (type === "text") return { id: blockId, type, body: materializeDraftBody(block.get("body")) } satisfies DocumentText;
-        if (block.has("decorative") && block.get("decorative") !== true) return invalidDraft();
-        const decorative = block.get("decorative") === true;
-        const assetId = block.get("assetId") === null ? null : draftId(block.get("assetId"));
-        const annotations = validateDocumentAnnotations(array(block.get("annotations")).toArray());
-        const step: DocumentStep = { id: blockId, type: "step", title: text(block.get("title"), 1, 1000), body: materializeDraftBody(block.get("body")), sourceUrl: draftSource(block.get("sourceUrl")), assetId, altText: text(block.get("altText"), decorative || assetId === null ? 0 : 1, 1000), annotations, ...(decorative ? { decorative: true as const } : {}), ...(block.has("crop") ? { crop: validateDocumentCrop(block.get("crop")) } : {}) };
-        if (assetId === null && (annotations.length || block.has("crop") || block.has("decorative"))) return invalidDraft();
-        if (!step.title.trim() || assetId !== null && !decorative && !step.altText.trim()) return invalidDraft();
-        return step;
+        return materializeDocumentStep(blockId, block);
       });
       return { id, title: text(section.get("title"), 1, 255), blocks };
     });
@@ -172,7 +200,8 @@ export function materializeDraft(doc: Y.Doc): Draft {
   }
   const encoder = new TextEncoder();
   const inactiveBytes = (inactiveText.length ? encoder.encode(JSON.stringify(inactiveText)).byteLength : 0)
-    + (inactiveSections.length ? encoder.encode(JSON.stringify(inactiveSections)).byteLength : 0);
+    + (inactiveSections.length ? encoder.encode(JSON.stringify(inactiveSections)).byteLength : 0)
+    + (inactiveSteps.length ? encoder.encode(JSON.stringify(inactiveSteps)).byteLength : 0);
   if (encoder.encode(JSON.stringify(result)).byteLength + inactiveBytes > DRAFT_MAX_CANONICAL_BYTES) return invalidDraft();
   return result;
 }
