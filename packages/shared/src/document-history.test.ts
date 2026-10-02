@@ -21,3 +21,12 @@ test("mixed mark audit counts stay generic while retained Highlight-only summari
 test("crop-only saved history has a truthful readable summary",()=>{
   expect(historyOperationInfo("content.draft.annotations_saved",{changes:{crop:true}}).summary).toBe("Screenshot crop changed.");
 });
+test("True Redaction history distinguishes removed derivative pixels from reversible marks", () => {
+  expect(historyOperationInfo("content.draft.redacted", {
+    changes: { sourceAssetId: "private-source", derivativeAssetId: "private-copy", annotationsRemoved: 2 },
+  })).toEqual({
+    type: "redaction",
+    label: "Screenshot redacted",
+    summary: "Selected pixels removed in a derivative; original screenshot remains stored.",
+  });
+});
