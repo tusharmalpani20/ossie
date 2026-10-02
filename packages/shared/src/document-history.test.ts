@@ -49,3 +49,13 @@ test("screenshot removal history names a Step edit without claiming file erasure
     summary: "Step screenshot removed; its text and earlier saved states remain unchanged.",
   });
 });
+
+test("screenshot attachment history distinguishes adding an image from replacement and media creation", () => {
+  expect(historyOperationInfo("content.draft.screenshot-attached", {
+    changes: { attachmentAssetId: "private-target", stepTitle: "private title", altText: true },
+  })).toEqual({
+    type: "screenshot-attachment",
+    label: "Screenshot attached",
+    summary: "Project Library screenshot attached to a Step; its text and earlier saved states remain unchanged.",
+  });
+});
