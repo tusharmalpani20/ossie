@@ -383,3 +383,17 @@ test("redaction inverses search restored source pixels and reused derivative wit
     summary: "Saved redacted derivative restored to the Step; no new image was created. Original files and earlier saved states remain unchanged." });
   expect((await history(s, "?type=redaction")).data.total).toBe(2);
 });
+
+test("manual Step lifecycle history searches and filters its readable meaning", async () => {
+  const s = await setup("history-step-lifecycle");
+  for (const action of ["created", "removed", "restored"])
+    await append(s, `content.draft.step_${action}`, { changes: { stepId: "private-step", title: "private Step title" } });
+  const result = await history(s, "?type=step-insertion");
+  expect(result.status).toBe(200);
+  expect(result.data.total).toBe(3);
+  expect(result.data.items.map((item: { summary: string }) => item.summary)).toEqual([
+    "Step insertion restored.", "Step insertion undone.", "Step added.",
+  ]);
+  expect((await history(s, "?type=step-insertion&q=insertion%20undone")).data.total).toBe(1);
+  expect((await history(s, "?type=step-insertion&q=private%20Step%20title")).data.total).toBe(0);
+});
