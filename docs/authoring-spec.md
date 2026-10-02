@@ -10,7 +10,7 @@ Current subset: slices 010–012 implement immediate Project Media Asset persist
 
 ### Connection to a chosen Ossie instance
 
-[Slice 015](../plans/015-document-collaborator-carets.md) adds named live carets and selections within Document bodies. Identity and colors are server-stamped; awareness is ephemeral and creates no authoring history. Demo stage pointers and general structural editing remain subsequent work.
+[Slice 015](../plans/015-document-collaborator-carets.md) adds named live carets and selections within Document bodies. Identity and colors are server-stamped; awareness is ephemeral and creates no authoring history. Demo stage pointers and broader structural editing remain subsequent work.
 
 The extension connects to one Ossie deployment at a time, identified by normalized origin and an editable local label. The user enters an instance URL, verifies its compatible well-known endpoint over HTTPS (localhost development is an exception), then signs in through an instance-bound one-time code. To use another instance, sign out and connect to the new origin; do not show a simultaneously connected instance switcher. Display the connected instance and Organization/Project before recording. Any pending capture stays tied to its original instance until confirmed or explicitly discarded. An unreachable instance has retry and reconnect guidance. Host permission is requested for the active tab at capture time, with clear restricted-page handling.
 
@@ -27,6 +27,10 @@ An original capture remains immutable. Blur is a visual obscuring edit. True Red
 These file types, size limit, and abandoned-session retention are accepted initial defaults in the [2026-10-01 decisions](accepted-decisions-2026-10-01.md); deployment configuration controls the file-size limit.
 
 ## Document
+
+Current ordering subset: [slice 016](../plans/016-document-block-ordering.md) ships guarded Step/Text moves within a Section or into another existing Section, including empty destinations, using named Move up/down and exact-position controls. IDs, bodies, source URLs, annotations and assets remain attached; Step numbers derive from order. Exact source/destination neighbors, revision or latest-move inverse guards and durable actor UUID receipts protect concurrent moves and uncertain recovery. Raw array moves remain disabled. Status returns the original receipt with current durable state.
+
+One chronological actor history combines native label/body/Text insertion and semantic move Undo/Redo within 100 grouped in-memory actions. A peer's later move, including away/back, makes the earlier inverse conflict. A native Text-insertion Undo after a semantic move can be unavailable; scratch preflight retains it with explicit Skip rather than corrupting order. Section creation/moves, drag handles, duplication/deletion and broader block types remain targets. Client history/proposals have in-page recovery only; browser-process restart recovery is not implemented. Runtime checks and pending browser limits are recorded in [implementation status](implementation-status.md).
 
 ### Structure and navigation
 
