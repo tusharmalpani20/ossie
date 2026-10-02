@@ -1,3 +1,7 @@
+import { DocumentGif } from "./DocumentGif";
+import { useDraftGifCreation } from "./useDraftGifCreation";
+import { api, ApiError } from "./api";
+import { navigate } from "./navigation";
 import { DocumentDivider } from "./DocumentDivider";
 import { useDraftDividerCreation } from "./useDraftDividerCreation";
 import { DocumentHeader } from "./DocumentHeader";
@@ -63,6 +67,7 @@ export function DraftEditor({
     collaboration.annotation.unknown ||
     collaboration.move.pending ||
     collaboration.move.unknown ||
+    collaboration.gif.pending || collaboration.gif.unknown ||
     collaboration.divider.pending || collaboration.divider.unknown ||
     collaboration.header.pending || collaboration.header.unknown ||
     collaboration.callout.pending || collaboration.callout.unknown ||
@@ -130,7 +135,7 @@ export function DraftEditor({
   const all = collaboration.draft ? groups(collaboration.draft) : [];
   const active = all.find((group) => group.id === selected) ?? all[0];
   const ready = !!collaboration.draft;
-  const body = active?.blockId && active.headerTitle === undefined && !active.divider
+  const body = active?.blockId && active.headerTitle === undefined && !active.divider && !active.gif
     ? collaboration.bodyBinding(active.blockId)
     : null;
   const documentDraft =
@@ -153,6 +158,22 @@ export function DraftEditor({
     check: collaboration.checkDivider, review: collaboration.reviewDivider,
     onSelect: setSelected, onNotice: setSectionNotice,
   });
+  const gifCreation = useDraftGifCreation({
+    draft: documentDraft, activeId: active?.id, state: collaboration.gif,
+    stale: collaboration.stale, create: collaboration.createGif,
+    check: collaboration.checkGif, review: collaboration.reviewGif,
+    projectId: receipt.content.projectId, onSelect: setSelected, onNotice: setSectionNotice,
+    onLibrary: () => navigate(`/projects/${receipt.content.projectId}?view=media`),
+    onFailure: async reason => {
+      if (reason instanceof ApiError && reason.status === 401) { onAccessLost(); return true; }
+      try { await api<ContentReceipt>(`/api/contents/${receipt.content.id}`); }
+      catch (authority) {
+        if (authority instanceof ApiError && [401, 403, 404, 410].includes(authority.status)) { onAccessLost(); return true; }
+        throw authority;
+      }
+      return false;
+    },
+  });
   const calloutCreation = useDraftCalloutCreation({
     draft: documentDraft, activeId: active?.id, state: collaboration.callout, stale: collaboration.stale,
     create: collaboration.createCallout, check: collaboration.checkCallout,
@@ -161,6 +182,7 @@ export function DraftEditor({
   });
   const insertionDisabled = unresolved || !collaboration.connected || !collaboration.synced;
   const openStep = (anchor: DocumentBlockPlacement) => { collaboration.boundary(); stepCreation.open(anchor); };
+  const openGif = (anchor: DocumentBlockPlacement) => { collaboration.boundary(); gifCreation.open(anchor); };
   const openDivider = (anchor: DocumentBlockPlacement) => { collaboration.boundary(); dividerCreation.open(anchor); };
   const openHeader = (anchor: DocumentBlockPlacement) => { collaboration.boundary(); headerCreation.open(anchor); };
   const openCallout = (type: "tip" | "alert", anchor: DocumentBlockPlacement) => {
@@ -244,7 +266,9 @@ export function DraftEditor({
   const status = collaboration.stale
     ? "Draft generation changed · Local proposals retained"
     : moving
-      ? collaboration.divider.pending || collaboration.divider.unknown
+      ? collaboration.gif.pending || collaboration.gif.unknown
+        ? "GIF insertion awaiting confirmation"
+        : collaboration.divider.pending || collaboration.divider.unknown
         ? "Divider insertion awaiting confirmation"
         : collaboration.header.pending || collaboration.header.unknown
           ? "Header insertion awaiting confirmation"
@@ -271,7 +295,7 @@ export function DraftEditor({
                               collaboration.sectionMove.unknown
                               ? "Section move awaiting confirmation · Editing paused"
                               : "Move awaiting confirmation · Editing paused"
-      : collaboration.divider.error || collaboration.header.error || collaboration.callout.error || collaboration.step.error || collaboration.redaction.error || collaboration.attachment.error || collaboration.removal.error || collaboration.replacement.error || collaboration.annotation.error || collaboration.move.error ||
+      : collaboration.gif.error || collaboration.divider.error || collaboration.header.error || collaboration.callout.error || collaboration.step.error || collaboration.redaction.error || collaboration.attachment.error || collaboration.removal.error || collaboration.replacement.error || collaboration.annotation.error || collaboration.move.error ||
         collaboration.sectionMove.error ||
         collaboration.sectionCreation.error ||
         collaboration.text.error ||
@@ -364,6 +388,12 @@ export function DraftEditor({
           Reconnect &amp; check
         </Button>
       </div>
+      {collaboration.gif.unknown && (!gifCreation.isOpen || collaboration.stale) && (
+        <Button variant="neutral" disabled={collaboration.gif.pending} onClick={() => void collaboration.checkGif()}>Check GIF insertion status</Button>
+      )}
+      {collaboration.gif.error && (!gifCreation.isOpen || collaboration.stale) && !collaboration.gif.unknown && !collaboration.historyUnavailable && (
+        <p className="form-error" role="alert">{collaboration.gif.error}</p>
+      )}
       {collaboration.divider.unknown && (!dividerCreation.isOpen || collaboration.stale) && (
         <Button variant="neutral" disabled={collaboration.divider.pending} onClick={() => void collaboration.checkDivider()}>Check Divider insertion status</Button>
       )}
@@ -641,9 +671,15 @@ export function DraftEditor({
                   <h3>Start writing your Document</h3>
                   <DocumentInsertionActions first disabled={insertionDisabled}
                     anchor={{ sectionId: blankSection.id, previousBlockId: null, nextBlockId: null }}
-                    onText={addText} onDivider={openDivider} onHeader={openHeader} onStep={openStep} onCallout={openCallout} />
+                    onText={addText} onGif={openGif} onDivider={openDivider} onHeader={openHeader} onStep={openStep} onCallout={openCallout} />
                 </div>
               )}
+            {active?.gif && <div>
+              <h2 id={`draft-gif-${active.id}-heading`} tabIndex={-1}>GIF block</h2>
+              <DocumentGif projectId={receipt.content.projectId} gif={active.gif}
+                resetKey={`editor:${receipt.content.generation}:${active.id}:${collaboration.stale}`}
+                onImageFailure={() => collaboration.retry()} />
+            </div>}
             {active?.divider && <div><h2 id={`draft-divider-${active.id}-heading`} tabIndex={-1}>Divider</h2><DocumentDivider /></div>}
             {active?.headerTitle !== undefined && <div className="document-header-preview"><p className="content-meta">Header preview</p><DocumentHeader title={active.headerTitle} /></div>}
             {body && (
@@ -715,7 +751,7 @@ export function DraftEditor({
                 (section) => section.blocks.length,
               ) && (
                 <DocumentInsertionActions anchor={active.anchor} disabled={insertionDisabled}
-                  onText={addText} onDivider={openDivider} onHeader={openHeader} onStep={openStep} onCallout={openCallout} />
+                  onText={addText} onGif={openGif} onDivider={openDivider} onHeader={openHeader} onStep={openStep} onCallout={openCallout} />
               )}
             {documentDraft?.sections.some(
               (section) => section.id === active?.id,
@@ -832,6 +868,7 @@ export function DraftEditor({
       {stepCreation.dialog}
       {headerCreation.dialog}
       {dividerCreation.dialog}
+      {gifCreation.dialog}
       {createSection && documentDraft && !collaboration.stale && (
         <DocumentSectionCreateDialog
           draft={documentDraft}

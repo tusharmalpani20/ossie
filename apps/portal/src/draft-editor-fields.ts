@@ -5,6 +5,7 @@ import type {
   DocumentBlockPlacement,
   DocumentAnnotation,
   DocumentCrop,
+  DocumentGif,
 } from "@ossie/shared";
 export type Field = {
   path: DraftLabelPath;
@@ -19,6 +20,7 @@ export type Group = {
   fields: Field[];
   blockId?: string;
   divider?: boolean;
+  gif?: DocumentGif;
   headerTitle?: string;
   calloutType?: "tip" | "alert";
   anchor?: DocumentBlockPlacement;
@@ -100,6 +102,7 @@ export function groups(draft: Draft): Group[] {
       for (const [index, block] of section.blocks.entries()) {
         if (block.type === "step")
           item("step", block.id, block.title, block.altText, ++position);
+        else if (block.type === "gif") result.push({ id: block.id, title: "GIF block", fields: [], gif: block });
         else if (block.type === "divider") result.push({ id: block.id, title: "Divider block", fields: [], divider: true });
         else if (block.type === "header") result.push({
           id: block.id, title: documentBlockName(block), headerTitle: block.title,
