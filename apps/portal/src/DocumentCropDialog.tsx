@@ -118,15 +118,31 @@ export function DocumentCropDialog({
           </section>
           <section>
             <h3>Step view after crop</h3>
-            <DocumentAnnotatedImage
-              src={src}
-              altText={altText}
-              decorative={decorative}
-              annotations={annotations}
-              crop={value}
-              onError={onFailed}
-            />
-            {!value && <p>Full screenshot</p>}
+            <div
+              className="crop-result-slot"
+              style={{ aspectRatio: source.width / source.height }}
+            >
+              <div
+                className="crop-result-fit"
+                style={{
+                  width:
+                    value && cropProjection(source, value)
+                      ? `${Math.min(1, value.width / value.height) * 100}%`
+                      : "100%",
+                }}
+              >
+                <DocumentAnnotatedImage
+                  className="crop-result-image"
+                  src={src}
+                  altText={altText}
+                  decorative={decorative}
+                  annotations={annotations}
+                  crop={value}
+                  onError={onFailed}
+                />
+              </div>
+            </div>
+            <p>{value ? "Cropped screenshot" : "Full screenshot"}</p>
           </section>
         </div>
         <p>
