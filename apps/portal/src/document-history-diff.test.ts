@@ -177,8 +177,7 @@ test("a Box in mixed saved marks is named by its actual type and kind-only edits
   const after = structuredClone(before);
   const step = after.sections[0]!.blocks[0]!;
   if (step.type !== "step") throw new Error();
-  // Runtime input exercises the reader before the shared Box union is added.
-  Object.assign(step.annotations[0]!, { type: "box" });
+  step.annotations[0] = { ...step.annotations[0]!, type: "box" };
   const changes = documentHistoryChanges(before, after);
   expect(changes).toEqual([{
     label: "Step 1: Review controls · annotations", kind: "text",
