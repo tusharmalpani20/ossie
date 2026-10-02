@@ -1,6 +1,6 @@
 import type { SQL, TransactionSQL } from "bun";
 import * as Y from "yjs";
-import { decodeDraft, documentTextRecords, DRAFT_MAX_STATE_BYTES, type Draft } from "@ossie/shared";
+import { decodeDraft, documentTextRecords, documentSectionRecords, DRAFT_MAX_STATE_BYTES, type Draft } from "@ossie/shared";
 import { ApiError, assertCurrentSession, authenticatedMutation, type Session } from "./core";
 import { contentAccess } from "./content-store";
 import { unavailableContent } from "./content-validation";
@@ -49,7 +49,7 @@ export function collaborationScratch(state: Uint8Array, update?: Uint8Array) {
     if (doc.store.pendingStructs || doc.store.pendingDs) throw invalid();
     const encoded = Y.encodeStateAsUpdate(doc);
     if (encoded.byteLength > DRAFT_MAX_STATE_BYTES) throw new ApiError(413, "This Draft exceeds the supported size.");
-    return { state: encoded, draft: decodeDraft(encoded), texts: documentTextRecords(doc) };
+    return { state: encoded, draft: decodeDraft(encoded), texts: documentTextRecords(doc), sections: documentSectionRecords(doc) };
   } catch (error) { if (error instanceof ApiError) throw error; throw invalid(); }
   finally { doc.destroy(); }
 }
@@ -81,6 +81,15 @@ export async function commitCollaborationUpdate(db: SQL, auth: Session, contentI
     const row = await lockedDraft(tx, auth, contentId, generation);
     if (row.revision !== expectedRevision) throw conflict();
     const previous = collaborationScratch(new Uint8Array(row.encoded_state)), current = collaborationScratch(previous.state, update);
+    // Raw collaboration may change active titles, never Section lifecycle or
+    // membership (including legacy records), nor retained hidden titles.
+    const oldSections=new Map(previous.sections.map(record=>[record.id,record]));
+    const newSections=new Map(current.sections.map(record=>[record.id,record]));
+    if(oldSections.size!==newSections.size)throw invalid();
+    for(const [id,before] of oldSections){
+      const after=newSections.get(id);
+      if(!after||before.managed!==after.managed||before.deleted!==after.deleted||before.deleted&&before.title!==after.title)throw invalid();
+    }
     // Hidden retained Text must not become a byte-only unaudited mutation.
     // Flag presence distinguishes semantic records from legacy native insertions.
     const oldTexts=new Map(previous.texts.map(record=>[record.id,record]));
