@@ -39,3 +39,13 @@ test("screenshot replacement history distinguishes a reference switch from pixel
     summary: "Step screenshot switched to a Project Media Asset; earlier saved states remain unchanged.",
   });
 });
+
+test("screenshot removal history names a Step edit without claiming file erasure", () => {
+  expect(historyOperationInfo("content.draft.screenshot-removed", {
+    changes: { sourceAssetId: "private-source", annotationsRemoved: 2, cropRemoved: true, stepTitle: "private title" },
+  })).toEqual({
+    type: "screenshot-removal",
+    label: "Screenshot removed",
+    summary: "Step screenshot removed; its text and earlier saved states remain unchanged.",
+  });
+});
