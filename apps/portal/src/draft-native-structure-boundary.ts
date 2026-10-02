@@ -1,0 +1,167 @@
+import * as Y from "yjs";
+import { materializeDraftBody } from "@ossie/shared";
+
+/** Visible local prose may be invalid until Undo corrects it; hidden prose never may. */
+export function nativeTextBoundary(doc: Y.Doc) {
+  const blocks = doc.getMap("draft").get("blocks");
+  if (!(blocks instanceof Y.Map)) return [];
+  return [...blocks].flatMap(([id, block]) => {
+    if (!(block instanceof Y.Map) || block.get("type") !== "text") return [];
+    const deleted = block.get("deleted") === true;
+    return [
+      {
+        id,
+        managed: block.has("deleted"),
+        deleted,
+        body: deleted ? materializeDraftBody(block.get("body")) : undefined,
+      },
+    ];
+  });
+}
+
+/** Hidden Steps are immutable; active invalid prose must remain Undo-correctable. */
+export function nativeStepBoundary(doc: Y.Doc) {
+  const blocks = doc.getMap("draft").get("blocks");
+  if (!(blocks instanceof Y.Map)) return [];
+  return [...blocks].flatMap(([id, block]) => {
+    if (!(block instanceof Y.Map) || block.get("type") !== "step") return [];
+    const deleted = block.get("deleted") === true;
+    return [{
+      id, managed: block.has("deleted"), deleted,
+      // Y containers keep their identities on both sides. Their JSON captures every
+      // retained field without requiring active labels/body to validate first.
+      payload: deleted ? JSON.stringify(block.toJSON()) : undefined,
+    }];
+  }).sort((a, b) => a.id.localeCompare(b.id));
+}
+
+/** Native prose history must not alter managed callout identity or membership. */
+export function nativeCalloutBoundary(doc: Y.Doc) {
+  const root = doc.getMap("draft"), blocks = root.get("blocks"), sections = root.get("sections");
+  if (!(blocks instanceof Y.Map) || !(sections instanceof Y.Map)) return [];
+  const identity = (type: Y.AbstractType<any>) => type._item ?
+    [type._item.id.client, type._item.id.clock] : null;
+  return [...blocks].flatMap(([id, block]) => {
+    if (!(block instanceof Y.Map) || !["tip", "alert"].includes(String(block.get("type")))) return [];
+    const deleted = block.get("deleted") === true;
+    const body = block.get("body");
+    if (!(body instanceof Y.XmlFragment)) throw new Error("Invalid callout body");
+    const membership = [...sections].flatMap(([sectionId, section]) => {
+      if (!(section instanceof Y.Map)) return [];
+      const order = section.get("blockOrder");
+      if (!(order instanceof Y.Array)) return [];
+      const ids = order.toArray(), index = ids.indexOf(id);
+      return index < 0 ? [] : [{ sectionId, previous: ids[index - 1] ?? null, next: ids[index + 1] ?? null }];
+    });
+    return [{
+      id, type: block.get("type"), managed: block.has("deleted"), deleted,
+      mapIdentity: identity(block), bodyIdentity: identity(body), membership,
+      // Active invalid prose can be corrected. Hidden payload is never editable.
+      payload: deleted ? JSON.stringify(block.toJSON()) : undefined
+    }];
+  }).sort((a, b) => a.id.localeCompare(b.id));
+}
+
+/** Native prose history must not alter managed Header identity or membership. */
+export function nativeHeaderBoundary(doc: Y.Doc) {
+  const root = doc.getMap("draft"), blocks = root.get("blocks"), sections = root.get("sections");
+  if (!(blocks instanceof Y.Map) || !(sections instanceof Y.Map)) return [];
+  const identity = (type: Y.AbstractType<any>) => type._item ?
+    [type._item.id.client, type._item.id.clock] : null;
+  return [...blocks].flatMap(([id, block]) => {
+    if (!(block instanceof Y.Map) || block.get("type") !== "header") return [];
+    const deleted = block.get("deleted") === true;
+    const title = block.get("title");
+    if (!(title instanceof Y.Text)) throw new Error("Invalid Header title");
+    const membership = [...sections].flatMap(([sectionId, section]) => {
+      if (!(section instanceof Y.Map)) return [];
+      const order = section.get("blockOrder");
+      if (!(order instanceof Y.Array)) return [];
+      const ids = order.toArray(), index = ids.indexOf(id);
+      return index < 0 ? [] : [{ sectionId, previous: ids[index - 1] ?? null, next: ids[index + 1] ?? null }];
+    });
+    return [{
+      id, type: block.get("type"), managed: block.has("deleted"), deleted,
+      mapIdentity: identity(block), titleIdentity: identity(title), membership,
+      // Active invalid titles can be corrected. Hidden payload is never editable.
+      payload: deleted ? JSON.stringify(block.toJSON()) : undefined
+    }];
+  }).sort((a, b) => a.id.localeCompare(b.id));
+}
+
+/** Native prose history must not alter managed Divider identity or membership. */
+export function nativeDividerBoundary(doc: Y.Doc) {
+  const root = doc.getMap("draft"), blocks = root.get("blocks"), sections = root.get("sections");
+  if (!(blocks instanceof Y.Map) || !(sections instanceof Y.Map)) return [];
+  const identity = (type: Y.AbstractType<any>) => type._item ?
+    [type._item.id.client, type._item.id.clock] : null;
+  return [...blocks].flatMap(([id, block]) => {
+    if (!(block instanceof Y.Map) || block.get("type") !== "divider") return [];
+    const deleted = block.get("deleted") === true;
+    const membership = [...sections].flatMap(([sectionId, section]) => {
+      if (!(section instanceof Y.Map)) return [];
+      const order = section.get("blockOrder");
+      if (!(order instanceof Y.Array)) return [];
+      const ids = order.toArray();
+      return ids.includes(id) ? [{ sectionId, order: ids }] : [];
+    });
+    return [{
+      id, type: block.get("type"), managed: block.has("deleted"), deleted,
+      mapIdentity: identity(block), membership,
+      // Divider payload is fixed and must never enter native label/body history.
+      payload: deleted ? JSON.stringify(block.toJSON()) : undefined
+    }];
+  }).sort((a, b) => a.id.localeCompare(b.id));
+}
+
+/** Active titles may need local Undo correction; hidden titles are immutable. */
+export function nativeSectionBoundary(doc: Y.Doc) {
+  const sections = doc.getMap("draft").get("sections");
+  if (!(sections instanceof Y.Map)) return [];
+  return [...sections]
+    .map(([id, section]) => {
+      if (!(section instanceof Y.Map)) throw new Error("Invalid Section");
+      const deleted = section.get("deleted") === true;
+      const title = section.get("title");
+      if (deleted && !(title instanceof Y.Text))
+        throw new Error("Invalid hidden Section title");
+      return {
+        id,
+        managed: section.has("deleted"),
+        deleted,
+        title: deleted ? (title as Y.Text).toString() : undefined,
+      };
+    })
+    .sort((a, b) => a.id.localeCompare(b.id));
+}
+
+/** Native prose history must not alter managed Gif identity or membership. */
+export function nativeGifBoundary(doc: Y.Doc) {
+  const root = doc.getMap("draft"), blocks = root.get("blocks"), sections = root.get("sections");
+  if (!(blocks instanceof Y.Map) || !(sections instanceof Y.Map)) return [];
+  const identity = (type: Y.AbstractType<any>) => type._item ?
+    [type._item.id.client, type._item.id.clock] : null;
+  return [...blocks].flatMap(([id, block]) => {
+    if (!(block instanceof Y.Map) || block.get("type") !== "gif") return [];
+    // toJSON erases Y.Text representation. Frozen GIF fields must remain
+    // primitive values even before a native inverse repairs another label.
+    if (block.get("id") !== id || typeof block.get("assetId") !== "string" || typeof block.get("altText") !== "string" ||
+      (block.has("decorative") && block.get("decorative") !== true))
+      throw new Error("Invalid frozen GIF payload");
+    const deleted = block.get("deleted") === true;
+    const membership = [...sections].flatMap(([sectionId, section]) => {
+      if (!(section instanceof Y.Map)) return [];
+      const order = section.get("blockOrder");
+      if (!(order instanceof Y.Array)) return [];
+      const ids = order.toArray();
+      return ids.includes(id) ? [{ sectionId, order: ids }] : [];
+    });
+    return [{
+      id, type: block.get("type"), managed: block.has("deleted"), deleted,
+      mapIdentity: identity(block), membership,
+      // Gif payload is fixed and must never enter native label/body history.
+      payload: JSON.stringify(block.toJSON())
+    }];
+  }).sort((a, b) => a.id.localeCompare(b.id));
+}
+

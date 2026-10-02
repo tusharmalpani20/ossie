@@ -83,7 +83,7 @@ test("inserted native body groups remain applicable after nested parent Undo/Red
       const current = decodeDraft(Y.encodeStateAsUpdate(doc));
       if (current.kind !== "document") throw new Error();
       const block = current.sections[0]!.blocks[0];
-      if (block?.type === "header" || block?.type === "divider") throw new Error("Body block expected");
+      if (block?.type === "header" || block?.type === "divider" || block?.type === "gif") throw new Error("Body block expected");
       return block;
     };
     await history.run("undo", nativeOnly);

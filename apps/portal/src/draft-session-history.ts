@@ -1,4 +1,5 @@
 import * as Y from "yjs";
+import { nativeTextBoundary, nativeStepBoundary, nativeCalloutBoundary, nativeHeaderBoundary, nativeDividerBoundary, nativeGifBoundary, nativeSectionBoundary } from "./draft-native-structure-boundary";
 import { NativeAltBoundary } from "./draft-native-alt-boundary";
 import {
   ActorDraftUndo,
@@ -7,13 +8,14 @@ import {
   documentStepRecords,
   documentHeaderRecords,
   documentDividerRecords,
+  documentGifRecords,
+  type DocumentGifOperation,
   type DocumentDividerOperation,
   type DocumentHeaderOperation,
   documentCalloutRecords,
   type DocumentCalloutOperation,
   type DocumentStepOperation,
   documentSectionRecords,
-  materializeDraftBody,
   createDraftUndoDeleteFilter,
   type DocumentBlockPlacement,
   type DocumentSectionPlacement,
@@ -59,6 +61,7 @@ export type SectionLifecycleHistory = {
   revision: number;
 };
 export type CalloutHistory = Omit<DocumentCalloutOperation, "sourceOperationId"> & { sourceOperationId: string };
+export type GifHistory = Omit<DocumentGifOperation, "sourceOperationId"> & { sourceOperationId: string };
 export type DividerHistory = Omit<DocumentDividerOperation, "sourceOperationId"> & { sourceOperationId: string };
 export type HeaderHistory = Omit<DocumentHeaderOperation, "sourceOperationId"> & { sourceOperationId: string };
 export type StepHistory = Omit<DocumentStepOperation, "sourceOperationId"> & { sourceOperationId: string };
@@ -83,6 +86,7 @@ type Entry =
   | { type: "step"; step: StepHistory }
   | { type: "header"; header: HeaderHistory }
   | { type: "divider"; divider: DividerHistory }
+  | { type: "gif"; gif: GifHistory }
   | { type: "callout"; callout: CalloutHistory }
   | { type: "section"; section: SectionMoveHistory }
   | { type: "sectionLifecycle"; section: SectionLifecycleHistory }
@@ -92,140 +96,6 @@ type Entry =
   | { type: "attachment"; attachment: AttachmentHistory }
   | { type: "redaction"; redaction: RedactionHistory };
 export type HistoryDirection = "undo" | "redo";
-
-/** Visible local prose may be invalid until Undo corrects it; hidden prose never may. */
-function nativeTextBoundary(doc: Y.Doc) {
-  const blocks = doc.getMap("draft").get("blocks");
-  if (!(blocks instanceof Y.Map)) return [];
-  return [...blocks].flatMap(([id, block]) => {
-    if (!(block instanceof Y.Map) || block.get("type") !== "text") return [];
-    const deleted = block.get("deleted") === true;
-    return [
-      {
-        id,
-        managed: block.has("deleted"),
-        deleted,
-        body: deleted ? materializeDraftBody(block.get("body")) : undefined,
-      },
-    ];
-  });
-}
-
-/** Hidden Steps are immutable; active invalid prose must remain Undo-correctable. */
-function nativeStepBoundary(doc: Y.Doc) {
-  const blocks = doc.getMap("draft").get("blocks");
-  if (!(blocks instanceof Y.Map)) return [];
-  return [...blocks].flatMap(([id, block]) => {
-    if (!(block instanceof Y.Map) || block.get("type") !== "step") return [];
-    const deleted = block.get("deleted") === true;
-    return [{
-      id, managed: block.has("deleted"), deleted,
-      // Y containers keep their identities on both sides. Their JSON captures every
-      // retained field without requiring active labels/body to validate first.
-      payload: deleted ? JSON.stringify(block.toJSON()) : undefined,
-    }];
-  }).sort((a, b) => a.id.localeCompare(b.id));
-}
-
-/** Native prose history must not alter managed callout identity or membership. */
-function nativeCalloutBoundary(doc: Y.Doc) {
-  const root = doc.getMap("draft"), blocks = root.get("blocks"), sections = root.get("sections");
-  if (!(blocks instanceof Y.Map) || !(sections instanceof Y.Map)) return [];
-  const identity = (type: Y.AbstractType<any>) => type._item ?
-    [type._item.id.client, type._item.id.clock] : null;
-  return [...blocks].flatMap(([id, block]) => {
-    if (!(block instanceof Y.Map) || !["tip", "alert"].includes(String(block.get("type")))) return [];
-    const deleted = block.get("deleted") === true;
-    const body = block.get("body");
-    if (!(body instanceof Y.XmlFragment)) throw new Error("Invalid callout body");
-    const membership = [...sections].flatMap(([sectionId, section]) => {
-      if (!(section instanceof Y.Map)) return [];
-      const order = section.get("blockOrder");
-      if (!(order instanceof Y.Array)) return [];
-      const ids = order.toArray(), index = ids.indexOf(id);
-      return index < 0 ? [] : [{ sectionId, previous: ids[index - 1] ?? null, next: ids[index + 1] ?? null }];
-    });
-    return [{
-      id, type: block.get("type"), managed: block.has("deleted"), deleted,
-      mapIdentity: identity(block), bodyIdentity: identity(body), membership,
-      // Active invalid prose can be corrected. Hidden payload is never editable.
-      payload: deleted ? JSON.stringify(block.toJSON()) : undefined
-    }];
-  }).sort((a, b) => a.id.localeCompare(b.id));
-}
-
-/** Native prose history must not alter managed Header identity or membership. */
-function nativeHeaderBoundary(doc: Y.Doc) {
-  const root = doc.getMap("draft"), blocks = root.get("blocks"), sections = root.get("sections");
-  if (!(blocks instanceof Y.Map) || !(sections instanceof Y.Map)) return [];
-  const identity = (type: Y.AbstractType<any>) => type._item ?
-    [type._item.id.client, type._item.id.clock] : null;
-  return [...blocks].flatMap(([id, block]) => {
-    if (!(block instanceof Y.Map) || block.get("type") !== "header") return [];
-    const deleted = block.get("deleted") === true;
-    const title = block.get("title");
-    if (!(title instanceof Y.Text)) throw new Error("Invalid Header title");
-    const membership = [...sections].flatMap(([sectionId, section]) => {
-      if (!(section instanceof Y.Map)) return [];
-      const order = section.get("blockOrder");
-      if (!(order instanceof Y.Array)) return [];
-      const ids = order.toArray(), index = ids.indexOf(id);
-      return index < 0 ? [] : [{ sectionId, previous: ids[index - 1] ?? null, next: ids[index + 1] ?? null }];
-    });
-    return [{
-      id, type: block.get("type"), managed: block.has("deleted"), deleted,
-      mapIdentity: identity(block), titleIdentity: identity(title), membership,
-      // Active invalid titles can be corrected. Hidden payload is never editable.
-      payload: deleted ? JSON.stringify(block.toJSON()) : undefined
-    }];
-  }).sort((a, b) => a.id.localeCompare(b.id));
-}
-
-/** Native prose history must not alter managed Divider identity or membership. */
-function nativeDividerBoundary(doc: Y.Doc) {
-  const root = doc.getMap("draft"), blocks = root.get("blocks"), sections = root.get("sections");
-  if (!(blocks instanceof Y.Map) || !(sections instanceof Y.Map)) return [];
-  const identity = (type: Y.AbstractType<any>) => type._item ?
-    [type._item.id.client, type._item.id.clock] : null;
-  return [...blocks].flatMap(([id, block]) => {
-    if (!(block instanceof Y.Map) || block.get("type") !== "divider") return [];
-    const deleted = block.get("deleted") === true;
-    const membership = [...sections].flatMap(([sectionId, section]) => {
-      if (!(section instanceof Y.Map)) return [];
-      const order = section.get("blockOrder");
-      if (!(order instanceof Y.Array)) return [];
-      const ids = order.toArray();
-      return ids.includes(id) ? [{ sectionId, order: ids }] : [];
-    });
-    return [{
-      id, type: block.get("type"), managed: block.has("deleted"), deleted,
-      mapIdentity: identity(block), membership,
-      // Divider payload is fixed and must never enter native label/body history.
-      payload: deleted ? JSON.stringify(block.toJSON()) : undefined
-    }];
-  }).sort((a, b) => a.id.localeCompare(b.id));
-}
-
-/** Active titles may need local Undo correction; hidden titles are immutable. */
-function nativeSectionBoundary(doc: Y.Doc) {
-  const sections = doc.getMap("draft").get("sections");
-  if (!(sections instanceof Y.Map)) return [];
-  return [...sections]
-    .map(([id, section]) => {
-      if (!(section instanceof Y.Map)) throw new Error("Invalid Section");
-      const deleted = section.get("deleted") === true;
-      const title = section.get("title");
-      if (deleted && !(title instanceof Y.Text))
-        throw new Error("Invalid hidden Section title");
-      return {
-        id,
-        managed: section.has("deleted"),
-        deleted,
-        title: deleted ? (title as Y.Text).toString() : undefined,
-      };
-    })
-    .sort((a, b) => a.id.localeCompare(b.id));
-}
 
 /** One chronology; a native action never crosses an intervening server move. */
 export class DraftSessionHistory {
@@ -240,6 +110,8 @@ export class DraftSessionHistory {
   };
   private calloutRevision = 0;
   private readonly calloutReceipts = new Set<string>();
+  private gifRevision = 0;
+  private readonly gifReceipts = new Set<string>();
   private dividerRevision = 0;
   private readonly dividerReceipts = new Set<string>();
   private headerRevision = 0;
@@ -302,6 +174,10 @@ export class DraftSessionHistory {
       entry.type === "callout" ? [entry.callout.sourceOperationId] : []));
     for (const id of this.calloutReceipts)
       if (!retainedCallouts.has(id)) this.calloutReceipts.delete(id);
+    const retainedGifs = new Set([...this.undo, ...this.redo].flatMap(entry =>
+      entry.type === "gif" ? [entry.gif.sourceOperationId] : []));
+    for (const id of this.gifReceipts)
+      if (!retainedGifs.has(id)) this.gifReceipts.delete(id);
     const retainedDividers = new Set([...this.undo, ...this.redo].flatMap(entry =>
       entry.type === "divider" ? [entry.divider.sourceOperationId] : []));
     for (const id of this.dividerReceipts)
@@ -322,6 +198,8 @@ export class DraftSessionHistory {
             ? [entry.text.blockId]
             : entry.type === "callout"
               ? [entry.callout.blockId]
+              : entry.type === "gif"
+                ? [entry.gif.gifId]
               : entry.type === "divider"
                 ? [entry.divider.dividerId]
                 : entry.type === "header"
@@ -414,6 +292,20 @@ export class DraftSessionHistory {
     this.headerReceipts.add(operation.operationId);
     this.headerRevision = operation.revision;
     this.latestOwn.set(operation.headerId, operation.operationId);
+    this.trim();
+    this.unavailable = "";
+    this.changed();
+  }
+  confirmGif(operation: DocumentGifOperation) {
+    if (this.gifReceipts.has(operation.operationId) || operation.revision <= this.gifRevision) return;
+    if (operation.action !== "create" || operation.sourceOperationId !== null)
+      throw new Error("Only the original GIF insertion can enter history.");
+    this.actor.stopCapturing();
+    this.drop(this.redo.splice(0));
+    this.undo.push({ type: "gif", gif: { ...structuredClone(operation), sourceOperationId: operation.operationId } });
+    this.gifReceipts.add(operation.operationId);
+    this.gifRevision = operation.revision;
+    this.latestOwn.set(operation.gifId, operation.operationId);
     this.trim();
     this.unavailable = "";
     this.changed();
@@ -612,6 +504,7 @@ export class DraftSessionHistory {
       const beforeCallouts = nativeCalloutBoundary(scratch);
       const beforeHeaders = nativeHeaderBoundary(scratch);
       const beforeDividers = nativeDividerBoundary(scratch);
+      const beforeGifs = nativeGifBoundary(scratch);
       const copy = { ...item, meta: new Map() };
       if (direction === "undo") manager.undoStack = [copy];
       else manager.redoStack = [copy];
@@ -660,6 +553,9 @@ export class DraftSessionHistory {
       }));
       if (JSON.stringify(projectDividers(beforeDividers)) !==
         JSON.stringify(projectDividers(nativeDividerBoundary(scratch)))) return false;
+      documentGifRecords(scratch);
+      if (JSON.stringify(projectDividers(beforeGifs)) !==
+        JSON.stringify(projectDividers(nativeGifBoundary(scratch)))) return false;
       documentHeaderRecords(scratch);
       if (JSON.stringify(beforeHeaders) !== JSON.stringify(nativeHeaderBoundary(scratch))) return false;
       documentCalloutRecords(scratch);
@@ -735,6 +631,7 @@ export class DraftSessionHistory {
     callout?: (entry: CalloutHistory, direction: HistoryDirection, latestOwnOperation: string) => Promise<DocumentCalloutOperation>,
     header?: (entry: HeaderHistory, direction: HistoryDirection, latestOwnOperation: string) => Promise<DocumentHeaderOperation>,
     divider?: (entry: DividerHistory, direction: HistoryDirection, latestOwnOperation: string) => Promise<DocumentDividerOperation>,
+    gif?: (entry: GifHistory, direction: HistoryDirection, latestOwnOperation: string) => Promise<DocumentGifOperation>,
   ) {
     if (this.busy) return;
     const from = this[direction],
@@ -745,7 +642,12 @@ export class DraftSessionHistory {
     this.unavailable = "";
     this.changed();
     try {
-      if (entry.type === "divider") {
+      if (entry.type === "gif") {
+        if (!gif) throw new Error("GIF insertion history is unavailable.");
+        const receipt = await gif(entry.gif, direction, this.latestOwn.get(entry.gif.gifId) ?? entry.gif.operationId);
+        this.latestOwn.set(receipt.gifId, receipt.operationId);
+        entry.gif = { ...entry.gif, operationId: receipt.operationId, revision: receipt.revision };
+      } else if (entry.type === "divider") {
         if (!divider) throw new Error("Divider insertion history is unavailable.");
         const receipt = await divider(entry.divider, direction, this.latestOwn.get(entry.divider.dividerId) ?? entry.divider.operationId);
         this.latestOwn.set(receipt.dividerId, receipt.operationId);
@@ -911,6 +813,7 @@ export class DraftSessionHistory {
     this.stepReceipts.clear();
     this.headerReceipts.clear();
     this.dividerReceipts.clear();
+    this.gifReceipts.clear();
     this.latestOwnScreenshot.clear();
     this.screenshotReceipts.clear();
     this.latestOwn.clear();
