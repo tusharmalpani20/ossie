@@ -339,3 +339,68 @@ test("Section creation wire titles and guards reject unsupported values", () => 
     expect(() => sectionProposal({ ...body, extra: true })).toThrow();
     expect(sectionProposal({ ...body, title: " Notes " }).title).toBe("Notes");
 });
+
+test.each(["section-map", "section-title", "section-order", "text-map", "text-body", "step-map", "step-body"])("raw identical node replacement %s rejects without persistence or peer identity loss", async (field) => {
+  const s = await setup(`section-node-${field}`), a = connect(s.actor.client, s.id), b = connect(s.other.client, s.id);
+  try {
+    await a.ready();
+    await b.ready();
+    const created = await request(s.id, crypto.randomUUID(), s.actor.client, createProposal(s));
+    expect(created.status).toBe(200);
+    const removed = await request(s.id, crypto.randomUUID(), s.actor.client, inverse(created.data.operation, "remove"));
+    expect(removed.status).toBe(200);
+    async function textAction(body: object) { const response = await fetch(`${server.url.origin}/api/contents/${s.id}/text-operations/${crypto.randomUUID()}`, { method: "POST", headers: { cookie: s.actor.client.cookie, origin: fixture.origin, "content-type": "application/json" }, body: JSON.stringify(body) }); return { status: response.status, data: await response.json() }; }
+    const textCreated = await textAction({ generation: 1, action: "create", blockId: null, placement: { sectionId: s.first, previousBlockId: s.blocks.at(-1), nextBlockId: null }, expectedRevision: 3, expectedOperationId: null, expectedBodyDigest: null });
+    expect(textCreated.status).toBe(200);
+    const textRemoved = await textAction({ generation: 1, action: "remove", blockId: textCreated.data.operation.blockId, placement: textCreated.data.operation.placement, expectedRevision: null, expectedOperationId: textCreated.data.operation.operationId, expectedBodyDigest: textCreated.data.operation.bodyDigest });
+    expect(textRemoved.status).toBe(200);
+    const sectionId = created.data.operation.sectionId, textId = textCreated.data.operation.blockId;
+    await waitFor(() => { const section = (a.doc.getMap("draft").get("sections") as Y.Map<Y.Map<unknown>>).get(sectionId), text = (a.doc.getMap("draft").get("blocks") as Y.Map<Y.Map<unknown>>).get(textId), peerSection = (b.doc.getMap("draft").get("sections") as Y.Map<Y.Map<unknown>>).get(sectionId), peerText = (b.doc.getMap("draft").get("blocks") as Y.Map<Y.Map<unknown>>).get(textId); return section?.get("deleted") === true && text?.get("deleted") === true && peerSection?.get("deleted") === true && peerText?.get("deleted") === true; }, "retained records synced");
+    const peerSection = (b.doc.getMap("draft").get("sections") as Y.Map<Y.Map<unknown>>).get(sectionId)!, peerTitle = peerSection.get("title"), peerOrder = peerSection.get("blockOrder"), peerText = (b.doc.getMap("draft").get("blocks") as Y.Map<Y.Map<unknown>>).get(textId)!, peerBody = peerText.get("body"), peerStep = (b.doc.getMap("draft").get("blocks") as Y.Map<Y.Map<unknown>>).get(s.blocks[0]!)!, peerStepBody = peerStep.get("body"), before = (await fixture.db `SELECT encoded_state FROM content_drafts WHERE content_id=${s.id}`)[0].encoded_state;
+    let closed = false;
+    a.provider.on("close", () => { closed = true; });
+    const root = a.doc.getMap("draft"), sections = root.get("sections") as Y.Map<Y.Map<unknown>>, blocks = root.get("blocks") as Y.Map<Y.Map<unknown>>, title = new Y.Text();
+    title.insert(0, "Notes");
+    const body = new Y.XmlFragment();
+    body.insert(0, [new Y.XmlElement("paragraph")]);
+    a.doc.transact(() => { if (field === "section-map")
+      sections.set(sectionId, new Y.Map<unknown>([["id", sectionId], ["title", title], ["blockOrder", new Y.Array<string>()], ["deleted", true]]));
+    else if (field === "section-title")
+      sections.get(sectionId)!.set("title", title);
+    else if (field === "section-order")
+      sections.get(sectionId)!.set("blockOrder", new Y.Array<string>());
+    else if (field === "text-map")
+      blocks.set(textId, new Y.Map<unknown>([["id", textId], ["type", "text"], ["body", body], ["deleted", true]]));
+    else if (field === "text-body")
+      blocks.get(textId)!.set("body", body);
+    else if (field === "step-body")
+      blocks.get(s.blocks[0]!)!.set("body", body);
+    else {
+      const id = s.blocks[0]!, old = blocks.get(id)!, label = new Y.Text(), alt = new Y.Text();
+      label.insert(0, (old.get("title") as Y.Text).toString());
+      alt.insert(0, (old.get("altText") as Y.Text).toString());
+      blocks.set(id, new Y.Map<unknown>([["id", id], ["type", "step"], ["title", label], ["body", body], ["sourceUrl", old.get("sourceUrl")], ["assetId", old.get("assetId")], ["altText", alt], ["annotations", new Y.Array()]]));
+    } });
+    await waitFor(() => closed, "unsupported identity writer closed");
+    a.websocket.disconnect();
+    expect((await fixture.db `SELECT encoded_state FROM content_drafts WHERE content_id=${s.id}`)[0].encoded_state).toEqual(before);
+    expect(await counts(s.id)).toEqual({ history: 5, audit: 5, operations: 2 });
+    expect(peerSection.get("title")).toBe(peerTitle);
+    expect(peerSection.get("blockOrder")).toBe(peerOrder);
+    expect(peerText.get("body")).toBe(peerBody);
+    expect(peerStep.get("body")).toBe(peerStepBody);
+    const restored = await request(s.id, crypto.randomUUID(), s.actor.client, inverse(removed.data.operation, "restore"));
+    expect(restored.status).toBe(200);
+    expect((await textAction({ generation: 1, action: "restore", blockId: textId, placement: textCreated.data.operation.placement, expectedRevision: null, expectedOperationId: textRemoved.data.operation.operationId, expectedBodyDigest: textCreated.data.operation.bodyDigest })).status).toBe(200);
+    await waitFor(() => canonical(b.doc).sections.length === 3 && canonical(b.doc).sections[0]!.blocks.length === 4, "legitimate restore after rejection");
+    expect((b.doc.getMap("draft").get("sections") as Y.Map<Y.Map<unknown>>).get(sectionId)).toBe(peerSection);
+    expect(peerSection.get("title")).toBe(peerTitle);
+    expect((b.doc.getMap("draft").get("blocks") as Y.Map<Y.Map<unknown>>).get(textId)).toBe(peerText);
+    expect(peerText.get("body")).toBe(peerBody);
+    expect(peerStep.get("body")).toBe(peerStepBody);
+  }
+  finally {
+    await a.close();
+    await b.close();
+  }
+});

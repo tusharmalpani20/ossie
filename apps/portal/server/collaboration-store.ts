@@ -5,6 +5,7 @@ import { ApiError, assertCurrentSession, authenticatedMutation, type Session } f
 import { contentAccess } from "./content-store";
 import { unavailableContent } from "./content-validation";
 import { protectMediaReference } from "./media-assets";
+import { assertRawDraftRecords } from "./collaboration-records";
 import { supportedCollaborationChange, collaborationChanges } from "./collaboration-differences";
 
 export type CollaborationDraft = {
@@ -81,25 +82,7 @@ export async function commitCollaborationUpdate(db: SQL, auth: Session, contentI
     const row = await lockedDraft(tx, auth, contentId, generation);
     if (row.revision !== expectedRevision) throw conflict();
     const previous = collaborationScratch(new Uint8Array(row.encoded_state)), current = collaborationScratch(previous.state, update);
-    // Raw collaboration may change active titles, never Section lifecycle or
-    // membership (including legacy records), nor retained hidden titles.
-    const oldSections=new Map(previous.sections.map(record=>[record.id,record]));
-    const newSections=new Map(current.sections.map(record=>[record.id,record]));
-    if(oldSections.size!==newSections.size)throw invalid();
-    for(const [id,before] of oldSections){
-      const after=newSections.get(id);
-      if(!after||before.managed!==after.managed||before.deleted!==after.deleted||before.deleted&&before.title!==after.title)throw invalid();
-    }
-    // Hidden retained Text must not become a byte-only unaudited mutation.
-    // Flag presence distinguishes semantic records from legacy native insertions.
-    const oldTexts=new Map(previous.texts.map(record=>[record.id,record]));
-    const newTexts=new Map(current.texts.map(record=>[record.id,record]));
-    for(const [id,before] of oldTexts){
-      const after=newTexts.get(id);
-      if(!after){if(before.managed)throw invalid();continue;}
-      if(before.managed!==after.managed||before.deleted!==after.deleted||before.deleted&&JSON.stringify(before.body)!==JSON.stringify(after.body))throw invalid();
-    }
-    for(const [id,after] of newTexts)if(!oldTexts.has(id)&&after.managed)throw invalid();
+    assertRawDraftRecords(previous,current);
     if (current.draft.kind !== row.kind || current.draft.schemaVersion !== row.schema_version || !supportedCollaborationChange(previous.draft, current.draft)) throw invalid();
     const receipt = await persistCollaborationDraft(tx, auth, contentId, generation, row, previous, current,
       "content.draft.edited", collaborationChanges(previous.draft, current.draft));

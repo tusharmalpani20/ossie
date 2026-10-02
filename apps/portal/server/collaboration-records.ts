@@ -1,0 +1,84 @@
+import * as Y from "yjs";
+import type { DocumentSectionRecord, DocumentTextRecord } from "@ossie/shared";
+import { ApiError } from "./core";
+type Records = {
+  state: Uint8Array;
+  sections: DocumentSectionRecord[];
+  texts: DocumentTextRecord[];
+};
+const invalid = () => new ApiError(422, "This Draft update is invalid or changes unsupported structure.");
+/** Raw updates retain authoring records; trusted lifecycle commands use their own guards. */
+export function assertRawDraftRecords(previous: Records, current: Records) {
+  const oldSections = new Map(previous.sections.map(record => [record.id, record]));
+  const newSections = new Map(current.sections.map(record => [record.id, record]));
+  if (oldSections.size !== newSections.size)
+    throw invalid();
+  for (const [id, before] of oldSections) {
+    const after = newSections.get(id);
+    if (!after || before.managed !== after.managed || before.deleted !== after.deleted || before.deleted && before.title !== after.title)
+      throw invalid();
+  }
+  const oldTexts = new Map(previous.texts.map(record => [record.id, record]));
+  const newTexts = new Map(current.texts.map(record => [record.id, record]));
+  for (const [id, before] of oldTexts) {
+    const after = newTexts.get(id);
+    if (!after) {
+      if (before.managed)
+        throw invalid();
+      continue;
+    }
+    if (before.managed !== after.managed || before.deleted !== after.deleted || before.deleted && JSON.stringify(before.body) !== JSON.stringify(after.body))
+      throw invalid();
+  }
+  for (const [id, after] of newTexts)
+    if (!oldTexts.has(id) && after.managed)
+      throw invalid();
+  assertIntegratedIdentities(previous, current);
+}
+function record(doc: Y.Doc, collection: string, id: string) {
+  const records = doc.getMap("draft").get(collection);
+  if (!(records instanceof Y.Map))
+    throw invalid();
+  const value = records.get(id);
+  if (!(value instanceof Y.Map))
+    throw invalid();
+  return value;
+}
+function sameIntegratedType(before: unknown, after: unknown) {
+  if (!(before instanceof Y.AbstractType) || !(after instanceof Y.AbstractType))
+    throw invalid();
+  // Separate scratch documents have different JS objects but retain the stable
+  // Yjs integrated Item identity. Canonically equal replacement nodes do not.
+  const a = before._item?.id, b = after._item?.id;
+  if (!a || !b || a.client !== b.client || a.clock !== b.clock)
+    throw invalid();
+}
+function assertIntegratedIdentities(previous: Records, current: Records) {
+  // Valid Documents always retain at least one Section; Demo has none.
+  if (!previous.sections.length) return;
+  const before = new Y.Doc(), after = new Y.Doc();
+  try {
+    Y.applyUpdate(before, previous.state);
+    Y.applyUpdate(after, current.state);
+    for (const section of previous.sections) {
+      const old = record(before, "sections", section.id), next = record(after, "sections", section.id);
+      sameIntegratedType(old, next);
+      for (const field of ["title", "blockOrder"])
+        sameIntegratedType(old.get(field), next.get(field));
+    }
+    if (before.getMap("draft").get("kind") === "document") {
+      const oldBlocks = before.getMap("draft").get("blocks") as Y.Map<Y.Map<unknown>>, newBlocks = after.getMap("draft").get("blocks") as Y.Map<Y.Map<unknown>>;
+      for (const [id, old] of oldBlocks) {
+        const next = newBlocks.get(id);
+        if (!next)
+          continue;
+        sameIntegratedType(old, next);
+        sameIntegratedType(old.get("body"), next.get("body"));
+      }
+    }
+  }
+  finally {
+    before.destroy();
+    after.destroy();
+  }
+}
