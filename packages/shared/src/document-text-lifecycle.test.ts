@@ -112,3 +112,22 @@ test("retained inactive Text bodies still consume the aggregate canonical budget
     expect(() => decodeDraft(Y.encodeStateAsUpdate(doc))).toThrow();
   } finally { doc.destroy(); }
 });
+
+test("inactive identities consume the existing 200-record creation bound", () => {
+  const doc = new Y.Doc();
+  Y.applyUpdate(doc, buildBlankDraft("document", "Guide", "").state);
+  try {
+    const draft = decodeDraft(Y.encodeStateAsUpdate(doc));
+    if (draft.kind !== "document") throw new Error();
+    const placement = { sectionId: draft.sections[0]!.id, previousBlockId: null, nextBlockId: null };
+    for (let count = 0; count < 200; count++) {
+      const id = ulid();
+      createDocumentText(doc, id, placement, {});
+      removeDocumentText(doc, id, placement, {});
+    }
+    expect(documentTextRecords(doc)).toHaveLength(200);
+    const before = Y.encodeStateAsUpdate(doc);
+    expect(() => createDocumentText(doc, ulid(), placement, {})).toThrow();
+    expect(Y.encodeStateAsUpdate(doc)).toEqual(before);
+  } finally { doc.destroy(); }
+});
