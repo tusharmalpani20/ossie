@@ -17,7 +17,11 @@ function checkScope(id: string, generation: number) {
   if (!/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/.test(id)) throw unavailableContent();
   if (!Number.isSafeInteger(generation) || generation < 1) throw conflict();
 }
-async function lockedDraft(tx: TransactionSQL, auth: Session, id: string, generation: number) {
+export type LockedCollaborationDraft = {
+  organization_id: string; project_id: string; kind: Draft["kind"]; generation: number; revision: number;
+  encoded_state: Uint8Array; schema_version: number; draft_generation: number; draft_revision: number;
+};
+export async function lockedDraft(tx: TransactionSQL, auth: Session, id: string, generation: number) {
   const session = await tx`SELECT kind FROM sessions WHERE id=${auth.id}`;
   if (session[0]?.kind !== "portal") throw new ApiError(401, "Sign in to continue.");
   await contentAccess(tx, auth, id);
@@ -25,17 +29,17 @@ async function lockedDraft(tx: TransactionSQL, auth: Session, id: string, genera
     d.schema_version,d.generation AS draft_generation,d.revision AS draft_revision
     FROM contents c JOIN content_drafts d ON d.content_id=c.id WHERE c.id=${id} FOR UPDATE OF c,d`;
   if (!rows[0]) throw unavailableContent();
-  const row = rows[0];
+  const row = rows[0] as LockedCollaborationDraft;
   await assertCurrentSession(tx, auth);
   if (row.generation !== generation || row.draft_generation !== generation || row.revision !== row.draft_revision) throw conflict();
   return row;
 }
-async function identity(tx: TransactionSQL, auth: Session) {
+async function collaborationIdentity(tx: TransactionSQL, auth: Session) {
   const user = (await tx`SELECT id::text,name FROM users WHERE id=${auth.user_id}`)[0];
   if (!user) throw new ApiError(401, "Sign in to continue.");
   return { user: { id: user.id as string, name: user.name as string } };
 }
-function scratch(state: Uint8Array, update?: Uint8Array) {
+export function collaborationScratch(state: Uint8Array, update?: Uint8Array) {
   const doc = new Y.Doc();
   try {
     Y.applyUpdate(doc, state);
@@ -49,21 +53,21 @@ function scratch(state: Uint8Array, update?: Uint8Array) {
   } catch (error) { if (error instanceof ApiError) throw error; throw invalid(); }
   finally { doc.destroy(); }
 }
-function assets(draft: Draft) {
+function collaborationAssets(draft: Draft) {
   return [...new Set(draft.kind === "document" ? draft.sections.flatMap(section => section.blocks.flatMap(block => block.type === "step" ? [block.assetId] : []))
     : draft.chapters.flatMap(chapter => chapter.screens.map(screen => screen.assetId)))].sort();
 }
-async function validateAssets(tx: TransactionSQL, projectId: string, assetIds: string[]) {
+async function validateCollaborationAssets(tx: TransactionSQL, projectId: string, assetIds: string[]) {
   for (const id of assetIds) if (!(await tx`SELECT id FROM media_assets WHERE id=${id} AND project_id=${projectId}`)[0]) throw invalid();
 }
 export async function loadCollaborationDraft(db: SQL, auth: Session, contentId: string, generation: number, assertOwner?: () => Promise<void>): Promise<CollaborationDraft> {
   checkScope(contentId, generation);
   return authenticatedMutation(db, auth, async tx => {
     const row = await lockedDraft(tx, auth, contentId, generation);
-    const current = scratch(new Uint8Array(row.encoded_state));
+    const current = collaborationScratch(new Uint8Array(row.encoded_state));
     if (current.draft.kind !== row.kind || current.draft.schemaVersion !== row.schema_version) throw invalid();
-    await validateAssets(tx, row.project_id, assets(current.draft));
-    const who = await identity(tx, auth); await assertCurrentSession(tx, auth);
+    await validateCollaborationAssets(tx, row.project_id, collaborationAssets(current.draft));
+    const who = await collaborationIdentity(tx, auth); await assertCurrentSession(tx, auth);
     await assertOwner?.();
     return { ...current, revision: row.revision, changed: false, identity: who };
   });
@@ -76,28 +80,37 @@ export async function commitCollaborationUpdate(db: SQL, auth: Session, contentI
   return authenticatedMutation(db, auth, async tx => {
     const row = await lockedDraft(tx, auth, contentId, generation);
     if (row.revision !== expectedRevision) throw conflict();
-    const previous = scratch(new Uint8Array(row.encoded_state)), current = scratch(previous.state, update);
+    const previous = collaborationScratch(new Uint8Array(row.encoded_state)), current = collaborationScratch(previous.state, update);
     if (current.draft.kind !== row.kind || current.draft.schemaVersion !== row.schema_version || !supportedCollaborationChange(previous.draft, current.draft)) throw invalid();
-    const assetIds = assets(current.draft); await validateAssets(tx, row.project_id, assetIds);
-    const changed = JSON.stringify(previous.draft) !== JSON.stringify(current.draft);
-    const revision = row.revision + (changed ? 1 : 0), projection = JSON.stringify(current.draft), state = Buffer.from(current.state);
-    if (!state.equals(Buffer.from(row.encoded_state))) await tx`UPDATE content_drafts SET encoded_state=${state},projection=${projection}::text::jsonb,revision=${revision} WHERE content_id=${contentId}`;
-    if (changed) {
-      await tx`UPDATE contents SET title=${current.draft.title},summary=${current.draft.summary},revision=${revision},editor_id=${auth.user_id},updated_at=clock_timestamp() WHERE id=${contentId}`;
-      const audit = (await tx`INSERT INTO audit_events(actor_id,organization_id,project_id,target_id,operation,summary)
-        VALUES (${auth.user_id},${row.organization_id},${row.project_id},${contentId},'content.draft.edited',${JSON.stringify({ kind: row.kind, generation, revision, changes: collaborationChanges(previous.draft, current.draft) })}::text::jsonb) RETURNING id::text`)[0];
-      const history = (await tx`INSERT INTO content_history(content_id,project_id,actor_id,audit_event_id,schema_version,generation,revision,encoded_state,projection)
-        VALUES (${contentId},${row.project_id},${auth.user_id},${audit.id},${row.schema_version},${generation},${revision},${state},${projection}::text::jsonb) RETURNING id::text`)[0];
-      for (const assetId of assetIds) {
-        await protectMediaReference(tx, row.project_id, assetId, "draft", contentId);
-        await protectMediaReference(tx, row.project_id, assetId, "history", history.id);
-      }
-      await tx`UPDATE projects SET revision=revision+1,updated_at=clock_timestamp() WHERE id=${row.project_id}`;
-    }
-    const who = await identity(tx, auth); await assertCurrentSession(tx, auth);
+    const receipt = await persistCollaborationDraft(tx, auth, contentId, generation, row, previous, current,
+      "content.draft.edited", collaborationChanges(previous.draft, current.draft));
     // Ownership may be lost while tenant/content locks or SQL writes wait. Keep
     // this final guard inside the transaction so rejection rolls everything back.
     await assertOwner?.();
-    return { ...current, revision, changed, identity: who };
+    return receipt;
   });
+}
+
+/** Trusted callers validate the permitted change and finish with a lease guard inside this transaction. */
+export async function persistCollaborationDraft(tx: TransactionSQL, auth: Session, contentId: string, generation: number,
+  row: LockedCollaborationDraft, previous: {state: Uint8Array; draft: Draft}, current: {state: Uint8Array; draft: Draft},
+  operation: string, summary: object): Promise<CollaborationDraft> {
+  const assetIds = collaborationAssets(current.draft); await validateCollaborationAssets(tx, row.project_id, assetIds);
+  const changed = JSON.stringify(previous.draft) !== JSON.stringify(current.draft);
+  const revision = row.revision + (changed ? 1 : 0), projection = JSON.stringify(current.draft), state = Buffer.from(current.state);
+  if (!state.equals(Buffer.from(row.encoded_state))) await tx`UPDATE content_drafts SET encoded_state=${state},projection=${projection}::text::jsonb,revision=${revision} WHERE content_id=${contentId}`;
+  if (changed) {
+    await tx`UPDATE contents SET title=${current.draft.title},summary=${current.draft.summary},revision=${revision},editor_id=${auth.user_id},updated_at=clock_timestamp() WHERE id=${contentId}`;
+    const audit = (await tx`INSERT INTO audit_events(actor_id,organization_id,project_id,target_id,operation,summary)
+      VALUES (${auth.user_id},${row.organization_id},${row.project_id},${contentId},${operation},${JSON.stringify({ kind: row.kind, generation, revision, changes: summary })}::text::jsonb) RETURNING id::text`)[0];
+    const history = (await tx`INSERT INTO content_history(content_id,project_id,actor_id,audit_event_id,schema_version,generation,revision,encoded_state,projection)
+      VALUES (${contentId},${row.project_id},${auth.user_id},${audit.id},${row.schema_version},${generation},${revision},${state},${projection}::text::jsonb) RETURNING id::text`)[0];
+    for (const assetId of assetIds) {
+      await protectMediaReference(tx, row.project_id, assetId, "draft", contentId);
+      await protectMediaReference(tx, row.project_id, assetId, "history", history.id);
+    }
+    await tx`UPDATE projects SET revision=revision+1,updated_at=clock_timestamp() WHERE id=${row.project_id}`;
+  }
+  const who = await collaborationIdentity(tx, auth); await assertCurrentSession(tx, auth);
+  return { ...current, revision, changed, identity: who };
 }
