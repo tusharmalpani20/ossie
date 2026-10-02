@@ -514,3 +514,18 @@ A Header is a title-only block at a reviewed Section gap. These six new frames p
 All six final screenshots were inspected, including the corrected pre-insertion backdrop. Review verdicts: **Fit:** complete actions and shadows fit 1280×800 and 390×844 without clipping. **Spacing:** title/help/preview/gap and action groups have distinct spacing, with 16px action gaps. **Hierarchy:** Document title, Header inspector, authored heading and modal title are distinguishable. **Contrast:** ink, white and lavender fields and red error text are visibly readable; browser/theme contrast checks remain required. **Alignment:** fields and preview share card edges; narrow actions wrap within the sheet. **Realism:** the “Check sources” Section and article/References neighbors name the actual proposed position, with no opaque IDs. **Branding:** the original purple octopus is retained; no replacement logo is introduced.
 
 Inspected supporting references: insertion `rtiX6mOT9l` / `gNpdGbmfdr`, selected Step `HGF9FFFsKF` / `7U4aSl2lFF`, empty Document `5uM2q_lH5L` / `bm8FgbAFrB` and save failure `acToprI-fy` / `VBzrUZgPYU`. Their broader capture/publication/body controls are outside this Header subset. Implementation must explicitly handle title-only blocks wherever a prior non-Step branch assumes a rich body; otherwise saved or historical Header inspection could offer a fake body editor or fail rendering.
+
+
+## Document standalone Divider — slice 040 targets
+
+A Divider is a body-free, title-free semantic rule inside an existing Section. Root and UI agent personally inspected all ten final screenshots before implementation. Existing frames remain intact; original Ossie octopus and shared Dialog/Button anatomy are preserved. Static designs do not prove persistence, focus, permissions or recovery behavior.
+
+| State | Desktop | Narrow | Contract |
+| --- | --- | --- | --- |
+| Selected Divider | `X662CRfptK` | `SCHCFTwOrP` | Fixed Divider heading, semantic rule, named Section gap, existing move/insertion controls and unchanged Step numbers. |
+| Empty first action | `ZU22x79-Xs` | `A0Ziu0KqH4` | Genuine empty Section offers Divider alongside Step/Text; no invented capture/upload controls. |
+| Reviewed named gap | `pNnb34ScVa` | `NlMqjAGfc0` | No payload form; explicit after/before neighbors, Cancel/Add and mounted-heading focus guidance. |
+| Creation outcome unknown | `t3yHRQ00aJ` | `w5CD5-gXVp` | Frozen gap, exact Check Divider status, disabled repeated Add/Cancel and editing-paused pre-insertion backdrop. |
+| Changed-position failure | `V4dG_nlsT8` | `8R76N0Q_DZ` | Readable adjacent error, explicit Review current position, disabled Add and reachable Cancel. |
+
+Review verdicts: fit complete controls/shadows at1280×800 and390×844; spacing separates preview/gap/error/actions; hierarchy distinguishes Document/inspector/Dialog/rule; visible contrast is readable with browser checks pending; alignment shares edges and wraps narrow actions; realistic Check sources/article/References copy contains no opaque IDs; branding retains original octopus. Supporting insertion `rtiX6mOT9l` / `gNpdGbmfdr` and empty `5uM2q_lH5L` / `bm8FgbAFrB` were personally inspected. Runtime must focus the mounted selected heading after Dialog closes and avoid every prior non-Header branch that assumes a rich body.
