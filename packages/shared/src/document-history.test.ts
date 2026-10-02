@@ -7,3 +7,7 @@ test("saved operation labels and summaries describe recorded changes without exp
   expect(historyOperationInfo("future.internal", { secret: "never render" })).toEqual({ type: "other", label: "Saved Draft change", summary: "Saved a Document change." });
   expect(historyOperationInfo("content.draft.edited", { changes: { bodies: -1, title: "true" } }).summary).toBe("Document edited.");
 });
+
+test("whole Draft restoration names its source without exposing snapshot prose", () => {
+  expect(historyOperationInfo("content.draft.restored", { sourceCreatedAt: "2026-10-02T01:02:03.004Z", sourceHistoryId: "private-id", body: "private prose" })).toEqual({ type: "restoration", label: "Document restored", summary: "Restored the Draft saved at 2026-10-02T01:02:03.004Z." });
+});

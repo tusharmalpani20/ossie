@@ -1,5 +1,5 @@
 import type { DocumentDraft } from "./draft-types";
-export type DocumentHistoryType = "creation" | "editing" | "block-order" | "text-insertion" | "section-order" | "section-insertion" | "other";
+export type DocumentHistoryType = "creation" | "editing" | "block-order" | "text-insertion" | "section-order" | "section-insertion" | "restoration" | "other";
 export type DocumentHistoryContext = {
   id: string;
   projectId: string;
@@ -56,13 +56,14 @@ export const DOCUMENT_HISTORY_FILTERS: ReadonlyArray<{
   { value: "all", label: "All changes" }, { value: "creation", label: "Creation" },
   { value: "editing", label: "Editing" }, { value: "block-order", label: "Block order" },
   { value: "text-insertion", label: "Text insertion" }, { value: "section-order", label: "Section order" },
-  { value: "section-insertion", label: "Section insertion" }, { value: "other", label: "Other changes" },
+  { value: "section-insertion", label: "Section insertion" }, { value: "restoration", label: "Restoration" }, { value: "other", label: "Other changes" },
 ];
 export const DOCUMENT_HISTORY_OPERATIONS: ReadonlyArray<{
   operation: string;
   type: DocumentHistoryType;
   label: string;
 }> = [
+  { operation: "content.draft.restored", type: "restoration", label: "Document restored" },
   { operation: "content.draft.created", type: "creation", label: "Document created" },
   { operation: "content.draft.edited", type: "editing", label: "Document edited" },
   { operation: "content.draft.block_moved", type: "block-order", label: "Block moved" },
@@ -111,6 +112,8 @@ export function historyOperationInfo(operation: string, summary: unknown): {
         parts.push(count === 1 ? field.singular : `${count} ${field.plural}`);
     }
   }
+  if (info.type === "restoration" && typeof data.sourceCreatedAt === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(data.sourceCreatedAt))
+    return { ...readable, summary: `Restored the Draft saved at ${data.sourceCreatedAt}.` };
   if (parts.length)
     return { ...readable, summary: `${parts.join("; ")}.` };
   if (info.type === "creation")
