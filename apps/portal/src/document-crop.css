@@ -1,6 +1,8 @@
 .document-crop-dialog {
   width: 960px;
   max-width: calc(100vw - 32px);
+  /* The Popup itself scrolls; reserve the sticky action bar during focus/click scrolling. */
+  scroll-padding-block: 32px 104px;
 }
 .crop-comparison {
   display: grid;
@@ -54,6 +56,9 @@
   outline-offset: 3px;
 }
 .crop-controls,
+.crop-controls button {
+  scroll-margin-block: 16px 104px;
+}
 .crop-dialog-actions {
   display: flex;
   flex-wrap: wrap;
@@ -67,6 +72,12 @@
   justify-content: flex-end;
 }
 @media (max-width: 600px) {
+  .document-crop-dialog {
+    scroll-padding-bottom: 144px;
+  }
+  .crop-controls button {
+    scroll-margin-bottom: 144px;
+  }
   .crop-comparison {
     grid-template-columns: minmax(0, 1fr);
   }
