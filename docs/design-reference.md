@@ -524,8 +524,10 @@ A Divider is a body-free, title-free semantic rule inside an existing Section. R
 | --- | --- | --- | --- |
 | Selected Divider | `X662CRfptK` | `SCHCFTwOrP` | Fixed Divider heading, semantic rule, named Section gap, existing move/insertion controls and unchanged Step numbers. |
 | Empty first action | `ZU22x79-Xs` | `A0Ziu0KqH4` | Genuine empty Section offers Divider alongside Step/Text; no invented capture/upload controls. |
-| Reviewed named gap | `pNnb34ScVa` | `NlMqjAGfc0` | No payload form; explicit after/before neighbors, Cancel/Add and mounted-heading focus guidance. |
+| Reviewed named gap | `pNnb34ScVa` | `NlMqjAGfc0` | No payload form; explicit after/before neighbors, Cancel/Add and readable placement help. |
 | Creation outcome unknown | `t3yHRQ00aJ` | `w5CD5-gXVp` | Frozen gap, exact Check Divider status, disabled repeated Add/Cancel and editing-paused pre-insertion backdrop. |
 | Changed-position failure | `V4dG_nlsT8` | `8R76N0Q_DZ` | Readable adjacent error, explicit Review current position, disabled Add and reachable Cancel. |
 
 Review verdicts: fit complete controls/shadows at1280×800 and390×844; spacing separates preview/gap/error/actions; hierarchy distinguishes Document/inspector/Dialog/rule; visible contrast is readable with browser checks pending; alignment shares edges and wraps narrow actions; realistic Check sources/article/References copy contains no opaque IDs; branding retains original octopus. Supporting insertion `rtiX6mOT9l` / `gNpdGbmfdr` and empty `5uM2q_lH5L` / `bm8FgbAFrB` were personally inspected. Runtime must focus the mounted selected heading after Dialog closes and avoid every prior non-Header branch that assumes a rich body.
+
+The reviewed-gap pair was refined after initial inspection to replace technical inspector-focus copy with “The Divider will appear at this position. You can move it afterward.” Root personally re-inspected both updated screenshots: actions, text wrapping, fit and all seven visual criteria remain sound. Focus behavior remains an implementation requirement, separate from product copy.
