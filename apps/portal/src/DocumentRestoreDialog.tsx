@@ -208,7 +208,7 @@ export function DocumentRestoreDialog({
                     <ul>
                       {missing.map((item) => (
                         <li key={item.assetId}>
-                          {item.stepTitles.join(", ") || "A saved Step image"}
+                          {item.stepTitles.join(", ") || "Saved image"}
                         </li>
                       ))}
                     </ul>

@@ -1,4 +1,5 @@
 import { DocumentDivider } from "./DocumentDivider";
+import { DocumentGif } from "./DocumentGif";
 import { DocumentHeader } from "./DocumentHeader";
 import { DocumentCallout } from "./DocumentCallout";
 import { documentBlockName } from "./document-block-name";
@@ -8,6 +9,7 @@ import type {
   DocumentStep,
   DocumentText,
   DocumentHeader as HeaderBlock,
+  DocumentGif as GifBlock,
   DocumentCallout as CalloutBlock,
   DemoScreen,
   Draft,
@@ -29,6 +31,7 @@ type Item = {
   step?: DocumentStep;
   divider?: boolean;
   header?: HeaderBlock;
+  gif?: GifBlock;
   text?: DocumentText | CalloutBlock;
   screen?: DemoScreen;
 };
@@ -41,7 +44,7 @@ function draftItems(draft: Draft): Item[] {
           id: step.id,
           group: section.title,
           index: 0,
-          ...(step.type === "step" ? { step } : step.type === "header" ? { header: step } : step.type === "divider" ? { divider: true } : { text: step }),
+          ...(step.type === "step" ? { step } : step.type === "gif" ? { gif: step } : step.type === "header" ? { header: step } : step.type === "divider" ? { divider: true } : { text: step }),
         })),
       )
       .map((item, index) => ({
@@ -301,14 +304,14 @@ export function ContentDraft({
                   onClick={() => setSelected(item.id)}
                 >
                   <span>
-                    {item.divider ? "Divider block" : item.header ? documentBlockName(item.header) : item.text
+                    {item.gif ? "GIF block" : item.divider ? "Divider block" : item.header ? documentBlockName(item.header) : item.text
                       ? documentBlockName(item.text)
                       : item.step
                         ? `Step ${item.stepNumber}`
                         : `Screen ${item.index + 1}`}
                   </span>
                   <strong>
-                    {item.divider ? "Divider block" : item.header ? documentBlockName(item.header) : item.text
+                    {item.gif ? "GIF block" : item.divider ? "Divider block" : item.header ? documentBlockName(item.header) : item.text
                       ? documentBlockName(item.text)
                       : (item.step?.title ?? item.screen?.title)}
                   </strong>
@@ -320,13 +323,18 @@ export function ContentDraft({
           <article className="workspace-card content-stage">
             <p className="content-meta">
               {active!.group} ·{" "}
-              {active?.divider ? "Divider" : active?.header ? "Header" : active?.text
+              {active?.gif ? "GIF" : active?.divider ? "Divider" : active?.header ? "Header" : active?.text
                 ? documentBlockName(active.text)
                 : active?.step
                   ? `Step ${active.stepNumber}`
                   : `Screen ${active!.index + 1}`}
             </p>
-            {active?.divider ? <><h2>Divider</h2><DocumentDivider /></> : active?.header ? <DocumentHeader title={active.header.title} /> : <h2>{title}</h2>}
+            {active?.gif ? <h2>GIF block</h2> : active?.divider ? <><h2>Divider</h2><DocumentDivider /></> : active?.header ? <DocumentHeader title={active.header.title} /> : <h2>{title}</h2>}
+            {active?.gif && <DocumentGif projectId={projectId} gif={active.gif}
+              resetKey={`saved:${content.generation}:${active.id}`}
+              onImageFailure={() => {
+                void callbacks.current.checkAuthority().catch(failure => setError(contentError(failure)));
+              }} />}
             {(active?.step || active?.text) && (
               <DocumentCallout type={active.text?.type === "tip" || active.text?.type === "alert" ? active.text.type : undefined}>
                 <DocumentBodyRenderer body={(active.step ?? active.text)!.body} />
