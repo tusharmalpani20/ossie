@@ -53,7 +53,7 @@ export const DOCUMENT_HISTORY_FILTERS: ReadonlyArray<{
   value: DocumentHistoryType | "all";
   label: string;
 }> = [
-  { value: "all", label: "All changes" }, { value: "annotations", label: "Screenshot Highlights" }, { value: "creation", label: "Creation" },
+  { value: "all", label: "All changes" }, { value: "annotations", label: "Screenshot annotations" }, { value: "creation", label: "Creation" },
   { value: "editing", label: "Editing" }, { value: "block-order", label: "Block order" },
   { value: "text-insertion", label: "Text insertion" }, { value: "section-order", label: "Section order" },
   { value: "section-insertion", label: "Section insertion" }, { value: "restoration", label: "Restoration" }, { value: "other", label: "Other changes" },
@@ -63,7 +63,7 @@ export const DOCUMENT_HISTORY_OPERATIONS: ReadonlyArray<{
   type: DocumentHistoryType;
   label: string;
 }> = [
-  { operation: "content.draft.annotations_saved", type: "annotations", label: "Screenshot Highlights saved" },
+  { operation: "content.draft.annotations_saved", type: "annotations", label: "Screenshot annotations saved" },
   { operation: "content.draft.restored", type: "restoration", label: "Document restored" },
   { operation: "content.draft.created", type: "creation", label: "Document created" },
   { operation: "content.draft.edited", type: "editing", label: "Document edited" },
@@ -86,6 +86,11 @@ export const DOCUMENT_HISTORY_EDIT_FIELDS = [
   { key: "removedText", kind: "array", singular: "Text block removed", plural: "Text blocks removed" },
 ] as const;
 export const DOCUMENT_HISTORY_ANNOTATION_FIELDS = [
+  { key: "annotationsAdded", kind: "count", singular: "Annotation added", plural: "Annotations added" },
+  { key: "annotationsRemoved", kind: "count", singular: "Annotation removed", plural: "Annotations removed" },
+  { key: "annotationsChanged", kind: "count", singular: "Annotation edited", plural: "Annotations edited" },
+  { key: "annotationsOrder", kind: "boolean", singular: "Annotations order changed", plural: "Annotations order changed" },
+  // Retained Highlight-only events keep their truthful historical summaries.
   { key: "highlightsAdded", kind: "count", singular: "Highlight added", plural: "Highlights added" },
   { key: "highlightsRemoved", kind: "count", singular: "Highlight removed", plural: "Highlights removed" },
   { key: "highlightsChanged", kind: "count", singular: "Highlight edited", plural: "Highlights edited" },

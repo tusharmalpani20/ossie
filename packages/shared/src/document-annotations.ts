@@ -1,8 +1,8 @@
-import type { DocumentDraft, DocumentHighlight } from "./draft-types";
+import type { DocumentDraft, DocumentHighlight, DocumentAnnotation } from "./draft-types";
 import type { DocumentHistoryContext } from "./document-history";
 import { draftId, draftString, invalidDraft, DRAFT_MAX_ACTIONS } from "./draft-validation";
 export type DocumentAnnotationBaseline = {
-    annotations: DocumentHighlight[];
+    annotations: DocumentAnnotation[];
     altText: string;
     decorative: boolean;
 };
@@ -56,14 +56,14 @@ function unicode(value: string): string {
         return invalidDraft();
     return value;
 }
-export function validateDocumentHighlights(value: unknown): DocumentHighlight[] {
+export function validateDocumentAnnotations(value: unknown): DocumentAnnotation[] {
     if (!Array.isArray(value) || value.length > DRAFT_MAX_ACTIONS)
         return invalidDraft();
     const ids = new Set<string>();
-    return value.map(value => {
+    return value.map<DocumentAnnotation>(value => {
         const mark = fields(value, ["id", "type", "x", "y", "width", "height", "label"]);
         const id = draftId(mark.id);
-        if (ids.has(id) || mark.type !== "highlight")
+        if (ids.has(id) || mark.type !== "highlight" && mark.type !== "box")
             return invalidDraft();
         ids.add(id);
         const { x, y, width, height } = mark;
@@ -72,8 +72,14 @@ export function validateDocumentHighlights(value: unknown): DocumentHighlight[] 
         const label = unicode(draftString(mark.label, 1, 1000));
         if (!label.trim())
             return invalidDraft();
-        return { id, type: "highlight", x: x as number, y: y as number, width: width as number, height: height as number, label };
+        return { id, type: mark.type, x: x as number, y: y as number, width: width as number, height: height as number, label };
     });
+}
+/** Compatibility validator for consumers explicitly requiring Highlight-only marks. */
+export function validateDocumentHighlights(value: unknown): DocumentHighlight[] {
+    const annotations = validateDocumentAnnotations(value);
+    if (annotations.some(mark => mark.type !== "highlight")) return invalidDraft();
+    return annotations as DocumentHighlight[];
 }
 export function annotationBaseline(value: unknown): DocumentAnnotationBaseline {
     const baseline = fields(value, ["annotations", "altText", "decorative"]);
@@ -82,7 +88,7 @@ export function annotationBaseline(value: unknown): DocumentAnnotationBaseline {
     const altText = unicode(draftString(baseline.altText, baseline.decorative ? 0 : 1, 1000));
     if (!baseline.decorative && !altText.trim())
         return invalidDraft();
-    return { annotations: validateDocumentHighlights(baseline.annotations), altText, decorative: baseline.decorative };
+    return { annotations: validateDocumentAnnotations(baseline.annotations), altText, decorative: baseline.decorative };
 }
 export function canonicalAnnotationBaseline(value: DocumentAnnotationBaseline): string { return JSON.stringify(annotationBaseline(value)); }
 export function canonicalAnnotationProposal(value: DocumentAnnotationProposal & {

@@ -1,5 +1,5 @@
 import * as Y from "yjs";
-import { validateDocumentHighlights } from "./document-annotations";
+import { validateDocumentAnnotations } from "./document-annotations";
 import { materializeDraftBody } from "./draft-body-validation";
 import type { Draft, DocumentStep, DocumentText, DocumentSection, DemoGuide } from "./draft-types";
 
@@ -131,7 +131,7 @@ export function materializeDraft(doc: Y.Doc): Draft {
         if (type === "text") return { id: blockId, type, body: materializeDraftBody(block.get("body")) } satisfies DocumentText;
         if (block.has("decorative") && block.get("decorative") !== true) return invalidDraft();
         const decorative = block.get("decorative") === true;
-        const annotations = validateDocumentHighlights(array(block.get("annotations")).toArray());
+        const annotations = validateDocumentAnnotations(array(block.get("annotations")).toArray());
         const step: DocumentStep = { id: blockId, type: "step", title: text(block.get("title"), 1, 1000), body: materializeDraftBody(block.get("body")), sourceUrl: draftSource(block.get("sourceUrl")), assetId: draftId(block.get("assetId")), altText: text(block.get("altText"), decorative ? 0 : 1, 1000), annotations, ...(decorative ? { decorative: true as const } : {}) };
         if (!step.title.trim() || !decorative && !step.altText.trim()) return invalidDraft();
         return step;

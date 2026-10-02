@@ -12,5 +12,9 @@ test("whole Draft restoration names its source without exposing snapshot prose",
   expect(historyOperationInfo("content.draft.restored", { sourceCreatedAt: "2026-10-02T01:02:03.004Z", sourceHistoryId: "private-id", body: "private prose" })).toEqual({ type: "restoration", label: "Document restored", summary: "Restored the Draft saved at 2026-10-02T01:02:03.004Z." });
 });
 test("saved Highlights summarize only actual changes without annotation prose",()=>{
-  expect(historyOperationInfo("content.draft.annotations_saved",{changes:{highlightsAdded:2,highlightsRemoved:0,highlightsChanged:1,altText:true,decorative:true,stepTitle:"private",label:"private"}})).toEqual({type:"annotations",label:"Screenshot Highlights saved",summary:"2 Highlights added; Highlight edited; Screenshot alt text edited; Screenshot role changed."});
+  expect(historyOperationInfo("content.draft.annotations_saved",{changes:{highlightsAdded:2,highlightsRemoved:0,highlightsChanged:1,altText:true,decorative:true,stepTitle:"private",label:"private"}})).toEqual({type:"annotations",label:"Screenshot annotations saved",summary:"2 Highlights added; Highlight edited; Screenshot alt text edited; Screenshot role changed."});
+});
+test("mixed mark audit counts stay generic while retained Highlight-only summaries remain readable",()=>{
+  expect(historyOperationInfo("content.draft.annotations_saved",{changes:{annotationsAdded:2,annotationsRemoved:1,annotationsChanged:1,annotationsOrder:true}})).toEqual({type:"annotations",label:"Screenshot annotations saved",summary:"2 Annotations added; Annotation removed; Annotation edited; Annotations order changed."});
+  expect(historyOperationInfo("content.draft.annotations_saved",{changes:{highlightsAdded:1,highlightsRemoved:2,highlightsChanged:1,highlightsOrder:true}}).summary).toBe("Highlight added; 2 Highlights removed; Highlight edited; Highlights order changed.");
 });
