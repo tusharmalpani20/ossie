@@ -1,5 +1,5 @@
 import type { DocumentDraft } from "./draft-types";
-export type DocumentHistoryType = "creation" | "editing" | "block-order" | "text-insertion" | "section-order" | "section-insertion" | "restoration" | "other";
+export type DocumentHistoryType = "creation" | "editing" | "block-order" | "text-insertion" | "section-order" | "section-insertion" | "restoration" | "annotations" | "other";
 export type DocumentHistoryContext = {
   id: string;
   projectId: string;
@@ -53,7 +53,7 @@ export const DOCUMENT_HISTORY_FILTERS: ReadonlyArray<{
   value: DocumentHistoryType | "all";
   label: string;
 }> = [
-  { value: "all", label: "All changes" }, { value: "creation", label: "Creation" },
+  { value: "all", label: "All changes" }, { value: "annotations", label: "Screenshot Highlights" }, { value: "creation", label: "Creation" },
   { value: "editing", label: "Editing" }, { value: "block-order", label: "Block order" },
   { value: "text-insertion", label: "Text insertion" }, { value: "section-order", label: "Section order" },
   { value: "section-insertion", label: "Section insertion" }, { value: "restoration", label: "Restoration" }, { value: "other", label: "Other changes" },
@@ -63,6 +63,7 @@ export const DOCUMENT_HISTORY_OPERATIONS: ReadonlyArray<{
   type: DocumentHistoryType;
   label: string;
 }> = [
+  { operation: "content.draft.annotations_saved", type: "annotations", label: "Screenshot Highlights saved" },
   { operation: "content.draft.restored", type: "restoration", label: "Document restored" },
   { operation: "content.draft.created", type: "creation", label: "Document created" },
   { operation: "content.draft.edited", type: "editing", label: "Document edited" },
@@ -84,6 +85,14 @@ export const DOCUMENT_HISTORY_EDIT_FIELDS = [
   { key: "addedText", kind: "array", singular: "Text block added", plural: "Text blocks added" },
   { key: "removedText", kind: "array", singular: "Text block removed", plural: "Text blocks removed" },
 ] as const;
+export const DOCUMENT_HISTORY_ANNOTATION_FIELDS = [
+  { key: "highlightsAdded", kind: "count", singular: "Highlight added", plural: "Highlights added" },
+  { key: "highlightsRemoved", kind: "count", singular: "Highlight removed", plural: "Highlights removed" },
+  { key: "highlightsChanged", kind: "count", singular: "Highlight edited", plural: "Highlights edited" },
+  { key: "highlightsOrder", kind: "boolean", singular: "Highlights order changed", plural: "Highlights order changed" },
+  { key: "altText", kind: "boolean", singular: "Screenshot alt text edited", plural: "Screenshot alt text edited" },
+  { key: "decorative", kind: "boolean", singular: "Screenshot role changed", plural: "Screenshot role changed" },
+] as const;
 function record(value: unknown): Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
 }
@@ -99,8 +108,8 @@ export function historyOperationInfo(operation: string, summary: unknown): {
   const readable = { type, label };
   const data = record(summary), changes = record(data.changes);
   const parts: string[] = [];
-  if (info.type === "editing") {
-    for (const field of DOCUMENT_HISTORY_EDIT_FIELDS) {
+  if (info.type === "editing" || info.type === "annotations") {
+    for (const field of info.type === "annotations" ? DOCUMENT_HISTORY_ANNOTATION_FIELDS : DOCUMENT_HISTORY_EDIT_FIELDS) {
       const value = changes[field.key];
       if (field.kind === "boolean") {
         if (value === true)

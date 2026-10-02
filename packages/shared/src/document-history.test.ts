@@ -11,3 +11,6 @@ test("saved operation labels and summaries describe recorded changes without exp
 test("whole Draft restoration names its source without exposing snapshot prose", () => {
   expect(historyOperationInfo("content.draft.restored", { sourceCreatedAt: "2026-10-02T01:02:03.004Z", sourceHistoryId: "private-id", body: "private prose" })).toEqual({ type: "restoration", label: "Document restored", summary: "Restored the Draft saved at 2026-10-02T01:02:03.004Z." });
 });
+test("saved Highlights summarize only actual changes without annotation prose",()=>{
+  expect(historyOperationInfo("content.draft.annotations_saved",{changes:{highlightsAdded:2,highlightsRemoved:0,highlightsChanged:1,altText:true,decorative:true,stepTitle:"private",label:"private"}})).toEqual({type:"annotations",label:"Screenshot Highlights saved",summary:"2 Highlights added; Highlight edited; Screenshot alt text edited; Screenshot role changed."});
+});
