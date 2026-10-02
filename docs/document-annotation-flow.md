@@ -2,6 +2,8 @@
 
 Status: product-design contract for the new Ossie application. The [desktop and narrow Doop references](design-reference.md) are static screens, not evidence of shipped interaction. This flow refines the Document Step editor in [authoring-spec.md](authoring-spec.md).
 
+Current implementation boundary: [slice 023](../plans/023-document-highlights.md) implements Highlight-only staged Save for existing Document screenshot Steps, accessible mark labels and explicit Informative/Decorative alt text. Geometry is source-relative; original bytes remain immutable. Target baseline/asset/generation guards preserve unrelated peer changes, and exact actor/UUID status resolves uncertain outcomes. Separate workbench Undo ends after confirmed Save; saved marks do not yet join the main editor chronology. Recovery is in-page memory only. The other tools and publication/reader/export behavior in this flow remain design targets. Final browser acceptance is still being coordinated.
+
 ## Scope and data relationship
 
 The annotation workbench opens from a selected Step with a Project Media Asset screenshot. The original capture and its stored binary remain unchanged. A Step references that asset and owns an ordered set of presentation marks plus screenshot alt text. Other Steps that reuse the asset do not inherit these marks unless the author explicitly copies them. Replacing the Step screenshot **removes that Step’s marks after an explicit consequence warning**; never map their coordinates onto a different image. An existing Publication continues to use its immutable saved state until a new Publication is made.
