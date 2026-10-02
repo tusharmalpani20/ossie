@@ -1,5 +1,13 @@
 import { expect, test } from "bun:test";
 import { historyOperationInfo } from "./document-history";
+test("saved annotation inverses retain their direction and actual change summaries", () => {
+  expect(historyOperationInfo("content.draft.annotations-undone", {
+    changes: { annotationsRemoved: 2, crop: true, altText: true, sourceOperationId: "private" },
+  })).toEqual({ type: "annotations", label: "Screenshot annotations undone", summary: "2 Annotations removed; Screenshot crop changed; Screenshot alt text edited." });
+  expect(historyOperationInfo("content.draft.annotations-redone", {
+    changes: { annotationsAdded: 2, decorative: true },
+  })).toEqual({ type: "annotations", label: "Screenshot annotations redone", summary: "2 Annotations added; Screenshot role changed." });
+});
 test("saved operation labels and summaries describe recorded changes without exposing metadata", () => {
   expect(historyOperationInfo("content.draft.edited", { changes: { title: true, bodies: 2, addedText: [{ id: "private" }] } })).toEqual({ type: "editing", label: "Document edited", summary: "Title edited; 2 explanatory bodies edited; Text block added." });
   expect(historyOperationInfo("content.draft.section_moved", { changes: { fromPosition: 3, toPosition: 1 } }).summary).toBe("Section moved from position 3 to 1.");

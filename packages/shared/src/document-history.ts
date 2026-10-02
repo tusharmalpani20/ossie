@@ -64,6 +64,8 @@ export const DOCUMENT_HISTORY_OPERATIONS: ReadonlyArray<{
   label: string;
 }> = [
   { operation: "content.draft.annotations_saved", type: "annotations", label: "Screenshot annotations saved" },
+  { operation: "content.draft.annotations-undone", type: "annotations", label: "Screenshot annotations undone" },
+  { operation: "content.draft.annotations-redone", type: "annotations", label: "Screenshot annotations redone" },
   { operation: "content.draft.redacted", type: "redaction", label: "Screenshot redacted" },
   { operation: "content.draft.screenshot-replaced", type: "screenshot-replacement", label: "Screenshot replaced" },
   { operation: "content.draft.screenshot-removed", type: "screenshot-removal", label: "Screenshot removed" },
