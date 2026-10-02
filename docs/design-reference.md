@@ -500,3 +500,17 @@ These frames cover the fixed-label body-only callout subset. All six final rende
 | Selected populated Tip | `L3RVKfcGQK` | `bxDbXE6fkK` | Fixed Tip label, lavender semantic wrapper, rich body, contextual move/insertion and unchanged Step numbers. |
 | Selected empty Alert | `Tj1Fd7MNyI` | `EAaGu5FGez` | Fixed Alert label with non-color caution cue, distinct warning surface and editable empty rich body. |
 | Tip creation outcome unknown | `4dLrAVHRQT` | `XqAYnCnbTK` | Frozen named Section/neighbor gap, exact Check Tip status, locked repeated Add and Cancel, desktop Dialog/narrow sheet. |
+
+## Document standalone Header — slice 039 targets
+
+A Header is a title-only block at a reviewed Section gap. These six new frames preserve the existing frames and use the original octopus, Ossie Pop typography and shared field/Dialog/Button anatomy. Selected Header shows its title field and fixed heading-two presentation; it has no body, screenshot, heading-level selector or Section controls. The invalid and uncertain states use the pre-insertion Step backdrop, so the proposed gap does not already contain the new Header. These are design references, not shipped permission, focus or recovery evidence.
+
+| State | Desktop | Narrow | Contract |
+| --- | --- | --- | --- |
+| Selected populated Header | `gy1-nsf05r` | `pzPBt2ueAk` | Header title, required 1–1,000-character help, heading-two preview, exact Section context, move/insertion and unchanged Step numbers. |
+| Invalid Header title insertion | `GIAR-Z3gj-` | `0dTAFUQcsq` | Empty required title has a distinct invalid edge and adjacent actionable error; named after/before gap remains visible, Add is disabled after validation, Cancel is reachable. |
+| Header creation outcome unknown | `fFbcB6sCBm` | `sh8r7ltU8y` | Frozen title and named gap, exact Check Header status, editing-paused context and disabled repeated Add/Cancel. Desktop Dialog and narrow sheet retain reachable recovery actions. |
+
+All six final screenshots were inspected, including the corrected pre-insertion backdrop. Review verdicts: **Fit:** complete actions and shadows fit 1280×800 and 390×844 without clipping. **Spacing:** title/help/preview/gap and action groups have distinct spacing, with 16px action gaps. **Hierarchy:** Document title, Header inspector, authored heading and modal title are distinguishable. **Contrast:** ink, white and lavender fields and red error text are visibly readable; browser/theme contrast checks remain required. **Alignment:** fields and preview share card edges; narrow actions wrap within the sheet. **Realism:** the “Check sources” Section and article/References neighbors name the actual proposed position, with no opaque IDs. **Branding:** the original purple octopus is retained; no replacement logo is introduced.
+
+Inspected supporting references: insertion `rtiX6mOT9l` / `gNpdGbmfdr`, selected Step `HGF9FFFsKF` / `7U4aSl2lFF`, empty Document `5uM2q_lH5L` / `bm8FgbAFrB` and save failure `acToprI-fy` / `VBzrUZgPYU`. Their broader capture/publication/body controls are outside this Header subset. Implementation must explicitly handle title-only blocks wherever a prior non-Step branch assumes a rich body; otherwise saved or historical Header inspection could offer a fake body editor or fail rendering.
