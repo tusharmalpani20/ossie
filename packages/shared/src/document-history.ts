@@ -67,6 +67,8 @@ export const DOCUMENT_HISTORY_OPERATIONS: ReadonlyArray<{
   { operation: "content.draft.annotations-undone", type: "annotations", label: "Screenshot annotations undone" },
   { operation: "content.draft.annotations-redone", type: "annotations", label: "Screenshot annotations redone" },
   { operation: "content.draft.redacted", type: "redaction", label: "Screenshot redacted" },
+  { operation: "content.draft.redaction-undone", type: "redaction", label: "True Redaction undone" },
+  { operation: "content.draft.redaction-redone", type: "redaction", label: "True Redaction redone" },
   { operation: "content.draft.screenshot-replaced", type: "screenshot-replacement", label: "Screenshot replaced" },
   { operation: "content.draft.screenshot-replacement-undone", type: "screenshot-replacement", label: "Screenshot replacement undone" },
   { operation: "content.draft.screenshot-replacement-redone", type: "screenshot-replacement", label: "Screenshot replacement redone" },
@@ -97,6 +99,8 @@ export const DOCUMENT_HISTORY_EDIT_FIELDS = [
   { key: "addedText", kind: "array", singular: "Text block added", plural: "Text blocks added" },
   { key: "removedText", kind: "array", singular: "Text block removed", plural: "Text blocks removed" },
 ] as const;
+export const DOCUMENT_HISTORY_REDACTION_UNDO_SUMMARY = "Step source screenshot, marks, crop and description restored; its original pixels are available again. Stored files remain unchanged.";
+export const DOCUMENT_HISTORY_REDACTION_REDO_SUMMARY = "Saved redacted derivative restored to the Step; no new image was created. Original files and earlier saved states remain unchanged.";
 export const DOCUMENT_HISTORY_REDACTION_SUMMARY = "Selected pixels removed in a derivative; original screenshot remains stored.";
 export const DOCUMENT_HISTORY_REPLACEMENT_SUMMARY = "Step screenshot switched to a Project Media Asset; earlier saved states remain unchanged.";
 export const DOCUMENT_HISTORY_REPLACEMENT_UNDO_SUMMARY = "Step screenshot, marks, crop and description returned to their state before replacement; original files remain unchanged.";
@@ -146,6 +150,10 @@ export function historyOperationInfo(operation: string, summary: unknown): {
     return { ...readable, summary: DOCUMENT_HISTORY_ATTACHMENT_UNDO_SUMMARY };
   if (operation === "content.draft.screenshot-attachment-redone")
     return { ...readable, summary: DOCUMENT_HISTORY_ATTACHMENT_REDO_SUMMARY };
+  if (operation === "content.draft.redaction-undone")
+    return { ...readable, summary: DOCUMENT_HISTORY_REDACTION_UNDO_SUMMARY };
+  if (operation === "content.draft.redaction-redone")
+    return { ...readable, summary: DOCUMENT_HISTORY_REDACTION_REDO_SUMMARY };
   if (type === "redaction")
     return { ...readable, summary: DOCUMENT_HISTORY_REDACTION_SUMMARY };
   if (type === "screenshot-replacement")

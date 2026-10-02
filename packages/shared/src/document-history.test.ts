@@ -99,3 +99,14 @@ test("attachment inverse history distinguishes returning to no screenshot from r
     summary: "Reviewed Library screenshot and description restored to the Step; original files and earlier saved states remain unchanged.",
   });
 });
+
+test("redaction inverses disclose restored source pixels and reuse of the saved derivative", () => {
+  expect(historyOperationInfo("content.draft.redaction-undone", { changes: { assetId: "private", region: "private" } })).toEqual({
+    type: "redaction", label: "True Redaction undone",
+    summary: "Step source screenshot, marks, crop and description restored; its original pixels are available again. Stored files remain unchanged.",
+  });
+  expect(historyOperationInfo("content.draft.redaction-redone", {})).toEqual({
+    type: "redaction", label: "True Redaction redone",
+    summary: "Saved redacted derivative restored to the Step; no new image was created. Original files and earlier saved states remain unchanged.",
+  });
+});
