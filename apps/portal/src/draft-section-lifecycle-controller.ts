@@ -2,7 +2,7 @@ import type * as Y from "yjs";
 import type { HocuspocusProvider } from "@hocuspocus/provider";
 import type { DocumentSectionPlacement } from "@ossie/shared";
 import { api } from "./api";
-import type { SectionLifecycleHistory } from "./draft-session-history";
+import type { LegacySectionLifecycleHistory as SectionLifecycleHistory } from "./draft-session-history";
 import { DraftStructureController } from "./draft-structure-controller";
 
 export type SectionProposal = {

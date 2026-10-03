@@ -21,7 +21,7 @@ import {
   type HistoryDirection,
   type SectionLifecycleHistory,
 } from "./draft-session-history";
-import { DraftSectionLifecycleController } from "./draft-section-lifecycle-controller";
+import { DraftModernSectionController } from "./draft-modern-section-controller";
 import { DraftSectionController } from "./draft-section-controller";
 import { invalidateDraftGeneration } from "./draft-generation-boundary";
 import { DraftDividerController } from "./draft-divider-controller";
@@ -135,7 +135,7 @@ export function useDraftCollaboration(
     headers: DraftHeaderController;
     callouts: DraftCalloutController;
     sectionMoves: DraftSectionController;
-    sectionCreations: DraftSectionLifecycleController;
+    sectionCreations: DraftModernSectionController;
     sectionCreationProposal: string;
     sectionProposal: string;
     denied: boolean;
@@ -173,7 +173,7 @@ export function useDraftCollaboration(
     let headers: DraftHeaderController;
     let callouts: DraftCalloutController;
     let sectionMoves: DraftSectionController;
-    let sectionCreations: DraftSectionLifecycleController;
+    let sectionCreations: DraftModernSectionController;
     const history = new DraftSessionHistory(undo, () => publish());
     setView(initial);
     const publish = () => {
@@ -434,21 +434,6 @@ export function useDraftCollaboration(
         !runtime.current?.denied &&
         !runtime.current?.stale,
     );
-    sectionCreations = new DraftSectionLifecycleController(
-      receipt.content.id,
-      receipt.content.generation,
-      doc,
-      provider,
-      publish,
-      check,
-      () =>
-        active &&
-        connected &&
-        synced &&
-        !invalidLabels &&
-        !runtime.current?.denied &&
-        !runtime.current?.stale,
-    );
     const screenshotAuthority = async () => {
       await check();
       if (active && !runtime.current?.denied && !runtime.current?.stale && !authorityConfirmed)
@@ -481,7 +466,7 @@ export function useDraftCollaboration(
       invalidateDraftGeneration(runtime.current, setView);
       publish();
     };
-    ({ texts, steps, headers, dividers, gifs, callouts } = createDraftInsertionControllers(
+    ({ texts, steps, headers, dividers, gifs, callouts, sectionCreations } = createDraftInsertionControllers(
       receipt.content.id, receipt.content.generation, doc, provider, publish,
       screenshotAuthority, screenshotAllowed, () => moves.flush(), deny,
       () => active && runtime.current?.doc === doc && !runtime.current.denied && !runtime.current.stale,
@@ -582,7 +567,7 @@ export function useDraftCollaboration(
     const name = (id: string | null) =>
       records.find((section) => section.id === id)?.title ??
       "the reviewed Section";
-    current.sectionCreationProposal = `Proposed ${direction === "undo" ? "removal" : "restoration"} of your inserted Section “${name(entry.sectionId)}” ${entry.placement.previousSectionId ? `after “${name(entry.placement.previousSectionId)}”` : "at the start"}${entry.placement.nextSectionId ? `, before “${name(entry.placement.nextSectionId)}”` : ", at the end"}.`;
+    current.sectionCreationProposal = `Proposed ${(direction === "undo") !== (entry.action === "delete") ? "removal" : "restoration"} of your retained Section “${name(entry.sectionId)}” ${entry.placement.previousSectionId ? `after “${name(entry.placement.previousSectionId)}”` : "at the start"}${entry.placement.nextSectionId ? `, before “${name(entry.placement.nextSectionId)}”` : ", at the end"}.`;
     try {
       return await current.sectionCreations.inverse(entry, direction, latest);
     } finally {

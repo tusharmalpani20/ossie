@@ -6,7 +6,7 @@ import type { DraftCalloutController } from "./draft-callout-controller";
 import type { DraftDividerController } from "./draft-divider-controller";
 import type { DraftHeaderController } from "./draft-header-controller";
 import type { DraftStepController } from "./draft-step-controller";
-import type { DraftSectionLifecycleController } from "./draft-section-lifecycle-controller";
+import type { DraftModernSectionController } from "./draft-modern-section-controller";
 import type { StructureView } from "./draft-structure-controller";
 
 type Controller = { view: StructureView };
@@ -21,7 +21,7 @@ type CreationRoom = {
   dividers: DraftDividerController;
   gifs: DraftGifController;
   callouts: DraftCalloutController;
-  sectionCreations: DraftSectionLifecycleController;
+  sectionCreations: DraftModernSectionController;
   moves: Controller;
   sectionMoves: Controller;
   annotations: Controller;
@@ -71,6 +71,19 @@ export function createDraftCreationActions(getRoom: () => CreationRoom | null) {
     async createSection(title: string, placement: DocumentSectionPlacement) {
       const room = prepare();
       const result = await room.sectionCreations.create(title, placement);
+      confirmed(room);
+      room.history.confirmSectionLifecycle(result);
+      return result.sectionId;
+    },
+    async reviewSectionDeletion(sectionId: string) {
+      const room = prepare();
+      const review = await room.sectionCreations.reviewDeletion(sectionId);
+      confirmed(room);
+      return review;
+    },
+    async deleteSection(sectionId: string, placement: DocumentSectionPlacement, revision: number, section: import("@ossie/shared").DocumentSection) {
+      const room = prepare();
+      const result = await room.sectionCreations.delete(sectionId, placement, revision, section);
       confirmed(room);
       room.history.confirmSectionLifecycle(result);
       return result.sectionId;
