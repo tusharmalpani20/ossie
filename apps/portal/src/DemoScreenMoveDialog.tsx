@@ -25,6 +25,7 @@ export function DemoScreenMoveDialog({ draft, screenId, state, stale, onPrepare,
   const [to, setTo] = useState(() => demoScreenPlacement(draft, screenId));
   const [revision, setRevision] = useState<number | null>(null);
   const [working, setWorking] = useState(false), [error, setError] = useState("");
+  const [preparing, setPreparing] = useState(false);
   const alive = useRef(true), busy = useRef(false), confirmed = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null), trigger = useRef(document.activeElement as HTMLElement | null);
   const selected = snapshot.chapters.flatMap(chapter => chapter.screens).find(screen => screen.id === screenId)!;
@@ -58,13 +59,13 @@ export function DemoScreenMoveDialog({ draft, screenId, state, stale, onPrepare,
   }
   async function prepare(refresh: boolean) {
     if (busy.current || state.pending || state.unknown || stale || (refresh && anchorMissing)) return;
-    busy.current = true; setWorking(true); setError("");
+    busy.current = true; setWorking(true); setPreparing(true); setError("");
     try {
       const result = await onPrepare(screenId, { ...(refresh ? candidate : to) });
       if (!alive.current) return;
       setSnapshot(result.draft); setFrom({ ...result.from }); setTo({ ...result.to }); setRevision(result.revision); onReview();
     } catch (reason) { if (alive.current) setError(reason instanceof Error ? reason.message : "The Screen position could not be reviewed."); }
-    finally { busy.current = false; if (alive.current) setWorking(false); }
+    finally { busy.current = false; if (alive.current) { setWorking(false); setPreparing(false); } }
   }
   useEffect(() => { alive.current = true; void prepare(false); return () => { alive.current = false; }; }, []);
   useEffect(() => { if (locked) heading.current?.focus(); }, [locked]);
@@ -103,7 +104,7 @@ export function DemoScreenMoveDialog({ draft, screenId, state, stale, onPrepare,
       {state.unknown && <Button disabled={state.pending} variant="neutral" onClick={onCheck}>Check Screen move outcome</Button>}
       {(error || state.error) && <p className="form-error" role="alert">{error || state.error}</p>}
       <div className="demo-dialog-actions"><Button variant="neutral" disabled={locked} onClick={onClose}>Cancel</Button>
-        <Button disabled={locked || stale || changed || state.conflict || revision === null || unchanged || anchorMissing} onClick={submit}>{state.unknown ? "Move Screen" : state.pending || working ? "Reviewing or saving…" : "Move Screen"}</Button></div>
+        <Button disabled={locked || stale || changed || state.conflict || revision === null || unchanged || anchorMissing} onClick={submit}>{state.unknown ? "Move Screen" : preparing ? "Reviewing position…" : state.pending || working ? "Saving move…" : "Move Screen"}</Button></div>
     </DialogContent>
   </Dialog>;
 }
