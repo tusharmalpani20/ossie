@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import * as Y from 'yjs';
-import { buildCaptureDraft, createId, editDraftGuideDestination, createDemoChapter, deleteDemoChapter } from '@ossie/shared';
+import { buildCaptureDraft, createId, editDraftGuideDestination, createDemoChapter, deleteDemoChapter, deleteDemoGuide, restoreDemoGuide } from '@ossie/shared';
 import { collaborationScratch } from './collaboration-store';
 import { assertRawDraftRecords } from './collaboration-records';
 import { changedDemoGuideDestinations } from './collaboration-demo-destination-causality';
@@ -36,6 +36,25 @@ test('semantic destination effects exclude peer point/label ownership, and hidde
         createDemoChapter(f.doc, other, { title: 'Remaining' }, { previousChapterId: f.chapterId, nextChapterId: null }, {});
         deleteDemoChapter(f.doc, f.chapterId, { previousChapterId: null, nextChapterId: other }, {});
         expect(() => editDraftGuideDestination(f.doc, f.guideId, { type: 'next' }, {})).toThrow();
+    }
+    finally {
+        f.doc.destroy();
+    }
+});
+test('Guide lifecycle fences destination sources but metadata-only adoption does not', () => {
+    const f = fixture();
+    try {
+        const before = collaborationScratch(Y.encodeStateAsUpdate(f.doc));
+        f.guide.set('screenId', f.screenId);
+        f.guide.set('deleted', false);
+        const adopted = collaborationScratch(Y.encodeStateAsUpdate(f.doc));
+        expect(changedDemoGuideDestinations(before, adopted)).toEqual([]);
+        const gap = { screenId: f.screenId, previousGuideId: null, nextGuideId: null };
+        deleteDemoGuide(f.doc, f.guideId, gap, {});
+        const hidden = collaborationScratch(Y.encodeStateAsUpdate(f.doc));
+        expect(changedDemoGuideDestinations(adopted, hidden)).toEqual([f.guideId]);
+        restoreDemoGuide(f.doc, f.guideId, gap, {});
+        expect(changedDemoGuideDestinations(hidden, collaborationScratch(Y.encodeStateAsUpdate(f.doc)))).toEqual([f.guideId]);
     }
     finally {
         f.doc.destroy();

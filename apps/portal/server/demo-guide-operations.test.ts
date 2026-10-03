@@ -308,49 +308,255 @@ test('exact prior outcomes recover cold and after generation rollover before cur
             await s.close();
     }
 });
-test('expiry during final owner check rolls back new Guide, watermark, history and receipt', async () => { const s = await captured('guide-final-expiry'); try {
-    const before = await counts(s.id);
-    await fixture.db `UPDATE sessions SET expires_at=clock_timestamp()+interval '250 milliseconds' WHERE id=${s.auth.id}`;
-    let reached = false;
-    await expect(commitDemoGuideOperation(fixture.db, s.auth, s.id, crypto.randomUUID(), s.p, 1, async () => { reached = true; await Bun.sleep(300); })).rejects.toMatchObject({ status: 401 });
-    expect(reached).toBe(true);
-    expect(await counts(s.id)).toEqual(before);
-    expect((await fixture.db `SELECT * FROM demo_guide_watermarks WHERE content_id=${s.id}`)).toHaveLength(0);
+test('expiry during final owner check rolls back new Guide, watermark, history and receipt', async () => {
+    const s = await captured('guide-final-expiry');
+    try {
+        const before = await counts(s.id);
+        await fixture.db `UPDATE sessions SET expires_at=clock_timestamp()+interval '250 milliseconds' WHERE id=${s.auth.id}`;
+        let reached = false;
+        await expect(commitDemoGuideOperation(fixture.db, s.auth, s.id, crypto.randomUUID(), s.p, 1, async () => { reached = true; await Bun.sleep(300); })).rejects.toMatchObject({ status: 401 });
+        expect(reached).toBe(true);
+        expect(await counts(s.id)).toEqual(before);
+        expect((await fixture.db `SELECT * FROM demo_guide_watermarks WHERE content_id=${s.id}`)).toHaveLength(0);
+    }
+    finally {
+        await s.close();
+    }
+});
+test('Guide hide and restore do not read missing original media and own parent roundtrip remains allowed', async () => {
+    const s = await captured('guide-own-parent');
+    try {
+        const source = crypto.randomUUID(), saved = await request(s.id, source, s.other.client, s.p), id = saved.data.operation.guideId as string;
+        const parent = crypto.randomUUID(), gap = { chapterId: canonical(s.a.doc).chapters[0]!.id, previousScreenId: null, nextScreenId: null }, post = async (op: string, body: object) => { const r = await fetch(`${server.url.origin}/api/contents/${s.id}/demo-screen-operations/${op}`, { method: 'POST', headers: { cookie: s.other.client.cookie, origin: fixture.origin, 'content-type': 'application/json' }, body: JSON.stringify(body) }); return { status: r.status, data: await r.json() }; }, p = { generation: 1, action: 'delete', screenId: s.screen.id, screen: null, placement: gap, expectedRevision: 2, sourceOperationId: null, expectedOperationId: null };
+        expect((await post(parent, p)).status).toBe(200);
+        expect((await post(crypto.randomUUID(), { ...p, action: 'restore', expectedRevision: null, sourceOperationId: parent, expectedOperationId: parent })).status).toBe(200);
+        await unlink(join(storageRoot, s.media.key));
+        const undo = crypto.randomUUID();
+        expect((await request(s.id, undo, s.other.client, inverse(s.p, id, source, source, 'remove'))).status).toBe(200);
+        expect((await request(s.id, crypto.randomUUID(), s.other.client, inverse(s.p, id, source, undo, 'restore'))).status).toBe(200);
+        expect((await fixture.db `SELECT asset_id::text FROM media_references WHERE reference_id=${s.id}`)[0]!.asset_id).toBe(s.media.assetId);
+    }
+    finally {
+        await s.close();
+    }
+});
+test('partial POST admission queues exact GET status behind its immutable commit', async () => {
+    const s = await captured('guide-stream-admission');
+    try {
+        const uuid = crypto.randomUUID();
+        let controller!: ReadableStreamDefaultController<Uint8Array>;
+        const stream = new ReadableStream<Uint8Array>({ start(c) { controller = c; } }), entered = new Promise<void>(resolve => { admitted = resolve; }), post = fetch(`${server.url.origin}/api/contents/${s.id}/demo-guide-operations/${uuid}`, { method: 'POST', headers: { cookie: s.other.client.cookie, origin: fixture.origin, 'content-type': 'application/json' }, body: stream, duplex: 'half' } as RequestInit);
+        controller.enqueue(new TextEncoder().encode('{'));
+        await entered;
+        let resolved = false;
+        const status = request(s.id, uuid, s.other.client).then(v => { resolved = true; return v; });
+        await Bun.sleep(70);
+        expect(resolved).toBe(false);
+        controller.enqueue(new TextEncoder().encode(JSON.stringify(s.p).slice(1)));
+        controller.close();
+        expect((await post).status).toBe(200);
+        const result = await status;
+        expect(result.status).toBe(200);
+        expect(result.data.operation.operationId).toBe(uuid);
+    }
+    finally {
+        await s.close();
+    }
+});
+test('Member deletes a captured Guide without recreating its native containers', async () => {
+    const s = await setup('guide-delete-route'), media = await image(s);
+    const seed = buildCaptureDraft('demo', 'Captured', '', [{ assetId: media.assetId, width: 9, height: 7, instruction: 'Existing', altText: 'Image', sourceUrl: null, click: { x: .5, y: .5 } }]);
+    const created = await fixture.db.begin(tx => createContent(tx, s.auth, { id: s.projectId, organizationId: s.org }, seed, 'capture', [media.assetId]));
+    const id = created.content.id as string, a = connect(s.other.client, id);
+    try {
+        await a.ready();
+        const screen = canonical(a.doc).chapters[0]!.screens[0]!, guide = screen.overlays[0]!;
+        const p = { generation: 1, action: 'delete', guideId: guide.id, guide: null, placement: { screenId: screen.id, previousGuideId: null, nextGuideId: null }, expectedRevision: 1, sourceOperationId: null, expectedOperationId: null };
+        const result = await request(id, crypto.randomUUID(), s.other.client, p);
+        expect(result.status).toBe(200);
+        expect(result.data.operation.action).toBe('delete');
+        expect(result.data.draft.chapters[0].screens[0].overlays).toEqual([]);
+    }
+    finally {
+        await a.close();
+    }
+});
+function deletion(s: Awaited<ReturnType<typeof captured>>, revision: number): DemoGuideProposal {
+    return { generation: 1, action: 'delete', guideId: s.screen.overlays[0]!.id, guide: null, placement: { screenId: s.screen.id, previousGuideId: null, nextGuideId: null }, expectedRevision: revision, sourceOperationId: null, expectedOperationId: null };
 }
-finally {
-    await s.close();
-} });
-test('Guide hide and restore do not read missing original media and own parent roundtrip remains allowed', async () => { const s = await captured('guide-own-parent'); try {
-    const source = crypto.randomUUID(), saved = await request(s.id, source, s.other.client, s.p), id = saved.data.operation.guideId as string;
-    const parent = crypto.randomUUID(), gap = { chapterId: canonical(s.a.doc).chapters[0]!.id, previousScreenId: null, nextScreenId: null }, post = async (op: string, body: object) => { const r = await fetch(`${server.url.origin}/api/contents/${s.id}/demo-screen-operations/${op}`, { method: 'POST', headers: { cookie: s.other.client.cookie, origin: fixture.origin, 'content-type': 'application/json' }, body: JSON.stringify(body) }); return { status: r.status, data: await r.json() }; }, p = { generation: 1, action: 'delete', screenId: s.screen.id, screen: null, placement: gap, expectedRevision: 2, sourceOperationId: null, expectedOperationId: null };
-    expect((await post(parent, p)).status).toBe(200);
-    expect((await post(crypto.randomUUID(), { ...p, action: 'restore', expectedRevision: null, sourceOperationId: parent, expectedOperationId: parent })).status).toBe(200);
-    await unlink(join(storageRoot, s.media.key));
-    const undo = crypto.randomUUID();
-    expect((await request(s.id, undo, s.other.client, inverse(s.p, id, source, source, 'remove'))).status).toBe(200);
-    expect((await request(s.id, crypto.randomUUID(), s.other.client, inverse(s.p, id, source, undo, 'restore'))).status).toBe(200);
-    expect((await fixture.db `SELECT asset_id::text FROM media_references WHERE reference_id=${s.id}`)[0]!.asset_id).toBe(s.media.assetId);
-}
-finally {
-    await s.close();
-} });
-test('partial POST admission queues exact GET status behind its immutable commit', async () => { const s = await captured('guide-stream-admission'); try {
-    const uuid = crypto.randomUUID();
-    let controller!: ReadableStreamDefaultController<Uint8Array>;
-    const stream = new ReadableStream<Uint8Array>({ start(c) { controller = c; } }), entered = new Promise<void>(resolve => { admitted = resolve; }), post = fetch(`${server.url.origin}/api/contents/${s.id}/demo-guide-operations/${uuid}`, { method: 'POST', headers: { cookie: s.other.client.cookie, origin: fixture.origin, 'content-type': 'application/json' }, body: stream, duplex: 'half' } as RequestInit);
-    controller.enqueue(new TextEncoder().encode('{'));
-    await entered;
-    let resolved = false;
-    const status = request(s.id, uuid, s.other.client).then(v => { resolved = true; return v; });
-    await Bun.sleep(70);
-    expect(resolved).toBe(false);
-    controller.enqueue(new TextEncoder().encode(JSON.stringify(s.p).slice(1)));
-    controller.close();
-    expect((await post).status).toBe(200);
-    const result = await status;
-    expect(result.status).toBe(200);
-    expect(result.data.operation.operationId).toBe(uuid);
-}
-finally {
-    await s.close();
-} });
+test('captured deletion owns exact padded body snapshot and source-linked recovery without image reads', async () => {
+    const s = await captured('guide-delete-snapshot');
+    try {
+        const id = s.screen.overlays[0]!.id;
+        s.b.doc.transact(() => {
+            editDraftLabel(s.b.doc, { type: 'guide', id, field: 'title' }, '  Edited Guide  ', {});
+            editDraftLabel(s.b.doc, { type: 'guide', id, field: 'accessibleText' }, '  Exact accessibility  ', {});
+            editDraftLabel(s.b.doc, { type: 'guide', id, field: 'body' }, 'Unicode 🐙\nRead the next instruction', {});
+        });
+        await waitFor(async () => (await counts(s.id)).revision === 2, 'native review persisted');
+        await waitFor(() => canonical(s.a.doc).chapters[0]!.screens[0]!.overlays[0]!.body.includes('🐙'), 'native review synced');
+        const expected = canonical(s.a.doc).chapters[0]!.screens[0]!.overlays[0]!;
+        const map = (s.a.doc.getMap('draft').get('overlays') as Y.Map<Y.Map<unknown>>).get(id)!;
+        const identities = [map._item!.id, ...['title', 'body', 'accessibleText', 'point', 'destination'].map(k => (map.get(k) as Y.AbstractType<unknown>)._item!.id)];
+        await unlink(join(storageRoot, s.media.key));
+        const source = crypto.randomUUID(), p = deletion(s, 2), saved = await request(s.id, source, s.other.client, p);
+        expect(saved.status).toBe(200);
+        expect(saved.data.operation.guideDigest).toBe(createHash('sha256').update(JSON.stringify(expected)).digest('hex'));
+        const record = (await fixture.db `SELECT initial_guide,causal_anchor::text FROM demo_guide_operations WHERE operation_id=${source}::uuid`)[0]!;
+        expect(record.initial_guide).toEqual(expected);
+        expect(record.causal_anchor).toMatch(/^[1-9][0-9]*$/);
+        expect(await counts(s.id)).toEqual({ revision: 3, history: 3, audit: 3, receipts: 1, claims: 1 });
+        const audit = (await fixture.db `SELECT summary FROM audit_events WHERE target_id=${s.id} AND operation='content.draft.demo_guide_deleted'`)[0]!.summary;
+        expect(audit.changes).toEqual({ guideId: id, guideTitle: expected.title, action: 'delete', placement: p.placement });
+        const undo = crypto.randomUUID();
+        const restored = await request(s.id, undo, s.other.client, inverse(p, id, source, source, 'restore'));
+        expect(restored.status).toBe(200);
+        expect(restored.data.draft.chapters[0].screens[0].overlays).toEqual([expected]);
+        await waitFor(() => map.get('deleted') === false, 'restored containers synced');
+        expect([map._item!.id, ...['title', 'body', 'accessibleText', 'point', 'destination'].map(k => (map.get(k) as Y.AbstractType<unknown>)._item!.id)]).toEqual(identities);
+        const redo = crypto.randomUUID();
+        expect((await request(s.id, redo, s.other.client, inverse(p, id, source, undo, 'remove'))).status).toBe(200);
+        expect((await request(s.id, crypto.randomUUID(), s.other.client, inverse(p, id, source, redo, 'restore'))).status).toBe(200);
+        const before = await counts(s.id);
+        expect((await request(s.id, source, s.other.client, p)).data.recovered).toBe(true);
+        expect((await request(s.id, source, s.other.client)).data.operation).toEqual(saved.data.operation);
+        expect((await request(s.id, source, s.other.client, { ...p, expectedRevision: 1 })).status).toBe(409);
+        expect((await request(s.id, crypto.randomUUID(), s.actor.client, inverse(p, id, source, undo, 'remove'))).status).toBe(409);
+        expect(await counts(s.id)).toEqual(before);
+        expect((await fixture.db `SELECT initial_guide,causal_anchor::text FROM demo_guide_operations WHERE operation_id=${source}::uuid`)[0]).toEqual(record);
+        await s.close();
+        const auth = (await fixture.db `SELECT s.id::text,user_id::text,u.name,u.email,active_organization_id::text FROM sessions s JOIN users u ON u.id=s.user_id WHERE user_id=${s.other.userId} AND kind='portal'`)[0] as Session;
+        expect((await commitDemoGuideOperation(fixture.db, auth, s.id, source, p, null, async () => {})).recovered).toBe(true);
+        await fixture.db `UPDATE contents SET generation=2 WHERE id=${s.id}`;
+        await fixture.db `UPDATE content_drafts SET generation=2 WHERE content_id=${s.id}`;
+        expect((await commitDemoGuideOperation(fixture.db, auth, s.id, source, p, null, async () => {})).operation).toEqual(saved.data.operation);
+        expect((await readDemoGuideOperation(fixture.db, auth, s.id, 1, source, async () => {})).operation).toEqual(saved.data.operation);
+        await expect(readDemoGuideOperation(fixture.db, auth, s.id, 1, crypto.randomUUID(), async () => {})).rejects.toMatchObject({status:409});
+    }
+    finally {
+        if (!s.a.doc.isDestroyed)
+            await s.close();
+    }
+});
+test('create and ordinary deletion roots compose without permitting insertion to restore the deletion root', async () => {
+    const s = await captured('guide-delete-create-source');
+    try {
+        const create = crypto.randomUUID(), created = await request(s.id, create, s.other.client, s.p), id = created.data.operation.guideId as string;
+        const p: DemoGuideProposal = { ...s.p, action: 'delete', guideId: id, guide: null, expectedRevision: 2 };
+        const source = crypto.randomUUID();
+        expect((await request(s.id, source, s.other.client, p)).status).toBe(200);
+        expect((await request(s.id, crypto.randomUUID(), s.other.client, inverse(s.p, id, create, source, 'restore'))).status).toBe(409);
+        const undo = crypto.randomUUID();
+        expect((await request(s.id, undo, s.other.client, inverse(p, id, source, source, 'restore'))).status).toBe(200);
+        const insertionUndo = crypto.randomUUID();
+        expect((await request(s.id, insertionUndo, s.other.client, inverse(s.p, id, create, undo, 'remove'))).status).toBe(200);
+        const insertionRedo = crypto.randomUUID();
+        expect((await request(s.id, insertionRedo, s.other.client, inverse(s.p, id, create, insertionUndo, 'restore'))).status).toBe(200);
+        expect((await request(s.id, crypto.randomUUID(), s.other.client, inverse(p, id, source, insertionRedo, 'remove'))).status).toBe(200);
+    }
+    finally {
+        await s.close();
+    }
+});
+test('peer Guide lifecycle roundtrip permanently fences older deletion despite later own deletion roundtrip', async () => {
+    const s = await captured('guide-delete-foreign-lifecycle');
+    try {
+        const id = s.screen.overlays[0]!.id, p = deletion(s, 1), source = crypto.randomUUID();
+        expect((await request(s.id, source, s.other.client, p)).status).toBe(200);
+        const ownUndo = crypto.randomUUID();
+        expect((await request(s.id, ownUndo, s.other.client, inverse(p, id, source, source, 'restore'))).status).toBe(200);
+        const peer = crypto.randomUUID();
+        expect((await request(s.id, peer, s.actor.client, { ...p, expectedRevision: 3 })).status).toBe(200);
+        const peerUndo = crypto.randomUUID();
+        expect((await request(s.id, peerUndo, s.actor.client, inverse(p, id, peer, peer, 'restore'))).status).toBe(200);
+        const ownNew = crypto.randomUUID();
+        expect((await request(s.id, ownNew, s.other.client, { ...p, expectedRevision: 5 })).status).toBe(200);
+        const ownNewUndo = crypto.randomUUID();
+        expect((await request(s.id, ownNewUndo, s.other.client, inverse(p, id, ownNew, ownNew, 'restore'))).status).toBe(200);
+        const before = await counts(s.id);
+        expect((await request(s.id, crypto.randomUUID(), s.other.client, inverse(p, id, source, ownNewUndo, 'remove'))).status).toBe(409);
+        expect(await counts(s.id)).toEqual(before);
+    }
+    finally {
+        await s.close();
+    }
+});
+test('deletion rollback preserves captured adoption and purge scrubs full snapshots', async () => {
+    const s = await captured('guide-delete-final-guards');
+    try {
+        const p = deletion(s, 1), op = crypto.randomUUID(), before = await counts(s.id);
+        let reached = false;
+        await expect(commitDemoGuideOperation(fixture.db, s.auth, s.id, op, p, 1, async () => { reached = true; throw Error('lease lost'); })).rejects.toThrow('lease lost');
+        expect(reached).toBe(true);
+        expect(await counts(s.id)).toEqual(before);
+        expect((await fixture.db `SELECT * FROM demo_guide_watermarks WHERE content_id=${s.id}`)).toHaveLength(0);
+        expect((await readDemoGuideOperation(fixture.db, s.auth, s.id, 1, op, async () => { })).operation).toBeNull();
+        expect((await request(s.id, op, s.actor.client, p)).status).toBe(200);
+        for (const field of ['generation', 'action', 'guide_digest', 'proposal_digest', 'revision', 'initial_guide', 'causal_anchor'])
+            await expect((async () => { await fixture.db.unsafe(`UPDATE demo_guide_operations SET ${field}=NULL WHERE operation_id=$1::uuid`, [op]); })()).rejects.toThrow();
+        await s.close();
+        await fixture.db.begin(tx => purgeProjectContents(tx, s.projectId));
+        const row = (await fixture.db `SELECT content_id,project_id,generation,guide_id,action,placement,guide_digest,proposal_digest,revision,source_operation_id,initial_guide,causal_anchor FROM demo_guide_operations WHERE operation_id=${op}::uuid`)[0]!;
+        expect(Object.values(row)).toEqual(Array(12).fill(null));
+        expect((await fixture.db `SELECT * FROM demo_guide_watermarks WHERE content_id=${s.id}`)).toHaveLength(0);
+    }
+    finally {
+        if (!s.a.doc.isDestroyed)
+            await s.close();
+    }
+});
+test('peer hide/restore fences an older destination source while own Guide lifecycle remains harmless', async () => {
+    const s = await captured('guide-delete-destination-source');
+    try {
+        const id = s.screen.overlays[0]!.id, p = deletion(s, 1);
+        const post = async (op: string, body: object, client = s.other.client) => { const r = await fetch(`${server.url.origin}/api/contents/${s.id}/demo-guide-destination-operations/${op}`, { method: 'POST', headers: { cookie: client.cookie, origin: fixture.origin, 'content-type': 'application/json' }, body: JSON.stringify(body) }); return { status: r.status, data: await r.json() }; };
+        const source = crypto.randomUUID(), original = { generation: 1, action: 'change', guideId: id, before: { type: 'finish' }, after: { type: 'url', url: 'https://example.test/private' }, expectedRevision: 1, sourceOperationId: null, expectedOperationId: null };
+        expect((await post(source, original)).status).toBe(200);
+        const own = crypto.randomUUID();
+        expect((await request(s.id, own, s.other.client, { ...p, expectedRevision: 2 })).status).toBe(200);
+        expect((await request(s.id, crypto.randomUUID(), s.other.client, inverse(p, id, own, own, 'restore'))).status).toBe(200);
+        const undoDest = { ...original, action: 'undo', before: original.after, after: original.before, expectedRevision: null, sourceOperationId: source, expectedOperationId: source };
+        const undo = crypto.randomUUID();
+        expect((await post(undo, undoDest)).status).toBe(200);
+        expect((await post(crypto.randomUUID(), { ...undoDest, action: 'redo', before: original.before, after: original.after, expectedOperationId: undo })).status).toBe(200);
+        const peer = crypto.randomUUID();
+        expect((await request(s.id, peer, s.actor.client, { ...p, expectedRevision: 6 })).status).toBe(200);
+        const peerUndo = crypto.randomUUID();
+        expect((await request(s.id, peerUndo, s.actor.client, inverse(p, id, peer, peer, 'restore'))).status).toBe(200);
+        const newer = crypto.randomUUID(), fresh = { ...original, before: original.after, after: { type: 'finish' }, expectedRevision: 8 };
+        expect((await post(newer, fresh)).status).toBe(200);
+        const newerUndo = crypto.randomUUID();
+        expect((await post(newerUndo, { ...fresh, action: 'undo', before: fresh.after, after: fresh.before, expectedRevision: null, sourceOperationId: newer, expectedOperationId: newer })).status).toBe(200);
+        const before = await counts(s.id);
+        expect((await post(crypto.randomUUID(), { ...undoDest, expectedOperationId: newerUndo })).status).toBe(409);
+        expect(await counts(s.id)).toEqual(before);
+    }
+    finally {
+        await s.close();
+    }
+});
+test('peer equal-value native body ownership fences deletion source even after newer own deletion roundtrip', async () => {
+    const s = await captured('guide-delete-equal-body');
+    try {
+        const id = s.screen.overlays[0]!.id;
+        editDraftLabel(s.a.doc, { type: 'guide', id, field: 'body' }, 'Retained body', {});
+        await waitFor(async () => (await counts(s.id)).revision === 2, 'own body persisted');
+        const p = deletion(s, 2), source = crypto.randomUUID();
+        expect((await request(s.id, source, s.other.client, p)).status).toBe(200);
+        const undo = crypto.randomUUID();
+        expect((await request(s.id, undo, s.other.client, inverse(p, id, source, source, 'restore'))).status).toBe(200);
+        await waitFor(() => canonical(s.b.doc).chapters[0]!.screens[0]!.overlays.length === 1, 'restored peer');
+        const before = await counts(s.id), body = (s.b.doc.getMap('draft').get('overlays') as Y.Map<Y.Map<unknown>>).get(id)!.get('body') as Y.Text;
+        s.b.doc.transact(() => { body.delete(0, body.length); body.insert(0, 'Retained body'); });
+        await waitFor(async () => (await fixture.db `SELECT sequence FROM demo_guide_watermarks WHERE content_id=${s.id} AND guide_id=${id} AND actor_id=${s.actor.userId}`).length === 1, 'foreign equal ownership persisted');
+        expect(await counts(s.id)).toEqual(before);
+        const newer = crypto.randomUUID();
+        expect((await request(s.id, newer, s.other.client, { ...p, expectedRevision: 4 })).status).toBe(200);
+        const newerUndo = crypto.randomUUID();
+        expect((await request(s.id, newerUndo, s.other.client, inverse(p, id, newer, newer, 'restore'))).status).toBe(200);
+        expect((await request(s.id, crypto.randomUUID(), s.other.client, inverse(p, id, source, newerUndo, 'remove'))).status).toBe(409);
+    }
+    finally {
+        await s.close();
+    }
+});
