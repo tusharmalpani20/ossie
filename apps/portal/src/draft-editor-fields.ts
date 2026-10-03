@@ -84,7 +84,7 @@ export function groups(draft: Draft): Group[] {
         },
         {
           path: { type, id, field: "altText" },
-          label: "Image alt text",
+          label: type === "screen" ? "Screen alt text" : "Image alt text",
           value: altText,
           maximum: 1000,
         },

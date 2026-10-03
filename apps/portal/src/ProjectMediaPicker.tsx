@@ -30,6 +30,7 @@ export function ProjectMediaPicker({
   selected,
   onChoose,
   onFailure,
+  targetName = "Step",
 }: {
   projectId: string;
   mode?: "image" | "gif";
@@ -37,6 +38,7 @@ export function ProjectMediaPicker({
   selected: MediaAsset | null;
   onChoose: (asset: MediaAsset) => void;
   onFailure: (reason: unknown) => Promise<boolean>;
+  targetName?: "Step" | "Screen";
 }) {
   const [q, setQ] = useState(""),
     [applied, setApplied] = useState(""),
@@ -228,7 +230,7 @@ export function ProjectMediaPicker({
               <p>
                 {result.totalAll
                   ? mode === "gif" ? "Change the search to find another GIF." : "Change the search or filters to find another screenshot."
-                  : mode === "gif" ? "Upload a GIF through the Project Media Library, then return to this position." : "Upload an image through the Project Media Library, then return to this Step."}
+                  : mode === "gif" ? "Upload a GIF through the Project Media Library, then return to this position." : `Upload an image through the Project Media Library, then return to this ${targetName}.`}
               </p>
             </div>
           ) : (

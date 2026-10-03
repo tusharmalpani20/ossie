@@ -34,18 +34,24 @@ import "./draft-editor.css";
 import { groups, type Field } from "./draft-editor-fields";
 import { useDraftScreenshotFlow } from "./useDraftScreenshotFlow";
 import { DraftScreenshotPanel } from "./DraftScreenshotPanel";
+import { DemoDraftEditor } from "./DemoDraftEditor";
 
-export function DraftEditor({
-  receipt,
-  onBack,
-  onAccessLost,
-  onHistory,
-}: {
+type DraftEditorProps = {
   receipt: ContentReceipt;
   onBack: () => void;
   onAccessLost: () => void;
   onHistory?: () => void;
-}) {
+};
+export function DraftEditor(props: DraftEditorProps) {
+  return props.receipt.content.kind === "demo" ? <DemoDraftEditor {...props} /> : <DocumentDraftEditor {...props} />;
+}
+
+function DocumentDraftEditor({
+  receipt,
+  onBack,
+  onAccessLost,
+  onHistory,
+}: DraftEditorProps) {
   const collaboration = useDraftCollaboration(receipt, onAccessLost);
   const [moveSection, setMoveSection] = useState<string | null>(null);
   const [sectionNotice, setSectionNotice] = useState("");

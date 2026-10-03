@@ -1,0 +1,172 @@
+import { useEffect, useRef, useState } from "react";
+import type { DemoScreenPlacement } from "@ossie/shared";
+import { Button } from "@ossie/ui/components/button";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@ossie/ui/components/dialog";
+import { Input } from "@ossie/ui/components/input";
+import { Textarea } from "@ossie/ui/components/textarea";
+import { VirtualList } from "@ossie/ui/components/virtual-list";
+import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
+import { api, ApiError } from "./api";
+import type { ContentReceipt } from "./content-types";
+import { groups, type Field } from "./draft-editor-fields";
+import { labelKey, useDraftCollaboration } from "./useDraftCollaboration";
+import { beforeNavigateEvent } from "./navigation";
+import { DemoScreenStage } from "./DemoScreenStage";
+import { DemoScreenInsertDialog } from "./DemoScreenInsertDialog";
+import "./draft-editor.css";
+import "./demo-draft-editor.css";
+
+export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
+  receipt: ContentReceipt;
+  onBack: () => void;
+  onAccessLost: () => void;
+}) {
+  const collaboration = useDraftCollaboration(receipt, onAccessLost);
+  const [selected, setSelected] = useState(() => receipt.draft.kind === "demo"
+    ? receipt.draft.chapters[0]?.screens[0]?.id ?? receipt.draft.chapters[0]?.id ?? "draft" : "draft");
+  const [outlineOpen, setOutlineOpen] = useState(false);
+  const [proposals, setProposals] = useState<Record<string, string>>({});
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [notice, setNotice] = useState("");
+  const [discard, setDiscard] = useState(false);
+  const [placement, setPlacement] = useState<DemoScreenPlacement | null>(null);
+  const [historyDirection, setHistoryDirection] = useState<"undo" | "redo">("undo");
+  const heading = useRef<HTMLHeadingElement>(null);
+  const focusInserted = useRef<string | null>(null);
+  const moving = collaboration.demoScreen.pending || collaboration.demoScreen.unknown || collaboration.historyBusy;
+  const unresolved = moving || collaboration.stale || collaboration.pending > 0 || collaboration.invalidLabels || Object.keys(proposals).length > 0;
+  const guarded = useRef(unresolved);
+  guarded.current = unresolved;
+  useEffect(() => {
+    heading.current?.focus();
+    const guard = (event: Event) => {
+      collaboration.boundary();
+      if (guarded.current || collaboration.hasUnconfirmedChanges()) {
+        event.preventDefault();
+        setNotice("Your changes are not confirmed. Correct incomplete labels and reconnect before leaving.");
+      }
+    };
+    const unload = (event: BeforeUnloadEvent) => {
+      if (guarded.current || collaboration.hasUnconfirmedChanges()) { event.preventDefault(); event.returnValue = ""; }
+    };
+    window.addEventListener(beforeNavigateEvent, guard);
+    window.addEventListener("beforeunload", unload);
+    return () => { window.removeEventListener(beforeNavigateEvent, guard); window.removeEventListener("beforeunload", unload); };
+  }, []);
+  const draft = collaboration.draft?.kind === "demo" ? collaboration.draft : null;
+  const all = draft ? groups(draft) : [];
+  const active = all.find(group => group.id === selected) ?? all[0];
+  const chapter = draft?.chapters.find(chapter => chapter.id === active?.id || chapter.screens.some(screen => screen.id === active?.id || screen.overlays.some(guide => guide.id === active?.id))) ?? draft?.chapters[0];
+  const screen = chapter?.screens.find(screen => screen.id === active?.id || screen.overlays.some(guide => guide.id === active?.id));
+  const orderedScreens = draft?.chapters.flatMap(chapter => chapter.screens) ?? [];
+  useEffect(() => {
+    if (!focusInserted.current || placement || active?.id !== focusInserted.current) return;
+    const field = document.getElementById(`demo-label-screen-${focusInserted.current}-title`);
+    if (field) { field.focus(); focusInserted.current = null; }
+  }, [draft, active?.id, placement]);
+  async function mediaFailure(reason: unknown) {
+    if (reason instanceof ApiError && reason.status === 401) { onAccessLost(); return true; }
+    try { await api<ContentReceipt>(`/api/contents/${receipt.content.id}`); }
+    catch (authority) {
+      if (authority instanceof ApiError && [401, 403, 404, 410].includes(authority.status)) { onAccessLost(); return true; }
+      throw authority;
+    }
+    return false;
+  }
+  function edit(field: Field, value: string) {
+    const key = labelKey(field.path);
+    setProposals(previous => ({ ...previous, [key]: value }));
+    try {
+      if (!collaboration.edit(field.path, value)) {
+        setErrors(previous => ({ ...previous, [key]: "Editing is temporarily unavailable. Your proposal remains here." }));
+        return;
+      }
+      setProposals(previous => { const next = { ...previous }; delete next[key]; return next; });
+      setErrors(previous => { const next = { ...previous }; delete next[key]; return next; });
+    } catch {
+      setErrors(previous => ({ ...previous, [key]: `${field.label} ${field.optional ? `must contain no more than ${field.maximum} characters.` : `requires 1–${field.maximum} characters and cannot be blank.`}` }));
+    }
+  }
+  const insertionDisabled = unresolved || !collaboration.connected || !collaboration.synced;
+  function openInsertion() {
+    if (!chapter || insertionDisabled) return;
+    collaboration.boundary();
+    collaboration.dismissDemoScreen();
+    const index = screen ? chapter.screens.findIndex(candidate => candidate.id === screen.id) + 1 : 0;
+    setPlacement({ chapterId: chapter.id, previousScreenId: chapter.screens[index - 1]?.id ?? null, nextScreenId: chapter.screens[index]?.id ?? null });
+  }
+  const outline = <VirtualList items={all} getKey={group => group.id} label="Demo Chapters, Screens and Guides" resetKey={`${receipt.content.generation}:${all.map(group => group.id).join(":")}`}
+    renderItem={group => <Button variant="neutral" className="demo-outline-item" aria-current={active?.id === group.id ? "true" : undefined}
+      onClick={() => { collaboration.boundary(); setSelected(group.id); setOutlineOpen(false); }}>{group.title}</Button>} />;
+  const status = collaboration.stale ? "Draft generation changed · Local proposals retained"
+    : moving ? "Screen change awaiting confirmation · Editing paused"
+    : Object.keys(proposals).length || collaboration.invalidLabels ? "Incomplete labels · Not saved"
+    : collaboration.error ? "Sync unconfirmed · Check connection"
+    : !collaboration.connected ? draft ? "Disconnected · Sync unconfirmed" : "Connecting…"
+    : !collaboration.synced ? "Syncing Draft…" : collaboration.pending ? "Saving…" : "All changes saved";
+  return <section className="draft-editor demo-draft-editor">
+    <div className="collection-heading"><div>
+      <Button variant="neutral" disabled={unresolved} onClick={onBack}>Back to saved Draft</Button>
+      <h1 ref={heading} tabIndex={-1}>Edit Demo</h1><p>Private Working Draft · {draft?.title ?? receipt.content.title}</p>
+    </div></div>
+    <div className="draft-editor-status" role="status"><strong>{status}</strong>
+      {(!collaboration.connected || collaboration.error) && !collaboration.stale && <Button variant="neutral" onClick={collaboration.retry}>Reconnect &amp; check</Button>}
+      {collaboration.demoScreen.unknown && <Button variant="neutral" disabled={collaboration.demoScreen.pending} onClick={() => void collaboration.checkDemoScreen()}>Check Screen outcome</Button>}
+    </div>
+    {collaboration.stale && <Button variant="neutral" disabled={moving} onClick={() => setDiscard(true)}>Discard old proposals and reopen current Draft</Button>}
+    {(notice || collaboration.error) && <p role="alert" className="form-error">{notice || collaboration.error}</p>}
+    {collaboration.demoScreen.error && !placement && !collaboration.historyUnavailable && <div role="alert" className="form-error">
+      <p>{collaboration.demoScreen.error}</p>{!moving && <Button variant="neutral" onClick={collaboration.dismissDemoScreen}>Dismiss Screen error</Button>}
+    </div>}
+    {collaboration.historyUnavailable && <div className="form-error" role="alert"><p>{collaboration.historyUnavailable}</p>
+      <Button variant="neutral" disabled={moving} onClick={() => collaboration.skipHistory(historyDirection)}>Skip unavailable {historyDirection === "undo" ? "Undo" : "Redo"}</Button></div>}
+    <div className="draft-editor-presence"><span>{collaboration.presence.length ? collaboration.presence.map(person => `${person.name} · ${person.field ? "editing a label" : "here"}`).join("; ")
+      : collaboration.connected && collaboration.synced ? "No other editors connected" : "Presence unavailable until connected"}</span>
+      <div>{(["undo", "redo"] as const).map(direction => <Button key={direction} variant="neutral"
+        disabled={moving || !draft || collaboration.stale || !collaboration[direction] || Object.keys(proposals).length > 0}
+        onClick={() => { setHistoryDirection(direction); void collaboration.runHistory(direction); }}>{direction === "undo" ? "Undo" : "Redo"}</Button>)}</div>
+      <small>Your Undo: {collaboration.undo}/100 grouped actions. Only your edits; held in this browser’s memory.</small>
+    </div>
+    {!draft ? <div className="workspace-card" aria-busy="true"><p>Waiting for the authorized shared Draft…</p><div className="content-skeleton" /></div>
+      : <div className="demo-editor-layout">
+        <aside className="workspace-card demo-outline"><h2>Chapters &amp; Screens</h2>{outline}
+          <Button disabled={insertionDisabled} onClick={openInsertion}>Add Screen from Library</Button>
+          <small>Original images remain in this Project’s Media Library.</small>
+        </aside>
+        <div className="demo-editor-stage">
+          <h2 id="demo-selected-heading" tabIndex={-1}>{screen?.title ?? active?.title}</h2>
+          {screen && <p className="content-meta">Chapter {(draft.chapters.indexOf(chapter!) + 1)} · Screen {orderedScreens.findIndex(candidate => candidate.id === screen.id) + 1} of {orderedScreens.length} · Screenshot {screen.width} × {screen.height}</p>}
+          <Button className="demo-outline-toggle" variant="neutral" onClick={() => setOutlineOpen(true)}>Choose Chapter &amp; Screen</Button>
+          {screen ? <DemoScreenStage projectId={receipt.content.projectId} screen={screen} resetKey={`${receipt.content.generation}:${collaboration.stale}`} onFailure={mediaFailure} />
+            : <div className="workspace-card demo-empty"><EmptyStateIllustration kind="demos" /><h3>{chapter?.screens.length ? "Choose a Screen to view its screenshot" : "Add your first Screen"}</h3>
+              <p>Choose an image from this Project’s Media Library.</p><Button disabled={insertionDisabled} onClick={openInsertion}>Add Screen from Library</Button></div>}
+        </div>
+        <section className="workspace-card demo-inspector"><h2>{screen?.id === active?.id ? "Screen details" : active?.title}</h2>
+          {active?.fields.map(field => {
+            const key = labelKey(field.path), id = `demo-label-${key.replaceAll(":", "-")}`;
+            const value = proposals[key] ?? collaboration.getLabelValue(field.path) ?? field.value;
+            const attributes = { id, value, maxLength: field.maximum, disabled: moving || collaboration.stale,
+              "aria-invalid": !!errors[key] || (!field.optional && !value.trim()), "aria-describedby": `${id}-help${errors[key] ? ` ${id}-error` : ""}`,
+              onFocus: () => collaboration.focus(field.path), onBlur: () => collaboration.focus(null),
+              onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => edit(field, event.target.value) };
+            return <div className="draft-label-field" key={key}><label htmlFor={id}>{field.label}{field.optional ? " (optional)" : ""}</label>
+              {field.path.field === "title" ? <Input {...attributes} /> : <Textarea {...attributes} />}
+              <small id={`${id}-help`}>{value.length}/{field.maximum} characters. Changes save automatically.</small>
+              {errors[key] && <p className="form-error" role="alert" id={`${id}-error`}>{errors[key]}</p>}</div>;
+          })}
+          {screen && <div className="demo-overlay-summary">{screen.overlays.length ? <><strong>Captured Guides</strong>
+            <ol>{screen.overlays.map(guide => <li key={guide.id}>{guide.title} · {guide.destination.type === "finish" ? "Finish" : "Next Screen"}</li>)}</ol>
+            <p>Select a Guide in Contents to edit its title and accessible text.</p></> : <><strong>No Overlays on this Screen</strong><p>New Library Screens start with the screenshot only.</p></>}</div>}
+          {screen && <Button className="demo-insert-narrow" disabled={insertionDisabled} onClick={openInsertion}>Add Screen from Library</Button>}
+        </section>
+      </div>}
+    <Dialog open={outlineOpen} onOpenChange={setOutlineOpen}><DialogContent><DialogTitle>Chapters &amp; Screens</DialogTitle><DialogDescription>Choose Draft details, a Chapter, a Screen or a captured Guide.</DialogDescription>{outline}</DialogContent></Dialog>
+    {placement && draft && !collaboration.stale && <DemoScreenInsertDialog projectId={receipt.content.projectId} draft={draft} placement={placement} state={collaboration.demoScreen}
+      onFailure={mediaFailure} onPrepare={collaboration.reviewDemoScreenInsertion} onCreate={async (input, anchor, revision, dimensions) => {
+        const id = await collaboration.createDemoScreen(input, anchor, revision, dimensions); focusInserted.current = id; setSelected(id); setNotice("Screen added at the reviewed position.");
+      }} onCheck={() => void collaboration.checkDemoScreen()} onReview={collaboration.dismissDemoScreen} onClose={() => { collaboration.dismissDemoScreen(); setPlacement(null); }} />}
+    <Dialog open={discard} onOpenChange={setDiscard}><DialogContent><DialogTitle>Discard local proposals?</DialogTitle><DialogDescription>This discards the old proposals retained in this page and reopens the current saved Draft. It does not overwrite the newer Draft.</DialogDescription>
+      <Button variant="neutral" onClick={() => setDiscard(false)}>Keep local proposals</Button><Button variant="danger" disabled={moving} onClick={() => { if (moving) return; guarded.current = false; onBack(); }}>Discard and reopen</Button>
+    </DialogContent></Dialog>
+  </section>;
+}
