@@ -52,3 +52,5 @@ export * from "./document-divider-operations";
 
 export * from "./document-gif-lifecycle";
 export * from "./document-gif-operations";
+
+export * from "./document-text-operations";

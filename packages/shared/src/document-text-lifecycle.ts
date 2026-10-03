@@ -57,7 +57,7 @@ export function removeDocumentText(doc: Y.Doc, id: string, raw: DocumentBlockPla
   const placement = validateDocumentBlockPlacement(raw), current = documentBlockPlacement(draft, id);
   if (JSON.stringify(current) !== JSON.stringify(placement)) throw new DocumentMoveConflict();
   const block = blocks.get(id)!;
-  if (block.get("type") !== "text" || block.get("deleted") !== false) return invalidDraft();
+  if (block.get("type") !== "text" || block.get("deleted") === true) return invalidDraft();
   const order = sections.get(placement.sectionId)!.get("blockOrder") as Y.Array<string>;
   const index = order.toArray().indexOf(id), body = materializeDraftBody(block.get("body"));
   doc.transact(() => { order.delete(index, 1); block.set("deleted", true); }, origin);

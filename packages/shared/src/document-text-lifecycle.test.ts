@@ -78,7 +78,8 @@ test("lifecycle stale gaps, duplicate IDs, invalid flags and inactive membership
     expect(() => createDocumentText(doc, id, placement, {})).toThrow();
     expect(() => createDocumentText(doc, sectionId, placement, {})).toThrow();
     expect(() => createDocumentText(doc, ulid(), { ...placement, previousBlockId: null }, {})).toThrow();
-    expect(() => removeDocumentText(doc, id, { ...placement, previousBlockId: null }, {})).toThrow();
+    // The self-neighbor is stale; the actual null/null gap may now adopt legacy Text.
+    expect(() => removeDocumentText(doc, id, placement, {})).toThrow();
     expect(() => restoreDocumentText(doc, id, placement, {})).toThrow();
     expect(Y.encodeStateAsUpdate(doc)).toEqual(bytes);
     block.set("deleted", "true");
@@ -153,4 +154,20 @@ test("Undo of a first body edit preserves later peer text inside its new shared 
     actor.undo();
     expect(text.toString()).toBe(" Peer prose.");
   } finally { actor.destroy(); peer.destroy(); doc.destroy(); }
+});
+
+test('authorized semantic deletion adopts an unflagged Text while preserving map and rich fragment', () => {
+  const doc = new Y.Doc();
+  try {
+    Y.applyUpdate(doc, buildBlankDraft('document', 'Guide', '').state);
+    const sectionId = [...(doc.getMap('draft').get('sections') as Y.Map<unknown>).keys()][0]!;
+    const id = insertDocumentText(doc, { sectionId, beforeBlockId: null }, {});
+    const map = (doc.getMap('draft').get('blocks') as Y.Map<Y.Map<unknown>>).get(id)!, fragment = getDocumentBody(doc, id);
+    const placement = { sectionId, previousBlockId: null, nextBlockId: null };
+    removeDocumentText(doc, id, placement, {});
+    expect(documentTextRecords(doc).find(record => record.id === id)).toMatchObject({ managed: true, deleted: true });
+    restoreDocumentText(doc, id, placement, {});
+    expect((doc.getMap('draft').get('blocks') as Y.Map<unknown>).get(id)).toBe(map);
+    expect(getDocumentBody(doc, id)).toBe(fragment);
+  } finally { doc.destroy(); }
 });
