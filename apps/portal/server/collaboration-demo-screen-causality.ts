@@ -39,7 +39,7 @@ function native(doc: Y.Doc, id: string) {
             // Scalar ownership survives even when a peer returns to equal coordinates
             // within one native batch, without a canonical revision or audit.
             const coordinateItems = ['x', 'y'].map(key => point._map.get(key)?.id);
-            return { map: overlay._item?.id, title: ownership(overlay.get('title') as Y.Text), accessible: ownership(overlay.get('accessibleText') as Y.Text), point: { integrated: point._item?.id, coordinateItems }, destination: (overlay.get('destination') as Y.Map<unknown>)._item?.id };
+            return { map: overlay._item?.id, title: ownership(overlay.get('title') as Y.Text), accessible: ownership(overlay.get('accessibleText') as Y.Text), point: { integrated: point._item?.id, coordinateItems }, destination: {integrated:(overlay.get('destination') as Y.Map<unknown>)._item?.id, keys:[...(overlay.get('destination') as Y.Map<unknown>).keys()].sort().map(key=>({key,item:(overlay.get('destination') as Y.Map<unknown>)._map.get(key)?.id}))} };
         }) });
 }
 export function changedDemoScreens(previous: Saved, current: Saved) {

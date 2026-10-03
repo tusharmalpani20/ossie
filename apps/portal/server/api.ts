@@ -1,3 +1,4 @@
+import {demoGuideDestinationRoutes} from './demo-guide-destination-routes';
 import {demoChapterMoveRoutes} from './demo-chapter-move-routes';
 import {demoScreenMoveRoutes} from './demo-screen-move-routes';
 import {demoChapterRoutes} from './demo-chapter-routes';
@@ -70,6 +71,8 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
       if (extensionResponse) return extensionResponse;
       const calloutResponse = await documentCalloutRoutes(request,auth,documentMoves,configuredOrigin);
       if(calloutResponse)return calloutResponse;
+      const guideDestinationResponse=await demoGuideDestinationRoutes(request,auth,documentMoves,configuredOrigin);
+      if(guideDestinationResponse)return guideDestinationResponse;
       const demoChapterMoveResponse=await demoChapterMoveRoutes(request,auth,documentMoves,configuredOrigin);
       if(demoChapterMoveResponse)return demoChapterMoveResponse;
       const demoScreenMoveResponse=await demoScreenMoveRoutes(request,auth,documentMoves,configuredOrigin);

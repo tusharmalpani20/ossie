@@ -1,3 +1,4 @@
+import {changedDemoGuideDestinations} from './collaboration-demo-destination-causality';
 import {assertRawDemoRecords} from "./collaboration-demo-records";
 import { changedManagedSections } from "./collaboration-section-causality";
 import { changedManagedTexts } from "./collaboration-text-causality";
@@ -23,6 +24,7 @@ const invalid = () => new ApiError(422, "This Draft update is invalid or changes
 /** Raw updates retain authoring records; trusted lifecycle commands use their own guards. */
 export function assertRawDraftRecords(previous: Records, current: Records) {
   assertRawDemoRecords(previous,current);
+  if(changedDemoGuideDestinations(previous,current).length)throw invalid();
   const oldSections = new Map(previous.sections.map(record => [record.id, record]));
   const newSections = new Map(current.sections.map(record => [record.id, record]));
   if (oldSections.size !== newSections.size)

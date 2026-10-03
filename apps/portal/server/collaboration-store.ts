@@ -1,3 +1,4 @@
+import {persistDemoDestinationCausality} from './collaboration-demo-destination-causality';
 import { persistDemoChapterCausality } from './collaboration-demo-chapter-causality';
 import { persistDemoScreenCausality } from "./collaboration-demo-screen-causality";
 import { persistSectionCausality } from "./collaboration-section-causality";
@@ -111,6 +112,7 @@ export async function persistCollaborationDraft(tx: TransactionSQL, auth: Sessio
   await persistTextCausality(tx, auth.user_id, contentId, generation, previous, current);
   await persistDemoChapterCausality(tx, auth.user_id, contentId, generation, previous, current);
   await persistDemoScreenCausality(tx, auth.user_id, contentId, generation, previous, current);
+  await persistDemoDestinationCausality(tx,auth.user_id,contentId,generation,previous,current);
   await persistSectionCausality(tx, auth.user_id, contentId, generation, previous, current);
   const changed = JSON.stringify(previous.draft) !== JSON.stringify(current.draft);
   const revision = row.revision + (changed ? 1 : 0), projection = JSON.stringify(current.draft), state = Buffer.from(current.state);
