@@ -15,7 +15,7 @@ export function initialDemoChapter(id: string, input: DemoChapterInput): DemoCha
 export function canonicalInitialDemoChapter(id: string, input: DemoChapterInput): string {
     return JSON.stringify(initialDemoChapter(id, input));
 }
-/** Full retained Chapter units; hidden managed Chapters are always empty. */
+/** Full retained Chapter units; including ordered hidden Screen units. */
 export function demoChapterRecords(doc: Y.Doc): DemoChapterRecord[] {
     if (materializeDraft(doc).kind !== 'demo')
         return [];
@@ -65,6 +65,29 @@ export function restoreDemoChapter(doc: Y.Doc, id: string, raw: DemoChapterPlace
     if (!map || map.get('deleted') !== true)
         throw new DocumentMoveConflict();
     const { placement, index } = gap(draft, raw), chapter = demoChapterRecords(doc).find(c => c.id === id)!.chapter;
+    if (chapter.screens.length)
+        throw new DocumentMoveConflict();
     doc.transact(() => { map.set('deleted', false); order.insert(index, [id]); }, origin);
+    return { placement, chapter };
+}
+/** Ordinary deletion retains the exact child order and adopts captured records. */
+export function deleteDemoChapter(doc: Y.Doc, id: string, raw: DemoChapterPlacement, origin: object) {
+    const { draft, root, chapters, order } = state(doc, origin), placement = validateDemoChapterPlacement(raw), map = chapters.get(draftId(id));
+    const chapter = draft.chapters.find(c => c.id === id);
+    if (!map || !chapter || map.get('deleted') === true || draft.chapters.length <= 1 || JSON.stringify(demoChapterPlacement(draft, id)) !== JSON.stringify(placement))
+        throw new DocumentMoveConflict();
+    const screens = root.get('screens') as Y.Map<Y.Map<unknown>>;
+    doc.transact(() => { order.delete(order.toArray().indexOf(id), 1); map.set('deleted', true); for (const child of chapter.screens)
+        screens.get(child.id)!.set('deleted', true); }, origin);
+    return { placement, chapter };
+}
+export function restoreDeletedDemoChapter(doc: Y.Doc, id: string, raw: DemoChapterPlacement, origin: object) {
+    const { draft, root, chapters, order } = state(doc, origin), map = chapters.get(draftId(id));
+    if (!map || map.get('deleted') !== true)
+        throw new DocumentMoveConflict();
+    const { placement, index } = gap(draft, raw), chapter = demoChapterRecords(doc).find(c => c.id === id)!.chapter;
+    const screens = root.get('screens') as Y.Map<Y.Map<unknown>>;
+    doc.transact(() => { map.set('deleted', false); for (const child of chapter.screens)
+        screens.get(child.id)!.set('deleted', false); order.insert(index, [id]); }, origin);
     return { placement, chapter };
 }

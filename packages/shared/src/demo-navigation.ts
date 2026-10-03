@@ -64,3 +64,18 @@ export function demoScreenDeletionConsequences(draft: DemoDraft, screenId: strin
     const nextChanges = before.next.flatMap(previous => { const current = newNext.get(previous.overlayId); return !current || previous.targetScreenId === current.targetScreenId ? [] : [{ chapterId: previous.chapterId, screenId: previous.screenId, overlayId: previous.overlayId, beforeScreenId: previous.targetScreenId, afterScreenId: current.targetScreenId }]; });
     return { before, after, nextChanges, start: { beforeScreenId: before.startScreenId, afterScreenId: after.startScreenId } };
 }
+import { demoChapterPlacement } from './demo-chapter-lifecycle';
+import { validateDemoChapterPlacement, type DemoChapterPlacement } from './demo-chapter-operations';
+export function previewDemoChapterDeletion(draft: DemoDraft, chapterId: string, raw: DemoChapterPlacement): DemoDraft {
+    const placement = validateDemoChapterPlacement(raw);
+    if (draft.chapters.length <= 1 || JSON.stringify(demoChapterPlacement(draft, chapterId)) !== JSON.stringify(placement))
+        throw new DocumentMoveConflict();
+    const result = structuredClone(draft);
+    result.chapters.splice(result.chapters.findIndex(c => c.id === chapterId), 1);
+    return result;
+}
+export function demoChapterDeletionConsequences(draft: DemoDraft, chapterId: string, placement: DemoChapterPlacement) {
+    const before = demoNavigation(draft), after = demoNavigation(previewDemoChapterDeletion(draft, chapterId, placement)), newNext = new Map(after.next.map(n => [n.overlayId, n]));
+    const nextChanges = before.next.flatMap(previous => { const current = newNext.get(previous.overlayId); return !current || previous.targetScreenId === current.targetScreenId ? [] : [{ chapterId: previous.chapterId, screenId: previous.screenId, overlayId: previous.overlayId, beforeScreenId: previous.targetScreenId, afterScreenId: current.targetScreenId }]; });
+    return { before, after, nextChanges, start: { beforeScreenId: before.startScreenId, afterScreenId: after.startScreenId } };
+}

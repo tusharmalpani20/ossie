@@ -159,7 +159,7 @@ export function materializeDemoChapter(id: string, value: unknown, screens: Y.Ma
   const title = text(chapter.get("title"), 1, 255);
   if (/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(title)) return invalidDraft();
   const ids = ordered(chapter.get("screenOrder"), screens);
-  if (chapter.get("deleted") === true && ids.length) return invalidDraft();
+
   return {id, title, screens: ids.map(screenId => materializeDemoScreen(screenId, screens.get(screenId), overlays))};
 }
 export function materializeDemoScreen(id: string, value: unknown, overlayRecords: Y.Map<unknown>): DemoScreen {
@@ -331,6 +331,15 @@ export function materializeDraft(doc: Y.Doc): Draft {
         usedChapters.add(id);
       }
     }
+    const hiddenOwners = new Set<string>();
+    for (const chapter of inactiveChapters) {
+      for (const screen of chapter.screens) {
+        if ((screenRecords.get(screen.id) as Y.Map<unknown>).get("deleted") !== true || !usedScreens.has(screen.id) || hiddenOwners.has(screen.id)) return invalidDraft();
+        hiddenOwners.add(screen.id);
+      }
+    }
+    // Owned children are included in their retained Chapter's canonical bytes.
+    for (let i = inactiveScreens.length - 1; i >= 0; i--) if (hiddenOwners.has(inactiveScreens[i]!.id)) inactiveScreens.splice(i, 1);
     const chapters = chapterIds.map(id => {
       const candidate = map(chapterRecords.get(id));
       const chapter = node(id, chapterRecords, ["title", "screenOrder", ...(candidate.has("deleted") ? ["deleted"] : [])]);

@@ -70,9 +70,15 @@ function hideScreen(doc: Y.Doc, id: string, raw: DemoScreenPlacement, origin: ob
     doc.transact(() => { order.delete(index, 1); screen.set('deleted', true); }, origin);
     return { placement, screen: value };
 }
+/** Hidden parent ownership prevents separately exposing a retained child. */
+export function hiddenDemoChapterOwner(doc: Y.Doc, screenId: string): string | null {
+    const chapters = doc.getMap('draft').get('chapters') as Y.Map<Y.Map<unknown>>;
+    for (const [id, chapter] of chapters) if (chapter.get('deleted') === true && (chapter.get('screenOrder') as Y.Array<string>).toArray().includes(screenId)) return id;
+    return null;
+}
 function restoreScreen(doc: Y.Doc, id: string, raw: DemoScreenPlacement, origin: object, deletion: boolean) {
     const { draft, screens, chapters, overlays } = state(doc, origin), screen = screens.get(draftId(id));
-    if (!screen || screen.get('deleted') !== true)
+    if (!screen || screen.get('deleted') !== true || hiddenDemoChapterOwner(doc, id))
         throw new DocumentMoveConflict();
     const { placement, index } = gap(draft, raw), value = materializeDemoScreen(id, screen, overlays);
     const chapterIndex = draft.chapters.findIndex(chapter => chapter.id === placement.chapterId);
