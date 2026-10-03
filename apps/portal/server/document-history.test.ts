@@ -490,3 +490,19 @@ test("GIF deletion history filters and searches outcomes without exposing retain
   for (const query of ["private-deleted-gif", "private-retained-asset", "private-animation-description", "private-gif-source", "private-gif-gap"])
     expect((await history(s, `?q=${query}`)).data.total).toBe(0);
 });
+
+test("Header deletion history filters and searches outcomes without exposing the retained native title", async () => {
+  const s = await setup("history-header-deletion");
+  await append(s, "content.draft.header_created", {});
+  for (const operation of ["content.draft.header_deleted", "content.draft.header_deletion_undone", "content.draft.header_deletion_redone"])
+    await append(s, operation, { changes: { headerId: "private-deleted-header", title: "private-retained-native-title", sourceOperationId: "private-header-source", placement: "private-header-gap" } });
+  const result = await history(s, "?type=header-deletion");
+  expect(result.status).toBe(200);
+  expect(result.data.total).toBe(3);
+  expect(result.data.items.map((item: { summary: string }) => item.summary)).toEqual(["Header deletion redone.", "Header deletion undone.", "Header deleted."]);
+  expect(result.data.items.every((item: { type: string }) => item.type === "header-deletion")).toBe(true);
+  expect((await history(s, "?type=header-insertion")).data.total).toBe(1);
+  expect((await history(s, "?type=header-deletion&q=deletion%20undone")).data.total).toBe(1);
+  for (const query of ["private-deleted-header", "private-retained-native-title", "private-header-source", "private-header-gap"])
+    expect((await history(s, `?q=${query}`)).data.total).toBe(0);
+});
