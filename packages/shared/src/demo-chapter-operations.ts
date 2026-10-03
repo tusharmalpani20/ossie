@@ -6,7 +6,7 @@ export type DemoChapterPlacement = {
 };
 export type DemoChapterProposal = {
     generation: number;
-    action: 'create' | 'remove' | 'restore';
+    action: 'create' | 'delete' | 'remove' | 'restore';
     chapterId: string | null;
     chapter: DemoChapterInput | null;
     placement: DemoChapterPlacement;
@@ -66,6 +66,8 @@ export function canonicalDemoChapterProposal(value: DemoChapterProposal & {
     const contentId = draftId(value.contentId), placement = validateDemoChapterPlacement(value.placement);
     if (value.action === 'create' && value.chapterId === null && value.chapter !== null && Number.isSafeInteger(value.expectedRevision) && value.expectedRevision! >= 1 && value.sourceOperationId === null && value.expectedOperationId === null)
         return JSON.stringify({ contentId, generation: value.generation, action: value.action, chapterId: null, chapter: validateDemoChapterInput(value.chapter), placement, expectedRevision: value.expectedRevision, sourceOperationId: null, expectedOperationId: null });
+    if (value.action === 'delete' && value.chapter === null && Number.isSafeInteger(value.expectedRevision) && value.expectedRevision! >= 1 && value.sourceOperationId === null && value.expectedOperationId === null)
+        return JSON.stringify({ contentId, generation: value.generation, action: value.action, chapterId: draftId(value.chapterId), chapter: null, placement, expectedRevision: value.expectedRevision, sourceOperationId: null, expectedOperationId: null });
     if ((value.action === 'remove' || value.action === 'restore') && value.chapter === null && value.expectedRevision === null)
         return JSON.stringify({ contentId, generation: value.generation, action: value.action, chapterId: draftId(value.chapterId), chapter: null, placement, expectedRevision: null, sourceOperationId: uuid(value.sourceOperationId), expectedOperationId: uuid(value.expectedOperationId) });
     return invalidDraft();
