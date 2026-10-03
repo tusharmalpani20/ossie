@@ -1,3 +1,6 @@
+import { DemoGuideInsertDialog } from "./DemoGuideInsertDialog";
+import { DemoGuidePlacementPanel } from "./DemoGuidePlacementPanel";
+import type { GuidePoint } from "./demo-guide-position";
 import { DemoGuideDestinationFields } from "./DemoGuideDestinationFields";
 import { describeDemoGuideDestination } from "./demo-guide-destination-description";
 import { useEffect, useRef, useState } from "react";
@@ -36,6 +39,11 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
   onAccessLost: () => void;
 }) {
   const collaboration = useDraftCollaboration(receipt, onAccessLost);
+  const [guidePlacement, setGuidePlacement] = useState<{ screenId: string; point: GuidePoint } | null>(null);
+  const [guideReview, setGuideReview] = useState(false);
+  const [loadedScreen, setLoadedScreen] = useState<string | null>(null);
+  const addGuideTrigger = useRef<HTMLButtonElement>(null);
+  const ownGuides = useRef(new Map<string, string>());
   const [destinationDirty, setDestinationDirty] = useState(false);
   const [selected, setSelected] = useState(() => receipt.draft.kind === "demo"
     ? receipt.draft.chapters[0]?.screens[0]?.id ?? receipt.draft.chapters[0]?.id ?? "draft" : "draft");
@@ -53,8 +61,8 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
   const focusDeleted = useRef(false);
   const [historyDirection, setHistoryDirection] = useState<"undo" | "redo">("undo");
   const heading = useRef<HTMLHeadingElement>(null);
-  const focusInserted = useRef<{ id: string; type: "screen" | "chapter" } | null>(null);
-  const moving = collaboration.demoGuideDestination.pending || collaboration.demoGuideDestination.unknown || collaboration.demoScreen.pending || collaboration.demoScreen.unknown || collaboration.demoChapter.pending || collaboration.demoChapter.unknown || collaboration.demoScreenMove.pending || collaboration.demoScreenMove.unknown || collaboration.demoChapterMove.pending || collaboration.demoChapterMove.unknown || collaboration.historyBusy;
+  const focusInserted = useRef<{ id: string; type: "screen" | "chapter" | "guide" } | null>(null);
+  const moving = collaboration.demoGuide.pending || collaboration.demoGuide.unknown || collaboration.demoGuideDestination.pending || collaboration.demoGuideDestination.unknown || collaboration.demoScreen.pending || collaboration.demoScreen.unknown || collaboration.demoChapter.pending || collaboration.demoChapter.unknown || collaboration.demoScreenMove.pending || collaboration.demoScreenMove.unknown || collaboration.demoChapterMove.pending || collaboration.demoChapterMove.unknown || collaboration.historyBusy;
   const unresolved = moving || collaboration.stale || collaboration.pending > 0 || collaboration.invalidLabels || Object.keys(proposals).length > 0;
   const guarded = useRef(unresolved);
   guarded.current = unresolved;
@@ -81,8 +89,12 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
   const screen = chapter?.screens.find(screen => screen.id === active?.id || screen.overlays.some(guide => guide.id === active?.id));
   const guide = screen?.overlays.find(guide => guide.id === active?.id) ?? null;
   const guidePosition = useDemoGuidePosition({ guideId: guide?.id ?? null, generation: receipt.content.generation,
-    disabled: moving || collaboration.stale || destinationDirty, review: collaboration.getGuidePointReview, apply: collaboration.applyGuidePoint, select: setSelected });
-  guarded.current = unresolved || guidePosition.dirty || destinationDirty;
+    disabled: moving || collaboration.stale || destinationDirty || !!guidePlacement, review: collaboration.getGuidePointReview, apply: collaboration.applyGuidePoint, select: setSelected });
+  guarded.current = unresolved || guidePosition.dirty || destinationDirty || !!guidePlacement;
+  useEffect(() => {
+    if (guidePlacement && !guideReview && (active?.id !== guidePlacement.screenId || collaboration.stale)) setGuidePlacement(null);
+    if (collaboration.stale && !collaboration.demoGuide.unknown && !collaboration.demoGuide.pending) { setGuidePlacement(null); setGuideReview(false); }
+  }, [active?.id, collaboration.stale, collaboration.demoGuide.unknown, collaboration.demoGuide.pending, guidePlacement, guideReview]);
   const navigation = draft ? demoNavigation(draft) : null;
   const orderedScreens = draft?.chapters.flatMap(chapter => chapter.screens) ?? [];
   useEffect(() => {
@@ -92,10 +104,10 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
     }
   }, [draft, active?.id, deletingScreen, deletingChapter]);
   useEffect(() => {
-    if (!focusInserted.current || placement || chapterPlacement || movingScreen || movingChapter || active?.id !== focusInserted.current.id) return;
+    if (!focusInserted.current || guideReview || placement || chapterPlacement || movingScreen || movingChapter || active?.id !== focusInserted.current.id) return;
     const field = document.getElementById(`demo-label-${focusInserted.current.type}-${focusInserted.current.id}-title`);
     if (field) { field.focus(); focusInserted.current = null; }
-  }, [draft, active?.id, placement, chapterPlacement, movingScreen, movingChapter]);
+  }, [draft, active?.id, guideReview, placement, chapterPlacement, movingScreen, movingChapter]);
   async function mediaFailure(reason: unknown) {
     if (reason instanceof ApiError && reason.status === 401) { onAccessLost(); return true; }
     try { await api<ContentReceipt>(`/api/contents/${receipt.content.id}`); }
@@ -123,7 +135,32 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
       setErrors(previous => ({ ...previous, [key]: message }));
     }
   }
-  const insertionDisabled = unresolved || guidePosition.dirty || destinationDirty || !collaboration.connected || !collaboration.synced;
+  const insertionDisabled = !!guidePlacement || unresolved || guidePosition.dirty || destinationDirty || !collaboration.connected || !collaboration.synced;
+  function cancelGuidePlacement() {
+    setGuidePlacement(null);
+    requestAnimationFrame(() => {
+      const target = addGuideTrigger.current;
+      if (target?.isConnected && !target.disabled) target.focus();
+      else document.getElementById("demo-selected-heading")?.focus();
+    });
+  }
+  function openGuidePlacement() {
+    if (!screen || insertionDisabled || loadedScreen !== screen.id) return;
+    collaboration.boundary(); collaboration.dismissDemoGuide(); setNotice("");
+    setSelected(screen.id); setGuidePlacement({ screenId: screen.id, point: { x: 0.5, y: 0.5 } });
+  }
+  async function runHistory(direction: "undo" | "redo") {
+    const before = collaboration.currentDraft();
+    await collaboration.runHistory(direction);
+    const after = collaboration.currentDraft();
+    if (before?.kind !== "demo" || after?.kind !== "demo") return;
+    const previous = new Set(before.chapters.flatMap(chapter => chapter.screens.flatMap(screen => screen.overlays.map(guide => guide.id))));
+    const current = new Set(after.chapters.flatMap(chapter => chapter.screens.flatMap(screen => screen.overlays.map(guide => guide.id))));
+    for (const [id, owner] of ownGuides.current) {
+      if (!previous.has(id) && current.has(id)) { setSelected(id); focusInserted.current = { id, type: "guide" }; }
+      else if (previous.has(id) && !current.has(id) && selected === id) { setSelected(owner); focusDeleted.current = true; }
+    }
+  }
   function openInsertion() {
     if (!chapter || insertionDisabled) return;
     setNotice("");
@@ -158,25 +195,28 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
     renderItem={group => <Button variant="neutral" disabled={destinationDirty || moving} className="demo-outline-item" aria-current={active?.id === group.id ? "true" : undefined}
       onClick={() => { collaboration.boundary(); setSelected(group.id); setOutlineOpen(false); }}>{group.title}</Button>} />;
   const status = collaboration.stale ? "Draft generation changed · Local proposals retained"
+    : collaboration.demoGuide.unknown ? "Guide insertion unverified · Check outcome"
     : collaboration.demoGuideDestination.unknown ? "Guide destination unverified · Check outcome"
     : collaboration.demoChapterMove.unknown ? "Chapter order unverified · Check move outcome"
     : collaboration.demoScreenMove.unknown ? "Screen order unverified · Check move outcome"
     : moving ? "Draft action awaiting confirmation · Editing paused"
-    : collaboration.historyUnavailable || collaboration.demoScreen.error || collaboration.demoChapter.error || collaboration.demoScreenMove.error || collaboration.demoChapterMove.error || collaboration.demoGuideDestination.error ? "Draft action not applied · Review before retrying"
+    : collaboration.historyUnavailable || collaboration.demoGuide.error || collaboration.demoScreen.error || collaboration.demoChapter.error || collaboration.demoScreenMove.error || collaboration.demoChapterMove.error || collaboration.demoGuideDestination.error ? "Draft action not applied · Review before retrying"
     : Object.keys(proposals).length || collaboration.invalidLabels ? "Text needs correction · Not saved"
     : destinationDirty ? "Destination proposal · Not applied"
+    : guidePlacement ? "Guide placement · Not added"
     : guidePosition.dirty ? "Position proposal · Not applied"
     : collaboration.error ? "Sync unconfirmed · Check connection"
     : !collaboration.connected ? draft ? "Disconnected · Sync unconfirmed" : "Connecting…"
     : !collaboration.synced ? "Syncing Draft…" : collaboration.pending ? "Saving…" : "All changes saved";
   return <section className="draft-editor demo-draft-editor">
     <div className="collection-heading"><div>
-      <Button variant="neutral" disabled={unresolved || guidePosition.dirty || destinationDirty} onClick={onBack}>Back to saved Draft</Button>
+      <Button variant="neutral" disabled={unresolved || guidePosition.dirty || destinationDirty || !!guidePlacement} onClick={onBack}>Back to saved Draft</Button>
       <h1 ref={heading} tabIndex={-1}>Edit Demo</h1><p>Private Working Draft · {draft?.title ?? receipt.content.title}</p>
     </div></div>
     <div className="draft-editor-status" role="status"><strong>{status}</strong>
       {(!collaboration.connected || collaboration.error) && !collaboration.stale && <Button variant="neutral" onClick={collaboration.retry}>Reconnect &amp; check</Button>}
       {collaboration.demoGuideDestination.unknown && !guide && <Button variant="neutral" disabled={collaboration.demoGuideDestination.pending} onClick={() => void collaboration.checkDemoGuideDestination()}>Check destination outcome</Button>}
+      {collaboration.demoGuide.unknown && !guideReview && <Button variant="neutral" disabled={collaboration.demoGuide.pending} onClick={() => void collaboration.checkDemoGuide()}>Check Guide outcome</Button>}
       {collaboration.demoScreen.unknown && <Button variant="neutral" disabled={collaboration.demoScreen.pending} onClick={() => void collaboration.checkDemoScreen()}>Check Screen outcome</Button>}
       {collaboration.demoScreenMove.unknown && <Button variant="neutral" disabled={collaboration.demoScreenMove.pending} onClick={() => void collaboration.checkDemoScreenMove()}>Check Screen move outcome</Button>}
       {collaboration.demoChapterMove.unknown && <Button variant="neutral" disabled={collaboration.demoChapterMove.pending} onClick={() => void collaboration.checkDemoChapterMove()}>Check Chapter move outcome</Button>}
@@ -184,6 +224,7 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
     </div>
     {collaboration.stale && <Button variant="neutral" disabled={moving} onClick={() => setDiscard(true)}>Discard old proposals and reopen current Draft</Button>}
     {(notice || collaboration.error) && <p role="alert" className="form-error">{notice || collaboration.error}</p>}
+    {collaboration.demoGuide.error && !guideReview && !collaboration.historyUnavailable && <div role="alert" className="form-error"><p>{collaboration.demoGuide.error}</p>{!moving && <Button variant="neutral" onClick={collaboration.dismissDemoGuide}>Dismiss Guide error</Button>}</div>}
     {collaboration.demoScreen.error && !placement && !deletingScreen && !collaboration.historyUnavailable && <div role="alert" className="form-error">
       <p>{collaboration.demoScreen.error}</p>{!moving && <Button variant="neutral" onClick={collaboration.dismissDemoScreen}>Dismiss Screen error</Button>}
     </div>}
@@ -198,8 +239,8 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
     <div className="draft-editor-presence"><span>{collaboration.presence.length ? collaboration.presence.map(person => `${person.name} · ${person.field ? "editing a label" : "here"}`).join("; ")
       : collaboration.connected && collaboration.synced ? "No other editors connected" : "Presence unavailable until connected"}</span>
       <div>{(["undo", "redo"] as const).map(direction => <Button key={direction} variant="neutral"
-        disabled={moving || !draft || collaboration.stale || !collaboration[direction] || Object.keys(proposals).length > 0 || guidePosition.dirty || destinationDirty}
-        onClick={() => { setNotice(""); setHistoryDirection(direction); void collaboration.runHistory(direction); }}>{direction === "undo" ? "Undo" : "Redo"}</Button>)}</div>
+        disabled={moving || !draft || collaboration.stale || !collaboration[direction] || Object.keys(proposals).length > 0 || guidePosition.dirty || destinationDirty || !!guidePlacement}
+        onClick={() => { setNotice(""); setHistoryDirection(direction); void runHistory(direction); }}>{direction === "undo" ? "Undo" : "Redo"}</Button>)}</div>
       <small>Your Undo: {collaboration.undo}/100 grouped actions. Only your edits; held in this browser’s memory.</small>
     </div>
     {!draft ? <div className="workspace-card" aria-busy="true"><p>Waiting for the authorized shared Draft…</p><div className="content-skeleton"><div /><div /><div /></div></div>
@@ -214,6 +255,7 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
           {screen && <p className="content-meta">Chapter {(draft.chapters.indexOf(chapter!) + 1)} · Screen {orderedScreens.findIndex(candidate => candidate.id === screen.id) + 1} of {orderedScreens.length} · Screenshot {screen.width} × {screen.height}</p>}
           {active?.id === chapter?.id && <p className="content-meta">Chapter {draft.chapters.indexOf(chapter!) + 1} of {draft.chapters.length} · {chapter!.screens.length ? `${chapter!.screens.length} Screens` : "No Screens"}</p>}
           <div className="demo-stage-actions">
+          {screen && <Button ref={addGuideTrigger} disabled={insertionDisabled || loadedScreen !== screen.id} onClick={openGuidePlacement}>Add Guide</Button>}
           {screen && <Button variant="neutral" disabled={insertionDisabled} onClick={openMove}>Move Screen</Button>}
           {screen && <Button variant="danger" disabled={insertionDisabled} onClick={openScreenDeletion}>Delete Screen</Button>}
           {chapter && active?.id !== "draft" && <Button variant="neutral" disabled={insertionDisabled} onClick={openChapterMove}>Move Chapter</Button>}
@@ -221,11 +263,18 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
           <Button className="demo-outline-toggle" variant="neutral" disabled={destinationDirty || moving} onClick={() => setOutlineOpen(true)}>Choose Chapter &amp; Screen</Button>
           </div>
           {screen ? <DemoScreenStage projectId={receipt.content.projectId} screen={screen} resetKey={`${receipt.content.generation}:${collaboration.stale}`} onFailure={mediaFailure}
-            position={guidePosition} selectedGuideId={guide?.id ?? null} onSelectGuide={setSelected} positionDisabled={moving || collaboration.stale || destinationDirty} />
+            position={guidePosition} selectedGuideId={guide?.id ?? null} onSelectGuide={setSelected} positionDisabled={moving || collaboration.stale || destinationDirty || !!guidePlacement}
+            onReady={(id, ready) => setLoadedScreen(previous => ready ? id : previous === id ? null : previous)}
+            placement={guidePlacement?.screenId === screen.id && !guideReview && !collaboration.stale ? {
+              point: guidePlacement.point, onPoint: point => setGuidePlacement(previous => previous ? { ...previous, point } : null),
+              onReview: () => { if (!moving && collaboration.connected && collaboration.synced && loadedScreen === screen.id) setGuideReview(true); },
+              onCancel: cancelGuidePlacement,
+            } : null} />
             : <div className="workspace-card demo-empty"><EmptyStateIllustration kind="demos" /><h3>{chapter?.screens.length ? "Choose a Screen to view its screenshot" : `Add the first Screen to ${chapter?.title ?? "this Chapter"}`}</h3>
               <p>Choose an image from this Project’s Media Library.</p><Button disabled={insertionDisabled} onClick={openInsertion}>Add Screen from Library</Button></div>}
         </div>
-        <section className="workspace-card demo-inspector"><h2>{screen?.id === active?.id ? "Screen details" : active?.id === chapter?.id ? "Chapter details" : active?.title}</h2>
+        {guidePlacement ? <DemoGuidePlacementPanel point={guidePlacement.point} disabled={moving || !collaboration.connected || !collaboration.synced || loadedScreen !== guidePlacement.screenId}
+          onCancel={cancelGuidePlacement} onReview={() => setGuideReview(true)} /> : <section className="workspace-card demo-inspector"><h2>{screen?.id === active?.id ? "Screen details" : active?.id === chapter?.id ? "Chapter details" : active?.title}</h2>
           {active?.fields.map(field => {
             const key = labelKey(field.path), id = `demo-label-${key.replaceAll(":", "-")}`;
             const nativeValue = collaboration.getLabelValue(field.path);
@@ -249,15 +298,22 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
             onCheck={() => void collaboration.checkDemoGuideDestination()} onDismiss={collaboration.dismissDemoGuideDestination} onDirty={setDestinationDirty} />}
           {!guide && guidePosition.error && <p className="form-error" role="alert">{guidePosition.error}</p>}
           {navigation && <DemoNavigationIssues draft={draft} issues={navigation.issues} />}
-          {screen && <div className="demo-overlay-summary">{screen.overlays.length ? <><strong>Captured Guides</strong>
+          {screen && <div className="demo-overlay-summary">{screen.overlays.length ? <><strong>Guides</strong>
             <ol>{screen.overlays.map(guide => <li key={guide.id}>{guide.title} · {describeDemoGuideDestination(draft, guide.id).choice} · {describeDemoGuideDestination(draft, guide.id).target}<DemoGuideBody body={guide.body} /></li>)}</ol>
             <p>Select a Guide in Contents or on the screenshot to edit its text, position and destination.</p></> : <><strong>No Overlays on this Screen</strong><p>New Library Screens start with the screenshot only.</p></>}</div>}
           {active?.id === chapter?.id && chapter?.screens.length === 0 && <div className="demo-overlay-summary"><strong>No Screens in this Chapter</strong><p>Add a Screen from the existing Project Media Library.</p></div>}
           {screen && <Button className="demo-insert-narrow" disabled={insertionDisabled} onClick={openInsertion}>Add Screen from Library</Button>}
           <Button className="demo-insert-narrow" variant="neutral" disabled={insertionDisabled} onClick={openChapterInsertion}>Add Chapter</Button>
-        </section>
+        </section>}
       </div>}
-    <Dialog open={outlineOpen} onOpenChange={setOutlineOpen}><DialogContent><DialogTitle>Chapters &amp; Screens</DialogTitle><DialogDescription>Choose Draft details, a Chapter, a Screen or a captured Guide.</DialogDescription>{outline}</DialogContent></Dialog>
+    <Dialog open={outlineOpen} onOpenChange={setOutlineOpen}><DialogContent><DialogTitle>Chapters &amp; Screens</DialogTitle><DialogDescription>Choose Draft details, a Chapter, a Screen or a Guide.</DialogDescription>{outline}</DialogContent></Dialog>
+    {guideReview && guidePlacement && draft && <DemoGuideInsertDialog draft={draft} screenId={guidePlacement.screenId} point={guidePlacement.point}
+      state={collaboration.demoGuide} stale={collaboration.stale} connected={collaboration.connected && collaboration.synced && loadedScreen === guidePlacement.screenId}
+      onPrepare={collaboration.reviewDemoGuideInsertion} onCreate={async (input, anchor, revision) => {
+        const id = await collaboration.createDemoGuide(input, anchor, revision);
+        ownGuides.current.set(id, anchor.screenId); setSelected(id); focusInserted.current = { id, type: "guide" }; setNotice("Guide added at the reviewed point and position.");
+      }} onCheck={() => void collaboration.checkDemoGuide()} onReview={collaboration.dismissDemoGuide}
+      onClose={() => { collaboration.dismissDemoGuide(); setGuideReview(false); setGuidePlacement(null); }} />}
     {placement && draft && <DemoScreenInsertDialog projectId={receipt.content.projectId} draft={draft} placement={placement} state={collaboration.demoScreen} stale={collaboration.stale}
       onFailure={mediaFailure} onPrepare={collaboration.reviewDemoScreenInsertion} onCreate={async (input, anchor, revision, dimensions) => {
         const id = await collaboration.createDemoScreen(input, anchor, revision, dimensions); focusInserted.current = { id, type: "screen" }; setSelected(id); setNotice("Screen added at the reviewed position.");

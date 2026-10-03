@@ -3,7 +3,7 @@ import type { DemoScreen } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
 import { api } from "./api";
 import { mediaError, type MediaAsset } from "./media-types";
-import { displayedImageBounds } from "./demo-guide-position";
+import { displayedImageBounds, moveGuidePoint, pointFromPointer, type GuidePoint } from "./demo-guide-position";
 import type { useDemoGuidePosition } from "./useDemoGuidePosition";
 
 type Props = {
@@ -15,6 +15,8 @@ type Props = {
   selectedGuideId?: string | null;
   onSelectGuide?: (id: string) => void;
   positionDisabled?: boolean;
+  onReady?: (screenId: string, ready: boolean) => void;
+  placement?: { point: GuidePoint; onPoint: (point: GuidePoint) => void; onReview: () => void; onCancel: () => void } | null;
 };
 
 /** Selection and generation changes remove the previous protected image immediately. */
@@ -22,13 +24,16 @@ export function DemoScreenStage(props: Props) {
   return <ScreenImage key={`${props.projectId}:${props.screen.id}:${props.screen.assetId}:${props.resetKey}`} {...props} />;
 }
 
-function ScreenImage({ projectId, screen, onFailure, position, selectedGuideId, onSelectGuide, positionDisabled }: Props) {
+function ScreenImage({ projectId, screen, onFailure, position, selectedGuideId, onSelectGuide, positionDisabled, onReady, placement }: Props) {
   const [asset, setAsset] = useState<MediaAsset | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState(false);
   const failure = useRef(onFailure);
   const image = useRef<HTMLImageElement>(null);
+  const proposed = useRef<HTMLButtonElement>(null);
+  const ready = useRef(onReady);
+  ready.current = onReady;
   failure.current = onFailure;
   const base = `/api/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(screen.assetId)}`;
   useEffect(() => {
@@ -36,6 +41,7 @@ function ScreenImage({ projectId, screen, onFailure, position, selectedGuideId, 
     setAsset(null);
     setError("");
     setLoaded(false);
+    ready.current?.(screen.id, false);
     void api<{ asset: MediaAsset }>(base).then(value => {
       if (!active) return;
       if (value.asset.id !== screen.assetId || value.asset.projectId !== projectId ||
@@ -48,7 +54,7 @@ function ScreenImage({ projectId, screen, onFailure, position, selectedGuideId, 
       catch (authority) { reason = authority; }
       if (active) setError(mediaError(reason));
     });
-    return () => { active = false; position?.cancel(); };
+    return () => { active = false; position?.cancel(); ready.current?.(screen.id, false); };
   }, [base, attempt, projectId, screen.assetId, screen.width, screen.height]);
   return <figure className="demo-screen-stage">
     {error ? <div className="content-image-error" role="status">
@@ -56,18 +62,24 @@ function ScreenImage({ projectId, screen, onFailure, position, selectedGuideId, 
       <p>{error} Screen labels and captured Guide positions are retained.</p>
       <Button variant="neutral" onClick={() => setAttempt(value => value + 1)}>Retry screenshot</Button>
     </div> : !asset ? <div className="content-skeleton" role="status" aria-label="Loading Screen screenshot"><div /><div /><div /></div> : <>
-      <div className="demo-screen-image" style={{ aspectRatio: `${screen.width} / ${screen.height}`, maxWidth: `${480 * screen.width / screen.height}px` }}>
+      <div className={`demo-screen-image${placement ? " demo-guide-placement-stage" : ""}`} style={{ aspectRatio: `${screen.width} / ${screen.height}`, maxWidth: `${480 * screen.width / screen.height}px` }}
+        onPointerDown={event => {
+          if (!placement || !loaded || event.button !== 0 || !image.current || (event.target as HTMLElement).closest(".demo-guide-provisional")) return;
+          placement.onPoint(pointFromPointer(displayedImageBounds(image.current.getBoundingClientRect(), screen.width, screen.height), event.clientX, event.clientY));
+          proposed.current?.focus();
+        }}>
         <img ref={image} src={`${base}/${asset.mimeType === "image/gif" ? "thumbnail" : "original"}?v=${attempt}`} alt={screen.altText}
-          onLoad={() => setLoaded(true)} onError={() => {
+          onLoad={() => { setLoaded(true); ready.current?.(screen.id, true); }} onError={() => {
             position?.cancel();
             setLoaded(false);
+            ready.current?.(screen.id, false);
             setError("The protected image could not be loaded.");
             // Image failures have no HTTP status; refresh content authority before retaining the fallback.
             void failure.current(new Error("The protected image could not be loaded.")).catch(() => {});
           }} />
         {loaded && screen.overlays.map((guide, index) => position ? <Button key={guide.id} variant="noShadow" size="icon"
-          className="demo-guide-target" disabled={positionDisabled} aria-pressed={selectedGuideId === guide.id}
-          aria-label={`Guide ${index + 1}: ${guide.accessibleText}`} aria-describedby="demo-guide-stage-help"
+          className="demo-guide-target" disabled={positionDisabled || !!placement} aria-pressed={selectedGuideId === guide.id}
+          aria-label={`Guide ${index + 1}: ${guide.accessibleText}`} aria-describedby={placement ? "demo-guide-placement-help" : "demo-guide-stage-help"}
           style={(() => { const point = selectedGuideId === guide.id && position.preview ? position.preview : guide.point;
             // Keep the entire hit target inside the source bounds, with the visible point exactly at its source coordinate.
             return { left: `${point.x * 100}%`, top: `${point.y * 100}%`, transform: `translate(-${point.x * 100}%, -${point.y * 100}%)` }; })()}
@@ -90,11 +102,21 @@ function ScreenImage({ projectId, screen, onFailure, position, selectedGuideId, 
             return { left: `${point.x * 100}%`, top: `${point.y * 100}%` }; })()}>{index + 1}</span>
         </Button> : <span key={guide.id} className="demo-guide-point"
           style={{ left: `${guide.point.x * 100}%`, top: `${guide.point.y * 100}%` }}
-          role="img" aria-label={`Captured Guide ${index + 1}: ${guide.accessibleText}`}>{index + 1}</span>)}
+          role="img" aria-label={`Guide ${index + 1}: ${guide.accessibleText}`}>{index + 1}</span>)}
+        {loaded && placement && <Button ref={proposed} autoFocus variant="noShadow" size="icon" className="demo-guide-target demo-guide-provisional"
+          aria-label="Proposed Guide point" aria-describedby="demo-guide-placement-help"
+          style={{ left: `${placement.point.x * 100}%`, top: `${placement.point.y * 100}%`, transform: `translate(-${placement.point.x * 100}%, -${placement.point.y * 100}%)` }}
+          onKeyDown={event => {
+            const point = moveGuidePoint(placement.point, event.key, event.shiftKey);
+            if (point) { event.preventDefault(); placement.onPoint(point); }
+            else if (event.key === "Enter") { event.preventDefault(); placement.onReview(); }
+            else if (event.key === "Escape") { event.preventDefault(); placement.onCancel(); }
+          }}><span style={{ left: `${placement.point.x * 100}%`, top: `${placement.point.y * 100}%` }}>+</span></Button>}
       </div>
       <figcaption>{loaded ? "Screenshot fits the stage without cropping." : "Loading screenshot…"}
         {asset.mimeType === "image/gif" && " GIF shown as a still."}
-        {position && <span id="demo-guide-stage-help">Drag a point and release to apply. Arrow keys move 1%; Shift + Arrow moves 0.1%. Escape cancels a drag.</span>}
+        {placement ? <span id="demo-guide-placement-help">Choose a point on the screenshot. Arrow keys move 1%; Shift + Arrow moves 0.1%. Enter reviews. Escape cancels placement.</span>
+          : position && <span id="demo-guide-stage-help">Drag a point and release to apply. Arrow keys move 1%; Shift + Arrow moves 0.1%. Escape cancels a drag.</span>}
       </figcaption>
     </>}
   </figure>;

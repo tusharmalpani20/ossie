@@ -83,6 +83,11 @@
 .demo-guide-position-fields h3 { font-size: 20px; font-weight: 700; }
 .demo-guide-coordinate-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .demo-guide-coordinate-fields .draft-label-field { align-content: start; }
+.demo-guide-placement-stage { cursor: crosshair; }
+.demo-guide-provisional > span { position: absolute; transform: translate(-50%, -50%); width: 44px; height: 44px; display: grid; place-items: center; border: 2px dashed var(--border); background: var(--highlight); color: var(--highlight-foreground); border-style: dashed; font-size: 1.5rem; }
+.demo-guide-insert-dialog { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; width: min(720px, calc(100vw - 32px)); max-width: min(720px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; scroll-padding-block: 24px; display: grid; gap: 16px; }
+.demo-guide-insert-fields, .demo-guide-insert-context { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 700px) { .demo-guide-insert-fields { grid-template-columns: minmax(0, 1fr); } }
 .demo-guide-coordinate-fields label { min-height: 2.8em; }
 .demo-guide-position-fields > button { white-space: normal; height: auto; min-height: 44px; }
 .demo-screen-stage figcaption > span { display: block; margin-top: 8px; }
