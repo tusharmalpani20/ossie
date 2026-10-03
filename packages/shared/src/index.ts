@@ -56,3 +56,6 @@ export * from "./document-gif-operations";
 export * from "./document-text-operations";
 export * from './document-section-operations';
 export * from './document-section-ownership';
+
+export * from "./demo-screen-lifecycle";
+export * from "./demo-screen-operations";

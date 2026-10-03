@@ -1,7 +1,7 @@
 import * as Y from "yjs";
 import { validateDocumentAnnotations, validateDocumentCrop } from "./document-annotations";
 import { materializeDraftBody } from "./draft-body-validation";
-import type { Draft, DocumentStep, DocumentText, DocumentCallout, DocumentHeader, DocumentDivider, DocumentGif, DocumentGifInput, DocumentSection, DemoGuide } from "./draft-types";
+import type { Draft, DocumentStep, DocumentText, DocumentCallout, DocumentHeader, DocumentDivider, DocumentGif, DocumentGifInput, DocumentSection, DemoGuide, DemoScreen, DemoScreenInput } from "./draft-types";
 
 export const DRAFT_MAX_ACTIONS = 200;
 export const DRAFT_MAX_STATE_BYTES = 2 * 1024 * 1024;
@@ -134,6 +134,39 @@ export function materializeDocumentGif(id: string, value: unknown): DocumentGif 
   return { id, type: "gif", ...validateDocumentGifInput({ assetId: block.get("assetId"), altText: block.get("altText"), ...(block.has("decorative") ? { decorative: block.get("decorative") } : {}) }) };
 }
 
+/** Library-created labels normalize once; retained native labels preserve their text. */
+export function validateDemoScreenInput(value: unknown): DemoScreenInput {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return invalidDraft();
+  const raw = value as Record<string, unknown>;
+  if (Object.keys(raw).length !== 3 || Object.keys(raw).some(key => !["assetId", "title", "altText"].includes(key))) return invalidDraft();
+  const label = (value: unknown) => {
+    const result = draftString(value, 1, 1000).trim();
+    if (!result || /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(result)) return invalidDraft();
+    return result;
+  };
+  return {assetId: draftId(raw.assetId), title: label(raw.title), altText: label(raw.altText)};
+}
+export function materializeDemoScreen(id: string, value: unknown, overlayRecords: Y.Map<unknown>): DemoScreen {
+  const candidate = map(value);
+  const screen = map(value, ["id", "title", "assetId", "altText", "width", "height", "fit", "overlayOrder", ...(candidate.has("deleted") ? ["deleted"] : [])]);
+  literal(screen.get("id"), draftId(id)); literal(screen.get("fit"), "contain");
+  if (screen.has("deleted") && typeof screen.get("deleted") !== "boolean") return invalidDraft();
+  const label = (value: unknown) => {
+    const result = text(value, 1, 1000);
+    if (/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(result)) return invalidDraft();
+    return result;
+  };
+  const overlays = ordered(screen.get("overlayOrder"), overlayRecords).map(overlayId => {
+    const overlay = map(overlayRecords.get(overlayId), ["id", "type", "title", "body", "accessibleText", "point", "trigger", "enabled", "destination"]);
+    literal(overlay.get("id"), overlayId); literal(overlay.get("type"), "guide"); literal(overlay.get("body"), ""); literal(overlay.get("trigger"), "click"); literal(overlay.get("enabled"), true);
+    const point = map(overlay.get("point"), ["x", "y"]), destination = map(overlay.get("destination"), ["type"]);
+    const type = destination.get("type");
+    if (type !== "next" && type !== "finish") return invalidDraft();
+    return {id: overlayId, type: "guide", title: label(overlay.get("title")), body: "", accessibleText: label(overlay.get("accessibleText")), point: {x: draftPosition(point.get("x")), y: draftPosition(point.get("y"))}, trigger: "click", enabled: true, destination: {type}} satisfies DemoGuide;
+  });
+  return {id, title: label(screen.get("title")), assetId: draftId(screen.get("assetId")), altText: label(screen.get("altText")), width: draftDimension(screen.get("width")), height: draftDimension(screen.get("height")), fit: "contain", overlays};
+}
+
 /** Strict initial schema: future editor node types require deliberate additions here. */
 export function materializeDraft(doc: Y.Doc): Draft {
   if (doc.share.size !== 1 || !doc.share.has("draft")) return invalidDraft();
@@ -154,6 +187,7 @@ export function materializeDraft(doc: Y.Doc): Draft {
     return result;
   };
   let result: Draft;
+  const inactiveScreens: DemoScreen[] = [];
   const inactiveSteps: DocumentStep[] = [];
   const inactiveText: DocumentText[] = [];
   const inactiveCallouts: DocumentCallout[] = [];
@@ -256,22 +290,24 @@ export function materializeDraft(doc: Y.Doc): Draft {
     const chapterIds = ordered(root.get("chapterOrder"), chapterRecords);
     if (!chapterIds.length) return invalidDraft();
     const usedScreens = new Set<string>(), usedOverlays = new Set<string>();
+    const visitScreen = (screenId: string) => {
+      const candidate = map(screenRecords.get(screenId));
+      const screen = node(screenId, screenRecords, ["title", "assetId", "altText", "width", "height", "fit", "overlayOrder", ...(candidate.has("deleted") ? ["deleted"] : [])]);
+      usedScreens.add(screenId);
+      for (const overlayId of ordered(screen.get("overlayOrder"), overlayRecords)) {
+        node(overlayId, overlayRecords, ["type", "title", "body", "accessibleText", "point", "trigger", "enabled", "destination"]);
+        usedOverlays.add(overlayId);
+      }
+      return materializeDemoScreen(screenId, screen, overlayRecords);
+    };
+    for (const [id, value] of screenRecords) {
+      const screen = map(value);
+      if (screen.has("deleted") && typeof screen.get("deleted") !== "boolean") return invalidDraft();
+      if (screen.get("deleted") === true) inactiveScreens.push(visitScreen(id));
+    }
     const chapters = chapterIds.map(id => {
       const chapter = node(id, chapterRecords, ["title", "screenOrder"]);
-      const screens = ordered(chapter.get("screenOrder"), screenRecords).map(screenId => {
-        const screen = node(screenId, screenRecords, ["title", "assetId", "altText", "width", "height", "fit", "overlayOrder"]);
-        usedScreens.add(screenId); literal(screen.get("fit"), "contain");
-        const overlays = ordered(screen.get("overlayOrder"), overlayRecords).map(overlayId => {
-          const overlay = node(overlayId, overlayRecords, ["type", "title", "body", "accessibleText", "point", "trigger", "enabled", "destination"]);
-          usedOverlays.add(overlayId); literal(overlay.get("type"), "guide"); literal(overlay.get("body"), ""); literal(overlay.get("trigger"), "click"); literal(overlay.get("enabled"), true);
-          const point = map(overlay.get("point"), ["x", "y"]), destination = map(overlay.get("destination"), ["type"]);
-          const destinationType = destination.get("type"); if (destinationType !== "next" && destinationType !== "finish") return invalidDraft();
-          const guide: DemoGuide = { id: overlayId, type: "guide", title: text(overlay.get("title"), 1, 1000), body: "", accessibleText: text(overlay.get("accessibleText"), 1, 1000), point: { x: draftPosition(point.get("x")), y: draftPosition(point.get("y")) }, trigger: "click", enabled: true, destination: { type: destinationType } };
-          if (!guide.title.trim() || !guide.accessibleText.trim()) return invalidDraft();
-          return guide;
-        });
-        return { id: screenId, title: text(screen.get("title"), 1, 1000), assetId: draftId(screen.get("assetId")), altText: text(screen.get("altText"), 1, 1000), width: draftDimension(screen.get("width")), height: draftDimension(screen.get("height")), fit: "contain" as const, overlays };
-      });
+      const screens = ordered(chapter.get("screenOrder"), screenRecords).map(visitScreen);
       return { id, title: text(chapter.get("title"), 1, 255), screens };
     });
     ensureUsed(chapterRecords, new Set(chapterIds)); ensureUsed(screenRecords, usedScreens); ensureUsed(overlayRecords, usedOverlays);
@@ -280,7 +316,7 @@ export function materializeDraft(doc: Y.Doc): Draft {
     result = { schemaVersion: 1, kind, title, summary, cover: null, chapters };
   }
   const encoder = new TextEncoder();
-  const inactiveBytes = (inactiveGifs.length ? encoder.encode(JSON.stringify(inactiveGifs)).byteLength : 0) + (inactiveDividers.length ? encoder.encode(JSON.stringify(inactiveDividers)).byteLength : 0) + (inactiveHeaders.length ? encoder.encode(JSON.stringify(inactiveHeaders)).byteLength : 0) + (inactiveText.length ? encoder.encode(JSON.stringify(inactiveText)).byteLength : 0)
+  const inactiveBytes = (inactiveScreens.length ? encoder.encode(JSON.stringify(inactiveScreens)).byteLength : 0) + (inactiveGifs.length ? encoder.encode(JSON.stringify(inactiveGifs)).byteLength : 0) + (inactiveDividers.length ? encoder.encode(JSON.stringify(inactiveDividers)).byteLength : 0) + (inactiveHeaders.length ? encoder.encode(JSON.stringify(inactiveHeaders)).byteLength : 0) + (inactiveText.length ? encoder.encode(JSON.stringify(inactiveText)).byteLength : 0)
     + (inactiveSections.length ? encoder.encode(JSON.stringify(inactiveSections)).byteLength : 0)
     + (inactiveCallouts.length ? encoder.encode(JSON.stringify(inactiveCallouts)).byteLength : 0)
     + (inactiveSteps.length ? encoder.encode(JSON.stringify(inactiveSteps)).byteLength : 0);
