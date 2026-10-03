@@ -13,7 +13,10 @@ export function DemoNavigationIssues({ draft, issues = demoNavigation(draft).iss
       const guide = screen?.overlays.find(guide => guide.id === issue.overlayId);
       return <li key={`${issue.type}:${issue.overlayId ?? issue.chapterId}`}>{issue.type === "missing-start"
         ? `“${chapter?.title ?? "Unavailable Chapter"}” has no start Screen.`
-        : `“${screen?.title ?? "Unavailable Screen"}” · Guide “${guide?.title ?? "Unavailable Guide"}” has no Next Screen.`}</li>;
-    })}</ul><p>The Draft is retained. Move a Screen or add a Screen to repair its navigation.</p>
+        : issue.type === "no-reachable-finish" ? "No Finish can be reached from the Demo start. Repair the Guide destinations."
+        : `“${screen?.title ?? "Unavailable Screen"}” · Guide “${guide?.title ?? "Unavailable Guide"}” ${issue.type === "terminal-next" ? "has no Next Screen."
+          : issue.type === "empty-chapter" ? "points to a Chapter with no Screens."
+          : issue.type === "missing-screen" ? "points to an unavailable Screen." : "points to an unavailable Chapter."}`}</li>;
+    })}</ul><p>The Draft is retained. Add or move Screens, or change a Guide destination, to repair its navigation.</p>
   </div>;
 }

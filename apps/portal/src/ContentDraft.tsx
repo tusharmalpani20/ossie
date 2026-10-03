@@ -1,4 +1,5 @@
 import { DocumentDivider } from "./DocumentDivider";
+import { describeDemoGuideDestination } from "./demo-guide-destination-description";
 import { DocumentGif } from "./DocumentGif";
 import { DocumentHeader } from "./DocumentHeader";
 import { DocumentCallout } from "./DocumentCallout";
@@ -398,9 +399,7 @@ export function ContentDraft({
                       <p>{guide.accessibleText}</p>
                       <p>
                         Click destination:{" "}
-                        {guide.destination.type === "finish"
-                          ? "Complete Demo"
-                          : `Next Screen${items[active.index + 1] ? `: ${items[active.index + 1]!.screen!.title}` : ""}`}
+                        {draft.kind === "demo" && `${describeDemoGuideDestination(draft, guide.id).choice} · ${describeDemoGuideDestination(draft, guide.id).target}`}
                         .
                       </p>
                       <p>
