@@ -1,0 +1,78 @@
+import type { MoveView } from "./draft-move-controller";
+import type { Draft } from "@ossie/shared";
+
+export type DraftPresence = { id: string; name: string; field: string | null };
+export type DraftCollaborationView = {
+  draft: Draft | null;
+  connected: boolean;
+  synced: boolean;
+  pending: number;
+  error: string;
+  undo: number;
+  redo: number;
+  presence: DraftPresence[];
+  stale: boolean;
+  invalidLabels: boolean;
+  historyBusy: boolean;
+  historyUnavailable: string;
+  move: MoveView;
+  text: MoveView;
+  step: MoveView;
+  demoScreen: MoveView;
+  demoChapter: MoveView;
+  demoScreenMove: MoveView;
+  demoChapterMove: MoveView;
+  divider: MoveView;
+  gif: MoveView;
+  header: MoveView;
+  callout: MoveView;
+  redaction: MoveView;
+  attachment: MoveView;
+  removal: MoveView;
+  replacement: MoveView;
+  annotation: MoveView;
+  sectionMove: MoveView;
+  sectionCreation: MoveView;
+  sectionCreationProposal: string;
+  sectionProposal: string;
+};
+export const initialDraftCollaborationView: DraftCollaborationView = {
+  draft: null,
+  connected: false,
+  synced: false,
+  pending: 0,
+  error: "",
+  undo: 0,
+  redo: 0,
+  presence: [],
+  stale: false,
+  invalidLabels: false,
+  historyBusy: false,
+  historyUnavailable: "",
+  move: { pending: false, unknown: false, conflict: false, error: "" },
+  text: { pending: false, unknown: false, conflict: false, error: "" },
+  gif: { pending: false, unknown: false, conflict: false, error: "" },
+  divider: { pending: false, unknown: false, conflict: false, error: "" },
+  header: { pending: false, unknown: false, conflict: false, error: "" },
+  callout: { pending: false, unknown: false, conflict: false, error: "" },
+  demoScreen: { pending: false, unknown: false, conflict: false, error: "" },
+  demoChapter: { pending: false, unknown: false, conflict: false, error: "" },
+  demoScreenMove: { pending: false, unknown: false, conflict: false, error: "" },
+  demoChapterMove: { pending: false, unknown: false, conflict: false, error: "" },
+  step: { pending: false, unknown: false, conflict: false, error: "" },
+  redaction: { pending: false, unknown: false, conflict: false, error: "" },
+  attachment: { pending: false, unknown: false, conflict: false, error: "" },
+  removal: { pending: false, unknown: false, conflict: false, error: "" },
+  replacement: { pending: false, unknown: false, conflict: false, error: "" },
+  annotation: { pending: false, unknown: false, conflict: false, error: "" },
+  sectionMove: { pending: false, unknown: false, conflict: false, error: "" },
+  sectionCreation: {
+    pending: false,
+    unknown: false,
+    conflict: false,
+    error: "",
+  },
+  sectionCreationProposal: "",
+  sectionProposal: "",
+};
+
