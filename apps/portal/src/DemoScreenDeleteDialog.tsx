@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { demoScreenPlacement, demoScreenDeletionConsequences, previewDemoScreenDeletion, type DemoDraft, type DemoScreen, type DemoScreenPlacement } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@ossie/ui/components/dialog";
-import { DemoScreenStage } from "./DemoScreenStage";
+import { DemoRetainedScreenReview } from "./DemoRetainedScreenReview";
 import { DemoNavigationIssues } from "./DemoNavigationIssues";
 import type { StructureView } from "./draft-structure-controller";
 
@@ -44,13 +44,7 @@ export function DemoScreenDeleteDialog({ projectId, draft, screenId, state, stal
     return <div className="demo-reviewed-gap demo-deletion-snapshot"><strong>{label}</strong>
       <h3>{screen.title}</h3><p>“{chapter.title}” · Screen {value.chapters.flatMap(chapter => chapter.screens).findIndex(item => item.id === screen.id) + 1}</p>
       <p>{position.previousScreenId ? `After “${names(position.previousScreenId)}”` : "At the Chapter start"}{position.nextScreenId ? ` · Before “${names(position.nextScreenId)}”` : " · At the Chapter end"}</p>
-      <div className="demo-deletion-media"><DemoScreenStage projectId={projectId} screen={screen} resetKey={JSON.stringify(screen)} onFailure={onFailure} />
-        <div><p>Screenshot {screen.width} × {screen.height}</p><p><strong>Screenshot description:</strong> {screen.altText}</p></div></div>
-      {screen.overlays.length ? <><strong>{screen.overlays.length} captured {screen.overlays.length === 1 ? "Guide" : "Guides"} retained with this Screen</strong>
-        <ol>{screen.overlays.map(guide => <li key={guide.id}><strong>{guide.title}</strong><p>Accessible text: {guide.accessibleText}</p>
-          <p>{guide.destination.type === "finish" ? "Finish" : `Next Screen · ${value.chapters.flatMap(chapter => chapter.screens)[value.chapters.flatMap(chapter => chapter.screens).findIndex(item => item.id === screen.id) + 1]?.title ?? "No next Screen"}`} · Click · Enabled · Empty body</p>
-          <p>Position {guide.point.x * 100}% across, {guide.point.y * 100}% down</p></li>)}</ol></>
-        : <p>No Overlays on this Screen.</p>}
+      <DemoRetainedScreenReview projectId={projectId} draft={value} screen={screen} onFailure={onFailure} />
     </div>;
   }
   async function prepare() {
