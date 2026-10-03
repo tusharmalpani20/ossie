@@ -1,3 +1,4 @@
+import type { DemoChapterHistory } from "./draft-demo-chapter-controller";
 import type { DemoScreenHistory } from "./draft-demo-screen-controller";
 import { nativeDemoBoundary } from "./draft-demo-native-boundary";
 import * as Y from "yjs";
@@ -89,6 +90,7 @@ type Entry =
   | { type: "text"; text: TextHistory }
   | { type: "step"; step: StepHistory }
   | { type: "demoScreen"; screen: DemoScreenHistory }
+  | { type: "demoChapter"; chapter: DemoChapterHistory }
   | { type: "header"; header: HeaderHistory }
   | { type: "divider"; divider: DividerHistory }
   | { type: "gif"; gif: GifHistory }
@@ -121,6 +123,9 @@ export class DraftSessionHistory {
   private readonly dividerReceipts = new Set<string>();
   private headerRevision = 0;
   private readonly headerReceipts = new Set<string>();
+  private demoChapterRevision = 0;
+  private readonly demoChapterReceipts = new Set<string>();
+  private readonly latestOwnChapter = new Map<string, string>();
   private demoScreenRevision = 0;
   private readonly demoScreenReceipts = new Set<string>();
   private readonly latestOwnScreen = new Map<string, string>();
@@ -194,6 +199,10 @@ export class DraftSessionHistory {
       entry.type === "header" ? [entry.header.sourceOperationId] : []));
     for (const id of this.headerReceipts)
       if (!retainedHeaders.has(id)) this.headerReceipts.delete(id);
+    const retainedChapterSources = new Set([...this.undo, ...this.redo].flatMap(entry => entry.type === "demoChapter" ? [entry.chapter.sourceOperationId] : []));
+    const retainedChapters = new Set([...this.undo, ...this.redo].flatMap(entry => entry.type === "demoChapter" ? [entry.chapter.chapterId] : []));
+    for (const id of this.demoChapterReceipts) if (!retainedChapterSources.has(id)) this.demoChapterReceipts.delete(id);
+    for (const id of this.latestOwnChapter.keys()) if (!retainedChapters.has(id)) this.latestOwnChapter.delete(id);
     const retainedScreenSources = new Set([...this.undo,...this.redo].flatMap(entry=>entry.type === "demoScreen"?[entry.screen.sourceOperationId]:[]));
     const retainedScreens = new Set([...this.undo,...this.redo].flatMap(entry=>entry.type === "demoScreen"?[entry.screen.screenId]:[]));
     for(const id of this.demoScreenReceipts)if(!retainedScreenSources.has(id))this.demoScreenReceipts.delete(id);
@@ -276,6 +285,20 @@ export class DraftSessionHistory {
     this.calloutReceipts.add(operation.operationId);
     this.calloutRevision = operation.revision;
     this.latestOwn.set(operation.blockId, operation.operationId);
+    this.trim();
+    this.unavailable = "";
+    this.changed();
+  }
+  confirmDemoChapter(operation: import("@ossie/shared").DemoChapterOperation) {
+    if (this.demoChapterReceipts.has(operation.operationId) || operation.revision <= this.demoChapterRevision) return;
+    if (operation.action !== "create" || operation.sourceOperationId !== null)
+      throw new Error("Only original Chapter insertion can enter history.");
+    this.actor.stopCapturing();
+    this.drop(this.redo.splice(0));
+    this.undo.push({ type: "demoChapter", chapter: { ...structuredClone(operation), sourceOperationId: operation.operationId } });
+    this.demoChapterReceipts.add(operation.operationId);
+    this.demoChapterRevision = operation.revision;
+    this.latestOwnChapter.set(operation.chapterId, operation.operationId);
     this.trim();
     this.unavailable = "";
     this.changed();
@@ -659,6 +682,7 @@ export class DraftSessionHistory {
     divider?: (entry: DividerHistory, direction: HistoryDirection, latestOwnOperation: string) => Promise<DocumentDividerOperation>,
     gif?: (entry: GifHistory, direction: HistoryDirection, latestOwnOperation: string) => Promise<DocumentGifOperation>,
     demoScreen?: (entry: DemoScreenHistory, direction: HistoryDirection, latestOwnOperation: string) => Promise<import("@ossie/shared").DemoScreenOperation>,
+    demoChapter?: (entry: DemoChapterHistory, direction: HistoryDirection, latestOwnOperation: string) => Promise<import("@ossie/shared").DemoChapterOperation>,
   ) {
     if (this.busy) return;
     const from = this[direction],
@@ -669,7 +693,12 @@ export class DraftSessionHistory {
     this.unavailable = "";
     this.changed();
     try {
-      if (entry.type === "demoScreen") {
+      if (entry.type === "demoChapter") {
+        if (!demoChapter) throw new Error("Chapter insertion history is unavailable.");
+        const receipt = await demoChapter(entry.chapter, direction, this.latestOwnChapter.get(entry.chapter.chapterId) ?? entry.chapter.operationId);
+        this.latestOwnChapter.set(receipt.chapterId, receipt.operationId);
+        entry.chapter = { ...entry.chapter, operationId: receipt.operationId, revision: receipt.revision };
+      } else if (entry.type === "demoScreen") {
         if (!demoScreen) throw new Error("Screen insertion history is unavailable.");
         const receipt = await demoScreen(entry.screen, direction, this.latestOwnScreen.get(entry.screen.screenId) ?? entry.screen.operationId);
         this.latestOwnScreen.set(receipt.screenId, receipt.operationId);
@@ -841,6 +870,8 @@ export class DraftSessionHistory {
   destroy() {
     this.actor.manager.off("stack-item-added", this.added);
     this.actor.manager.off("stack-item-updated", this.updated);
+    this.demoChapterReceipts.clear();
+    this.latestOwnChapter.clear();
     this.demoScreenReceipts.clear();
     this.latestOwnScreen.clear();
     this.calloutReceipts.clear();
