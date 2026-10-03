@@ -13,6 +13,7 @@ import { useDraftStepCreation } from "./useDraftStepCreation";
 import { useEffect, useRef, useState } from "react";
 import type { DocumentBlockPlacement } from "@ossie/shared";
 import { useDraftSectionCreation } from "./useDraftSectionCreation";
+import { useDraftSectionDeletion } from "./useDraftSectionDeletion";
 import { DocumentSectionMoveDialog } from "./DocumentSectionMoveDialog";
 import { DocumentMoveDialog } from "./DocumentMoveDialog";
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
@@ -137,6 +138,13 @@ export function DraftEditor({
   const sectionCreation = useDraftSectionCreation({
     draft: documentDraft, activeId: active?.id, state: collaboration.sectionCreation,
     stale: collaboration.stale, create: collaboration.createSection,
+    check: collaboration.checkSectionCreation, review: collaboration.reviewSectionCreation,
+    onSelect: setSelected, onNotice: setSectionNotice,
+  });
+  const sectionDeletion = useDraftSectionDeletion({
+    draft: documentDraft, activeId: active?.id, projectId: receipt.content.projectId,
+    state: collaboration.sectionCreation, stale: collaboration.stale,
+    prepare: collaboration.reviewSectionDeletion, remove: collaboration.deleteSection,
     check: collaboration.checkSectionCreation, review: collaboration.reviewSectionCreation,
     onSelect: setSelected, onNotice: setSectionNotice,
   });
@@ -283,7 +291,7 @@ export function DraftEditor({
                           ? "Text change awaiting confirmation · Editing paused"
                           : collaboration.sectionCreation.pending ||
                             collaboration.sectionCreation.unknown
-                            ? "Section insertion awaiting confirmation · Editing paused"
+                            ? "Section change awaiting confirmation · Editing paused"
                             : collaboration.sectionMove.pending ||
                               collaboration.sectionMove.unknown
                               ? "Section move awaiting confirmation · Editing paused"
@@ -411,21 +419,21 @@ export function DraftEditor({
         <Button variant="neutral" disabled={collaboration.step.pending}
           onClick={() => void collaboration.checkStep()}>Check Step change status</Button>
       )}
-      {collaboration.sectionCreationProposal && !sectionCreation.isOpen && (
+      {collaboration.sectionCreationProposal && !sectionCreation.isOpen && !sectionDeletion.isOpen && (
         <p className="content-note" role="status">
           {collaboration.sectionCreationProposal}
         </p>
       )}
-      {collaboration.sectionCreation.unknown && !sectionCreation.isOpen && (
+      {collaboration.sectionCreation.unknown && !sectionCreation.isOpen && !sectionDeletion.isOpen && (
         <Button
           disabled={collaboration.sectionCreation.pending}
           onClick={() => void collaboration.checkSectionCreation()}
         >
-          Check Section insertion status
+          Check Section change status
         </Button>
       )}
       {collaboration.sectionCreation.error &&
-        !sectionCreation.isOpen &&
+        !sectionCreation.isOpen && !sectionDeletion.isOpen &&
         !collaboration.historyUnavailable && (
           <p className="form-error" role="alert">
             {collaboration.sectionCreation.error}
@@ -756,6 +764,9 @@ export function DraftEditor({
                   >
                     Move this Section
                   </Button>
+                  <Button variant="danger" disabled={insertionDisabled || sectionDeletion.preparing || documentDraft.sections.length === 1}
+                    onClick={() => { collaboration.boundary(); void sectionDeletion.open(active!.id); }}>Delete Section</Button>
+                  {documentDraft.sections.length === 1 && <small>At least one Section must remain. Add another Section before deleting this one.</small>}
                   {documentDraft.sections.length === 1 && (
                     <small>
                       This Document has one Section; there is no other position.
@@ -851,6 +862,7 @@ export function DraftEditor({
       {gifCreation.dialog}
       {gifDeletion.dialog}
       {sectionCreation.dialog}
+      {sectionDeletion.dialog}
       {moveSection &&
         documentDraft &&
         !collaboration.stale &&
