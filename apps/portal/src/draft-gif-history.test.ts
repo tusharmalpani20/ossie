@@ -142,3 +142,46 @@ test("GIF creation, native title and own move Undo/Redo preserve the fixed map a
     expect(history.unavailable).toBe("");
   } finally { history.destroy(); actor.destroy(); doc.destroy(); }
 });
+
+test("ordinary Gif deletion is its own actor group and keeps its original direction through Undo/Redo", async () => {
+  const { createDocumentGif, removeDocumentGif, restoreDocumentGif, decodeDraft, editDraftLabel, documentGifRecords } = await import("@ossie/shared");
+  const doc = new Y.Doc();
+  Y.applyUpdate(doc, buildBlankDraft("document", "Guide", "").state);
+  const actor = new ActorDraftUndo(doc), history = new DraftSessionHistory(actor, () => {});
+  try {
+    const draft = decodeDraft(Y.encodeStateAsUpdate(doc));
+    if (draft.kind !== "document") throw new Error();
+    const gifId = createId(), placement = { sectionId: draft.sections[0]!.id, previousBlockId: null, nextBlockId: null };
+    createDocumentGif(doc, gifId, input, placement, {}); // Created by another actor; no local insertion group.
+    const blocks = doc.getMap("draft").get("blocks") as Y.Map<Y.Map<unknown>>, originalMap = blocks.get(gifId);
+    actor.edit({ type: "draft", field: "title" }, "Own revised title");
+    actor.stopCapturing();
+    removeDocumentGif(doc, gifId, placement, {});
+    const deletionId = crypto.randomUUID();
+    history.confirmGif({ operationId: deletionId, sourceOperationId: null, action: "delete", gifId, placement, gifDigest: "a".repeat(64), generation: 1, revision: 3 });
+    editDraftLabel(doc, { type: "draft", field: "summary" }, "Independent peer Summary", {});
+    let revision = 3;
+    const run = (direction: "undo" | "redo") => history.run(direction, async () => { throw new Error("Unexpected move"); },
+      undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined,
+      async (entry, actualDirection) => {
+        expect(entry.action).toBe("delete");
+        expect(entry.sourceOperationId).toBe(deletionId);
+        if (actualDirection === "undo") restoreDocumentGif(doc, gifId, entry.placement, {});
+        else removeDocumentGif(doc, gifId, entry.placement, {});
+        return { ...entry, action: actualDirection === "undo" ? "restore" : "remove", operationId: crypto.randomUUID(), revision: ++revision };
+      });
+    expect(history.undo).toHaveLength(2);
+    await run("undo");
+    expect(documentGifRecords(doc)[0]!.deleted).toBe(false);
+    await run("undo");
+    expect(decodeDraft(Y.encodeStateAsUpdate(doc)).title).toBe("Guide");
+    await run("redo"); await run("redo");
+    expect(documentGifRecords(doc)[0]!.deleted).toBe(true);
+    await run("undo");
+    expect(blocks.get(gifId)).toBe(originalMap);
+    const saved = decodeDraft(Y.encodeStateAsUpdate(doc));
+    expect(saved.summary).toBe("Independent peer Summary");
+    expect(saved.title).toBe("Own revised title");
+    expect(history.unavailable).toBe("");
+  } finally { history.destroy(); actor.destroy(); doc.destroy(); }
+});

@@ -295,3 +295,144 @@ test("GIF immutable receipts reject extra or missing fields and extra placement 
     } finally { c.destroy(); await pending; f.doc.destroy(); }
   }
 });
+
+test("ordinary GIF deletion preserves the reviewed revision and resolves a lost response with one exact GET", async () => {
+  const f = fixture();
+  createDocumentGif(f.doc, f.gifId, input, f.placement, {});
+  let posts = 0, checks = 0, operationId = "";
+  const request = (async (path: string, body?: DocumentGifProposal) => {
+    if (path.endsWith(f.content.id)) return { ...f.current(), content: { ...f.content, revision: 3 } };
+    if (body) {
+      posts++; operationId = path.split("/").at(-1)!;
+      expect(body).toEqual({ generation: 1, action: "delete", gifId: f.gifId, gif: null, placement: f.placement, expectedRevision: 3, sourceOperationId: null, expectedOperationId: null });
+      throw new ApiError("Lost response");
+    }
+    checks++;
+    expect(path).toBe(`/api/contents/${f.content.id}/gif-operations/${operationId}?generation=1`);
+    const copy = new Y.Doc();
+    try {
+      Y.applyUpdate(copy, Y.encodeStateAsUpdate(f.doc));
+      removeDocumentGif(copy, f.gifId, f.placement, {});
+      return { content: { ...f.content, revision: 4 }, draft: decodeDraft(Y.encodeStateAsUpdate(copy)), stateBase64: Buffer.from(Y.encodeStateAsUpdate(copy)).toString("base64"),
+        operation: { operationId, action: "delete", gifId: f.gifId, placement: f.placement, gifDigest: await gifDigest(f.gifId), sourceOperationId: null, generation: 1, revision: 4 } };
+    } finally { copy.destroy(); }
+  }) as typeof api;
+  const c = controller(f, request);
+  try {
+    const pending = c.delete(f.gifId, f.placement, 3, input);
+    await until(() => c.view.unknown);
+    c.dismissError();
+    expect(c.view.unknown).toBe(true);
+    await c.check();
+    expect((await pending).action).toBe("delete");
+    expect(posts).toBe(1); expect(checks).toBe(1);
+    expect(decodeDraft(Y.encodeStateAsUpdate(f.doc))).toHaveProperty("sections.0.blocks", []);
+  } finally { c.destroy(); f.doc.destroy(); }
+});
+
+test("ordinary deletion inverses restore on Undo and remove on Redo without changing the original source", async () => {
+  const f = fixture();
+  createDocumentGif(f.doc, f.gifId, input, f.placement, {});
+  const entry = { operationId: crypto.randomUUID(), sourceOperationId: crypto.randomUUID(), action: "delete" as const,
+    gifId: f.gifId, placement: f.placement, generation: 1, revision: 3, gifDigest: await gifDigest(f.gifId) };
+  for (const direction of ["undo", "redo"] as const) {
+    let captured: DocumentGifProposal | undefined;
+    const request = (async (path: string, body?: DocumentGifProposal) => {
+      if (path.endsWith(f.content.id)) return { ...f.current(), content: { ...f.content, revision: 3 } };
+      captured = body;
+      throw new ApiError("Concurrent change", 409);
+    }) as typeof api;
+    const c = controller(f, request);
+    try {
+      await expect(c.inverse(entry, direction, entry.operationId)).rejects.toThrow("Concurrent change");
+      expect(captured).toMatchObject({ action: direction === "undo" ? "restore" : "remove", sourceOperationId: entry.sourceOperationId,
+        expectedOperationId: entry.operationId, expectedRevision: null });
+    } finally { c.destroy(); }
+  }
+  f.doc.destroy();
+});
+
+test("ordinary deletion refuses wrong source, gap, revision and visible lifecycle receipts before applying state", async () => {
+  for (const malformed of ["source", "gap", "revision", "lifecycle"] as const) {
+    const f = fixture();
+    createDocumentGif(f.doc, f.gifId, input, f.placement, {});
+    const before = Y.encodeStateAsUpdate(f.doc);
+    const request = (async (path: string) => {
+      if (path.endsWith(f.content.id)) return { ...f.current(), content: { ...f.content, revision: 2 } };
+      const copy = new Y.Doc();
+      try {
+        Y.applyUpdate(copy, before);
+        if (malformed !== "lifecycle") removeDocumentGif(copy, f.gifId, f.placement, {});
+        return { content: { ...f.content, revision: 3 }, draft: decodeDraft(Y.encodeStateAsUpdate(copy)), stateBase64: Buffer.from(Y.encodeStateAsUpdate(copy)).toString("base64"),
+          operation: { operationId: path.split("/").at(-1)!, action: "delete", gifId: f.gifId,
+            placement: malformed === "gap" ? { ...f.placement, nextBlockId: createId() } : f.placement,
+            gifDigest: await gifDigest(f.gifId), sourceOperationId: malformed === "source" ? crypto.randomUUID() : null,
+            generation: 1, revision: malformed === "revision" ? 4 : 3 } };
+      } finally { copy.destroy(); }
+    }) as typeof api;
+    const c = controller(f, request), pending = c.delete(f.gifId, f.placement, 2, input).catch(reason => reason);
+    try {
+      await until(() => c.view.unknown);
+      expect(Y.encodeStateAsUpdate(f.doc)).toEqual(before);
+    } finally { c.destroy(); await pending; f.doc.destroy(); }
+  }
+});
+
+
+test("stale ordinary deletion never rebases its reviewed revision to the fresh read", async () => {
+  const f = fixture();
+  createDocumentGif(f.doc, f.gifId, input, f.placement, {});
+  const before = Y.encodeStateAsUpdate(f.doc);
+  let posts = 0;
+  const request = (async (path: string, body?: DocumentGifProposal) => {
+    if (path.endsWith(f.content.id)) return { ...f.current(), content: { ...f.content, revision: 4 } };
+    posts++;
+    expect(body!.expectedRevision).toBe(3);
+    throw new ApiError("The reviewed Draft changed", 409);
+  }) as typeof api;
+  const c = controller(f, request);
+  try {
+    await expect(c.delete(f.gifId, f.placement, 3, input)).rejects.toThrow("reviewed Draft changed");
+    expect(posts).toBe(1);
+    expect(c.view.conflict).toBe(true);
+    expect(c.view.unknown).toBe(false);
+    expect(Y.encodeStateAsUpdate(f.doc)).toEqual(before);
+  } finally { c.destroy(); f.doc.destroy(); }
+});
+
+test("GIF deletion review flushes first and returns the authoritative exact gap and revision", async () => {
+  const f = fixture();
+  createDocumentGif(f.doc, f.gifId, input, f.placement, {});
+  let flushed = false, reads = 0;
+  const request = (async (path: string) => {
+    expect(flushed).toBe(true);
+    expect(path).toBe(`/api/contents/${f.content.id}`);
+    reads++;
+    return { content: { ...f.content, revision: 7 }, draft: decodeDraft(Y.encodeStateAsUpdate(f.doc)) };
+  }) as typeof api;
+  const c = new DraftGifController(f.content.id, 1, f.doc, {} as HocuspocusProvider, () => {}, async () => {}, () => true,
+    async () => { flushed = true; }, request);
+  try {
+    const review = await c.reviewDeletion(f.gifId);
+    expect(review.revision).toBe(7);
+    expect(review.placement).toEqual(f.placement);
+    expect(review.draft.sections[0]!.blocks[0]).toEqual({ id: f.gifId, type: "gif", ...input });
+    expect(reads).toBe(1);
+    expect(c.view.pending).toBe(false);
+  } finally { c.destroy(); f.doc.destroy(); }
+});
+
+test("GIF deletion review refuses an older room and a missing target without exposing a proposal", async () => {
+  for (const generation of [1, 2]) {
+    const f = fixture();
+    let checked = 0, stale = false;
+    const request = (async () => ({ ...f.current(), content: { ...f.content, generation } })) as typeof api;
+    const c = controller(f, request, () => true, async () => { checked++; }, () => { stale = true; });
+    try {
+      await expect(c.reviewDeletion(f.gifId)).rejects.toThrow(generation === 2 ? "current generation" : "no longer available");
+      expect(stale).toBe(generation === 2);
+      expect(checked).toBe(generation === 2 ? 1 : 0);
+      expect(c.view.pending).toBe(false);
+    } finally { c.destroy(); f.doc.destroy(); }
+  }
+});
