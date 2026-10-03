@@ -1,6 +1,6 @@
 # Ordinary Demo Screen deletion
 
-Status: implemented and verified after Chapter-ordering checkpoint `44b30d5`; checkpoint push pending. The complete application goal continues.
+Status: implemented and verified after Chapter-ordering checkpoint `44b30d5`; verified implementation checkpoint `5295515` pushed to `origin/main`. The complete application goal continues.
 
 ## Purpose and scope
 
