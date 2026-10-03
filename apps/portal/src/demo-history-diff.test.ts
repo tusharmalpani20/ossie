@@ -1,0 +1,117 @@
+import { expect, test } from "bun:test";
+import type { DemoDraft, DemoGuide } from "@ossie/shared";
+import { demoHistoryChanges } from "./demo-history-diff";
+
+function guide(id: string, destination: DemoGuide["destination"] = { type: "next" }): DemoGuide {
+  return { id, type: "guide", title: "Continue", body: "Saved instruction\nSecond line", accessibleText: "Open the next view", point: { x: .25, y: .75 }, trigger: "click", enabled: true, destination };
+}
+function fixture(): DemoDraft {
+  return { schemaVersion: 1, kind: "demo", title: "Demo", summary: "Recorded summary", cover: null, chapters: [
+    { id: "a", title: "Start", screens: [
+      { id: "one", title: "First", assetId: "asset-one", altText: "First capture", width: 800, height: 600, fit: "contain", overlays: [guide("g1")] },
+      { id: "two", title: "Second", assetId: "asset-two", altText: "Second capture", width: 1200, height: 900, fit: "contain", overlays: [guide("g2", { type: "finish" })] },
+    ] },
+    { id: "b", title: "Later", screens: [
+      { id: "three", title: "Third", assetId: "asset-three", altText: "Third capture", width: 640, height: 480, fit: "contain", overlays: [guide("g3", { type: "chapter", chapterId: "a" })] },
+    ] },
+  ] };
+}
+
+test("creation and full Chapter removal expose child values as separate readable fields", () => {
+  const before = fixture(), creation = demoHistoryChanges(null, before);
+  expect(creation.find(c => c.label === "Demo title")).toMatchObject({ before: null, after: "Demo" });
+  expect(creation.some(c => c.after === "Saved instruction\nSecond line")).toBe(true);
+  expect(creation.some(c => c.after === "Recorded Media Asset: asset-one")).toBe(true);
+  expect(creation.some(c => c.after === "800 × 600 pixels")).toBe(true);
+  expect(creation.some(c => c.after === "Click")).toBe(true);
+  expect(creation.some(c => c.after === "Enabled")).toBe(true);
+  const after = structuredClone(before); after.chapters.shift();
+  const changes = demoHistoryChanges(before, after);
+  expect(changes.some(c => c.before === "First capture" && c.after === null)).toBe(true);
+  expect(changes.some(c => c.before === "Saved instruction\nSecond line" && c.after === null)).toBe(true);
+  expect(changes.some(c => c.before === "Open the next view" && c.after === null)).toBe(true);
+  expect(changes.some(c => c.before === "Left 25%; top 75%" && c.after === null)).toBe(true);
+  expect(changes.some(c => c.before === "Finish" && c.after === null)).toBe(true);
+  expect(changes.some(c => c.label.endsWith("resolved destination") && c.after?.includes("unavailable"))).toBe(true);
+});
+
+test("reordering Screens changes derived Next and Chapter resolution without changing authored targets", () => {
+  const before = fixture(), after = structuredClone(before);
+  after.chapters[0]!.screens.reverse();
+  const changes = demoHistoryChanges(before, after);
+  expect(changes.some(c => c.label === "Starting Screen" && c.before?.includes("First") && c.after?.includes("Second"))).toBe(true);
+  expect(changes.some(c => c.label.endsWith("resolved destination") && c.before?.includes("Second") && c.after?.includes("Third"))).toBe(true);
+  expect(changes.some(c => c.label.endsWith("resolved destination") && c.before?.includes("First") && c.after?.includes("Second"))).toBe(true);
+  expect(changes.some(c => c.label.endsWith("authored destination"))).toBe(false);
+});
+
+test("duplicate titles do not hide reordered identities or confuse removed Guides", () => {
+  const before = fixture();
+  before.chapters[0]!.screens.forEach(s => { s.title = "Same"; });
+  const after = structuredClone(before); after.chapters[0]!.screens.reverse();
+  const changes = demoHistoryChanges(before, after), order = changes.find(c => c.label.endsWith("Screen order"));
+  expect(order).toBeDefined(); expect(order!.before).not.toBe(order!.after);
+  expect(changes.some(c => c.label === "Starting Screen" && c.before !== c.after)).toBe(true);
+  const removed = structuredClone(before); removed.chapters[0]!.screens[0]!.overlays = [];
+  const guideChanges = demoHistoryChanges(before, removed);
+  expect(guideChanges.some(c => c.label.includes("Screen 1") && c.label.endsWith("body") && c.after === null)).toBe(true);
+});
+
+test("duplicate Chapter and Guide titles retain their distinct order and full Guide addition", () => {
+  const before = fixture(); before.chapters.forEach(chapter => { chapter.title = "Same Chapter"; });
+  before.chapters[0]!.screens[0]!.overlays.push(guide("g4", { type: "finish" }));
+  const after = structuredClone(before); after.chapters.reverse();
+  after.chapters[1]!.screens[0]!.overlays.reverse();
+  const changes = demoHistoryChanges(before, after);
+  const chapterOrder = changes.find(c => c.label === "Chapter order"), guideOrder = changes.find(c => c.label.endsWith("Guide order"));
+  expect(chapterOrder).toBeDefined(); expect(chapterOrder!.before).not.toBe(chapterOrder!.after);
+  expect(guideOrder).toBeDefined(); expect(guideOrder!.before).not.toBe(guideOrder!.after);
+  const added = structuredClone(before), newGuide = guide("g5", { type: "screen", screenId: "three" });
+  newGuide.appearance = { placement: "left", pointerVisible: false };
+  added.chapters[0]!.screens[0]!.overlays.push(newGuide);
+  const fields = demoHistoryChanges(before, added).filter(c => c.label.includes("Guide 3:"));
+  for (const value of ["Saved instruction\nSecond line", "Open the next view", "Left 25%; top 75%", "Left", "Hidden", "Click", "Enabled"])
+    expect(fields.some(c => c.before === null && c.after === value)).toBe(true);
+  expect(fields.some(c => c.label.endsWith("authored destination") && c.after?.includes("Recorded Screen ID: three"))).toBe(true);
+});
+
+test("a Screen moved to another Chapter retains source fields and reports changed placement and Chapter resolution", () => {
+  const before = fixture(), after = structuredClone(before), moved = after.chapters[0]!.screens.shift()!;
+  after.chapters[1]!.screens.unshift(moved);
+  const changes = demoHistoryChanges(before, after);
+  expect(changes.some(c => c.label.endsWith("placement") && c.before?.includes("Start") && c.after?.includes("Later"))).toBe(true);
+  expect(changes.some(c => c.label.endsWith("recorded screenshot"))).toBe(false);
+  expect(changes.some(c => c.label.endsWith("body"))).toBe(false);
+  expect(changes.some(c => c.label.includes("Guide 1: “Continue”") && c.label.endsWith("resolved destination") && c.before?.includes("First") && c.after?.includes("Second"))).toBe(true);
+});
+
+test("effective default appearance is equal, and pointer/placement differences are readable", () => {
+  const before = fixture(), explicit = structuredClone(before);
+  explicit.chapters[0]!.screens[0]!.overlays[0]!.appearance = { placement: "auto", pointerVisible: true };
+  expect(demoHistoryChanges(before, explicit)).toEqual([]);
+  explicit.chapters[0]!.screens[0]!.overlays[0]!.appearance = { placement: "bottom", pointerVisible: false };
+  const changes = demoHistoryChanges(before, explicit);
+  expect(changes).toHaveLength(2);
+  expect(changes.some(c => c.before === "Automatic" && c.after === "Below")).toBe(true);
+  expect(changes.some(c => c.before === "Shown" && c.after === "Hidden")).toBe(true);
+});
+
+test("metadata, Screen source and full Guide text/geometry/authored URL differences remain exact", () => {
+  const before = fixture(), after = structuredClone(before), screen = after.chapters[0]!.screens[0]!, g = screen.overlays[0]!;
+  after.title = "New Demo"; after.summary = "New summary"; after.chapters[0]!.title = "Renamed";
+  screen.title = "Renamed Screen"; screen.altText = "Updated alt"; screen.assetId = "another-asset"; screen.width = 1024;
+  g.title = "Go"; g.body = "New plain body"; g.accessibleText = "Visit example"; g.point = { x: 0, y: 1 };
+  g.destination = { type: "url", url: "https://example.com/a?b=1&b=2#exact" };
+  const changes = demoHistoryChanges(before, after);
+  for (const value of ["New Demo", "New summary", "Renamed", "Renamed Screen", "Updated alt", "Recorded Media Asset: another-asset", "1024 × 600 pixels", "Go", "New plain body", "Visit example", "Left 0%; top 100%", "External URL: https://example.com/a?b=1&b=2#exact"])
+    expect(changes.some(c => c.after === value)).toBe(true);
+});
+
+test("specific target identities are retained even when missing, and canonical-equal snapshots have no invented diff", () => {
+  const before = fixture(), after = structuredClone(before);
+  after.chapters[0]!.screens[0]!.overlays[0]!.destination = { type: "screen", screenId: "unavailable-screen" };
+  const changes = demoHistoryChanges(before, after);
+  expect(changes.some(c => c.after?.includes("unavailable-screen"))).toBe(true);
+  expect(changes.some(c => c.label.endsWith("resolved destination") && c.after?.includes("unavailable"))).toBe(true);
+  expect(demoHistoryChanges(before, structuredClone(before))).toEqual([]);
+});
