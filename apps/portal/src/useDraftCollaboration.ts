@@ -1,3 +1,4 @@
+import { sectionGenerationView } from "./draft-section-generation-view";
 import { createDraftInsertionControllers } from "./draft-insertion-controllers";
 import { DraftGifController } from "./draft-gif-controller";
 import { useEffect, useRef, useState } from "react";
@@ -185,6 +186,7 @@ export function useDraftCollaboration(
           divider: dividers ? { ...dividers.view } : { ...initial.divider },
           header: headers ? { ...headers.view } : { ...initial.header },
           callout: callouts ? { ...callouts.view } : { ...initial.callout },
+          sectionCreation: sectionGenerationView(sectionCreations, initial.sectionCreation),
           redaction: redactions ? { ...redactions.view } : { ...initial.redaction },
           attachment: attachments ? { ...attachments.view } : { ...initial.attachment },
           removal: removals ? { ...removals.view } : { ...initial.removal },
@@ -310,7 +312,7 @@ export function useDraftCollaboration(
           if (!steps?.view.pending && !steps?.view.unknown) steps?.destroy();
           texts?.destroy();
           sectionMoves?.destroy();
-          sectionCreations?.destroy();
+          const sectionCreation = sectionGenerationView(sectionCreations, initial.sectionCreation, true);
           provider.disconnect();
           setView((previous) => ({
             ...previous,
@@ -331,7 +333,7 @@ export function useDraftCollaboration(
             text: { ...initial.text },
             sectionMove: { ...initial.sectionMove },
             sectionProposal: "",
-            sectionCreation: { ...initial.sectionCreation },
+            sectionCreation,
             sectionCreationProposal: "",
             historyBusy: history.busy,
             error:
