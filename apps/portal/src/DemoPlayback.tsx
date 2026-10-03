@@ -44,15 +44,15 @@ function Playback({ draft, projectId, snapshotKey, verified, onClose, onFailure,
     setResult(next.externalUrl ? { state: next.state, error: "Use the external link below to open this destination in a new tab." } : next);
   }
   return <>
-    <div className="demo-preview-title"><div><h1 ref={heading} tabIndex={-1}>{draft.title}</h1><p>{draft.summary}</p></div>
+    <div className="demo-preview-title">{!historical && <div><h1 ref={heading} tabIndex={-1}>{draft.title}</h1><p>{draft.summary}</p></div>}
       <span>{result.state.complete ? `${historical ? "Finish reached · Historical Draft" : "Finish reached · Draft"}` : `Screen ${index >= 0 ? index + 1 : 0} of ${sequence.length} · ${historical ? "Historical Draft" : "Draft"}`}</span></div>
     {result.error && <p className="form-error" role="alert">{result.error}</p>}
     {result.state.complete ? <div className="demo-preview-complete workspace-card">
-      <h2>You reached Finish</h2><p>{historical ? "This historical journey reached an explicit Finish action. Branches may skip Screens; this does not mean every Screen was visited." : "This private journey reached an explicit Finish action. Branches may skip Screens; this does not mean every Screen was visited."}</p>
+      <h2 ref={historical ? heading : undefined} tabIndex={historical ? -1 : undefined}>You reached Finish</h2><p>{historical ? "This historical journey reached an explicit Finish action. Branches may skip Screens; this does not mean every Screen was visited." : "This private journey reached an explicit Finish action. Branches may skip Screens; this does not mean every Screen was visited."}</p>
       <p>{new Set(result.state.visited).size} of {sequence.length} Screens along the current path.</p>
       <div className="demo-preview-actions"><Button disabled={!verified} onClick={() => act({ type: "restart" })}>Restart Demo</Button><Button variant="neutral" onClick={onClose}>{historical ? "Back to saved change" : "Back to editor"}</Button></div>
     </div> : current ? <>
-      <h2 className="demo-preview-screen-title">{current.screen.title}</h2>
+      <h2 ref={historical ? heading : undefined} tabIndex={historical ? -1 : undefined} className="demo-preview-screen-title">{current.screen.title}</h2>
       <DemoScreenStage projectId={projectId} screen={current.screen} resetKey={`preview:${snapshotKey}`}
         selectedGuideId={guide?.id} positionDisabled={!ready} onFailure={onFailure}
         onReady={(id, loaded) => setLoadedScreen(loaded ? id : null)}
@@ -69,7 +69,7 @@ function Playback({ draft, projectId, snapshotKey, verified, onClose, onFailure,
         <p>The recorded screenshot is not ready. Saved Screen and Guide values remain retained; this historical Draft is read-only.</p>
         <Button variant="neutral" disabled={!verified} onClick={onLibrary}>Open Project Media Library</Button>
       </div>}
-    </> : <div className="collection-state"><EmptyStateIllustration kind="demos" /><h2>No starting Screen</h2><p>{historical ? "The first Chapter in this saved Draft has no Screen. This historical record is read-only." : "Add a Screen to the first Chapter to start this Demo."}</p></div>}
+    </> : <div className="collection-state"><EmptyStateIllustration kind="demos" /><h2 ref={historical ? heading : undefined} tabIndex={historical ? -1 : undefined}>No starting Screen</h2><p>{historical ? "The first Chapter in this saved Draft has no Screen. This historical record is read-only." : "Add a Screen to the first Chapter to start this Demo."}</p></div>}
     <div className="demo-preview-navigation">
       <div className="demo-preview-actions"><Button variant="neutral" disabled={!verified || (!result.state.complete && result.state.visited.length < 2)} onClick={() => act({ type: "previous" })}>Previous</Button>
         {!result.state.complete && <Button variant="neutral" disabled={!verified || index < 0 || index >= sequence.length - 1} onClick={() => act({ type: "skip" })}>Skip Screen</Button>}</div>

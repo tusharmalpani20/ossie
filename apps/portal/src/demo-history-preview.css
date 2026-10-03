@@ -1,0 +1,9 @@
+.demo-history-recorded-states { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; }
+.demo-history-recorded-states .content-note { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 12px; font-size: 14px; }
+.demo-history-playback > p { font-size: 14px; }
+.demo-history-playback .demo-preview-title { justify-content: flex-end; }
+@media (max-width: 640px) {
+  .demo-history-recorded-states { display: grid; }
+  .demo-history-recorded-states .content-note { padding: 8px 10px; font-size: 12px; }
+  .demo-history-playback .demo-preview-header { display: flex; }
+}

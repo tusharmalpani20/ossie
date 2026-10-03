@@ -16,6 +16,7 @@ import { api, ApiError } from "./api";
 import { contentError } from "./content-types";
 import { navigate, useBrowserLocation } from "./navigation";
 import { DocumentHistoryActors } from "./DocumentHistoryActors";
+import { DemoHistoryPreview } from "./DemoHistoryPreview";
 import { DemoHistoryDetail } from "./DemoHistoryDetail";
 import { DemoRestoreDialog } from "./DemoRestoreDialog";
 import { useDemoRestore } from "./useDemoRestore";
@@ -62,6 +63,10 @@ export function DemoHistory({
       ? Number(params.get("historyPageSize"))
       : 25;
   const eventId = params.get("historyEvent");
+  const preview = params.get("historyPreview") === "1" && !!eventId;
+  const previousPreview = useRef(preview);
+  const focusPreviewOnLoad = previousPreview.current && !preview;
+  previousPreview.current = preview;
   const query = new URLSearchParams({
     q,
     type,
@@ -116,7 +121,9 @@ export function DemoHistory({
     replace = false,
   ) {
     if (!alive.current || !authorized.current || restore.blocked) return;
-    if (Object.hasOwn(values, "historyEvent") && values.historyEvent !== eventId) restore.close();
+    if (Object.hasOwn(values, "historyEvent") && values.historyEvent !== eventId) {
+      restore.close(); values = { ...values, historyPreview: null };
+    }
     const next = new URLSearchParams(window.location.search);
     for (const [key, value] of Object.entries(values)) {
       if (value === null || value === "") next.delete(key);
@@ -293,8 +300,20 @@ export function DemoHistory({
     );
   const filtered = !!q || type !== "all" || !!actor,
     stale = !!result && confirmed !== query;
-  const detail = eventId ? (
+  const detail = eventId && preview && restore.view.phase === "idle" ? (
+    <DemoHistoryPreview key={`${contentId}:${projectId}:${eventId}`} contentId={contentId} projectId={projectId} eventId={eventId}
+      onClose={() => update({ historyPreview: null })}
+      onFailure={failure => failed(failure, "detail")}
+      onMediaFailure={async failure => {
+        if (await failed(failure, "detail")) return true;
+        // Media is Project-scoped; also recheck this content's history authority.
+        await loader.current(true);
+        return !authorized.current;
+      }}
+      onLibrary={() => navigate(`/projects/${encodeURIComponent(projectId)}?view=media&from=${encodeURIComponent(location)}`)} />
+  ) : eventId ? (
     <DemoHistoryDetail key={`${contentId}:${projectId}:${eventId}`} contentId={contentId} projectId={projectId} eventId={eventId}
+      onPreview={() => update({ historyPreview: 1 })} focusPreviewOnLoad={focusPreviewOnLoad}
       suspendFocus={restore.view.phase !== "idle"}
       onRestore={canRestore ? trigger => { restoreTrigger.current = trigger; void restore.review(eventId); } : undefined}
       onBack={() => { focusPage.current = true; update({ historyEvent: null }); }}
@@ -302,9 +321,9 @@ export function DemoHistory({
   ) : null;
   return (
     <section
-      className={`document-history ${eventId ? "document-history-selected" : ""}`}
+      className={`document-history ${eventId ? "document-history-selected" : ""} ${preview ? "document-history-previewing" : ""}`}
     >
-      <div className="collection-heading">
+      {!preview && <div className="collection-heading">
         <div>
           <Button variant="neutral" onClick={onBack}>
             Back to saved Draft
@@ -317,11 +336,11 @@ export function DemoHistory({
         <span className="content-note">
           Saved Working Draft history
         </span>
-      </div>
-      <p className="content-meta">
+      </div>}
+      {!preview && <p className="content-meta">
         Saved changes have an actor and time. Local Undo history belongs to the
         current editing session. Opening history from the editor ends that local Undo session.
-      </p>
+      </p>}
       <div className="document-history-layout">
         <section
           className="workspace-card document-history-list"
@@ -506,7 +525,7 @@ export function DemoHistory({
           </aside>
         )}
       </div>
-      <div className="document-history-actions"><Button variant="neutral" onClick={onEditor}>Open current editor</Button></div>
+      {!preview && <div className="document-history-actions"><Button variant="neutral" onClick={onEditor}>Open current editor</Button></div>}
       <DemoRestoreDialog view={restore.view} onClose={restore.close}
         onReview={() => { if (restore.view.historyId) void restore.review(restore.view.historyId); }}
         onSubmit={() => void restore.submit()} onCheck={() => void restore.check()}

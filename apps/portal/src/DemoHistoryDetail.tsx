@@ -10,12 +10,14 @@ function value(change: HistoryChange, side: "before" | "after") {
   const text = change[side];
   return text === null ? <p>Not present</p> : <p className="document-history-text">{text || "Empty"}</p>;
 }
-export function DemoHistoryDetail({ contentId, projectId, eventId, onBack, onFailure, onRestore, suspendFocus = false }: {
+export function DemoHistoryDetail({ contentId, projectId, eventId, onBack, onFailure, onRestore, onPreview, focusPreviewOnLoad = false, suspendFocus = false }: {
   contentId: string;
   projectId: string;
   eventId: string;
   onBack: () => void;
   onFailure: (failure: unknown) => Promise<boolean>;
+  onPreview: () => void;
+  focusPreviewOnLoad?: boolean;
   onRestore?: (trigger: HTMLButtonElement) => void;
   suspendFocus?: boolean;
 }) {
@@ -24,6 +26,7 @@ export function DemoHistoryDetail({ contentId, projectId, eventId, onBack, onFai
     [error, setError] = useState(""),
     [retry, setRetry] = useState(0);
   const alive = useRef(false), reads = useRef(0), heading = useRef<HTMLHeadingElement>(null);
+  const previewTrigger = useRef<HTMLButtonElement>(null), returnToPreview = useRef(focusPreviewOnLoad);
   const focusSuspended = useRef(suspendFocus);
   focusSuspended.current = suspendFocus;
   const callbacks = useRef({ onFailure });
@@ -52,8 +55,9 @@ export function DemoHistoryDetail({ contentId, projectId, eventId, onBack, onFai
   }, [contentId, projectId, eventId, retry]);
   useEffect(() => {
     if (!loading && !focusSuspended.current) {
-      heading.current?.focus();
-      heading.current?.scrollIntoView({ block: "nearest" });
+      const target = returnToPreview.current && previewTrigger.current ? previewTrigger.current : heading.current;
+      target?.focus();
+      target?.scrollIntoView({ block: "nearest" });
     }
   }, [loading, eventId]);
   if (!result) return (
@@ -77,6 +81,7 @@ export function DemoHistoryDetail({ contentId, projectId, eventId, onBack, onFai
       <p>{event.actor.name} · <time dateTime={event.createdAt}>{historyTime(event.createdAt)}</time></p>
       <p className="content-meta">Saved revision {event.revision} · Generation {event.generation} · Read-only record</p>
       <p>{event.summary}</p>
+      <Button ref={previewTrigger} onClick={onPreview}>Preview Draft at this point</Button>
       {onRestore && <Button onClick={event => onRestore(event.currentTarget)}>Review whole-Demo Restore</Button>}
       {before === null && <p className="content-note">This creation has no previous saved Draft.</p>}
       {changes.length ? <VirtualList
@@ -91,7 +96,7 @@ export function DemoHistoryDetail({ contentId, projectId, eventId, onBack, onFai
         </section>}
       /> : <p className="content-note">No visible field, membership or order differences in the retained snapshots. The saved event summary is shown above.</p>}
       <p className="content-note">Draft at this point: {after.chapters.length} Chapters · {screens.length} Screens · {screens.reduce((count, screen) => count + screen.overlays.length, 0)} Guides.</p>
-      <p className="content-note">Recorded screenshots are identified in text. This saved record does not load media or play the Demo.</p>
+      <p className="content-note">Recorded screenshots are identified in text. Open the historical Preview to inspect its recorded screenshots and Guide actions.</p>
     </article>
   );
 }
