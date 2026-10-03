@@ -1,4 +1,5 @@
 import { DemoGuideInsertDialog } from "./DemoGuideInsertDialog";
+import { DemoGuideDeleteDialog } from "./DemoGuideDeleteDialog";
 import { DemoGuidePlacementPanel } from "./DemoGuidePlacementPanel";
 import type { GuidePoint } from "./demo-guide-position";
 import { DemoGuideDestinationFields } from "./DemoGuideDestinationFields";
@@ -58,6 +59,7 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
   const [movingChapter, setMovingChapter] = useState<string | null>(null);
   const [deletingScreen, setDeletingScreen] = useState<string | null>(null);
   const [deletingChapter, setDeletingChapter] = useState<string | null>(null);
+  const [deletingGuide, setDeletingGuide] = useState<string | null>(null);
   const focusDeleted = useRef(false);
   const [historyDirection, setHistoryDirection] = useState<"undo" | "redo">("undo");
   const heading = useRef<HTMLHeadingElement>(null);
@@ -98,16 +100,16 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
   const navigation = draft ? demoNavigation(draft) : null;
   const orderedScreens = draft?.chapters.flatMap(chapter => chapter.screens) ?? [];
   useEffect(() => {
-    if (focusDeleted.current && !deletingScreen && !deletingChapter) {
+    if (focusDeleted.current && !deletingScreen && !deletingChapter && !deletingGuide) {
       document.getElementById("demo-selected-heading")?.focus();
       focusDeleted.current = false;
     }
-  }, [draft, active?.id, deletingScreen, deletingChapter]);
+  }, [draft, active?.id, deletingScreen, deletingChapter, deletingGuide]);
   useEffect(() => {
-    if (!focusInserted.current || guideReview || placement || chapterPlacement || movingScreen || movingChapter || active?.id !== focusInserted.current.id) return;
+    if (!focusInserted.current || guideReview || deletingGuide || placement || chapterPlacement || movingScreen || movingChapter || active?.id !== focusInserted.current.id) return;
     const field = document.getElementById(`demo-label-${focusInserted.current.type}-${focusInserted.current.id}-title`);
     if (field) { field.focus(); focusInserted.current = null; }
-  }, [draft, active?.id, guideReview, placement, chapterPlacement, movingScreen, movingChapter]);
+  }, [draft, active?.id, guideReview, deletingGuide, placement, chapterPlacement, movingScreen, movingChapter]);
   async function mediaFailure(reason: unknown) {
     if (reason instanceof ApiError && reason.status === 401) { onAccessLost(); return true; }
     try { await api<ContentReceipt>(`/api/contents/${receipt.content.id}`); }
@@ -148,6 +150,10 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
     if (!screen || insertionDisabled || loadedScreen !== screen.id) return;
     collaboration.boundary(); collaboration.dismissDemoGuide(); setNotice("");
     setSelected(screen.id); setGuidePlacement({ screenId: screen.id, point: { x: 0.5, y: 0.5 } });
+  }
+  function openGuideDeletion() {
+    if (!guide || insertionDisabled) return;
+    collaboration.boundary(); collaboration.dismissDemoGuide(); setNotice(""); setDeletingGuide(guide.id);
   }
   async function runHistory(direction: "undo" | "redo") {
     const before = collaboration.currentDraft();
@@ -216,7 +222,7 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
     <div className="draft-editor-status" role="status"><strong>{status}</strong>
       {(!collaboration.connected || collaboration.error) && !collaboration.stale && <Button variant="neutral" onClick={collaboration.retry}>Reconnect &amp; check</Button>}
       {collaboration.demoGuideDestination.unknown && !guide && <Button variant="neutral" disabled={collaboration.demoGuideDestination.pending} onClick={() => void collaboration.checkDemoGuideDestination()}>Check destination outcome</Button>}
-      {collaboration.demoGuide.unknown && !guideReview && <Button variant="neutral" disabled={collaboration.demoGuide.pending} onClick={() => void collaboration.checkDemoGuide()}>Check Guide outcome</Button>}
+      {collaboration.demoGuide.unknown && !guideReview && !deletingGuide && <Button variant="neutral" disabled={collaboration.demoGuide.pending} onClick={() => void collaboration.checkDemoGuide()}>Check Guide outcome</Button>}
       {collaboration.demoScreen.unknown && <Button variant="neutral" disabled={collaboration.demoScreen.pending} onClick={() => void collaboration.checkDemoScreen()}>Check Screen outcome</Button>}
       {collaboration.demoScreenMove.unknown && <Button variant="neutral" disabled={collaboration.demoScreenMove.pending} onClick={() => void collaboration.checkDemoScreenMove()}>Check Screen move outcome</Button>}
       {collaboration.demoChapterMove.unknown && <Button variant="neutral" disabled={collaboration.demoChapterMove.pending} onClick={() => void collaboration.checkDemoChapterMove()}>Check Chapter move outcome</Button>}
@@ -224,7 +230,7 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
     </div>
     {collaboration.stale && <Button variant="neutral" disabled={moving} onClick={() => setDiscard(true)}>Discard old proposals and reopen current Draft</Button>}
     {(notice || collaboration.error) && <p role="alert" className="form-error">{notice || collaboration.error}</p>}
-    {collaboration.demoGuide.error && !guideReview && !collaboration.historyUnavailable && <div role="alert" className="form-error"><p>{collaboration.demoGuide.error}</p>{!moving && <Button variant="neutral" onClick={collaboration.dismissDemoGuide}>Dismiss Guide error</Button>}</div>}
+    {collaboration.demoGuide.error && !guideReview && !deletingGuide && !collaboration.historyUnavailable && <div role="alert" className="form-error"><p>{collaboration.demoGuide.error}</p>{!moving && <Button variant="neutral" onClick={collaboration.dismissDemoGuide}>Dismiss Guide error</Button>}</div>}
     {collaboration.demoScreen.error && !placement && !deletingScreen && !collaboration.historyUnavailable && <div role="alert" className="form-error">
       <p>{collaboration.demoScreen.error}</p>{!moving && <Button variant="neutral" onClick={collaboration.dismissDemoScreen}>Dismiss Screen error</Button>}
     </div>}
@@ -296,6 +302,7 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
             disabled={moving || collaboration.stale || guidePosition.dirty || collaboration.invalidLabels || Object.keys(proposals).length > 0}
             onReview={collaboration.reviewDemoGuideDestination} onApply={collaboration.changeDemoGuideDestination}
             onCheck={() => void collaboration.checkDemoGuideDestination()} onDismiss={collaboration.dismissDemoGuideDestination} onDirty={setDestinationDirty} />}
+          {guide && <Button variant="danger" disabled={insertionDisabled} onClick={openGuideDeletion}>Delete Guide</Button>}
           {!guide && guidePosition.error && <p className="form-error" role="alert">{guidePosition.error}</p>}
           {navigation && <DemoNavigationIssues draft={draft} issues={navigation.issues} />}
           {screen && <div className="demo-overlay-summary">{screen.overlays.length ? <><strong>Guides</strong>
@@ -307,6 +314,19 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
         </section>}
       </div>}
     <Dialog open={outlineOpen} onOpenChange={setOutlineOpen}><DialogContent><DialogTitle>Chapters &amp; Screens</DialogTitle><DialogDescription>Choose Draft details, a Chapter, a Screen or a Guide.</DialogDescription>{outline}</DialogContent></Dialog>
+    {deletingGuide && draft && <DemoGuideDeleteDialog draft={draft} guideId={deletingGuide}
+      state={collaboration.demoGuide} stale={collaboration.stale} connected={collaboration.connected && collaboration.synced}
+      onPrepare={collaboration.reviewDemoGuideDeletion} onDelete={async review => {
+        await collaboration.deleteDemoGuide(review.guide.id, review.placement, review.revision, review.guide);
+        ownGuides.current.set(review.guide.id, review.placement.screenId);
+        const current = collaboration.currentDraft();
+        if (current?.kind === "demo") {
+          const ownerVisible = current.chapters.some(chapter => chapter.screens.some(screen => screen.id === review.placement.screenId));
+          setSelected(previous => previous === review.guide.id ? ownerVisible ? review.placement.screenId : "draft" : previous);
+        }
+        focusDeleted.current = true; setNotice("Guide removed from the Draft. Its full content remains in Undo and history.");
+      }} onCheck={() => void collaboration.checkDemoGuide()} onReview={collaboration.dismissDemoGuide}
+      onClose={() => { collaboration.dismissDemoGuide(); setDeletingGuide(null); }} />}
     {guideReview && guidePlacement && draft && <DemoGuideInsertDialog draft={draft} screenId={guidePlacement.screenId} point={guidePlacement.point}
       state={collaboration.demoGuide} stale={collaboration.stale} connected={collaboration.connected && collaboration.synced && loadedScreen === guidePlacement.screenId}
       onPrepare={collaboration.reviewDemoGuideInsertion} onCreate={async (input, anchor, revision) => {

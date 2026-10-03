@@ -1,7 +1,6 @@
 import type { DemoDraft, DemoScreen } from "@ossie/shared";
 import { DemoScreenStage } from "./DemoScreenStage";
-import { describeDemoGuideDestination } from "./demo-guide-destination-description";
-import { DemoGuideBody } from "./DemoGuideBody";
+import { DemoRetainedGuideReview } from "./DemoRetainedGuideReview";
 
 /** The same complete retained screenshot/Guide details appear in Screen and Chapter reviews. */
 export function DemoRetainedScreenReview({ projectId, draft, screen, onFailure }: {
@@ -11,11 +10,8 @@ export function DemoRetainedScreenReview({ projectId, draft, screen, onFailure }
   return <>
     <div className="demo-deletion-media"><DemoScreenStage projectId={projectId} screen={screen} resetKey={JSON.stringify(screen)} onFailure={onFailure} />
       <div><p>Screenshot {screen.width} × {screen.height}</p><p><strong>Screenshot description:</strong> {screen.altText}</p></div></div>
-    {screen.overlays.length ? <><strong>{screen.overlays.length} captured {screen.overlays.length === 1 ? "Guide" : "Guides"} retained with this Screen</strong>
-      <ol>{screen.overlays.map(guide => <li key={guide.id}><strong>{guide.title}</strong><p>Accessible text: {guide.accessibleText}</p>
-        <DemoGuideBody body={guide.body} />
-        <p>{describeDemoGuideDestination(draft, guide.id).choice} · {describeDemoGuideDestination(draft, guide.id).target} · Click · Enabled</p>
-        <p>Position {guide.point.x * 100}% across, {guide.point.y * 100}% down</p></li>)}</ol></>
+    {screen.overlays.length ? <><strong>{screen.overlays.length} {screen.overlays.length === 1 ? "Guide" : "Guides"} retained with this Screen</strong>
+      <ol>{screen.overlays.map(guide => <li key={guide.id}><DemoRetainedGuideReview draft={draft} guide={guide} /></li>)}</ol></>
       : <p>No Overlays on this Screen.</p>}
   </>;
 }

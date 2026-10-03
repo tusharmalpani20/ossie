@@ -102,5 +102,7 @@
 .demo-destination-option span { min-width: 0; }
 .demo-destination-option[data-selected="true"] { border: 2px solid var(--focus-ring); background: var(--secondary-background); font-weight: 700; }
 .demo-guide-body { white-space: pre-wrap; overflow-wrap: anywhere; }
+.demo-retained-guide-review { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.demo-retained-guide-review > div { border-top: 1px solid var(--border); padding-top: 8px; }
 .demo-guide-destination-fields > button { white-space: normal; height: auto; min-height: 44px; }
 .demo-guide-destination-fields p { overflow-wrap: anywhere; }
