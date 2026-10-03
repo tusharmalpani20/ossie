@@ -98,7 +98,9 @@ export function DemoGuideDestinationFields({ draft, guide, state, connected, dis
     </fieldset>}
     {(value.type === "screen" || value.type === "chapter") && <div className="draft-label-field">
       <label id="demo-destination-target-label">Target {value.type === "screen" ? "Screen" : "Chapter"}</label>
-      <Select value={value.target || null} onValueChange={selected => edit({ ...value, target: selected ?? "" })} disabled={disabled || locked || stale}>
+      <Select items={[...options.map(option => ({ value: option.id, label: option.label })),
+        ...(value.target && !options.some(option => option.id === value.target) ? [{ value: value.target, label: "Unavailable target" }] : [])]}
+        value={value.target || null} onValueChange={selected => edit({ ...value, target: selected ?? "" })} disabled={disabled || locked || stale}>
         <SelectTrigger ref={targetSelect} aria-labelledby="demo-destination-target-label" aria-invalid={invalid || (!!proposal && targetBroken)} aria-describedby={`demo-destination-help${invalid ? " demo-destination-error" : ""}${targetBroken ? " demo-destination-target-error" : ""}`}><SelectValue placeholder={`Choose a ${value.type === "screen" ? "Screen" : "Chapter"}`} /></SelectTrigger>
         <SelectContent>{value.target && !options.some(option => option.id === value.target) && <SelectItem value={value.target} disabled>Unavailable target</SelectItem>}
           {options.map(option => <SelectItem key={option.id} value={option.id}>{option.label}</SelectItem>)}</SelectContent>
