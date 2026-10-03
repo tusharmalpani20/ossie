@@ -688,3 +688,17 @@ Root personally inspected all eight current-scope final screenshots and the exis
 | Confirmed Screen with persistent navigation repair inspector | `Q7uVjz-7gy` | `VOsOSgKUak` |
 
 Fit/spacing/hierarchy/contrast/alignment and original octopus branding were reviewed at1280×800/390×844. Stale review explicitly retains the requested predecessor; missing anchors require choosing again. Unknown locks repeat Move/dismissal and permits exact Check. The repair state names an empty first Chapter and terminal Next Guide without rewriting its destination. Existing future-tool frames stay unchanged. Static references are separate from runtime acceptance; [plan053](../plans/053-demo-screen-moves.md) records implementation and verification progress. Runtime uses the existing shared scrolling narrow sheet, and existing labels/presence/history controls can add height.
+
+
+## Retained Demo Chapter move references — slice 054
+
+Root personally inspected all eight final desktop1280×800/narrow390×844 screenshots, plus the existing Chapter reorder chooser, confirmed, pending, unknown and rejected pairs and empty Chapter pair. Existing frames remain unchanged.
+
+| State | Desktop | Narrow |
+| --- | --- | --- |
+| Populated Chapter position chooser | `B4wqihhL6u` | `z1VtI9FyKB` |
+| Empty Chapter moving first, missing-start repair | `e_YaqaRdzB` | `m0KoTMsTyB` |
+| Frozen request and Check-only unknown outcome | `jHe4Y4ObW6` | `IOP2czfxhE` |
+| Original/requested/current peer-stale order | `ivf1vXcK7y` | `jRvFiAgMca` |
+
+Fit: complete actions fit both widths after adjusting narrow stale spacing. Spacing: review, attached children, consequences and actions have distinct groups. Hierarchy: Chapter name, ordinal and frozen/current review are separate. Contrast: readable inherited semantic colors and explicit status text. Alignment: desktop comparison columns stack at narrow width. Realism: Explore and named neighbors/first child replace opaque identifiers. Branding: original purple octopus. Unknown locks dismissal and repeat Move, permitting exact Check only; stale review requires explicit Review current position. Empty-first review names the missing starting Screen without silently skipping to another Chapter. Static frames do not prove synchronization or persistence; [plan054](../plans/054-demo-chapter-moves.md) records implementation progress separately. Runtime uses the existing shared scrolling narrow sheet.
