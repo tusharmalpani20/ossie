@@ -532,6 +532,18 @@ Review verdicts: fit complete controls/shadows at1280×800 and390×844; spacing 
 
 The reviewed-gap pair was refined after initial inspection to replace technical inspector-focus copy with “The Divider will appear at this position. You can move it afterward.” Root personally re-inspected both updated screenshots: actions, text wrapping, fit and all seven visual criteria remain sound. Focus behavior remains an implementation requirement, separate from product copy.
 
+## Document ordinary Divider deletion — slice 043 targets
+
+The user approved these additions provided they remain aligned with existing Doop frames. Root personally inspected all six final screenshots before implementation, including corrected pending/stale backdrop status. Original source frames and the original purple octopus remain intact. Static frames do not establish mutation, recovery or focus behavior.
+
+| State | Desktop | Narrow | Contract |
+| --- | --- | --- | --- |
+| Reviewed deletion | `ny0_3k8OKx` | `hquv33w0Eb` | Named Document, Section and neighbors, fixed rule preview, retained-history and unchanged-Publications explanation, Cancel/Delete. |
+| Deletion outcome unknown | `vPcXK33VBB` | `Xic0lTEdU_` | Frozen reviewed target, editing-paused status, explicit Check deletion status, disabled dismissal and repeated Delete. Pending submission uses the same layout with accurate waiting labels. |
+| Stale deletion review | `RveSbwrof4` | `W7w8LY2yzI` | Divider not deleted, retained reviewed position, current Section context, explicit Review current position and Cancel, disabled Delete until reviewed again. |
+
+Review verdicts: complete actions fit1280×800/390×844; preview, help, error and actions have distinct spacing; modal and inspector hierarchy remain clear; existing semantic ink/purple/error colors are visibly readable; narrow actions stack and wrap; realistic named neighbors avoid opaque IDs; branding retains the original octopus. Browser verification remains required for contrast, keyboard, persistence and recovery. Supporting selected Divider, named-gap, unknown and stale frames from slice040 were inspected directly.
+
 ## Document standalone GIF — slice 041 targets
 
 These twenty-two new frames cover an existing same-Project GIF inserted at an exact reviewed Section gap. The original frames are preserved. The GIF payload is fixed after insertion: no body, title or native alt editor is implied. The outline label is GIF block, and GIFs do not consume Step numbers. Static poster content follows the inspected synthetic Reference Library screenshot; it is a composition reference, not evidence of animated playback.
