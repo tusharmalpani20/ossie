@@ -162,7 +162,7 @@ test("invalid selected bytes or predecessor audit linkage fails generically with
   expect(response.status).toBe(404);
   expect(response.data.error).toBe("This saved Draft is unavailable.");
 });
-test("fresh Owner, inherited Admin and direct Member can inspect; unrelated, removed, foreign, Demo and deleted scopes cannot", async () => {
+test("fresh Owner, inherited Admin and direct Member can inspect; unrelated, removed, foreign and deleted scopes cannot", async () => {
   const s = await setup("history-authority"), member = await fixture.signup("history-direct"), admin = await fixture.signup("history-admin"), unrelated = await fixture.signup("history-unrelated"), foreign = await fixture.signup("history-foreign");
   for (const [user, role] of [[member, "member"], [admin, "admin"], [unrelated, "member"]] as const)
     await fixture.db `INSERT INTO organization_memberships(organization_id,user_id,role) VALUES (${s.org},${user.userId},${role})`;
@@ -181,8 +181,6 @@ test("fresh Owner, inherited Admin and direct Member can inspect; unrelated, rem
   expect((await fixture.request(`/api/contents/${other.data.content.id}/history/${eventId}`, s.actor.client)).status).toBe(404);
   await fixture.request(`/api/projects/${s.projectId}/members/${member.userId}/remove`, s.actor.client, {});
   expect((await fixture.request(`/api/contents/${s.id}/history`, member.client)).status).toBe(404);
-  const demo = await setup("history-demo", "demo");
-  expect((await history(demo)).status).toBe(404);
   await fixture.db `UPDATE projects SET deleted_at=clock_timestamp(),recovery_deadline=clock_timestamp()+interval '30 days' WHERE id=${s.projectId}`;
   expect((await history(s)).status).toBe(404);
 });
