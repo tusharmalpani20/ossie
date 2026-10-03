@@ -1,0 +1,4 @@
+.document-callout-delete-dialog { overflow-wrap: anywhere; }
+@media (max-width: 560px) {
+  .document-callout-delete-dialog .document-dialog-actions > button { width: 100%; }
+}

@@ -6,6 +6,7 @@ import { DocumentCallout } from "./DocumentCallout";
 import { DocumentBodyRenderer } from "./DocumentBodyRenderer";
 import { documentBlockName } from "./document-block-name";
 import type { StructureView } from "./draft-structure-controller";
+import "./document-callout-delete.css";
 
 function CalloutSnapshot({ block }: { block: SavedCallout }) {
   const empty = block.body.content.every(node => node.type === "paragraph" && node.content.length === 0);
@@ -54,7 +55,7 @@ export function DocumentCalloutDeleteDialog({ draft, reviewed, state, trigger, o
     void onRefresh().catch(reason => setError(reason instanceof Error ? reason.message : "The current position could not be reviewed."));
   }
   return <Dialog open onOpenChange={open => { if (!open && !locked) onClose(); }}>
-    <DialogContent className="document-section-create-dialog"
+    <DialogContent className="document-section-create-dialog document-callout-delete-dialog"
       initialFocus={title} showCloseButton={!locked}
       finalFocus={() => confirmed.current ? false : trigger?.isConnected ? trigger : document.getElementById("draft-selected-heading")}>
       <DialogTitle ref={title} tabIndex={-1}>
