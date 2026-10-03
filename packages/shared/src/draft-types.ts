@@ -35,7 +35,7 @@ export type DocumentDraft = {
 };
 export type DemoGuideDestination = {type:'next'} | {type:'finish'} | {type:'screen';screenId:string} | {type:'chapter';chapterId:string} | {type:'url';url:string};
 export type DemoGuide = {
-  id: string; type: "guide"; title: string; body: ""; accessibleText: string;
+  id: string; type: "guide"; title: string; body: string; accessibleText: string;
   point: { x: number; y: number }; trigger: "click"; enabled: true;
   destination: DemoGuideDestination;
 };

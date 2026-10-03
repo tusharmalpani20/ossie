@@ -1,3 +1,4 @@
+import { DRAFT_BODY_MAX_CHARACTERS } from "./draft-body-validation";
 import * as Y from "yjs";
 import { draftId, draftString, invalidDraft } from "./draft-validation";
 
@@ -6,7 +7,7 @@ export type DraftLabelPath =
   | { type: "section" | "chapter"; id: string; field: "title" }
   | { type: "step" | "screen"; id: string; field: "title" | "altText" }
   | { type: "header"; id: string; field: "title" }
-  | { type: "guide"; id: string; field: "title" | "accessibleText" };
+  | { type: "guide"; id: string; field: "title" | "accessibleText" | "body" };
 
 export function getDraftLabel(doc: Y.Doc, path: DraftLabelPath): Y.Text {
   const root = doc.getMap<unknown>("draft");
@@ -34,17 +35,17 @@ export function getDraftLabel(doc: Y.Doc, path: DraftLabelPath): Y.Text {
       if ([...screens.values()].some(screen => screen.get("deleted") === true && (screen.get("overlayOrder") as Y.Array<string>).toArray().includes(path.id))) return invalidDraft();
     }
     node = found;
-    fields = path.type === "step" || path.type === "screen" ? ["title", "altText"] : path.type === "guide" ? ["title", "accessibleText"] : ["title"];
+    fields = path.type === "step" || path.type === "screen" ? ["title", "altText"] : path.type === "guide" ? ["title", "accessibleText", "body"] : ["title"];
   }
   const label = node.get(path.field);
-  if (!fields.includes(path.field) || !(label instanceof Y.Text)) return invalidDraft();
+  if (!fields.includes(path.field) || !(label instanceof Y.Text) || path.type === "guide" && path.field === "body" && label instanceof Y.XmlText) return invalidDraft();
   return label;
 }
 
-/** Blank alt is valid for an absent screenshot or an explicitly Decorative image. */
+/** Summary and Guide prose are optional; screenshot alt may also be blank by role. */
 export function draftLabelAllowsEmpty(doc: Y.Doc, path: DraftLabelPath): boolean {
   getDraftLabel(doc, path);
-  if (path.type === "draft" && path.field === "summary") return true;
+  if (path.type === "draft" && path.field === "summary" || path.type === "guide" && path.field === "body") return true;
   if (path.type !== "step" || path.field !== "altText") return false;
   const blocks = doc.getMap("draft").get("blocks") as Y.Map<Y.Map<unknown>>;
   return blocks.get(path.id)?.get("assetId") === null || blocks.get(path.id)?.get("decorative") === true;
@@ -54,10 +55,15 @@ function splitSurrogate(text: string, index: number) {
   return index > 0 && index < text.length && /[\uD800-\uDBFF]/.test(text[index - 1]!) && /[\uDC00-\uDFFF]/.test(text[index]!);
 }
 
+export function draftLabelMaximum(path: DraftLabelPath): number {
+  if (path.type === "guide" && path.field === "body") return DRAFT_BODY_MAX_CHARACTERS;
+  return path.type === "draft" ? path.field === "summary" ? 2000 : 255 : path.type === "section" || path.type === "chapter" ? 255 : 1000;
+}
+
 /** Preserve unchanged CRDT characters instead of replacing the entire label. */
 export function editDraftLabel(doc: Y.Doc, path: DraftLabelPath, value: string, origin: object): boolean {
   const label = getDraftLabel(doc, path);
-  const maximum = path.type === "draft" ? path.field === "summary" ? 2000 : 255 : path.type === "section" || path.type === "chapter" ? 255 : 1000;
+  const maximum = draftLabelMaximum(path);
   const minimum = draftLabelAllowsEmpty(doc, path) ? 0 : 1;
   draftString(value, minimum, maximum);
   if (minimum && !value.trim() || /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(value) || !origin || typeof origin !== "object") return invalidDraft();

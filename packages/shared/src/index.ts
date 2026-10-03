@@ -6,7 +6,7 @@ export { createDocumentSection, removeDocumentSection, restoreDocumentSection, d
 export { createDocumentText, removeDocumentText, restoreDocumentText, documentTextRecords, type DocumentTextRecord } from "./document-text-lifecycle";
 export { getDocumentBody, insertDocumentText, type DocumentTextAnchor } from "./draft-body-editing";
 export { draftBodyLink, materializeDraftBody, DRAFT_BODY_MAX_CHARACTERS, DRAFT_BODY_MAX_NODES, DRAFT_BODY_MAX_DEPTH } from "./draft-body-validation";
-export { ActorDraftUndo, createDraftUndoDeleteFilter, editDraftLabel, getDraftLabel, draftLabelAllowsEmpty, type DraftLabelPath } from "./draft-editing";
+export { ActorDraftUndo, createDraftUndoDeleteFilter, editDraftLabel, getDraftLabel, draftLabelAllowsEmpty, draftLabelMaximum, type DraftLabelPath } from "./draft-editing";
 export { buildBlankDraft, buildCaptureDraft, decodeDraft, DraftValidationError, DRAFT_MAX_ACTIONS, DRAFT_MAX_STATE_BYTES, DRAFT_MAX_CANONICAL_BYTES } from "./draft";
 
 export type OssieId = string;
@@ -73,3 +73,5 @@ export * from './demo-guide-position';
 
 export * from './demo-guide-destination';
 export * from './demo-guide-destination-operations';
+
+export * from "./demo-guide-body";

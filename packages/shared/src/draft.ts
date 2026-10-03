@@ -39,7 +39,7 @@ function bootstrap(kind: DraftKind, title: string, summary: string, actions: rea
         const chapters = new Y.Map<unknown>(), screens = new Y.Map<unknown>(), overlays = new Y.Map<unknown>();
         const screenIds = actions.map((action, index) => {
           const id = ulid(), overlayId = ulid();
-          overlays.set(overlayId, node(overlayId, { type: "guide", title: text(action.instruction), body: "", accessibleText: text(action.instruction), point: new Y.Map<unknown>(Object.entries(action.click)), trigger: "click", enabled: true, destination: new Y.Map<unknown>([["type", index === actions.length - 1 ? "finish" : "next"]]) }));
+          overlays.set(overlayId, node(overlayId, { type: "guide", title: text(action.instruction), body: new Y.Text(), accessibleText: text(action.instruction), point: new Y.Map<unknown>(Object.entries(action.click)), trigger: "click", enabled: true, destination: new Y.Map<unknown>([["type", index === actions.length - 1 ? "finish" : "next"]]) }));
           screens.set(id, node(id, { title: text(action.instruction), assetId: action.assetId, altText: text(action.altText), width: action.width, height: action.height, fit: "contain", overlayOrder: order([overlayId]) }));
           return id;
         });
