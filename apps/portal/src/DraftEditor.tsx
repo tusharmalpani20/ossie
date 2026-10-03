@@ -1,3 +1,4 @@
+import { useDraftGifDeletion } from "./useDraftGifDeletion";
 import { useDraftDividerDeletion } from "./useDraftDividerDeletion";
 import { DocumentGif } from "./DocumentGif";
 import { useDraftGifCreation } from "./useDraftGifCreation";
@@ -164,6 +165,11 @@ export function DraftEditor({
     prepare: collaboration.reviewDividerDeletion, remove: collaboration.deleteDivider,
     check: collaboration.checkDivider, review: collaboration.reviewDivider, onSelect: setSelected, onNotice: setSectionNotice,
   });
+  const gifDeletion = useDraftGifDeletion({
+    draft: documentDraft, activeId: active?.id, state: collaboration.gif, stale: collaboration.stale, projectId: receipt.content.projectId,
+    prepare: collaboration.reviewGifDeletion, remove: collaboration.deleteGif,
+    check: collaboration.checkGif, review: collaboration.reviewGif, onSelect: setSelected, onNotice: setSectionNotice,
+  });
   const gifCreation = useDraftGifCreation({
     draft: documentDraft, activeId: active?.id, state: collaboration.gif,
     stale: collaboration.stale, create: collaboration.createGif,
@@ -273,7 +279,7 @@ export function DraftEditor({
     ? "Draft generation changed · Local proposals retained"
     : moving
       ? collaboration.gif.pending || collaboration.gif.unknown
-        ? "GIF insertion awaiting confirmation"
+        ? gifDeletion.preparing ? "Reviewing GIF position" : "GIF change awaiting confirmation"
         : collaboration.divider.pending || collaboration.divider.unknown
         ? dividerDeletion.preparing ? "Reviewing Divider position" : "Divider change awaiting confirmation"
         : collaboration.header.pending || collaboration.header.unknown
@@ -394,10 +400,10 @@ export function DraftEditor({
           Reconnect &amp; check
         </Button>
       </div>
-      {collaboration.gif.unknown && (!gifCreation.isOpen || collaboration.stale) && (
-        <Button variant="neutral" disabled={collaboration.gif.pending} onClick={() => void collaboration.checkGif()}>Check GIF insertion status</Button>
+      {collaboration.gif.unknown && ((!gifCreation.isOpen && !gifDeletion.isOpen) || collaboration.stale) && (
+        <Button variant="neutral" disabled={collaboration.gif.pending} onClick={() => void collaboration.checkGif()}>Check GIF change status</Button>
       )}
-      {collaboration.gif.error && (!gifCreation.isOpen || collaboration.stale) && !collaboration.gif.unknown && !collaboration.historyUnavailable && (
+      {collaboration.gif.error && ((!gifCreation.isOpen && !gifDeletion.isOpen) || collaboration.stale) && !collaboration.gif.unknown && !collaboration.historyUnavailable && (
         <p className="form-error" role="alert">{collaboration.gif.error}</p>
       )}
       {collaboration.divider.unknown && ((!dividerCreation.isOpen && !dividerDeletion.isOpen) || collaboration.stale) && (
@@ -680,10 +686,11 @@ export function DraftEditor({
                     onText={addText} onGif={openGif} onDivider={openDivider} onHeader={openHeader} onStep={openStep} onCallout={openCallout} />
                 </div>
               )}
+            {active?.gif && <Button variant="danger" disabled={insertionDisabled} onClick={() => { collaboration.boundary(); void gifDeletion.open(active.id); }}>Delete GIF</Button>}
             {active?.gif && <div>
               <h2 id={`draft-gif-${active.id}-heading`} tabIndex={-1}>GIF block</h2>
               <DocumentGif projectId={receipt.content.projectId} gif={active.gif}
-                resetKey={`editor:${receipt.content.generation}:${active.id}:${collaboration.stale}`}
+                resetKey={`editor:${receipt.content.generation}:${active.id}:${collaboration.stale}:${gifDeletion.isOpen}:${gifDeletion.preparing}`}
                 onImageFailure={() => collaboration.retry()} />
             </div>}
             {active?.divider && <Button variant="danger" disabled={insertionDisabled} onClick={() => { collaboration.boundary(); void dividerDeletion.open(active.id); }}>Delete Divider</Button>}
@@ -877,6 +884,7 @@ export function DraftEditor({
       {dividerCreation.dialog}
       {dividerDeletion.dialog}
       {gifCreation.dialog}
+      {gifDeletion.dialog}
       {createSection && documentDraft && !collaboration.stale && (
         <DocumentSectionCreateDialog
           draft={documentDraft}
