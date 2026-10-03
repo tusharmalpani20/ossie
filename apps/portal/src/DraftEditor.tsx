@@ -1,15 +1,13 @@
+import { DraftSelectedBodyEditor } from "./DraftSelectedBodyEditor";
+import { DraftSelectedBlockPreview } from "./DraftSelectedBlockPreview";
 import { useDraftHeaderDeletion } from "./useDraftHeaderDeletion";
 import { useDraftGifDeletion } from "./useDraftGifDeletion";
 import { useDraftDividerDeletion } from "./useDraftDividerDeletion";
-import { DocumentGif } from "./DocumentGif";
 import { useDraftGifCreation } from "./useDraftGifCreation";
 import { api, ApiError } from "./api";
 import { navigate } from "./navigation";
-import { DocumentDivider } from "./DocumentDivider";
 import { useDraftDividerCreation } from "./useDraftDividerCreation";
-import { DocumentHeader } from "./DocumentHeader";
 import { DocumentInsertionActions } from "./DocumentInsertionActions";
-import { DocumentCallout } from "./DocumentCallout";
 import { useDraftCalloutCreation } from "./useDraftCalloutCreation";
 import { documentBlockName } from "./document-block-name";
 import { useDraftHeaderCreation } from "./useDraftHeaderCreation";
@@ -19,7 +17,6 @@ import type { DocumentBlockPlacement } from "@ossie/shared";
 import { DocumentSectionCreateDialog } from "./DocumentSectionCreateDialog";
 import { DocumentSectionMoveDialog } from "./DocumentSectionMoveDialog";
 import { DocumentMoveDialog } from "./DocumentMoveDialog";
-import { DocumentBodyEditor } from "./DocumentBodyEditor";
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
 import { Button } from "@ossie/ui/components/button";
 import {
@@ -692,49 +689,27 @@ export function DraftEditor({
                     onText={addText} onGif={openGif} onDivider={openDivider} onHeader={openHeader} onStep={openStep} onCallout={openCallout} />
                 </div>
               )}
-            {active?.gif && <Button variant="danger" disabled={insertionDisabled} onClick={() => { collaboration.boundary(); void gifDeletion.open(active.id); }}>Delete GIF</Button>}
-            {active?.gif && <div>
-              <h2 id={`draft-gif-${active.id}-heading`} tabIndex={-1}>GIF block</h2>
-              <DocumentGif projectId={receipt.content.projectId} gif={active.gif}
-                resetKey={`editor:${receipt.content.generation}:${active.id}:${collaboration.stale}:${gifDeletion.isOpen}:${gifDeletion.preparing}`}
-                onImageFailure={() => collaboration.retry()} />
-            </div>}
-            {active?.divider && <Button variant="danger" disabled={insertionDisabled} onClick={() => { collaboration.boundary(); void dividerDeletion.open(active.id); }}>Delete Divider</Button>}
-            {active?.divider && <div><h2 id={`draft-divider-${active.id}-heading`} tabIndex={-1}>Divider</h2><DocumentDivider /></div>}
-            {active?.headerTitle !== undefined && <Button variant="danger" disabled={insertionDisabled} onClick={() => { collaboration.boundary(); void headerDeletion.open(active.id); }}>Delete Header</Button>}
-            {active?.headerTitle !== undefined && <div className="document-header-preview"><p className="content-meta">Header preview</p><DocumentHeader title={active.headerTitle} /></div>}
-            {body && (
-              <DocumentCallout type={active?.calloutType}>
-                <DocumentBodyEditor
-                  key={active!.blockId}
-                  fragment={body.fragment}
-                  awareness={body.awareness}
-                  blockId={active!.blockId!}
-                  caretsEnabled={
-                    collaboration.connected &&
-                    collaboration.synced &&
-                    !collaboration.stale
-                  }
-                  manager={body.manager}
-                  disabled={collaboration.stale || moving}
-                  focusInitially={focusInserted === active!.blockId}
-                  onBoundary={collaboration.boundary}
-                  onUndo={() => {
-                    setHistoryDirection("undo");
-                    if (!Object.keys(proposals).length)
-                      void collaboration.runHistory("undo");
-                  }}
-                  onRedo={() => {
-                    setHistoryDirection("redo");
-                    if (!Object.keys(proposals).length)
-                      void collaboration.runHistory("redo");
-                  }}
-                  onFocus={(focused) =>
-                    collaboration.focusBody(focused ? active!.blockId! : null)
-                  }
-                />
-              </DocumentCallout>
-            )}
+            <DraftSelectedBlockPreview group={active} projectId={receipt.content.projectId}
+              disabled={insertionDisabled}
+              gifResetKey={`editor:${receipt.content.generation}:${active?.id}:${collaboration.stale}:${gifDeletion.isOpen}:${gifDeletion.preparing}`}
+              onImageFailure={() => collaboration.retry()}
+              onDeleteGif={() => { collaboration.boundary(); void gifDeletion.open(active!.id); }}
+              onDeleteDivider={() => { collaboration.boundary(); void dividerDeletion.open(active!.id); }}
+              onDeleteHeader={() => { collaboration.boundary(); void headerDeletion.open(active!.id); }} />
+            {body && <DraftSelectedBodyEditor key={active!.blockId}
+              body={body} blockId={active!.blockId!} calloutType={active?.calloutType}
+              caretsEnabled={collaboration.connected && collaboration.synced && !collaboration.stale}
+              disabled={collaboration.stale || moving} focusInitially={focusInserted === active!.blockId}
+              onBoundary={collaboration.boundary}
+              onUndo={() => {
+                setHistoryDirection("undo");
+                if (!Object.keys(proposals).length) void collaboration.runHistory("undo");
+              }}
+              onRedo={() => {
+                setHistoryDirection("redo");
+                if (!Object.keys(proposals).length) void collaboration.runHistory("redo");
+              }}
+              onFocus={focused => collaboration.focusBody(focused ? active!.blockId! : null)} />}
             {active && (
               <DraftScreenshotPanel
                 group={active}
