@@ -1,6 +1,6 @@
 # Demo Chapter and Screen ordering
 
-Status: Screen moves are implemented by [slice053](../plans/053-demo-screen-moves.md); Chapter moves and the broader playback/publication relationships below remain design targets. This expands [demo-authoring-spec.md](demo-authoring-spec.md). Screens in the [Doop reference](design-reference.md) illustrate the flow; they do not prove persistence, authorization, or keyboard behavior.
+Status: Screen moves are implemented by [slice053](../plans/053-demo-screen-moves.md), and Chapter moves by [slice054](../plans/054-demo-chapter-moves.md). Broader playback/publication relationships below remain design targets. This expands [demo-authoring-spec.md](demo-authoring-spec.md). Screens in the [Doop reference](design-reference.md) illustrate the flow; they do not prove persistence, authorization, or keyboard behavior.
 
 ## User goal and starting point
 
@@ -48,3 +48,10 @@ Before implementation acceptance, verify with synthetic captures at two aspect r
 Slice053 moves visible captured or Library Screens within or between visible Chapters through named exact adjacent gaps, excluding the selected Screen at the destination. It retains emptied Chapters, full Screen/Guide payloads, native containers and media claims. Current captured destinations are Next/Finish only; the explicit-ID/Chapter-jump and playback/Publication rows above describe future behavior. The chooser reports changed resolved Next targets and start, and retains a saved broken Draft for repair rather than silently replacing Next with Finish. Future Publish must consume navigation validation; no Publish control ships here.
 
 Actual desktop 1280/narrow 390 checks cover keyboard chooser/focus, within/cross moves, stale peer insertion with explicit fresh review, one committed-response loss resolved by one exact GET, native/move Undo/Redo, peer target round-trip conflict/Skip, real server interruption and 401 clearing. Empty first Workflow plus Explore retains Welcome/Peer checklist/Finish/Review setup with named missing-start and terminal-Next issues. A strict generation 1/revision 24 proof binds twelve move receipts, one Library Screen and one Chapter creation, 24 atomic History/Audit points, 50 exact retained media claims and unchanged native containers/original bytes. The rebuilt maximum-label layout probe and final required check pass; evidence and coverage limits are recorded in the plan.
+
+
+## Implemented retained Chapter ordering — slice054
+
+Move Chapter opens from a selected Chapter or Screen/Guide parent and reviews one target-excluded Chapter position. Current/requested ordinals, named neighbors, first child/count, every changed Next target and start are visible before confirmation. Empty Chapters remain representable with missing-start repair guidance. Confirmation preserves the CURRENT selected Chapter/Screen/Guide, including a Screen moved into another Chapter by a peer during review. Unknown locks dismissal/repeat Move and uses exact Check; stale shows frozen review/request, current actual position and requested gap in current order, requiring explicit fresh review.
+
+Chapter move Undo/Redo reorders the current complete Chapter, preserving peer title edits and child additions/moves. Original review/source/orientation stays immutable; foreign target movement/lifecycle after the original revision blocks older inverses and offers explicit Skip. Chapter position alone leaves existing Screen insertion/move sources usable. [Plan054](../plans/054-demo-chapter-moves.md) records passing gates, actual two-account browser/Doop comparison, read-only generation1/revision48 proof and coverage limits. No viewer, destination authoring or publication controls are added.
