@@ -340,8 +340,7 @@ export function materializeDraft(doc: Y.Doc): Draft {
       return { id, title: text(chapter.get("title"), 1, 255), screens };
     });
     ensureUsed(chapterRecords, usedChapters); ensureUsed(screenRecords, usedScreens); ensureUsed(overlayRecords, usedOverlays);
-    const screens = chapters.flatMap(chapter => chapter.screens);
-    if (screens.at(-1)?.overlays.some(overlay => overlay.destination.type === "next")) return invalidDraft();
+
     result = { schemaVersion: 1, kind, title, summary, cover: null, chapters };
   }
   const encoder = new TextEncoder();

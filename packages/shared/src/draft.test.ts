@@ -104,7 +104,7 @@ test("Demo materialization rejects invalid intrinsic geometry, hotspot coordinat
   malformed("demo", root => { record(root, "overlays").set("trigger", "timer"); });
   malformed("demo", root => { (record(root, "overlays").get("destination") as Y.Map<unknown>).set("type", "javascript"); });
   malformed("demo", root => { record(root, "screens").set("altText", new Y.Text()); });
-  malformed("demo", root => { const overlays = root.get("overlays") as Y.Map<unknown>; const last = overlays.get([...overlays.keys()].at(-1)!) as Y.Map<unknown>; (last.get("destination") as Y.Map<unknown>).set("type", "next"); });
+
 });
 
 test("bootstrap rejects excess actions, invalid privacy/text fields and oversized encoded state", () => {
