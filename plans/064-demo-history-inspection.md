@@ -1,6 +1,6 @@
 # Slice064: private Demo saved-history inspection
 
-Status: implemented locally; browser acceptance in progress.
+Status: accepted for the bounded read-only history path; whole-Demo Restore remains subsequent work.
 
 ## Purpose and boundaries
 
@@ -37,3 +37,9 @@ A reviewed browser-only GET delivery gate exercised initial unknown-count loadin
 Narrow detail axe reported zero violations, 43 passes and one incomplete contrast rule on partially clipped virtualized rows; this is not a claim of complete accessibility acceptance. Native zoom, all six themes, long-body detail, desktop detail audit, pagination keyboard/URL Back, and live editor leave guards still need browser checks. No whole-Demo Restore or historical player is shipped by this slice.
 
 Before/after read-only repeatable-read proof passed strict equality for the pinned synthetic generation1/revision254: all254 History/Audit records, native encoded/canonical current and retained states including hidden records,38 receipt/watermark families,50 asset metadata rows,510 media claims, and both fully decoded/hash-checked originals. Private baseline/final: `/tmp/ossie-demo-history-baseline-064.json`, `/tmp/ossie-demo-history-final-064.json`. No fixture mutation was performed.
+
+## Final browser acceptance
+
+Additional root checks reached row25 using End, opened it with Enter and focused the detail heading. Native browser Back preserved the collection; opening creation on page11 and going Back preserved `historyPage=11`, the confirmed251–254 range and heading focus. Changing page size to100 reset to page1 and confirmed1–100 of254 while rendering only seven event rows. Revision239's full2257-character Unicode body matched the independently pinned retained snapshot exactly at1280×800 and390×844, with document widths1280/390 and no historical media images. Desktop detail axe reported0 violations/43 passes and one incomplete contrast rule on partially clipped virtualized list rows. This scope does not claim native200% zoom or all-theme acceptance.
+
+Live narrow editor History navigation refused a trusted keyboard-created blank Chapter title, retained the empty local field and showed the unconfirmed-change warning. Restoring the exact original title in a single input event returned to saved state and permitted History navigation. The initial CLI empty-fill attempt did not establish an invalid React proposal and is not guard evidence. After all further checks, the same strict original baseline comparison passed again (`/tmp/ossie-demo-history-followup-final-064.json`), proving generation1/revision254 and all captured durable state remained unchanged. No new application code was needed after the required check.
