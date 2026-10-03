@@ -62,7 +62,7 @@ export function DemoChapterInsertDialog({ draft, placement, state, stale, onPrep
     let value: DemoChapterInput;
     try { value = validateDemoChapterInput({ title }); }
     catch {
-      setFieldError("Give this Chapter a title of 1–255 characters without unsupported characters."); input.current?.focus(); return;
+      setFieldError(title.trim() ? "Use 1–255 characters without unsupported characters." : "Give this Chapter a title."); input.current?.focus(); return;
     }
     busy.current = true; setWorking(true); setError(""); setFieldError("");
     void onCreate(value, { ...reviewed }, revision).then(() => {
@@ -101,7 +101,7 @@ export function DemoChapterInsertDialog({ draft, placement, state, stale, onPrep
       <p>The new Chapter starts with no Screens. Existing Screens, Project Media Assets and Publications stay unchanged.</p>
       {state.unknown && <Button variant="neutral" disabled={state.pending} onClick={onCheck}>Check Chapter outcome</Button>}
       <div className="demo-dialog-actions"><Button variant="neutral" disabled={locked} onClick={onClose}>Cancel</Button>
-        <Button disabled={stale || locked || changed || state.conflict || anchorMissing || revision === null} onClick={submit}>{preparing ? "Reviewing position…" : state.pending || working ? "Adding Chapter…" : "Add Chapter"}</Button></div>
+        <Button disabled={stale || locked || changed || state.conflict || anchorMissing || revision === null || !!fieldError} onClick={submit}>{preparing ? "Reviewing position…" : state.pending || working ? "Adding Chapter…" : "Add Chapter"}</Button></div>
       {(error || state.error) && <p className="form-error" role="alert">{error || state.error}</p>}
     </DialogContent>
   </Dialog>;
