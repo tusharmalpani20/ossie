@@ -555,3 +555,18 @@ test('Step deletion history separately filters outcomes without searching retain
   for (const query of ['private-deleted-step','private-retained-step-body','private-step-source','private-step-gap'])
     expect((await history(s, `?q=${query}`)).data.total).toBe(0);
 });
+
+test('Section deletion history separately filters outcomes without searching retained full screenshot/body payload', async () => {
+  const s = await setup('history-section-deletion');
+  await append(s, 'content.draft.section_created', {});
+  for (const operation of ['content.draft.section_deleted', 'content.draft.section_deletion_undone', 'content.draft.section_deletion_redone'])
+    await append(s, operation, { changes: { stepId: 'private-deleted-step', body: 'private-retained-step-body', sourceOperationId: 'private-step-source', placement: 'private-step-gap' } });
+  const result = await history(s, '?type=section-deletion');
+  expect(result.status).toBe(200);
+  expect(result.data.total).toBe(3);
+  expect(result.data.items.map((item: {summary:string}) => item.summary)).toEqual(['Section deletion redone.', 'Section deletion undone.', 'Section deleted.']);
+  expect((await history(s, '?type=section-insertion')).data.total).toBe(1);
+  expect((await history(s, '?type=section-deletion&q=deletion%20undone')).data.total).toBe(1);
+  for (const query of ['private-deleted-step','private-retained-step-body','private-step-source','private-step-gap'])
+    expect((await history(s, `?q=${query}`)).data.total).toBe(0);
+});
