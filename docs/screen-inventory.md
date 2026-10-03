@@ -140,3 +140,17 @@ Root personally inspected all eight actual renders at1280×800/390×844. These n
 | Private access cleared | `5hQ5YkLRU-` | `0ktr5oRsXW` |
 
 Root personally inspected all eight actual1280×800/390×844 renders before historical UI integration. Named saved actor/time/generation/revision remains separate from newer current Draft; missing media retains text with saved geometry explicitly unverified, and no replacement screenshot. Original octopus, readable hierarchy, spacing, contrast, aligned edges and reachable44px controls fit both widths. Static generation1/revision254 versus current3/260 and screenshot-like Product team HTML are illustrative. [Plan066](../plans/066-demo-historical-playback.md) records accepted private playback and independent live desktop/narrow verification. Actual image/metadata failure probes alter only local delivery, and real authentication loss clears private state through the existing account-entry shell. The frames remain static references; the plan records scoped accessibility results, a transient contrast finding and unverified zoom/theme/touch coverage.
+
+
+## Demo Screen duplication references — slice067
+
+| State | Desktop | Narrow |
+| --- | --- | --- |
+| Ready full-payload and named-gap review | `jPXmLiJrW9` | `MqRXEtggFr` |
+| Unknown outcome with exact Check | `Bc1sLqROOR` | `R6PDrCTJSo` |
+| Stale source and gap with separate comparisons | `9qanKOTNw9` | `mGwyYP_qZR` |
+| Confirmed independent copy selected | `FyGWlE8Wu5` | `65c5F080Uv` |
+
+Root personally inspected all eight actual 1280×800/390×844 renders. These frozen adaptations preserve the original octopus, shared review/control anatomy and unchanged source frames. Review names the destination Chapter and adjacent gap, retains full padded Screen/Guide text, normalized points, destinations and nondefault appearance, and states the shared original-image boundary. The confirmed target keeps source and copy independently present; explicit self-Screen destinations remap to the copy and Next follows the new sequence. Unknown recovery keeps repeat duplication and dismissal disabled; stale review separates the complete originally reviewed and current source payloads and gaps.
+
+Fit, spacing, hierarchy, contrast, alignment, realistic synthetic content and brand were visually inspected; this is not an accessibility audit. Narrow static comparisons use compact 9–10px reference text to fit the artboard. Runtime must retain readable shared typography, full separate comparisons, scrolling and reachable 44px controls. Sample padded strings and screenshot-like Product team HTML are illustrative. [Plan067](../plans/067-demo-screen-duplication.md) records the implementation checkpoint and pending UI integration/live desktop/narrow acceptance. These are static design targets, never runtime proof of duplication, source independence, recovery or history.
