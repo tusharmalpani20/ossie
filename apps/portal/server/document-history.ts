@@ -3,7 +3,7 @@ import { decodeDraft, DOCUMENT_HISTORY_ANNOTATION_FIELDS, DOCUMENT_HISTORY_EDIT_
 import { ApiError, assertCurrentSession, authenticatedMutation, type Session } from "./core";
 import { contentAccess } from "./content-store";
 import { requiredDraftId, unavailableContent } from "./content-validation";
-import { DEMO_HISTORY_FILTERS, demoHistoryOperationInfo, type DemoHistoryContext, type DemoHistoryEvent, type Draft, type DraftKind } from "@ossie/shared";
+import { DEMO_HISTORY_FILTERS, demoHistoryOperationInfo, type DemoHistoryContext, type DemoHistoryEvent, type DemoHistoryPreview, type Draft, type DraftKind } from "@ossie/shared";
 import { demoHistoryLabelSql, demoHistorySummarySql, demoHistoryTypeSql } from "./demo-history-sql";
 type HistoryRow = {
   id: string;
@@ -98,23 +98,33 @@ function context(content: Record<string, unknown>): DocumentHistoryContext | Dem
   return { id: content.id as string, projectId: content.projectId as string, kind: content.kind, title: content.title as string, revision: content.revision as number, generation: content.generation as number };
 }
 export async function documentHistoryRoutes(db: SQL, request: Request, auth: Session | null): Promise<Response | null> {
-  const url = new URL(request.url), match = /^\/api\/contents\/([^/]+)\/history(?:\/([^/]+))?$/.exec(url.pathname);
+  const url = new URL(request.url), match = /^\/api\/contents\/([^/]+)\/history(?:\/([^/]+)(\/preview)?)?$/.exec(url.pathname);
   if (!match)
     return null;
   if (!auth)
     throw new ApiError(401, "Sign in to continue.");
   if (request.method !== "GET")
     throw unavailableContent();
-  const id = requiredDraftId(match[1]!), suffix = match[2];
+  const id = requiredDraftId(match[1]!), suffix = match[2], preview = !!match[3];
   const historyId = suffix && suffix !== "actors" ? requiredDraftId(suffix) : null;
   const result = await authenticatedMutation(db, auth, async (tx) => {
     // These saved reads share the session -> Organization -> Project lock order
     // with mutations; no live room/lease or mutable Draft is involved.
     const current = await contentAccess(tx, auth, id), content = context(current);
+    if (preview && (content.kind !== "demo" || !historyId)) throw unavailableContent();
+    if (preview && url.searchParams.size) throw new ApiError(422, "Choose a historical Demo without query parameters.");
     const filters = suffix && suffix !== "actors" ? null : parameters(url, suffix === "actors", content.kind);
     const scope = [id, content.projectId, current.organizationId as string];
     let response: unknown;
-    if (historyId) {
+    if (preview && historyId && content.kind === "demo") {
+      // Playback needs only the selected immutable point; a corrupt predecessor
+      // must not make an independently valid historical Demo unavailable.
+      const source = await readContentHistoryPoint(tx, { id, projectId: content.projectId, organizationId: current.organizationId as string }, historyId, "demo");
+      if (source.draft.kind !== "demo") throw unavailableContent();
+      const value: DemoHistoryPreview = { content, event: source.event as DemoHistoryEvent, draft: source.draft };
+      response = value;
+    }
+    else if (historyId) {
       const rows: HistoryRow[] = await tx.unsafe(`${selectSql},h.encoded_state AS "encodedState" ${fromSql} WHERE ${scopeSql} AND h.id=$4::ulid`, [...scope, historyId]);
       const selected = rows[0];
       if (!selected)

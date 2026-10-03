@@ -46,6 +46,11 @@ export type DemoHistoryDetail = {
   before: DemoDraft | null;
   after: DemoDraft;
 };
+export type DemoHistoryPreview = {
+  content: DemoHistoryContext;
+  event: DemoHistoryEvent;
+  draft: DemoDraft;
+};
 export const DEMO_HISTORY_FILTERS: ReadonlyArray<{ value: DemoHistoryType | "all"; label: string }> = [
   { value: "all", label: "All changes" },
   { value: "creation", label: "Creation" },
