@@ -235,3 +235,7 @@ test('Chapter deletion audits distinguish the retained unit without disclosing p
  }
  expect(DOCUMENT_HISTORY_FILTERS.some(item=>(item.value as string)==='demo-chapter-deletion')).toBe(false);
 });
+test('native Guide position audit counts render without geometry or private labels', () => {
+    expect(historyOperationInfo('content.draft.edited', { changes: { guidePositions: 1 } }).summary).toBe('Guide position edited.');
+    expect(historyOperationInfo('content.draft.edited', { changes: { guidePositions: 2, guideTitle: 'Private guide', point: { x: .2, y: .3 } } }).summary).toBe('2 Guide positions edited.');
+});
