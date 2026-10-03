@@ -1,3 +1,5 @@
+import type { DemoScreenHistory } from "./draft-demo-screen-controller";
+import { nativeDemoBoundary } from "./draft-demo-native-boundary";
 import * as Y from "yjs";
 import { nativeTextBoundary, nativeStepBoundary, nativeCalloutBoundary, nativeHeaderBoundary, nativeDividerBoundary, nativeGifBoundary, nativeSectionBoundary } from "./draft-native-structure-boundary";
 import { NativeAltBoundary } from "./draft-native-alt-boundary";
@@ -86,6 +88,7 @@ type Entry =
   | { type: "move"; move: MoveHistory }
   | { type: "text"; text: TextHistory }
   | { type: "step"; step: StepHistory }
+  | { type: "demoScreen"; screen: DemoScreenHistory }
   | { type: "header"; header: HeaderHistory }
   | { type: "divider"; divider: DividerHistory }
   | { type: "gif"; gif: GifHistory }
@@ -118,6 +121,9 @@ export class DraftSessionHistory {
   private readonly dividerReceipts = new Set<string>();
   private headerRevision = 0;
   private readonly headerReceipts = new Set<string>();
+  private demoScreenRevision = 0;
+  private readonly demoScreenReceipts = new Set<string>();
+  private readonly latestOwnScreen = new Map<string, string>();
   private stepRevision = 0;
   private readonly stepReceipts = new Set<string>();
   private readonly latestOwnScreenshot = new Map<string, string>();
@@ -188,6 +194,10 @@ export class DraftSessionHistory {
       entry.type === "header" ? [entry.header.sourceOperationId] : []));
     for (const id of this.headerReceipts)
       if (!retainedHeaders.has(id)) this.headerReceipts.delete(id);
+    const retainedScreenSources = new Set([...this.undo,...this.redo].flatMap(entry=>entry.type === "demoScreen"?[entry.screen.sourceOperationId]:[]));
+    const retainedScreens = new Set([...this.undo,...this.redo].flatMap(entry=>entry.type === "demoScreen"?[entry.screen.screenId]:[]));
+    for(const id of this.demoScreenReceipts)if(!retainedScreenSources.has(id))this.demoScreenReceipts.delete(id);
+    for(const id of this.latestOwnScreen.keys())if(!retainedScreens.has(id))this.latestOwnScreen.delete(id);
     const retainedSteps = new Set([...this.undo, ...this.redo].flatMap(entry =>
       entry.type === "step" ? [entry.step.sourceOperationId] : []));
     for (const id of this.stepReceipts)
@@ -266,6 +276,20 @@ export class DraftSessionHistory {
     this.calloutReceipts.add(operation.operationId);
     this.calloutRevision = operation.revision;
     this.latestOwn.set(operation.blockId, operation.operationId);
+    this.trim();
+    this.unavailable = "";
+    this.changed();
+  }
+  confirmDemoScreen(operation: import("@ossie/shared").DemoScreenOperation) {
+    if (this.demoScreenReceipts.has(operation.operationId) || operation.revision <= this.demoScreenRevision) return;
+    if (operation.action !== "create" || operation.sourceOperationId !== null)
+      throw new Error("Only original Screen insertion can enter history.");
+    this.actor.stopCapturing();
+    this.drop(this.redo.splice(0));
+    this.undo.push({ type: "demoScreen", screen: { ...structuredClone(operation), sourceOperationId: operation.operationId } });
+    this.demoScreenReceipts.add(operation.operationId);
+    this.demoScreenRevision = operation.revision;
+    this.latestOwnScreen.set(operation.screenId, operation.operationId);
     this.trim();
     this.unavailable = "";
     this.changed();
@@ -502,6 +526,7 @@ export class DraftSessionHistory {
           new Set([this.actor.doc.clientID, scratch.clientID]),
         ),
       });
+      const beforeDemo = nativeDemoBoundary(scratch);
       const before = nativeTextBoundary(scratch);
       const beforeSections = nativeSectionBoundary(scratch);
       const beforeSteps = nativeStepBoundary(scratch);
@@ -515,6 +540,7 @@ export class DraftSessionHistory {
       const result = direction === "undo" ? manager.undo() : manager.redo();
       if (!result) return false;
       decodeDraft(Y.encodeStateAsUpdate(scratch));
+      if (JSON.stringify(beforeDemo) !== JSON.stringify(nativeDemoBoundary(scratch))) return false;
       const after = nativeTextBoundary(scratch);
       // Native history cannot alter server-managed lifecycle flags or hidden bodies.
       for (const record of before) {
@@ -632,6 +658,7 @@ export class DraftSessionHistory {
     header?: (entry: HeaderHistory, direction: HistoryDirection, latestOwnOperation: string) => Promise<DocumentHeaderOperation>,
     divider?: (entry: DividerHistory, direction: HistoryDirection, latestOwnOperation: string) => Promise<DocumentDividerOperation>,
     gif?: (entry: GifHistory, direction: HistoryDirection, latestOwnOperation: string) => Promise<DocumentGifOperation>,
+    demoScreen?: (entry: DemoScreenHistory, direction: HistoryDirection, latestOwnOperation: string) => Promise<import("@ossie/shared").DemoScreenOperation>,
   ) {
     if (this.busy) return;
     const from = this[direction],
@@ -642,7 +669,12 @@ export class DraftSessionHistory {
     this.unavailable = "";
     this.changed();
     try {
-      if (entry.type === "gif") {
+      if (entry.type === "demoScreen") {
+        if (!demoScreen) throw new Error("Screen insertion history is unavailable.");
+        const receipt = await demoScreen(entry.screen, direction, this.latestOwnScreen.get(entry.screen.screenId) ?? entry.screen.operationId);
+        this.latestOwnScreen.set(receipt.screenId, receipt.operationId);
+        entry.screen = { ...entry.screen, operationId: receipt.operationId, revision: receipt.revision };
+      } else if (entry.type === "gif") {
         if (!gif) throw new Error("GIF insertion history is unavailable.");
         const receipt = await gif(entry.gif, direction, this.latestOwn.get(entry.gif.gifId) ?? entry.gif.operationId);
         this.latestOwn.set(receipt.gifId, receipt.operationId);
@@ -809,6 +841,8 @@ export class DraftSessionHistory {
   destroy() {
     this.actor.manager.off("stack-item-added", this.added);
     this.actor.manager.off("stack-item-updated", this.updated);
+    this.demoScreenReceipts.clear();
+    this.latestOwnScreen.clear();
     this.calloutReceipts.clear();
     this.stepReceipts.clear();
     this.headerReceipts.clear();

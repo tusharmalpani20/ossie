@@ -1,0 +1,152 @@
+import * as Y from "yjs";
+
+function identity(value: Y.AbstractType<any>) {
+  return value._item ? [value._item.id.client, value._item.id.clock] : null;
+}
+function runs(value: Y.AbstractType<any>) {
+  const result: { client: number; clock: number; length: number }[] = [];
+  for (let item = value._start; item; item = item.right) {
+    if (item.deleted || !item.countable) continue;
+    const last = result.at(-1);
+    if (
+      last &&
+      last.client === item.id.client &&
+      last.clock + last.length === item.id.clock
+    )
+      last.length += item.length;
+    else
+      result.push({
+        client: item.id.client,
+        clock: item.id.clock,
+        length: item.length,
+      });
+  }
+  return result;
+}
+function retained(value: unknown): unknown {
+  if (value instanceof Y.Map)
+    return {
+      identity: identity(value),
+      entries: [...value]
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([key, child]) => [key, retained(child)]),
+    };
+  if (value instanceof Y.Text || value instanceof Y.Array)
+    return {
+      identity: identity(value),
+      value: value.toJSON(),
+      runs: runs(value),
+    };
+  return value;
+}
+/** Active labels can be corrected by Undo. Membership, containers and hidden ownership cannot. */
+export function nativeDemoBoundary(doc: Y.Doc) {
+  const root = doc.getMap("draft"),
+    chapters = root.get("chapters"),
+    screens = root.get("screens"),
+    overlays = root.get("overlays"),
+    chapterOrder = root.get("chapterOrder");
+  if (
+    !(chapters instanceof Y.Map) ||
+    !(screens instanceof Y.Map) ||
+    !(overlays instanceof Y.Map)
+  )
+    return null;
+  if (!(chapterOrder instanceof Y.Array)) throw new Error("Invalid Demo order");
+  const hiddenOverlays = new Set<string>();
+  for (const map of screens.values()) {
+    if (map instanceof Y.Map && map.get("deleted") === true) {
+      const order = map.get("overlayOrder");
+      if (!(order instanceof Y.Array))
+        throw new Error("Invalid hidden Screen overlay order");
+      for (const id of order.toArray()) hiddenOverlays.add(id);
+    }
+  }
+  return {
+    collectionIdentities: {
+      chapters: identity(chapters),
+      screens: identity(screens),
+      overlays: identity(overlays),
+    },
+    chapterOrder: {
+      identity: identity(chapterOrder),
+      ids: chapterOrder.toArray(),
+      ownership: runs(chapterOrder),
+    },
+    chapters: [...chapters]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([id, map]) => {
+        if (
+          !(map instanceof Y.Map) ||
+          map.get("id") !== id ||
+          !(map.get("title") instanceof Y.Text) ||
+          !(map.get("screenOrder") instanceof Y.Array)
+        )
+          throw new Error("Invalid Chapter containers");
+        const order = map.get("screenOrder") as Y.Array<string>;
+        return {
+          id,
+          map: identity(map),
+          title: identity(map.get("title") as Y.Text),
+          order: identity(order),
+          ids: order.toArray(),
+          ownership: runs(order),
+        };
+      }),
+    screens: [...screens]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([id, map]) => {
+        if (!(map instanceof Y.Map)) throw new Error("Invalid Screen");
+        const title = map.get("title"),
+          alt = map.get("altText"),
+          order = map.get("overlayOrder");
+        if (
+          !(title instanceof Y.Text) ||
+          !(alt instanceof Y.Text) ||
+          !(order instanceof Y.Array) ||
+          map.get("id") !== id ||
+          typeof map.get("assetId") !== "string" ||
+          typeof map.get("width") !== "number" ||
+          typeof map.get("height") !== "number" ||
+          map.get("fit") !== "contain"
+        )
+          throw new Error("Invalid Screen containers");
+        return {
+          id,
+          map: identity(map),
+          title: identity(title),
+          alt: identity(alt),
+          order: identity(order),
+          ids: order.toArray(),
+          ownership: runs(order),
+          managed: map.has("deleted"),
+          deleted: map.get("deleted"),
+          assetId: map.get("assetId"),
+          width: map.get("width"),
+          height: map.get("height"),
+          fit: map.get("fit"),
+          hidden: map.get("deleted") === true ? retained(map) : undefined,
+        };
+      }),
+    overlays: [...overlays]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([id, map]) => {
+        if (!(map instanceof Y.Map)) throw new Error("Invalid Guide");
+        // Captured Guide label Undo remains supported, while geometry, destination
+        // and every native label container retain their existing identity.
+        return {
+          id,
+          map: identity(map),
+          hidden: hiddenOverlays.has(id) ? retained(map) : undefined,
+          fields: [...map]
+            .sort(([a], [b]) => a.localeCompare(b))
+            .map(([key, value]) => [
+              key,
+              value instanceof Y.Text
+                ? { identity: identity(value) }
+                : retained(value),
+            ]),
+        };
+      }),
+  };
+}
