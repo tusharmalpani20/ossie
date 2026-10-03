@@ -69,3 +69,4 @@ export * from './demo-navigation';
 
 export * from './demo-chapter-move-operations';
 export * from './demo-chapter-moves';
+export * from './demo-guide-position';
