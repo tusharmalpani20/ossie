@@ -216,3 +216,10 @@ test('Demo Screen moves label originals and inverses without private geometry or
  for(const [operation,label] of [['content.draft.demo_screen_moved','Demo Screen moved'],['content.draft.demo_screen_move_undone','Demo Screen move undone'],['content.draft.demo_screen_move_redone','Demo Screen move redone']])expect(historyOperationInfo(operation!,{changes:{screenTitle:'Private title',fromPosition:1,toPosition:2,altText:'Private alt'}})).toMatchObject({type:'demo-screen-order',label,summary:`${label}.`});
  expect(DOCUMENT_HISTORY_FILTERS.some(item=>(item.value as string)==='demo-screen-order')).toBe(false);
 });
+
+test('Chapter move audits name ordering without offering a Document-only filter or exposing child prose',()=>{
+ for(const [operation,label]of [['content.draft.demo_chapter_moved','Demo Chapter moved'],['content.draft.demo_chapter_move_undone','Demo Chapter move undone'],['content.draft.demo_chapter_move_redone','Demo Chapter move redone']]){
+ const result=historyOperationInfo(operation,{chapterTitle:'Private title',screenCount:2});expect(result.type).toBe('demo-chapter-order');expect(result.label).toBe(label);expect(result.summary).not.toContain('Private title');
+ }
+ expect(DOCUMENT_HISTORY_FILTERS.some(f=>f.value==='demo-chapter-order')).toBe(false);
+});
