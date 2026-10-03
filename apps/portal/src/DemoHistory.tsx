@@ -254,6 +254,12 @@ export function DemoHistory({
   useEffect(() => {
     void loader.current();
   }, [query, contentId, projectId]);
+  const restoredHistoryId = restore.view.outcome?.operation?.historyId;
+  useEffect(() => {
+    // A confirmed Restore adds a saved event even when the visible Draft is equal.
+    // Refresh its list/count immediately rather than waiting for the focus timer.
+    if (restoredHistoryId) void loader.current(true);
+  }, [restoredHistoryId]);
   useEffect(() => {
     if (previousEvent.current && !eventId && !restoreOpen.current) {
       heading.current?.focus();
