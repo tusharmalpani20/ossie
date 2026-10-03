@@ -245,7 +245,9 @@ export function DemoChapterMoveDialog({
             ? "Its Chapter or preceding anchor is unavailable. Cancel and choose again."
             : "Review the current position before submitting."}</p>
           {!anchorMissing && <>
-            {describe(draft, candidate, "Current position for review")}
+            <p>Current order: {draft.chapters.map(chapter => chapter.title).join(" → ")}</p>
+            {describe(draft, demoChapterPlacement(draft, chapterId), "Current Chapter position")}
+            {describe(draft, candidate, "Requested position in current order")}
             <Button variant="neutral" disabled={stale} onClick={() => void prepare(true)}>
               Review current position
             </Button>
