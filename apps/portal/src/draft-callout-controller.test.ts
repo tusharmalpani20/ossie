@@ -249,3 +249,119 @@ test("definitive session denial clears the unresolved Callout attempt before any
     expect(c.view.unknown).toBe(false);
   } finally { c.destroy(); f.doc.destroy(); }
 });
+
+function retainedCallout(f: ReturnType<typeof fixture>, type: "tip" | "alert") {
+  createDocumentCallout(f.doc, f.blockId, type, f.placement, {});
+  if (type === "tip") {
+    const block = (f.doc.getMap("draft").get("blocks") as Y.Map<Y.Map<unknown>>).get(f.blockId)!;
+    const paragraph = (block.get("body") as Y.XmlFragment).get(0) as Y.XmlElement;
+    const text = new Y.XmlText(); text.insert(0, "Peer-authored source guidance"); paragraph.insert(0, [text]);
+  }
+  const draft = decodeDraft(Y.encodeStateAsUpdate(f.doc));
+  if (draft.kind !== "document") throw new Error();
+  const block = draft.sections[0]!.blocks[0]!;
+  if (block.type !== "tip" && block.type !== "alert") throw new Error();
+  return block;
+}
+async function retainedDigest(block: unknown) {
+  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(block)));
+  return [...new Uint8Array(bytes)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+test("ordinary Tip and empty Alert deletion freeze the reviewed body and recover one lost POST with exact GET", async () => {
+  for (const type of ["tip", "alert"] as const) {
+    const f = fixture(), reviewed = retainedCallout(f, type), digest = await retainedDigest(reviewed);
+    let posts = 0, checks = 0, id = "";
+    const request = (async (path: string, body?: DocumentCalloutProposal) => {
+      if (path.endsWith(f.content.id)) return { ...f.current(), content: { ...f.content, revision: 5 } };
+      if (body) {
+        posts++; id = path.split("/").at(-1)!;
+        expect(body).toEqual({ generation: 1, action: "delete", blockId: f.blockId, calloutType: type,
+          placement: f.placement, expectedRevision: 3, sourceOperationId: null, expectedOperationId: null });
+        throw new ApiError("Lost response");
+      }
+      checks++; expect(path).toBe(`/api/contents/${f.content.id}/callout-operations/${id}?generation=1`);
+      const copy = new Y.Doc();
+      try {
+        Y.applyUpdate(copy, Y.encodeStateAsUpdate(f.doc)); removeDocumentCallout(copy, f.blockId, f.placement, {});
+        return { content: { ...f.content, revision: 5 }, draft: decodeDraft(Y.encodeStateAsUpdate(copy)),
+          stateBase64: Buffer.from(Y.encodeStateAsUpdate(copy)).toString("base64"),
+          operation: { operationId: id, action: "delete", blockId: f.blockId, calloutType: type, placement: f.placement,
+            blockDigest: digest, sourceOperationId: null, generation: 1, revision: 4 } };
+      } finally { copy.destroy(); }
+    }) as typeof api;
+    const c = controller(f, request);
+    try {
+      const pending = c.delete(f.blockId, type, f.placement, 3, reviewed.body).catch(reason => reason);
+      // A later mutation of caller-owned JSON must not change the saved attempt's digest.
+      reviewed.body.content.push({ type: "paragraph", content: [] });
+      await until(() => c.view.unknown); c.dismissError(); expect(c.view.unknown).toBe(true);
+      await c.check(); expect((await pending).action).toBe("delete");
+      expect(posts).toBe(1); expect(checks).toBe(1);
+      expect(decodeDraft(Y.encodeStateAsUpdate(f.doc))).toHaveProperty("sections.0.blocks", []);
+    } finally { c.destroy(); f.doc.destroy(); }
+  }
+});
+
+test("callout deletion inverse preserves original delete orientation, kind, source and latest guard", async () => {
+  const f = fixture(), reviewed = retainedCallout(f, "tip");
+  const entry = { operationId: crypto.randomUUID(), sourceOperationId: crypto.randomUUID(), action: "delete" as const,
+    blockId: f.blockId, calloutType: "tip" as const, placement: f.placement, blockDigest: await retainedDigest(reviewed), generation: 1, revision: 3 };
+  for (const direction of ["undo", "redo"] as const) {
+    let captured: DocumentCalloutProposal | undefined;
+    const request = (async (path: string, body?: DocumentCalloutProposal) => {
+      if (path.endsWith(f.content.id)) return f.current();
+      captured = body; throw new ApiError("Peer changed this body", 409);
+    }) as typeof api;
+    const c = controller(f, request);
+    try {
+      await expect(c.inverse(entry, direction, entry.operationId)).rejects.toThrow("Peer changed");
+      expect(captured).toMatchObject({ action: direction === "undo" ? "restore" : "remove", calloutType: "tip",
+        sourceOperationId: entry.sourceOperationId, expectedOperationId: entry.operationId, expectedRevision: null });
+    } finally { c.destroy(); }
+  }
+  f.doc.destroy();
+});
+
+test("callout deletion checks receipt shape, kind, source, gap, revision, retained body and hidden state before merge", async () => {
+  for (const malformed of ["extra", "kind", "source", "gap", "revision", "body", "visible"] as const) {
+    const f = fixture(), reviewed = retainedCallout(f, "tip"), before = Y.encodeStateAsUpdate(f.doc);
+    const request = (async (path: string) => {
+      if (path.endsWith(f.content.id)) return f.current();
+      const copy = new Y.Doc();
+      try {
+        Y.applyUpdate(copy, before);
+        if (malformed !== "visible") removeDocumentCallout(copy, f.blockId, f.placement, {});
+        if (malformed === "body") {
+          const block = (copy.getMap("draft").get("blocks") as Y.Map<Y.Map<unknown>>).get(f.blockId)!;
+          ((block.get("body") as Y.XmlFragment).get(0) as Y.XmlElement).insert(1, [new Y.XmlText("Unexpected retained body")]);
+        }
+        const operation = { operationId: path.split("/").at(-1)!, action: "delete", blockId: f.blockId,
+          calloutType: malformed === "kind" ? "alert" : "tip", sourceOperationId: malformed === "source" ? crypto.randomUUID() : null,
+          placement: malformed === "gap" ? { ...f.placement, nextBlockId: createId() } : f.placement,
+          blockDigest: await retainedDigest(reviewed), generation: 1, revision: malformed === "revision" ? 3 : 2 };
+        if (malformed === "extra") Object.assign(operation, { unexpected: true });
+        return { content: { ...f.content, revision: 2 }, draft: decodeDraft(Y.encodeStateAsUpdate(copy)),
+          stateBase64: Buffer.from(Y.encodeStateAsUpdate(copy)).toString("base64"), operation };
+      } finally { copy.destroy(); }
+    }) as typeof api;
+    const c = controller(f, request), pending = c.delete(f.blockId, "tip", f.placement, 1, reviewed.body).catch(reason => reason);
+    try { await until(() => c.view.unknown); expect(Y.encodeStateAsUpdate(f.doc)).toEqual(before); }
+    finally { c.destroy(); await pending; f.doc.destroy(); }
+  }
+});
+
+test("callout review flushes and returns exact current body, kind, position and revision", async () => {
+  const f = fixture(), reviewed = retainedCallout(f, "tip"); let flushed = false;
+  const request = (async () => {
+    expect(flushed).toBe(true);
+    return { content: { ...f.content, revision: 7 }, draft: decodeDraft(Y.encodeStateAsUpdate(f.doc)) };
+  }) as typeof api;
+  const c = new DraftCalloutController(f.content.id, 1, f.doc, {} as HocuspocusProvider, () => {}, async () => {}, () => true,
+    async () => { flushed = true; }, request);
+  try {
+    const review = await c.reviewDeletion(f.blockId);
+    expect(review.revision).toBe(7); expect(review.placement).toEqual(f.placement);
+    expect(review.draft.sections[0]!.blocks[0]).toEqual(reviewed); expect(c.view.pending).toBe(false);
+  } finally { c.destroy(); f.doc.destroy(); }
+});
