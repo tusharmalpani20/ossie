@@ -130,6 +130,7 @@ test('ordinary deletion adopts a captured screenshot Step and retains its full p
     try {
         Y.applyUpdate(doc, initial.state);
         const draft = decodeDraft(initial.state) as import('./draft-types').DocumentDraft, step = draft.sections[0]!.blocks[0]!;
+        if (step.type !== 'step') throw new Error('Expected captured Step');
         const block = (doc.getMap('draft').get('blocks') as Y.Map<Y.Map<unknown>>).get(step.id)!;
         const parts = ['title','altText','body','annotations'].map(field=>block.get(field));
         const placement = {sectionId:draft.sections[0]!.id,previousBlockId:null,nextBlockId:null};
