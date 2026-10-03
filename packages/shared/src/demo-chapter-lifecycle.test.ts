@@ -15,8 +15,12 @@ test('hidden empty managed Chapter retains title/order but stays outside visible
     }
 });
 import { createDemoChapter, removeDemoChapter, restoreDemoChapter, demoChapterRecords, demoChapterPlacement, initialDemoChapter, canonicalInitialDemoChapter, canonicalDemoChapterProposal, getDraftLabel, createDemoScreen, removeDemoScreen, restoreDemoScreen, type DemoChapterProposal } from './index';
-function draft(doc: Y.Doc) { const d = decodeDraft(Y.encodeStateAsUpdate(doc)); if (d.kind !== 'demo')
-    throw Error(); return d; }
+function draft(doc: Y.Doc) {
+    const d = decodeDraft(Y.encodeStateAsUpdate(doc));
+    if (d.kind !== 'demo')
+        throw Error();
+    return d;
+}
 function gap(doc: Y.Doc) { return { previousChapterId: draft(doc).chapters.at(-1)!.id, nextChapterId: null }; }
 test('Chapter lifecycle preserves map/title/order identity and exact immutable empty payload', () => {
     const doc = blank(), id = createId(), placement = gap(doc);
@@ -138,5 +142,87 @@ test('hidden Chapter bytes independently cross canonical cap beside visible Scre
     }
     finally {
         doc.destroy();
+    }
+});
+test('ordinary Chapter deletion wire reviews the concrete full unit without caller payload', () => {
+    const id = createId(), p = { contentId: createId(), generation: 1, action: 'delete', chapterId: id, chapter: null, placement: { previousChapterId: null, nextChapterId: createId() }, expectedRevision: 7, sourceOperationId: null, expectedOperationId: null };
+    expect(JSON.parse(canonicalDemoChapterProposal(p as DemoChapterProposal & {
+        contentId: string;
+    }))).toEqual(p);
+});
+test('hidden populated Chapter owns ordered hidden Screens without exposing or duplicating them', () => {
+    const doc = blank(), id = createId(), screenId = createId();
+    try {
+        createDemoChapter(doc, id, { title: 'Retained' }, gap(doc), {});
+        createDemoScreen(doc, screenId, { assetId: createId(), title: 'Image', altText: 'Image' }, 9, 7, { chapterId: id, previousScreenId: null, nextScreenId: null }, {});
+        const root = doc.getMap('draft'), chapters = root.get('chapters') as Y.Map<Y.Map<unknown>>, screens = root.get('screens') as Y.Map<Y.Map<unknown>>;
+        doc.transact(() => { chapters.get(id)!.set('deleted', true); screens.get(screenId)!.set('deleted', true); (root.get('chapterOrder') as Y.Array<string>).delete(1, 1); });
+        expect(draft(doc).chapters).toHaveLength(1);
+        expect(demoChapterRecords(doc).find(r => r.id === id)!.chapter.screens[0]!.id).toBe(screenId);
+    }
+    finally {
+        doc.destroy();
+    }
+});
+import { deleteDemoChapter, restoreDeletedDemoChapter, deleteDemoScreen, hiddenDemoChapterOwner, demoChapterDeletionConsequences } from './index';
+test('ordinary Chapter lifecycle retains exact captured unit and independent hidden Screens', () => {
+    const doc = new Y.Doc();
+    try {
+        Y.applyUpdate(doc, buildCaptureDraft('demo', 'Demo', '', [0, 1].map(i => ({ assetId: createId(), width: 9, height: 7, instruction: `Guide ${i}`, altText: 'Image', sourceUrl: null, click: { x: .5, y: .5 } }))).state);
+        const root = doc.getMap('draft'), initial = draft(doc), id = initial.chapters[0]!.id, screens = root.get('screens') as Y.Map<Y.Map<unknown>>, chapters = root.get('chapters') as Y.Map<Y.Map<unknown>>;
+        const other = createId();
+        createDemoChapter(doc, other, { title: 'Remaining' }, { previousChapterId: id, nextChapterId: null }, {});
+        // This independently hidden captured Screen is not part of the deleted unit.
+        const excluded = initial.chapters[0]!.screens[1]!.id, first = initial.chapters[0]!.screens[0]!.id;
+        deleteDemoScreen(doc, excluded, { chapterId: id, previousScreenId: first, nextScreenId: null }, {});
+        const before = draft(doc), gap = { previousChapterId: null, nextChapterId: other }, map = chapters.get(id)!, order = map.get('screenOrder'), child = screens.get(first)!;
+        const identities = [map, map.get('title'), order, child, child.get('title'), child.get('altText'), child.get('overlayOrder')];
+        const result = deleteDemoChapter(doc, id, gap, {});
+        expect(result.chapter).toEqual(before.chapters[0]);
+        expect(demoChapterRecords(doc).find(r => r.id === id)!.chapter).toEqual(before.chapters[0]!);
+        expect(hiddenDemoChapterOwner(doc, first)).toBe(id);
+        expect(hiddenDemoChapterOwner(doc, excluded)).toBeNull();
+        expect(() => restoreDemoScreen(doc, first, { chapterId: other, previousScreenId: null, nextScreenId: null }, {})).toThrow();
+        expect(() => restoreDemoChapter(doc, id, gap, {})).toThrow();
+        restoreDeletedDemoChapter(doc, id, gap, {});
+        expect(draft(doc)).toEqual(before);
+        expect(screens.get(excluded)!.get('deleted')).toBe(true);
+        expect([chapters.get(id), map.get('title'), map.get('screenOrder'), screens.get(first), child.get('title'), child.get('altText'), child.get('overlayOrder')]).toEqual(identities);
+        expect(map.get('deleted')).toBe(false);
+        expect(child.get('deleted')).toBe(false);
+        const consequences = demoChapterDeletionConsequences(before, id, gap);
+        expect(consequences.after.issues.map(i => i.type)).toEqual(['missing-start']);
+        expect(consequences.start).toEqual({ beforeScreenId: first, afterScreenId: null });
+        const bytes = Y.encodeStateAsUpdate(doc);
+        expect(() => deleteDemoChapter(doc, other, { previousChapterId: null, nextChapterId: null }, {})).toThrow();
+        expect(Y.encodeStateAsUpdate(doc)).toEqual(bytes);
+    }
+    finally {
+        doc.destroy();
+    }
+});
+test('hidden Chapter ownership rejects active exposure, duplicate owners and non-hidden ordered children', () => {
+    for (const variant of ['expose', 'duplicate-owner', 'active-child']) {
+        const doc = blank(), id = createId(), screenId = createId();
+        try {
+            createDemoChapter(doc, id, { title: 'Retained' }, gap(doc), {});
+            createDemoScreen(doc, screenId, { assetId: createId(), title: 'Image', altText: 'Image' }, 9, 7, { chapterId: id, previousScreenId: null, nextScreenId: null }, {});
+            const first = draft(doc).chapters[0]!.id;
+            deleteDemoChapter(doc, id, { previousChapterId: first, nextChapterId: null }, {});
+            const root = doc.getMap('draft'), chapters = root.get('chapters') as Y.Map<Y.Map<unknown>>;
+            if (variant === 'expose')
+                (chapters.get(first)!.get('screenOrder') as Y.Array<string>).insert(0, [screenId]);
+            if (variant === 'active-child')
+                ((root.get('screens') as Y.Map<Y.Map<unknown>>).get(screenId)!).set('deleted', false);
+            if (variant === 'duplicate-owner') {
+                const other = createId(), order = new Y.Array<string>();
+                order.insert(0, [screenId]);
+                chapters.set(other, new Y.Map<unknown>([['id', other], ['title', new Y.Text('Other')], ['screenOrder', order], ['deleted', true]]));
+            }
+            expect(() => materializeDraft(doc)).toThrow();
+        }
+        finally {
+            doc.destroy();
+        }
     }
 });
