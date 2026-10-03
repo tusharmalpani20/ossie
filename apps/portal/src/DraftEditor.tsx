@@ -419,12 +419,12 @@ export function DraftEditor({
         <Button variant="neutral" disabled={collaboration.step.pending}
           onClick={() => void collaboration.checkStep()}>Check Step change status</Button>
       )}
-      {collaboration.sectionCreationProposal && !sectionCreation.isOpen && !sectionDeletion.isOpen && (
+      {collaboration.sectionCreationProposal && ((!sectionCreation.isOpen && !sectionDeletion.isOpen) || collaboration.stale) && (
         <p className="content-note" role="status">
           {collaboration.sectionCreationProposal}
         </p>
       )}
-      {collaboration.sectionCreation.unknown && !sectionCreation.isOpen && !sectionDeletion.isOpen && (
+      {collaboration.sectionCreation.unknown && ((!sectionCreation.isOpen && !sectionDeletion.isOpen) || collaboration.stale) && (
         <Button
           disabled={collaboration.sectionCreation.pending}
           onClick={() => void collaboration.checkSectionCreation()}
@@ -433,7 +433,7 @@ export function DraftEditor({
         </Button>
       )}
       {collaboration.sectionCreation.error &&
-        !sectionCreation.isOpen && !sectionDeletion.isOpen &&
+        ((!sectionCreation.isOpen && !sectionDeletion.isOpen) || collaboration.stale) &&
         !collaboration.historyUnavailable && (
           <p className="form-error" role="alert">
             {collaboration.sectionCreation.error}
