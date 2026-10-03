@@ -1,6 +1,6 @@
 # Ordinary selected Document Section deletion
 
-Status: implemented and verified; checkpoint pending push. Continue the complete application goal after its verified checkpoint. Existing main only; small focused commits.
+Status: implemented and verified; checkpoint pushed to origin/main at `2c1d6c2c5c5fc086fdcdaaa2dfe65331b4e3ec2d`, exact remote SHA verified. Continue the complete application goal after its verified checkpoint. Existing main only; small focused commits.
 
 ## Purpose and resolved scope
 
