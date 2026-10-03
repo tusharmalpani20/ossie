@@ -30,6 +30,8 @@ Private Preview frames establish the status banner, no-public-analytics explanat
 - Pin synthetic database state before browser QA and compare afterward: exact current revision/generation, encoded/canonical state, History/Audit/operation receipt prefixes, media reference claims and original metadata/bytes. Preview reads/navigation must leave all unchanged. Declare any fixture edits separately before making them.
 - Commit small logical chunks. Push only a verified coherent checkpoint and update owning docs with actual evidence, differences and remaining work.
 
-## Open implementation checks
+## Reviewed implementation approach
 
-Before coding, finish the bounded independent audit of route integration and navigation/completion semantics. These are implementation checks within accepted Preview rules, not new security or permission decisions. Record the final URL/history approach and peer-update behavior here once chosen.
+The independent read-only audit agrees this is the smallest useful next slice and found no new consequential permission/privacy decision. Use `contentEdit=1` plus a dedicated private Preview query flag consumed by the mounted Demo editor. Reuse `navigate`/`useBrowserLocation`, preserving the existing navigation index; clear the Preview flag when content identity changes. The parent must retain its editing branch and provider during Preview transitions. Back/Forward change the view; direct entry/reload/Forward fetch a fresh authorized snapshot rather than resurrecting an old React snapshot. A generation mismatch invalidates the old editor runtime instead of mounting a newer snapshot over it.
+
+Actual-path Previous, non-advancing explicit outbound links, and terminal-Next failure follow the existing resolver. Sequential Skip is explicitly viewer browsing; it does not validate authored routes or prove a reachable Finish. Keep a captured Preview stable through peer edits, explain that newer saved content is available, and require explicit reload/restart to test it. Remaining checks concern implementation/testing of these accepted rules, not user approval.
