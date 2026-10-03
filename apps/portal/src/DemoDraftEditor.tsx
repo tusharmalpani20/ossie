@@ -118,7 +118,7 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
       setErrors(previous => { const next = { ...previous }; delete next[key]; return next; });
     } catch {
       const message = field.path.type === "guide" && field.path.field === "body"
-        ? `Use plain text without unsupported characters, up to ${field.maximum} characters.`
+        ? `Use plain text without unsupported characters, up to ${field.maximum.toLocaleString("en")} characters.`
         : `${field.label} ${field.optional ? `must contain no more than ${field.maximum} characters.` : `requires 1–${field.maximum} characters and cannot be blank.`}`;
       setErrors(previous => ({ ...previous, [key]: message }));
     }
@@ -237,7 +237,7 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
               onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => edit(field, event.target.value) };
             return <div className="draft-label-field" key={key}><label htmlFor={id}>{field.label}{field.optional ? " (optional)" : ""}</label>
               {field.path.field === "title" ? <Input {...attributes} /> : <Textarea {...attributes} />}
-              <small id={`${id}-help`}>{preparingBody ? "Waiting for the body editor to connect…" : `${value.length}/${field.maximum} characters. Changes save automatically.`}
+              <small id={`${id}-help`}>{preparingBody ? "Waiting for the body editor to connect…" : `${value.length.toLocaleString("en")}/${field.maximum.toLocaleString("en")} characters. Changes save automatically.`}
                 {field.path.type === "guide" && field.path.field === "body" && " Keep instructions short. Plain text; line breaks are retained."}</small>
               {errors[key] && <p className="form-error" role="alert" id={`${id}-error`}>{errors[key]}</p>}</div>;
           })}
