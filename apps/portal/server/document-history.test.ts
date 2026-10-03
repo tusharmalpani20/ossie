@@ -474,3 +474,19 @@ test("GIF history filters and searches lifecycle meaning without private media p
   for (const query of ["private-gif", "private-asset", "private-description", "private-digest"])
     expect((await history(s, `?q=${query}`)).data.total).toBe(0);
 });
+
+test("GIF deletion history filters and searches outcomes without exposing retained media payload", async () => {
+  const s = await setup("history-gif-deletion");
+  await append(s, "content.draft.gif_created", {});
+  for (const operation of ["content.draft.gif_deleted", "content.draft.gif_deletion_undone", "content.draft.gif_deletion_redone"])
+    await append(s, operation, { changes: { gifId: "private-deleted-gif", assetId: "private-retained-asset", altText: "private-animation-description", sourceOperationId: "private-gif-source", placement: "private-gif-gap" } });
+  const result = await history(s, "?type=gif-deletion");
+  expect(result.status).toBe(200);
+  expect(result.data.total).toBe(3);
+  expect(result.data.items.map((item: { summary: string }) => item.summary)).toEqual(["GIF deletion redone.", "GIF deletion undone.", "GIF deleted."]);
+  expect(result.data.items.every((item: { type: string }) => item.type === "gif-deletion")).toBe(true);
+  expect((await history(s, "?type=gif-insertion")).data.total).toBe(1);
+  expect((await history(s, "?type=gif-deletion&q=deletion%20undone")).data.total).toBe(1);
+  for (const query of ["private-deleted-gif", "private-retained-asset", "private-animation-description", "private-gif-source", "private-gif-gap"])
+    expect((await history(s, `?q=${query}`)).data.total).toBe(0);
+});
