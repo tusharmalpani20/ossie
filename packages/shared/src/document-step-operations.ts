@@ -5,7 +5,7 @@ import { validateDocumentBlockPlacement, type DocumentBlockPlacement } from './d
 import { normalizeDocumentStepTitle } from './document-step-lifecycle';
 export type DocumentStepProposal = {
     generation: number;
-    action: 'create' | 'remove' | 'restore';
+    action: 'create' | 'delete' | 'remove' | 'restore';
     stepId: string | null;
     title: string | null;
     placement: DocumentBlockPlacement;
@@ -47,6 +47,8 @@ export function canonicalDocumentStepProposal(value: DocumentStepProposal & {
     const contentId = draftId(value.contentId), placement = validateDocumentBlockPlacement(value.placement);
     if (value.action === 'create' && value.stepId === null && Number.isSafeInteger(value.expectedRevision) && value.expectedRevision! >= 1 && value.sourceOperationId === null && value.expectedOperationId === null)
         return JSON.stringify({ contentId, generation: value.generation, action: value.action, stepId: null, title: normalizeDocumentStepTitle(value.title), placement, expectedRevision: value.expectedRevision, sourceOperationId: null, expectedOperationId: null });
+    if (value.action === 'delete' && value.title === null && Number.isSafeInteger(value.expectedRevision) && value.expectedRevision! >= 1 && value.sourceOperationId === null && value.expectedOperationId === null)
+        return JSON.stringify({ contentId, generation: value.generation, action: value.action, stepId: draftId(value.stepId), title: null, placement, expectedRevision: value.expectedRevision, sourceOperationId: null, expectedOperationId: null });
     if ((value.action === 'remove' || value.action === 'restore') && value.title === null && value.expectedRevision === null)
         return JSON.stringify({ contentId, generation: value.generation, action: value.action, stepId: draftId(value.stepId), title: null, placement, expectedRevision: null, sourceOperationId: uuid(value.sourceOperationId), expectedOperationId: uuid(value.expectedOperationId) });
     return invalidDraft();

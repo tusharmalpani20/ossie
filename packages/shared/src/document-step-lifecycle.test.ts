@@ -59,13 +59,13 @@ test('stale gaps and malformed titles/proposals refuse before mutation', () => {
         doc.destroy();
     }
 });
-test('hidden Step validates full retained payload and cannot keep screenshot presentation', () => {
+test('hidden Step validates full retained payload and screenshot-less presentation', () => {
     const { doc, placement } = blank(), id = createId();
     try {
         createDocumentStep(doc, id, 'Named', placement, {});
         removeDocumentStep(doc, id, placement, {});
         const block = (doc.getMap('draft').get('blocks') as Y.Map<Y.Map<unknown>>).get(id)!;
-        for (const [field, value] of [['assetId', createId()], ['decorative', true], ['crop', { x: 0, y: 0, width: 1, height: 1 }], ['deleted', 'true'], ['sourceUrl', 'javascript:bad']] as [
+        for (const [field, value] of [['assetId', 'invalid-id'], ['decorative', true], ['crop', { x: 0, y: 0, width: 1, height: 1 }], ['deleted', 'true'], ['sourceUrl', 'javascript:bad']] as [
             string,
             unknown
         ][]) {
@@ -123,3 +123,23 @@ test('hidden Step titles contribute to canonical byte budget', () => { const { d
 finally {
     doc.destroy();
 } });
+
+test('ordinary deletion adopts a captured screenshot Step and retains its full payload and nested identities', () => {
+    const initial = buildCaptureDraft('document', 'Guide', '', [{ assetId: createId(), width: 9, height: 7, instruction: 'Padded title', altText: 'Screenshot', sourceUrl: 'https://example.com/path', click: { x: .1, y: .2 } }]);
+    const doc = new Y.Doc();
+    try {
+        Y.applyUpdate(doc, initial.state);
+        const draft = decodeDraft(initial.state) as import('./draft-types').DocumentDraft, step = draft.sections[0]!.blocks[0]!;
+        const block = (doc.getMap('draft').get('blocks') as Y.Map<Y.Map<unknown>>).get(step.id)!;
+        const parts = ['title','altText','body','annotations'].map(field=>block.get(field));
+        const placement = {sectionId:draft.sections[0]!.id,previousBlockId:null,nextBlockId:null};
+        const hidden = removeDocumentStep(doc,step.id,placement,{});
+        expect(hidden.step).toEqual(step);
+        expect(documentStepRecords(doc)[0]).toMatchObject({managed:true,deleted:true,step});
+        restoreDocumentStep(doc,step.id,placement,{});
+        expect((doc.getMap('draft').get('blocks') as Y.Map<unknown>).get(step.id)).toBe(block);
+        expect(['title','altText','body','annotations'].map(field=>block.get(field))).toEqual(parts);
+        const proposal = {contentId:createId(),generation:1,action:'delete' as const,stepId:step.id,title:null,placement,expectedRevision:1,sourceOperationId:null,expectedOperationId:null};
+        expect(JSON.parse(canonicalDocumentStepProposal(proposal))).toEqual(proposal);
+    } finally { doc.destroy(); }
+});

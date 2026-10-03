@@ -66,11 +66,9 @@ export function removeDocumentStep(doc: Y.Doc, id: string, raw: DocumentBlockPla
     if (JSON.stringify(current) !== JSON.stringify(placement))
         throw new DocumentMoveConflict();
     const block = blocks.get(id)!;
-    if (block.get('type') !== 'step' || block.get('deleted') !== false)
+    if (block.get('type') !== 'step' || block.get('deleted') === true)
         throw new DocumentMoveConflict();
     const step = materializeDocumentStep(id, block);
-    if (step.assetId !== null)
-        throw new DocumentMoveConflict();
     const order = sections.get(placement.sectionId)!.get('blockOrder') as Y.Array<string>, index = order.toArray().indexOf(id);
     doc.transact(() => {
         order.delete(index, 1);

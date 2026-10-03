@@ -112,7 +112,6 @@ export function materializeDocumentStep(id: string, value: unknown): DocumentSte
     ...(block.has("crop") ? { crop: validateDocumentCrop(block.get("crop")) } : {})
   };
   if (assetId === null && (annotations.length || block.has("crop") || block.has("decorative"))) return invalidDraft();
-  if (block.get("deleted") === true && assetId !== null) return invalidDraft();
   if (!step.title.trim() || assetId !== null && !decorative && !step.altText.trim()) return invalidDraft();
   return step;
 }
