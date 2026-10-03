@@ -31,10 +31,10 @@ function ScreenImage({ projectId, screen, onFailure, position, selectedGuideId, 
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState(false);
-  const [bubbleFit, setBubbleFit] = useState({ adjusted: false, overlapsTarget: false });
-  const reportBubbleFit = useCallback((adjusted: boolean, overlapsTarget: boolean) => {
-    setBubbleFit(previous => previous.adjusted === adjusted && previous.overlapsTarget === overlapsTarget
-      ? previous : { adjusted, overlapsTarget });
+  const [bubbleFit, setBubbleFit] = useState({ adjusted: false, overlapsTarget: false, clipped: false });
+  const reportBubbleFit = useCallback((adjusted: boolean, overlapsTarget: boolean, clipped: boolean) => {
+    setBubbleFit(previous => previous.adjusted === adjusted && previous.overlapsTarget === overlapsTarget && previous.clipped === clipped
+      ? previous : { adjusted, overlapsTarget, clipped });
   }, []);
   const failure = useRef(onFailure);
   const image = useRef<HTMLImageElement>(null);
@@ -128,6 +128,7 @@ function ScreenImage({ projectId, screen, onFailure, position, selectedGuideId, 
         {loaded && selectedGuideId && !placement && <>
           {appearance?.proposed && <span role="status">Unsaved local appearance.</span>}
           {bubbleFit.adjusted && <span>Bubble adjusted to fit this Screen.</span>}
+          {bubbleFit.clipped && <span>Scroll the instruction bubble to read the full text.</span>}
           {bubbleFit.overlapsTarget && <span>Bubble covers the target at this size. The selected point remains available for editing.</span>}
         </>}
         {placement ? <span id="demo-guide-placement-help">Choose a point on the screenshot. Arrow keys move 1%; Shift + Arrow moves 0.1%. Enter reviews. Escape cancels placement.</span>
