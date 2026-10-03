@@ -1,5 +1,5 @@
 import type { DocumentDraft } from "./draft-types";
-export type DocumentHistoryType = "demo-chapter-deletion" | "demo-screen-deletion" | "demo-chapter-order" | "demo-screen-order" | "demo-chapter-insertion" | "demo-screen-insertion" | "creation" | "editing" | "block-order" | "text-insertion" | "text-deletion" | "step-insertion" | "step-deletion" | "callout-insertion" | "callout-deletion" | "header-insertion" | "header-deletion" | "divider-insertion" | "divider-deletion" | "gif-insertion" | "gif-deletion" | "section-order" | "section-insertion" | "section-deletion" | "restoration" | "annotations" | "redaction" | "screenshot-replacement" | "screenshot-removal" | "screenshot-attachment" | "other";
+export type DocumentHistoryType = "demo-guide-destination" | "demo-chapter-deletion" | "demo-screen-deletion" | "demo-chapter-order" | "demo-screen-order" | "demo-chapter-insertion" | "demo-screen-insertion" | "creation" | "editing" | "block-order" | "text-insertion" | "text-deletion" | "step-insertion" | "step-deletion" | "callout-insertion" | "callout-deletion" | "header-insertion" | "header-deletion" | "divider-insertion" | "divider-deletion" | "gif-insertion" | "gif-deletion" | "section-order" | "section-insertion" | "section-deletion" | "restoration" | "annotations" | "redaction" | "screenshot-replacement" | "screenshot-removal" | "screenshot-attachment" | "other";
 export type DocumentHistoryContext = {
   id: string;
   projectId: string;
@@ -63,6 +63,9 @@ export const DOCUMENT_HISTORY_OPERATIONS: ReadonlyArray<{
   type: DocumentHistoryType;
   label: string;
 }> = [
+  {operation:'content.draft.demo_guide_destination_changed',type:'demo-guide-destination',label:'Guide destination changed'},
+  {operation:'content.draft.demo_guide_destination_undone',type:'demo-guide-destination',label:'Guide destination change undone'},
+  {operation:'content.draft.demo_guide_destination_redone',type:'demo-guide-destination',label:'Guide destination change redone'},
   { operation: "content.draft.demo_chapter_deleted", type: "demo-chapter-deletion", label: "Demo Chapter deleted" },
   { operation: "content.draft.demo_chapter_delete_undone", type: "demo-chapter-deletion", label: "Demo Chapter deletion undone" },
   { operation: "content.draft.demo_chapter_delete_redone", type: "demo-chapter-deletion", label: "Demo Chapter deletion redone" },

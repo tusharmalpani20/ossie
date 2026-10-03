@@ -239,3 +239,10 @@ test('native Guide position audit counts render without geometry or private labe
     expect(historyOperationInfo('content.draft.edited', { changes: { guidePositions: 1 } }).summary).toBe('Guide position edited.');
     expect(historyOperationInfo('content.draft.edited', { changes: { guidePositions: 2, guideTitle: 'Private guide', point: { x: .2, y: .3 } } }).summary).toBe('2 Guide positions edited.');
 });
+
+test('Guide destination audits are readable without exposing target IDs or private URLs',()=>{
+ for(const [suffix,label] of [['changed','Guide destination changed'],['undone','Guide destination change undone'],['redone','Guide destination change redone']]){
+  const result=historyOperationInfo(`content.draft.demo_guide_destination_${suffix}`,{changes:{guideId:'PRIVATE_GUIDE',url:'https://private.example.test',screenId:'PRIVATE_SCREEN'}});
+  expect(result.label).toBe(label);expect(result.summary).toBe(`${label}.`);expect(JSON.stringify(result)).not.toContain('PRIVATE');expect(JSON.stringify(result)).not.toContain('private.example');
+ }
+});
