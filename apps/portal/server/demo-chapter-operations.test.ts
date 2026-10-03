@@ -1,0 +1,424 @@
+import sharp from "sharp";
+import { mkdtemp, rm, unlink } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { newStorageKey, writeMediaFile } from "./media-storage";
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import * as Y from "yjs";
+import { HocuspocusProvider, HocuspocusProviderWebsocket } from "@hocuspocus/provider";
+import { buildBlankDraft, buildCaptureDraft, createId, decodeDraft, type DemoDraft } from "@ossie/shared";
+import { createHttpFixture, type Client } from "./http-test-fixture";
+import { createApi } from "./api";
+import { createCollaboration } from "./collaboration";
+import { createContent, purgeProjectContents } from "./content-store";
+import { commitCollaborationUpdate } from "./collaboration-store";
+import type { Session } from "./core";
+const fixture = createHttpFixture();
+let storageRoot: string;
+let admitted: (() => void) | null = null;
+let service: Awaited<ReturnType<typeof createCollaboration>>, server: ReturnType<typeof Bun.serve>;
+const Socket = WebSocket as unknown as new (url: string, options: {
+    headers: Record<string, string>;
+}) => WebSocket;
+beforeAll(async () => {
+    await fixture.setup();
+    storageRoot = await mkdtemp(join(tmpdir(), "ossie-demo-chapter-052-"));
+    service = await createCollaboration(fixture.db, fixture.origin, { storageRoot });
+    const api = createApi(fixture.db, fixture.origin, { storageRoot }, { ...service, moveRequest: (auth, id, work) => service.moveRequest(auth, id, async () => { const notify = admitted; admitted = null; notify?.(); return work(); }) });
+    server = Bun.serve({ port: 0, websocket: service.adapter.websocket, fetch(req, s) { return req.headers.get("upgrade") ? service.adapter.handleUpgrade(req, s) : api(req); } });
+});
+afterAll(async () => {
+    await service?.close();
+    server?.stop(true);
+    await fixture.teardown();
+    if (storageRoot)
+        await rm(storageRoot, { recursive: true, force: true });
+});
+async function waitFor(check: () => boolean | Promise<boolean>, label: string) {
+    const until = Date.now() + 5000;
+    while (Date.now() < until) {
+        if (await check())
+            return;
+        await Bun.sleep(10);
+    }
+    throw new Error(`Timed out: ${label}`);
+}
+function canonical(doc: Y.Doc) { return decodeDraft(Y.encodeStateAsUpdate(doc)) as DemoDraft; }
+function connect(client: Client, id: string) {
+    class AuthSocket extends Socket {
+        constructor(url: string) { super(url, { headers: { cookie: client.cookie, origin: fixture.origin } }); }
+    }
+    const websocket = new HocuspocusProviderWebsocket({ url: `${server.url.origin.replace("http:", "ws:")}/api/collaboration/${id}/1`, WebSocketPolyfill: AuthSocket, maxAttempts: 1, delay: 10, minDelay: 10, jitter: false });
+    const doc = new Y.Doc(), provider = new HocuspocusProvider({ websocketProvider: websocket, name: `draft:${id}:1`, document: doc, token: "", flushDelay: false });
+    provider.attach();
+    return { doc, provider, websocket, async ready() { await waitFor(() => provider.isSynced && !provider.hasUnsyncedChanges, "provider synced"); }, async close() { provider.destroy(); websocket.destroy(); doc.destroy(); await Bun.sleep(20); } };
+}
+async function request(id: string, op: string, client: Client, body?: object, generation = 1, headers: Record<string, string> = {}) {
+    const response = await fetch(`${server.url.origin}/api/contents/${id}/demo-chapter-operations/${op}${body ? "" : `?generation=${generation}`}`, {
+        method: body ? "POST" : "GET", headers: { cookie: client.cookie, ...(body ? { "content-type": "application/json", origin: fixture.origin } : {}), ...headers }, ...(body ? { body: JSON.stringify(body) } : {})
+    });
+    return { status: response.status, data: await response.json() };
+}
+async function setup(label: string) {
+    const actor = await fixture.signup(label), org = await fixture.organization(actor.client, label);
+    const projectId = (await fixture.request(`/api/organizations/${org}/projects`, actor.client, { name: label, slug: label })).data.project.id as string;
+    const auth = (await fixture.db `SELECT s.id::text,user_id::text,u.name,u.email,active_organization_id::text FROM sessions s JOIN users u ON u.id=s.user_id WHERE user_id=${actor.userId} AND kind='portal'`)[0] as Session;
+    const bootstrap = buildBlankDraft('demo', 'Document', '');
+    const created = await fixture.db.begin(tx => createContent(tx, auth, { id: projectId, organizationId: org }, bootstrap, 'capture', []));
+    const other = await fixture.signup(`${label}-member`);
+    await fixture.db `INSERT INTO organization_memberships(organization_id,user_id,role) VALUES(${org},${other.userId},'member')`;
+    expect((await fixture.request(`/api/projects/${projectId}/members`, actor.client, { userId: other.userId })).status).toBe(200);
+    return { actor, other, auth, org, projectId, id: created.content.id as string };
+}
+test('Member creates named empty Chapter without phantom Screens', async () => {
+    const s = await setup('demo-chapter-create'), a = connect(s.other.client, s.id);
+    try {
+        await a.ready();
+        const d = canonical(a.doc), saved = await request(s.id, crypto.randomUUID(), s.other.client, { generation: 1, action: 'create', chapterId: null, chapter: { title: ' Later ' }, placement: { previousChapterId: d.chapters[0]!.id, nextChapterId: null }, expectedRevision: 1, sourceOperationId: null, expectedOperationId: null });
+        expect(saved.status).toBe(200);
+        expect(saved.data.draft.chapters.map((c: any) => ({ title: c.title, screens: c.screens }))).toEqual([{ title: 'Workflow', screens: [] }, { title: 'Later', screens: [] }]);
+    }
+    finally {
+        await a.close();
+    }
+});
+import { createHash } from 'node:crypto';
+import { editDraftLabel, demoChapterRecords, canonicalInitialDemoChapter, type DemoChapterProposal, type DemoScreenProposal } from '@ossie/shared';
+import { commitDemoChapterOperation } from './demo-chapter-operations';
+async function durable(id: string) { return (await fixture.db `SELECT c.revision,c.generation,d.encoded_state FROM contents c JOIN content_drafts d ON d.content_id=c.id WHERE c.id=${id}`)[0]; }
+async function counts(id: string) { return { history: (await fixture.db `SELECT id FROM content_history WHERE content_id=${id}`).length, audit: (await fixture.db `SELECT id FROM audit_events WHERE target_id=${id}`).length, operations: (await fixture.db `SELECT id FROM demo_chapter_operations WHERE content_id=${id}`).length }; }
+function chapterProposal(doc: Y.Doc, revision = 1): DemoChapterProposal { return { generation: 1, action: 'create', chapterId: null, chapter: { title: ' Later ' }, placement: { previousChapterId: canonical(doc).chapters.at(-1)!.id, nextChapterId: null }, expectedRevision: revision, sourceOperationId: null, expectedOperationId: null }; }
+function inverse(saved: any, source: string, action: 'remove' | 'restore'): DemoChapterProposal { return { generation: 1, action, chapterId: saved.operation.chapterId, chapter: null, placement: saved.operation.placement, expectedRevision: null, sourceOperationId: source, expectedOperationId: saved.operation.operationId }; }
+async function image(s: Awaited<ReturnType<typeof setup>>) {
+    const bytes = await sharp({ create: { width: 9, height: 7, channels: 4, background: '#8956c9' } }).png().toBuffer(), assetId = createId(), key = newStorageKey();
+    await writeMediaFile({ storageRoot, maxFileBytes: 10000 }, key, bytes);
+    await fixture.db `INSERT INTO media_assets(id,project_id,creator_id,filename,title,sha256,mime_type,byte_size,width,height,original_key,thumbnail_key) VALUES(${assetId},${s.projectId},${s.actor.userId},'screen.png','Screen image',${createHash('sha256').update(bytes).digest('hex')},'image/png',${bytes.length},9,7,${key},${newStorageKey()})`;
+    return { assetId, key };
+}
+async function screenRequest(id: string, op: string, client: Client, body: DemoScreenProposal) { const response = await fetch(`${server.url.origin}/api/contents/${id}/demo-screen-operations/${op}`, { method: 'POST', headers: { cookie: client.cookie, origin: fixture.origin, 'content-type': 'application/json' }, body: JSON.stringify(body) }); return { status: response.status, data: await response.json() }; }
+function screenCreate(chapterId: string, assetId: string, revision: number): DemoScreenProposal { return { generation: 1, action: 'create', screenId: null, screen: { assetId, title: 'Screen', altText: 'Purple image' }, placement: { chapterId, previousScreenId: null, nextScreenId: null }, expectedRevision: revision, sourceOperationId: null, expectedOperationId: null }; }
+function screenInverse(saved: any, source: string, action: 'remove' | 'restore'): DemoScreenProposal { return { generation: 1, action, screenId: saved.operation.screenId, screen: null, placement: saved.operation.placement, expectedRevision: null, sourceOperationId: source, expectedOperationId: saved.operation.operationId }; }
+async function raw(s: Awaited<ReturnType<typeof setup>>, actor: 'actor' | 'other', change: (doc: Y.Doc) => void) {
+    const auth = (await fixture.db `SELECT s.id::text,user_id::text,u.name,u.email,active_organization_id::text FROM sessions s JOIN users u ON u.id=s.user_id WHERE user_id=${s[actor].userId} AND kind='portal'`)[0] as Session;
+    const row = await durable(s.id), doc = new Y.Doc();
+    try {
+        Y.applyUpdate(doc, new Uint8Array(row.encoded_state));
+        const vector = Y.encodeStateVector(doc);
+        change(doc);
+        return await commitCollaborationUpdate(fixture.db, auth, s.id, 1, Y.encodeStateAsUpdate(doc, vector), row.revision, async () => { });
+    }
+    finally {
+        doc.destroy();
+    }
+}
+test('own Chapter/Screen Undo and reverse Redo preserve hidden originals and native containers', async () => {
+    const s = await setup('chapter-screen-own'), media = await image(s), a = connect(s.other.client, s.id);
+    try {
+        await a.ready();
+        const source = crypto.randomUUID(), created = await request(s.id, source, s.other.client, chapterProposal(a.doc));
+        expect(created.status).toBe(200);
+        const chapterId = created.data.operation.chapterId, initial = new Y.Doc();
+        Y.applyUpdate(initial, Buffer.from(created.data.stateBase64, 'base64'));
+        const map = (initial.getMap('draft').get('chapters') as Y.Map<Y.Map<unknown>>).get(chapterId)!, ids = [map._item!.id, (map.get('title') as Y.Text)._item!.id, (map.get('screenOrder') as Y.Array<string>)._item!.id];
+        initial.destroy();
+        const screenSource = crypto.randomUUID(), screen = await screenRequest(s.id, screenSource, s.other.client, screenCreate(chapterId, media.assetId, 2));
+        expect(screen.status).toBe(200);
+        expect((await request(s.id, crypto.randomUUID(), s.other.client, inverse(created.data, source, 'remove'))).status).toBe(409);
+        const hiddenScreen = await screenRequest(s.id, crypto.randomUUID(), s.other.client, screenInverse(screen.data, screenSource, 'remove'));
+        expect(hiddenScreen.status).toBe(200);
+        const hidden = await request(s.id, crypto.randomUUID(), s.other.client, inverse(created.data, source, 'remove'));
+        expect(hidden.status).toBe(200);
+        expect(hidden.data.draft.chapters).toHaveLength(1);
+        const noParent = await screenRequest(s.id, crypto.randomUUID(), s.other.client, screenInverse(hiddenScreen.data, screenSource, 'restore'));
+        expect(noParent.status).toBe(409);
+        const restored = await request(s.id, crypto.randomUUID(), s.other.client, inverse(hidden.data, source, 'restore'));
+        expect(restored.status).toBe(200);
+        const restoredScreen = await screenRequest(s.id, crypto.randomUUID(), s.other.client, screenInverse(hiddenScreen.data, screenSource, 'restore'));
+        expect(restoredScreen.status).toBe(200);
+        expect(restoredScreen.data.draft.chapters[1].screens[0].id).toBe(screen.data.operation.screenId);
+        const current = new Y.Doc();
+        try {
+            Y.applyUpdate(current, new Uint8Array((await durable(s.id)).encoded_state));
+            const retained = (current.getMap('draft').get('chapters') as Y.Map<Y.Map<unknown>>).get(chapterId)!;
+            expect([retained._item!.id, (retained.get('title') as Y.Text)._item!.id, (retained.get('screenOrder') as Y.Array<string>)._item!.id]).toEqual(ids);
+        }
+        finally {
+            current.destroy();
+        }
+        expect((await fixture.db `SELECT asset_id::text FROM media_references WHERE reference_kind='draft' AND reference_id=${s.id}`).map((r: any) => r.asset_id)).toEqual([media.assetId]);
+    }
+    finally {
+        await a.close();
+    }
+});
+test('foreign Screen create/remove leaves lasting parent barrier although Chapter is empty again', async () => {
+    const s = await setup('chapter-screen-peer'), media = await image(s), a = connect(s.actor.client, s.id);
+    try {
+        await a.ready();
+        const source = crypto.randomUUID(), created = await request(s.id, source, s.actor.client, chapterProposal(a.doc));
+        const screenSource = crypto.randomUUID(), screen = await screenRequest(s.id, screenSource, s.other.client, screenCreate(created.data.operation.chapterId, media.assetId, 2));
+        expect(screen.status).toBe(200);
+        expect((await screenRequest(s.id, crypto.randomUUID(), s.other.client, screenInverse(screen.data, screenSource, 'remove'))).status).toBe(200);
+        const before = await counts(s.id), bytes = Buffer.from((await durable(s.id)).encoded_state);
+        expect((await request(s.id, crypto.randomUUID(), s.actor.client, inverse(created.data, source, 'remove'))).status).toBe(409);
+        expect(await counts(s.id)).toEqual(before);
+        expect(Buffer.from((await durable(s.id)).encoded_state)).toEqual(bytes);
+    }
+    finally {
+        await a.close();
+    }
+});
+test('foreign parent Chapter hide/restore blocks original Screen Redo without resetting its anchor', async () => {
+    const s = await setup('screen-chapter-peer'), media = await image(s), a = connect(s.actor.client, s.id);
+    try {
+        await a.ready();
+        const chapterSource = crypto.randomUUID(), created = await request(s.id, chapterSource, s.actor.client, chapterProposal(a.doc));
+        const screenSource = crypto.randomUUID(), screen = await screenRequest(s.id, screenSource, s.other.client, screenCreate(created.data.operation.chapterId, media.assetId, 2));
+        expect(screen.status).toBe(200);
+        const hiddenScreen = await screenRequest(s.id, crypto.randomUUID(), s.other.client, screenInverse(screen.data, screenSource, 'remove'));
+        expect(hiddenScreen.status).toBe(200);
+        // The parent actor cannot Undo its own insertion after foreign population. Use a second empty parent
+        // lifecycle source only when it has no foreign watermark: foreign Screen's own prior effect is still
+        // correctly a barrier. Test propagation directly through the trusted SQL persistence boundary below.
+        const stored = await durable(s.id), doc = new Y.Doc();
+        try {
+            Y.applyUpdate(doc, new Uint8Array(stored.encoded_state));
+            const map = (doc.getMap('draft').get('chapters') as Y.Map<Y.Map<unknown>>).get(created.data.operation.chapterId)!;
+            const { collaborationScratch, persistCollaborationDraft, lockedDraft } = await import('./collaboration-store');
+            for (const deleted of [true, false]) {
+                const before = await durable(s.id), previous = collaborationScratch(new Uint8Array(before.encoded_state));
+                const root = doc.getMap('draft'), order = root.get('chapterOrder') as Y.Array<string>;
+                doc.transact(() => { map.set('deleted', deleted); if (deleted)
+                    order.delete(1, 1);
+                else
+                    order.push([created.data.operation.chapterId]); });
+                await fixture.db.begin(async (tx) => { const row = await lockedDraft(tx, s.auth, s.id, 1); await persistCollaborationDraft(tx, s.auth, s.id, 1, row, previous, collaborationScratch(Y.encodeStateAsUpdate(doc)), 'content.draft.demo_chapter_test', { action: 'test' }); });
+            }
+        }
+        finally {
+            doc.destroy();
+        }
+        const before = await counts(s.id);
+        const peerAuth = (await fixture.db `SELECT s.id::text,user_id::text,u.name,u.email,active_organization_id::text FROM sessions s JOIN users u ON u.id=s.user_id WHERE user_id=${s.other.userId} AND kind='portal'`)[0] as Session;
+        const { commitDemoScreenOperation } = await import('./demo-screen-operations');
+        await expect(commitDemoScreenOperation(fixture.db, { storageRoot, maxFileBytes: 10000 }, peerAuth, s.id, crypto.randomUUID(), screenInverse(hiddenScreen.data, screenSource, 'restore'), (await durable(s.id)).revision, async () => { })).rejects.toMatchObject({ status: 409 });
+        expect(await counts(s.id)).toEqual(before);
+    }
+    finally {
+        await a.close();
+    }
+});
+test('equal-value peer title ownership persists without audit and cannot be masked by later own rewrite', async () => {
+    const s = await setup('chapter-title-peer'), a = connect(s.actor.client, s.id);
+    try {
+        await a.ready();
+        const source = crypto.randomUUID(), created = await request(s.id, source, s.actor.client, chapterProposal(a.doc)), id = created.data.operation.chapterId, before = await counts(s.id);
+        const rewrite = (doc: Y.Doc) => { const title = (doc.getMap('draft').get('chapters') as Y.Map<Y.Map<unknown>>).get(id)!.get('title') as Y.Text; const value = title.toString(); title.delete(0, title.length); title.insert(0, value); };
+        await raw(s, 'other', rewrite);
+        await raw(s, 'actor', rewrite);
+        expect(await counts(s.id)).toEqual(before);
+        expect((await fixture.db `SELECT actor_id FROM demo_chapter_watermarks WHERE content_id=${s.id} AND chapter_id=${id} AND actor_id=${s.other.userId}`).length).toBe(1);
+        expect((await request(s.id, crypto.randomUUID(), s.actor.client, inverse(created.data, source, 'remove'))).status).toBe(409);
+    }
+    finally {
+        await a.close();
+    }
+});
+test('harmless temporary title insertion/deletion and own native Undo allow Chapter history', async () => {
+    const s = await setup('chapter-title-own'), a = connect(s.actor.client, s.id);
+    try {
+        await a.ready();
+        const source = crypto.randomUUID(), created = await request(s.id, source, s.actor.client, chapterProposal(a.doc)), id = created.data.operation.chapterId;
+        await raw(s, 'other', doc => { const title = (doc.getMap('draft').get('chapters') as Y.Map<Y.Map<unknown>>).get(id)!.get('title') as Y.Text; title.insert(title.length, 'x'); title.delete(title.length - 1, 1); });
+        expect((await fixture.db `SELECT actor_id FROM demo_chapter_watermarks WHERE content_id=${s.id} AND chapter_id=${id} AND actor_id=${s.other.userId}`).length).toBe(0);
+        await waitFor(() => canonical(a.doc).chapters.some(c => c.id === id), 'created Chapter fanout');
+        const origin = {}, undo = new Y.UndoManager(a.doc.getMap('draft'), { trackedOrigins: new Set([origin]) });
+        try {
+            editDraftLabel(a.doc, { type: 'chapter', id, field: 'title' }, 'My Chapter', origin);
+            await waitFor(async () => (await durable(s.id)).revision === 3 && !a.provider.hasUnsyncedChanges, 'own title commit');
+            undo.undo();
+            await waitFor(async () => (await durable(s.id)).revision === 4 && !a.provider.hasUnsyncedChanges, 'own title Undo commit');
+        }
+        finally {
+            undo.destroy();
+        }
+        expect((await request(s.id, crypto.randomUUID(), s.actor.client, inverse(created.data, source, 'remove'))).status).toBe(200);
+    }
+    finally {
+        await a.close();
+    }
+});
+test('strict fields, stale revision/gap and immutable original placement never relocate a Chapter', async () => {
+    const s = await setup('chapter-stale'), a = connect(s.actor.client, s.id);
+    try {
+        await a.ready();
+        const body = chapterProposal(a.doc), before = await counts(s.id);
+        for (const malformed of [{ ...body, extra: true }, { ...body, chapter: { title: ' ' } }, { ...body, chapter: { title: '\ud800' } }, { ...body, chapter: { title: 'Good', screens: [] } }, { ...body, placement: { previousChapterId: [body.placement.previousChapterId], nextChapterId: null } }, { ...body, expectedRevision: 0 }, { ...body, sourceOperationId: crypto.randomUUID() }, { ...body, placement: { previousChapterId: null, nextChapterId: null } }])
+            expect((await request(s.id, crypto.randomUUID(), s.actor.client, malformed)).status).toBe(malformed.placement.previousChapterId === null ? 409 : 422);
+        expect(await counts(s.id)).toEqual(before);
+        editDraftLabel(a.doc, { type: 'draft', field: 'summary' }, 'Peer Summary', {});
+        await waitFor(async () => (await durable(s.id)).revision === 2 && !a.provider.hasUnsyncedChanges, 'Summary committed');
+        expect((await request(s.id, crypto.randomUUID(), s.actor.client, body)).status).toBe(409);
+        const source = crypto.randomUUID(), created = await request(s.id, source, s.actor.client, { ...body, expectedRevision: 2 });
+        expect(created.status).toBe(200);
+        const originalId = created.data.operation.chapterId, peer = await request(s.id, crypto.randomUUID(), s.other.client, { ...body, chapter: { title: 'Adjacent' }, placement: { previousChapterId: originalId, nextChapterId: null }, expectedRevision: 3 });
+        expect(peer.status).toBe(200);
+        const tampered = { ...inverse(created.data, source, 'remove'), placement: { previousChapterId: body.placement.previousChapterId, nextChapterId: peer.data.operation.chapterId } };
+        expect((await request(s.id, crypto.randomUUID(), s.actor.client, tampered)).status).toBe(409);
+        expect((await request(s.id, crypto.randomUUID(), s.other.client, inverse(created.data, source, 'remove'))).status).toBe(409);
+        expect((await durable(s.id)).revision).toBe(4);
+    }
+    finally {
+        await a.close();
+    }
+});
+test('raw lifecycle/map/title/order replacements and hidden equal-value ownership are rejected atomically', async () => {
+    const s = await setup('chapter-raw'), a = connect(s.actor.client, s.id);
+    try {
+        await a.ready();
+        const source = crypto.randomUUID(), created = await request(s.id, source, s.actor.client, chapterProposal(a.doc)), id = created.data.operation.chapterId;
+        const changes = [(doc: Y.Doc) => { (doc.getMap('draft').get('chapters') as Y.Map<Y.Map<unknown>>).get(id)!.set('deleted', true); }, (doc: Y.Doc) => { const map = (doc.getMap('draft').get('chapters') as Y.Map<Y.Map<unknown>>).get(id)!; map.set('title', new Y.Text('Later')); }, (doc: Y.Doc) => { const map = (doc.getMap('draft').get('chapters') as Y.Map<Y.Map<unknown>>).get(id)!; map.set('screenOrder', new Y.Array<string>()); }, (doc: Y.Doc) => { const order = doc.getMap('draft').get('chapterOrder') as Y.Array<string>; order.delete(1, 1); order.insert(1, [id]); }, (doc: Y.Doc) => { const chapters = doc.getMap('draft').get('chapters') as Y.Map<Y.Map<unknown>>; chapters.set(id, new Y.Map<unknown>([['id', id], ['title', new Y.Text('Later')], ['screenOrder', new Y.Array<string>()], ['deleted', false]])); }];
+        const before = await counts(s.id), bytes = Buffer.from((await durable(s.id)).encoded_state);
+        for (const change of changes)
+            await expect(raw(s, 'actor', change)).rejects.toThrow();
+        expect(await counts(s.id)).toEqual(before);
+        expect(Buffer.from((await durable(s.id)).encoded_state)).toEqual(bytes);
+        const hidden = await request(s.id, crypto.randomUUID(), s.actor.client, inverse(created.data, source, 'remove'));
+        expect(hidden.status).toBe(200);
+        await expect(raw(s, 'actor', doc => { const title = (doc.getMap('draft').get('chapters') as Y.Map<Y.Map<unknown>>).get(id)!.get('title') as Y.Text; const value = title.toString(); title.delete(0, title.length); title.insert(0, value); })).rejects.toThrow();
+        expect((await request(s.id, crypto.randomUUID(), s.actor.client, inverse(hidden.data, source, 'restore'))).status).toBe(200);
+    }
+    finally {
+        await a.close();
+    }
+});
+test('exact receipt recovery is cold/old-generation safe and rechecks current actor authority', async () => {
+    const s = await setup('chapter-recovery'), a = connect(s.other.client, s.id);
+    try {
+        await a.ready();
+        const body = chapterProposal(a.doc), op = crypto.randomUUID(), saved = await request(s.id, op, s.other.client, body);
+        expect(saved.status).toBe(200);
+        expect(Object.keys(saved.data.operation).sort()).toEqual(['operationId', 'action', 'chapterId', 'placement', 'chapterDigest', 'sourceOperationId', 'generation', 'revision'].sort());
+        expect(saved.data.operation.chapterDigest).toBe(createHash('sha256').update(canonicalInitialDemoChapter(saved.data.operation.chapterId, { title: 'Later' })).digest('hex'));
+        await a.close();
+        const before = await counts(s.id);
+        expect((await request(s.id, op, s.other.client, body)).data).toMatchObject({ operation: saved.data.operation, recovered: true });
+        expect((await request(s.id, crypto.randomUUID(), s.other.client, body)).status).toBe(503);
+        expect((await request(s.id, op, s.actor.client)).data.operation).toBeNull();
+        expect((await request(s.id, op, s.other.client, { ...body, chapter: { title: 'Different' } })).status).toBe(409);
+        await fixture.db `UPDATE contents SET generation=2 WHERE id=${s.id}`;
+        await fixture.db `UPDATE content_drafts SET generation=2 WHERE content_id=${s.id}`;
+        const old = await request(s.id, op, s.other.client);
+        expect(old.status).toBe(200);
+        expect(old.data.operation).toEqual(saved.data.operation);
+        expect(old.data.content.generation).toBe(2);
+        expect((await request(s.id, op, s.other.client, body)).data.recovered).toBe(true);
+        expect((await request(s.id, crypto.randomUUID(), s.other.client)).status).toBe(409);
+        expect(await counts(s.id)).toEqual(before);
+        await fixture.db `DELETE FROM project_memberships WHERE project_id=${s.projectId} AND user_id=${s.other.userId}`;
+        expect([403, 404]).toContain((await request(s.id, op, s.other.client)).status);
+    }
+    finally {
+        if (!a.doc.isDestroyed)
+            await a.close();
+    }
+});
+test('streamed Chapter POST admission queues exact status and nonowner cannot return false absence', async () => {
+    const s = await setup('chapter-stream'), a = connect(s.actor.client, s.id);
+    let nonowner: Awaited<ReturnType<typeof createCollaboration>> | undefined;
+    try {
+        await a.ready();
+        const op = crypto.randomUUID(), body = chapterProposal(a.doc);
+        let controller!: ReadableStreamDefaultController<Uint8Array>;
+        const stream = new ReadableStream<Uint8Array>({ start(value) { controller = value; } }), entered = new Promise<void>(resolve => { admitted = resolve; });
+        const post = fetch(`${server.url.origin}/api/contents/${s.id}/demo-chapter-operations/${op}`, { method: 'POST', headers: { cookie: s.actor.client.cookie, origin: fixture.origin, 'content-type': 'application/json' }, body: stream, duplex: 'half' } as RequestInit);
+        controller.enqueue(new TextEncoder().encode('{'));
+        await entered;
+        let resolved = false;
+        const status = request(s.id, op, s.actor.client).then(value => { resolved = true; return value; });
+        await Bun.sleep(80);
+        expect(resolved).toBe(false);
+        controller.enqueue(new TextEncoder().encode(JSON.stringify(body).slice(1)));
+        controller.close();
+        expect((await post).status).toBe(200);
+        expect((await status).data.operation.operationId).toBe(op);
+        expect(await counts(s.id)).toEqual({ history: 2, audit: 2, operations: 1 });
+        nonowner = await createCollaboration(fixture.db, fixture.origin);
+        const api = createApi(fixture.db, fixture.origin, undefined, nonowner);
+        expect((await api(new Request(`${fixture.origin}/api/contents/${s.id}/demo-chapter-operations/${crypto.randomUUID()}?generation=1`, { headers: { cookie: s.actor.client.cookie } }))).status).toBe(503);
+    }
+    finally {
+        admitted = null;
+        await nonowner?.close();
+        await a.close();
+    }
+});
+test('audit and final lease/session failure roll back encoded state, receipts and Chapter watermarks', async () => {
+    const s = await setup('chapter-rollback'), doc = new Y.Doc();
+    try {
+        const stored = await durable(s.id);
+        Y.applyUpdate(doc, new Uint8Array(stored.encoded_state));
+        const body = chapterProposal(doc), before = await counts(s.id), bytes = Buffer.from(stored.encoded_state);
+        await fixture.db.unsafe("CREATE FUNCTION reject_demo_chapter_audit() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.operation='content.draft.demo_chapter_created' THEN RAISE EXCEPTION 'Synthetic audit failure'; END IF; RETURN NEW; END $$");
+        await fixture.db.unsafe('CREATE TRIGGER reject_demo_chapter_audit BEFORE INSERT ON audit_events FOR EACH ROW EXECUTE FUNCTION reject_demo_chapter_audit()');
+        try {
+            await expect(commitDemoChapterOperation(fixture.db, s.auth, s.id, crypto.randomUUID(), body, 1, async () => { })).rejects.toThrow();
+        }
+        finally {
+            await fixture.db.unsafe('DROP TRIGGER reject_demo_chapter_audit ON audit_events');
+            await fixture.db.unsafe('DROP FUNCTION reject_demo_chapter_audit()');
+        }
+        let leaseReached = false;
+        await expect(commitDemoChapterOperation(fixture.db, s.auth, s.id, crypto.randomUUID(), body, 1, async () => { leaseReached = true; throw Error('Synthetic lease lost'); })).rejects.toThrow('Synthetic lease lost');
+        expect(leaseReached).toBe(true);
+        await fixture.db `UPDATE sessions SET expires_at=clock_timestamp()+interval '500 milliseconds' WHERE id=${s.auth.id}`;
+        let sessionReached = false;
+        await expect(commitDemoChapterOperation(fixture.db, s.auth, s.id, crypto.randomUUID(), body, 1, async () => { sessionReached = true; await Bun.sleep(650); })).rejects.toThrow();
+        expect(sessionReached).toBe(true);
+        expect(await counts(s.id)).toEqual(before);
+        expect(Buffer.from((await durable(s.id)).encoded_state)).toEqual(bytes);
+        expect((await fixture.db `SELECT chapter_id FROM demo_chapter_watermarks WHERE content_id=${s.id}`).length).toBe(0);
+    }
+    finally {
+        doc.destroy();
+    }
+});
+test('queued Member Chapter mutation checks fresh authority after Project row lock', async () => {
+    const s = await setup('chapter-authority'), a = connect(s.actor.client, s.id);
+    try {
+        await a.ready();
+        let release!: () => void, locked!: () => void;
+        const acquired = new Promise<void>(resolve => { locked = resolve; }), unlock = new Promise<void>(resolve => { release = resolve; });
+        const lock = fixture.db.begin(async (tx) => { await tx `SELECT id FROM projects WHERE id=${s.projectId} FOR UPDATE`; locked(); await unlock; await tx `DELETE FROM project_memberships WHERE project_id=${s.projectId} AND user_id=${s.other.userId}`; });
+        await acquired;
+        const pending = request(s.id, crypto.randomUUID(), s.other.client, chapterProposal(a.doc));
+        await Bun.sleep(60);
+        release();
+        await lock;
+        expect([403, 404]).toContain((await pending).status);
+        expect(await counts(s.id)).toEqual({ history: 1, audit: 1, operations: 0 });
+    }
+    finally {
+        await a.close();
+    }
+});
+test('live receipt NULL fields reject and purge scrubs private snapshots/gaps/anchors', async () => {
+    const s = await setup('chapter-purge'), a = connect(s.actor.client, s.id), op = crypto.randomUUID();
+    try {
+        await a.ready();
+        const saved = await request(s.id, op, s.actor.client, chapterProposal(a.doc));
+        expect(saved.status).toBe(200);
+        expect((await request(s.id, crypto.randomUUID(), s.actor.client, inverse(saved.data, op, 'remove'))).status).toBe(200);
+    }
+    finally {
+        await a.close();
+    }
+    for (const field of ['generation', 'action', 'chapter_digest', 'proposal_digest', 'revision', 'initial_chapter', 'causal_anchor'])
+        await expect((async () => await fixture.db.unsafe(`UPDATE demo_chapter_operations SET ${field}=NULL WHERE operation_id=$1::uuid`, [op]))()).rejects.toThrow();
+    await fixture.db.begin(tx => purgeProjectContents(tx, s.projectId));
+    const rows = await fixture.db `SELECT actor_id::text,operation_id::text,project_id,content_id,chapter_id,placement,initial_chapter,causal_anchor,chapter_digest,proposal_digest,source_operation_id FROM demo_chapter_operations WHERE actor_id=${s.actor.userId}`;
+    expect(rows).toHaveLength(2);
+    for (const row of rows)
+        expect(row).toMatchObject({ project_id: null, content_id: null, chapter_id: null, placement: null, initial_chapter: null, causal_anchor: null, chapter_digest: null, proposal_digest: null, source_operation_id: null });
+    expect((await fixture.db `SELECT chapter_id FROM demo_chapter_watermarks WHERE content_id=${s.id}`).length).toBe(0);
+});
