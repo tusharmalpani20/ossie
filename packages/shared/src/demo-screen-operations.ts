@@ -7,7 +7,7 @@ export type DemoScreenPlacement = {
 };
 export type DemoScreenProposal = {
     generation: number;
-    action: 'create' | 'delete' | 'remove' | 'restore';
+    action: 'create' | 'duplicate' | 'delete' | 'remove' | 'restore';
     screenId: string | null;
     screen: DemoScreenInput | null;
     placement: DemoScreenPlacement;
@@ -15,9 +15,11 @@ export type DemoScreenProposal = {
     sourceOperationId: string | null;
     expectedOperationId: string | null;
 };
+export type DemoScreenDuplicateSource = { screenId: string; screenDigest: string; guideIds: string[] };
 export type DemoScreenOperation = {
     operationId: string;
     action: DemoScreenProposal['action'];
+    duplicateSource?: DemoScreenDuplicateSource;
     screenId: string;
     placement: DemoScreenPlacement;
     screenDigest: string;
@@ -67,7 +69,7 @@ export function canonicalDemoScreenProposal(value: DemoScreenProposal & {
     const contentId = draftId(value.contentId), placement = validateDemoScreenPlacement(value.placement);
     if (value.action === 'create' && value.screenId === null && value.screen !== null && Number.isSafeInteger(value.expectedRevision) && value.expectedRevision! >= 1 && value.sourceOperationId === null && value.expectedOperationId === null)
         return JSON.stringify({ contentId, generation: value.generation, action: value.action, screenId: null, screen: validateDemoScreenInput(value.screen), placement, expectedRevision: value.expectedRevision, sourceOperationId: null, expectedOperationId: null });
-    if (value.action === 'delete' && value.screen === null && Number.isSafeInteger(value.expectedRevision) && value.expectedRevision! >= 1 && value.sourceOperationId === null && value.expectedOperationId === null)
+    if ((value.action === 'delete' || value.action === 'duplicate') && value.screen === null && Number.isSafeInteger(value.expectedRevision) && value.expectedRevision! >= 1 && value.sourceOperationId === null && value.expectedOperationId === null)
         return JSON.stringify({ contentId, generation: value.generation, action: value.action, screenId: draftId(value.screenId), screen: null, placement, expectedRevision: value.expectedRevision, sourceOperationId: null, expectedOperationId: null });
     if ((value.action === 'remove' || value.action === 'restore') && value.screen === null && value.expectedRevision === null)
         return JSON.stringify({ contentId, generation: value.generation, action: value.action, screenId: draftId(value.screenId), screen: null, placement, expectedRevision: null, sourceOperationId: uuid(value.sourceOperationId), expectedOperationId: uuid(value.expectedOperationId) });
