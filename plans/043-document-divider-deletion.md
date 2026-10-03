@@ -1,6 +1,6 @@
 # Ordinary Document Divider deletion
 
-Status: backend and client commands verified; authorized UI implementation in progress, 2026-10-03, following verified pushed `8cd897e`. Complete application goal remains active. Earlier pending evidence describes intermediate checkpoints; later observations supersede it.
+Status: implemented and verified, 2026-10-03; coherent checkpoint push pending after closeout, following verified pushed `8cd897e`. Complete application goal remains active. Earlier pending evidence describes intermediate checkpoints; later observations supersede it.
 
 ## Purpose and scope
 
@@ -65,3 +65,14 @@ Actual two-account acceptance uses new disposable Document `01M3ZTVQW3EXWCQ44T9F
 Controlled QA withheld a real successful POST response, without mocking persistence. Both narrow and desktop uncertain states stayed locked; Escape did not dismiss. Each explicit Check confirmed exactly onePOST200/oneGET200, closed the dialog and focused retained Text. Final desktop unknown backdrop has no stale prior-success notice. Real read-only integrity at revision14 confirms unchanged37-character Text digest `05e3ed70c3a0338573b0831bbc98276b754d3aa2c12b081bc3a78daa0084d4fa`, exact peer Summary, contiguous retained history/Audit, valid retained Documents and zero Draft media references. Later acceptance operations advance this revision.
 
 Responsive QA exposed a pre-existing shared virtual-list zero-height loop after a hidden desktop outline was resized back into view. `6b7f38d` rejects hidden zero measurements using the existing positive estimate; actual repeated390→1440 transitions restore all rows and keyboard End reaches Text, with1440/1440 fit. Narrow confirmation axe reports zero violations and two incomplete rules requiring manual evaluation; no clean full-accessibility claim is made. Saved/history rendering, stale desktop, actual foreign-effect/gap-conflict acceptance and final durable lifecycle checks remain before slice closeout/push. Full application goal remains active; no slice-completion or push is claimed yet.
+
+
+## Final acceptance and closeout
+
+Final desktop stale screenshot was personally inspected after the specific error-copy fix; Cancel returns without deleting. Saved Draft desktop/narrow shows the retained Text and omits hidden Dividers. Actual retained history separately filters deletion, Undo and Redo; a revision11 Undo preview exposes the restored labelled semantic rule through narrow Historical Contents without editing or Restore permission. Settled saved revision16 matches durable state; intermediate navigation snapshots are not acceptance evidence.
+
+Peer insertion into a deleted Divider's reviewed restoration gap makes Undo return definite conflict. Explicit Skip preserves the new Text. A later Member deletion/Undo followed by the other actor's separate deletion/Undo round trip makes older Member Redo conflict; explicit Skip preserves the peer result. These actual flows complement automated immutable foreign move/lifecycle guards. Actual foreign move-away/back plus later own movement was not separately exercised in this slice.
+
+Final guarded read-only generation1/revision26 verifies17 Divider receipts,4 managed retained maps/3hidden, strict body-free fixed payloads and digests, actor/source linkage, contiguous valid history with matching Audit records, zero Draft media references, both peer Text blocks and exact original37-character body digest/peer Summary. The current projection contains Text, Text, Divider. Final editor axe reports desktop42passes/0violations/0incomplete and narrow40/0/0; narrow modal still has the recorded two manual categories. Physical touch, zoom, six-theme and older-generation browser tests remain unverified; distinct automated guards passed. No media-bearing Document or immutable Publication was created or changed by this slice.
+
+Final source code passed required build/types and282client tests after the last UI/shared-list edits; affected server85/996/5 and shared36/129/3 plus history HTTP28/304 were completed earlier with unchanged backend thereafter. Counts overlap. Small focused commits include backend/shared/migration/client groups and UI/design/responsive/status groups; no QA credentials/artifacts enter Git. Broader block deletion/duplication/conversion, capture insertion, Demo authoring and distribution remain future work. Full application goal continues after this coherent checkpoint.
