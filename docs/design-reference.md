@@ -647,7 +647,7 @@ Fit: complete static actions and shadows fit both widths; runtime long contents 
 
 ## Demo screenshot-only Screen insertion references — slice 051
 
-Root personally inspected all eight final Doop screenshots before runtime acceptance. Existing frames remain unchanged. The new references use the established Ossie Pop system, original purple octopus and shared Dialog/Button/Field anatomy. Implementation is in progress; final browser acceptance remains pending.
+Root personally inspected all eight final Doop screenshots before runtime acceptance. Existing frames remain unchanged. The new references use the established Ossie Pop system, original purple octopus and shared Dialog/Button/Field anatomy. [Slice051](../plans/051-demo-screen-library-insertion.md) records the verified implementation and actual desktop/narrow browser evidence, including the shared narrow bottom-sheet layout and coverage limits.
 
 | State | Desktop 1280×800 | Narrow 390×844 | Contract |
 | --- | --- | --- | --- |
