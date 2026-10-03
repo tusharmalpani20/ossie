@@ -20,3 +20,6 @@ Detailed reference order:
 The [2026-10-03 authoring clarification](accepted-decisions-2026-10-03.md) resolves populated Document Section deletion: delete its contained blocks with it and retain the whole Section for Undo/history. The retained whole-unit path is implemented and verified in [slice049](../plans/049-document-section-deletion.md).
 
 The 2026-10-01 record settles initial sharing, public access, retention, and collection privacy. A stale **Open** label in an older document does not reopen it; update that document before implementing the affected feature. No AI product features are in scope.
+
+
+The latest verified Demo increment is [slice060: point Guide creation](../plans/060-demo-guide-creation.md). Its acceptance record distinguishes the shipped retained insertion/Undo/Redo path from subsequent Guide deletion, appearance, playback/history and distribution work.

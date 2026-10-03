@@ -386,3 +386,15 @@ All12 actual renders inspected. Rebuilt desktop/narrow runtime preserves named s
 | Offline | `jv2yS0VOVd` | `AqiBhcpVFD` |
 
 All eight actual renders inspected. [Plan059](../plans/059-demo-guide-bodies.md) records real desktop/narrow autosave, Unicode, peer-safe Undo, validation and offline acceptance. Compact static position/destination summaries are expanded controls at runtime and require vertical scrolling. The oversized static excerpt is a visual state reference; runtime oversized validation uses an injected local proposal beyond ordinary maxLength input. New Guide creation, appearance and playback remain targets.
+
+
+## Guide creation states — slice060
+
+| State | Desktop | Narrow |
+| --- | --- | --- |
+| Local placement | `tjbnSUmxSd` | `-50XZg8Sby` |
+| Ready review | `ak_ckfwwS_` | `pZvgCf1q_x` |
+| Stale order | `80JHHhgkLP` | `6iGHHBNLGn` |
+| Unknown result | `denktnCAsK` | `ow_Pwmm3ZS` |
+
+All eight actual renders inspected before implementation. [Plan060](../plans/060-demo-guide-creation.md) records real desktop/narrow pointer/keyboard placement and review, required validation, peer-stale order, maximum-title wrapping, explicit reconnect review, same-identity creation Undo/Redo and narrow GET-only unknown recovery. Runtime retains full labels, existing presence/Contents and controls, requiring more vertical scrolling than compact static compositions. Captured Guide deletion, appearance and playback remain targets.
