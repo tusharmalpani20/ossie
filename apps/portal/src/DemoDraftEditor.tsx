@@ -99,7 +99,7 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
     renderItem={group => <Button variant="neutral" className="demo-outline-item" aria-current={active?.id === group.id ? "true" : undefined}
       onClick={() => { collaboration.boundary(); setSelected(group.id); setOutlineOpen(false); }}>{group.title}</Button>} />;
   const status = collaboration.stale ? "Draft generation changed · Local proposals retained"
-    : moving ? "Screen change awaiting confirmation · Editing paused"
+    : moving ? "Screen action awaiting confirmation · Editing paused"
     : collaboration.historyUnavailable || collaboration.demoScreen.error ? "Draft action not applied · Review before retrying"
     : Object.keys(proposals).length || collaboration.invalidLabels ? "Incomplete labels · Not saved"
     : collaboration.error ? "Sync unconfirmed · Check connection"

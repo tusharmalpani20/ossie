@@ -34,6 +34,7 @@ export function DemoScreenInsertDialog({ draft, projectId, placement, state, sta
   const [selected, setSelected] = useState<MediaAsset | null>(null);
   const [reviewing, setReviewing] = useState(false);
   const [working, setWorking] = useState(false);
+  const [preparing, setPreparing] = useState(false);
   const [screenTitle, setScreenTitle] = useState("");
   const [alt, setAlt] = useState("");
   const [error, setError] = useState("");
@@ -59,7 +60,7 @@ export function DemoScreenInsertDialog({ draft, projectId, placement, state, sta
   const currentPrevious = current?.screens[currentIndex - 1], currentNext = current?.screens[currentIndex];
   async function prepare(refresh: boolean) {
     if (!selected || stale || busy.current || locked || anchorMissing || !current) return;
-    busy.current = true; setWorking(true); setError("");
+    busy.current = true; setWorking(true); setPreparing(true); setError("");
     const index = placement.previousScreenId === null ? 0 : current.screens.findIndex(screen => screen.id === placement.previousScreenId) + 1;
     const candidate = refresh ? { chapterId: current.id, previousScreenId: current.screens[index - 1]?.id ?? null, nextScreenId: current.screens[index]?.id ?? null } : { ...reviewed };
     try {
@@ -68,7 +69,7 @@ export function DemoScreenInsertDialog({ draft, projectId, placement, state, sta
       setChapter(snapshot(result.draft, result.placement.chapterId)); setReviewed({ ...result.placement }); setRevision(result.revision);
       setReviewing(true); onReview();
     } catch (reason) { if (alive.current) setError(reason instanceof Error ? reason.message : "The current insertion position could not be reviewed."); }
-    finally { busy.current = false; if (alive.current) setWorking(false); }
+    finally { busy.current = false; if (alive.current) { setWorking(false); setPreparing(false); } }
   }
   function choose(asset: MediaAsset) {
     if (stale || locked || busy.current) return;
@@ -97,8 +98,9 @@ export function DemoScreenInsertDialog({ draft, projectId, placement, state, sta
   }
   return <Dialog open onOpenChange={open => { if (!open && !locked && !busy.current) onClose(); }}>
     <DialogContent ref={popup} className="demo-screen-insert-dialog" initialFocus={heading} showCloseButton={!locked}
-      finalFocus={() => confirmed.current ? false : trigger.current?.isConnected ? trigger.current : null}>
-      <DialogTitle ref={heading} tabIndex={-1}>{state.unknown ? "Screen insertion not confirmed" : reviewing ? "Add Screen from Library" : "Choose a Project image"}</DialogTitle>
+      finalFocus={() => confirmed.current ? false : trigger.current?.isConnected && trigger.current.getClientRects().length
+        ? trigger.current : document.getElementById("demo-selected-heading")}>
+      <DialogTitle ref={heading} tabIndex={-1}>{state.unknown ? "Screen insertion not confirmed" : preparing ? "Review Screen position" : reviewing ? "Add Screen from Library" : "Choose a Project image"}</DialogTitle>
       <DialogDescription>{state.unknown ? "Check this exact attempt before adding another Screen." : "Review the screenshot, description and exact position."}</DialogDescription>
       {stale && <p className="content-note" role="status">This proposal belongs to an earlier Draft. Check any unconfirmed outcome before closing this review and reopening the current Draft.</p>}
       {!reviewing && !locked ? <>
@@ -144,7 +146,7 @@ export function DemoScreenInsertDialog({ draft, projectId, placement, state, sta
         {state.unknown && <Button variant="neutral" disabled={state.pending} onClick={onCheck}>Check Screen outcome</Button>}
         <div className="demo-dialog-actions"><Button variant="neutral" disabled={locked} onClick={onClose}>Cancel</Button>
           <Button variant="neutral" disabled={stale || locked} onClick={() => setReviewing(false)}>Choose another image</Button>
-          <Button disabled={stale || locked || changed || state.conflict || anchorMissing || preview !== "ready" || revision === null} onClick={submit}>{state.pending || working ? "Adding Screen…" : "Add Screen"}</Button></div>
+          <Button disabled={stale || locked || changed || state.conflict || anchorMissing || preview !== "ready" || revision === null} onClick={submit}>{preparing ? "Reviewing position…" : state.pending || working ? "Adding Screen…" : "Add Screen"}</Button></div>
       </>}
       {(error || state.error) && <p className="form-error" role="alert">{error || state.error}</p>}
     </DialogContent>
