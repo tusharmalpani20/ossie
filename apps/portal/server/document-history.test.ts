@@ -506,3 +506,22 @@ test("Header deletion history filters and searches outcomes without exposing the
   for (const query of ["private-deleted-header", "private-retained-native-title", "private-header-source", "private-header-gap"])
     expect((await history(s, `?q=${query}`)).data.total).toBe(0);
 });
+
+test('Tip and Alert deletion history separates readable outcomes from insertion and private rich payload', async () => {
+  const s = await setup('history-callout-deletion');
+  for (const kind of ['tip', 'alert']) {
+    await append(s, `content.draft.${kind}_created`, {});
+    for (const suffix of ['deleted', 'deletion_undone', 'deletion_redone'])
+      await append(s, `content.draft.${kind}_${suffix}`, { changes: { blockId: 'private-deleted-callout', body: 'private-retained-rich-body', sourceOperationId: 'private-callout-source', placement: 'private-callout-gap' } });
+  }
+  const result = await history(s, '?type=callout-deletion');
+  expect(result.status).toBe(200);
+  expect(result.data.total).toBe(6);
+  expect(result.data.items.map((item: { summary: string }) => item.summary)).toEqual(['Alert deletion redone.', 'Alert deletion undone.', 'Alert deleted.', 'Tip deletion redone.', 'Tip deletion undone.', 'Tip deleted.']);
+  expect(result.data.items.every((item: { type: string }) => item.type === 'callout-deletion')).toBe(true);
+  expect((await history(s, '?type=callout-insertion')).data.total).toBe(2);
+  expect((await history(s, '?type=callout-deletion&q=Tip')).data.total).toBe(3);
+  expect((await history(s, '?type=callout-deletion&q=Alert%20deletion%20undone')).data.total).toBe(1);
+  for (const query of ['private-deleted-callout', 'private-retained-rich-body', 'private-callout-source', 'private-callout-gap'])
+    expect((await history(s, `?q=${query}`)).data.total).toBe(0);
+});
