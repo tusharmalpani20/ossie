@@ -9,6 +9,7 @@ import type { DocumentGifRecord, DocumentDividerRecord, DocumentHeaderRecord, Do
 import { ApiError } from "./core";
 type Records = {
   state: Uint8Array;
+  chapters: import("@ossie/shared").DemoChapterRecord[];
   screens: import("@ossie/shared").DemoScreenRecord[];
   sections: DocumentSectionRecord[];
   texts: DocumentTextRecord[];

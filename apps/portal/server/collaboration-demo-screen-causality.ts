@@ -48,7 +48,33 @@ export function changedManagedDemoScreens(previous: Saved, current: Saved) {
         b.destroy();
     }
 }
+/** Only parent lifecycle/container changes propagate: peer sibling order round trips stay harmless to Screens. */
+function changedChapterLifecycles(previous: Saved, current: Saved): string[] {
+    const a = new Y.Doc(), b = new Y.Doc();
+    try {
+        Y.applyUpdate(a, previous.state);
+        Y.applyUpdate(b, current.state);
+        if (a.getMap('draft').get('kind') !== 'demo')
+            return [];
+        const old = a.getMap('draft').get('chapters') as Y.Map<Y.Map<unknown>>, next = b.getMap('draft').get('chapters') as Y.Map<Y.Map<unknown>>;
+        return [...old].filter(([id, before]) => {
+            const after = next.get(id);
+            return !after || before.get('deleted') !== after.get('deleted') || before._item?.id.client !== after._item?.id.client || before._item?.id.clock !== after._item?.id.clock;
+        }).map(([id]) => id);
+    }
+    finally {
+        a.destroy();
+        b.destroy();
+    }
+}
 export async function persistDemoScreenCausality(tx: TransactionSQL, actorId: string, contentId: string, generation: number, previous: Saved, current: Saved) {
-    for (const id of changedManagedDemoScreens(previous, current))
+    const changed = new Set(changedManagedDemoScreens(previous, current));
+    for (const chapterId of changedChapterLifecycles(previous, current)) {
+        // A hidden Screen is no longer in screenOrder; its immutable original gap identifies its parent.
+        const originals = await tx `SELECT screen_id::text FROM demo_screen_operations WHERE content_id=${contentId} AND generation=${generation} AND action='create' AND placement->>'chapterId'=${chapterId}`;
+        for (const original of originals)
+            changed.add(original.screen_id);
+    }
+    for (const id of changed)
         await tx `INSERT INTO demo_screen_watermarks(content_id,generation,screen_id,actor_id) VALUES(${contentId},${generation},${id},${actorId}) ON CONFLICT(content_id,generation,screen_id,actor_id) DO UPDATE SET sequence=nextval('demo_screen_causal_sequence')`;
 }

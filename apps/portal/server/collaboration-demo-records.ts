@@ -1,10 +1,12 @@
 import * as Y from 'yjs';
-import type { DemoScreenRecord } from '@ossie/shared';
+import type { DemoChapterRecord, DemoScreenRecord } from '@ossie/shared';
 import { ApiError } from './core';
+import { changedManagedDemoChapters } from './collaboration-demo-chapter-causality';
 import { changedManagedDemoScreens } from './collaboration-demo-screen-causality';
 type Saved = {
     state: Uint8Array;
     screens: DemoScreenRecord[];
+    chapters: DemoChapterRecord[];
 };
 const invalid = () => new ApiError(422, 'This Draft update is invalid or changes unsupported structure.');
 function same(a: unknown, b: unknown) {
@@ -25,6 +27,14 @@ function sameOrder(a: Y.Array<unknown>, b: Y.Array<unknown>) {
 }
 /** Demo native writes may edit labels, never replace their authoring containers. */
 export function assertRawDemoRecords(previous: Saved, current: Saved) {
+    const oldChapters = new Map(previous.chapters.map(r=>[r.id,r]));
+    if(oldChapters.size !== current.chapters.length)throw invalid();
+    for(const after of current.chapters){
+      const before=oldChapters.get(after.id);
+      if(!before || before.managed!==after.managed || before.deleted!==after.deleted)throw invalid();
+    }
+    const hiddenChapters=new Set(previous.chapters.filter(r=>r.deleted).map(r=>r.id));
+    if(hiddenChapters.size && changedManagedDemoChapters(previous,current).some(id=>hiddenChapters.has(id)))throw invalid();
     const old = new Map(previous.screens.map(r => [r.id, r])), next = new Map(current.screens.map(r => [r.id, r]));
     if (old.size !== next.size)
         throw invalid();
