@@ -201,7 +201,7 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
     renderItem={group => <Button variant="neutral" disabled={destinationDirty || moving} className="demo-outline-item" aria-current={active?.id === group.id ? "true" : undefined}
       onClick={() => { collaboration.boundary(); setSelected(group.id); setOutlineOpen(false); }}>{group.title}</Button>} />;
   const status = collaboration.stale ? "Draft generation changed · Local proposals retained"
-    : collaboration.demoGuide.unknown ? "Guide insertion unverified · Check outcome"
+    : collaboration.demoGuide.unknown ? "Guide action unverified · Check outcome"
     : collaboration.demoGuideDestination.unknown ? "Guide destination unverified · Check outcome"
     : collaboration.demoChapterMove.unknown ? "Chapter order unverified · Check move outcome"
     : collaboration.demoScreenMove.unknown ? "Screen order unverified · Check move outcome"
