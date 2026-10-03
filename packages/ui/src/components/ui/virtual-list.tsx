@@ -1,4 +1,4 @@
-import { defaultRangeExtractor, useVirtualizer, type Range } from "@tanstack/react-virtual";
+import { defaultRangeExtractor, measureElement, useVirtualizer, type Range } from "@tanstack/react-virtual";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 export type VirtualListProps<T> = {
@@ -27,6 +27,9 @@ export function VirtualList<T>({ items, getKey, renderItem, label, total, offset
     count: items.length,
     getScrollElement: () => viewport.current,
     estimateSize: () => 140,
+    // Responsive hidden ancestors report zero. Keep a positive estimate so the
+    // viewport can mount and measure its rows again when it becomes visible.
+    measureElement: (element, entry, instance) => measureElement(element, entry, instance) || 140,
     overscan: 3,
     getItemKey: index => getKey(items[index]!),
     // Retain the keyboard entry point and any actually focused row when scrolling.
