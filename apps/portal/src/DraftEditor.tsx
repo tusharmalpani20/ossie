@@ -12,7 +12,7 @@ import { useDraftHeaderCreation } from "./useDraftHeaderCreation";
 import { useDraftStepCreation } from "./useDraftStepCreation";
 import { useEffect, useRef, useState } from "react";
 import type { DocumentBlockPlacement } from "@ossie/shared";
-import { DocumentSectionCreateDialog } from "./DocumentSectionCreateDialog";
+import { useDraftSectionCreation } from "./useDraftSectionCreation";
 import { DocumentSectionMoveDialog } from "./DocumentSectionMoveDialog";
 import { DocumentMoveDialog } from "./DocumentMoveDialog";
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
@@ -46,10 +46,6 @@ export function DraftEditor({
   onHistory?: () => void;
 }) {
   const collaboration = useDraftCollaboration(receipt, onAccessLost);
-  const [createSection, setCreateSection] = useState<{
-    afterSectionId: string | null;
-  } | null>(null);
-  const createdSection = useRef<string | null>(null);
   const [moveSection, setMoveSection] = useState<string | null>(null);
   const [sectionNotice, setSectionNotice] = useState("");
   const [moveBlock, setMoveBlock] = useState<string | null>(null);
@@ -138,6 +134,12 @@ export function DraftEditor({
     : null;
   const documentDraft =
     collaboration.draft?.kind === "document" ? collaboration.draft : null;
+  const sectionCreation = useDraftSectionCreation({
+    draft: documentDraft, activeId: active?.id, state: collaboration.sectionCreation,
+    stale: collaboration.stale, create: collaboration.createSection,
+    check: collaboration.checkSectionCreation, review: collaboration.reviewSectionCreation,
+    onSelect: setSelected, onNotice: setSectionNotice,
+  });
   const stepCreation = useDraftStepCreation({
     draft: documentDraft, activeId: active?.id, state: collaboration.step,
     stale: collaboration.stale, create: collaboration.createStep,
@@ -190,17 +192,6 @@ export function DraftEditor({
   const openCallout = (type: "tip" | "alert", anchor: DocumentBlockPlacement) => {
     collaboration.boundary(); calloutCreation.open(type, anchor);
   };
-  useEffect(() => {
-    const id = createdSection.current;
-    if (!id || createSection || collaboration.stale || active?.id !== id)
-      return;
-    const title = document.getElementById(`draft-label-section-${id}-title`);
-    if (!title) return;
-    // The new selection must mount and the modal must close before handing off
-    // focus. Confirmed creation disables the Dialog's ordinary trigger return.
-    title.focus();
-    createdSection.current = null;
-  }, [createSection, active?.id, collaboration.stale, documentDraft]);
   const blankSection =
     documentDraft?.sections.find(
       (section) => section.id === active?.id && !section.blocks.length,
@@ -420,12 +411,12 @@ export function DraftEditor({
         <Button variant="neutral" disabled={collaboration.step.pending}
           onClick={() => void collaboration.checkStep()}>Check Step change status</Button>
       )}
-      {collaboration.sectionCreationProposal && !createSection && (
+      {collaboration.sectionCreationProposal && !sectionCreation.isOpen && (
         <p className="content-note" role="status">
           {collaboration.sectionCreationProposal}
         </p>
       )}
-      {collaboration.sectionCreation.unknown && !createSection && (
+      {collaboration.sectionCreation.unknown && !sectionCreation.isOpen && (
         <Button
           disabled={collaboration.sectionCreation.pending}
           onClick={() => void collaboration.checkSectionCreation()}
@@ -434,7 +425,7 @@ export function DraftEditor({
         </Button>
       )}
       {collaboration.sectionCreation.error &&
-        !createSection &&
+        !sectionCreation.isOpen &&
         !collaboration.historyUnavailable && (
           <p className="form-error" role="alert">
             {collaboration.sectionCreation.error}
@@ -789,12 +780,7 @@ export function DraftEditor({
                     !collaboration.synced
                   }
                   onClick={() => {
-                    setSectionNotice("");
-                    createdSection.current = null;
-                    setCreateSection({
-                      afterSectionId:
-                        active?.id === "draft" ? null : active!.id,
-                    });
+                    sectionCreation.open(active?.id === "draft" ? null : active!.id);
                   }}
                 >
                   {active?.id === "draft"
@@ -864,27 +850,7 @@ export function DraftEditor({
       {dividerDeletion.dialog}
       {gifCreation.dialog}
       {gifDeletion.dialog}
-      {createSection && documentDraft && !collaboration.stale && (
-        <DocumentSectionCreateDialog
-          draft={documentDraft}
-          afterSectionId={createSection.afterSectionId}
-          state={collaboration.sectionCreation}
-          onCreate={async (title, placement) => {
-            const id = await collaboration.createSection(title, placement);
-            createdSection.current = id;
-            setSelected(id);
-            setSectionNotice(
-              `Section “${title}” added. Select its title or add Text to begin.`,
-            );
-          }}
-          onCheck={() => void collaboration.checkSectionCreation()}
-          onReview={collaboration.reviewSectionCreation}
-          onClose={() => {
-            collaboration.reviewSectionCreation();
-            setCreateSection(null);
-          }}
-        />
-      )}
+      {sectionCreation.dialog}
       {moveSection &&
         documentDraft &&
         !collaboration.stale &&
