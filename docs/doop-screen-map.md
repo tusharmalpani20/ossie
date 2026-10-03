@@ -398,3 +398,15 @@ All eight actual renders inspected. [Plan059](../plans/059-demo-guide-bodies.md)
 | Unknown result | `denktnCAsK` | `ow_Pwmm3ZS` |
 
 All eight actual renders inspected before implementation. [Plan060](../plans/060-demo-guide-creation.md) records real desktop/narrow pointer/keyboard placement and review, required validation, peer-stale order, maximum-title wrapping, explicit reconnect review, same-identity creation Undo/Redo and narrow GET-only unknown recovery. Runtime retains full labels, existing presence/Contents and controls, requiring more vertical scrolling than compact static compositions. Captured Guide deletion, appearance and playback remain targets.
+
+
+## Whole-Demo Restore states — slice065
+
+| State | Desktop | Narrow |
+| --- | --- | --- |
+| Canonical-equal ready comparison | `gxWztuz-rO` | `z2eYzDBNIz` |
+| Protected media blocked | `kgnEm49ZAI` | `7N3oDkUMzz` |
+| Confirmed receipt with newer current Draft | `MeAw633c0e` | `iOA2PX-VeC` |
+| Private access cleared | `0ZexNejLju` | `C94pyi4HM0` |
+
+Root personally inspected all eight actual renders at1280×800/390×844. These new frozen adaptations preserve existing Restore modal/sheet anatomy, original octopus, named current/requested states and unchanged-Publication boundary. Fit, spacing, hierarchy, contrast, alignment, realistic synthetic labels and brand pass visual inspection; this is not an accessibility audit. Ready generation1/revision254 and success255/256 are illustrative design data. Runtime retains full field comparisons and media location labels, so long sheets scroll. [Plan065](../plans/065-demo-draft-restore.md) records accepted implementation and live confirmation, recovery, peer-stale and access-clearing evidence. The media blocker uses a clearly identified simulated successful review response; real original verification and atomic rejection are covered by server tests. Static frames do not prove generation replacement, recovery or permissions.
