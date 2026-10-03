@@ -109,6 +109,19 @@ export function createDraftCreationActions(getRoom: () => CreationRoom | null) {
       room.history.confirmDivider(result);
       return result.dividerId;
     },
+    async reviewHeaderDeletion(headerId: string) {
+      const room = prepare();
+      const review = await room.headers.reviewDeletion(headerId);
+      confirmed(room);
+      return review;
+    },
+    async deleteHeader(headerId: string, placement: DocumentBlockPlacement, expectedRevision: number, reviewedTitle: string) {
+      const room = prepare();
+      const result = await room.headers.delete(headerId, placement, expectedRevision, reviewedTitle);
+      confirmed(room);
+      room.history.confirmHeader(result);
+      return result.headerId;
+    },
     async createHeader(title: string, placement: DocumentBlockPlacement) {
       const room = prepare();
       const result = await room.headers.create(title, placement);

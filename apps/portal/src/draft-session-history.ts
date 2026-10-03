@@ -284,8 +284,8 @@ export class DraftSessionHistory {
   }
   confirmHeader(operation: DocumentHeaderOperation) {
     if (this.headerReceipts.has(operation.operationId) || operation.revision <= this.headerRevision) return;
-    if (operation.action !== "create" || operation.sourceOperationId !== null)
-      throw new Error("Only the original Header insertion can enter history.");
+    if (!["create", "delete"].includes(operation.action) || operation.sourceOperationId !== null)
+      throw new Error("Only an original Header creation or deletion can enter history.");
     this.actor.stopCapturing();
     this.drop(this.redo.splice(0));
     this.undo.push({ type: "header", header: { ...structuredClone(operation), sourceOperationId: operation.operationId } });
