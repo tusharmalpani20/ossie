@@ -2,30 +2,11 @@ import { useRef, useState } from "react";
 import { documentBlockPlacement, type DocumentBlockPlacement, type DocumentDraft, type DocumentStep } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@ossie/ui/components/dialog";
-import { DocumentBodyRenderer } from "./DocumentBodyRenderer";
-import { DocumentAnnotatedImage } from "./DocumentAnnotatedImage";
+import { DocumentStepSnapshot } from "./DocumentStepSnapshot";
 import { documentBlockName } from "./document-block-name";
 import type { StructureView } from "./draft-structure-controller";
 import "./document-step-delete.css";
 
-function StepSnapshot({ step, projectId }: { step: DocumentStep; projectId: string }) {
-  const [imageFailed, setImageFailed] = useState(false);
-  const empty = step.body.content.every(node => node.type === "paragraph" && node.content.length === 0);
-  return <div className="document-step-delete-preview">
-    <h3>{step.title}</h3>
-    {empty ? <p className="content-meta">Empty body</p> : <DocumentBodyRenderer body={step.body} />}
-    {step.assetId === null ? <p className="content-meta">No screenshot</p> : <>
-      {!imageFailed ? <DocumentAnnotatedImage
-        src={`/api/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(step.assetId)}/original`}
-        altText={step.altText} decorative={step.decorative} annotations={step.annotations} crop={step.crop}
-        onError={() => setImageFailed(true)} />
-        : <p className="content-meta">Screenshot preview unavailable. The reviewed Step remains deletable; Undo needs its retained image.</p>}
-      <p className="content-meta"><strong>{step.decorative ? "Decorative image" : "Informative image"}</strong>{!step.decorative && <>: {step.altText}</>}</p>
-      {step.crop && <p className="content-meta">Saved Crop</p>}
-    </>}
-    {step.sourceUrl && <p className="content-meta">Source: <a href={step.sourceUrl} target="_blank" rel="noopener noreferrer nofollow">{step.sourceUrl}</a></p>}
-  </div>;
-}
 
 export type StepDeletionReview = { stepId: string; step: DocumentStep; draft: DocumentDraft; revision: number; placement: DocumentBlockPlacement };
 export function DocumentStepDeleteDialog({ projectId, draft, reviewed, state, trigger, onDelete, onRefresh, onCheck, onClose }: {
@@ -71,10 +52,10 @@ export function DocumentStepDeleteDialog({ projectId, draft, reviewed, state, tr
       <p className="content-note">Reviewed Step in “{section?.title || "the reviewed Section"}", {previous ? `after “${documentBlockName(previous)}”` : "at the start"}{next ? ` and before “${documentBlockName(next)}”` : ", at the end"}.</p>
       <div className="document-step-delete-snapshots">
         <div>{needsReview && <p className="content-meta"><strong>Reviewed Step</strong></p>}
-          <StepSnapshot key={`review:${reviewed.revision}`} step={reviewed.step} projectId={projectId} /></div>
+          <DocumentStepSnapshot key={`review:${reviewed.revision}`} step={reviewed.step} projectId={projectId} /></div>
         {!locked && needsReview && current?.type === "step" && <div>
           <p className="content-meta"><strong>Current Step in “{currentSection?.title}”</strong></p>
-          <StepSnapshot key={JSON.stringify(current)} step={current} projectId={projectId} />
+          <DocumentStepSnapshot key={JSON.stringify(current)} step={current} projectId={projectId} />
         </div>}
       </div>
       {state.unknown ? <p className="content-meta">Your reviewed whole Step and position are retained. Editing and dismissal wait for the confirmed result.</p>
