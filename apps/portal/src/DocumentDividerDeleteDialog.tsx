@@ -66,7 +66,9 @@ export function DocumentDividerDeleteDialog({ draft, reviewed, state, trigger, o
       {!locked && missing && <p className="form-error" role="alert">This Divider is no longer available. Cancel and choose another block.</p>}
       {!locked && changed && <p className="form-error" role="alert">The Divider’s position changed. Review its current position before confirming again.</p>}
       {!locked && currentSection && needsReview && <p className="content-meta">Current Section: “{currentSection.title}”.</p>}
-      {(error || state.error) && <p className="form-error" role="alert">{error || state.error}</p>}
+      {(error || state.error) && <p className="form-error" role="alert">
+        {state.conflict ? "The Draft changed after your review. Review the current Divider position before confirming again." : error || state.error}
+      </p>}
       {!locked && needsReview && <Button variant="neutral" disabled={missing} onClick={refresh}>Review current position</Button>}
       {state.unknown && <Button disabled={state.pending} onClick={onCheck}>Check deletion status</Button>}
       <div className="document-dialog-actions">

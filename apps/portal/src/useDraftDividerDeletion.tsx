@@ -52,6 +52,7 @@ export function useDraftDividerDeletion({ draft, activeId, state, stale, prepare
     async open(id: string) {
       if (target || preparing || stale || state.pending || state.unknown) return;
       trigger.current = document.activeElement as HTMLElement | null;
+      onNotice("");
       review();
       try { await load(id); }
       catch (reason) { onNotice(reason instanceof Error ? reason.message : "The Divider could not be reviewed."); }
