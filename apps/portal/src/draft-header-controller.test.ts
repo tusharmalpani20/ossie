@@ -247,3 +247,165 @@ test("definitive session denial clears the unresolved Header attempt before any 
     expect(c.view.unknown).toBe(false);
   } finally { c.destroy(); f.doc.destroy(); }
 });
+
+
+// Native edits retain whitespace; deletion must not reuse creation trimming.
+const retainedTitle = "  References after a peer edit  ";
+function retainReviewedHeader(f: ReturnType<typeof fixture>) {
+  createDocumentHeader(f.doc, f.headerId, retainedTitle, f.placement, {});
+  const title = ((f.doc.getMap("draft").get("blocks") as Y.Map<Y.Map<unknown>>).get(f.headerId)!.get("title")) as Y.Text;
+  title.delete(0, title.length); title.insert(0, retainedTitle);
+}
+async function retainedHeaderDigest(id: string) {
+  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify({ id, type: "header", title: retainedTitle })));
+  return [...new Uint8Array(bytes)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+test("ordinary Header deletion preserves the reviewed revision and resolves a lost response with one exact GET", async () => {
+  const f = fixture();
+  retainReviewedHeader(f);
+  let posts = 0, checks = 0, operationId = "";
+  const request = (async (path: string, body?: DocumentHeaderProposal) => {
+    if (path.endsWith(f.content.id)) return { ...f.current(), content: { ...f.content, revision: 3 } };
+    if (body) {
+      posts++; operationId = path.split("/").at(-1)!;
+      expect(body).toEqual({ generation: 1, action: "delete", headerId: f.headerId, title: null, placement: f.placement, expectedRevision: 3, sourceOperationId: null, expectedOperationId: null });
+      throw new ApiError("Lost response");
+    }
+    checks++;
+    expect(path).toBe(`/api/contents/${f.content.id}/header-operations/${operationId}?generation=1`);
+    const copy = new Y.Doc();
+    try {
+      Y.applyUpdate(copy, Y.encodeStateAsUpdate(f.doc));
+      removeDocumentHeader(copy, f.headerId, f.placement, {});
+      return { content: { ...f.content, revision: 4 }, draft: decodeDraft(Y.encodeStateAsUpdate(copy)), stateBase64: Buffer.from(Y.encodeStateAsUpdate(copy)).toString("base64"),
+        operation: { operationId, action: "delete", headerId: f.headerId, placement: f.placement, headerDigest: await retainedHeaderDigest(f.headerId), sourceOperationId: null, generation: 1, revision: 4 } };
+    } finally { copy.destroy(); }
+  }) as typeof api;
+  const c = controller(f, request);
+  try {
+    const reviewedTitle = retainedTitle;
+    const pending = c.delete(f.headerId, f.placement, 3, reviewedTitle).catch(reason => reason);
+    await until(() => c.view.unknown);
+    c.dismissError();
+    expect(c.view.unknown).toBe(true);
+    await c.check();
+    expect(c.view.unknown).toBe(false);
+    expect((await pending).action).toBe("delete");
+    expect(posts).toBe(1); expect(checks).toBe(1);
+    expect(decodeDraft(Y.encodeStateAsUpdate(f.doc))).toHaveProperty("sections.0.blocks", []);
+  } finally { c.destroy(); f.doc.destroy(); }
+});
+
+test("ordinary deletion inverses restore on Undo and remove on Redo without changing the original source", async () => {
+  const f = fixture();
+  retainReviewedHeader(f);
+  const entry = { operationId: crypto.randomUUID(), sourceOperationId: crypto.randomUUID(), action: "delete" as const,
+    headerId: f.headerId, placement: f.placement, generation: 1, revision: 3, headerDigest: await retainedHeaderDigest(f.headerId) };
+  for (const direction of ["undo", "redo"] as const) {
+    let captured: DocumentHeaderProposal | undefined;
+    const request = (async (path: string, body?: DocumentHeaderProposal) => {
+      if (path.endsWith(f.content.id)) return { ...f.current(), content: { ...f.content, revision: 3 } };
+      captured = body;
+      throw new ApiError("Concurrent change", 409);
+    }) as typeof api;
+    const c = controller(f, request);
+    try {
+      await expect(c.inverse(entry, direction, entry.operationId)).rejects.toThrow("Concurrent change");
+      expect(captured).toMatchObject({ action: direction === "undo" ? "restore" : "remove", sourceOperationId: entry.sourceOperationId,
+        expectedOperationId: entry.operationId, expectedRevision: null });
+    } finally { c.destroy(); }
+  }
+  f.doc.destroy();
+});
+
+test("ordinary deletion refuses wrong source, gap, revision and visible lifecycle receipts before applying state", async () => {
+  for (const malformed of ["source", "gap", "revision", "lifecycle", "title", "extra"] as const) {
+    const f = fixture();
+    retainReviewedHeader(f);
+    const before = Y.encodeStateAsUpdate(f.doc);
+    const request = (async (path: string) => {
+      if (path.endsWith(f.content.id)) return { ...f.current(), content: { ...f.content, revision: 2 } };
+      const copy = new Y.Doc();
+      try {
+        Y.applyUpdate(copy, before);
+        if (malformed !== "lifecycle") removeDocumentHeader(copy, f.headerId, f.placement, {});
+        if (malformed === "title") {
+          const text = ((copy.getMap("draft").get("blocks") as Y.Map<Y.Map<unknown>>).get(f.headerId)!.get("title")) as Y.Text;
+          text.delete(0, text.length); text.insert(0, "Peer changed retained title");
+        }
+        const result = { content: { ...f.content, revision: 3 }, draft: decodeDraft(Y.encodeStateAsUpdate(copy)), stateBase64: Buffer.from(Y.encodeStateAsUpdate(copy)).toString("base64"),
+          operation: { operationId: path.split("/").at(-1)!, action: "delete", headerId: f.headerId,
+            placement: malformed === "gap" ? { ...f.placement, nextBlockId: createId() } : f.placement,
+            headerDigest: await retainedHeaderDigest(f.headerId), sourceOperationId: malformed === "source" ? crypto.randomUUID() : null,
+            generation: 1, revision: malformed === "revision" ? 4 : 3 } };
+        if (malformed === "extra") Object.assign(result.operation, { unexpected: true });
+        return result;
+      } finally { copy.destroy(); }
+    }) as typeof api;
+    const c = controller(f, request), pending = c.delete(f.headerId, f.placement, 2, retainedTitle).catch(reason => reason);
+    try {
+      await until(() => c.view.unknown);
+      expect(Y.encodeStateAsUpdate(f.doc)).toEqual(before);
+    } finally { c.destroy(); await pending; f.doc.destroy(); }
+  }
+});
+
+
+test("stale ordinary deletion never rebases its reviewed revision to the fresh read", async () => {
+  const f = fixture();
+  retainReviewedHeader(f);
+  const before = Y.encodeStateAsUpdate(f.doc);
+  let posts = 0;
+  const request = (async (path: string, body?: DocumentHeaderProposal) => {
+    if (path.endsWith(f.content.id)) return { ...f.current(), content: { ...f.content, revision: 4 } };
+    posts++;
+    expect(body!.expectedRevision).toBe(3);
+    throw new ApiError("The reviewed Draft changed", 409);
+  }) as typeof api;
+  const c = controller(f, request);
+  try {
+    await expect(c.delete(f.headerId, f.placement, 3, retainedTitle)).rejects.toThrow("reviewed Draft changed");
+    expect(posts).toBe(1);
+    expect(c.view.conflict).toBe(true);
+    expect(c.view.unknown).toBe(false);
+    expect(Y.encodeStateAsUpdate(f.doc)).toEqual(before);
+  } finally { c.destroy(); f.doc.destroy(); }
+});
+
+test("Header deletion review flushes first and returns the authoritative exact gap and revision", async () => {
+  const f = fixture();
+  retainReviewedHeader(f);
+  let flushed = false, reads = 0;
+  const request = (async (path: string) => {
+    expect(flushed).toBe(true);
+    expect(path).toBe(`/api/contents/${f.content.id}`);
+    reads++;
+    return { content: { ...f.content, revision: 7 }, draft: decodeDraft(Y.encodeStateAsUpdate(f.doc)) };
+  }) as typeof api;
+  const c = new DraftHeaderController(f.content.id, 1, f.doc, {} as HocuspocusProvider, () => {}, async () => {}, () => true,
+    async () => { flushed = true; }, request);
+  try {
+    const review = await c.reviewDeletion(f.headerId);
+    expect(review.revision).toBe(7);
+    expect(review.placement).toEqual(f.placement);
+    expect(review.draft.sections[0]!.blocks[0]).toEqual({ id: f.headerId, type: "header", title: retainedTitle });
+    expect(reads).toBe(1);
+    expect(c.view.pending).toBe(false);
+  } finally { c.destroy(); f.doc.destroy(); }
+});
+
+test("Header deletion review refuses an older room and a missing target without exposing a proposal", async () => {
+  for (const generation of [1, 2]) {
+    const f = fixture();
+    let checked = 0, stale = false;
+    const request = (async () => ({ ...f.current(), content: { ...f.content, generation } })) as typeof api;
+    const c = controller(f, request, () => true, async () => { checked++; }, () => { stale = true; });
+    try {
+      await expect(c.reviewDeletion(f.headerId)).rejects.toThrow(generation === 2 ? "current generation" : "no longer available");
+      expect(stale).toBe(generation === 2);
+      expect(checked).toBe(generation === 2 ? 1 : 0);
+      expect(c.view.pending).toBe(false);
+    } finally { c.destroy(); f.doc.destroy(); }
+  }
+});

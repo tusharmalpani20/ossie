@@ -134,3 +134,46 @@ test("native Header title Undo preserves a second actor's appended characters", 
     expect(history.unavailable).toBe("");
   } finally { history.destroy(); actor.destroy(); peer.destroy(); doc.destroy(); }
 });
+
+test("ordinary Header deletion is its own actor group and keeps its original direction through Undo/Redo", async () => {
+  const { createDocumentHeader, removeDocumentHeader, restoreDocumentHeader, decodeDraft, editDraftLabel, documentHeaderRecords } = await import("@ossie/shared");
+  const doc = new Y.Doc();
+  Y.applyUpdate(doc, buildBlankDraft("document", "Guide", "").state);
+  const actor = new ActorDraftUndo(doc), history = new DraftSessionHistory(actor, () => {});
+  try {
+    const draft = decodeDraft(Y.encodeStateAsUpdate(doc));
+    if (draft.kind !== "document") throw new Error();
+    const headerId = createId(), placement = { sectionId: draft.sections[0]!.id, previousBlockId: null, nextBlockId: null };
+    createDocumentHeader(doc, headerId, "Peer-created heading", placement, {}); // Created by another actor; no local insertion group.
+    const blocks = doc.getMap("draft").get("blocks") as Y.Map<Y.Map<unknown>>, originalMap = blocks.get(headerId);
+    actor.edit({ type: "draft", field: "title" }, "Own revised title");
+    actor.stopCapturing();
+    removeDocumentHeader(doc, headerId, placement, {});
+    const deletionId = crypto.randomUUID();
+    history.confirmHeader({ operationId: deletionId, sourceOperationId: null, action: "delete", headerId, placement, headerDigest: "a".repeat(64), generation: 1, revision: 3 });
+    editDraftLabel(doc, { type: "draft", field: "summary" }, "Independent peer Summary", {});
+    let revision = 3;
+    const run = (direction: "undo" | "redo") => history.run(direction, async () => { throw new Error("Unexpected move"); },
+      undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined,
+      async (entry, actualDirection) => {
+        expect(entry.action).toBe("delete");
+        expect(entry.sourceOperationId).toBe(deletionId);
+        if (actualDirection === "undo") restoreDocumentHeader(doc, headerId, entry.placement, {});
+        else removeDocumentHeader(doc, headerId, entry.placement, {});
+        return { ...entry, action: actualDirection === "undo" ? "restore" : "remove", operationId: crypto.randomUUID(), revision: ++revision };
+      });
+    expect(history.undo).toHaveLength(2);
+    await run("undo");
+    expect(documentHeaderRecords(doc)[0]!.deleted).toBe(false);
+    await run("undo");
+    expect(decodeDraft(Y.encodeStateAsUpdate(doc)).title).toBe("Guide");
+    await run("redo"); await run("redo");
+    expect(documentHeaderRecords(doc)[0]!.deleted).toBe(true);
+    await run("undo");
+    expect(blocks.get(headerId)).toBe(originalMap);
+    const saved = decodeDraft(Y.encodeStateAsUpdate(doc));
+    expect(saved.summary).toBe("Independent peer Summary");
+    expect(saved.title).toBe("Own revised title");
+    expect(history.unavailable).toBe("");
+  } finally { history.destroy(); actor.destroy(); doc.destroy(); }
+});
