@@ -23,3 +23,8 @@ The 2026-10-01 record settles initial sharing, public access, retention, and col
 
 
 The latest verified Demo increment is [slice060: point Guide creation](../plans/060-demo-guide-creation.md). Its acceptance record distinguishes the shipped retained insertion/Undo/Redo path from subsequent Guide deletion, appearance, playback/history and distribution work.
+
+
+## Guide bubble appearance — slice062
+
+[Plan062](../plans/062-demo-guide-appearance.md) implements preferred Automatic/Above/Right/Below/Left placement and pointer visibility on existing visible point Guides. Optional nondefault scalars preserve legacy canonical bytes and retained containers. Copied per-field review preserves independent peer edits; overlap and offline reconnect require explicit review. Native actor history composes with full Guide creation/deletion, while whole-unit source guards include appearance tombstones. Desktop/narrow browser acceptance, keyboard reading, private access clearing and required checks pass. Independent read-only revision238 proof verifies42 declared actions,238 atomic History/Audit entries,478 exact media claims and unchanged original history, receipts and media. The private editor preview adapts and scrolls long instructions without moving the selected target. Preview/playback, readable history/Restore, other Overlay kinds and distribution remain targets; the full application goal continues.
