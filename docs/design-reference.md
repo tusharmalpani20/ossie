@@ -643,3 +643,19 @@ Root personally inspected all six actual final Doop screenshots before UI implem
 | Peer title/contained Text stale comparison | `Ql916-0FAS` | `-rnK5SWHnW` |
 
 Fit: complete static actions and shadows fit both widths; runtime long contents use internal scrolling. Spacing: grouped snapshot, named gap, consequences and actions remain distinct. Hierarchy: Section title/count, ordered block names, rich prose and image context are readable. Contrast: semantic danger/status use explicit text cues. Alignment: desktop stale snapshots share columns; narrow snapshots/actions stack. Realism: Workflow contains Verify the working copy and source-checklist Text after Prepare Section/before Finish Section, with informative screenshot/Highlight/Crop/source. Branding: original purple octopus. Unknown retains the reviewed unit and position, locks dismissal/repeat and offers one Check. Stale requires explicit Review current Section. At least one active Section must remain. Static references do not establish retained ownership, media protection, persistence, recovery or focus; browser acceptance remains required.
+
+
+## Demo screenshot-only Screen insertion references — slice 051
+
+Root personally inspected all eight final Doop screenshots before runtime acceptance. Existing frames remain unchanged. The new references use the established Ossie Pop system, original purple octopus and shared Dialog/Button/Field anatomy. Implementation is in progress; final browser acceptance remains pending.
+
+| State | Desktop 1280×800 | Narrow 390×844 | Contract |
+| --- | --- | --- | --- |
+| Selected screenshot-only Screen | `VbizG6RUPL` | `PpAlbuLqJR` | Named Chapter and Screen count, uncropped screenshot stage, native Screen title/alt inspector and explicit no-Overlays context. Existing captured Guides remain read-only stage context. |
+| Project Library image review | `EsXSYtU-2F` | `RlSRp-2VgN` | Bounded Project image picker, chosen screenshot preview, required title/alt and exact human gap after Welcome/before Choose template in the reviewed Chapter. New Screens have no Overlays. |
+| Insertion outcome unknown | `JJAZPur88u` | `0dtDyhJhzR` | Frozen image/title/alt/gap, editing paused and one exact Check Screen outcome action; dismissal and repeated Add remain locked. The proposed Screen is not shown as already inserted. |
+| Stale reviewed position | `OIsiaTJzOk` | `gzfqH5JZAt` | Original gap remains separate from the current peer-changed Chapter order. Explicit Review current position and Cancel are available; Add stays disabled until fresh review. |
+
+Seven visual checks pass: complete actions and shadows fit both widths; 16px action spacing and separated preview/field/error groups; clear Chapter/stage/inspector/dialog hierarchy; readable inherited semantic colors; aligned desktop columns and stacked narrow controls; realistic Projects screenshot, filename/dimensions and named neighbors rather than opaque IDs; original octopus branding. The narrow preview and stale comparison were adjusted for fit. Static screenshots do not establish synchronization, authorization, virtualization, source verification, keyboard focus or persistence.
+
+These frames cover existing Project Library image insertion only. They do not enable inline upload/capture, Screen moves/deletion, overlay creation/editing, Draft Preview, Publish or viewer navigation tools. The Media Asset and existing Publications remain unchanged.

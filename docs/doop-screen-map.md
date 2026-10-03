@@ -311,3 +311,13 @@ All four screenshots were reviewed after edits. The no-instance illustration is 
 
 ## Reviewed Document Embed at both widths
 - Desktop `RHVYlXoe4Z` (1280×800) and narrow `woWrV2UawR` (390×844) show the same published-copy Link, Project-unique slug route inside iframe code, current publication theme, link-specific analytics, expiry and revocation. The mobile sheet keeps its preview, dimensions, frame title, wrapped code, and Copy action within the viewport. Both were screenshot reviewed after the desktop route/copy correction and narrow frame creation. Real iframe framing, focus, and analytics need browser verification.
+
+
+## Reviewed Demo screenshot-only Library insertion — slice 051
+
+- Selected Screen: desktop `VbizG6RUPL`, narrow `PpAlbuLqJR`. Named Chapter and Screen position, uncropped screenshot and editable title/alt are visible; the new Screen has no Overlays.
+- Project Library review: desktop `EsXSYtU-2F`, narrow `RlSRp-2VgN`. Project-scoped image selection leads to required title/alt review and an exact named Chapter gap after Welcome/before Choose template.
+- Exact insertion outcome unknown: desktop `JJAZPur88u`, narrow `0dtDyhJhzR`. Frozen image, labels and gap remain visible; editing, dismissal and repeat insertion stay locked while Check Screen outcome resolves the exact attempt.
+- Stale position: desktop `OIsiaTJzOk`, narrow `gzfqH5JZAt`. Reviewed and current peer-changed order remain separate, with explicit Review current position/Cancel and Add disabled until fresh review.
+
+Root personally inspected all eight final 1280×800 and 390×844 screenshots for fit, spacing, hierarchy, contrast, alignment, realism and original-octopus branding. Existing frames remain unchanged. Implementation is in progress pending final browser acceptance; static references do not prove authorization, focus, source verification, synchronized history or picker virtualization. The scope is screenshot-only insertion from existing Project Media Assets, leaving those assets and existing Publications unchanged. Inline upload/capture, Screen moves/deletion, new overlay tools, Draft Preview and Publish remain outside this slice.
