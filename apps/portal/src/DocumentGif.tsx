@@ -8,6 +8,8 @@ type Props = {
   gif: SavedGif;
   /** Changes of generation, selection or authority must discard local playback. */
   resetKey: string;
+  /** Destructive review shows a still without offering playback. */
+  previewOnly?: boolean;
   onImageFailure?: () => void;
   onLibrary?: () => void;
 };
@@ -17,7 +19,7 @@ export function DocumentGif(props: Props) {
   return <GifImage key={`${props.projectId}:${props.gif.id}:${props.gif.assetId}:${props.resetKey}`} {...props} />;
 }
 
-function GifImage({ projectId, gif, onImageFailure, onLibrary }: Props) {
+function GifImage({ projectId, gif, onImageFailure, onLibrary, previewOnly = false }: Props) {
   const [playing, setPlaying] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState<string | null>(null);
@@ -47,7 +49,7 @@ function GifImage({ projectId, gif, onImageFailure, onLibrary }: Props) {
           setFailed(true);
           onImageFailure?.();
         }} />}
-      {!failed && <div className="document-gif-actions">
+      {!failed && !previewOnly && <div className="document-gif-actions">
         <Button onClick={() => {
           // Removing the animated image stops playback. A new mount restarts it.
           setAttempt(value => value + 1);
@@ -55,7 +57,7 @@ function GifImage({ projectId, gif, onImageFailure, onLibrary }: Props) {
         }}>{playing ? "Pause GIF" : "Play GIF"}</Button>
         <span role="status">{loaded !== src ? "Loading GIF…" : playing ? "Playing" : "Paused"}</span>
       </div>}
-      <p className="content-meta">Pause shows a still; playing again restarts.</p>
+      {!previewOnly && <p className="content-meta">Pause shows a still; playing again restarts.</p>}
       </div>
       <figcaption>
         <strong>{gif.decorative ? "Decorative" : "Informative"}</strong>

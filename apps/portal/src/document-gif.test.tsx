@@ -36,3 +36,12 @@ test("historical GIF preview needs no body and excludes GIFs from the Step count
   expect(html).toContain("Play GIF");
   expect(html).not.toContain("/original");
 });
+
+test("a destructive GIF review is static and retains description without playback controls", () => {
+  const html = renderToStaticMarkup(<DocumentGif projectId="project" gif={gif} resetKey="deletion-review" previewOnly />);
+  expect(html).toContain("/media/gif-asset/thumbnail");
+  expect(html).toContain('alt="References open beside the article"');
+  expect(html).toContain("Informative");
+  expect(html).not.toContain("/original");
+  expect(html).not.toContain("Play GIF");
+});
