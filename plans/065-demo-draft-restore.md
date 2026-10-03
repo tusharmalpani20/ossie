@@ -1,0 +1,31 @@
+# Slice065: whole-Demo Working Draft Restore
+
+Status: planned; implementation not yet shipped.
+
+## Accepted requirement
+
+An Organization Admin or Project Owner selects a retained Demo history point, reviews it against the authoritative current Working Draft and explicitly restores that entire state. Members retain read-only history access. Exact current generation/revision comparison prevents overwriting unreviewed peer edits. Restore creates a new generation, revision, History/Audit point and actor operation receipt even when visible content is equal. Old history, original media, Publications and Links stay intact. Repairable empty starts, broken destinations and terminal Next remain valid authoring states; Restore does not impose Publish validation.
+
+Read product role/audit rules, authoring/history flow, Demo authoring, distribution and architecture generation replacement contracts. Root reviewed the existing Document Restore implementation, route admission, receipt schema, room retirement and client recovery. Independent source discovery confirmed these accepted requirements and Demo-specific risks. No new permission/privacy/retention decision is required.
+
+## Design references
+
+Demo history's current populated/selected/empty/loading/failure frames inspected in064 explicitly show read-only inspection. They are not evidence that Demo Restore is designed or shipped. Root additionally inspected established whole-Draft Restore confirmationkcezurzON3/opvJQW6-Su, unknownl7WE17AfPr/ax4b3NW_wu, pendingh2ZqbG_yJX/bGogcz6tfY and failednSUTSigBZg/G3VbIlqif2 renders. Reuse their shared desktop modal/narrow sheet anatomy, named current/requested comparison, unchanged-Publication note, focus and disabled-repeat states. Before accepting Demo UI, inspect/record appropriate Demo adaptations and missing-media/access/success states; no unrelated frame edits.
+
+## Implementation boundaries
+
+- Reuse the existing content-scoped Restore endpoint paths, strict request shape, origin enforcement, streamed actor/content admission and room-tail lifecycle pinning. Extend by actual authorized kind while preserving existing Document response contracts and tests. Share the established generation replacement boundary rather than merge bytes into an old room.
+- Keep typed Demo review/proposal/operation/status/outcome contracts. Media blockers use readable Screen locations, including retained hidden units. Add readable restoration history/filter/search mappings without rewriting old Audit Events.
+- Read the selected source independently of detail's predecessor. Validate exact History/Audit/content/Project/actor/kind/schema linkage and copy the selected encoded Yjs snapshot exactly. Never reconstruct it from visible canonical fields: hidden Chapters/Screens/Guides, body containers, flag absence and appearance tombstones must survive. New current-room legacy body preparation must not alter immutable selected/new History bytes.
+- Verify every distinct retained Screen asset, including hidden Screen/Chapter units: same Project, selected-history protection, durable byte size/SHA, full accepted-format oriented decode, and matching metadata plus every retained Screen's intrinsic dimensions. Missing/corrupt media rejects atomically; do not substitute another capture or use today's upload limit for retained originals.
+- Reuse the existing kind-neutral receipt table only after confirming actorUUID/content/digest matching and purge tombstones remain valid. Its existing schema has no Document-kind constraint. Do not migrate/rename durable data just to match a new code name. Final fresh session/lease checks surround atomic current state/projection/metadata, generation/revision, History/Audit, exact hidden-inclusive media claims, Project revision and receipt. Retire obsolete gates only after durable success.
+- Exact authorized status/replay precedes old-generation comparison and returns original receipt separately from newer current state. Old semantic outcomes remain recoverable without merging old bytes or adding actions to new actor history.
+- Add Owner/Admin review entry from saved history, full current/requested comparison, protected-media readiness, confirmation and pending/unknown/failed/success states. Reuse shared controls and generation recovery patterns. Persist only scoped operation identity/guards before POST; reload must resolve pending/unknown Restore by GET before mounting another editor. Keep Document recovery keys compatible; no private snapshots in browser storage.
+
+## Verification
+
+Test-first real HTTP/PostgreSQL coverage for Admin/Owner versus Member/unrelated/extension/expired sessions, source identity/corruption independent of predecessor, same-visible restore, stale revision/generation and exact UUID replay/status after newer edits/restorations, strict fields/origin/admission, room loading/unloading and queued old writes, final lease/expiry rollback, purge scrubbing and unchanged old history/media. Demo-specific cases must prove exact encoded/native hidden-unit retention, legacy body preparation, full original decode/oriented dimensions, complete source claims and broken navigation retention. Preserve Document Restore/history regressions.
+
+Client tests cover strict response identity, stale reads, duplicate prevention, definite failure versus unknown, GET-only Check, storage isolation/reload before editor entry, old generation proposal retirement and private access clearing. Run required `bun run check`. Root owns DB/service/browser execution; delegate only bounded independent source/tests/UI work after interfaces are settled. Inspect real desktop/narrow Owner/Admin and Member behavior against actual Doop frames, keyboard/focus, loading/media blockers, peer edits while review is open, lost-success and reload recovery. Declare synthetic mutations before browser actions and independently prove every exact new generation/history/audit/media transition plus unchanged prior bytes. Commit small focused pieces; external pushes remain pending direct authorization.
+
+No historical Demo player, new Overlay kinds, publishing, public Links or exports are introduced here; they remain required parts of the full application goal.
