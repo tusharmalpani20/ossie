@@ -46,6 +46,8 @@ export function DemoGuideDestinationFields({ draft, guide, state, connected, dis
   const unchanged = !!destination && JSON.stringify(destination) === JSON.stringify(guide.destination);
   useEffect(() => { onDirty(!!proposal || locked); }, [proposal, locked, onDirty]);
   useEffect(() => { alive.current = true; return () => { alive.current = false; onDirty(false); }; }, [onDirty]);
+  // A reviewed revision cannot authorize Apply across a connection loss.
+  useEffect(() => { if (!connected) setReview(null); }, [connected]);
 
   async function prepare(refresh: boolean) {
     if (busy.current || disabled || state.pending || state.unknown || !connected) return;
@@ -117,7 +119,7 @@ export function DemoGuideDestinationFields({ draft, guide, state, connected, dis
       : value.type === "finish" ? "This Guide completes the Demo."
       : "The selected target keeps its identity when Screens or Chapters move."}</small>
     {proposal && proposed && <p>Proposed: {proposed.choice} → {proposed.target}{proposed.error ? ` · ${proposed.error}` : ""}</p>}
-    {stale && <p role="status">The saved destination or its targets changed. Your proposal is retained. Review the current destination before applying.</p>}
+    {stale && !state.unknown && <p role="status">The saved destination or its targets changed. Your proposal is retained. Review the current destination before applying.</p>}
     {!connected && proposal && <p role="status">Offline · Proposal not applied. Reconnect, then review the current destination.</p>}
     {(error || state.error) && <p id="demo-destination-error" className="form-error" role="alert">{error || state.error}</p>}
     {state.unknown ? <><p role="status">The result is not confirmed. Check reads this same attempt’s outcome and does not send another change.</p>
