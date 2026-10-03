@@ -218,7 +218,7 @@ test('ordinary terminal deletion preserves Next for repair while insertion histo
         const last = d.chapters[0]!.screens[1]!, first = d.chapters[0]!.screens[0]!, p = demoScreenPlacement(d, last.id);
         const consequences = demoScreenDeletionConsequences(d, last.id, p);
         expect(consequences.nextChanges).toEqual([{ chapterId: p.chapterId, screenId: first.id, overlayId: first.overlays[0]!.id, beforeScreenId: last.id, afterScreenId: null }]);
-        expect(consequences.after.issues).toEqual([{ type: 'terminal-next', chapterId: p.chapterId, screenId: first.id, overlayId: first.overlays[0]!.id }]);
+        expect(consequences.after.issues).toEqual([{ type: 'terminal-next', chapterId: p.chapterId, screenId: first.id, overlayId: first.overlays[0]!.id },{type:'no-reachable-finish',chapterId:p.chapterId,screenId:first.id,overlayId:null}]);
         deleteDemoScreen(doc, last.id, p, {});
         const current = decodeDraft(Y.encodeStateAsUpdate(doc));
         if (current.kind !== 'demo')

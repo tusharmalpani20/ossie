@@ -51,7 +51,7 @@ test('Chapter ordering consequences retain terminal Next and report empty-first 
         const d = draft(doc), p = demoChapterMoveConsequences(d, { chapterId: second, from: demoChapterPlacement(d, second), to: { previousChapterId: null, nextChapterId: first } });
         expect(p.before.startScreenId).toBe(d.chapters[0]!.screens[0]!.id);
         expect(p.after.startScreenId).toBeNull();
-        expect(p.after.issues).toEqual([{ type: 'missing-start', chapterId: second, screenId: null, overlayId: null }]);
+        expect(p.after.issues).toEqual([{ type: 'missing-start', chapterId: second, screenId: null, overlayId: null },{type:'no-reachable-finish',chapterId:second,screenId:null,overlayId:null}]);
         expect(p.nextChanges).toEqual([]);
         expect(draft(doc)).toEqual(d);
     }

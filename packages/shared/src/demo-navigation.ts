@@ -2,10 +2,21 @@ import type { DemoDraft } from './draft-types';
 import { previewDemoScreenMove } from './demo-screen-moves';
 import type { DemoScreenMove } from './demo-screen-move-operations';
 export type DemoNavigationIssue = {
-    type: 'missing-start' | 'terminal-next';
+    type: 'missing-start' | 'terminal-next' | 'missing-screen' | 'missing-chapter' | 'empty-chapter' | 'no-reachable-finish';
     chapterId: string;
     screenId: string | null;
     overlayId: string | null;
+};
+export type DemoGuideResolution = {
+    chapterId: string;
+    screenId: string;
+    overlayId: string;
+    destination: import('./draft-types').DemoGuideDestination;
+    targetScreenId: string | null;
+    targetChapterId: string | null;
+    url: string | null;
+    status: 'resolved' | 'finish' | 'external' | 'broken';
+    issue: DemoNavigationIssue['type'] | null;
 };
 export type DemoNavigation = {
     startScreenId: string | null;
@@ -15,19 +26,67 @@ export type DemoNavigation = {
         overlayId: string;
         targetScreenId: string | null;
     }[];
+    destinations: DemoGuideResolution[];
+    reachableFinish: boolean;
     issues: DemoNavigationIssue[];
 };
+/** One resolver for authoring and future Preview; never rewrites a retained broken route. */
+export function resolveDemoGuideDestination(draft: DemoDraft, guideId: string): DemoGuideResolution {
+    const sequence = draft.chapters.flatMap(chapter => chapter.screens.map(screen => ({ chapter, screen })));
+    const index = sequence.findIndex(({ screen }) => screen.overlays.some(g => g.id === guideId));
+    if (index < 0)
+        throw new Error('This Guide is unavailable.');
+    const { chapter, screen } = sequence[index]!, guide = screen.overlays.find(g => g.id === guideId)!, destination = guide.destination;
+    const base = { chapterId: chapter.id, screenId: screen.id, overlayId: guide.id, destination, targetScreenId: null, targetChapterId: null, url: null };
+    if (destination.type === 'finish')
+        return { ...base, status: 'finish', issue: null };
+    if (destination.type === 'url')
+        return { ...base, url: destination.url, status: 'external', issue: null };
+    let targetScreenId: string | null = null, targetChapterId: string | null = null, issue: DemoNavigationIssue['type'] | null = null;
+    if (destination.type === 'next') {
+        targetScreenId = sequence[index + 1]?.screen.id ?? null;
+        issue = targetScreenId ? null : 'terminal-next';
+    }
+    if (destination.type === 'screen') {
+        const target = sequence.find(s => s.screen.id === destination.screenId);
+        targetScreenId = target?.screen.id ?? null;
+        targetChapterId = target?.chapter.id ?? null;
+        issue = target ? null : 'missing-screen';
+    }
+    if (destination.type === 'chapter') {
+        const target = draft.chapters.find(c => c.id === destination.chapterId);
+        targetChapterId = target?.id ?? null;
+        targetScreenId = target?.screens[0]?.id ?? null;
+        issue = !target ? 'missing-chapter' : !targetScreenId ? 'empty-chapter' : null;
+    }
+    if (targetScreenId && !targetChapterId)
+        targetChapterId = sequence.find(s => s.screen.id === targetScreenId)!.chapter.id;
+    return { ...base, targetScreenId, targetChapterId, status: issue ? 'broken' : 'resolved', issue };
+}
 export function demoNavigation(draft: DemoDraft): DemoNavigation {
     const startScreenId = draft.chapters[0]?.screens[0]?.id ?? null;
-    const issues: DemoNavigationIssue[] = startScreenId === null ? [{ type: 'missing-start', chapterId: draft.chapters[0]!.id, screenId: null, overlayId: null }] : [];
-    const sequence = draft.chapters.flatMap(chapter => chapter.screens.map(screen => ({ chapter, screen })));
-    const next = sequence.flatMap(({ chapter, screen }, index) => screen.overlays.filter(o => o.destination.type === 'next').map(overlay => {
-        const targetScreenId = sequence[index + 1]?.screen.id ?? null;
-        if (targetScreenId === null)
-            issues.push({ type: 'terminal-next', chapterId: chapter.id, screenId: screen.id, overlayId: overlay.id });
-        return { chapterId: chapter.id, screenId: screen.id, overlayId: overlay.id, targetScreenId };
-    }));
-    return { startScreenId, next, issues };
+    const destinations = draft.chapters.flatMap(c => c.screens.flatMap(s => s.overlays.map(g => resolveDemoGuideDestination(draft, g.id))));
+    const next = destinations.filter(d => d.destination.type === 'next').map(({ chapterId, screenId, overlayId, targetScreenId }) => ({ chapterId, screenId, overlayId, targetScreenId }));
+    const issues: DemoNavigationIssue[] = destinations.filter(d => d.issue).map(d => ({ type: d.issue!, chapterId: d.chapterId, screenId: d.screenId, overlayId: d.overlayId }));
+    if (!startScreenId)
+        issues.unshift({ type: 'missing-start', chapterId: draft.chapters[0]!.id, screenId: null, overlayId: null });
+    const visited = new Set<string>(), pending = startScreenId ? [startScreenId] : [];
+    let reachableFinish = false;
+    while (pending.length) {
+        const id = pending.pop()!;
+        if (visited.has(id))
+            continue;
+        visited.add(id);
+        for (const route of destinations.filter(d => d.screenId === id)) {
+            if (route.status === 'finish')
+                reachableFinish = true;
+            if (route.targetScreenId)
+                pending.push(route.targetScreenId);
+        }
+    }
+    if (!reachableFinish)
+        issues.push({ type: 'no-reachable-finish', chapterId: draft.chapters[0]!.id, screenId: startScreenId, overlayId: null });
+    return { startScreenId, next, destinations, reachableFinish, issues };
 }
 export function demoScreenMoveConsequences(draft: DemoDraft, move: DemoScreenMove) {
     const before = demoNavigation(draft), after = demoNavigation(previewDemoScreenMove(draft, move)), newNext = new Map(after.next.map(n => [n.overlayId, n]));

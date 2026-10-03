@@ -73,7 +73,7 @@ test('navigation names terminal Next and missing first Chapter start without lat
         createDemoChapter(doc, empty, { title: 'Empty first' }, { previousChapterId: null, nextChapterId: chapter.id }, {});
         const nav = demoNavigation(draft(doc));
         expect(nav.startScreenId).toBeNull();
-        expect(nav.issues).toEqual([{ type: 'missing-start', chapterId: empty, screenId: null, overlayId: null }]);
+        expect(nav.issues).toEqual([{ type: 'missing-start', chapterId: empty, screenId: null, overlayId: null }, {type:'no-reachable-finish',chapterId:empty,screenId:null,overlayId:null}]);
         expect(nav.next[0]!.targetScreenId).toBe(chapter.screens[1]!.id);
     }
     finally {
