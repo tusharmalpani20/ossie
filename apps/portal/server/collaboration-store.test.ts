@@ -37,7 +37,7 @@ test("committed edits atomically persist Yjs/projection/metadata and actor-attri
   const history = (await fixture.db`SELECT h.*,a.summary FROM content_history h JOIN audit_events a ON a.id=h.audit_event_id WHERE content_id=${s.id} ORDER BY revision DESC`)[0];
   expect(history.actor_id.toString()).toBe(s.actor.userId); expect(history.projection).toEqual(result.draft);
   expect(JSON.stringify(history.summary)).not.toContain("Private revised title"); expect(Buffer.from(history.encoded_state)).toEqual(Buffer.from(result.state));
-  expect(history.summary.changes).toEqual({ title: true, summary: false, sectionLabels: 0, headerLabels: 0, stepLabels: 0, chapterLabels: 0, screenLabels: 0, guideLabels: 0, bodies: 0, addedText: [], removedText: [] });
+  expect(history.summary.changes).toEqual({ title: true, summary: false, sectionLabels: 0, headerLabels: 0, stepLabels: 0, chapterLabels: 0, screenLabels: 0, guideLabels: 0, guidePositions: 0, bodies: 0, addedText: [], removedText: [] });
 });
 test("independent authorized actors merge their Yjs edits with revision fencing and exact replay deduplication", async () => {
   const s = await setup("collab-actors", "demo"); const member = await fixture.signup("collab-member");
@@ -122,7 +122,7 @@ test("invalid structure, oversized and unresolved dependency/delete updates reje
   expect(Buffer.from((await loadCollaborationDraft(fixture.db, s.auth, s.id, 1)).state)).toEqual(Buffer.from(loaded.state));
 });
 
-test("screenshot label edits retain Draft and all history protection; geometry changes reject", async () => {
+test("screenshot label and Guide position edits retain protection and final rollback; image geometry changes reject", async () => {
   const s = await setup("collab-media", "demo");
   // Synthetic DB asset: this persistence boundary performs no filesystem I/O.
   const asset = (await fixture.db`INSERT INTO media_assets(project_id,creator_id,filename,title,mime_type,width,height,byte_size,sha256,original_key,thumbnail_key)
@@ -139,9 +139,20 @@ test("screenshot label edits retain Draft and all history protection; geometry c
   expect(refs.filter((row: { reference_kind: string }) => row.reference_kind === "draft")).toHaveLength(1);
   expect(refs.filter((row: { reference_kind: string }) => row.reference_kind === "history")).toHaveLength(2);
   expect((await fixture.db`SELECT summary FROM audit_events WHERE target_id=${id} AND operation='content.draft.edited'`)[0].summary.changes).toMatchObject({ title: false, summary: false, screenLabels: 1, guideLabels: 0 });
+  const positionVector = Y.encodeStateVector(doc), point = ([...(doc.getMap("draft").get("overlays") as Y.Map<Y.Map<unknown>>).values()][0]!.get("point") as Y.Map<number>);
+  const pointBefore = Buffer.from(saved.state), causalBefore = await fixture.db`SELECT screen_id::text,actor_id::text,sequence::text FROM demo_screen_watermarks WHERE content_id=${id}`;
+  doc.transact(() => { point.set("x", .25); point.set("y", .75); });
+  const pointUpdate = Y.encodeStateAsUpdate(doc, positionVector); let finalReached = false;
+  await expect(commitCollaborationUpdate(fixture.db, s.auth, id, 1, pointUpdate, 2, async () => { finalReached = true; throw Error("Synthetic point lease lost"); })).rejects.toThrow("Synthetic point lease lost");
+  expect(finalReached).toBe(true); expect(Buffer.from((await loadCollaborationDraft(fixture.db, s.auth, id, 1)).state)).toEqual(pointBefore);
+  expect(await counts(id)).toEqual({ audits: 2, history: 2 });
+  expect(await fixture.db`SELECT screen_id::text,actor_id::text,sequence::text FROM demo_screen_watermarks WHERE content_id=${id}`).toEqual(causalBefore);
+  const positioned = await commitCollaborationUpdate(fixture.db, s.auth, id, 1, pointUpdate, 2);
+  expect(positioned.revision).toBe(3);
+  expect((await fixture.db`SELECT summary FROM audit_events WHERE target_id=${id} AND operation='content.draft.edited' ORDER BY created_at DESC LIMIT 1`)[0].summary.changes.guidePositions).toBe(1);
   const nextVector = Y.encodeStateVector(doc); screen.set("width", 799);
-  await expect(commitCollaborationUpdate(fixture.db, s.auth, id, 1, Y.encodeStateAsUpdate(doc, nextVector), 2)).rejects.toMatchObject({ status: 422 });
-  doc.destroy(); expect(await counts(id)).toEqual({ audits: 2, history: 2 });
+  await expect(commitCollaborationUpdate(fixture.db, s.auth, id, 1, Y.encodeStateAsUpdate(doc, nextVector), 3)).rejects.toMatchObject({ status: 422 });
+  doc.destroy(); expect(await counts(id)).toEqual({ audits: 3, history: 3 });
 });
 
 test("simultaneous stale proposals serialize and exactly one revision wins", async () => {

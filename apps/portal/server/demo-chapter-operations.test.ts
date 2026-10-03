@@ -761,3 +761,76 @@ test('original populated deletion final lease and session rollback, strict snaps
         await a.close();
     }
 }, 15000);
+import { editDraftGuidePoint } from '@ossie/shared';
+test('Member native Guide position persists atomically without changing media, destinations or containers', async () => {
+    const s = await capturedChapterSetup('guide-position-save'), a = connect(s.other.client, s.id);
+    try {
+        await a.ready();
+        const before = canonical(a.doc), chapter = before.chapters[0]!, screen = chapter.screens[0]!, guide = screen.overlays[0]!, ids = nativeUnit(a.doc, chapter.id);
+        editDraftGuidePoint(a.doc, guide.id, { x: .25, y: .75 }, {});
+        await waitFor(async () => (await durable(s.id)).revision === 2, 'position persisted');
+        await waitFor(() => !a.provider.hasUnsyncedChanges, 'position ack');
+        const persisted = await durable(s.id), current = decodeDraft(new Uint8Array(persisted.encoded_state));
+        if (current.kind !== 'demo')
+            throw Error();
+        expect(current.chapters[0]!.screens[0]!.overlays[0]!.point).toEqual({ x: .25, y: .75 });
+        current.chapters[0]!.screens[0]!.overlays[0]!.point = guide.point;
+        expect(current).toEqual(before);
+        expect(nativeUnit(a.doc, chapter.id)).toEqual(ids);
+        const audit = (await fixture.db `SELECT actor_id::text,summary FROM audit_events WHERE target_id=${s.id} AND operation='content.draft.edited'`)[0];
+        expect(audit.actor_id).toBe(s.other.userId);
+        expect(audit.summary.changes.guidePositions).toBe(1);
+        expect(audit.summary.changes.guideLabels).toBe(0);
+        expect(JSON.stringify(audit.summary)).not.toContain(guide.title);
+        expect((await fixture.db `SELECT id FROM content_history WHERE content_id=${s.id}`).length).toBe(2);
+        expect((await fixture.db `SELECT asset_id FROM media_references WHERE reference_kind='draft' AND reference_id=${s.id}`).length).toBe(1);
+        const bytes = Buffer.from(persisted.encoded_state);
+        expect(editDraftGuidePoint(a.doc, guide.id, { x: .25, y: .75 }, {})).toBe(false);
+        await Bun.sleep(70);
+        expect(Buffer.from((await durable(s.id)).encoded_state)).toEqual(bytes);
+        expect((await durable(s.id)).revision).toBe(2);
+    }
+    finally {
+        await a.close();
+    }
+});
+test('peer equal point ownership fences original Screen and Chapter sources after later own masking without a new revision', async () => {
+    const s = await capturedChapterSetup('guide-position-causal'), a = connect(s.actor.client, s.id), b = connect(s.other.client, s.id);
+    try {
+        await Promise.all([a.ready(), b.ready()]);
+        const d = canonical(a.doc), screenId = d.chapters[0]!.screens[0]!.id, guideId = d.chapters[0]!.screens[0]!.overlays[0]!.id;
+        const screenSource = crypto.randomUUID(), hiddenScreen = await screenRequest(s.id, screenSource, s.actor.client, { generation: 1, action: 'delete', screenId, screen: null, placement: { chapterId: d.chapters[0]!.id, previousScreenId: null, nextScreenId: null }, expectedRevision: 1, sourceOperationId: null, expectedOperationId: null });
+        expect(hiddenScreen.status).toBe(200);
+        const restoredScreen = await screenRequest(s.id, crypto.randomUUID(), s.actor.client, screenInverse(hiddenScreen.data, screenSource, 'restore'));
+        expect(restoredScreen.status).toBe(200);
+        const chapterSource = crypto.randomUUID(), doc = fromState(restoredScreen.data);
+        let hiddenChapter;
+        try {
+            hiddenChapter = await request(s.id, chapterSource, s.actor.client, deletion(doc, 3));
+        }
+        finally {
+            doc.destroy();
+        }
+        const restoredChapter = await request(s.id, crypto.randomUUID(), s.actor.client, inverse(hiddenChapter.data, chapterSource, 'restore'));
+        expect(restoredChapter.status).toBe(200);
+        await waitFor(() => (b.doc.getMap('draft').get('chapters') as Y.Map<Y.Map<unknown>>).get(d.chapters[0]!.id)?.get('deleted') === false, 'Chapter back');
+        const get = (doc: Y.Doc) => ((doc.getMap('draft').get('overlays') as Y.Map<Y.Map<unknown>>).get(guideId)!.get('point') as Y.Map<number>);
+        const rewrite = (doc: Y.Doc) => { const point = get(doc), x = point.get('x')!; doc.transact(() => { point.set('x', .25); point.set('x', x); }); };
+        const before = await counts(s.id), revision = (await durable(s.id)).revision;
+        rewrite(b.doc);
+        await waitFor(async () => (await fixture.db `SELECT actor_id FROM demo_chapter_watermarks WHERE content_id=${s.id} AND chapter_id=${d.chapters[0]!.id} AND actor_id=${s.other.userId}`).length > 0, 'point parent watermark');
+        await waitFor(() => !b.provider.hasUnsyncedChanges, 'peer point ack');
+        await waitFor(() => { const x = get(a.doc)._map.get('x')!.id, y = get(b.doc)._map.get('x')!.id; return x.client === y.client && x.clock === y.clock; }, 'own sees peer point');
+        rewrite(a.doc);
+        await Bun.sleep(60);
+        await waitFor(() => !a.provider.hasUnsyncedChanges, 'own point ack');
+        expect((await durable(s.id)).revision).toBe(revision);
+        expect(await counts(s.id)).toEqual(before);
+        expect((await request(s.id, crypto.randomUUID(), s.actor.client, inverse(restoredChapter.data, chapterSource, 'remove'))).status).toBe(409);
+        expect((await screenRequest(s.id, crypto.randomUUID(), s.actor.client, screenInverse(restoredScreen.data, screenSource, 'remove'))).status).toBe(409);
+        expect(await counts(s.id)).toEqual(before);
+    }
+    finally {
+        await Promise.all([a.close(), b.close()]);
+    }
+});
