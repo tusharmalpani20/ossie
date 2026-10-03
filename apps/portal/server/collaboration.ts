@@ -40,7 +40,7 @@ import { reviewDocumentRedaction, readDocumentRedaction, commitDocumentRedaction
 import type { DocumentRedactionProposal } from "@ossie/shared";
 import { reviewDocumentAnnotations, readDocumentAnnotations, commitDocumentAnnotations, type AnnotationGuard } from "./document-annotations";
 import type { DocumentAnnotationProposal } from "@ossie/shared";
-import { reviewDocumentRestore, readDocumentRestore, commitDocumentRestore, type RestoreGuard } from "./document-restore";
+import { reviewContentRestore, readContentRestore, commitContentRestore, type RestoreGuard } from "./document-restore";
 import type { DocumentRestoreProposal } from "@ossie/shared";
 import { mediaStorageConfig, type MediaStorageOptions } from "./media-storage";
 import type { SQL } from "bun";
@@ -520,10 +520,10 @@ export async function createCollaboration(db: SQL, origin?: string, storageOptio
     },
     async reviewRestore(auth: Session, contentId: string, historyId: string) {
       const current = (await db`SELECT generation FROM contents WHERE id=${contentId}`)[0];
-      return inRoom(`draft:${contentId}:${current?.generation ?? 1}`, () => reviewDocumentRestore(db, storage, auth, contentId, historyId, () => lease!.check()));
+      return inRoom(`draft:${contentId}:${current?.generation ?? 1}`, () => reviewContentRestore(db, storage, auth, contentId, historyId, () => lease!.check()));
     },
     async readRestore(auth: Session, contentId: string, operationId: string, guard: RestoreGuard) {
-      return inRoom(`draft:${contentId}:${guard.expectedGeneration}`, () => readDocumentRestore(db, auth, contentId, operationId, guard, () => lease!.check()));
+      return inRoom(`draft:${contentId}:${guard.expectedGeneration}`, () => readContentRestore(db, auth, contentId, operationId, guard, () => lease!.check()));
     },
     async restoreDocument(auth: Session, contentId: string, operationId: string, proposal: DocumentRestoreProposal) {
       const name = `draft:${contentId}:${proposal.expectedGeneration}`;
@@ -535,7 +535,7 @@ export async function createCollaboration(db: SQL, origin?: string, storageOptio
         const document = hocuspocus.documents.get(name);
         document?.addDirectConnection();
         try {
-          const result = await commitDocumentRestore(db, storage, auth, contentId, operationId, proposal, () => lease!.check());
+          const result = await commitContentRestore(db, storage, auth, contentId, operationId, proposal, () => lease!.check());
           // Generation replacement is never a Yjs merge. Retire every obsolete
           // connection after durable success, including exact recovered commits.
           for (const gate of gates) if (gate.scope.contentId === contentId && gate.scope.generation !== result.content.generation)

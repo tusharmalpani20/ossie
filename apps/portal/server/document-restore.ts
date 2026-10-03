@@ -2,11 +2,12 @@ import { retainedDraftAssets } from "./draft-media-references";
 import { verifiedLibraryScreenshot } from "./document-screenshot";
 import type { SQL, TransactionSQL } from "bun";
 import { createHash } from "node:crypto";
-import { type DocumentDraft, type DocumentHistoryContext, type DocumentRestoreMedia, type DocumentRestoreOperation, type DocumentRestoreProposal } from "@ossie/shared";
+import { type Draft, type DraftKind, type DocumentDraft, type DocumentHistoryContext, type DemoHistoryContext, type DocumentRestoreReview, type DocumentRestoreStatus, type DocumentRestoreMedia, type DocumentRestoreOperation, type DocumentRestoreProposal } from "@ossie/shared";
 import { ApiError, authenticatedMutation, assertCurrentSession, type Session } from "./core";
 import { projectAccess } from "./projects";
 import { unavailableContent, requiredDraftId } from "./content-validation";
-import { readDocumentHistoryPoint } from "./document-history";
+import { readContentHistoryPoint } from "./document-history";
+import { verifyDemoRestoreMedia } from "./demo-restore-media";
 import { collaborationScratch } from "./collaboration-store";
 import { protectMediaReference } from "./media-assets";
 import { readMediaFile, type MediaStorage } from "./media-storage";
@@ -28,7 +29,7 @@ type RestoreRow = {
   id: string;
   projectId: string;
   organizationId: string;
-  kind: string;
+  kind: DraftKind;
   title: string;
   revision: number;
   generation: number;
@@ -49,7 +50,7 @@ type OperationRow = {
   revision: number;
   createdAt: Date;
 };
-async function authority(tx: TransactionSQL, auth: Session, id: string): Promise<RestoreRow> {
+async function authority(tx: TransactionSQL, auth: Session, id: string, expectedKind?: DraftKind): Promise<RestoreRow> {
   if ((await tx `SELECT kind FROM sessions WHERE id=${auth.id}`)[0]?.kind !== "portal")
     throw new ApiError(401, "Sign in to continue.");
   const scope = (await tx `SELECT project_id::text FROM contents WHERE id=${id}`)[0];
@@ -69,15 +70,15 @@ async function authority(tx: TransactionSQL, auth: Session, id: string): Promise
   d.encoded_state AS "encodedState",d.schema_version AS "schemaVersion",d.revision AS "draftRevision",d.generation AS "draftGeneration"
   FROM contents c JOIN content_drafts d ON d.content_id=c.id WHERE c.id=${id} FOR UPDATE OF c,d`;
   const row = rows[0] as RestoreRow | undefined;
-  if (!row || row.kind !== "document" || row.schemaVersion !== 1 || row.revision !== row.draftRevision || row.generation !== row.draftGeneration)
+  if (!row || !["document", "demo"].includes(row.kind) || (expectedKind && row.kind !== expectedKind) || row.schemaVersion !== 1 || row.revision !== row.draftRevision || row.generation !== row.draftGeneration)
     throw unavailableContent();
   await assertCurrentSession(tx, auth);
   return row;
 }
-function documentSnapshot(state: Uint8Array) {
+function restoreSnapshot(state: Uint8Array, kind: DraftKind) {
   try {
     const snapshot = collaborationScratch(new Uint8Array(state));
-    if (snapshot.draft.kind !== "document")
+    if (snapshot.draft.kind !== kind)
       throw unavailableContent();
     return {...snapshot, draft: snapshot.draft};
   }
@@ -85,11 +86,12 @@ function documentSnapshot(state: Uint8Array) {
     throw unavailableContent();
   }
 }
-function draft(state: Uint8Array): DocumentDraft { return documentSnapshot(state).draft; }
-function context(row: RestoreRow): DocumentHistoryContext {
-  return { id: row.id, projectId: row.projectId, kind: "document", title: row.title, revision: row.revision, generation: row.generation };
+function draft(state: Uint8Array, kind: DraftKind): Draft { return restoreSnapshot(state, kind).draft; }
+function context(row: RestoreRow): DocumentHistoryContext | DemoHistoryContext {
+  return { id: row.id, projectId: row.projectId, kind: row.kind, title: row.title, revision: row.revision, generation: row.generation };
 }
-async function verifyOriginals(tx: TransactionSQL, storage: MediaStorage, row: RestoreRow, sourceHistoryId: string, snapshot: ReturnType<typeof collaborationScratch>): Promise<DocumentRestoreMedia> {
+async function verifyOriginals(tx: TransactionSQL, storage: MediaStorage, row: RestoreRow, sourceHistoryId: string, snapshot: ReturnType<typeof collaborationScratch>) {
+  if (row.kind === "demo") return verifyDemoRestoreMedia(tx, storage, row.projectId, sourceHistoryId, snapshot);
   const requested = snapshot.draft;
   if (requested.kind !== "document") throw unavailableContent();
   const titles = new Map<string, string[]>();
@@ -142,33 +144,33 @@ function match(prior: OperationRow | undefined, id: string, proposalDigest: stri
   if (prior && (prior.contentId !== id || prior.proposalDigest !== proposalDigest))
     throw new ApiError(409, "This operation has another restoration proposal. Check its exact saved outcome.");
 }
-async function outcome(row: RestoreRow, prior: OperationRow | undefined) { return { operation: prior ? receipt(prior) : null, content: context(row), draft: draft(row.encodedState) }; }
-export async function reviewDocumentRestore(db: SQL, storage: MediaStorage, auth: Session, id: string, historyId: string, assertOwner: () => Promise<void>) {
+async function outcome(row: RestoreRow, prior: OperationRow | undefined) { return { operation: prior ? receipt(prior) : null, content: context(row), draft: draft(row.encodedState, row.kind) }; }
+export async function reviewContentRestore(db: SQL, storage: MediaStorage, auth: Session, id: string, historyId: string, assertOwner: () => Promise<void>, expectedKind?: DraftKind) {
   return authenticatedMutation(db, auth, async (tx) => {
-    const row = await authority(tx, auth, id), source = await readDocumentHistoryPoint(tx, row, historyId);
-    const snapshot = documentSnapshot(source.state), requested = snapshot.draft, current = draft(row.encodedState), media = await verifyOriginals(tx, storage, row, historyId, snapshot);
+    const row = await authority(tx, auth, id, expectedKind), source = await readContentHistoryPoint(tx, row, historyId, row.kind);
+    const snapshot = restoreSnapshot(source.state, row.kind), requested = snapshot.draft, current = draft(row.encodedState, row.kind), media = await verifyOriginals(tx, storage, row, historyId, snapshot);
     await assertOwner();
     await assertCurrentSession(tx, auth);
     return { content: context(row), current, event: source.event, requested, media };
   });
 }
-export async function readDocumentRestore(db: SQL, auth: Session, id: string, operationId: string, guard: RestoreGuard, assertOwner: () => Promise<void>) {
+export async function readContentRestore(db: SQL, auth: Session, id: string, operationId: string, guard: RestoreGuard, assertOwner: () => Promise<void>, expectedKind?: DraftKind) {
   return authenticatedMutation(db, auth, async (tx) => {
-    const row = await authority(tx, auth, id), prior = await operation(tx, auth, operationId);
+    const row = await authority(tx, auth, id, expectedKind), prior = await operation(tx, auth, operationId);
     match(prior, id, digest(id, guard));
     if (!prior)
-      await readDocumentHistoryPoint(tx, row, guard.historyId);
+      await readContentHistoryPoint(tx, row, guard.historyId, row.kind);
     const result = await outcome(row, prior);
     await assertOwner();
     await assertCurrentSession(tx, auth);
     return result;
   });
 }
-export async function commitDocumentRestore(db: SQL, storage: MediaStorage, auth: Session, id: string, operationId: string, proposal: DocumentRestoreProposal, assertOwner: () => Promise<void>) {
+export async function commitContentRestore(db: SQL, storage: MediaStorage, auth: Session, id: string, operationId: string, proposal: DocumentRestoreProposal, assertOwner: () => Promise<void>, expectedKind?: DraftKind) {
   operationId = moveOperationId(operationId);
   return authenticatedMutation(db, auth, async (tx) => {
     await tx `SELECT pg_advisory_xact_lock(hashtextextended(${`${auth.user_id}:document-restore:${operationId}`},0))`;
-    const row = await authority(tx, auth, id), prior = await operation(tx, auth, operationId);
+    const row = await authority(tx, auth, id, expectedKind), prior = await operation(tx, auth, operationId);
     match(prior, id, digest(id, proposal));
     // Recovery precedes the old-generation comparison. The receipt describes
     // that commit; current state may already contain newer edits or restorations.
@@ -182,14 +184,14 @@ export async function commitDocumentRestore(db: SQL, storage: MediaStorage, auth
       throw new ApiError(409, "The current Draft changed. Review and confirm the comparison again.");
     if (row.generation >= 999999999 || row.revision >= 2147483647)
       throw new ApiError(503, "This Draft cannot be restored within the supported revision range.");
-    const source = await readDocumentHistoryPoint(tx, row, proposal.historyId), snapshot = documentSnapshot(source.state), requested = snapshot.draft;
+    const source = await readContentHistoryPoint(tx, row, proposal.historyId, row.kind), snapshot = restoreSnapshot(source.state, row.kind), requested = snapshot.draft;
     const media = await verifyOriginals(tx, storage, row, proposal.historyId, snapshot);
     if (media.missing.length)
       throw new ApiError(409, "Protected images are unavailable. Recover the recorded images before restoring this Draft.", undefined, { media });
     const generation = row.generation + 1, revision = row.revision + 1, state = Buffer.from(source.state), projection = JSON.stringify(requested);
     await tx `UPDATE contents SET title=${requested.title},summary=${requested.summary},editor_id=${auth.user_id},generation=${generation},revision=${revision},updated_at=clock_timestamp() WHERE id=${id}`;
     await tx `UPDATE content_drafts SET schema_version=1,generation=${generation},revision=${revision},encoded_state=${state},projection=${projection}::text::jsonb WHERE content_id=${id}`;
-    const summary = { kind: "document", generation, revision, sourceHistoryId: proposal.historyId, sourceCreatedAt: source.event.createdAt, sourceGeneration: source.event.generation, sourceRevision: source.event.revision, previousGeneration: row.generation, previousRevision: row.revision };
+    const summary = { kind: row.kind, generation, revision, sourceHistoryId: proposal.historyId, sourceCreatedAt: source.event.createdAt, sourceGeneration: source.event.generation, sourceRevision: source.event.revision, previousGeneration: row.generation, previousRevision: row.revision };
     const auditId = (await tx `INSERT INTO audit_events(actor_id,organization_id,project_id,target_id,operation,summary) VALUES (${auth.user_id},${row.organizationId},${row.projectId},${id},'content.draft.restored',${JSON.stringify(summary)}::text::jsonb) RETURNING id::text`)[0].id as string;
     const historyId = (await tx `INSERT INTO content_history(content_id,project_id,actor_id,audit_event_id,schema_version,generation,revision,encoded_state,projection) VALUES (${id},${row.projectId},${auth.user_id},${auditId},1,${generation},${revision},${state},${projection}::text::jsonb) RETURNING id::text`)[0].id as string;
     await tx `DELETE FROM media_references WHERE project_id=${row.projectId} AND reference_kind='draft' AND reference_id=${id}`;
@@ -205,4 +207,14 @@ export async function commitDocumentRestore(db: SQL, storage: MediaStorage, auth
     await assertCurrentSession(tx, auth);
     return { ...result, recovered: false };
   });
+}
+// Existing typed Document callers retain their kind boundary and response shape.
+export async function reviewDocumentRestore(db: SQL, storage: MediaStorage, auth: Session, id: string, historyId: string, assertOwner: () => Promise<void>) {
+  return await reviewContentRestore(db, storage, auth, id, historyId, assertOwner, "document") as DocumentRestoreReview;
+}
+export async function readDocumentRestore(db: SQL, auth: Session, id: string, operationId: string, guard: RestoreGuard, assertOwner: () => Promise<void>) {
+  return await readContentRestore(db, auth, id, operationId, guard, assertOwner, "document") as DocumentRestoreStatus;
+}
+export async function commitDocumentRestore(db: SQL, storage: MediaStorage, auth: Session, id: string, operationId: string, proposal: DocumentRestoreProposal, assertOwner: () => Promise<void>) {
+  return await commitContentRestore(db, storage, auth, id, operationId, proposal, assertOwner, "document") as DocumentRestoreStatus & { recovered: boolean };
 }

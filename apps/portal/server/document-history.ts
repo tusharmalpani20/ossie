@@ -161,11 +161,16 @@ export async function documentHistoryRoutes(db: SQL, request: Request, auth: Ses
 }
 
 /** Internal authorized source read: Restore does not depend on an unrelated predecessor. */
-export async function readDocumentHistoryPoint(tx: TransactionSQL, content: { id: string; projectId: string; organizationId: string }, historyId: string) {
+export async function readContentHistoryPoint(tx: TransactionSQL, content: { id: string; projectId: string; organizationId: string }, historyId: string, kind: DraftKind) {
   const rows: HistoryRow[] = await tx.unsafe(`${selectSql},h.encoded_state AS "encodedState" ${fromSql} WHERE ${scopeSql} AND h.id=$4::ulid`, [content.id, content.projectId, content.organizationId, historyId]);
   const row = rows[0];
   if (!row) throw unavailableContent();
-  const draft = snapshot(row), selectedEvent = event(row) as DocumentHistoryEvent;
-  selectedEvent.documentTitle = draft.title;
+  const draft = snapshot(row, kind), selectedEvent = event(row, kind);
+  if ("documentTitle" in selectedEvent) selectedEvent.documentTitle = draft.title;
+  else selectedEvent.contentTitle = draft.title;
   return { event: selectedEvent, draft, state: new Uint8Array(row.encodedState!) };
+}
+export async function readDocumentHistoryPoint(tx: TransactionSQL, content: { id: string; projectId: string; organizationId: string }, historyId: string) {
+  const source = await readContentHistoryPoint(tx, content, historyId, "document");
+  return { ...source, event: source.event as DocumentHistoryEvent, draft: source.draft as DocumentDraft };
 }
