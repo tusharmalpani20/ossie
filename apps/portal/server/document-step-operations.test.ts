@@ -1,5 +1,5 @@
 import sharp from "sharp";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, unlink, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { newStorageKey, writeMediaFile } from "./media-storage";
@@ -454,3 +454,335 @@ test('peer screenshot attachment and removal roundtrip cannot be masked by own n
 finally {
     await a.close();
 } });
+
+test('ordinary Member deletes a peer-created Step with source-linked inverses', async () => {
+    const s = await setup('step-delete-member'), a = connect(s.actor.client, s.id);
+    try {
+        await a.ready();
+        const created = await request(s.id, crypto.randomUUID(), s.actor.client, createProposal(a.doc));
+        await waitFor(() => canonical(a.doc).sections[0]!.blocks.length === 1, 'created fanout');
+        const stepId = created.data.operation.stepId, placement = documentBlockPlacement(canonical(a.doc), stepId), op = crypto.randomUUID();
+        const removed = await request(s.id, op, s.other.client, { generation: 1, action: 'delete', stepId, title: null, placement, expectedRevision: 2, sourceOperationId: null, expectedOperationId: null });
+        expect(removed.status).toBe(200);
+        expect(removed.data.operation).toMatchObject({ action: 'delete', stepId, sourceOperationId: null, revision: 3 });
+        expect(removed.data.draft.sections[0].blocks).toEqual([]);
+    }
+    finally {
+        await a.close();
+    }
+});
+async function capturedStep(label: string) {
+    const s = await setup(label), assetId = createId(), key = newStorageKey();
+    const bytes = await sharp({ create: { width: 9, height: 7, channels: 4, background: '#7343ca' } }).png().toBuffer();
+    await writeMediaFile({ storageRoot, maxFileBytes: 25 * 1024 * 1024 }, key, bytes);
+    await fixture.db `INSERT INTO media_assets(id,project_id,creator_id,filename,title,sha256,mime_type,byte_size,width,height,original_key,thumbnail_key) VALUES(${assetId},${s.projectId},${s.actor.userId},'step.png','Retained screenshot',${createHash('sha256').update(bytes).digest('hex')},'image/png',${bytes.length},9,7,${key},${newStorageKey()})`;
+    const bootstrap = buildCaptureDraft('document', 'Captured Guide', 'Untouched Summary', [{ assetId, width: 9, height: 7, instruction: 'Captured title', altText: 'Original screenshot', sourceUrl: 'https://example.com/page', click: { x: .2, y: .3 } }]);
+    const doc = new Y.Doc();
+    try {
+        Y.applyUpdate(doc, bootstrap.state);
+        const stepId = (decodeDraft(bootstrap.state) as DocumentDraft).sections[0]!.blocks[0]!.id;
+        const block = (doc.getMap('draft').get('blocks') as Y.Map<Y.Map<unknown>>).get(stepId)!;
+        const title = block.get('title') as Y.Text;
+        title.delete(0, title.length);
+        title.insert(0, '  Captured title  ');
+        const text = new Y.XmlText();
+        text.insert(0, 'Private rich instructions', { bold: {} });
+        (getDocumentBody(doc, stepId).get(0) as Y.XmlElement).insert(0, [text]);
+        (block.get('annotations') as Y.Array<unknown>).insert(0, [{ id: createId(), type: 'box', x: .1, y: .1, width: .4, height: .4, label: 'Relevant area' }]);
+        block.set('crop', { x: .1, y: .1, width: .8, height: .8 });
+        bootstrap.state = Y.encodeStateAsUpdate(doc);
+        bootstrap.canonical = decodeDraft(bootstrap.state);
+        const created = await fixture.db.begin(tx => createContent(tx, s.auth, { id: s.projectId, organizationId: s.org }, bootstrap, 'capture', [assetId]));
+        const id = created.content.id as string;
+        return { ...s, id, assetId, key, bytes, stepId, initial: bootstrap.canonical as DocumentDraft };
+    }
+    finally {
+        doc.destroy();
+    }
+}
+function deletion(doc: Y.Doc, stepId: string, revision: number): DocumentStepProposal {
+    return { generation: 1, action: 'delete', stepId, title: null, placement: documentBlockPlacement(canonical(doc), stepId), expectedRevision: revision, sourceOperationId: null, expectedOperationId: null };
+}
+test('captured Step deletion preserves padded title, rich body, screenshot marks/Crop and all integrated containers', async () => {
+    const s = await capturedStep('step-captured-delete'), a = connect(s.other.client, s.id);
+    try {
+        await a.ready();
+        const block = (a.doc.getMap('draft').get('blocks') as Y.Map<Y.Map<unknown>>).get(s.stepId)!;
+        const parts = ['title', 'altText', 'body', 'annotations'].map(field => block.get(field));
+        const body = deletion(a.doc, s.stepId, 1), op = crypto.randomUUID(), hidden = await request(s.id, op, s.other.client, body);
+        expect(hidden.status).toBe(200);
+        const stored = (await fixture.db `SELECT initial_step,causal_anchor::text,step_digest FROM document_step_operations WHERE operation_id=${op}::uuid`)[0];
+        expect(stored.initial_step).toEqual(s.initial.sections[0]!.blocks[0]);
+        expect(stored.step_digest).toBe(createHash('sha256').update(JSON.stringify(s.initial.sections[0]!.blocks[0])).digest('hex'));
+        expect(BigInt(stored.causal_anchor)).toBeGreaterThan(0n);
+        await waitFor(() => canonical(a.doc).sections[0]!.blocks.length === 0, 'captured hide');
+        expect(documentStepRecords(a.doc)[0]).toMatchObject({ managed: true, deleted: true, step: s.initial.sections[0]!.blocks[0] });
+        expect((await fixture.db `SELECT asset_id FROM media_references WHERE asset_id=${s.assetId} AND reference_kind='draft' AND reference_id=${s.id}`).length).toBe(1);
+        expect((await request(s.id, crypto.randomUUID(), s.actor.client, inverse(hidden.data, op, 'restore'))).status).toBe(409);
+        const restored = await request(s.id, crypto.randomUUID(), s.other.client, inverse(hidden.data, op, 'restore'));
+        expect(restored.status).toBe(200);
+        await waitFor(() => canonical(a.doc).sections[0]!.blocks.length === 1, 'captured restore');
+        expect(restored.data.draft).toEqual(s.initial);
+        expect((a.doc.getMap('draft').get('blocks') as Y.Map<Y.Map<unknown>>).get(s.stepId)).toBe(block);
+        expect(['title', 'altText', 'body', 'annotations'].map(field => block.get(field))).toEqual(parts);
+        expect((await request(s.id, op, s.other.client, body)).data.recovered).toBe(true);
+        expect(await readFile(join(storageRoot, s.key))).toEqual(s.bytes);
+    }
+    finally {
+        await a.close();
+    }
+});
+test('missing screenshot permits hide and Redo, but restoration verifies retained bytes independently of upload cap', async () => {
+    const s = await capturedStep('step-missing-image'), a = connect(s.other.client, s.id);
+    try {
+        await a.ready();
+        const body = deletion(a.doc, s.stepId, 1), op = crypto.randomUUID();
+        await unlink(join(storageRoot, s.key));
+        const hidden = await request(s.id, op, s.other.client, body);
+        expect(hidden.status).toBe(200);
+        const before = await durable(s.id), count = await counts(s.id), undo = inverse(hidden.data, op, 'restore');
+        expect((await request(s.id, crypto.randomUUID(), s.other.client, undo)).status).toBe(409);
+        expect(await durable(s.id)).toEqual(before);
+        expect(await counts(s.id)).toEqual(count);
+        await writeMediaFile({ storageRoot, maxFileBytes: 1 }, s.key, s.bytes);
+        const auth = await peerAuth(s);
+        const restored = await commitDocumentStepOperation(fixture.db, auth, s.id, crypto.randomUUID(), undo, 2, async () => { }, { storageRoot, maxFileBytes: 1 });
+        expect(restored.operation.action).toBe('restore');
+        // Direct durable commit above does not fan out: reconnect into its current room state.
+        await a.close();
+        const fresh = connect(s.other.client, s.id);
+        try {
+            await fresh.ready();
+            await unlink(join(storageRoot, s.key));
+            const redo = await request(s.id, crypto.randomUUID(), s.other.client, inverse(restored, op, 'remove'));
+            expect(redo.status).toBe(200);
+            expect(redo.data.draft.sections[0].blocks).toEqual([]);
+        }
+        finally {
+            await fresh.close();
+        }
+    }
+    finally {
+        await a.close();
+    }
+});
+test('hidden screenshot Steps are verified and reprotected during whole Draft Restore', async () => {
+    const s = await capturedStep('step-hidden-restore'), a = connect(s.other.client, s.id);
+    try {
+        await a.ready();
+        const op = crypto.randomUUID(), body = deletion(a.doc, s.stepId, 1), hidden = await request(s.id, op, s.other.client, body);
+        expect(hidden.status).toBe(200);
+        const point = (await fixture.db `SELECT id::text FROM content_history WHERE content_id=${s.id} AND revision=2`)[0].id;
+        const restore = { historyId: point, expectedGeneration: 1, expectedRevision: 2, confirmation: true };
+        await unlink(join(storageRoot, s.key));
+        const review = await otherRequest(`/api/contents/${s.id}/history/${point}/restore-review`, s.actor.client);
+        // Review reports a retained blocker even though the public Draft is empty.
+        expect(review.status).toBe(200);
+        expect(review.data.media.required).toBe(1);
+        expect(review.data.media.missing[0].stepTitles).toEqual(['  Captured title  ']);
+        expect((await otherRequest(`/api/contents/${s.id}/restore-operations/${crypto.randomUUID()}`, s.actor.client, restore)).status).toBe(409);
+        await writeMediaFile({ storageRoot, maxFileBytes: 25 * 1024 * 1024 }, s.key, s.bytes);
+        const restored = await otherRequest(`/api/contents/${s.id}/restore-operations/${crypto.randomUUID()}`, s.actor.client, restore);
+        expect(restored.status).toBe(200);
+        expect(restored.data.draft.sections[0].blocks).toEqual([]);
+        const state = await durable(s.id), doc = new Y.Doc();
+        try {
+            Y.applyUpdate(doc, new Uint8Array(state.encoded_state));
+            expect(documentStepRecords(doc)[0]!.step).toEqual(s.initial.sections[0]!.blocks[0] as import("@ossie/shared").DocumentStep);
+        }
+        finally {
+            doc.destroy();
+        }
+        expect((await fixture.db `SELECT asset_id FROM media_references WHERE asset_id=${s.assetId} AND reference_kind='draft' AND reference_id=${s.id}`).length).toBe(1);
+        const latest = (await fixture.db `SELECT id::text FROM content_history WHERE content_id=${s.id} AND generation=2`)[0].id;
+        expect((await fixture.db `SELECT asset_id FROM media_references WHERE asset_id=${s.assetId} AND reference_kind='history' AND reference_id=${latest}`).length).toBe(1);
+        const replay = await request(s.id, op, s.other.client, body);
+        expect(replay.status).toBe(200);
+        expect(replay.data.operation).toEqual(hidden.data.operation);
+        expect(replay.data.content.generation).toBe(2);
+    }
+    finally {
+        await a.close();
+    }
+});
+test('hidden Step admits authoritative absence across screenshot families without enabling mutation review', async () => {
+    const s = await capturedStep('step-status-hidden'), a = connect(s.other.client, s.id);
+    try {
+        await a.ready();
+        expect((await request(s.id, crypto.randomUUID(), s.other.client, deletion(a.doc, s.stepId, 1))).status).toBe(200);
+        for (const family of ['annotation', 'redaction', 'replacement', 'removal', 'attachment', 'annotation-history', 'redaction-history', 'replacement-history', 'removal-history', 'attachment-history']) {
+            const result = await otherRequest(`/api/contents/${s.id}/${family}-operations/${crypto.randomUUID()}?generation=1&stepId=${s.stepId}&proposalDigest=${'a'.repeat(64)}`, s.other.client);
+            expect(result.status).toBe(200);
+            expect(result.data.operation).toBeNull();
+        }
+        expect((await otherRequest(`/api/contents/${s.id}/steps/${s.stepId}/annotation-review?generation=1`, s.other.client)).status).toBe(404);
+        const auth = await peerAuth(s), before = await durable(s.id), count = await counts(s.id);
+        await expect(raw(s, auth, doc => {
+            const block = (doc.getMap('draft').get('blocks') as Y.Map<Y.Map<unknown>>).get(s.stepId)!;
+            const title = block.get('title') as Y.Text, value = title.toString();
+            title.delete(0, title.length);
+            title.insert(0, value);
+        })).rejects.toMatchObject({ status: 422 });
+        expect(await durable(s.id)).toEqual(before);
+        expect(await counts(s.id)).toEqual(count);
+        await expect(raw(s, auth, doc => {
+            const marks = ((doc.getMap('draft').get('blocks') as Y.Map<Y.Map<unknown>>).get(s.stepId)!.get('annotations') as Y.Array<unknown>);
+            const value = marks.toArray();
+            marks.delete(0, marks.length);
+            marks.insert(0, value);
+        })).rejects.toMatchObject({ status: 422 });
+        expect(await durable(s.id)).toEqual(before);
+        expect(await counts(s.id)).toEqual(count);
+    }
+    finally {
+        await a.close();
+    }
+});
+test.each(['own', 'foreign'] as const)('%s Step hide/restore has the correct screenshot inverse causal boundary', async (mode) => {
+    const s = await capturedStep(`step-screenshot-${mode}`), a = connect(s.actor.client, s.id);
+    try {
+        await a.ready();
+        const review = await otherRequest(`/api/contents/${s.id}/steps/${s.stepId}/annotation-review?generation=1`, s.actor.client);
+        const source = crypto.randomUUID();
+        const proposal = { generation: 1, stepId: s.stepId, assetId: s.assetId, baselineDigest: review.data.baselineDigest, annotations: [], altText: review.data.step.altText, decorative: false, crop: review.data.step.crop };
+        const saved = await otherRequest(`/api/contents/${s.id}/annotation-operations/${source}`, s.actor.client, proposal);
+        expect(saved.status).toBe(200);
+        await waitFor(() => ((canonical(a.doc).sections[0]!.blocks[0] as import('@ossie/shared').DocumentStep).annotations.length === 0), 'annotation save fanout');
+        const client = mode === 'own' ? s.actor.client : s.other.client, op = crypto.randomUUID();
+        const hidden = await request(s.id, op, client, deletion(a.doc, s.stepId, 2));
+        expect(hidden.status).toBe(200);
+        const restored = await request(s.id, crypto.randomUUID(), client, inverse(hidden.data, op, 'restore'));
+        expect(restored.status).toBe(200);
+        const before = await durable(s.id), count = await counts(s.id);
+        const undone = await otherRequest(`/api/contents/${s.id}/annotation-history-operations/${crypto.randomUUID()}`, s.actor.client, { generation: 1, stepId: s.stepId, assetId: s.assetId, sourceOperationId: source, action: 'undo', expectedOperationId: source });
+        expect(undone.status).toBe(mode === 'own' ? 200 : 409);
+        if (mode === 'foreign') {
+            expect(await durable(s.id)).toEqual(before);
+            expect(await counts(s.id)).toEqual(count);
+        }
+        else
+            expect(undone.data.draft.sections[0].blocks[0].annotations).toEqual((s.initial.sections[0]!.blocks[0] as import('@ossie/shared').DocumentStep).annotations);
+    }
+    finally {
+        await a.close();
+    }
+});
+async function moveAfterNewText(s: Awaited<ReturnType<typeof capturedStep>>, client: Client) {
+    const saved = await durable(s.id), draft = decodeDraft(new Uint8Array(saved.encoded_state)) as DocumentDraft, section = draft.sections[0]!;
+    const added = await otherRequest(`/api/contents/${s.id}/text-operations/${crypto.randomUUID()}`, client, { generation: 1, action: 'create', blockId: null, placement: { sectionId: section.id, previousBlockId: s.stepId, nextBlockId: null }, expectedRevision: saved.revision, sourceOperationId: null, expectedOperationId: null });
+    expect(added.status).toBe(200);
+    const textId = added.data.operation.blockId, current = await durable(s.id), source = documentBlockPlacement(decodeDraft(new Uint8Array(current.encoded_state)) as DocumentDraft, s.stepId);
+    const moved = await otherRequest(`/api/contents/${s.id}/move-operations/${crypto.randomUUID()}`, client, { generation: 1, move: { blockId: s.stepId, source, destination: { sectionId: section.id, previousBlockId: textId, nextBlockId: null } }, expectedRevision: current.revision, expectedMoveOperationId: null });
+    expect(moved.status).toBe(200);
+    return moved.data.operation;
+}
+test.each(['title', 'body', 'altText'] as const)('deletion original anchor retains foreign canonical-equal %s ownership after later own rewrite/move', async (field) => {
+    const s = await capturedStep(`step-delete-causal-${field}`), a = connect(s.other.client, s.id);
+    try {
+        await a.ready();
+        const op = crypto.randomUUID(), hidden = await request(s.id, op, s.other.client, deletion(a.doc, s.stepId, 1));
+        expect(hidden.status).toBe(200);
+        const restored = await request(s.id, crypto.randomUUID(), s.other.client, inverse(hidden.data, op, 'restore'));
+        expect(restored.status).toBe(200);
+        const rewrite = (doc: Y.Doc) => {
+            const block = (doc.getMap('draft').get('blocks') as Y.Map<Y.Map<unknown>>).get(s.stepId)!;
+            if (field === 'body') {
+                const paragraph = (block.get('body') as Y.XmlFragment).get(0) as Y.XmlElement, text = paragraph.get(0) as Y.XmlText, delta = text.toDelta();
+                text.delete(0, text.length);
+                text.applyDelta(delta);
+            }
+            else {
+                const text = block.get(field) as Y.Text, value = text.toString();
+                text.delete(0, text.length);
+                text.insert(0, value);
+            }
+        };
+        const before = await durable(s.id), beforeCounts = await counts(s.id);
+        await raw(s, s.auth, rewrite);
+        expect((await durable(s.id)).revision).toBe(before.revision);
+        expect(await counts(s.id)).toEqual(beforeCounts);
+        await raw(s, await peerAuth(s), rewrite);
+        const move = await moveAfterNewText(s, s.other.client), current = await durable(s.id), count = await counts(s.id);
+        const redo = { ...inverse(restored.data, op, 'remove'), placement: move.after, expectedOperationId: move.operationId };
+        expect((await request(s.id, crypto.randomUUID(), s.other.client, redo)).status).toBe(409);
+        expect(await durable(s.id)).toEqual(current);
+        expect(await counts(s.id)).toEqual(count);
+    }
+    finally {
+        await a.close();
+    }
+});
+test('foreign delete/restore after an original deletion remains a barrier after later own move', async () => {
+    const s = await capturedStep('step-delete-life-barrier'), a = connect(s.other.client, s.id);
+    try {
+        await a.ready();
+        const op = crypto.randomUUID(), hidden = await request(s.id, op, s.other.client, deletion(a.doc, s.stepId, 1));
+        expect(hidden.status).toBe(200);
+        const restored = await request(s.id, crypto.randomUUID(), s.other.client, inverse(hidden.data, op, 'restore'));
+        expect(restored.status).toBe(200);
+        const state = await durable(s.id), current = decodeDraft(new Uint8Array(state.encoded_state)) as DocumentDraft, foreignOp = crypto.randomUUID();
+        const foreign = await request(s.id, foreignOp, s.actor.client, { generation: 1, action: 'delete', stepId: s.stepId, title: null, expectedRevision: state.revision, sourceOperationId: null, expectedOperationId: null, placement: documentBlockPlacement(current, s.stepId) });
+        expect(foreign.status).toBe(200);
+        expect((await request(s.id, crypto.randomUUID(), s.actor.client, inverse(foreign.data, foreignOp, 'restore'))).status).toBe(200);
+        const move = await moveAfterNewText(s, s.other.client), before = await durable(s.id), count = await counts(s.id);
+        expect((await request(s.id, crypto.randomUUID(), s.other.client, { ...inverse(restored.data, op, 'remove'), placement: move.after, expectedOperationId: move.operationId })).status).toBe(409);
+        expect(await durable(s.id)).toEqual(before);
+        expect(await counts(s.id)).toEqual(count);
+    }
+    finally {
+        await a.close();
+    }
+});
+test('fresh deletion does not rebase stale full-Step review or accept caller snapshots', async () => {
+    const s = await capturedStep('step-delete-review'), a = connect(s.other.client, s.id);
+    try {
+        await a.ready();
+        const proposal = deletion(a.doc, s.stepId, 1), before = await durable(s.id);
+        for (const bad of [{ ...proposal, initialStep: s.initial.sections[0]!.blocks[0] }, { ...proposal, title: 'private' }, { ...proposal, sourceOperationId: crypto.randomUUID() }, { ...proposal, placement: { ...proposal.placement, nextBlockId: createId() } }]) {
+            expect((await request(s.id, crypto.randomUUID(), s.other.client, bad)).status).toBeOneOf([409, 422]);
+            expect(await durable(s.id)).toEqual(before);
+        }
+        await raw(s, s.auth, doc => { const title = ((doc.getMap('draft').get('blocks') as Y.Map<Y.Map<unknown>>).get(s.stepId)!.get('title') as Y.Text); title.insert(0, 'Updated '); });
+        // Direct store writes do not fan out; load their durable revision before stale HTTP review.
+        await a.close();
+        const fresh = connect(s.other.client, s.id);
+        try {
+            await fresh.ready();
+            expect((await request(s.id, crypto.randomUUID(), s.other.client, proposal)).status).toBe(409);
+        }
+        finally {
+            await fresh.close();
+        }
+        const count = await counts(s.id), state = await durable(s.id);
+        await expect(commitDocumentStepOperation(fixture.db, await peerAuth(s), s.id, crypto.randomUUID(), { ...proposal, expectedRevision: state.revision }, state.revision, async () => { throw new Error('synthetic final lease failure'); }, { storageRoot, maxFileBytes: 1 })).rejects.toThrow('synthetic final lease failure');
+        expect(await durable(s.id)).toEqual(state);
+        expect(await counts(s.id)).toEqual(count);
+    }
+    finally {
+        await a.close();
+    }
+});
+test('live deletion receipts reject nullable live fields and purge scrubs full screenshot snapshots and causal metadata', async () => {
+    const s = await capturedStep('step-delete-purge'), a = connect(s.other.client, s.id), op = crypto.randomUUID();
+    try {
+        await a.ready();
+        expect((await request(s.id, op, s.other.client, deletion(a.doc, s.stepId, 1))).status).toBe(200);
+        for (const field of ['generation', 'action', 'step_digest', 'proposal_digest', 'revision', 'initial_step', 'causal_anchor']) {
+            await expect(fixture.db.unsafe(`UPDATE document_step_operations SET ${field}=NULL WHERE operation_id=$1::uuid`, [op])).rejects.toMatchObject({ code: 'ERR_POSTGRES_SERVER_ERROR' });
+        }
+        const saved = (await fixture.db `SELECT initial_step,causal_anchor FROM document_step_operations WHERE operation_id=${op}::uuid`)[0];
+        expect(saved.initial_step).toEqual(s.initial.sections[0]!.blocks[0]);
+        expect(saved.causal_anchor).not.toBeNull();
+    }
+    finally {
+        await a.close();
+    }
+    await fixture.db.begin(tx => purgeProjectContents(tx, s.projectId));
+    const tombstone = (await fixture.db `SELECT * FROM document_step_operations WHERE actor_id=${s.other.userId} AND operation_id=${op}::uuid`)[0];
+    for (const field of ['project_id', 'content_id', 'generation', 'step_id', 'action', 'placement', 'step_digest', 'proposal_digest', 'revision', 'source_operation_id', 'initial_step', 'causal_anchor'])
+        expect(tombstone[field]).toBeNull();
+    expect((await fixture.db `SELECT id FROM document_step_watermarks WHERE content_id=${s.id}`).length).toBe(0);
+    expect((await fixture.db `SELECT id FROM document_screenshot_watermarks WHERE content_id=${s.id}`).length).toBe(0);
+    expect((await fixture.db `SELECT asset_id FROM media_references WHERE project_id=${s.projectId}`).length).toBe(0);
+    expect((await request(s.id, op, s.other.client)).status).toBe(404);
+});
