@@ -171,3 +171,12 @@ test("GIF insertion lifecycle is readable without disclosing media or receipt me
   }
   expect(DOCUMENT_HISTORY_FILTERS).toContainEqual({ value: "gif-insertion", label: "GIF insertion" });
 });
+
+test('Tip and Alert deletion is separately filtered and does not reveal retained body or receipt metadata', () => {
+  const privateData = { changes: { body: 'private rich body', blockId: 'private block', placement: 'private gap', sourceOperationId: 'private source' } };
+  for (const [kind, label] of [['tip', 'Tip'], ['alert', 'Alert']] as const) {
+    for (const [suffix, outcome] of [['deleted', 'deleted'], ['deletion_undone', 'deletion undone'], ['deletion_redone', 'deletion redone']] as const)
+      expect(historyOperationInfo(`content.draft.${kind}_${suffix}`, privateData)).toEqual({ type: 'callout-deletion', label: `${label} ${outcome}`, summary: `${label} ${outcome}.` });
+  }
+  expect(DOCUMENT_HISTORY_FILTERS).toContainEqual({ value: 'callout-deletion', label: 'Tip and Alert deletion' });
+});

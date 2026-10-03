@@ -1,5 +1,5 @@
 import type { DocumentDraft } from "./draft-types";
-export type DocumentHistoryType = "creation" | "editing" | "block-order" | "text-insertion" | "step-insertion" | "callout-insertion" | "header-insertion" | "header-deletion" | "divider-insertion" | "divider-deletion" | "gif-insertion" | "gif-deletion" | "section-order" | "section-insertion" | "restoration" | "annotations" | "redaction" | "screenshot-replacement" | "screenshot-removal" | "screenshot-attachment" | "other";
+export type DocumentHistoryType = "creation" | "editing" | "block-order" | "text-insertion" | "step-insertion" | "callout-insertion" | "callout-deletion" | "header-insertion" | "header-deletion" | "divider-insertion" | "divider-deletion" | "gif-insertion" | "gif-deletion" | "section-order" | "section-insertion" | "restoration" | "annotations" | "redaction" | "screenshot-replacement" | "screenshot-removal" | "screenshot-attachment" | "other";
 export type DocumentHistoryContext = {
   id: string;
   projectId: string;
@@ -56,13 +56,19 @@ export const DOCUMENT_HISTORY_FILTERS: ReadonlyArray<{
   { value: "all", label: "All changes" }, { value: "annotations", label: "Screenshot annotations" }, { value: "redaction", label: "True Redaction" }, { value: "screenshot-replacement", label: "Screenshot replacement" }, { value: "screenshot-removal", label: "Screenshot removal" }, { value: "screenshot-attachment", label: "Screenshot attachment" }, { value: "creation", label: "Creation" },
   { value: "editing", label: "Editing" }, { value: "block-order", label: "Block order" },
   { value: "text-insertion", label: "Text insertion" }, { value: "step-insertion", label: "Step insertion" }, { value: "section-order", label: "Section order" },
-  { value: "callout-insertion", label: "Tip and Alert insertion" }, { value: "header-insertion", label: "Header insertion" }, { value: "header-deletion", label: "Header deletion" }, { value: "divider-insertion", label: "Divider insertion" }, { value: "divider-deletion", label: "Divider deletion" }, { value: "gif-insertion", label: "GIF insertion" }, { value: "gif-deletion", label: "GIF deletion" }, { value: "section-insertion", label: "Section insertion" }, { value: "restoration", label: "Restoration" }, { value: "other", label: "Other changes" },
+  { value: "callout-insertion", label: "Tip and Alert insertion" }, { value: "callout-deletion", label: "Tip and Alert deletion" }, { value: "header-insertion", label: "Header insertion" }, { value: "header-deletion", label: "Header deletion" }, { value: "divider-insertion", label: "Divider insertion" }, { value: "divider-deletion", label: "Divider deletion" }, { value: "gif-insertion", label: "GIF insertion" }, { value: "gif-deletion", label: "GIF deletion" }, { value: "section-insertion", label: "Section insertion" }, { value: "restoration", label: "Restoration" }, { value: "other", label: "Other changes" },
 ];
 export const DOCUMENT_HISTORY_OPERATIONS: ReadonlyArray<{
   operation: string;
   type: DocumentHistoryType;
   label: string;
 }> = [
+  { operation: "content.draft.tip_deleted", type: "callout-deletion", label: "Tip deleted" },
+  { operation: "content.draft.tip_deletion_undone", type: "callout-deletion", label: "Tip deletion undone" },
+  { operation: "content.draft.tip_deletion_redone", type: "callout-deletion", label: "Tip deletion redone" },
+  { operation: "content.draft.alert_deleted", type: "callout-deletion", label: "Alert deleted" },
+  { operation: "content.draft.alert_deletion_undone", type: "callout-deletion", label: "Alert deletion undone" },
+  { operation: "content.draft.alert_deletion_redone", type: "callout-deletion", label: "Alert deletion redone" },
   { operation: "content.draft.header_deleted", type: "header-deletion", label: "Header deleted" },
   { operation: "content.draft.header_deletion_undone", type: "header-deletion", label: "Header deletion undone" },
   { operation: "content.draft.header_deletion_redone", type: "header-deletion", label: "Header deletion redone" },

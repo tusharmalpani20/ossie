@@ -100,3 +100,23 @@ test('hidden callout bodies alone contribute to aggregate canonical bytes withou
 finally {
     doc.destroy();
 } });
+
+test.each(['tip', 'alert'] as const)('%s deletion protocol has no caller body and retained rich snapshot stays exact', type => {
+    const { doc, placement } = blank(), id = createId();
+    try {
+        createDocumentCallout(doc, id, type, placement, {});
+        const fragment = getDocumentBody(doc, id), paragraph = fragment.get(0) as Y.XmlElement, text = new Y.XmlText();
+        text.insert(0, '  Reviewed rich body  ', { bold: {} });
+        paragraph.insert(0, [text]);
+        const before = documentCalloutRecords(doc)[0]!.block;
+        const body = { contentId: createId(), generation: 1, action: 'delete' as const, blockId: id, calloutType: type, placement, expectedRevision: 4, sourceOperationId: null, expectedOperationId: null };
+        expect(JSON.parse(canonicalDocumentCalloutProposal(body))).toEqual(body);
+        for (const bad of [{ ...body, blockId: null }, { ...body, body: before.body }, { ...body, expectedRevision: null }, { ...body, sourceOperationId: crypto.randomUUID() }, { ...body, expectedOperationId: crypto.randomUUID() }])
+            expect(() => canonicalDocumentCalloutProposal(bad as typeof body)).toThrow();
+        removeDocumentCallout(doc, id, placement, {});
+        expect(documentCalloutRecords(doc)[0]!.block).toEqual(before);
+        restoreDocumentCallout(doc, id, placement, {});
+        expect(getDocumentBody(doc, id)).toBe(fragment);
+        expect(documentCalloutRecords(doc)[0]!.block).toEqual(before);
+    } finally { doc.destroy(); }
+});

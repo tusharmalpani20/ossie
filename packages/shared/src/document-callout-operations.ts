@@ -5,7 +5,7 @@ import { validateDocumentBlockPlacement, type DocumentBlockPlacement } from './d
 import type { DocumentCallout } from './draft-types';
 export type DocumentCalloutProposal = {
     generation: number;
-    action: 'create' | 'remove' | 'restore';
+    action: 'create' | 'delete' | 'remove' | 'restore';
     blockId: string | null;
     calloutType: DocumentCallout["type"];
     placement: DocumentBlockPlacement;
@@ -50,6 +50,8 @@ export function canonicalDocumentCalloutProposal(value: DocumentCalloutProposal 
     const contentId = draftId(value.contentId), placement = validateDocumentBlockPlacement(value.placement);
     if (value.action === 'create' && value.blockId === null && Number.isSafeInteger(value.expectedRevision) && value.expectedRevision! >= 1 && value.sourceOperationId === null && value.expectedOperationId === null)
         return JSON.stringify({ contentId, generation: value.generation, action: value.action, blockId: null, calloutType: value.calloutType, placement, expectedRevision: value.expectedRevision, sourceOperationId: null, expectedOperationId: null });
+    if (value.action === 'delete' && Number.isSafeInteger(value.expectedRevision) && value.expectedRevision! >= 1 && value.sourceOperationId === null && value.expectedOperationId === null)
+        return JSON.stringify({ contentId, generation: value.generation, action: value.action, blockId: draftId(value.blockId), calloutType: value.calloutType, placement, expectedRevision: value.expectedRevision, sourceOperationId: null, expectedOperationId: null });
     if ((value.action === 'remove' || value.action === 'restore') && value.expectedRevision === null)
         return JSON.stringify({ contentId, generation: value.generation, action: value.action, blockId: draftId(value.blockId), calloutType: value.calloutType, placement, expectedRevision: null, sourceOperationId: uuid(value.sourceOperationId), expectedOperationId: uuid(value.expectedOperationId) });
     return invalidDraft();
