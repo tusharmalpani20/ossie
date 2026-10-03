@@ -167,7 +167,7 @@ export function materializeDraft(doc: Y.Doc): Draft {
     const sectionIds = ordered(root.get("sectionOrder"), sectionRecords);
     if (!sectionIds.length) return invalidDraft();
     const usedSections = new Set(sectionIds), usedBlocks = new Set<string>();
-    // Hidden insertion history retains empty Section identity and title. It is
+    // Hidden Sections retain their title and complete ordered unit. They stay
     // validated and bounded just like visible authoring state.
     for (const [id, value] of sectionRecords) {
       const candidate = map(value);
