@@ -298,8 +298,8 @@ export class DraftSessionHistory {
   }
   confirmGif(operation: DocumentGifOperation) {
     if (this.gifReceipts.has(operation.operationId) || operation.revision <= this.gifRevision) return;
-    if (operation.action !== "create" || operation.sourceOperationId !== null)
-      throw new Error("Only the original GIF insertion can enter history.");
+    if (!["create", "delete"].includes(operation.action) || operation.sourceOperationId !== null)
+      throw new Error("Only an original GIF creation or deletion can enter history.");
     this.actor.stopCapturing();
     this.drop(this.redo.splice(0));
     this.undo.push({ type: "gif", gif: { ...structuredClone(operation), sourceOperationId: operation.operationId } });

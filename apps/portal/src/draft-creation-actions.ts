@@ -76,6 +76,19 @@ export function createDraftCreationActions(getRoom: () => CreationRoom | null) {
       room.history.confirmGif(result);
       return result.gifId;
     },
+    async reviewGifDeletion(gifId: string) {
+      const room = prepare();
+      const review = await room.gifs.reviewDeletion(gifId);
+      confirmed(room);
+      return review;
+    },
+    async deleteGif(gifId: string, placement: DocumentBlockPlacement, expectedRevision: number, reviewedGif: DocumentGifInput) {
+      const room = prepare();
+      const result = await room.gifs.delete(gifId, placement, expectedRevision, reviewedGif);
+      confirmed(room);
+      room.history.confirmGif(result);
+      return result.gifId;
+    },
     async createDivider(placement: DocumentBlockPlacement) {
       const room = prepare();
       const result = await room.dividers.create(placement);
