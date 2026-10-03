@@ -47,6 +47,13 @@ function pointBoundary(value: unknown, hidden: boolean) {
       : {}),
   };
 }
+function bodyBoundary(value: unknown) {
+  // Historical empty scalars are read-only until trusted room-load preparation.
+  if (value === "") return { legacyEmpty: true };
+  if (!(value instanceof Y.Text) || value instanceof Y.XmlText)
+    throw new Error("Invalid Guide body container");
+  return { identity: identity(value) };
+}
 function destinationBoundary(value: unknown) {
   if (!(value instanceof Y.Map)) throw new Error("Invalid Guide destination");
   return {
@@ -172,7 +179,7 @@ export function nativeDemoBoundary(doc: Y.Doc) {
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([id, map]) => {
         if (!(map instanceof Y.Map)) throw new Error("Invalid Guide");
-        // Active coordinates and labels support actor Undo; point containers,
+        // Active coordinates, body characters and labels support actor Undo; containers,
         // destinations and hidden coordinate ownership remain frozen.
         return {
           id,
@@ -184,11 +191,13 @@ export function nativeDemoBoundary(doc: Y.Doc) {
               key,
               key === "point"
                 ? pointBoundary(value, hiddenOverlays.has(id))
-                : key === "destination"
-                  ? destinationBoundary(value)
-                  : value instanceof Y.Text
-                    ? { identity: identity(value) }
-                    : retained(value),
+                : key === "body"
+                  ? bodyBoundary(value)
+                  : key === "destination"
+                    ? destinationBoundary(value)
+                    : value instanceof Y.Text
+                      ? { identity: identity(value) }
+                      : retained(value),
             ]),
         };
       }),
