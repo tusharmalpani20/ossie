@@ -47,6 +47,16 @@ function pointBoundary(value: unknown, hidden: boolean) {
       : {}),
   };
 }
+function destinationBoundary(value: unknown) {
+  if (!(value instanceof Y.Map)) throw new Error("Invalid Guide destination");
+  return {
+    value: retained(value),
+    ownership: [...value.keys()].sort().map((key) => {
+      const item = value._map.get(key);
+      return [key, item ? [item.id.client, item.id.clock] : null];
+    }),
+  };
+}
 function retained(value: unknown): unknown {
   if (value instanceof Y.Map)
     return {
@@ -174,9 +184,11 @@ export function nativeDemoBoundary(doc: Y.Doc) {
               key,
               key === "point"
                 ? pointBoundary(value, hiddenOverlays.has(id))
-                : value instanceof Y.Text
-                  ? { identity: identity(value) }
-                  : retained(value),
+                : key === "destination"
+                  ? destinationBoundary(value)
+                  : value instanceof Y.Text
+                    ? { identity: identity(value) }
+                    : retained(value),
             ]),
         };
       }),

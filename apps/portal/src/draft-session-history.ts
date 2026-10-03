@@ -1,3 +1,4 @@
+import type { DemoGuideDestinationHistory } from "./draft-demo-guide-destination-controller";
 import { DraftDemoMoveReceipts } from "./draft-demo-move-receipts";
 import type { DemoChapterMoveHistory } from "./draft-demo-chapter-move-controller";
 import type {DemoScreenMoveHistory} from "./draft-demo-screen-move-controller";
@@ -96,6 +97,7 @@ type Entry =
   | { type: "demoChapter"; chapter: DemoChapterHistory }
   | { type: "demoScreenMove"; move: DemoScreenMoveHistory }
   | { type: "demoChapterMove"; move: DemoChapterMoveHistory }
+  | { type: "demoGuideDestination"; destination: DemoGuideDestinationHistory }
   | { type: "header"; header: HeaderHistory }
   | { type: "divider"; divider: DividerHistory }
   | { type: "gif"; gif: GifHistory }
@@ -130,6 +132,7 @@ export class DraftSessionHistory {
   private readonly headerReceipts = new Set<string>();
   private readonly screenMoveReceipts = new DraftDemoMoveReceipts();
   private readonly chapterMoveReceipts = new DraftDemoMoveReceipts();
+  private readonly guideDestinationReceipts = new DraftDemoMoveReceipts();
   private demoChapterRevision = 0;
   private readonly demoChapterReceipts = new Set<string>();
   private readonly latestOwnChapter = new Map<string, string>();
@@ -207,6 +210,7 @@ export class DraftSessionHistory {
     for (const id of this.headerReceipts)
       if (!retainedHeaders.has(id)) this.headerReceipts.delete(id);
     const moveEntries = [...this.undo, ...this.redo];
+    this.guideDestinationReceipts.prune(moveEntries.flatMap(e => e.type === "demoGuideDestination" ? [{sourceOperationId: e.destination.sourceOperationId, targetId: e.destination.guideId}] : []));
     this.screenMoveReceipts.prune(moveEntries.flatMap(e => e.type === "demoScreenMove" ? [{sourceOperationId: e.move.sourceOperationId, targetId: e.move.screenId}] : []));
     this.chapterMoveReceipts.prune(moveEntries.flatMap(e => e.type === "demoChapterMove" ? [{sourceOperationId: e.move.sourceOperationId, targetId: e.move.chapterId}] : []));
     const retainedChapterSources = new Set([...this.undo, ...this.redo].flatMap(entry => entry.type === "demoChapter" ? [entry.chapter.sourceOperationId] : []));
@@ -314,6 +318,16 @@ export class DraftSessionHistory {
     this.drop(this.redo.splice(0));
     this.undo.push({type: "demoChapterMove", move: {...structuredClone(operation), sourceOperationId: operation.operationId}});
     this.chapterMoveReceipts.record(operation.operationId, operation.revision, operation.chapterId);
+    this.trim(); this.unavailable = ""; this.changed();
+  }
+  confirmDemoGuideDestination(operation: import("@ossie/shared").DemoGuideDestinationOperation) {
+    if (this.guideDestinationReceipts.seen(operation.operationId, operation.revision)) return;
+    if (operation.action !== "change" || operation.sourceOperationId !== null)
+      throw new Error("Only original Guide destination changes can enter history.");
+    this.actor.stopCapturing();
+    this.drop(this.redo.splice(0));
+    this.undo.push({type: "demoGuideDestination", destination: {...structuredClone(operation), sourceOperationId: operation.operationId}});
+    this.guideDestinationReceipts.record(operation.operationId, operation.revision, operation.guideId);
     this.trim(); this.unavailable = ""; this.changed();
   }
   confirmDemoChapter(operation: import("@ossie/shared").DemoChapterOperation) {
@@ -712,6 +726,7 @@ export class DraftSessionHistory {
     demoChapter?: (entry: DemoChapterHistory, direction: HistoryDirection, latestOwnOperation: string) => Promise<import("@ossie/shared").DemoChapterOperation>,
     demoScreenMove?: (entry:DemoScreenMoveHistory,direction:HistoryDirection,latestOwnOperation:string)=>Promise<import("@ossie/shared").DemoScreenMoveOperation>,
     demoChapterMove?: (entry:DemoChapterMoveHistory,direction:HistoryDirection,latestOwnOperation:string)=>Promise<import("@ossie/shared").DemoChapterMoveOperation>,
+    demoGuideDestination?: (entry:DemoGuideDestinationHistory,direction:HistoryDirection,latestOwnOperation:string)=>Promise<import("@ossie/shared").DemoGuideDestinationOperation>,
   ) {
     if (this.busy) return;
     const from = this[direction],
@@ -722,7 +737,13 @@ export class DraftSessionHistory {
     this.unavailable = "";
     this.changed();
     try {
-      if (entry.type === "demoChapterMove") {
+      if (entry.type === "demoGuideDestination") {
+        if (!demoGuideDestination) throw new Error("Guide destination history is unavailable.");
+        const receipt = await demoGuideDestination(entry.destination, direction, this.guideDestinationReceipts.current(entry.destination.guideId, entry.destination.operationId));
+        this.guideDestinationReceipts.advance(receipt.guideId, receipt.operationId);
+        // Preserve original orientation even though inverse receipts reverse before/after.
+        entry.destination = {...entry.destination, operationId: receipt.operationId, revision: receipt.revision};
+      } else if (entry.type === "demoChapterMove") {
         if (!demoChapterMove) throw new Error("Chapter move history is unavailable.");
         const receipt = await demoChapterMove(entry.move, direction, this.chapterMoveReceipts.current(entry.move.chapterId, entry.move.operationId));
         this.chapterMoveReceipts.advance(receipt.chapterId, receipt.operationId);
@@ -909,7 +930,7 @@ export class DraftSessionHistory {
   destroy() {
     this.actor.manager.off("stack-item-added", this.added);
     this.actor.manager.off("stack-item-updated", this.updated);
-    this.screenMoveReceipts.clear(); this.chapterMoveReceipts.clear();
+    this.screenMoveReceipts.clear(); this.chapterMoveReceipts.clear(); this.guideDestinationReceipts.clear();
     this.demoChapterReceipts.clear();
     this.latestOwnChapter.clear();
     this.demoScreenReceipts.clear();
