@@ -341,3 +341,8 @@ Populated chooser `B4wqihhL6u`/`z1VtI9FyKB`; empty-first missing-start review `e
 ## Reviewed ordinary Demo Screen deletion — slice055
 
 Current-scope desktop/narrow pairs: confirmation `3-6zftTDmG`/`QeSLqI30_2`; last-Screen empty Chapter `Y-WaZqgvZh`/`qlrtsdFOPK`; strict unknown `brKEdF6HZn`/`G9dQfEPxwb`; peer stale `0sotFl_QsR`/`gQ4mbs0lBd`. Root inspected all eight actual renders and the corrected stale pair, whose Guide point remains20% across/62% down while supported labels change. Fit, spacing, hierarchy, contrast, alignment, realistic labels and original octopus branding pass. Runtime uses shared scrolling narrow sheet/full retained review rather than static inset composition. [Plan055](../plans/055-demo-screen-deletion.md) separates verified runtime and remaining coverage; future CTA/routes/Preview/Publish controls remain excluded.
+
+
+## Reviewed ordinary Demo Chapter deletion — slice056
+
+Populated retained unit `KvezNZruHj`/`Q8e35xueiz`; empty confirmation `U5FlBibKyX`/`UM0KdoDTSj`; strict unknown `C1I3Vnjj81`/`qDkBUUjLCH`; peer stale `7PyVRNCTT8`/`MnZ0XNrz_Y`; last-Chapter blocked `Ik3o5H86SZ`/`FjZ4mXJfnW`. Root personally inspected all ten actual desktop/narrow renders before implementation. Review names the complete ordered Screen/Guide unit, preserves originals and keeps at least one active Chapter. Runtime uses the existing shared scrolling narrow sheet; [plan056](../plans/056-demo-chapter-deletion.md) separates verified runtime/proof evidence and coverage limits from these static references. Future Overlay/routes/Preview/Publish controls remain excluded.

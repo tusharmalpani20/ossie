@@ -35,3 +35,8 @@ For each collection or route, check: populated, true empty, filtered empty, load
 ## Doop review discipline
 
 Use the live canvas as reference, not its historical frame count. Update frames that still match the specification and add new frames for uncovered states. Mark superseded frames as historical so an implementation agent does not build from them. The earlier text-wordmark/cream-only guidance is superseded by the octopus and six themes. Each new or significant edited frame must be screenshot-reviewed for fit, spacing, hierarchy, contrast, alignment, realism, and original branding. Maintain an index of frame IDs and coverage in `docs/design-reference.md` as groups are completed. Do not claim full coverage until the frame inventory has been checked against this table.
+
+
+## Current Demo Chapter deletion references
+
+[Slice056 reference IDs](design-reference.md#reviewed-ordinary-demo-chapter-deletion--slice056) cover populated/empty Chapter confirmation, exact Check-only unknown, peer stale review and last-Chapter blocked states at desktop/narrow widths. Root inspected all ten actual renders before implementation. [Plan056](../plans/056-demo-chapter-deletion.md) records shipped full-unit retention, two-account runtime/proof evidence and unverified coverage; static frames do not establish permission, persistence or accessibility behavior. Broader Demo playback/Publication flows in the map remain design targets.

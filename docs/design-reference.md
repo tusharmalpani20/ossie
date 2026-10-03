@@ -707,3 +707,18 @@ Fit: complete actions fit both widths after adjusting narrow stale spacing. Spac
 ## Reviewed ordinary Demo Screen deletion — slice055
 
 Current-scope desktop/narrow pairs: confirmation `3-6zftTDmG`/`QeSLqI30_2`; last-Screen empty Chapter `Y-WaZqgvZh`/`qlrtsdFOPK`; strict unknown `brKEdF6HZn`/`G9dQfEPxwb`; peer stale `0sotFl_QsR`/`gQ4mbs0lBd`. Root inspected all eight actual renders and the corrected stale pair, whose Guide point remains20% across/62% down while supported labels change. Fit, spacing, hierarchy, contrast, alignment, realistic labels and original octopus branding pass. Runtime uses shared scrolling narrow sheet/full retained review rather than static inset composition. [Plan055](../plans/055-demo-screen-deletion.md) separates verified runtime and remaining coverage; future CTA/routes/Preview/Publish controls remain excluded.
+
+
+## Reviewed ordinary Demo Chapter deletion — slice056
+
+Root personally inspected all ten actual current-scope desktop/narrow renders before implementation. These references name the complete retained Chapter unit and omit unsupported routes/Preview/Publish.
+
+| State | Desktop | Narrow |
+| --- | --- | --- |
+| Populated Chapter and retained Screen/Guide review | `KvezNZruHj` | `Q8e35xueiz` |
+| Empty Chapter confirmation | `U5FlBibKyX` | `UM0KdoDTSj` |
+| Frozen unknown and exact Check-only recovery | `C1I3Vnjj81` | `qDkBUUjLCH` |
+| Original/current peer-stale unit and explicit re-review | `7PyVRNCTT8` | `MnZ0XNrz_Y` |
+| Last active Chapter blocked | `Ik3o5H86SZ` | `FjZ4mXJfnW` |
+
+Fit, spacing, hierarchy, contrast, alignment, realistic labels and original octopus branding were inspected. Runtime uses the shared scrolling narrow sheet/presence header rather than static inset composition; full retained details add height. Narrow390×844 runtime actions remain reachable without horizontal overflow. Static renders do not prove synchronization, authorization, recovery or accessibility; [plan056](../plans/056-demo-chapter-deletion.md) records actual runtime evidence and honest coverage limits separately.
