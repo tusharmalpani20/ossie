@@ -1,5 +1,5 @@
 import type { DocumentDraft } from "./draft-types";
-export type DocumentHistoryType = "creation" | "editing" | "block-order" | "text-insertion" | "text-deletion" | "step-insertion" | "step-deletion" | "callout-insertion" | "callout-deletion" | "header-insertion" | "header-deletion" | "divider-insertion" | "divider-deletion" | "gif-insertion" | "gif-deletion" | "section-order" | "section-insertion" | "section-deletion" | "restoration" | "annotations" | "redaction" | "screenshot-replacement" | "screenshot-removal" | "screenshot-attachment" | "other";
+export type DocumentHistoryType = "demo-screen-insertion" | "creation" | "editing" | "block-order" | "text-insertion" | "text-deletion" | "step-insertion" | "step-deletion" | "callout-insertion" | "callout-deletion" | "header-insertion" | "header-deletion" | "divider-insertion" | "divider-deletion" | "gif-insertion" | "gif-deletion" | "section-order" | "section-insertion" | "section-deletion" | "restoration" | "annotations" | "redaction" | "screenshot-replacement" | "screenshot-removal" | "screenshot-attachment" | "other";
 export type DocumentHistoryContext = {
   id: string;
   projectId: string;
@@ -63,6 +63,9 @@ export const DOCUMENT_HISTORY_OPERATIONS: ReadonlyArray<{
   type: DocumentHistoryType;
   label: string;
 }> = [
+  {operation:"content.draft.demo_screen_created",type:"demo-screen-insertion",label:"Demo Screen added"},
+  {operation:"content.draft.demo_screen_removed",type:"demo-screen-insertion",label:"Demo Screen insertion undone"},
+  {operation:"content.draft.demo_screen_restored",type:"demo-screen-insertion",label:"Demo Screen insertion restored"},
   {operation:"content.draft.section_deleted",type:"section-deletion",label:"Section deleted"},
   {operation:"content.draft.section_deletion_undone",type:"section-deletion",label:"Section deletion undone"},
   {operation:"content.draft.section_deletion_redone",type:"section-deletion",label:"Section deletion redone"},

@@ -59,3 +59,4 @@ export * from './document-section-ownership';
 
 export * from "./demo-screen-lifecycle";
 export * from "./demo-screen-operations";
+export { validateDemoScreenInput } from './draft-validation';

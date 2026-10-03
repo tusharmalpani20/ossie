@@ -199,3 +199,10 @@ test('Section unit deletion history is readable without private child snapshot o
   expect(historyOperationInfo(`content.draft.section_${suffix}`,{changes:{section:'private full body',placement:'private gap',sourceOperationId:'private source'}})).toEqual({type:'section-deletion',label,summary:`${label}.`});
  expect(DOCUMENT_HISTORY_FILTERS).toContainEqual({value:'section-deletion',label:'Section deletion'});
 });
+
+test('Demo Screen insertion audit labels omit private alt and target geometry',()=>{
+  const changes={screenId:'private-id',screenTitle:'private title',altText:'private description',placement:{chapterId:'private chapter'}};
+  for(const [operation,label] of [['content.draft.demo_screen_created','Demo Screen added'],['content.draft.demo_screen_removed','Demo Screen insertion undone'],['content.draft.demo_screen_restored','Demo Screen insertion restored']]) {
+    expect(historyOperationInfo(operation!,{changes})).toMatchObject({type:'demo-screen-insertion',label,summary:`${label}.`});
+  }
+});
