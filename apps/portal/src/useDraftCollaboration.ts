@@ -571,6 +571,11 @@ export function useDraftCollaboration(
   }
   return {
     ...view,
+    currentDraft() {
+      const current = runtime.current;
+      if (!current || current.denied || current.stale) return null;
+      return decodeDraft(Y.encodeStateAsUpdate(current.doc));
+    },
     edit(path: DraftLabelPath, value: string) {
       const current = runtime.current;
       if (
