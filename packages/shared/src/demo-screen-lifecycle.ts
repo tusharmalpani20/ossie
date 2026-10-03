@@ -75,8 +75,10 @@ export function restoreDemoScreen(doc: Y.Doc, id: string, raw: DemoScreenPlaceme
     if (!screen || screen.get('deleted') !== true)
         throw new DocumentMoveConflict();
     const { placement, index } = gap(draft, raw), value = materializeDemoScreen(id, screen, overlays);
-    const last = draft.chapters.at(-1)!;
-    if (placement.chapterId === last.id && index === last.screens.length && value.overlays.some(o => o.destination.type === 'next'))
+    const chapterIndex = draft.chapters.findIndex(chapter => chapter.id === placement.chapterId);
+    const chapter = draft.chapters[chapterIndex]!;
+    const isTerminal = index === chapter.screens.length && draft.chapters.slice(chapterIndex + 1).every(next => next.screens.length === 0);
+    if (isTerminal && value.overlays.some(o => o.destination.type === 'next'))
         throw new DocumentMoveConflict();
     doc.transact(() => { screen.set('deleted', false); (chapters.get(placement.chapterId)!.get('screenOrder') as Y.Array<string>).insert(index, [id]); }, origin);
     return { placement, screen: value };

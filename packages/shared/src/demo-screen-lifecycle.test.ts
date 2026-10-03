@@ -147,3 +147,14 @@ test('hiding a terminal Screen never rewrites an earlier captured Next destinati
         doc.destroy();
     }
 });
+test('restoring a Next Guide before trailing empty Chapters rejects a terminal route before mutation',()=>{
+ const doc=new Y.Doc();try{
+  Y.applyUpdate(doc,buildCaptureDraft('demo','Demo','',Array.from({length:2},()=>({assetId:createId(),width:9,height:7,instruction:'Guide',altText:'Image',sourceUrl:null,click:{x:.5,y:.5}}))).state);
+  const root=doc.getMap('draft'),chapters=root.get('chapters') as Y.Map<Y.Map<unknown>>,screens=root.get('screens') as Y.Map<Y.Map<unknown>>,chapter=[...chapters.values()][0]!,order=chapter.get('screenOrder') as Y.Array<string>,nextId=order.get(0)!,finishId=order.get(1)!;
+  order.delete(0,1);screens.get(nextId)!.set('deleted',true);
+  const empty=createId();chapters.set(empty,new Y.Map<unknown>([['id',empty],['title',new Y.Text('Empty')],['screenOrder',new Y.Array<string>()]]));(root.get('chapterOrder') as Y.Array<string>).push([empty]);
+  const before=Y.encodeStateAsUpdate(doc);
+  expect(()=>restoreDemoScreen(doc,nextId,{chapterId:chapter.get('id') as string,previousScreenId:finishId,nextScreenId:null},{})).toThrow();
+  expect(Y.encodeStateAsUpdate(doc)).toEqual(before);
+ }finally{doc.destroy();}
+});
