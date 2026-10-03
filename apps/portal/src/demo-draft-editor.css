@@ -106,3 +106,12 @@
 .demo-retained-guide-review > div { border-top: 1px solid var(--border); padding-top: 8px; }
 .demo-guide-destination-fields > button { white-space: normal; height: auto; min-height: 44px; }
 .demo-guide-destination-fields p { overflow-wrap: anywhere; }
+.demo-guide-appearance-fields { display: grid; gap: 12px; min-width: 0; }
+.demo-guide-pointer-choice { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.demo-guide-bubble { position: absolute; z-index: 2; width: min(300px, calc(100% - 16px)); max-height: calc(100% - 16px); overflow: auto; padding: 12px; border: 2px solid var(--border); border-radius: var(--radius); background: var(--main); color: var(--main-foreground); box-shadow: var(--shadow); overflow-wrap: anywhere; }
+.demo-guide-bubble strong, .demo-guide-bubble p { white-space: pre-wrap; }
+.demo-guide-bubble p { margin-top: 8px; }
+.demo-guide-bubble small { display: block; margin-top: 8px; }
+.demo-guide-bubble-pointer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; overflow: visible; }
+.demo-guide-bubble-pointer line { stroke: var(--main); stroke-width: 3px; }
+.demo-guide-target { z-index: 3; }

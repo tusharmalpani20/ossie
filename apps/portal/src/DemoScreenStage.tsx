@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
-import type { DemoScreen } from "@ossie/shared";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { DemoGuideBubble } from "./DemoGuideBubble";
+import type { DemoGuideAppearance, DemoScreen } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
 import { api } from "./api";
 import { mediaError, type MediaAsset } from "./media-types";
@@ -15,6 +16,7 @@ type Props = {
   selectedGuideId?: string | null;
   onSelectGuide?: (id: string) => void;
   positionDisabled?: boolean;
+  appearance?: {value:DemoGuideAppearance;proposed:boolean};
   onReady?: (screenId: string, ready: boolean) => void;
   placement?: { point: GuidePoint; onPoint: (point: GuidePoint) => void; onReview: () => void; onCancel: () => void } | null;
 };
@@ -24,11 +26,16 @@ export function DemoScreenStage(props: Props) {
   return <ScreenImage key={`${props.projectId}:${props.screen.id}:${props.screen.assetId}:${props.resetKey}`} {...props} />;
 }
 
-function ScreenImage({ projectId, screen, onFailure, position, selectedGuideId, onSelectGuide, positionDisabled, onReady, placement }: Props) {
+function ScreenImage({ projectId, screen, onFailure, position, selectedGuideId, onSelectGuide, positionDisabled, appearance, onReady, placement }: Props) {
   const [asset, setAsset] = useState<MediaAsset | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState(false);
+  const [bubbleFit, setBubbleFit] = useState({ adjusted: false, overlapsTarget: false });
+  const reportBubbleFit = useCallback((adjusted: boolean, overlapsTarget: boolean) => {
+    setBubbleFit(previous => previous.adjusted === adjusted && previous.overlapsTarget === overlapsTarget
+      ? previous : { adjusted, overlapsTarget });
+  }, []);
   const failure = useRef(onFailure);
   const image = useRef<HTMLImageElement>(null);
   const proposed = useRef<HTMLButtonElement>(null);
@@ -105,6 +112,7 @@ function ScreenImage({ projectId, screen, onFailure, position, selectedGuideId, 
         </Button> : <span key={guide.id} className="demo-guide-point"
           style={{ left: `${guide.point.x * 100}%`, top: `${guide.point.y * 100}%` }}
           role="img" aria-label={`Guide ${index + 1}: ${guide.accessibleText}`}>{index + 1}</span>)}
+        {loaded && !placement && selectedGuideId && screen.overlays.filter(guide=>guide.id===selectedGuideId).map(guide=><DemoGuideBubble key={guide.id} guide={guide} point={position?.preview??guide.point} appearance={appearance?.value??guide.appearance??{placement:"auto",pointerVisible:true}} proposed={appearance?.proposed??false} onFit={reportBubbleFit} />)}
         {loaded && placement && <Button ref={proposed} autoFocus variant="noShadow" size="icon" className="demo-guide-target demo-guide-provisional"
           aria-label="Proposed Guide point" aria-describedby="demo-guide-placement-help"
           style={{ left: `${placement.point.x * 100}%`, top: `${placement.point.y * 100}%`, transform: `translate(-${placement.point.x * 100}%, -${placement.point.y * 100}%)` }}
@@ -117,6 +125,11 @@ function ScreenImage({ projectId, screen, onFailure, position, selectedGuideId, 
       </div>
       <figcaption>{loaded ? "Screenshot fits the stage without cropping." : "Loading screenshot…"}
         {asset.mimeType === "image/gif" && " GIF shown as a still."}
+        {loaded && selectedGuideId && !placement && <>
+          {appearance?.proposed && <span role="status">Unsaved local appearance.</span>}
+          {bubbleFit.adjusted && <span>Bubble adjusted to fit this Screen.</span>}
+          {bubbleFit.overlapsTarget && <span>Bubble covers the target at this size. The selected point remains available for editing.</span>}
+        </>}
         {placement ? <span id="demo-guide-placement-help">Choose a point on the screenshot. Arrow keys move 1%; Shift + Arrow moves 0.1%. Enter reviews. Escape cancels placement.</span>
           : position && <span id="demo-guide-stage-help">Drag a point and release to apply. Arrow keys move 1%; Shift + Arrow moves 0.1%. Escape cancels a drag.</span>}
       </figcaption>
