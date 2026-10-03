@@ -1,6 +1,6 @@
 import type { DemoDraft } from "./draft-types";
 export type DemoHistoryType =
-  | "creation" | "editing" | "other"
+  | "creation" | "editing" | "restoration" | "other"
   | "demo-chapter-insertion" | "demo-chapter-deletion" | "demo-chapter-order"
   | "demo-screen-insertion" | "demo-screen-deletion" | "demo-screen-order"
   | "demo-guide-insertion" | "demo-guide-deletion" | "demo-guide-destination";
@@ -59,11 +59,13 @@ export const DEMO_HISTORY_FILTERS: ReadonlyArray<{ value: DemoHistoryType | "all
   { value: "demo-guide-insertion", label: "Guide insertion" },
   { value: "demo-guide-deletion", label: "Guide deletion" },
   { value: "demo-guide-destination", label: "Guide destination" },
+  { value: "restoration", label: "Restoration" },
   { value: "other", label: "Other changes" },
 ];
 export const DEMO_HISTORY_OPERATIONS: ReadonlyArray<{ operation: string; type: DemoHistoryType; label: string }> = [
   { operation: "content.draft.created", type: "creation", label: "Demo created" },
   { operation: "content.draft.edited", type: "editing", label: "Demo edited" },
+  { operation: "content.draft.restored", type: "restoration", label: "Draft restored" },
   { operation: "content.draft.demo_chapter_created", type: "demo-chapter-insertion", label: "Demo Chapter added" },
   { operation: "content.draft.demo_chapter_removed", type: "demo-chapter-insertion", label: "Demo Chapter insertion undone" },
   { operation: "content.draft.demo_chapter_restored", type: "demo-chapter-insertion", label: "Demo Chapter insertion restored" },
@@ -106,6 +108,7 @@ export const DEMO_HISTORY_EDIT_FIELDS = [
 ] as const;
 export const DEMO_HISTORY_CAPTURE_SUMMARY = "Created from captured Screens.";
 export const DEMO_HISTORY_BLANK_SUMMARY = "Created a blank Demo.";
+export const DEMO_HISTORY_RESTORE_SUMMARY = "Working Draft restored from saved history.";
 export const DEMO_HISTORY_OTHER_LABEL = "Saved Demo change";
 export const DEMO_HISTORY_OTHER_SUMMARY = "Saved a Demo change.";
 function record(value: unknown): Record<string, unknown> {
@@ -120,6 +123,13 @@ export function demoHistoryOperationInfo(operation: string, summary: unknown): {
   const info = DEMO_HISTORY_OPERATIONS.find(item => item.operation === operation);
   if (!info) return { type: "other", label: DEMO_HISTORY_OTHER_LABEL, summary: DEMO_HISTORY_OTHER_SUMMARY };
   const data = record(summary);
+  if (info.type === "restoration") {
+    const revision = data.sourceRevision;
+    return { type: info.type, label: info.label, summary:
+      typeof revision === "number" && Number.isSafeInteger(revision) && revision > 0
+        ? `Working Draft restored from saved revision ${revision}.`
+        : DEMO_HISTORY_RESTORE_SUMMARY };
+  }
   if (info.type === "creation")
     return { type: info.type, label: info.label, summary: data.source === "capture" ? DEMO_HISTORY_CAPTURE_SUMMARY : DEMO_HISTORY_BLANK_SUMMARY };
   const parts: string[] = [];

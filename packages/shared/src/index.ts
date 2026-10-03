@@ -18,6 +18,7 @@ export function createId(): OssieId {
 }
 export * from "./document-history";
 export * from "./demo-history";
+export * from "./demo-restore";
 export * from "./document-restore";
 
 export * from "./document-annotations";

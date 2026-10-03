@@ -33,8 +33,21 @@ test("Ordering and destination originals/inverses have fixed readable mappings, 
     expect(demoHistoryOperationInfo(`content.draft.demo_guide_destination_${suffix}`, { changes: { url: "https://PRIVATE.test", screenId: "PRIVATE", chapterId: "PRIVATE" } })).toEqual({ type: "demo-guide-destination", label, summary: `${label}.` });
 });
 test("Filters expose exactly supported Demo families and each mapped operation has one filter", () => {
-  expect(DEMO_HISTORY_FILTERS.map(filter => filter.value)).toEqual(["all", "creation", "editing", "demo-chapter-insertion", "demo-chapter-deletion", "demo-chapter-order", "demo-screen-insertion", "demo-screen-deletion", "demo-screen-order", "demo-guide-insertion", "demo-guide-deletion", "demo-guide-destination", "other"]);
-  expect(DEMO_HISTORY_OPERATIONS).toHaveLength(29);
-  expect(new Set(DEMO_HISTORY_OPERATIONS.map(info => info.operation)).size).toBe(29);
+  expect(DEMO_HISTORY_FILTERS.map(filter => filter.value)).toEqual(["all", "creation", "editing", "demo-chapter-insertion", "demo-chapter-deletion", "demo-chapter-order", "demo-screen-insertion", "demo-screen-deletion", "demo-screen-order", "demo-guide-insertion", "demo-guide-deletion", "demo-guide-destination", "restoration", "other"]);
+  expect(DEMO_HISTORY_OPERATIONS).toHaveLength(30);
+  expect(new Set(DEMO_HISTORY_OPERATIONS.map(info => info.operation)).size).toBe(30);
   for (const info of DEMO_HISTORY_OPERATIONS) expect(DEMO_HISTORY_FILTERS.some(filter => filter.value === info.type)).toBe(true);
+});
+
+test("Demo whole-Draft restoration has its own filter and names a positive saved source revision without private metadata", () => {
+  expect(demoHistoryOperationInfo("content.draft.restored", { sourceRevision: 117, sourceCreatedAt: "PRIVATE", sourceHistoryId: "PRIVATE", changes: { body: "PRIVATE", media: "PRIVATE" } }))
+    .toEqual({ type: "restoration", label: "Draft restored", summary: "Working Draft restored from saved revision 117." });
+  expect(DEMO_HISTORY_FILTERS).toContainEqual({ value: "restoration", label: "Restoration" });
+});
+test("Malformed or nonpositive restoration source revisions use the generic saved-history summary", () => {
+  for (const sourceRevision of [undefined, null, 0, -1, 1.5, "117", Infinity, NaN, Number.MAX_SAFE_INTEGER + 1])
+    expect(demoHistoryOperationInfo("content.draft.restored", { sourceRevision }))
+      .toEqual({ type: "restoration", label: "Draft restored", summary: "Working Draft restored from saved history." });
+  expect(demoHistoryOperationInfo("content.draft.restored", null).summary).toBe("Working Draft restored from saved history.");
+  expect(demoHistoryOperationInfo("content.draft.restored", { sourceRevision: 1 }).summary).toBe("Working Draft restored from saved revision 1.");
 });
