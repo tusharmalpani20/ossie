@@ -4,7 +4,6 @@ import { NativeAltBoundary } from "./draft-native-alt-boundary";
 import {
   ActorDraftUndo,
   decodeDraft,
-  documentTextRecords,
   documentStepRecords,
   documentHeaderRecords,
   documentDividerRecords,
@@ -67,7 +66,8 @@ export type HeaderHistory = Omit<DocumentHeaderOperation, "sourceOperationId"> &
 export type StepHistory = Omit<DocumentStepOperation, "sourceOperationId"> & { sourceOperationId: string };
 export type TextHistory = {
   operationId: string;
-  action: "create" | "remove" | "restore";
+  action: "create" | "delete" | "remove" | "restore";
+  sourceOperationId?: string | null;
   blockId: string;
   placement: DocumentBlockPlacement;
   bodyDigest: string;
@@ -325,9 +325,10 @@ export class DraftSessionHistory {
     this.changed();
   }
   confirmText(text: TextHistory) {
+    if (!["create", "delete"].includes(text.action)) throw new Error("Only an original Text action can enter history.");
     this.actor.stopCapturing();
     this.drop(this.redo.splice(0));
-    this.undo.push({ type: "text", text });
+    this.undo.push({ type: "text", text: { ...structuredClone(text), sourceOperationId: text.sourceOperationId ?? text.operationId } });
     this.latestOwn.set(text.blockId, text.operationId);
     this.trim();
     this.unavailable = "";
@@ -511,10 +512,7 @@ export class DraftSessionHistory {
       const result = direction === "undo" ? manager.undo() : manager.redo();
       if (!result) return false;
       decodeDraft(Y.encodeStateAsUpdate(scratch));
-      const after = documentTextRecords(scratch).map((record) => ({
-        ...record,
-        body: record.deleted ? record.body : undefined,
-      }));
+      const after = nativeTextBoundary(scratch);
       // Native history cannot alter server-managed lifecycle flags or hidden bodies.
       for (const record of before) {
         const next = after.find((candidate) => candidate.id === record.id);
@@ -522,7 +520,8 @@ export class DraftSessionHistory {
           (!next && (record.managed || record.deleted)) ||
           (next &&
             (next.managed !== record.managed ||
-              next.deleted !== record.deleted))
+              next.deleted !== record.deleted ||
+              (record.managed && (JSON.stringify(next.mapIdentity) !== JSON.stringify(record.mapIdentity) || JSON.stringify(next.bodyIdentity) !== JSON.stringify(record.bodyIdentity)))))
         )
           return false;
         if (record.deleted && JSON.stringify(next) !== JSON.stringify(record))

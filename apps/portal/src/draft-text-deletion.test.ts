@@ -72,9 +72,9 @@ test("malformed Text deletion receipts never merge retained state", async () => 
     const c = f.controller((async (path: string) => {
       if(path.endsWith(f.content.id)) return f.current(); const value=await f.outcome(path.split("/").at(-1)!);
       if(defect==="digest")value.operation.bodyDigest="0".repeat(64);
-      if(defect==="source")value.operation.sourceOperationId=crypto.randomUUID();
+      if(defect==="source")Object.assign(value.operation,{sourceOperationId:crypto.randomUUID()});
       if(defect==="extra")Object.assign(value.operation,{privateBody:"unexpected"});
-      if(defect==="gap")value.operation.placement={...f.placement,nextBlockId:createId()};
+      if(defect==="gap")Object.assign(value.operation,{placement:{...f.placement,nextBlockId:createId()}});
       if(defect==="revision")value.operation.revision=7;
       if(defect==="visible")value.stateBase64=f.current().stateBase64;
       return value;

@@ -419,21 +419,6 @@ export function useDraftCollaboration(
         !runtime.current?.denied &&
         !runtime.current?.stale,
     );
-    texts = new DraftTextController(
-      receipt.content.id,
-      receipt.content.generation,
-      doc,
-      provider,
-      publish,
-      check,
-      () =>
-        active &&
-        connected &&
-        synced &&
-        !invalidLabels &&
-        !runtime.current?.denied &&
-        !runtime.current?.stale,
-    );
     sectionMoves = new DraftSectionController(
       receipt.content.id,
       receipt.content.generation,
@@ -496,7 +481,7 @@ export function useDraftCollaboration(
       invalidateDraftGeneration(runtime.current, setView);
       publish();
     };
-    ({ steps, headers, dividers, gifs, callouts } = createDraftInsertionControllers(
+    ({ texts, steps, headers, dividers, gifs, callouts } = createDraftInsertionControllers(
       receipt.content.id, receipt.content.generation, doc, provider, publish,
       screenshotAuthority, screenshotAllowed, () => moves.flush(), deny,
       () => active && runtime.current?.doc === doc && !runtime.current.denied && !runtime.current.stale,

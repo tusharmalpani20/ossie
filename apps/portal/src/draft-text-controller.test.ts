@@ -33,6 +33,8 @@ test("lost Text creation response recovers the allocated block exactly once; rem
   };
   const content = {
     id: "content",
+    projectId: createId(),
+    kind: "document",
     generation: 1,
     revision: 1,
   } as ContentReceipt["content"];
@@ -66,7 +68,8 @@ test("lost Text creation response recovers the allocated block exactly once; rem
       action: body.action,
       blockId: id,
       placement: body.placement,
-      bodyDigest: "0".repeat(64),
+      bodyDigest: Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify({ type: "doc", content: [{ type: "paragraph", content: [] }] })))).toString("hex"),
+      sourceOperationId: body.sourceOperationId,
       generation: 1,
       revision: ++revision,
     };
@@ -96,7 +99,7 @@ test("lost Text creation response recovers the allocated block exactly once; rem
     const promise = controller.create(placement);
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(controller.view.unknown).toBe(true);
-    expect(controller.view.error).toContain("Text operation");
+    expect(controller.view.error).toContain("Lost response");
     expect(decodeDraft(Y.encodeStateAsUpdate(doc))).toEqual(draft);
     await controller.check();
     const created = await promise;
@@ -122,7 +125,7 @@ test("lost Text creation response recovers the allocated block exactly once; rem
       placement,
       expectedRevision: 1,
       expectedOperationId: null,
-      expectedBodyDigest: null,
+      sourceOperationId: null,
     });
     expect(writes[1]).toEqual({
       generation: 1,
@@ -131,7 +134,7 @@ test("lost Text creation response recovers the allocated block exactly once; rem
       placement,
       expectedRevision: null,
       expectedOperationId: created.operationId,
-      expectedBodyDigest: created.bodyDigest,
+      sourceOperationId: created.operationId,
     });
     expect(writes[2]!.expectedOperationId).toBe(removed.operationId);
   } finally {
@@ -141,7 +144,7 @@ test("lost Text creation response recovers the allocated block exactly once; rem
   }
 });
 
-test("Text status failure keeps the same unknown attempt; confirmed absence retries the original gap and UUID", async () => {
+test("Text status failure keeps the same unknown attempt; confirmed absence stops for fresh review without another POST", async () => {
   const doc = new Y.Doc();
   const initial = buildBlankDraft("document", "Guide", "");
   Y.applyUpdate(doc, initial.state);
@@ -154,6 +157,8 @@ test("Text status failure keeps the same unknown attempt; confirmed absence retr
   };
   const content = {
     id: "content",
+    projectId: createId(),
+    kind: "document",
     generation: 1,
     revision: 1,
   } as ContentReceipt["content"];
@@ -201,9 +206,8 @@ test("Text status failure keeps the same unknown attempt; confirmed absence retr
     expect(controller.view.unknown).toBe(true);
     expect(writes.length).toBe(1);
     await controller.check();
-    expect((await result).message).toBe("Gap changed");
-    expect(writes.length).toBe(2);
-    expect(writes[1]).toEqual(writes[0]);
+    expect((await result).message).toContain("no saved receipt");
+    expect(writes.length).toBe(1);
     expect(controller.view.conflict).toBe(true);
     expect(controller.view.unknown).toBe(false);
     expect(decodeDraft(Y.encodeStateAsUpdate(doc))).toEqual(draft);
