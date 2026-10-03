@@ -605,3 +605,16 @@ Actual final screenshots of all six new frames were personally inspected before 
 | Peer body changed, original Tip review retained | `CU1eBYsvP1` | `Xfov1R3zow` |
 
 Fit: complete actions fit each frame, including tall stale narrow review. Spacing: 16px grouping separates body, named gap and actions. Hierarchy: fixed Tip/Alert label, frozen reviewed body and current body remain distinct. Contrast: inherited purple/gold semantic wrappers keep text readable with non-color kind cues. Alignment: narrow full-width controls and body edges align. Realism: Workflow after Prepare/before Verify, working-copy guidance with bold and safe link, and a valid empty Alert. Branding: original purple octopus. Unknown retains the reviewed body with locked Cancel/Delete; stale body or position requires explicit Review current Tip/Alert. Authored Alert is not an assertive error announcement. Shared runtime Dialog scrolling remains authoritative for larger bodies.
+
+
+## Ordinary Text deletion references — slice 047
+
+Root personally inspected all six actual final Doop screenshots before UI implementation. Existing frames remain unchanged. Neutral rich body previews use the established reviewed-deletion Dialog/Button anatomy and original octopus; no callout icon/tint or Text title editor is added.
+
+| State | Desktop1280×800 | Narrow390×844 |
+| --- | --- | --- |
+| Populated rich Text confirmation | `Gckzfgpk_r` | `FIV62gwC0g` |
+| Empty Text unknown outcome | `oySugleEfV` | `Ajn5zy7VVS` |
+| Peer body changed stale review | `ufT400jcRB` | `5yHJjkFYQU` |
+
+Seven visual checks pass: all content/shadows fit, consistent16px action spacing, clear title/body/context hierarchy, readable semantic foreground/status, aligned stacked narrow actions, realistic working-copy/checklist body and Prepare/Verify neighbors, original brand mark. Confirmation retains the exact reviewed body/gap and unchanged-Publications/history copy; unknown offers one Check with dismissal/repeat locked; stale separates original/current bodies and requires Review current Text. Static frames do not establish runtime persistence, recovery, ownership or focus. Long authored bodies use existing shared Dialog internal scrolling; browser acceptance remains required.
