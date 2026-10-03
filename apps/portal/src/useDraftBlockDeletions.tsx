@@ -1,3 +1,4 @@
+import { useDraftStepDeletion } from "./useDraftStepDeletion";
 import type { DocumentDraft } from "@ossie/shared";
 import type { useDraftCollaboration } from "./useDraftCollaboration";
 import { useDraftTextDeletion } from "./useDraftTextDeletion";
@@ -40,5 +41,10 @@ export function useDraftBlockDeletions({ draft, activeId, projectId, collaborati
     prepare: collaboration.reviewDividerDeletion, remove: collaboration.deleteDivider,
     check: collaboration.checkDivider, review: collaboration.reviewDivider, onSelect, onNotice,
   });
-  return { textDeletion, calloutDeletion, headerDeletion, gifDeletion, dividerDeletion };
+  const stepDeletion = useDraftStepDeletion({
+    draft, activeId, projectId, state: collaboration.step, stale: collaboration.stale,
+    prepare: collaboration.reviewStepDeletion, remove: collaboration.deleteStep,
+    check: collaboration.checkStep, review: collaboration.reviewStep, onSelect, onNotice,
+  });
+  return { stepDeletion, textDeletion, calloutDeletion, headerDeletion, gifDeletion, dividerDeletion };
 }

@@ -1,0 +1,14 @@
+.document-step-delete-dialog { overflow-wrap: anywhere; }
+.document-step-delete-preview { padding: 16px; border: var(--border-width) solid var(--border); border-radius: var(--radius-base); background: var(--surface); display: grid; gap: 12px; min-width: 0; }
+.document-step-delete-preview h3 { white-space: pre-wrap; }
+.document-step-delete-preview .document-annotated-image { width: 100%; max-width: 360px; }
+.document-step-delete-snapshots { display: grid; gap: 16px; min-width: 0; }
+.document-step-delete-snapshots > div { min-width: 0; }
+@media (min-width: 561px) {
+  .document-step-delete-dialog { max-width: min(570px, calc(100% - 2rem)); }
+  .document-step-delete-comparing { max-width: min(650px, calc(100% - 2rem)); }
+  .document-step-delete-comparing .document-step-delete-snapshots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .document-step-delete-dialog .document-dialog-actions > button { width: 100%; }
+}

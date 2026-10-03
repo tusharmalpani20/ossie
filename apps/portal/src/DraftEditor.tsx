@@ -178,7 +178,7 @@ export function DraftEditor({
     review: collaboration.reviewCallout,
     onSelect: setSelected, onFocus: setFocusInserted, onNotice: setSectionNotice,
   });
-  const { textDeletion, calloutDeletion, headerDeletion, gifDeletion, dividerDeletion } = useDraftBlockDeletions({
+  const { stepDeletion, textDeletion, calloutDeletion, headerDeletion, gifDeletion, dividerDeletion } = useDraftBlockDeletions({
     draft: documentDraft, activeId: active?.id, projectId: receipt.content.projectId,
     collaboration, onSelect: setSelected, onNotice: setSectionNotice,
   });
@@ -277,7 +277,7 @@ export function DraftEditor({
           : collaboration.callout.pending || collaboration.callout.unknown
             ? calloutDeletion.preparing ? "Reviewing Tip or Alert" : "Tip or Alert change awaiting confirmation · Editing paused"
             : collaboration.step.pending || collaboration.step.unknown
-              ? "Step insertion awaiting confirmation · Editing paused"
+              ? "Step change awaiting confirmation · Editing paused"
               : collaboration.redaction.pending || collaboration.redaction.unknown
                 ? "True Redaction awaiting confirmation · Editing paused"
                 : collaboration.attachment.pending || collaboration.attachment.unknown
@@ -416,9 +416,9 @@ export function DraftEditor({
         !collaboration.callout.unknown && !collaboration.historyUnavailable && (
           <p className="form-error" role="alert">{collaboration.callout.error}</p>
         )}
-      {collaboration.step.unknown && (!stepCreation.isOpen || collaboration.stale) && (
+      {collaboration.step.unknown && ((!stepCreation.isOpen && !stepDeletion.isOpen) || collaboration.stale) && (
         <Button variant="neutral" disabled={collaboration.step.pending}
-          onClick={() => void collaboration.checkStep()}>Check Step insertion status</Button>
+          onClick={() => void collaboration.checkStep()}>Check Step change status</Button>
       )}
       {collaboration.sectionCreationProposal && !createSection && (
         <p className="content-note" role="status">
@@ -473,7 +473,7 @@ export function DraftEditor({
       {collaboration.redaction.unknown && (
         <Button disabled={collaboration.redaction.pending} onClick={() => void collaboration.checkRedaction()}>Check True Redaction status</Button>
       )}
-      {collaboration.step.error && (!stepCreation.isOpen || collaboration.stale) &&
+      {collaboration.step.error && ((!stepCreation.isOpen && !stepDeletion.isOpen) || collaboration.stale) &&
         !collaboration.step.unknown && !collaboration.historyUnavailable && (
           <p className="form-error" role="alert">{collaboration.step.error}</p>
         )}
@@ -678,6 +678,8 @@ export function DraftEditor({
               )}
             {active && documentDraft?.sections.some(section => section.blocks.some(block => block.id === active.id && block.type === "text")) && <Button variant="danger" disabled={insertionDisabled || textDeletion.preparing}
               onClick={() => { collaboration.boundary(); void textDeletion.open(active.id); }}>Delete Text</Button>}
+            {active && documentDraft?.sections.some(section => section.blocks.some(block => block.id === active.id && block.type === "step")) && <Button variant="danger" disabled={insertionDisabled || stepDeletion.preparing}
+              onClick={() => { collaboration.boundary(); void stepDeletion.open(active.id); }}>Delete Step</Button>}
             <DraftSelectedBlockPreview group={active} projectId={receipt.content.projectId}
               disabled={insertionDisabled}
               gifResetKey={`editor:${receipt.content.generation}:${active?.id}:${collaboration.stale}:${gifDeletion.isOpen}:${gifDeletion.preparing}`}
@@ -854,6 +856,7 @@ export function DraftEditor({
       {calloutCreation.dialog}
       {calloutDeletion.dialog}
       {textDeletion.dialog}
+      {stepDeletion.dialog}
       {stepCreation.dialog}
       {headerCreation.dialog}
       {headerDeletion.dialog}
