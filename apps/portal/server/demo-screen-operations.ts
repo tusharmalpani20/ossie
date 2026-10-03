@@ -1,0 +1,138 @@
+import { isDeepStrictEqual } from 'node:util';
+import type { SQL, TransactionSQL } from 'bun';
+import * as Y from 'yjs';
+import { createId, canonicalDemoScreenProposal, canonicalInitialDemoScreen, demoScreenRecords, createDemoScreen, removeDemoScreen, restoreDemoScreen, DocumentMoveConflict, type DemoScreenProposal, type DemoScreenOperation, type DemoScreenStatus } from '@ossie/shared';
+import { ApiError, authenticatedMutation, assertCurrentSession, type Session } from './core';
+import { contentAccess } from './content-store';
+import { unavailableContent } from './content-validation';
+import { verifiedLibraryScreenshot } from './document-screenshot';
+import type { MediaStorage } from './media-storage';
+import { collaborationScratch, persistCollaborationDraft, lockedDraft, type LockedCollaborationDraft } from './collaboration-store';
+import { extensionDigest } from './extension-protocol';
+export function demoScreenProposal(contentId: string, body: Record<string, unknown>): DemoScreenProposal {
+    try {
+        if (Object.hasOwn(body, 'contentId'))
+            throw new Error();
+        const { contentId: _id, ...proposal } = JSON.parse(canonicalDemoScreenProposal({ contentId, ...body } as DemoScreenProposal & {
+            contentId: string;
+        }));
+        return proposal;
+    }
+    catch {
+        throw new ApiError(422, 'Submit the exact Screen insertion fields.');
+    }
+}
+async function authority(tx: TransactionSQL, auth: Session, id: string) {
+    await contentAccess(tx, auth, id);
+    const current = (await tx `SELECT generation FROM contents WHERE id=${id}`)[0];
+    const row = await lockedDraft(tx, auth, id, current.generation);
+    if (row.kind !== 'demo')
+        throw unavailableContent();
+    return row;
+}
+function current(row: LockedCollaborationDraft, id: string): Omit<DemoScreenStatus, 'operation'> {
+    const draft = collaborationScratch(new Uint8Array(row.encoded_state)).draft;
+    if (draft.kind !== 'demo')
+        throw unavailableContent();
+    return { content: { id, projectId: row.project_id, kind: 'demo', title: draft.title, revision: row.revision, generation: row.generation }, draft, stateBase64: Buffer.from(row.encoded_state).toString('base64') };
+}
+type Row = DemoScreenOperation & {
+    contentId: string | null;
+    proposalDigest: string | null;
+    initialScreen: import('@ossie/shared').DemoScreen | null;
+    causalAnchor: string | null;
+};
+async function prior(tx: TransactionSQL, actor: string, operationId: string): Promise<Row | undefined> {
+    return (await tx `SELECT operation_id::text AS "operationId",content_id::text AS "contentId",screen_id::text AS "screenId",action,placement,screen_digest AS "screenDigest",source_operation_id::text AS "sourceOperationId",generation,revision,proposal_digest AS "proposalDigest",initial_screen AS "initialScreen",causal_anchor::text AS "causalAnchor" FROM demo_screen_operations WHERE actor_id=${actor} AND operation_id=${operationId}::uuid`)[0] as Row | undefined;
+}
+function receipt(row: Row): DemoScreenOperation { return { operationId: row.operationId, action: row.action, screenId: row.screenId, placement: row.placement, screenDigest: row.screenDigest, sourceOperationId: row.sourceOperationId, generation: row.generation, revision: row.revision }; }
+function match(row: Row | undefined, id: string, generation: number, digest?: string) {
+    if (row && !row.contentId)
+        throw new ApiError(410, 'This Screen insertion is no longer available.');
+    if (row && (row.contentId !== id || row.generation !== generation || digest !== undefined && row.proposalDigest !== digest))
+        throw new ApiError(409, 'This operation has another Screen proposal. Check its exact outcome.');
+}
+const conflict = () => new ApiError(409, 'This Screen or its position changed. Review it or explicitly Skip this history action.');
+async function finish(tx: TransactionSQL, auth: Session, assertOwner: () => Promise<void>) { await assertOwner(); await assertCurrentSession(tx, auth); }
+export async function readDemoScreenOperation(db: SQL, auth: Session, id: string, generation: number, operationId: string, assertOwner: () => Promise<void>) {
+    return authenticatedMutation(db, auth, async (tx) => {
+        const row = await authority(tx, auth, id), saved = await prior(tx, auth.user_id, operationId);
+        match(saved, id, generation);
+        if (!saved && row.generation !== generation)
+            throw conflict();
+        await finish(tx, auth, assertOwner);
+        return { operation: saved ? receipt(saved) : null, ...current(row, id) };
+    });
+}
+export async function commitDemoScreenOperation(db: SQL, storage: MediaStorage, auth: Session, id: string, operationId: string, proposal: DemoScreenProposal, roomRevision: number | null, assertOwner: () => Promise<void>) {
+    return authenticatedMutation(db, auth, async (tx) => {
+        await tx `SELECT pg_advisory_xact_lock(hashtextextended(${`${auth.user_id}:demo-screen:${operationId}`},0))`;
+        const row = await authority(tx, auth, id), saved = await prior(tx, auth.user_id, operationId), digest = extensionDigest(canonicalDemoScreenProposal({ contentId: id, ...proposal }));
+        match(saved, id, proposal.generation, digest);
+        // Fresh authority precedes exact replay; replay precedes generation/room/media fences.
+        if (saved) {
+            await finish(tx, auth, assertOwner);
+            return { operation: receipt(saved), ...current(row, id), recovered: true, update: null };
+        }
+        if (row.generation !== proposal.generation)
+            throw conflict();
+        if (roomRevision === null || roomRevision !== row.revision)
+            throw new ApiError(503, 'Reconnect before adding Screens to this Draft.');
+        if (proposal.expectedRevision !== null && proposal.expectedRevision !== row.revision)
+            throw conflict();
+        const previous = collaborationScratch(new Uint8Array(row.encoded_state)), doc = new Y.Doc();
+        try {
+            Y.applyUpdate(doc, previous.state);
+            const vector = Y.encodeStateVector(doc), screenId = proposal.screenId ?? createId();
+            let original: Row | undefined;
+            if (proposal.action !== 'create') {
+                original = await prior(tx, auth.user_id, proposal.sourceOperationId!);
+                if (!original || original.action !== 'create' || original.contentId !== id || original.generation !== proposal.generation || original.screenId !== screenId || !isDeepStrictEqual(original.placement, proposal.placement) || !original.initialScreen || !original.causalAnchor)
+                    throw conflict();
+                const value = original.initialScreen;
+                if (value.id !== screenId || value.overlays.length || extensionDigest(canonicalInitialDemoScreen(screenId, { assetId: value.assetId, title: value.title, altText: value.altText }, value.width, value.height)) !== original.screenDigest)
+                    throw conflict();
+                const latest = (await tx `SELECT actor_id::text,operation_id::text,action,placement FROM demo_screen_operations WHERE content_id=${id} AND generation=${proposal.generation} AND screen_id=${screenId} ORDER BY revision DESC LIMIT 1`)[0];
+                const target = demoScreenRecords(doc).find(r => r.id === screenId);
+                if (!target || !target.managed || target.deleted !== (proposal.action === 'restore') || !isDeepStrictEqual(target.screen, value) || latest?.actor_id !== auth.user_id || latest.operation_id !== proposal.expectedOperationId || (proposal.action === 'restore' && (latest.action !== 'remove' || !isDeepStrictEqual(latest.placement, proposal.placement))))
+                    throw conflict();
+                if ((await tx `SELECT actor_id FROM demo_screen_watermarks WHERE content_id=${id} AND generation=${proposal.generation} AND screen_id=${screenId} AND actor_id<>${auth.user_id} AND sequence>${original.causalAnchor}::bigint LIMIT 1`)[0])
+                    throw conflict();
+                if ((await tx `SELECT id FROM demo_screen_operations WHERE content_id=${id} AND generation=${proposal.generation} AND screen_id=${screenId} AND actor_id<>${auth.user_id} AND revision>${original.revision} LIMIT 1`)[0])
+                    throw conflict();
+            }
+            const input = proposal.action === 'create' ? proposal.screen! : original!.initialScreen!;
+            let width = original?.initialScreen?.width ?? 0, height = original?.initialScreen?.height ?? 0;
+            // Hide reads no media; creation and restoration fully verify the destination.
+            if (proposal.action === 'create' || proposal.action === 'restore') {
+                const asset = await verifiedLibraryScreenshot(tx, storage, row.project_id, input.assetId);
+                width = asset.width;
+                height = asset.height;
+                if (original && (width !== original.initialScreen!.width || height !== original.initialScreen!.height))
+                    throw conflict();
+            }
+            let changed: ReturnType<typeof createDemoScreen>;
+            try {
+                changed = proposal.action === 'create' ? createDemoScreen(doc, screenId, input, width, height, proposal.placement, {}) : proposal.action === 'restore' ? restoreDemoScreen(doc, screenId, proposal.placement, {}) : removeDemoScreen(doc, screenId, proposal.placement, {});
+            }
+            catch (error) {
+                if (error instanceof DocumentMoveConflict)
+                    throw conflict();
+                throw new ApiError(422, 'This Screen insertion is invalid.');
+            }
+            const next = collaborationScratch(Y.encodeStateAsUpdate(doc)), update = Y.encodeStateAsUpdate(doc, vector), screenDigest = original?.screenDigest ?? extensionDigest(JSON.stringify(changed.screen));
+            const committed = await persistCollaborationDraft(tx, auth, id, proposal.generation, row, previous, next, `content.draft.demo_screen_${proposal.action}d`, { screenId, screenTitle: changed.screen.title, action: proposal.action, placement: changed.placement });
+            if (!committed.changed)
+                throw conflict();
+            const anchor = proposal.action === 'create' ? (await tx `SELECT sequence::text FROM demo_screen_watermarks WHERE content_id=${id} AND generation=${proposal.generation} AND screen_id=${screenId} AND actor_id=${auth.user_id}`)[0]?.sequence : null;
+            if (proposal.action === 'create' && !anchor)
+                throw conflict();
+            await tx `INSERT INTO demo_screen_operations(actor_id,operation_id,project_id,content_id,generation,screen_id,action,placement,screen_digest,proposal_digest,revision,source_operation_id,initial_screen,causal_anchor) VALUES(${auth.user_id},${operationId}::uuid,${row.project_id},${id},${proposal.generation},${screenId},${proposal.action},${JSON.stringify(changed.placement)}::text::jsonb,${screenDigest},${digest},${committed.revision},${proposal.sourceOperationId}::uuid,${proposal.action === 'create' ? JSON.stringify(changed.screen) : null}::text::jsonb,${anchor}::bigint)`;
+            await finish(tx, auth, assertOwner);
+            return { operation: receipt((await prior(tx, auth.user_id, operationId))!), ...current({ ...row, revision: committed.revision, encoded_state: committed.state }, id), recovered: false, update };
+        }
+        finally {
+            doc.destroy();
+        }
+    });
+}
