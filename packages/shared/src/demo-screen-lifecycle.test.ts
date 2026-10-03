@@ -26,8 +26,12 @@ test('hidden retained Demo Screen validates while its original Guide and media s
 });
 import { buildBlankDraft, getDraftLabel, demoScreenRecords, demoScreenPlacement, createDemoScreen, removeDemoScreen, restoreDemoScreen, canonicalInitialDemoScreen, canonicalDemoScreenProposal, type DemoScreenProposal } from './index';
 function blank() { const doc = new Y.Doc(); Y.applyUpdate(doc, buildBlankDraft('demo', 'Demo', '').state); return doc; }
-function gap(doc: Y.Doc) { const d = decodeDraft(Y.encodeStateAsUpdate(doc)); if (d.kind !== 'demo')
-    throw new Error(); return { chapterId: d.chapters[0]!.id, previousScreenId: null, nextScreenId: null }; }
+function gap(doc: Y.Doc) {
+    const d = decodeDraft(Y.encodeStateAsUpdate(doc));
+    if (d.kind !== 'demo')
+        throw new Error();
+    return { chapterId: d.chapters[0]!.id, previousScreenId: null, nextScreenId: null };
+}
 test('Screen lifecycle retains exact map and label/order identity, normalized initial digest and precise gap', () => {
     const doc = blank(), id = createId(), input = { assetId: createId(), title: '  Workspace  ', altText: '  Purple workspace  ' }, placement = gap(doc);
     try {
@@ -147,14 +151,85 @@ test('hiding a terminal Screen never rewrites an earlier captured Next destinati
         doc.destroy();
     }
 });
-test('restoring a Next Guide before trailing empty Chapters rejects a terminal route before mutation',()=>{
- const doc=new Y.Doc();try{
-  Y.applyUpdate(doc,buildCaptureDraft('demo','Demo','',Array.from({length:2},()=>({assetId:createId(),width:9,height:7,instruction:'Guide',altText:'Image',sourceUrl:null,click:{x:.5,y:.5}}))).state);
-  const root=doc.getMap('draft'),chapters=root.get('chapters') as Y.Map<Y.Map<unknown>>,screens=root.get('screens') as Y.Map<Y.Map<unknown>>,chapter=[...chapters.values()][0]!,order=chapter.get('screenOrder') as Y.Array<string>,nextId=order.get(0)!,finishId=order.get(1)!;
-  order.delete(0,1);screens.get(nextId)!.set('deleted',true);
-  const empty=createId();chapters.set(empty,new Y.Map<unknown>([['id',empty],['title',new Y.Text('Empty')],['screenOrder',new Y.Array<string>()]]));(root.get('chapterOrder') as Y.Array<string>).push([empty]);
-  const before=Y.encodeStateAsUpdate(doc);
-  expect(()=>restoreDemoScreen(doc,nextId,{chapterId:chapter.get('id') as string,previousScreenId:finishId,nextScreenId:null},{})).toThrow();
-  expect(Y.encodeStateAsUpdate(doc)).toEqual(before);
- }finally{doc.destroy();}
+test('restoring a Next Guide before trailing empty Chapters rejects a terminal route before mutation', () => {
+    const doc = new Y.Doc();
+    try {
+        Y.applyUpdate(doc, buildCaptureDraft('demo', 'Demo', '', Array.from({ length: 2 }, () => ({ assetId: createId(), width: 9, height: 7, instruction: 'Guide', altText: 'Image', sourceUrl: null, click: { x: .5, y: .5 } }))).state);
+        const root = doc.getMap('draft'), chapters = root.get('chapters') as Y.Map<Y.Map<unknown>>, screens = root.get('screens') as Y.Map<Y.Map<unknown>>, chapter = [...chapters.values()][0]!, order = chapter.get('screenOrder') as Y.Array<string>, nextId = order.get(0)!, finishId = order.get(1)!;
+        order.delete(0, 1);
+        screens.get(nextId)!.set('deleted', true);
+        const empty = createId();
+        chapters.set(empty, new Y.Map<unknown>([['id', empty], ['title', new Y.Text('Empty')], ['screenOrder', new Y.Array<string>()]]));
+        (root.get('chapterOrder') as Y.Array<string>).push([empty]);
+        const before = Y.encodeStateAsUpdate(doc);
+        expect(() => restoreDemoScreen(doc, nextId, { chapterId: chapter.get('id') as string, previousScreenId: finishId, nextScreenId: null }, {})).toThrow();
+        expect(Y.encodeStateAsUpdate(doc)).toEqual(before);
+    }
+    finally {
+        doc.destroy();
+    }
+});
+test('ordinary Screen delete wire binds a concrete reviewed target without changing insertion bytes', () => {
+    const doc = blank();
+    try {
+        const placement = gap(doc), p = { contentId: createId(), generation: 1, action: 'delete', screenId: createId(), screen: null, placement, expectedRevision: 3, sourceOperationId: null, expectedOperationId: null };
+        expect(JSON.parse(canonicalDemoScreenProposal(p as unknown as DemoScreenProposal & {
+            contentId: string;
+        }))).toEqual(p);
+    }
+    finally {
+        doc.destroy();
+    }
+});
+import { deleteDemoScreen, restoreDeletedDemoScreen, editDraftLabel, demoScreenDeletionConsequences } from './index';
+test('ordinary deletion adopts captured native units and restores full padded labels and Guides', () => {
+    const doc = new Y.Doc();
+    try {
+        Y.applyUpdate(doc, buildCaptureDraft('demo', 'Demo', '', [{ assetId: createId(), width: 9, height: 7, instruction: 'Guide', altText: 'Image', sourceUrl: null, click: { x: .25, y: .5 } }]).state);
+        let d = decodeDraft(Y.encodeStateAsUpdate(doc));
+        if (d.kind !== 'demo')
+            throw Error();
+        const id = d.chapters[0]!.screens[0]!.id;
+        editDraftLabel(doc, { type: 'screen', id, field: 'title' }, '  Padded  ', {});
+        d = decodeDraft(Y.encodeStateAsUpdate(doc));
+        if (d.kind !== 'demo')
+            throw Error();
+        const original = d.chapters[0]!.screens[0]!, placement = demoScreenPlacement(d, id), root = doc.getMap('draft'), screen = (root.get('screens') as Y.Map<Y.Map<unknown>>).get(id)!, guide = (root.get('overlays') as Y.Map<Y.Map<unknown>>).get(original.overlays[0]!.id)!, parts = [screen, guide].flatMap(record => [...record].filter(([, value]) => value instanceof Y.AbstractType).map(([field, value]) => ({ record, field, value })));
+        const deleted = deleteDemoScreen(doc, id, placement, {});
+        expect(deleted.screen).toEqual(original);
+        expect(demoScreenRecords(doc)[0]).toMatchObject({ managed: true, deleted: true, screen: original });
+        expect(demoScreenDeletionConsequences(d, id, placement).after.startScreenId).toBeNull();
+        restoreDeletedDemoScreen(doc, id, placement, {});
+        expect(decodeDraft(Y.encodeStateAsUpdate(doc))).toEqual(d);
+        for (const { record, field, value } of parts)
+            expect(record.get(field)).toBe(value);
+    }
+    finally {
+        doc.destroy();
+    }
+});
+test('ordinary terminal deletion preserves Next for repair while insertion history still refuses it', () => {
+    const doc = new Y.Doc();
+    try {
+        Y.applyUpdate(doc, buildCaptureDraft('demo', 'Demo', '', Array.from({ length: 2 }, () => ({ assetId: createId(), width: 9, height: 7, instruction: 'Guide', altText: 'Image', sourceUrl: null, click: { x: .5, y: .5 } }))).state);
+        const d = decodeDraft(Y.encodeStateAsUpdate(doc));
+        if (d.kind !== 'demo')
+            throw Error();
+        const last = d.chapters[0]!.screens[1]!, first = d.chapters[0]!.screens[0]!, p = demoScreenPlacement(d, last.id);
+        const consequences = demoScreenDeletionConsequences(d, last.id, p);
+        expect(consequences.nextChanges).toEqual([{ chapterId: p.chapterId, screenId: first.id, overlayId: first.overlays[0]!.id, beforeScreenId: last.id, afterScreenId: null }]);
+        expect(consequences.after.issues).toEqual([{ type: 'terminal-next', chapterId: p.chapterId, screenId: first.id, overlayId: first.overlays[0]!.id }]);
+        deleteDemoScreen(doc, last.id, p, {});
+        const current = decodeDraft(Y.encodeStateAsUpdate(doc));
+        if (current.kind !== 'demo')
+            throw Error();
+        deleteDemoScreen(doc, first.id, demoScreenPlacement(current, first.id), {});
+        restoreDeletedDemoScreen(doc, first.id, { chapterId: p.chapterId, previousScreenId: null, nextScreenId: null }, {});
+        expect(demoScreenRecords(doc).find(r => r.id === first.id)!.screen).toEqual(first);
+        expect(decodeDraft(Y.encodeStateAsUpdate(doc)).kind).toBe('demo');
+        expect(() => restoreDemoScreen(doc, last.id, { chapterId: p.chapterId, previousScreenId: createId(), nextScreenId: null }, {})).toThrow();
+    }
+    finally {
+        doc.destroy();
+    }
 });
