@@ -1,3 +1,10 @@
+import sharp from "sharp";
+import {createHash} from "node:crypto";
+import {mkdtemp,rm,unlink,readFile} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {newStorageKey,writeMediaFile} from "./media-storage";
+import {documentSectionRecords,removeDocumentText,createDocumentCallout,createDocumentHeader,createDocumentDivider,createDocumentGif} from "@ossie/shared";
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import * as Y from "yjs";
 import { HocuspocusProvider, HocuspocusProviderWebsocket } from "@hocuspocus/provider";
@@ -11,6 +18,7 @@ import { extensionDigest } from "./extension-protocol";
 import { commitCollaborationUpdate } from "./collaboration-store";
 import type { Session } from "./core";
 const fixture = createHttpFixture();
+let storageRoot:string;
 let admitted: (() => void) | null = null;
 let service: Awaited<ReturnType<typeof createCollaboration>>, server: ReturnType<typeof Bun.serve>;
 const Socket = WebSocket as unknown as new (url: string, options: {
@@ -18,11 +26,12 @@ const Socket = WebSocket as unknown as new (url: string, options: {
 }) => WebSocket;
 beforeAll(async () => {
     await fixture.setup();
-    service = await createCollaboration(fixture.db, fixture.origin);
-    const api = createApi(fixture.db, fixture.origin, undefined, { ...service, moveRequest: (auth, id, work) => service.moveRequest(auth, id, async () => { const notify = admitted; admitted = null; notify?.(); return work(); }) });
+    storageRoot=await mkdtemp(join(tmpdir(),"ossie-section-049-"));
+    service = await createCollaboration(fixture.db, fixture.origin,{storageRoot});
+    const api = createApi(fixture.db, fixture.origin, {storageRoot}, { ...service, moveRequest: (auth, id, work) => service.moveRequest(auth, id, async () => { const notify = admitted; admitted = null; notify?.(); return work(); }) });
     server = Bun.serve({ port: 0, websocket: service.adapter.websocket, fetch(req, s) { return req.headers.get("upgrade") ? service.adapter.handleUpgrade(req, s) : api(req); } });
 });
-afterAll(async () => { await service?.close(); server?.stop(true); await fixture.teardown(); });
+afterAll(async () => { await service?.close(); server?.stop(true); await fixture.teardown();if(storageRoot)await rm(storageRoot,{recursive:true,force:true}); });
 async function waitFor(check: () => boolean | Promise<boolean>, label: string) {
     const until = Date.now() + 5000;
     while (Date.now() < until) {
@@ -48,15 +57,15 @@ async function request(id: string, op: string, client: Client, body?: object, ge
     });
     return { status: response.status, data: await response.json() };
 }
-async function setup(label: string, threeSections = false) {
+async function setup(label: string, threeSections = false, full=false) {
     const actor = await fixture.signup(label), org = await fixture.organization(actor.client, label);
     const projectId = (await fixture.request(`/api/organizations/${org}/projects`, actor.client, { name: label, slug: label })).data.project.id as string;
     const auth = (await fixture.db `SELECT s.id::text,user_id::text,u.name,u.email,active_organization_id::text FROM sessions s JOIN users u ON u.id=s.user_id WHERE user_id=${actor.userId} AND kind='portal'`)[0] as Session;
     const assets: string[] = [];
-    for (let i = 0; i < 2; i++)
+    for (let i = 0; i < (full?3:2); i++)
         assets.push((await fixture.db `INSERT INTO media_assets(project_id,creator_id,filename,title,mime_type,width,height,byte_size,sha256,original_key,thumbnail_key)
     VALUES (${projectId},${actor.userId},'synthetic.png','Synthetic','image/png',800,600,10,${(crypto.randomUUID() + crypto.randomUUID()).replaceAll('-', '')},${(crypto.randomUUID() + crypto.randomUUID()).replaceAll('-', '').slice(0, 48)},${(crypto.randomUUID() + crypto.randomUUID()).replaceAll('-', '').slice(0, 48)}) RETURNING id::text`)[0].id);
-    const bootstrap = buildCaptureDraft("document", "Document", "", assets.map((assetId, i) => ({ assetId, width: 800, height: 600, instruction: `Step ${i + 1}`, altText: `Image ${i + 1}`, sourceUrl: null, click: { x: .5, y: .5 } })));
+    const bootstrap = buildCaptureDraft("document", "Document", "", assets.slice(0,2).map((assetId, i) => ({ assetId, width: 800, height: 600, instruction: `Step ${i + 1}`, altText: `Image ${i + 1}`, sourceUrl: null, click: { x: .5, y: .5 } })));
     const doc = new Y.Doc();
     Y.applyUpdate(doc, bootstrap.state);
     const first = canonical(doc).sections[0]!, textId = insertDocumentText(doc, { sectionId: first.id, beforeBlockId: first.blocks[1]!.id }, {}), second = createId();
@@ -70,6 +79,16 @@ async function setup(label: string, threeSections = false) {
         title.insert(0, "Third section");
         (root.get("sections") as Y.Map<unknown>).set(third, new Y.Map<unknown>([["id", third], ["title", title], ["blockOrder", new Y.Array<string>()]]));
         (root.get("sectionOrder") as Y.Array<string>).push([third]);
+    }
+    if(full) {
+      const gap=()=>({sectionId:first.id,previousBlockId:canonical(doc).sections[0]!.blocks.at(-1)?.id??null,nextBlockId:null});
+      createDocumentCallout(doc,createId(),'tip',gap(),{});
+      createDocumentCallout(doc,createId(),'alert',gap(),{});
+      createDocumentHeader(doc,createId(),'Header',gap(),{});
+      createDocumentDivider(doc,createId(),gap(),{});
+      createDocumentGif(doc,createId(),{assetId:assets[2]!,altText:'Retained animation'},gap(),{});
+      const hidden=insertDocumentText(doc,{sectionId:first.id,beforeBlockId:null},{});
+      removeDocumentText(doc,hidden,documentBlockPlacement(canonical(doc),hidden),{});
     }
     bootstrap.state = Y.encodeStateAsUpdate(doc);
     bootstrap.canonical = canonical(doc);
@@ -245,7 +264,7 @@ test("Section streamed status, fresh authority, cold/nonowner lease and purge pr
         expect((await request(s.id, op, s.actor.client, body)).status).toBe(503);
         const nonowner = await createCollaboration(fixture.db, fixture.origin);
         try {
-            const api = createApi(fixture.db, fixture.origin, undefined, nonowner), result = await api(new Request(`${fixture.origin}/api/contents/${s.id}/section-operations/${op}?generation=1`, { headers: { cookie: s.actor.client.cookie } }));
+            const api = createApi(fixture.db, fixture.origin, {storageRoot}, nonowner), result = await api(new Request(`${fixture.origin}/api/contents/${s.id}/section-operations/${op}?generation=1`, { headers: { cookie: s.actor.client.cookie } }));
             expect(result.status).toBe(503);
             expect(await result.json()).not.toHaveProperty("operation");
         }
@@ -403,4 +422,392 @@ test.each(["section-map", "section-title", "section-order", "text-map", "text-bo
     await a.close();
     await b.close();
   }
+});
+
+test('ordinary Member deletes populated legacy Section with a modern exact full snapshot', async () => {
+    const s = await setup('section-delete-modern'), a = connect(s.other.client, s.id);
+    try {
+        await a.ready();
+        const before = canonical(a.doc).sections[0]!;
+        const result = await request(s.id, crypto.randomUUID(), s.other.client, { generation: 1, action: 'delete', sectionId: s.first, title: null, placement: { previousSectionId: null, nextSectionId: s.second }, expectedRevision: 1, sourceOperationId: null, expectedOperationId: null });
+        expect(result.status).toBe(200);
+        expect(result.data.operation.sectionDigest).toBe(extensionDigest(JSON.stringify(before)));
+        expect(result.data.draft.sections.map((x: {
+            id: string;
+        }) => x.id)).toEqual([s.second]);
+    }
+    finally {
+        await a.close();
+    }
+});
+function modernDelete(s: {
+    first: string;
+    second: string;
+}, revision = 1) { return { generation: 1, action: 'delete', sectionId: s.first, title: null, placement: { previousSectionId: null, nextSectionId: s.second }, expectedRevision: revision, sourceOperationId: null, expectedOperationId: null }; }
+function modernInverse(original: {
+    operationId: string;
+    sectionId: string;
+    placement: unknown;
+}, latest: string, action: 'restore' | 'remove') { return { generation: 1, action, sectionId: original.sectionId, title: null, placement: original.placement, expectedRevision: null, sourceOperationId: original.operationId, expectedOperationId: latest }; }
+async function fixOriginals(s: {
+    assets: string[];
+}) {
+    const bytes = await sharp({ create: { width: 9, height: 7, channels: 4, background: '#743abb' } }).png().toBuffer();
+    const keys: string[] = [];
+    for (const [index, asset] of s.assets.entries()) {
+        const image = index === 0 ? bytes : index === 2 ? await sharp({ create: { width: 9, height: 7, channels: 4, background: '#543abb' } }).gif().toBuffer() : await sharp({ create: { width: 9, height: 7, channels: 4, background: '#843abb' } }).png().toBuffer();
+        const key = newStorageKey();
+        keys.push(key);
+        await writeMediaFile({ storageRoot, maxFileBytes: 1 }, key, image);
+        await fixture.db `UPDATE media_assets SET mime_type=${index === 2 ? 'image/gif' : 'image/png'},filename=${index === 2 ? 'retained.gif' : 'retained.png'},original_key=${key},byte_size=${image.length},sha256=${createHash('sha256').update(image).digest('hex')},width=9,height=7 WHERE id=${asset}`;
+    }
+    return { bytes, keys };
+}
+test('Member full Section inverse verifies retained images only on Restore and preserves containers/native history', async () => {
+    const s = await setup('section-delete-image'), files = await fixOriginals(s), a = connect(s.other.client, s.id), b = connect(s.actor.client, s.id);
+    try {
+        await a.ready();
+        await b.ready();
+        const root = a.doc.getMap('draft'), sections = root.get('sections') as Y.Map<Y.Map<unknown>>, blocks = root.get('blocks') as Y.Map<Y.Map<unknown>>;
+        const section = sections.get(s.first)!, title = section.get('title'), order = section.get('blockOrder'), retained = s.blocks.map(id => ({ id, map: blocks.get(id)!, body: blocks.get(id)!.get('body') }));
+        const snapshot = canonical(a.doc).sections[0]!, deleted = await request(s.id, crypto.randomUUID(), s.other.client, modernDelete(s));
+        expect(deleted.status).toBe(200);
+        await waitFor(() => canonical(a.doc).sections.length === 1 && canonical(b.doc).sections.length === 1, 'hidden unit');
+        expect(documentSectionRecords(a.doc).find(r => r.id === s.first)!.section).toEqual(snapshot);
+        expect((order as Y.Array<string>).toArray()).toEqual(s.blocks);
+        const before = await counts(s.id);
+        await unlink(join(storageRoot, files.keys[0]!));
+        const undo = modernInverse(deleted.data.operation, deleted.data.operation.operationId, 'restore');
+        expect((await request(s.id, crypto.randomUUID(), s.other.client, undo)).status).toBe(409);
+        expect(await counts(s.id)).toEqual(before);
+        await writeMediaFile({ storageRoot, maxFileBytes: 1 }, files.keys[0]!, files.bytes);
+        const restored = await request(s.id, crypto.randomUUID(), s.other.client, undo);
+        expect(restored.status).toBe(200);
+        await waitFor(() => canonical(a.doc).sections.length === 2, 'restored unit');
+        expect(canonical(a.doc).sections[0]).toEqual(snapshot);
+        expect(sections.get(s.first)).toBe(section);
+        expect(section.get('title')).toBe(title);
+        expect(section.get('blockOrder')).toBe(order);
+        for (const item of retained) {
+            expect(blocks.get(item.id)).toBe(item.map);
+            expect(item.map.get('body')).toBe(item.body);
+        }
+        await unlink(join(storageRoot, files.keys[0]!));
+        const redo = await request(s.id, crypto.randomUUID(), s.other.client, modernInverse(deleted.data.operation, restored.data.operation.operationId, 'remove'));
+        expect(redo.status).toBe(200);
+        const wrong = await request(s.id, crypto.randomUUID(), s.actor.client, modernInverse(deleted.data.operation, redo.data.operation.operationId, 'restore'));
+        expect(wrong.status).toBe(409);
+        expect((await readFile(join(storageRoot, files.keys[1]!))).length).toBeGreaterThan(0);
+        const original = (await fixture.db `SELECT initial_section,causal_anchor::text,protocol FROM document_section_operations WHERE operation_id=${deleted.data.operation.operationId}::uuid`)[0];
+        expect(original.initial_section).toEqual(snapshot);
+        expect(original.protocol).toBe('modern');
+        expect(original.causal_anchor).toMatch(/^\d+$/);
+    }
+    finally {
+        await a.close();
+        await b.close();
+    }
+});
+test('modern original Section create cannot be consumed by legacy inverse, stale deletion and final lease rollback are atomic', async () => {
+    const s = await setup('section-modern-guards'), a = connect(s.other.client, s.id);
+    try {
+        await a.ready();
+        const op = crypto.randomUUID(), proposal = { generation: 1, action: 'create', sectionId: null, title: 'Notes', placement: { previousSectionId: s.second, nextSectionId: null }, expectedRevision: 1, sourceOperationId: null, expectedOperationId: null };
+        const created = await request(s.id, op, s.other.client, proposal);
+        expect(created.status).toBe(200);
+        const record = created.data.operation;
+        expect((await request(s.id, crypto.randomUUID(), s.other.client, { generation: 1, action: 'remove', sectionId: record.sectionId, title: null, placement: record.placement, expectedRevision: null, expectedOperationId: record.operationId, expectedTitleDigest: extensionDigest('Notes') })).status).toBe(409);
+        expect((await request(s.id, crypto.randomUUID(), s.other.client, modernDelete(s))).status).toBe(409);
+        const auth = (await fixture.db `SELECT id::text,user_id::text FROM sessions WHERE user_id=${s.other.userId} AND kind='portal'`)[0] as Session;
+        const before = await counts(s.id), bytes = (await fixture.db `SELECT encoded_state FROM content_drafts WHERE content_id=${s.id}`)[0].encoded_state;
+        let reached = false;
+        await expect(commitDocumentSectionOperation(fixture.db, auth, s.id, crypto.randomUUID(), sectionProposal(modernDelete(s, 2)), 2, async () => { reached = true; throw new Error('owned lease lost'); }, { storageRoot, maxFileBytes: 1 })).rejects.toThrow('owned lease lost');
+        expect(reached).toBe(true);
+        expect(await counts(s.id)).toEqual(before);
+        expect((await fixture.db `SELECT encoded_state FROM content_drafts WHERE content_id=${s.id}`)[0].encoded_state).toEqual(bytes);
+        expect((await request(s.id, op, s.other.client, proposal)).data.recovered).toBe(true);
+    }
+    finally {
+        await a.close();
+    }
+});
+test('immutable full Section anchor rejects foreign equal body ownership even after own rewrite and moves', async () => {
+    const s = await setup('section-peer-causal'), files = await fixOriginals(s), a = connect(s.other.client, s.id), b = connect(s.actor.client, s.id);
+    try {
+        await a.ready();
+        await b.ready();
+        const prose = new Y.XmlText();
+        prose.insert(0, 'Retained body');
+        (getDocumentBody(a.doc, s.textId).get(0) as Y.XmlElement).insert(0, [prose]);
+        await waitFor(() => !a.provider.hasUnsyncedChanges && JSON.stringify(canonical(b.doc)).includes('Retained body'), 'initial body saved');
+        const deleted = await request(s.id, crypto.randomUUID(), s.other.client, modernDelete(s, 2));
+        expect(deleted.status).toBe(200);
+        const restored = await request(s.id, crypto.randomUUID(), s.other.client, modernInverse(deleted.data.operation, deleted.data.operation.operationId, 'restore'));
+        expect(restored.status).toBe(200);
+        await waitFor(() => canonical(b.doc).sections.length === 2, 'restored peer');
+        const before = await counts(s.id), body = getDocumentBody(b.doc, s.textId), text = (body.get(0) as Y.XmlElement).get(0) as Y.XmlText;
+        b.doc.transact(() => { text.delete(0, text.length); text.insert(0, 'Retained body'); });
+        const anchor = (await fixture.db `SELECT causal_anchor::text FROM document_section_operations WHERE operation_id=${deleted.data.operation.operationId}::uuid`)[0].causal_anchor;
+        await waitFor(async () => !!(await fixture.db `SELECT id FROM document_section_watermarks WHERE content_id=${s.id} AND section_id=${s.first} AND actor_id=${s.actor.userId} AND sequence>${anchor}::bigint`)[0], 'foreign canonical-equal causal effect');
+        expect(await counts(s.id)).toEqual(before);
+        await waitFor(() => !b.provider.hasUnsyncedChanges, 'peer ACK');
+        const ownText = (getDocumentBody(a.doc, s.textId).get(0) as Y.XmlElement).get(0) as Y.XmlText;
+        a.doc.transact(() => { ownText.delete(0, ownText.length); ownText.insert(0, 'Retained body'); });
+        await waitFor(() => !a.provider.hasUnsyncedChanges, 'own rewrite ACK');
+        const away = await moveSection(s.id, s.other.client, { sectionId: s.first, source: { previousSectionId: null, nextSectionId: s.second }, destination: { previousSectionId: s.second, nextSectionId: null } }, 4);
+        expect(away.status).toBe(200);
+        const back = await moveSection(s.id, s.other.client, { sectionId: s.first, source: away.data.operation.after, destination: away.data.operation.before }, 5);
+        expect(back.status).toBe(200);
+        const final = await counts(s.id);
+        expect((await request(s.id, crypto.randomUUID(), s.other.client, modernInverse(deleted.data.operation, back.data.operation.operationId, 'remove'))).status).toBe(409);
+        expect(await counts(s.id)).toEqual(final);
+        expect(await readFile(join(storageRoot, files.keys[0]!))).toEqual(files.bytes);
+    }
+    finally {
+        await a.close();
+        await b.close();
+    }
+});
+test('hidden populated Section rejects equal title/order rewrites without bytes changing', async () => {
+    const s = await setup('section-hidden-raw'), a = connect(s.other.client, s.id);
+    try {
+        await a.ready();
+        const deleted = await request(s.id, crypto.randomUUID(), s.other.client, modernDelete(s));
+        expect(deleted.status).toBe(200);
+        const auth = (await fixture.db `SELECT id::text,user_id::text FROM sessions WHERE user_id=${s.other.userId} AND kind='portal'`)[0] as Session;
+        for (const field of ['title', 'blockOrder'] as const) {
+            const bytes = (await fixture.db `SELECT encoded_state FROM content_drafts WHERE content_id=${s.id}`)[0].encoded_state, doc = new Y.Doc();
+            try {
+                Y.applyUpdate(doc, bytes);
+                const vector = Y.encodeStateVector(doc), section = (doc.getMap('draft').get('sections') as Y.Map<Y.Map<unknown>>).get(s.first)!;
+                if (field === 'title') {
+                    const text = section.get('title') as Y.Text, value = text.toString();
+                    doc.transact(() => { text.delete(0, text.length); text.insert(0, value); });
+                }
+                else {
+                    const order = section.get('blockOrder') as Y.Array<string>, ids = order.toArray();
+                    doc.transact(() => { order.delete(0, order.length); order.push(ids); });
+                }
+                await expect(commitCollaborationUpdate(fixture.db, auth, s.id, 1, Y.encodeStateAsUpdate(doc, vector), 2)).rejects.toThrow();
+                expect((await fixture.db `SELECT encoded_state FROM content_drafts WHERE content_id=${s.id}`)[0].encoded_state).toEqual(bytes);
+            }
+            finally {
+                doc.destroy();
+            }
+        }
+        const child = (await request(s.id, crypto.randomUUID(), s.other.client)).data;
+        expect(child.draft.sections.map((x: {
+            id: string;
+        }) => x.id)).toEqual([s.second]);
+        expect((await fixture.db `SELECT asset_id FROM media_references WHERE reference_id=${s.id} AND reference_kind='draft'`).length).toBe(2);
+    }
+    finally {
+        await a.close();
+    }
+});
+test('whole Section Restore preserves seven mixed child kinds, hidden independent Text and protected GIF originals', async () => {
+    const s = await setup('section-mixed-retained', false, true), files = await fixOriginals(s), a = connect(s.other.client, s.id);
+    try {
+        await a.ready();
+        const full = canonical(a.doc).sections[0]!, root = a.doc.getMap('draft'), records = root.get('blocks') as Y.Map<Y.Map<unknown>>;
+        const hidden = [...records].find(([, record]) => record.get('deleted') === true)![0];
+        expect(new Set(full.blocks.map(b => b.type)).size).toBe(7);
+        const op = crypto.randomUUID(), deleted = await request(s.id, op, s.other.client, modernDelete(s));
+        expect(deleted.status).toBe(200);
+        expect((await fixture.db `SELECT asset_id FROM media_references WHERE reference_kind='draft' AND reference_id=${s.id}`).length).toBe(3);
+        const restored = await request(s.id, crypto.randomUUID(), s.other.client, modernInverse(deleted.data.operation, op, 'restore'));
+        expect(restored.status).toBe(200);
+        expect(restored.data.draft.sections[0]).toEqual(full);
+        await waitFor(() => canonical(a.doc).sections.length === 2, 'mixed restored');
+        expect(records.get(hidden)!.get('deleted')).toBe(true);
+        expect((await fixture.db `SELECT DISTINCT asset_id FROM media_references WHERE project_id=${s.projectId}`).length).toBe(3);
+        const gif = full.blocks.find(block => block.type === 'gif')!;
+        await unlink(join(storageRoot, files.keys[2]!));
+        const redo = await request(s.id, crypto.randomUUID(), s.other.client, modernInverse(deleted.data.operation, restored.data.operation.operationId, 'remove'));
+        expect(redo.status).toBe(200);
+        const before = await counts(s.id);
+        expect((await request(s.id, crypto.randomUUID(), s.other.client, modernInverse(deleted.data.operation, redo.data.operation.operationId, 'restore'))).status).toBe(409);
+        expect(await counts(s.id)).toEqual(before);
+        expect(gif.type).toBe('gif');
+    }
+    finally {
+        await a.close();
+    }
+});
+async function familyAction(id: string, family: string, client: Client, body: object) { const response = await fetch(`${server.url.origin}/api/contents/${id}/${family}-operations/${crypto.randomUUID()}`, { method: 'POST', headers: { cookie: client.cookie, origin: fixture.origin, 'content-type': 'application/json' }, body: JSON.stringify(body) }); return { status: response.status, data: await response.json() }; }
+async function moveBlock(id: string, client: Client, blockId: string, source: unknown, destination: unknown, revision: number | null, guard: string | null = null) { return familyAction(id, 'move', client, { generation: 1, move: { blockId, source, destination }, expectedRevision: revision, expectedMoveOperationId: guard }); }
+test('foreign parent lifecycle remains a fixed Divider source barrier while fresh block move history remains usable', async () => {
+    const s = await setup('section-child-fixed'), files = await fixOriginals(s), a = connect(s.actor.client, s.id), b = connect(s.other.client, s.id);
+    try {
+        await a.ready();
+        await b.ready();
+        const gap = { sectionId: s.first, previousBlockId: s.blocks.at(-1), nextBlockId: null };
+        const created = await familyAction(s.id, 'divider', s.actor.client, { generation: 1, action: 'create', dividerId: null, placement: gap, expectedRevision: 1, sourceOperationId: null, expectedOperationId: null });
+        expect(created.status).toBe(200);
+        const dividerId = created.data.operation.dividerId;
+        const deleted = await request(s.id, crypto.randomUUID(), s.other.client, modernDelete(s, 2));
+        expect(deleted.status).toBe(200);
+        const restored = await request(s.id, crypto.randomUUID(), s.other.client, modernInverse(deleted.data.operation, deleted.data.operation.operationId, 'restore'));
+        expect(restored.status).toBe(200);
+        const fresh = await moveBlock(s.id, s.actor.client, dividerId, gap, { sectionId: s.second, previousBlockId: null, nextBlockId: null }, 4);
+        expect(fresh.status).toBe(200);
+        const back = await moveBlock(s.id, s.actor.client, dividerId, fresh.data.operation.after, gap, null, fresh.data.operation.operationId);
+        expect(back.status).toBe(200);
+        const before = await counts(s.id);
+        expect((await familyAction(s.id, 'divider', s.actor.client, { generation: 1, action: 'remove', dividerId, placement: gap, expectedRevision: null, sourceOperationId: created.data.operation.operationId, expectedOperationId: back.data.operation.operationId })).status).toBe(409);
+        expect(await counts(s.id)).toEqual(before);
+        // A new own move receipt is deliberately fresh history, not the original
+        // Divider insertion anchor. Its own move inverse remains available.
+        const again = await moveBlock(s.id, s.actor.client, dividerId, gap, fresh.data.operation.after, 6);
+        expect(again.status).toBe(200);
+        expect((await moveBlock(s.id, s.actor.client, dividerId, again.data.operation.after, gap, null, again.data.operation.operationId)).status).toBe(200);
+        expect(await readFile(join(storageRoot, files.keys[0]!))).toEqual(files.bytes);
+    }
+    finally {
+        await a.close();
+        await b.close();
+    }
+});
+test('a foreign parent lifecycle since the guarded child move rejects its inverse before a fresh move', async () => {
+    const s = await setup('section-child-move'), files = await fixOriginals(s), a = connect(s.actor.client, s.id), b = connect(s.other.client, s.id);
+    try {
+        await a.ready();
+        await b.ready();
+        const source = documentBlockPlacement(canonical(a.doc), s.textId), destination = { sectionId: s.first, previousBlockId: s.blocks.at(-1), nextBlockId: null };
+        const moved = await moveBlock(s.id, s.actor.client, s.textId, source, destination, 1);
+        expect(moved.status).toBe(200);
+        const deleted = await request(s.id, crypto.randomUUID(), s.other.client, modernDelete(s, 2));
+        expect(deleted.status).toBe(200);
+        expect((await moveBlock(s.id, s.actor.client, s.textId, destination, source, null, moved.data.operation.operationId)).status).toBe(409);
+        const restored = await request(s.id, crypto.randomUUID(), s.other.client, modernInverse(deleted.data.operation, deleted.data.operation.operationId, 'restore'));
+        expect(restored.status).toBe(200);
+        const before = await counts(s.id);
+        expect((await moveBlock(s.id, s.actor.client, s.textId, destination, source, null, moved.data.operation.operationId)).status).toBe(409);
+        expect(await counts(s.id)).toEqual(before);
+        const fresh = await moveBlock(s.id, s.actor.client, s.textId, destination, source, 4);
+        expect(fresh.status).toBe(200);
+        expect((await moveBlock(s.id, s.actor.client, s.textId, source, destination, null, fresh.data.operation.operationId)).status).toBe(200);
+        expect(await readFile(join(storageRoot, files.keys[0]!))).toEqual(files.bytes);
+    }
+    finally {
+        await a.close();
+        await b.close();
+    }
+});
+test('modern exact receipt recovers cold and after hidden whole-Draft Restore while fresh authority remains mandatory', async () => {
+    const s = await setup('section-modern-recovery'), files = await fixOriginals(s), a = connect(s.other.client, s.id);
+    let closed = false;
+    try {
+        await a.ready();
+        const title = (a.doc.getMap('draft').get('sections') as Y.Map<Y.Map<unknown>>).get(s.first)!.get('title') as Y.Text;
+        a.doc.transact(() => { title.insert(0, '  '); title.insert(title.length, '  '); });
+        await waitFor(() => !a.provider.hasUnsyncedChanges, 'padded title saved');
+        const proposal = modernDelete(s, 2), op = crypto.randomUUID(), deleted = await request(s.id, op, s.other.client, proposal);
+        expect(deleted.status).toBe(200);
+        const source = (await fixture.db `SELECT initial_section FROM document_section_operations WHERE operation_id=${op}::uuid`)[0].initial_section;
+        expect(source.title).toBe('  Workflow  ');
+        await a.close();
+        closed = true;
+        await Bun.sleep(40);
+        expect((await request(s.id, op, s.other.client, proposal)).data.recovered).toBe(true);
+        const history = (await fixture.db `SELECT id::text FROM content_history WHERE content_id=${s.id} AND revision=3`)[0].id;
+        const response = await fetch(`${server.url.origin}/api/contents/${s.id}/restore-operations/${crypto.randomUUID()}`, { method: 'POST', headers: { cookie: s.actor.client.cookie, origin: fixture.origin, 'content-type': 'application/json' }, body: JSON.stringify({ historyId: history, expectedGeneration: 1, expectedRevision: 3, confirmation: true }) });
+        expect(response.status).toBe(200);
+        const restored = await response.json();
+        expect(restored.content.generation).toBe(2);
+        expect(restored.draft.sections.map((x: {
+            id: string;
+        }) => x.id)).toEqual([s.second]);
+        const status = await request(s.id, op, s.other.client);
+        expect(status.status).toBe(200);
+        expect(status.data.operation).toEqual(deleted.data.operation);
+        expect(status.data.content.generation).toBe(2);
+        const replay = await request(s.id, op, s.other.client, proposal);
+        expect(replay.status).toBe(200);
+        expect(replay.data.recovered).toBe(true);
+        expect((await request(s.id, crypto.randomUUID(), s.other.client)).status).toBe(409);
+        expect((await fixture.db `SELECT asset_id FROM media_references WHERE reference_kind='draft' AND reference_id=${s.id}`).length).toBe(2);
+        expect(await readFile(join(storageRoot, files.keys[0]!))).toEqual(files.bytes);
+        await fixture.db `DELETE FROM project_memberships WHERE project_id=${s.projectId} AND user_id=${s.other.userId}`;
+        expect((await request(s.id, op, s.other.client)).status).toBe(404);
+        expect((await request(s.id, op, s.other.client, proposal)).status).toBe(404);
+    }
+    finally {
+        if (!closed)
+            await a.close();
+    }
+});
+test('modern Section live constraints reject missing original fields and purge scrubs full units/watermarks atomically', async () => {
+    const s = await setup('section-modern-purge'), a = connect(s.other.client, s.id);
+    try {
+        await a.ready();
+        const op = crypto.randomUUID(), deleted = await request(s.id, op, s.other.client, modernDelete(s));
+        expect(deleted.status).toBe(200);
+        for (const column of ['generation', 'action', 'section_digest', 'proposal_digest', 'revision', 'protocol', 'initial_section', 'causal_anchor']) {
+            await expect(fixture.db.begin(async (tx) => { await tx.unsafe(`UPDATE document_section_operations SET ${column}=NULL WHERE operation_id=$1::uuid`, [op]); })).rejects.toThrow();
+        }
+        const before = await counts(s.id);
+        await expect(fixture.db.begin(async (tx) => { await purgeProjectContents(tx, s.projectId); throw new Error('purge failed'); })).rejects.toThrow('purge failed');
+        expect(await counts(s.id)).toEqual(before);
+        expect((await fixture.db `SELECT id FROM document_section_watermarks WHERE content_id=${s.id}`).length).toBeGreaterThan(0);
+        await a.close();
+        await fixture.db.begin(tx => purgeProjectContents(tx, s.projectId));
+        const row = (await fixture.db `SELECT content_id,project_id,generation,section_id,action,placement,title_digest,section_digest,proposal_digest,revision,protocol,source_operation_id,initial_section,causal_anchor FROM document_section_operations WHERE operation_id=${op}::uuid`)[0];
+        expect(Object.values(row).every(value => value === null)).toBe(true);
+        expect((await fixture.db `SELECT id FROM document_section_watermarks WHERE content_id=${s.id}`).length).toBe(0);
+        expect((await fixture.db `SELECT asset_id FROM media_references WHERE project_id=${s.projectId}`).length).toBe(0);
+    }
+    finally {
+        if (!a.doc.isDestroyed)
+            await a.close();
+    }
+});
+test('last active Section rejects and final session expiry rolls back modern unit state/receipt', async () => {
+    const s = await setup('section-expiry'), a = connect(s.other.client, s.id);
+    try {
+        await a.ready();
+        const op = crypto.randomUUID(), deleted = await request(s.id, op, s.other.client, modernDelete(s));
+        expect(deleted.status).toBe(200);
+        const last = { ...modernDelete(s, 2), sectionId: s.second, placement: { previousSectionId: null, nextSectionId: null } };
+        const denied = await request(s.id, crypto.randomUUID(), s.other.client, last);
+        expect(denied.status).toBe(409);
+        expect(denied.data.error).toContain('at least one active Section');
+        const auth = (await fixture.db `SELECT id::text,user_id::text FROM sessions WHERE user_id=${s.other.userId} AND kind='portal'`)[0] as Session;
+        await fixture.db `UPDATE sessions SET expires_at=clock_timestamp()+interval '2 seconds' WHERE id=${auth.id}`;
+        let reached = false;
+        const before = await counts(s.id), body = { generation: 1, action: 'create', sectionId: null, title: 'Expiring', placement: { previousSectionId: s.second, nextSectionId: null }, expectedRevision: 2, sourceOperationId: null, expectedOperationId: null };
+        await expect(commitDocumentSectionOperation(fixture.db, auth, s.id, crypto.randomUUID(), sectionProposal(body), 2, async () => { reached = true; await Bun.sleep(2100); }, { storageRoot, maxFileBytes: 1 })).rejects.toThrow('Sign in');
+        expect(reached).toBe(true);
+        expect(await counts(s.id)).toEqual(before);
+        expect((await fixture.db `SELECT id FROM document_section_operations WHERE content_id=${s.id}`).length).toBe(1);
+    }
+    finally {
+        await a.close();
+    }
+});
+test('peer Section lifecycle cannot be masked by later own Section moves for original deletion Redo', async () => {
+    const s = await setup('section-life-barrier'), a = connect(s.other.client, s.id), b = connect(s.actor.client, s.id);
+    try {
+        await a.ready();
+        await b.ready();
+        const proposal = { ...modernDelete(s), sectionId: s.second, placement: { previousSectionId: s.first, nextSectionId: null } };
+        const deleted = await request(s.id, crypto.randomUUID(), s.other.client, proposal);
+        expect(deleted.status).toBe(200);
+        const restored = await request(s.id, crypto.randomUUID(), s.other.client, modernInverse(deleted.data.operation, deleted.data.operation.operationId, 'restore'));
+        expect(restored.status).toBe(200);
+        const foreign = await request(s.id, crypto.randomUUID(), s.actor.client, { ...proposal, expectedRevision: 3 });
+        expect(foreign.status).toBe(200);
+        expect((await request(s.id, crypto.randomUUID(), s.actor.client, modernInverse(foreign.data.operation, foreign.data.operation.operationId, 'restore'))).status).toBe(200);
+        const away = await moveSection(s.id, s.other.client, { sectionId: s.second, source: proposal.placement, destination: { previousSectionId: null, nextSectionId: s.first } }, 5);
+        expect(away.status).toBe(200);
+        const back = await moveSection(s.id, s.other.client, { sectionId: s.second, source: away.data.operation.after, destination: proposal.placement }, 6);
+        expect(back.status).toBe(200);
+        const before = await counts(s.id);
+        expect((await request(s.id, crypto.randomUUID(), s.other.client, modernInverse(deleted.data.operation, back.data.operation.operationId, 'remove'))).status).toBe(409);
+        expect(await counts(s.id)).toEqual(before);
+    }
+    finally {
+        await a.close();
+        await b.close();
+    }
 });
