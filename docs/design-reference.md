@@ -593,3 +593,15 @@ Root personally inspected all six actual final screenshots before implementation
 | Stale deletion review | `cZiAOGdwOS` | `1_lDNayfjJ` | Original title/gap remain separate from current changed Header context; readable conflict, Review current Header and Cancel; Delete disabled. |
 
 Seven visual checks pass: controls/shadows fit1280×800/390×844;16px action spacing and separated help/error/preview; clear dialog/preview/inspector hierarchy; visibly readable inherited semantic colors; shared edges and stacked narrow controls; realistic original/current title and article/References neighbors; original octopus branding. Source selected Header039 and prior deletion043/044 pairs were directly inspected by the design agent. Static designs do not establish native ownership, persistence, recovery or focus; real browser acceptance remains required.
+
+## Ordinary Tip and Alert deletion references — slice 046
+
+Actual final screenshots of all six new frames were personally inspected before UI implementation on 2026-10-03. Existing038 and045 references remain unchanged. These are design targets; runtime verification follows in the slice plan.
+
+| State | Desktop 1280×800 | Narrow 390×844 |
+| --- | --- | --- |
+| Populated Tip confirmation | `sVUjOhxHB0` | `722620gDnA` |
+| Empty Alert deletion unknown | `AeqScXwsMf` | `t3YrrFBAMA` |
+| Peer body changed, original Tip review retained | `CU1eBYsvP1` | `Xfov1R3zow` |
+
+Fit: complete actions fit each frame, including tall stale narrow review. Spacing: 16px grouping separates body, named gap and actions. Hierarchy: fixed Tip/Alert label, frozen reviewed body and current body remain distinct. Contrast: inherited purple/gold semantic wrappers keep text readable with non-color kind cues. Alignment: narrow full-width controls and body edges align. Realism: Workflow after Prepare/before Verify, working-copy guidance with bold and safe link, and a valid empty Alert. Branding: original purple octopus. Unknown retains the reviewed body with locked Cancel/Delete; stale body or position requires explicit Review current Tip/Alert. Authored Alert is not an assertive error announcement. Shared runtime Dialog scrolling remains authoritative for larger bodies.
