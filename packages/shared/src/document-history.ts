@@ -1,5 +1,5 @@
 import type { DocumentDraft } from "./draft-types";
-export type DocumentHistoryType = "demo-chapter-insertion" | "demo-screen-insertion" | "creation" | "editing" | "block-order" | "text-insertion" | "text-deletion" | "step-insertion" | "step-deletion" | "callout-insertion" | "callout-deletion" | "header-insertion" | "header-deletion" | "divider-insertion" | "divider-deletion" | "gif-insertion" | "gif-deletion" | "section-order" | "section-insertion" | "section-deletion" | "restoration" | "annotations" | "redaction" | "screenshot-replacement" | "screenshot-removal" | "screenshot-attachment" | "other";
+export type DocumentHistoryType = "demo-screen-order" | "demo-chapter-insertion" | "demo-screen-insertion" | "creation" | "editing" | "block-order" | "text-insertion" | "text-deletion" | "step-insertion" | "step-deletion" | "callout-insertion" | "callout-deletion" | "header-insertion" | "header-deletion" | "divider-insertion" | "divider-deletion" | "gif-insertion" | "gif-deletion" | "section-order" | "section-insertion" | "section-deletion" | "restoration" | "annotations" | "redaction" | "screenshot-replacement" | "screenshot-removal" | "screenshot-attachment" | "other";
 export type DocumentHistoryContext = {
   id: string;
   projectId: string;
@@ -63,6 +63,9 @@ export const DOCUMENT_HISTORY_OPERATIONS: ReadonlyArray<{
   type: DocumentHistoryType;
   label: string;
 }> = [
+  {operation:"content.draft.demo_screen_moved",type:"demo-screen-order",label:"Demo Screen moved"},
+  {operation:"content.draft.demo_screen_move_undone",type:"demo-screen-order",label:"Demo Screen move undone"},
+  {operation:"content.draft.demo_screen_move_redone",type:"demo-screen-order",label:"Demo Screen move redone"},
   {operation:"content.draft.demo_chapter_created",type:"demo-chapter-insertion",label:"Demo Chapter added"},
   {operation:"content.draft.demo_chapter_removed",type:"demo-chapter-insertion",label:"Demo Chapter insertion undone"},
   {operation:"content.draft.demo_chapter_restored",type:"demo-chapter-insertion",label:"Demo Chapter insertion restored"},

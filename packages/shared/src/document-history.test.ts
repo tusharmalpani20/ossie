@@ -212,3 +212,7 @@ test('Demo Chapter insertion labels omit private title and placement and do not 
  }
  expect(DOCUMENT_HISTORY_FILTERS.some(item=>(item.value as string)==='demo-chapter-insertion')).toBe(false);
 });
+test('Demo Screen moves label originals and inverses without private geometry or alt',()=>{
+ for(const [operation,label] of [['content.draft.demo_screen_moved','Demo Screen moved'],['content.draft.demo_screen_move_undone','Demo Screen move undone'],['content.draft.demo_screen_move_redone','Demo Screen move redone']])expect(historyOperationInfo(operation!,{changes:{screenTitle:'Private title',fromPosition:1,toPosition:2,altText:'Private alt'}})).toMatchObject({type:'demo-screen-order',label,summary:`${label}.`});
+ expect(DOCUMENT_HISTORY_FILTERS.some(item=>(item.value as string)==='demo-screen-order')).toBe(false);
+});
