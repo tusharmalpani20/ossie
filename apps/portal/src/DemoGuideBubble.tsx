@@ -25,7 +25,7 @@ export function DemoGuideBubble({guide,point,appearance,proposed,onFit}:{guide:D
   useEffect(()=>{onFit(layout?.adjusted??false,layout?.overlapsTarget??false,layout?.clipped??false);},[layout?.adjusted,layout?.overlapsTarget,layout?.clipped,onFit]);
   return <>
     {layout&&edge&&appearance.pointerVisible&&!layout.overlapsTarget&&<svg className="demo-guide-bubble-pointer" viewBox={`0 0 ${size.width} ${size.height}`} aria-hidden="true"><line x1={edge.x} y1={edge.y} x2={layout.target.x} y2={layout.target.y} /></svg>}
-    <div ref={bubble} className="demo-guide-bubble" tabIndex={0} aria-label={`Guide instruction: ${guide.title}${proposed?' · Unsaved local appearance':''}`} style={{left:layout?.left??8,top:layout?.top??8,maxHeight:layout?.height,visibility:ready?'visible':'hidden'}}>
+    <div ref={bubble} className="demo-guide-bubble" role="region" tabIndex={0} aria-label={`Guide instruction: ${guide.title}${proposed?' · Unsaved local appearance':''}`} style={{left:layout?.left??8,top:layout?.top??8,maxHeight:layout?.height,visibility:ready?'visible':'hidden'}}>
       <strong>{guide.title}</strong>{guide.body&&<p>{guide.body}</p>}
     </div>
   </>;
