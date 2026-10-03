@@ -1,6 +1,6 @@
 # Slice066: private historical Demo playback
 
-Status: implemented locally; browser acceptance in progress.
+Status: accepted locally; complete-application goal continues.
 
 ## Purpose and permission boundary
 
@@ -42,4 +42,19 @@ No main-application authoring mutation was performed. Strict READ ONLY baseline 
 
 The final /tmp/ossie-demo-restore-strict-r7-historical-focus-065.json is also byte-identical to the complete pre-browser baseline after keyboard Finish/Restart. Root source review found no additional integration privacy/navigation/cancellation/Restore-overlap defect; current Preview browser regression and the remaining failure/recovery states are still unproven.
 
-Remaining: finish all real browser acceptance and updated integrity/accessibility evidence, then record accepted behavior in owning documents. Historical playback is not yet marked shipped. All broader authoring and distribution work remains required for the active complete-application goal.
+The implementation checkpoint above preceded the final browser acceptance below. Broader authoring and distribution remain required for the active complete-application goal.
+
+
+## Final browser acceptance
+
+Root completed read-only acceptance on the local service using isolated Member/Owner browsers. The actual older peer-edited event01M41WNDR35H1NCPM2P6NE2V7J plays its retained Summary, actor and generation4/revision6 independently of current generation5/revision7. Reload preserves that selected event; browser Back/Forward alternates playback/detail, and return focus lands on Preview Draft at this point. Earlier actual Guide/Finish/Restart checks remain valid. Metadata and original-image delivery failures were separately simulated through exact local request interception, without altering original files or authorization responses. Both retain historical context and withhold target actions; removing interception and Retry restores the exact original and Guide target. Media Library recovery disposes the player and carries the exact historical return URL; browser Back restores the selected snapshot.
+
+An existing real creation event01M40DJNJAMH59ZZANED63C9AW on synthetic Demo01M40DJNJ9ZS0970D48W2J8F6Y has an empty first Chapter. It renders No starting Screen, disabled Previous/Skip and the historical title entry focus at both widths, without adding test data. Root personally inspected actual desktop/narrow missing-image and empty-start captures, in addition to the selected-state captures above. Full retained labels scroll vertically; narrow width stays390. A delivery gate held one real successful selected-preview response until after Back to saved change, then released it: no player reappeared and the Preview trigger retained focus. Fetch and all network routes were restored.
+
+Clearing only the isolated Member cookie and triggering focus revalidation produces real unauthenticated responses and the existing account-entry shell. Historical title/Summary/player and protected images are all absent. This exercises authentication loss; scoped permission-removal cases are covered by real HTTP tests rather than a new main-DB membership mutation. Owner current saved-Draft Preview still advances through the two Screens, reaches explicit Finish, and returns to the mounted editor with All changes saved and its unchanged empty actor Undo stack. No native authoring edit was made.
+
+Scoped axe audits: selected desktop37 passes/0 violations/0 incomplete; selected narrow settled37/0/0; missing-image desktop and narrow37/0/0; empty-start narrow36/0/0. The first narrow audit immediately after Retry reported one contrast violation while the enabled Button was transitioning from disabled opacity. After waiting for enabled state and computed opacity1, the settled audit passes. This transient finding is recorded rather than treated as a complete accessibility claim. Native200% zoom, all six themes, physical touch, rapid multi-event switching in the browser and real membership revocation remain unverified; identity/out-of-order boundaries have focused controller and HTTP coverage.
+
+Final strict READ ONLY evidence /tmp/ossie-demo-restore-strict-r7-historical-acceptance-065.json is byte-identical in its entirety to the pre-browser baseline: exact current/history native state, generation5/revision7, seven atomic History/Audit points, four Restore receipts,16 media claims and two verified original byte/hash/dimension records. The additional empty creation fixture was accessed through read-only endpoints; no authoring action was performed. Required final code check and focused test results above remain valid because acceptance added no code changes. Both task browsers and service98972 are confirmed closed with terminal results; root releases the local service lease. User-owned browser remains untouched. Commits remain local pending the outstanding direct GitHub destination/payload approval.
+
+Historical playback is accepted for the bounded private saved-state flow. Other Overlay kinds, Screen crop/replacement/duplication, capture into existing Drafts, Publications/Links/readers/exports/analytics and verified deployment remain required work.
