@@ -319,11 +319,14 @@ test("ordinary GIF deletion preserves the reviewed revision and resolves a lost 
   }) as typeof api;
   const c = controller(f, request);
   try {
-    const pending = c.delete(f.gifId, f.placement, 3, input);
+    const reviewedInput = { ...input };
+    const pending = c.delete(f.gifId, f.placement, 3, reviewedInput).catch(reason => reason);
+    reviewedInput.altText = "Caller changed the input after submission";
     await until(() => c.view.unknown);
     c.dismissError();
     expect(c.view.unknown).toBe(true);
     await c.check();
+    expect(c.view.unknown).toBe(false);
     expect((await pending).action).toBe("delete");
     expect(posts).toBe(1); expect(checks).toBe(1);
     expect(decodeDraft(Y.encodeStateAsUpdate(f.doc))).toHaveProperty("sections.0.blocks", []);
