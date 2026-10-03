@@ -92,3 +92,29 @@ test("Text deletion Undo restores using immutable source and preserves original 
     expect(receipt).toBeNull(); expect(submitted).toMatchObject({action:"restore",sourceOperationId:source,expectedOperationId:source,expectedRevision:null});
   }finally{c.destroy();f.doc.destroy();}
 });
+
+test("an old-generation Text receipt fences the room before awaited digest and never enters actor history", async () => {
+  const f=fixture(true), before=Y.encodeStateAsUpdate(f.doc); let fenced=false, release=()=>{}, reading=false;
+  const authority=()=>{reading=true;return new Promise<void>(resolve=>{release=resolve;});};
+  const c=new DraftTextController(f.content.id,1,f.doc,{unsyncedChanges:0,flushPendingUpdates(){}} as HocuspocusProvider,()=>{},authority,()=>true,
+    (async(path:string)=>path.endsWith(f.content.id)?f.current():f.outcome(path.split("/").at(-1)!,"delete",null,2)) as typeof api,()=>{},()=>true,()=>{fenced=true;});
+  const pending=c.delete(f.blockId,f.placement,3,f.body).catch(reason=>reason);
+  try{await until(()=>reading);expect(fenced).toBe(true);expect(Y.encodeStateAsUpdate(f.doc)).toEqual(before);release();expect((await pending).message).toContain("confirmed in an earlier Draft");expect(c.view.unknown).toBe(false);}
+  finally{release();c.destroy();f.doc.destroy();}
+});
+
+test("Text history keeps original deletion orientation through real retained-fragment Undo Redo", async()=>{
+  const {ActorDraftUndo}=await import("@ossie/shared");const {DraftSessionHistory}=await import("./draft-session-history");
+  const f=fixture(true),actor=new ActorDraftUndo(f.doc),history=new DraftSessionHistory(actor,()=>{}),source=crypto.randomUUID();
+  const map=(f.doc.getMap("draft").get("blocks") as Y.Map<Y.Map<unknown>>).get(f.blockId)!,fragment=map.get("body");
+  const entry={operationId:source,sourceOperationId:null,action:"delete" as const,blockId:f.blockId,placement:f.placement,bodyDigest:await digest(f.body),generation:1,revision:4};
+  removeDocumentText(f.doc,f.blockId,f.placement,{});history.confirmText(entry);
+  const move=async()=>{throw new Error("Unexpected move");};let latest=source;
+  const inverse=async(saved:Parameters<DraftTextController["inverse"]>[0],direction:"undo"|"redo",guard:string)=>{
+    expect(saved.action).toBe("delete");expect(saved.sourceOperationId).toBe(source);expect(guard).toBe(latest);
+    if(direction==="undo")restoreDocumentText(f.doc,f.blockId,f.placement,{});else removeDocumentText(f.doc,f.blockId,f.placement,{});
+    latest=crypto.randomUUID();return {...saved,sourceOperationId:source,action:direction==="undo"?"restore" as const:"remove" as const,operationId:latest,revision:5};
+  };
+  try{await history.run("undo",move,inverse);expect(map.get("body")).toBe(fragment);await history.run("redo",move,inverse);await history.run("undo",move,inverse);expect(map.get("body")).toBe(fragment);expect(documentTextRecords(f.doc)[0]!.body).toEqual(f.body);}
+  finally{history.destroy();actor.destroy();f.doc.destroy();}
+});
