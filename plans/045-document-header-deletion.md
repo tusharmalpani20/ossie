@@ -1,0 +1,25 @@
+# Ordinary Document Header deletion
+
+Status: scoped inspection and plan, 2026-10-03, after verified pushed `787b429`. Complete application goal remains active.
+
+## Scope and product contract
+
+Selected existing Header Delete is ordinary editing for Admin, Owner and Member irrespective of creator, distinct from whole-Document lifecycle. Reuse043/044 frozen reviewed confirmation, exact status recovery, retained history and surviving-item focus. No body/media, editable heading level, duplication/conversion, other block deletion, capture insertion, Demo or distribution changes. Read product/permissions, authoring/distribution, architecture and theme/control/screen references. Inspect matching selected Header and deletion desktop/narrow confirmation/unknown/stale designs before UI implementation. Preserve original octopus, existing frames and shared primitives.
+
+## Durable lifecycle and causality
+
+Extend existing Header receipt constraint through migration032: original create/delete retain immutable authoritative snapshot and causal anchor; remove/restore source-link to an actor-owned original create/delete. Preserve strict purge tombstones and unique creation identity. Fresh delete binds concrete ID, reviewed positive revision, exact gap, null title/source/latest; authoritative removed record supplies current title/digest. Retain the same managed map and Y.Text, with no asset or reference-policy change.
+
+Native Header titles may retain leading/trailing whitespace after editing. Creation normalizes initial input, but deletion must preserve the exact authoritative current title without applying creation trimming. Hash the deterministic materialized `{id,type,title}` snapshot; compare source snapshot deeply to retained target and hash exact target on inverses. Fresh deletion stores a new causal anchor after its atomic lifecycle persistence updates the deleting actor watermark. Original anchor never advances. Independently guard foreign title/character-ownership and lifecycle watermark effects, foreign moves and lifecycle receipts after the original operation even after later own moves. Current orientation, latest own structural UUID and exact restore gap remain required. Native hidden-title edits remain prohibited. Snapshot before fresh deletion can include earlier peer prose; later deletion Undo must not erase peer title effects after that deletion.
+
+Reuse fresh current portal/membership authority, streamed operation admission, room pins/tail and final session/lease checks. Atomic encoded state/projection/revision/history/Audit/reference/Project revision/receipt/causal persistence remains. Exact authorized receipt recovery precedes cold/old-generation checks; no automatic re-post. Add readable separate Header deletion history filter and inverse outcomes without indexing private title/gap/source metadata.
+
+## Client and review UI
+
+Fresh prepare flushes native persistence, reads authoritative current Header title/revision/gap and checks room liveness. Confirmation freezes that exact title even if a peer changes it later. Expected digest binds exact reviewed title; original deletion revision must be+1. Source creation versus deletion inverse orientation remains in one actor chronology. Early older-generation metadata must suspend old-room editing before asynchronous receipt hashing. Pending/unknown block duplicates/dismissal; stale revision or changed title/position requires explicit Review current position or Cancel. Preview uses the existing fixed H2 Header renderer; current changed title is context, not a silent proposal rebase. Confirmed deletion selects/focuses surviving neighbor/Section.
+
+## Execution and verification
+
+Root owns Git/index, main DB/service lease, client/UI and final review. Delegate bounded shared/server contracts and actual matching design frames; no agent Git, main DB or unrelated files. Meaningful red-first tests cover creator-independent deletion of a peer-edited exact whitespace title, strict proposal/idempotency, stale revision/gap, original-delete versus create inverses, actor chronology, peer native title edit/Undo and canonical-equal ownership rewrites, foreign lifecycle/move round trips, later own-move barriers, occupied restore gap, cold/old-generation receipt recovery and atomic rollback/tombstones. Client tests cover frozen title/digest/revision, malformed receipts, exact GET-only uncertain recovery, liveness and native peer-preserving chronology.
+
+Run affected gates and mandatory `bun run check`; apply032 with exclusive root lease. Disposable two-account desktop/narrow acceptance includes Cancel/Escape/focus, Delete/Undo/Redo preserving peer Summary/body, stale title rereview, lost real-success response onePOST/oneGET, peer title/lifecycle guards/Skip, saved/historical fixed heading and exact retained map/Y.Text/history/Audit integrity. Record coverage limits and actual frame IDs, commit small focused chunks, verify coherent origin/main SHA, then continue the ordered application build.
