@@ -486,3 +486,288 @@ test('a crafted inverse cannot rebase the immutable insertion gap after a peer a
         await b.close();
     }
 });
+test('Member ordinary deletion adopts a captured Screen with its complete Guide and permits a repairable terminal Next', async () => {
+    const s = await setup('screen-delete-captured'), media = await image(s), seed = buildCaptureDraft('demo', 'Captured', '', Array.from({ length: 2 }, (_, i) => ({ assetId: media.assetId, width: 9, height: 7, instruction: i ? 'Finish' : 'Next', altText: 'Purple', sourceUrl: null, click: { x: .25, y: .5 } })));
+    const content = await fixture.db.begin(tx => createContent(tx, s.auth, { id: s.projectId, organizationId: s.org }, seed, 'capture', [media.assetId])), a = connect(s.other.client, content.content.id as string);
+    try {
+        await a.ready();
+        const d = canonical(a.doc), target = d.chapters[0]!.screens[1]!, saved = await request(content.content.id as string, crypto.randomUUID(), s.other.client, { generation: 1, action: 'delete', screenId: target.id, screen: null, placement: demoScreenPlacement(d, target.id), expectedRevision: 1, sourceOperationId: null, expectedOperationId: null });
+        expect(saved.status).toBe(200);
+        expect(saved.data.draft.chapters[0].screens).toHaveLength(1);
+        const doc = new Y.Doc();
+        try {
+            Y.applyUpdate(doc, Buffer.from(saved.data.stateBase64, 'base64'));
+            expect(demoScreenRecords(doc).find(r => r.id === target.id)).toMatchObject({ managed: true, deleted: true, screen: target });
+        }
+        finally {
+            doc.destroy();
+        }
+    }
+    finally {
+        await a.close();
+    }
+});
+async function deletionSetup(label: string) {
+    const s = await setup(label), media = await image(s), seed = buildCaptureDraft('demo', 'Captured deletion', 'Peer Summary', Array.from({ length: 2 }, (_, i) => ({ assetId: media.assetId, width: 9, height: 7, instruction: i ? 'Finish' : 'Next', altText: 'Purple', sourceUrl: null, click: { x: .25, y: .5 } }))), doc = new Y.Doc();
+    try {
+        Y.applyUpdate(doc, seed.state);
+        const screen = canonical(doc).chapters[0]!.screens[0]!;
+        editDraftLabel(doc, { type: 'screen', id: screen.id, field: 'title' }, '  Native padded title  ', {});
+        editDraftLabel(doc, { type: 'guide', id: screen.overlays[0]!.id, field: 'accessibleText' }, '  Native Guide label  ', {});
+        seed.state = Y.encodeStateAsUpdate(doc);
+        seed.canonical = decodeDraft(seed.state);
+    }
+    finally {
+        doc.destroy();
+    }
+    const content = await fixture.db.begin(tx => createContent(tx, s.auth, { id: s.projectId, organizationId: s.org }, seed, 'capture', [media.assetId]));
+    return { ...s, id: content.content.id as string, media };
+}
+function deleteProposal(draft: DemoDraft, screenId: string, revision: number): DemoScreenProposal { return { generation: 1, action: 'delete', screenId, screen: null, placement: demoScreenPlacement(draft, screenId), expectedRevision: revision, sourceOperationId: null, expectedOperationId: null }; }
+test('captured delete snapshot preserves padded title and Guide identities, missing file hides but cannot restore', async () => {
+    const s = await deletionSetup('screen-delete-missing'), a = connect(s.other.client, s.id);
+    try {
+        await a.ready();
+        const d = canonical(a.doc), target = d.chapters[0]!.screens[0]!, root = a.doc.getMap('draft'), screen = (root.get('screens') as Y.Map<Y.Map<unknown>>).get(target.id)!, guide = (root.get('overlays') as Y.Map<Y.Map<unknown>>).get(target.overlays[0]!.id)!, ids = [screen._item!.id, (screen.get('title') as Y.Text)._item!.id, (screen.get('altText') as Y.Text)._item!.id, (screen.get('overlayOrder') as Y.Array<string>)._item!.id, guide._item!.id, (guide.get('accessibleText') as Y.Text)._item!.id];
+        await unlink(join(storageRoot, s.media.key));
+        const source = crypto.randomUUID(), saved = await request(s.id, source, s.other.client, deleteProposal(d, target.id, 1));
+        expect(saved.status).toBe(200);
+        expect(saved.data.operation.screenDigest).toBe(createHash('sha256').update(JSON.stringify(target)).digest('hex'));
+        expect(saved.data.draft.summary).toBe(d.summary);
+        expect(saved.data.draft.chapters[0].screens).toEqual([d.chapters[0]!.screens[1]]);
+        const row = (await fixture.db `SELECT initial_screen,causal_anchor::text FROM demo_screen_operations WHERE operation_id=${source}::uuid`)[0];
+        expect(row.initial_screen).toEqual(target);
+        expect(row.causal_anchor).not.toBeNull();
+        const before = await counts(s.id);
+        expect((await request(s.id, crypto.randomUUID(), s.other.client, inverse(saved.data, source, 'restore'))).status).toBe(409);
+        expect(await counts(s.id)).toEqual(before);
+        await writeMediaFile({ storageRoot, maxFileBytes: 1000000 }, s.media.key, s.media.bytes);
+        const restored = await request(s.id, crypto.randomUUID(), s.other.client, inverse(saved.data, source, 'restore'));
+        expect(restored.status).toBe(200);
+        expect(restored.data.draft).toEqual(d);
+        const doc = new Y.Doc();
+        try {
+            Y.applyUpdate(doc, Buffer.from(restored.data.stateBase64, 'base64'));
+            const r = doc.getMap('draft'), map = (r.get('screens') as Y.Map<Y.Map<unknown>>).get(target.id)!, g = (r.get('overlays') as Y.Map<Y.Map<unknown>>).get(target.overlays[0]!.id)!;
+            expect([map._item!.id, (map.get('title') as Y.Text)._item!.id, (map.get('altText') as Y.Text)._item!.id, (map.get('overlayOrder') as Y.Array<string>)._item!.id, g._item!.id, (g.get('accessibleText') as Y.Text)._item!.id]).toEqual(ids);
+        }
+        finally {
+            doc.destroy();
+        }
+        const refs = await fixture.db `SELECT reference_kind,reference_id FROM media_references WHERE asset_id=${s.media.assetId}`;
+        expect(refs.filter((r: {
+            reference_kind: string;
+        }) => r.reference_kind === 'draft')).toHaveLength(1);
+        expect(refs.filter((r: {
+            reference_kind: string;
+        }) => r.reference_kind === 'history')).toHaveLength(3);
+    }
+    finally {
+        await a.close();
+    }
+});
+test('create/delete roots interleave without letting creation restore consume a deletion hide', async () => {
+    const s = await setup('screen-delete-roots'), media = await image(s), a = connect(s.other.client, s.id);
+    try {
+        await a.ready();
+        const create = crypto.randomUUID(), created = await request(s.id, create, s.other.client, createProposal(a.doc, media.assetId));
+        expect(created.status).toBe(200);
+        const id = created.data.operation.screenId, del = crypto.randomUUID(), deleted = await request(s.id, del, s.other.client, deleteProposal(created.data.draft, id, 2));
+        expect(deleted.status).toBe(200);
+        const wrong = inverse(deleted.data, create, 'restore');
+        expect((await request(s.id, crypto.randomUUID(), s.other.client, wrong)).status).toBe(409);
+        const undoDelete = await request(s.id, crypto.randomUUID(), s.other.client, inverse(deleted.data, del, 'restore'));
+        expect(undoDelete.status).toBe(200);
+        const undoCreate = await request(s.id, crypto.randomUUID(), s.other.client, inverse(undoDelete.data, create, 'remove'));
+        expect(undoCreate.status).toBe(200);
+        const redoCreate = await request(s.id, crypto.randomUUID(), s.other.client, inverse(undoCreate.data, create, 'restore'));
+        expect(redoCreate.status).toBe(200);
+        const redoDelete = await request(s.id, crypto.randomUUID(), s.other.client, inverse(redoCreate.data, del, 'remove'));
+        expect(redoDelete.status).toBe(200);
+        expect((await request(s.id, crypto.randomUUID(), s.other.client, inverse(redoDelete.data, create, 'restore'))).status).toBe(409);
+        const final = await request(s.id, crypto.randomUUID(), s.other.client, inverse(redoDelete.data, del, 'restore'));
+        expect(final.status).toBe(200);
+        expect(final.data.draft).toEqual(created.data.draft);
+        const events = await fixture.db `SELECT operation FROM audit_events WHERE target_id=${s.id} ORDER BY created_at`;
+        expect(events.map((e: {
+            operation: string;
+        }) => e.operation)).toContain('content.draft.demo_screen_delete_undone');
+        expect(events.map((e: {
+            operation: string;
+        }) => e.operation)).toContain('content.draft.demo_screen_delete_redone');
+    }
+    finally {
+        await a.close();
+    }
+});
+test('foreign deletion round trip remains a barrier after later own deletion and restoration', async () => {
+    const s = await deletionSetup('screen-delete-peer'), a = connect(s.actor.client, s.id);
+    try {
+        await a.ready();
+        const d = canonical(a.doc), id = d.chapters[0]!.screens[0]!.id, source = crypto.randomUUID(), deleted = await request(s.id, source, s.actor.client, deleteProposal(d, id, 1));
+        expect(deleted.status).toBe(200);
+        const restored = await request(s.id, crypto.randomUUID(), s.actor.client, inverse(deleted.data, source, 'restore'));
+        expect(restored.status).toBe(200);
+        const peerSource = crypto.randomUUID(), peer = await request(s.id, peerSource, s.other.client, deleteProposal(restored.data.draft, id, 3));
+        expect(peer.status).toBe(200);
+        const peerBack = await request(s.id, crypto.randomUUID(), s.other.client, inverse(peer.data, peerSource, 'restore'));
+        expect(peerBack.status).toBe(200);
+        const ownSource = crypto.randomUUID(), own = await request(s.id, ownSource, s.actor.client, deleteProposal(peerBack.data.draft, id, 5));
+        expect(own.status).toBe(200);
+        const ownBack = await request(s.id, crypto.randomUUID(), s.actor.client, inverse(own.data, ownSource, 'restore'));
+        expect(ownBack.status).toBe(200);
+        const before = await counts(s.id), bytes = Buffer.from((await durable(s.id)).encoded_state);
+        expect((await request(s.id, crypto.randomUUID(), s.actor.client, inverse(ownBack.data, source, 'remove'))).status).toBe(409);
+        expect(await counts(s.id)).toEqual(before);
+        expect(Buffer.from((await durable(s.id)).encoded_state)).toEqual(bytes);
+    }
+    finally {
+        await a.close();
+    }
+});
+test('foreign equal native Guide ownership cannot be masked by a later own rewrite, harmless temporary text stays allowed', async () => {
+    const s = await deletionSetup('screen-delete-native'), a = connect(s.actor.client, s.id), b = connect(s.other.client, s.id);
+    try {
+        await a.ready();
+        await b.ready();
+        const d = canonical(a.doc), target = d.chapters[0]!.screens[0]!, source = crypto.randomUUID(), deleted = await request(s.id, source, s.actor.client, deleteProposal(d, target.id, 1)), restored = await request(s.id, crypto.randomUUID(), s.actor.client, inverse(deleted.data, source, 'restore'));
+        expect(restored.status).toBe(200);
+        await waitFor(() => canonical(b.doc).chapters[0]!.screens[0]!.id === target.id, 'restored fanout');
+        const guide = () => (b.doc.getMap('draft').get('overlays') as Y.Map<Y.Map<unknown>>).get(target.overlays[0]!.id)!.get('accessibleText') as Y.Text;
+        b.doc.transact(() => { const text = guide(); text.insert(text.length, 'temporary'); text.delete(text.length - 9, 9); }, {});
+        await settle(b);
+        const harmless = await request(s.id, crypto.randomUUID(), s.actor.client, inverse(restored.data, source, 'remove'));
+        expect(harmless.status).toBe(200);
+        const again = await request(s.id, crypto.randomUUID(), s.actor.client, inverse(harmless.data, source, 'restore'));
+        expect(again.status).toBe(200);
+        await waitFor(() => canonical(b.doc).chapters[0]!.screens[0]!.id === target.id && !b.provider.hasUnsyncedChanges, 'restored peer');
+        b.doc.transact(() => { const text = guide(), value = text.toString(); text.delete(0, text.length); text.insert(0, value); }, {});
+        await waitFor(async () => !b.provider.hasUnsyncedChanges && (await fixture.db `SELECT actor_id FROM demo_screen_watermarks WHERE content_id=${s.id} AND screen_id=${target.id} AND actor_id=${s.other.userId}`).length === 1, 'foreign equal ownership persisted');
+        await waitFor(() => canonical(a.doc).chapters[0]!.screens[0]!.id === target.id, 'own restored');
+        a.doc.transact(() => { const text = (a.doc.getMap('draft').get('overlays') as Y.Map<Y.Map<unknown>>).get(target.overlays[0]!.id)!.get('accessibleText') as Y.Text, value = text.toString(); text.delete(0, text.length); text.insert(0, value); }, {});
+        await settle(a);
+        const before = await counts(s.id);
+        expect((await durable(s.id)).revision).toBe(5);
+        expect((await request(s.id, crypto.randomUUID(), s.actor.client, inverse(again.data, source, 'remove'))).status).toBe(409);
+        expect(await counts(s.id)).toEqual(before);
+    }
+    finally {
+        await a.close();
+        await b.close();
+    }
+});
+test('original deletion status stays exact after cold/older generation and current authority precedes receipt', async () => {
+    const s = await deletionSetup('screen-delete-recovery'), a = connect(s.other.client, s.id);
+    try {
+        await a.ready();
+        const p = deleteProposal(canonical(a.doc), canonical(a.doc).chapters[0]!.screens[0]!.id, 1), op = crypto.randomUUID(), saved = await request(s.id, op, s.other.client, p);
+        expect(saved.status).toBe(200);
+        await a.close();
+        await unlink(join(storageRoot, s.media.key));
+        expect((await request(s.id, op, s.other.client, p)).data).toMatchObject({ operation: saved.data.operation, recovered: true });
+        const before = await counts(s.id);
+        await fixture.db `UPDATE contents SET generation=2 WHERE id=${s.id}`;
+        await fixture.db `UPDATE content_drafts SET generation=2 WHERE content_id=${s.id}`;
+        const status = await request(s.id, op, s.other.client);
+        expect(status.status).toBe(200);
+        expect(status.data.operation).toEqual(saved.data.operation);
+        expect(status.data.content.generation).toBe(2);
+        expect((await request(s.id, op, s.other.client, p)).data.recovered).toBe(true);
+        expect((await request(s.id, crypto.randomUUID(), s.other.client)).status).toBe(409);
+        expect(await counts(s.id)).toEqual(before);
+        await fixture.db `DELETE FROM project_memberships WHERE project_id=${s.projectId} AND user_id=${s.other.userId}`;
+        expect([403, 404]).toContain((await request(s.id, op, s.other.client)).status);
+    }
+    finally {
+        if (!a.doc.isDestroyed)
+            await a.close();
+    }
+});
+test('original deletion strict live fields, atomic final guards and purge preserve only UUID tombstones', async () => {
+    const s = await deletionSetup('screen-delete-atomic'), row = await durable(s.id), doc = new Y.Doc();
+    Y.applyUpdate(doc, new Uint8Array(row.encoded_state));
+    const body = deleteProposal(canonical(doc), canonical(doc).chapters[0]!.screens[0]!.id, 1);
+    doc.destroy();
+    const before = await counts(s.id), bytes = Buffer.from(row.encoded_state), refs = await fixture.db `SELECT asset_id::text,reference_kind,reference_id::text FROM media_references WHERE project_id=${s.projectId} ORDER BY asset_id,reference_kind,reference_id`;
+    let reached = false;
+    await expect(commitDemoScreenOperation(fixture.db, { storageRoot, maxFileBytes: 1 }, s.auth, s.id, crypto.randomUUID(), body, 1, async () => { reached = true; throw Error('Synthetic deletion lease lost'); })).rejects.toThrow('Synthetic deletion lease lost');
+    expect(reached).toBe(true);
+    expect(await counts(s.id)).toEqual(before);
+    expect(Buffer.from((await durable(s.id)).encoded_state)).toEqual(bytes);
+    expect(await fixture.db `SELECT asset_id::text,reference_kind,reference_id::text FROM media_references WHERE project_id=${s.projectId} ORDER BY asset_id,reference_kind,reference_id`).toEqual(refs);
+    expect((await fixture.db `SELECT actor_id FROM demo_screen_watermarks WHERE content_id=${s.id}`).length).toBe(0);
+    const a = connect(s.actor.client, s.id), op = crypto.randomUUID();
+    try {
+        await a.ready();
+        const saved = await request(s.id, op, s.actor.client, body);
+        expect(saved.status).toBe(200);
+        for (const field of ['generation', 'screen_id', 'action', 'placement', 'screen_digest', 'proposal_digest', 'revision', 'initial_screen', 'causal_anchor'])
+            await expect((async () => await fixture.db.unsafe(`UPDATE demo_screen_operations SET ${field}=NULL WHERE operation_id=$1::uuid`, [op]))()).rejects.toThrow();
+    }
+    finally {
+        await a.close();
+    }
+    await fixture.db.begin(tx => purgeProjectContents(tx, s.projectId));
+    const tombstone = (await fixture.db `SELECT actor_id::text,operation_id::text,project_id,content_id,generation,screen_id,action,placement,screen_digest,proposal_digest,revision,source_operation_id,initial_screen,causal_anchor FROM demo_screen_operations WHERE actor_id=${s.actor.userId} AND operation_id=${op}::uuid`)[0];
+    expect(tombstone).toEqual({ actor_id: s.actor.userId, operation_id: op, project_id: null, content_id: null, generation: null, screen_id: null, action: null, placement: null, screen_digest: null, proposal_digest: null, revision: null, source_operation_id: null, initial_screen: null, causal_anchor: null });
+    expect((await fixture.db `SELECT actor_id FROM demo_screen_watermarks WHERE content_id=${s.id}`).length).toBe(0);
+    expect((await fixture.db `SELECT asset_id FROM media_references WHERE project_id=${s.projectId}`).length).toBe(0);
+});
+test('hidden captured deletion rejects raw adoption reversal and equal native Guide ownership', async () => {
+    const s = await deletionSetup('screen-delete-hidden'), a = connect(s.actor.client, s.id);
+    try {
+        await a.ready();
+        const target = canonical(a.doc).chapters[0]!.screens[0]!, source = crypto.randomUUID(), saved = await request(s.id, source, s.actor.client, deleteProposal(canonical(a.doc), target.id, 1));
+        expect(saved.status).toBe(200);
+        const before = await counts(s.id), bytes = Buffer.from((await durable(s.id)).encoded_state);
+        for (const change of [(doc: Y.Doc) => { (doc.getMap('draft').get('screens') as Y.Map<Y.Map<unknown>>).get(target.id)!.delete('deleted'); }, (doc: Y.Doc) => { const text = (doc.getMap('draft').get('overlays') as Y.Map<Y.Map<unknown>>).get(target.overlays[0]!.id)!.get('accessibleText') as Y.Text, value = text.toString(); text.delete(0, text.length); text.insert(0, value); }])
+            await expect(raw(s, change)).rejects.toThrow();
+        expect(await counts(s.id)).toEqual(before);
+        expect(Buffer.from((await durable(s.id)).encoded_state)).toEqual(bytes);
+    }
+    finally {
+        await a.close();
+    }
+});
+test('original captured deletion parent propagation includes hidden sources with no insertion or move receipt', async () => {
+    const s = await setup('screen-delete-parent'), media = await image(s), seed = buildCaptureDraft('demo', 'Parent', '', [{ assetId: media.assetId, width: 9, height: 7, instruction: 'Finish', altText: 'Purple', sourceUrl: null, click: { x: .5, y: .5 } }]), doc = new Y.Doc();
+    Y.applyUpdate(doc, seed.state);
+    const parent = canonical(doc).chapters[0]!.id;
+    const { createDemoChapter } = await import('@ossie/shared');
+    createDemoChapter(doc, createId(), { title: 'Surviving' }, { previousChapterId: parent, nextChapterId: null }, {});
+    seed.state = Y.encodeStateAsUpdate(doc);
+    seed.canonical = decodeDraft(seed.state);
+    doc.destroy();
+    const content = await fixture.db.begin(tx => createContent(tx, s.auth, { id: s.projectId, organizationId: s.org }, seed, 'capture', [media.assetId])), id = content.content.id as string, a = connect(s.actor.client, id);
+    try {
+        await a.ready();
+        const target = canonical(a.doc).chapters[0]!.screens[0]!, source = crypto.randomUUID(), saved = await request(id, source, s.actor.client, deleteProposal(canonical(a.doc), target.id, 1));
+        expect(saved.status).toBe(200);
+        await a.close();
+        const peerAuth = (await fixture.db `SELECT s.id::text,user_id::text,u.name,u.email,active_organization_id::text FROM sessions s JOIN users u ON u.id=s.user_id WHERE user_id=${s.other.userId} AND kind='portal'`)[0] as Session;
+        const { collaborationScratch, persistCollaborationDraft, lockedDraft } = await import('./collaboration-store');
+        for (const hidden of [true, false]) {
+            const stored = await durable(id), previous = collaborationScratch(new Uint8Array(stored.encoded_state)), native = new Y.Doc();
+            try {
+                Y.applyUpdate(native, previous.state);
+                const r = native.getMap('draft'), map = (r.get('chapters') as Y.Map<Y.Map<unknown>>).get(parent)!, order = r.get('chapterOrder') as Y.Array<string>;
+                native.transact(() => { map.set('deleted', hidden); if (hidden)
+                    order.delete(order.toArray().indexOf(parent), 1);
+                else
+                    order.insert(0, [parent]); });
+                await fixture.db.begin(async (tx) => { const row = await lockedDraft(tx, peerAuth, id, 1); await persistCollaborationDraft(tx, peerAuth, id, 1, row, previous, collaborationScratch(Y.encodeStateAsUpdate(native)), 'content.draft.synthetic_parent_lifecycle', {}); });
+            }
+            finally {
+                native.destroy();
+            }
+        }
+        expect((await fixture.db `SELECT actor_id FROM demo_screen_watermarks WHERE content_id=${id} AND screen_id=${target.id} AND actor_id=${s.other.userId}`).length).toBe(1);
+        const before = await counts(id);
+        await expect(commitDemoScreenOperation(fixture.db, { storageRoot, maxFileBytes: 1 }, s.auth, id, crypto.randomUUID(), inverse(saved.data, source, 'restore'), 4, async () => { })).rejects.toThrow();
+        expect(await counts(id)).toEqual(before);
+    }
+    finally {
+        if (!a.doc.isDestroyed)
+            await a.close();
+    }
+});
