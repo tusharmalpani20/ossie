@@ -70,7 +70,7 @@ function ScreenImage({ projectId, screen, onFailure, position, selectedGuideId, 
       <p>{error} Screen labels and captured Guide positions are retained.</p>
       <Button variant="neutral" onClick={() => setAttempt(value => value + 1)}>Retry screenshot</Button>
     </div> : !asset ? <div className="content-skeleton" role="status" aria-label="Loading Screen screenshot"><div /><div /><div /></div> : <>
-      <div className={`demo-screen-image${placement ? " demo-guide-placement-stage" : ""}`} style={{ aspectRatio: `${screen.width} / ${screen.height}`, maxWidth: `${480 * screen.width / screen.height}px` }}
+      <div className={`demo-screen-image${placement ? " demo-guide-placement-stage" : ""}`} style={{ aspectRatio: `${screen.width} / ${screen.height}`, maxWidth: `${(playback ? 360 : 480) * screen.width / screen.height}px` }}
         onPointerDown={event => {
           if (!placement || !loaded || event.button !== 0 || !image.current || (event.target as HTMLElement).closest(".demo-guide-provisional")) return;
           // Keep keyboard placement active after the image would otherwise take focus.
