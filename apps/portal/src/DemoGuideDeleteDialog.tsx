@@ -95,7 +95,7 @@ export function DemoGuideDeleteDialog({ draft, guideId, state, stale, connected,
       {state.unknown && <><p role="status">Editing is paused until the outcome is known. Checking does not send another Delete request.</p>
         <Button disabled={state.pending} onClick={onCheck}>Check deletion status</Button></>}
       <div className="demo-dialog-actions"><Button variant="neutral" disabled={locked} onClick={onClose}>Cancel</Button>
-        <Button variant="danger" disabled={locked || stale || !connected || needsReview || !current.guide} onClick={submit}>{state.pending || working ? state.unknown ? "Checking deletion…" : revision === null ? "Reviewing Guide…" : "Deleting Guide…" : "Delete Guide"}</Button></div>
+        <Button variant="danger" disabled={locked || stale || !connected || needsReview || !current.guide} onClick={submit}>{state.unknown ? state.pending ? "Checking deletion…" : "Delete Guide" : state.pending || working ? revision === null ? "Reviewing Guide…" : "Deleting Guide…" : "Delete Guide"}</Button></div>
     </DialogContent>
   </Dialog>;
 }
