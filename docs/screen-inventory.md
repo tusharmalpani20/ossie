@@ -104,3 +104,15 @@ All eight actual renders inspected before implementation. [Plan060](../plans/060
 | Peer-stale full review | `PrcLK4Odra` | `dV7bHMSUY-` |
 
 All eight actual renders personally inspected before UI implementation. [Plan061](../plans/061-demo-guide-deletion.md) records actual desktop/narrow captured and managed deletion, full payload retention, stale/reconnect fresh review, locked unknown outcome and GET-only recovery, selection/focus and actor Undo/Redo. Runtime preserves full labels, body and existing navigation repair lists, with shared vertical scrolling and narrow bottom-sheet layout; compact static compositions require less scrolling. Scoped desktop/narrow dialog axe reports0 violations/0 incomplete. Appearance, other Overlay kinds and playback remain targets.
+
+
+## Guide appearance states — slice062
+
+| State | Desktop | Narrow |
+| --- | --- | --- |
+| Populated instruction | `uLGXIeaHmg` | `3JU2Mh5lWC` |
+| Optional empty body | `ctSvACcFyK` | `JQAc3NIyD4` |
+| Peer-stale proposal | `L81TgHZ_Vc` | `SJMnFgXos3` |
+| Offline retained proposal | `hokBEopjtj` | `U1mCPCnVF9` |
+
+Root personally inspected all eight actual Doop renders before UI integration. [Plan062](../plans/062-demo-guide-appearance.md) records real two-account saved placement/pointer effects, field-independent peer preservation, overlapping review, first-offline proposal/reconnect, private access clearing and creation/deletion/native history composition. Runtime retains the complete inspector and navigation repair details, requiring vertical scrolling. Fit explanations render below the stage; long narrow instructions use a keyboard-scrollable viewport to clear the selected point. Final default stage and controls each pass scoped desktop/narrow axe with0 violations/0 incomplete. Populated scrolled text was also inspected manually; no automated contrast result is claimed for text clipped outside the viewport. Other Overlay kinds and Preview/playback/history/Restore remain subsequent work.
