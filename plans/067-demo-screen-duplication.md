@@ -1,6 +1,6 @@
 # Slice067: retained Demo Screen duplication
 
-Status: planned; implementation in progress. Slice066 is accepted locally. The complete-application goal continues.
+Status: shared/server/controller/history checkpoint verified locally; UI integration in progress, browser acceptance pending. Slice066 is accepted locally. The complete-application goal continues.
 
 ## Purpose and interaction
 
@@ -18,7 +18,7 @@ Undo hides the whole duplicate and Redo restores the same retained payload/conta
 
 Reuse the Screen controller/history/pending-generation contracts while validating distinct duplicate receipt source/target identities and exact immutable copied payload. Freeze review before async work; never merge/register old-generation outcomes. Native labels/bodies/points, Guide destination/lifecycle, Screen/Chapter movement and duplication compose in the same100-action actor history. Source and copied ownership remain separate.
 
-Root read governing product, Demo/authoring/distribution, accepted editing decisions and architecture. Relevant semantic tokens and component atlas are reused. Root personally inspected selected screenshot source frames VbizG6RUPL/PpAlbuLqJR at1280×800/390×844 and the canvas design guideline. They show existing screenshot-only stage/inspector; matching populated duplicate review/recovery/stale adaptations still need creation and root render inspection before UI integration. Existing insertion source frames and shared selection/Guide frames inform layout, never runtime proof. No new primitive or dependency is planned.
+Root read governing product, Demo/authoring/distribution, accepted editing decisions and architecture. Relevant semantic tokens and component atlas are reused. Root personally inspected selected screenshot source frames VbizG6RUPL/PpAlbuLqJR at1280×800/390×844 and the canvas design guideline, then all eight completed adaptation renders: ready jPXmLiJrW9/MqRXEtggFr, unknown Bc1sLqROOR/R6PDrCTJSo, stale9qanKOTNw9/mGwyYP_qZR and confirmed FyGWlE8Wu5/65c5F080Uv. Fit, spacing, hierarchy, contrast, alignment, realistic full payload and original branding were inspected. The dense narrow static references are illustrative: runtime must use readable shared typography and scrolling, including separate original/current comparisons. Existing source frames remain unchanged. These are design targets, never runtime proof. No new primitive or dependency is planned.
 
 ## Verification
 
@@ -27,3 +27,13 @@ Use test-first focused shared lifecycle/protocol coverage for populated/empty co
 Root owns main DB/service and real synthetic browser acceptance. Declare fixture mutations before actions and independently verify complete native/source/history/audit/receipt/media evidence. Compare real desktop/narrow populated/review/error/recovery/access states to inspected Doop frames, keyboard/focus, actor Undo/Redo, source independence, peer conflict and exact GET-only lost-success recovery. Record simulated delivery probes separately from durable operations and scoped accessibility/zoom/theme limitations. Keep credentials/private proofs outside Git and commits small on existing main. GitHub push remains pending earlier direct destination/payload authorization.
 
 Broader Overlay types, crop/fit, screenshot replacement, capture into existing Drafts, publication/distribution/exports/analytics and verified deployment remain required.
+
+## Local implementation checkpoint
+
+Shared independent-copy logic is committed as ded1985; strict compatible wire contract86cbd11; immutable recovery validation26e3d25; actor Undo/historyecb8237; private-safe saved-history labelsa149a09; guarded transactional server and migration880741a. Migration046 has only been applied by disposable test fixtures; the application database is unchanged by this slice so far.
+
+Focused verification passed: shared core36 tests/212 assertions, wire2/8, controller15/102, actor history21/206 and saved-history mapping/diff17/145. Server combined duplication/existing Screen/move/Chapter regression74/933 passed; root's independent duplication rerun8/91 passed. Tests cover complete copied payload and native ownership, strict source metadata, source independence, peer equal-value ownership and hidden-parent fences, cold old-generation receipt recovery, purge scrubbing and audit/final-lease rollback. Required bun run check passed all workspace typechecks/builds before UI integration.
+
+Root's first independent HTTP run overlapped the regression fixture's deployment-wide collaboration lease and timed out waiting for provider synchronization. Both processes finished; the exclusive rerun passed. This was a test scheduling issue, and shared lease services must run sequentially. Earlier red tests exposed missing duplicate admission/controller/history support and canonical-equal malformed native Guide ownership before implementation.
+
+UI integration and live desktop/narrow acceptance are still required before accepting this slice. Private test logs and exact design exports remain outside Git. Local commits have not been pushed; the earlier automatic push-review restriction remains unresolved.
