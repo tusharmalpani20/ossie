@@ -18,7 +18,7 @@ export function gifProposal(contentId: string, body: Record<string, unknown>): D
         return proposal;
     }
     catch {
-        throw new ApiError(422, 'Submit the exact GIF insertion fields.');
+        throw new ApiError(422, 'Submit the exact GIF action fields.');
     }
 }
 type Row = DocumentGifOperation & {
@@ -46,11 +46,11 @@ function originalDigest(id: string, value: import('@ossie/shared').DocumentGif) 
 }
 function match(row: Row | undefined, id: string, generation: number, digest?: string) {
     if (row && !row.contentId)
-        throw new ApiError(410, 'This GIF insertion is no longer available.');
+        throw new ApiError(410, 'This GIF action is no longer available.');
     if (row && (row.contentId !== id || row.generation !== generation || digest !== undefined && row.proposalDigest !== digest))
-        throw new ApiError(409, 'This operation has another GIF insertion proposal. Check its exact outcome.');
+        throw new ApiError(409, 'This operation has another GIF proposal. Check its exact outcome.');
 }
-const conflict = () => new ApiError(409, 'This GIF or its position changed. Keep it or explicitly Skip this insertion action.');
+const conflict = () => new ApiError(409, 'This GIF or its position changed. Review it or explicitly Skip this history action.');
 async function finish(tx: TransactionSQL, auth: Session, assertOwner: () => Promise<void>) {
     await assertOwner();
     await assertCurrentSession(tx, auth);
@@ -79,7 +79,7 @@ export async function commitDocumentGifOperation(db: SQL, storage: MediaStorage,
         if (row.generation !== proposal.generation)
             throw conflict();
         if (roomRevision === null || roomRevision !== row.revision)
-            throw new ApiError(503, 'Reconnect before changing GIF insertions in this Draft.');
+            throw new ApiError(503, 'Reconnect before changing GIF blocks in this Draft.');
         if (proposal.expectedRevision !== null && proposal.expectedRevision !== row.revision)
             throw conflict();
         const previous = collaborationScratch(new Uint8Array(row.encoded_state)), doc = new Y.Doc();
@@ -87,42 +87,49 @@ export async function commitDocumentGifOperation(db: SQL, storage: MediaStorage,
             Y.applyUpdate(doc, previous.state);
             const vector = Y.encodeStateVector(doc), gifId = proposal.gifId ?? createId();
             let original: Row | undefined;
-            if (proposal.action !== 'create') {
+            if (proposal.action === 'remove' || proposal.action === 'restore') {
                 original = await prior(tx, auth.user_id, proposal.sourceOperationId!);
-                if (!original || !original.initialGif || original.initialGif.id !== gifId || original.initialGif.type !== "gif" || original.contentId !== id || original.generation !== proposal.generation || original.gifId !== gifId || original.action !== 'create')
+                if (!original || !original.initialGif || original.initialGif.id !== gifId || original.initialGif.type !== "gif" || original.contentId !== id || original.generation !== proposal.generation || original.gifId !== gifId || (original.action !== 'create' && original.action !== 'delete'))
                     throw conflict();
                 const latest = (await tx `SELECT actor_id,operation_id,action,placement FROM(
  SELECT actor_id::text,operation_id::text,action,placement,revision FROM document_gif_operations WHERE content_id=${id} AND generation=${proposal.generation} AND gif_id=${gifId}
  UNION ALL SELECT actor_id::text,operation_id::text,NULL::text,after_placement,revision FROM document_move_operations WHERE content_id=${id} AND generation=${proposal.generation} AND block_id=${gifId}) operations ORDER BY revision DESC LIMIT 1`)[0];
                 const target = documentGifRecords(doc).find(record => record.id === gifId);
-                if (!target || !target.managed || target.deleted !== (proposal.action === 'restore') || extensionDigest(JSON.stringify(target.gif)) !== original.gifDigest || originalDigest(gifId, original.initialGif) !== original.gifDigest || latest?.actor_id !== auth.user_id || latest.operation_id !== proposal.expectedOperationId || (proposal.action === 'restore' && (latest.action !== 'remove' || !isDeepStrictEqual(latest.placement, proposal.placement))))
+                const restorable = latest?.action === 'remove' || (original.action === 'delete' && latest?.action === 'delete' && latest.operation_id === original.operationId);
+                if (!target || !target.managed || target.deleted !== (proposal.action === 'restore') || extensionDigest(JSON.stringify(target.gif)) !== original.gifDigest || originalDigest(gifId, original.initialGif) !== original.gifDigest || latest?.actor_id !== auth.user_id || latest.operation_id !== proposal.expectedOperationId || (proposal.action === 'restore' && (!restorable || !isDeepStrictEqual(latest.placement, proposal.placement))))
                     throw conflict();
-                // With no mutable payload, foreign target moves are the only supported
-                // peer effect. Keep their barrier at the immutable creation revision.
-                if ((await tx `SELECT id FROM document_move_operations WHERE content_id=${id} AND generation=${proposal.generation} AND block_id=${gifId} AND actor_id<>${auth.user_id} AND revision>${original.revision} LIMIT 1`)[0])
+                // Later own moves cannot mask foreign movement or a peer lifecycle
+                // round trip. The original create/delete revision remains immutable.
+                if ((await tx `SELECT id FROM (
+ SELECT id FROM document_move_operations WHERE content_id=${id} AND generation=${proposal.generation} AND block_id=${gifId} AND actor_id<>${auth.user_id} AND revision>${original.revision}
+ UNION ALL SELECT id FROM document_gif_operations WHERE content_id=${id} AND generation=${proposal.generation} AND gif_id=${gifId} AND actor_id<>${auth.user_id} AND revision>${original.revision}) foreign_effects LIMIT 1`)[0])
                     throw conflict();
             }
             // Restore verifies the retained destination, while hide never needs bytes.
-            const input = proposal.action === 'create' ? proposal.gif! : { assetId: original!.initialGif!.assetId, altText: original!.initialGif!.altText, ...(original!.initialGif!.decorative ? { decorative: true as const } : {}) };
-            if (proposal.action !== 'remove') {
+            const input = proposal.action === 'create' ? proposal.gif! : original?.initialGif ? { assetId: original.initialGif.assetId, altText: original.initialGif.altText, ...(original.initialGif.decorative ? { decorative: true as const } : {}) } : null;
+            if (proposal.action === 'create' || proposal.action === 'restore') {
+                if (!input) throw conflict();
                 const asset = await verifiedLibraryScreenshot(tx, storage, row.project_id, input.assetId);
                 if (asset.mimeType !== 'image/gif')
                     throw new ApiError(422, 'Choose a GIF from this Project Library.');
             }
             let changed: ReturnType<typeof createDocumentGif>;
             try {
-                changed = proposal.action === 'create' ? createDocumentGif(doc, gifId, input, proposal.placement, {}) : proposal.action === 'remove' ? removeDocumentGif(doc, gifId, proposal.placement, {}) : restoreDocumentGif(doc, gifId, proposal.placement, {});
+                changed = proposal.action === 'create' ? createDocumentGif(doc, gifId, input!, proposal.placement, {}) : proposal.action === 'restore' ? restoreDocumentGif(doc, gifId, proposal.placement, {}) : removeDocumentGif(doc, gifId, proposal.placement, {});
             }
             catch (error) {
                 if (error instanceof DocumentMoveConflict)
                     throw conflict();
                 throw new ApiError(422, 'This GIF position is invalid.');
             }
-            const next = collaborationScratch(Y.encodeStateAsUpdate(doc)), update = Y.encodeStateAsUpdate(doc, vector), gifDigest = original?.gifDigest ?? extensionDigest(canonicalInitialDocumentGif(gifId, input));
-            const committed = await persistCollaborationDraft(tx, auth, id, proposal.generation, row, previous, next, `content.draft.gif_${proposal.action}d`, { gifId, action: proposal.action, placement: changed.placement });
+            const next = collaborationScratch(Y.encodeStateAsUpdate(doc)), update = Y.encodeStateAsUpdate(doc, vector), gifDigest = original?.gifDigest ?? originalDigest(gifId, changed.gif);
+            const auditOperation = original?.action === 'delete'
+                ? `content.draft.gif_deletion_${proposal.action === 'restore' ? 'undone' : 'redone'}`
+                : `content.draft.gif_${proposal.action}d`;
+            const committed = await persistCollaborationDraft(tx, auth, id, proposal.generation, row, previous, next, auditOperation, { gifId, action: proposal.action, sourceAction: original?.action ?? proposal.action, placement: changed.placement });
             if (!committed.changed)
                 throw conflict();
-            await tx `INSERT INTO document_gif_operations(actor_id,operation_id,project_id,content_id,generation,gif_id,action,placement,gif_digest,proposal_digest,revision,source_operation_id,initial_gif) VALUES(${auth.user_id},${operationId}::uuid,${row.project_id},${id},${proposal.generation},${gifId},${proposal.action},${JSON.stringify(changed.placement)}::text::jsonb,${gifDigest},${digest},${committed.revision},${proposal.sourceOperationId}::uuid,${proposal.action === "create" ? JSON.stringify(changed.gif) : null}::text::jsonb)`;
+            await tx `INSERT INTO document_gif_operations(actor_id,operation_id,project_id,content_id,generation,gif_id,action,placement,gif_digest,proposal_digest,revision,source_operation_id,initial_gif) VALUES(${auth.user_id},${operationId}::uuid,${row.project_id},${id},${proposal.generation},${gifId},${proposal.action},${JSON.stringify(changed.placement)}::text::jsonb,${gifDigest},${digest},${committed.revision},${proposal.sourceOperationId}::uuid,${proposal.action === "create" || proposal.action === "delete" ? JSON.stringify(changed.gif) : null}::text::jsonb)`;
             await finish(tx, auth, assertOwner);
             return { operation: receipt((await prior(tx, auth.user_id, operationId))!), ...current({ ...row, revision: committed.revision, encoded_state: committed.state }, id), recovered: false, update };
         }

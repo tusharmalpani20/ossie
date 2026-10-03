@@ -120,6 +120,50 @@ async function raw(s: Awaited<ReturnType<typeof setup>>, change: (doc: Y.Doc) =>
     }
 }
 async function assetPath(assetId: string) { const row = (await fixture.db `SELECT original_key FROM media_assets WHERE id=${assetId}`)[0]; return join(storageRoot, row.original_key); }
+function deleteProposal(saved: { operation: DocumentGifOperation }, revision: number): DocumentGifProposal {
+    return { generation: 1, action: 'delete', gifId: saved.operation.gifId, gif: null, placement: saved.operation.placement, expectedRevision: revision, sourceOperationId: null, expectedOperationId: null };
+}
+test('ordinary Member deletes another actor GIF and inverses its own deletion with retained media', async () => {
+    const s = await setup('gif-delete-member'), asset = await upload(s, true), a = connect(s.actor.client, s.id), b = connect(s.other.client, s.id);
+    try {
+        await a.ready(); await b.ready();
+        const createId = crypto.randomUUID(), created = await request(s.id, createId, s.actor.client, createProposal(a.doc, asset.id));
+        expect(created.status).toBe(200);
+        await waitFor(() => documentGifRecords(b.doc).length === 1, 'peer-created GIF');
+        const map = (b.doc.getMap('draft').get('blocks') as Y.Map<unknown>).get(created.data.operation.gifId);
+        const deletionId = crypto.randomUUID(), proposal = deleteProposal(created.data, 2), deleted = await request(s.id, deletionId, s.other.client, proposal);
+        expect(deleted.status).toBe(200);
+        expect(deleted.data.operation).toMatchObject({ action: 'delete', sourceOperationId: null, revision: 3, gifDigest: created.data.operation.gifDigest });
+        expect(deleted.data.draft.sections[0].blocks).toEqual([]);
+        expect((await request(s.id, crypto.randomUUID(), s.actor.client, inverse(deleted.data, deletionId, 'restore'))).status).toBe(409);
+        expect((await request(s.id, crypto.randomUUID(), s.actor.client, inverse(created.data, createId, 'restore'))).status).toBe(409);
+        const restored = await request(s.id, crypto.randomUUID(), s.other.client, inverse(deleted.data, deletionId, 'restore'));
+        expect(restored.status).toBe(200);
+        await waitFor(() => documentGifRecords(b.doc)[0]?.deleted === false, 'deletion Undo fanout');
+        expect((b.doc.getMap('draft').get('blocks') as Y.Map<unknown>).get(created.data.operation.gifId)).toBe(map);
+        a.doc.transact(() => (a.doc.getMap('draft').get('summary') as Y.Text).insert(0, 'Peer explanation survives'));
+        await a.ready();
+        const redone = await request(s.id, crypto.randomUUID(), s.other.client, inverse(restored.data, deletionId, 'remove'));
+        expect(redone.status).toBe(200);
+        expect(redone.data.draft.summary).toBe('Peer explanation survives');
+        const snapshot = (await fixture.db `SELECT initial_gif FROM document_gif_operations WHERE operation_id=${deletionId}::uuid`)[0].initial_gif;
+        expect(snapshot).toEqual(created.data.draft.sections[0].blocks[0]);
+        expect(await readFile(await assetPath(asset.id))).toEqual(asset.bytes);
+        const refs = await fixture.db `SELECT reference_kind FROM media_references WHERE asset_id=${asset.id}`;
+        expect(refs.filter((r: { reference_kind: string }) => r.reference_kind === 'draft')).toHaveLength(1);
+        expect(refs.filter((r: { reference_kind: string }) => r.reference_kind === 'history')).toHaveLength(5);
+        expect((await fixture.request(`/api/projects/${s.projectId}/media/${asset.id}/delete`, s.actor.client, { revision: asset.revision })).status).toBe(409);
+        const count = await counts(s.id);
+        expect((await request(s.id, deletionId, s.other.client, proposal)).data.recovered).toBe(true);
+        expect((await request(s.id, deletionId, s.other.client)).data.operation).toEqual(deleted.data.operation);
+        expect((await request(s.id, deletionId, s.other.client, { ...proposal, expectedRevision: 3 })).status).toBe(409);
+        expect(await counts(s.id)).toEqual(count);
+        const history = await otherRequest(`/api/contents/${s.id}/history?type=gif-deletion`, s.other.client);
+        expect(history.status).toBe(200);
+        expect(history.data.total).toBe(3);
+        expect(history.data.items.map((item: { label: string }) => item.label).sort()).toEqual(['GIF deleted', 'GIF deletion redone', 'GIF deletion undone']);
+    } finally { await a.close(); await b.close(); }
+});
 test('Member insertion history retains map, animation bytes and hidden Draft/history protection', async () => {
     const s = await setup('gif-lifecycle'), asset = await upload(s, true), a = connect(s.other.client, s.id);
     try {
@@ -265,6 +309,162 @@ test('audit and final owner failure roll back bytes, history and receipts', asyn
     }
 });
 async function otherRequest(path: string, client: Client, body?: object) { const response = await fetch(server.url.origin + path, { method: body ? 'POST' : 'GET', headers: { cookie: client.cookie, ...(body ? { origin: fixture.origin, 'content-type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) }); return { status: response.status, data: await response.json() }; }
+test('ordinary deletion and Redo hide missing originals while Undo verifies the retained GIF', async () => {
+    const s = await setup('gif-delete-missing'), asset = await upload(s, true), a = connect(s.actor.client, s.id);
+    try {
+        await a.ready();
+        const created = await request(s.id, crypto.randomUUID(), s.actor.client, createProposal(a.doc, asset.id));
+        const path = await assetPath(asset.id);
+        await rm(path);
+        const op = crypto.randomUUID(), body = deleteProposal(created.data, 2), deleted = await request(s.id, op, s.other.client, body);
+        expect(deleted.status).toBe(200);
+        const before = await counts(s.id), saved = await durable(s.id);
+        expect((await request(s.id, crypto.randomUUID(), s.other.client, inverse(deleted.data, op, 'restore'))).status).toBe(409);
+        expect(await counts(s.id)).toEqual(before);
+        expect(Buffer.from((await durable(s.id)).encoded_state)).toEqual(Buffer.from(saved.encoded_state));
+        expect((await request(s.id, op, s.other.client, body)).data.recovered).toBe(true);
+        await writeFile(path, asset.bytes);
+        const restored = await request(s.id, crypto.randomUUID(), s.other.client, inverse(deleted.data, op, 'restore'));
+        expect(restored.status).toBe(200);
+        await rm(path);
+        const redone = await request(s.id, crypto.randomUUID(), s.other.client, inverse(restored.data, op, 'remove'));
+        expect(redone.status).toBe(200);
+        const refs = await fixture.db `SELECT reference_kind FROM media_references WHERE asset_id=${asset.id}`;
+        expect(refs.filter((row: { reference_kind: string }) => row.reference_kind === 'draft')).toHaveLength(1);
+        const point = (await fixture.db `SELECT id::text FROM content_history WHERE content_id=${s.id} AND revision=${redone.data.content.revision}`)[0].id;
+        const review = await otherRequest(`/api/contents/${s.id}/history/${point}/restore-review`, s.actor.client);
+        expect(review.status).toBe(200);
+        expect(review.data.media.missing[0].stepTitles).toEqual(['Retained GIF']);
+        expect((await otherRequest(`/api/contents/${s.id}/restore-operations/${crypto.randomUUID()}`, s.actor.client, { historyId: point, expectedGeneration: 1, expectedRevision: redone.data.content.revision, confirmation: true })).status).toBe(409);
+    } finally { await a.close(); }
+});
+test('ordinary GIF deletion rejects stale review, replacement payload and occupied restore gap', async () => {
+    const s = await setup('gif-delete-stale'), asset = await upload(s), a = connect(s.actor.client, s.id);
+    try {
+        await a.ready();
+        const created = await request(s.id, crypto.randomUUID(), s.actor.client, createProposal(a.doc, asset.id)), body = deleteProposal(created.data, 2);
+        const before = await durable(s.id), initial = await counts(s.id);
+        for (const [bad, status] of [[{ ...body, expectedRevision: 1 }, 409], [{ ...body, placement: { ...body.placement, previousBlockId: createId() } }, 409], [{ ...body, gif: { assetId: asset.id, altText: 'New alt' } }, 422]] as const)
+            expect((await request(s.id, crypto.randomUUID(), s.other.client, bad)).status).toBe(status);
+        expect(await counts(s.id)).toEqual(initial);
+        expect(Buffer.from((await durable(s.id)).encoded_state)).toEqual(Buffer.from(before.encoded_state));
+        const op = crypto.randomUUID(), deleted = await request(s.id, op, s.other.client, body);
+        expect(deleted.status).toBe(200);
+        expect((await request(s.id, crypto.randomUUID(), s.other.client, { ...body, expectedRevision: 3 })).status).toBe(409);
+        expect((await request(s.id, crypto.randomUUID(), s.actor.client, createProposal(a.doc, asset.id, 3))).status).toBe(200);
+        const occupied = await durable(s.id), count = await counts(s.id);
+        expect((await request(s.id, crypto.randomUUID(), s.other.client, inverse(deleted.data, op, 'restore'))).status).toBe(409);
+        expect(await counts(s.id)).toEqual(count);
+        expect(Buffer.from((await durable(s.id)).encoded_state)).toEqual(Buffer.from(occupied.encoded_state));
+    } finally { await a.close(); }
+});
+test('original insertion cannot restore a later own GIF deletion before deletion Undo', async () => {
+    const s = await setup('gif-delete-orientation'), asset = await upload(s), a = connect(s.actor.client, s.id);
+    try {
+        await a.ready();
+        const createId = crypto.randomUUID(), created = await request(s.id, createId, s.actor.client, createProposal(a.doc, asset.id));
+        const deleteId = crypto.randomUUID(), deleted = await request(s.id, deleteId, s.actor.client, deleteProposal(created.data, 2));
+        expect(deleted.status).toBe(200);
+        expect((await request(s.id, crypto.randomUUID(), s.actor.client, inverse(deleted.data, createId, 'restore'))).status).toBe(409);
+        const restored = await request(s.id, crypto.randomUUID(), s.actor.client, inverse(deleted.data, deleteId, 'restore'));
+        expect(restored.status).toBe(200);
+        const hidden = await request(s.id, crypto.randomUUID(), s.actor.client, inverse(restored.data, createId, 'remove'));
+        expect(hidden.status).toBe(200);
+        expect((await request(s.id, crypto.randomUUID(), s.actor.client, inverse(hidden.data, createId, 'restore'))).status).toBe(200);
+    } finally { await a.close(); }
+});
+test('ordinary GIF deletion exact recovery survives cold rooms and generations under current Member authority', async () => {
+    const s = await setup('gif-delete-recovery'), asset = await upload(s), a = connect(s.actor.client, s.id), op = crypto.randomUUID();
+    let body!: DocumentGifProposal, deleted!: Awaited<ReturnType<typeof request>>;
+    try {
+        await a.ready();
+        const created = await request(s.id, crypto.randomUUID(), s.actor.client, createProposal(a.doc, asset.id));
+        body = deleteProposal(created.data, 2);
+        deleted = await request(s.id, op, s.other.client, body);
+        expect(deleted.status).toBe(200);
+    } finally { await a.close(); }
+    expect((await request(s.id, op, s.other.client, body)).data.recovered).toBe(true);
+    const point = (await fixture.db `SELECT id::text FROM content_history WHERE content_id=${s.id} AND revision=2`)[0].id;
+    expect((await otherRequest(`/api/contents/${s.id}/restore-operations/${crypto.randomUUID()}`, s.actor.client, { historyId: point, expectedGeneration: 1, expectedRevision: 3, confirmation: true })).status).toBe(200);
+    await rm(await assetPath(asset.id));
+    const recovered = await request(s.id, op, s.other.client, body);
+    expect(recovered.status).toBe(200);
+    expect(recovered.data.operation).toEqual(deleted.data.operation);
+    expect(recovered.data.content.generation).toBe(2);
+    expect(recovered.data.draft.sections[0].blocks).toHaveLength(1);
+    expect((await request(s.id, op, s.other.client)).data.operation).toEqual(deleted.data.operation);
+    await fixture.db `DELETE FROM project_memberships WHERE project_id=${s.projectId} AND user_id=${s.other.userId}`;
+    expect((await request(s.id, op, s.other.client)).status).toBe(404);
+});
+test('ordinary GIF deletion rolls back final lease/audit failures and purges private snapshots strictly', async () => {
+    const s = await setup('gif-delete-rollback'), asset = await upload(s), a = connect(s.actor.client, s.id);
+    try {
+        await a.ready();
+        const created = await request(s.id, crypto.randomUUID(), s.actor.client, createProposal(a.doc, asset.id));
+        const body = deleteProposal(created.data, 2), before = await durable(s.id), initial = await counts(s.id);
+        let reached = false;
+        await expect(commitDocumentGifOperation(fixture.db, { storageRoot, maxFileBytes: 1 }, s.auth, s.id, crypto.randomUUID(), body, 2, async () => { reached = true; throw new Error('Synthetic deletion lease loss'); })).rejects.toThrow('Synthetic deletion lease loss');
+        expect(reached).toBe(true);
+        await fixture.db.unsafe(`CREATE FUNCTION reject_gif_delete_audit() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.operation='content.draft.gif_deleted' THEN RAISE EXCEPTION 'synthetic rollback'; END IF; RETURN NEW; END $$`);
+        await fixture.db.unsafe('CREATE TRIGGER reject_gif_delete_audit BEFORE INSERT ON audit_events FOR EACH ROW EXECUTE FUNCTION reject_gif_delete_audit()');
+        try { expect((await request(s.id, crypto.randomUUID(), s.actor.client, body)).status).toBe(503); }
+        finally {
+            await fixture.db.unsafe('DROP TRIGGER reject_gif_delete_audit ON audit_events');
+            await fixture.db.unsafe('DROP FUNCTION reject_gif_delete_audit()');
+        }
+        expect(await counts(s.id)).toEqual(initial);
+        expect(Buffer.from((await durable(s.id)).encoded_state)).toEqual(Buffer.from(before.encoded_state));
+        const op = crypto.randomUUID();
+        expect((await request(s.id, op, s.actor.client, body)).status).toBe(200);
+        for (const field of ['initial_gif', 'generation', 'action', 'gif_digest', 'proposal_digest', 'revision']) {
+            // Bun SQL queries are lazy thenables; awaiting inside an async function
+            // dispatches the query before the rejection matcher observes it.
+            const invalid = async () => { await fixture.db.unsafe(`UPDATE document_gif_operations SET ${field}=NULL WHERE operation_id='${op}'`); };
+            await expect(invalid()).rejects.toThrow();
+        }
+        await a.close();
+        await fixture.db.begin(tx => purgeProjectContents(tx, s.projectId));
+        const row = (await fixture.db `SELECT * FROM document_gif_operations WHERE operation_id=${op}::uuid`)[0];
+        expect(row.actor_id).toBe(s.actor.userId);
+        for (const field of ['content_id', 'project_id', 'generation', 'gif_id', 'action', 'placement', 'gif_digest', 'proposal_digest', 'revision', 'source_operation_id', 'initial_gif']) expect(row[field]).toBeNull();
+    } finally { if (!a.doc.isDestroyed) await a.close(); }
+});
+for (const sourceAction of ['create', 'delete'] as const) for (const peerEffect of ['lifecycle', 'move'] as const) {
+    test(`GIF ${sourceAction} inverse refuses peer ${peerEffect} round trip despite a newer own move`, async () => {
+        const s = await setup(`gif-delete-barrier-${sourceAction}-${peerEffect}`), asset = await upload(s), a = connect(s.actor.client, s.id);
+        try {
+            await a.ready();
+            const createId = crypto.randomUUID(), created = await request(s.id, createId, s.actor.client, createProposal(a.doc, asset.id));
+            let sourceId = createId, source = created;
+            if (sourceAction === 'delete') {
+                sourceId = crypto.randomUUID();
+                source = await request(s.id, sourceId, s.actor.client, deleteProposal(created.data, 2));
+                expect(source.status).toBe(200);
+                expect((await request(s.id, crypto.randomUUID(), s.actor.client, inverse(source.data, sourceId, 'restore'))).status).toBe(200);
+            }
+            const id = created.data.operation.gifId, sectionId = created.data.operation.placement.sectionId, revision = (await durable(s.id)).revision;
+            const text = await otherRequest(`/api/contents/${s.id}/text-operations/${crypto.randomUUID()}`, s.actor.client, { generation: 1, action: 'create', blockId: null, placement: { sectionId, previousBlockId: id, nextBlockId: null }, expectedRevision: revision, expectedOperationId: null, expectedBodyDigest: null });
+            expect(text.status).toBe(200);
+            const A = { sectionId, previousBlockId: null, nextBlockId: text.data.operation.blockId }, B = { sectionId, previousBlockId: text.data.operation.blockId, nextBlockId: null };
+            if (peerEffect === 'lifecycle') {
+                const peerId = crypto.randomUUID(), deleted = await request(s.id, peerId, s.other.client, { ...deleteProposal(created.data, text.data.content.revision), placement: A });
+                expect(deleted.status).toBe(200);
+                expect((await request(s.id, crypto.randomUUID(), s.other.client, inverse(deleted.data, peerId, 'restore'))).status).toBe(200);
+            } else {
+                for (const [from, to] of [[A, B], [B, A]]) {
+                    expect((await otherRequest(`/api/contents/${s.id}/move-operations/${crypto.randomUUID()}`, s.other.client, { generation: 1, move: { blockId: id, source: from, destination: to }, expectedRevision: (await durable(s.id)).revision, expectedMoveOperationId: null })).status).toBe(200);
+                }
+            }
+            const ownId = crypto.randomUUID(), ownRevision = (await durable(s.id)).revision;
+            expect((await otherRequest(`/api/contents/${s.id}/move-operations/${ownId}`, s.actor.client, { generation: 1, move: { blockId: id, source: A, destination: B }, expectedRevision: ownRevision, expectedMoveOperationId: null })).status).toBe(200);
+            const before = await durable(s.id), initial = await counts(s.id);
+            expect((await request(s.id, crypto.randomUUID(), s.actor.client, { ...inverse(source.data, sourceId, 'remove'), placement: B, expectedOperationId: ownId })).status).toBe(409);
+            expect(await counts(s.id)).toEqual(initial);
+            expect(Buffer.from((await durable(s.id)).encoded_state)).toEqual(Buffer.from(before.encoded_state));
+            expect((await request(s.id, crypto.randomUUID(), s.actor.client, { ...deleteProposal(created.data, ownRevision + 1), placement: B })).status).toBe(200);
+        } finally { await a.close(); }
+    });
+}
 test('peer block away/back remains a barrier after a newer own block move', async () => {
     const s = await setup('gif-peer-move'), a = connect(s.actor.client, s.id);
     try {
