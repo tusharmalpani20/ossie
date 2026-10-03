@@ -180,3 +180,9 @@ test('Tip and Alert deletion is separately filtered and does not reveal retained
   }
   expect(DOCUMENT_HISTORY_FILTERS).toContainEqual({ value: 'callout-deletion', label: 'Tip and Alert deletion' });
 });
+
+test('Text deletion is a separate readable family without private rich payload or source metadata', () => {
+  for (const [suffix, label] of [['deleted', 'Text deleted'], ['deletion_undone', 'Text deletion undone'], ['deletion_redone', 'Text deletion redone']] as const)
+    expect(historyOperationInfo(`content.draft.text_${suffix}`, { changes: { body: 'private body', sourceOperationId: 'private source', placement: 'private gap' } })).toEqual({ type: 'text-deletion', label, summary: `${label}.` });
+  expect(DOCUMENT_HISTORY_FILTERS).toContainEqual({ value: 'text-deletion', label: 'Text deletion' });
+});

@@ -525,3 +525,18 @@ test('Tip and Alert deletion history separates readable outcomes from insertion 
   for (const query of ['private-deleted-callout', 'private-retained-rich-body', 'private-callout-source', 'private-callout-gap'])
     expect((await history(s, `?q=${query}`)).data.total).toBe(0);
 });
+
+test('Text deletion history separately filters outcomes without searching retained rich bodies', async () => {
+  const s = await setup('history-text-deletion');
+  await append(s, 'content.draft.text_created', {});
+  for (const operation of ['content.draft.text_deleted', 'content.draft.text_deletion_undone', 'content.draft.text_deletion_redone'])
+    await append(s, operation, { changes: { blockId: 'private-deleted-text', body: 'private-retained-text-body', sourceOperationId: 'private-text-source', placement: 'private-text-gap' } });
+  const result = await history(s, '?type=text-deletion');
+  expect(result.status).toBe(200);
+  expect(result.data.total).toBe(3);
+  expect(result.data.items.map((item: {summary:string}) => item.summary)).toEqual(['Text deletion redone.', 'Text deletion undone.', 'Text deleted.']);
+  expect((await history(s, '?type=text-insertion')).data.total).toBe(1);
+  expect((await history(s, '?type=text-deletion&q=deletion%20undone')).data.total).toBe(1);
+  for (const query of ['private-deleted-text','private-retained-text-body','private-text-source','private-text-gap'])
+    expect((await history(s, `?q=${query}`)).data.total).toBe(0);
+});
