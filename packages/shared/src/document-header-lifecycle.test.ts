@@ -21,6 +21,24 @@ test('schema accepts an active and retained hidden title-only Header', () => {
     }
 });
 import { createDocumentHeader, removeDocumentHeader, restoreDocumentHeader, documentHeaderRecords, canonicalInitialDocumentHeader, canonicalDocumentHeaderProposal, normalizeDocumentHeaderTitle, getDraftLabel, editDraftLabel, getDocumentBody, createDocumentText, type DocumentBlockPlacement } from './index';
+test('ordinary Header deletion has a fresh existing-ID proposal and preserves exact edited whitespace', () => {
+    const doc = new Y.Doc();
+    try {
+        Y.applyUpdate(doc, buildBlankDraft('document', 'Guide', '').state);
+        const placement = { sectionId: [...(doc.getMap('draft').get('sections') as Y.Map<unknown>).keys()][0]!, previousBlockId: null, nextBlockId: null };
+        const id = createId(), proposal = { contentId: createId(), generation: 1, action: 'delete' as const, headerId: id, title: null, placement, expectedRevision: 3, sourceOperationId: null, expectedOperationId: null };
+        expect(JSON.parse(canonicalDocumentHeaderProposal(proposal))).toEqual(proposal);
+        for (const bad of [{ ...proposal, headerId: null }, { ...proposal, title: 'replacement' }, { ...proposal, expectedRevision: null }, { ...proposal, sourceOperationId: crypto.randomUUID() }, { ...proposal, expectedOperationId: crypto.randomUUID() }])
+            expect(() => canonicalDocumentHeaderProposal(bad as never)).toThrow();
+        createDocumentHeader(doc, id, ' Sources ', placement, {});
+        const title = getDraftLabel(doc, { type: 'header', id, field: 'title' });
+        editDraftLabel(doc, { type: 'header', id, field: 'title' }, '  Peer References  ', {});
+        const hidden = removeDocumentHeader(doc, id, placement, {});
+        expect(hidden.header).toEqual({ id, type: 'header', title: '  Peer References  ' });
+        expect(restoreDocumentHeader(doc, id, placement, {}).header).toEqual(hidden.header);
+        expect(getDraftLabel(doc, { type: 'header', id, field: 'title' })).toBe(title);
+    } finally { doc.destroy(); }
+});
 function blank() {
     const doc = new Y.Doc();
     Y.applyUpdate(doc, buildBlankDraft('document', 'Guide', '').state);

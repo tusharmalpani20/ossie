@@ -1,5 +1,11 @@
 import { expect, test } from "bun:test";
 import { DOCUMENT_HISTORY_FILTERS, historyOperationInfo } from "./document-history";
+test("ordinary Header deletion history is separate from insertion and does not disclose its native title", () => {
+  for (const [operation, label] of [["header_deleted", "Header deleted"], ["header_deletion_undone", "Header deletion undone"], ["header_deletion_redone", "Header deletion redone"]]) {
+    expect(historyOperationInfo(`content.draft.${operation}`, { changes: { title: "private" } })).toEqual({ type: "header-deletion", label, summary: `${label}.` });
+  }
+  expect(DOCUMENT_HISTORY_FILTERS).toContainEqual({ value: "header-deletion", label: "Header deletion" });
+});
 test("ordinary GIF deletion history distinguishes deletion Undo/Redo from insertion and file erasure", () => {
   for (const [operation, label] of [["gif_deleted", "GIF deleted"], ["gif_deletion_undone", "GIF deletion undone"], ["gif_deletion_redone", "GIF deletion redone"]]) {
     expect(historyOperationInfo(`content.draft.${operation}`, { changes: { assetId: "private", altText: "private" } })).toEqual({ type: "gif-deletion", label, summary: `${label}.` });
