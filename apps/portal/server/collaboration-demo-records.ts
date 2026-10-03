@@ -2,7 +2,7 @@ import * as Y from 'yjs';
 import type { DemoChapterRecord, DemoScreenRecord } from '@ossie/shared';
 import { ApiError } from './core';
 import { changedManagedDemoChapters } from './collaboration-demo-chapter-causality';
-import { changedManagedDemoScreens } from './collaboration-demo-screen-causality';
+import { changedDemoScreens } from './collaboration-demo-screen-causality';
 type Saved = {
     state: Uint8Array;
     screens: DemoScreenRecord[];
@@ -44,7 +44,7 @@ export function assertRawDemoRecords(previous: Saved, current: Saved) {
             throw invalid();
     }
     const hidden = new Set(previous.screens.filter(r => r.deleted).map(r => r.id));
-    if (hidden.size && changedManagedDemoScreens(previous, current).some(id => hidden.has(id)))
+    if (hidden.size && changedDemoScreens(previous, current).some(id => hidden.has(id)))
         throw invalid();
     const a = new Y.Doc(), b = new Y.Doc();
     try {

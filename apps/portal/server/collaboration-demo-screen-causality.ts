@@ -25,20 +25,27 @@ function ownership(type: Y.Text | Y.Array<unknown>) {
 function native(doc: Y.Doc, id: string) {
     const root = doc.getMap('draft'), screen = (root.get('screens') as Y.Map<Y.Map<unknown>>).get(id)!, overlays = root.get('overlays') as Y.Map<Y.Map<unknown>>;
     const order = screen.get('overlayOrder') as Y.Array<unknown>;
-    return JSON.stringify({ map: screen._item?.id, title: ownership(screen.get('title') as Y.Text), alt: ownership(screen.get('altText') as Y.Text), order: ownership(order), overlays: order.toArray().map(id => {
+    const chapters = root.get('chapters') as Y.Map<Y.Map<unknown>>;
+    let membership: unknown = null;
+    for (const [chapterId, chapter] of chapters) {
+        const order = chapter.get('screenOrder') as Y.Array<string>, index = order.toArray().indexOf(id);
+        if (index >= 0) {
+            membership = { chapterId, map: chapter._item?.id, order: order._item?.id, item: Y.createRelativePositionFromTypeIndex(order, index).item };
+            break;
+        }
+    }
+    return JSON.stringify({ membership, map: screen._item?.id, title: ownership(screen.get('title') as Y.Text), alt: ownership(screen.get('altText') as Y.Text), order: ownership(order), overlays: order.toArray().map(id => {
             const overlay = overlays.get(id as string)!;
             return { map: overlay._item?.id, title: ownership(overlay.get('title') as Y.Text), accessible: ownership(overlay.get('accessibleText') as Y.Text), point: (overlay.get('point') as Y.Map<unknown>)._item?.id, destination: (overlay.get('destination') as Y.Map<unknown>)._item?.id };
         }) });
 }
-export function changedManagedDemoScreens(previous: Saved, current: Saved) {
+export function changedDemoScreens(previous: Saved, current: Saved) {
     const a = new Y.Doc(), b = new Y.Doc();
     try {
         Y.applyUpdate(a, previous.state);
         Y.applyUpdate(b, current.state);
         const old = new Map(demoScreenRecords(a).map(r => [r.id, r]));
         return demoScreenRecords(b).filter(next => {
-            if (!next.managed)
-                return false;
             const before = old.get(next.id);
             return !before || before.deleted !== next.deleted || JSON.stringify(before.screen) !== JSON.stringify(next.screen) || native(a, next.id) !== native(b, next.id);
         }).map(r => r.id);
@@ -59,7 +66,7 @@ function changedChapterLifecycles(previous: Saved, current: Saved): string[] {
         const old = a.getMap('draft').get('chapters') as Y.Map<Y.Map<unknown>>, next = b.getMap('draft').get('chapters') as Y.Map<Y.Map<unknown>>;
         return [...old].filter(([id, before]) => {
             const after = next.get(id);
-            return !after || before.get('deleted') !== after.get('deleted') || before._item?.id.client !== after._item?.id.client || before._item?.id.clock !== after._item?.id.clock;
+            return !after || before.get('deleted') !== after.get('deleted') || before._item?.id.client !== after._item?.id.client || before._item?.id.clock !== after._item?.id.clock || (before.get('screenOrder') as Y.Array<unknown>)._item?.id.client !== (after.get('screenOrder') as Y.Array<unknown>)._item?.id.client || (before.get('screenOrder') as Y.Array<unknown>)._item?.id.clock !== (after.get('screenOrder') as Y.Array<unknown>)._item?.id.clock;
         }).map(([id]) => id);
     }
     finally {
@@ -68,10 +75,10 @@ function changedChapterLifecycles(previous: Saved, current: Saved): string[] {
     }
 }
 export async function persistDemoScreenCausality(tx: TransactionSQL, actorId: string, contentId: string, generation: number, previous: Saved, current: Saved) {
-    const changed = new Set(changedManagedDemoScreens(previous, current));
+    const changed = new Set(changedDemoScreens(previous, current));
     for (const chapterId of changedChapterLifecycles(previous, current)) {
         // A hidden Screen is no longer in screenOrder; its immutable original gap identifies its parent.
-        const originals = await tx `SELECT screen_id::text FROM demo_screen_operations WHERE content_id=${contentId} AND generation=${generation} AND action='create' AND placement->>'chapterId'=${chapterId}`;
+        const originals = await tx `SELECT screen_id::text FROM demo_screen_operations WHERE content_id=${contentId} AND generation=${generation} AND action='create' AND placement->>'chapterId'=${chapterId} UNION SELECT screen_id::text FROM demo_screen_move_operations WHERE content_id=${contentId} AND generation=${generation} AND action='move' AND (from_placement->>'chapterId'=${chapterId} OR to_placement->>'chapterId'=${chapterId})`;
         for (const original of originals)
             changed.add(original.screen_id);
     }
