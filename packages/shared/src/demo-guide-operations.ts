@@ -8,7 +8,7 @@ export type DemoGuidePlacement = {
 };
 export type DemoGuideProposal = {
     generation: number;
-    action: 'create' | 'remove' | 'restore';
+    action: 'create' | 'delete' | 'remove' | 'restore';
     guideId: string | null;
     guide: DemoGuideInput | null;
     placement: DemoGuidePlacement;
@@ -68,6 +68,8 @@ export function canonicalDemoGuideProposal(value: DemoGuideProposal & {
     const contentId = draftId(value.contentId), placement = validateDemoGuidePlacement(value.placement);
     if (value.action === 'create' && value.guideId === null && value.guide !== null && Number.isSafeInteger(value.expectedRevision) && value.expectedRevision! >= 1 && value.sourceOperationId === null && value.expectedOperationId === null)
         return JSON.stringify({ contentId, generation: value.generation, action: value.action, guideId: null, guide: validateDemoGuideInput(value.guide), placement, expectedRevision: value.expectedRevision, sourceOperationId: null, expectedOperationId: null });
+    if (value.action === 'delete' && value.guide === null && Number.isSafeInteger(value.expectedRevision) && value.expectedRevision! >= 1 && value.sourceOperationId === null && value.expectedOperationId === null)
+        return JSON.stringify({ contentId, generation: value.generation, action: value.action, guideId: draftId(value.guideId), guide: null, placement, expectedRevision: value.expectedRevision, sourceOperationId: null, expectedOperationId: null });
     if ((value.action === 'remove' || value.action === 'restore') && value.guide === null && value.expectedRevision === null)
         return JSON.stringify({ contentId, generation: value.generation, action: value.action, guideId: draftId(value.guideId), guide: null, placement, expectedRevision: null, sourceOperationId: uuid(value.sourceOperationId), expectedOperationId: uuid(value.expectedOperationId) });
     return invalidDraft();

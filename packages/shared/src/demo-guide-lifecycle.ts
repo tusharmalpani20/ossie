@@ -108,3 +108,19 @@ export function restoreDemoGuide(doc: Y.Doc, id: string, raw: DemoGuidePlacement
     }, origin);
     return { placement, guide };
 }
+/** Ordinary deletion adopts captured ownership without replacing native containers. */
+export function deleteDemoGuide(doc: Y.Doc, id: string, raw: DemoGuidePlacement, origin: object) {
+    const { draft, guides, screens } = state(doc, origin), placement = validateDemoGuidePlacement(raw), map = guides.get(draftId(id));
+    if (!map || map.get('deleted') === true || JSON.stringify(demoGuidePlacement(draft, id)) !== JSON.stringify(placement)
+        || map.has('screenId') && map.get('screenId') !== placement.screenId)
+        throw new DocumentMoveConflict();
+    const guide = materializeDemoGuide(id, map), order = screens.get(placement.screenId)!.get('overlayOrder') as Y.Array<string>;
+    doc.transact(() => {
+        if (!map.has('screenId'))
+            map.set('screenId', placement.screenId);
+        order.delete(order.toArray().indexOf(id), 1);
+        map.set('deleted', true);
+    }, origin);
+    return { placement, guide };
+}
+export const restoreDeletedDemoGuide = restoreDemoGuide;

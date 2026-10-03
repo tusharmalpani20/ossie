@@ -19,7 +19,7 @@ test('independently hidden managed Guide remains validated without entering Scre
         doc.destroy();
     }
 });
-import { createDemoGuide, removeDemoGuide, restoreDemoGuide, demoGuideRecords, initialDemoGuide, canonicalInitialDemoGuide, canonicalDemoGuideProposal, createDemoChapter, deleteDemoChapter, editDraftLabel, getDraftGuidePoint } from './index';
+import { deleteDemoGuide, createDemoGuide, removeDemoGuide, restoreDemoGuide, demoGuideRecords, initialDemoGuide, canonicalInitialDemoGuide, canonicalDemoGuideProposal, createDemoChapter, deleteDemoChapter, editDraftLabel, getDraftGuidePoint } from './index';
 function fixture() {
     const doc = new Y.Doc();
     Y.applyUpdate(doc, buildCaptureDraft('demo', 'Demo', '', [{ assetId: createId(), width: 9, height: 7, instruction: 'Existing', altText: 'Image', sourceUrl: null, click: { x: .5, y: .5 } }]).state);
@@ -120,22 +120,62 @@ test('hidden Guide body bytes contribute independently to aggregate limit', () =
         f.doc.destroy();
     }
 });
-test('all retained Guides share the existing 200 record ceiling', () => { const f = fixture(); try {
-    for (let i = 0; i < 199; i++) {
-        const id = createId();
-        createDemoGuide(f.doc, id, f.input, f.placement, {});
-        removeDemoGuide(f.doc, id, f.placement, {});
+test('all retained Guides share the existing 200 record ceiling', () => {
+    const f = fixture();
+    try {
+        for (let i = 0; i < 199; i++) {
+            const id = createId();
+            createDemoGuide(f.doc, id, f.input, f.placement, {});
+            removeDemoGuide(f.doc, id, f.placement, {});
+        }
+        expect(demoGuideRecords(f.doc)).toHaveLength(200);
+        expect(() => createDemoGuide(f.doc, createId(), f.input, f.placement, {})).toThrow();
     }
-    expect(demoGuideRecords(f.doc)).toHaveLength(200);
-    expect(() => createDemoGuide(f.doc, createId(), f.input, f.placement, {})).toThrow();
-}
-finally {
-    f.doc.destroy();
-} });
-test.each(['blank', 'nul', 'unicode', 'geometry', 'unknown'])('initial Guide input rejects %s', kind => { const f = fixture(); try {
-    const bad = kind === 'blank' ? { ...f.input, title: '   ' } : kind === 'nul' ? { ...f.input, accessibleText: 'a\0b' } : kind === 'unicode' ? { ...f.input, title: '\ud800' } : kind === 'geometry' ? { ...f.input, point: { x: NaN, y: .5 } } : { ...f.input, destination: { type: 'unsupported' } };
-    expect(() => initialDemoGuide(createId(), bad as never)).toThrow();
-}
-finally {
-    f.doc.destroy();
-} });
+    finally {
+        f.doc.destroy();
+    }
+});
+test.each(['blank', 'nul', 'unicode', 'geometry', 'unknown'])('initial Guide input rejects %s', kind => {
+    const f = fixture();
+    try {
+        const bad = kind === 'blank' ? { ...f.input, title: '   ' } : kind === 'nul' ? { ...f.input, accessibleText: 'a\0b' } : kind === 'unicode' ? { ...f.input, title: '\ud800' } : kind === 'geometry' ? { ...f.input, point: { x: NaN, y: .5 } } : { ...f.input, destination: { type: 'unsupported' } };
+        expect(() => initialDemoGuide(createId(), bad as never)).toThrow();
+    }
+    finally {
+        f.doc.destroy();
+    }
+});
+test('ordinary Guide deletion proposal carries only authoritative target review fields', () => {
+    const f = fixture();
+    try {
+        const proposal = { contentId: createId(), generation: 1, action: 'delete' as const, guideId: f.screen.overlays[0]!.id, guide: null, placement: { screenId: f.screen.id, previousGuideId: null, nextGuideId: null }, expectedRevision: 1, sourceOperationId: null, expectedOperationId: null };
+        expect(JSON.parse(canonicalDemoGuideProposal(proposal as never))).toEqual(proposal);
+    }
+    finally {
+        f.doc.destroy();
+    }
+});
+test('captured deletion retains exact edited payload and every native container', () => {
+    const f = fixture();
+    try {
+        const id = f.screen.overlays[0]!.id, map = (f.doc.getMap('draft').get('overlays') as Y.Map<Y.Map<unknown>>).get(id)!;
+        // Captured bodies may be legacy empty scalars; trusted room preparation supplies Y.Text.
+        map.set('body', new Y.Text('Instructions\nUnicode 🐙'));
+        editDraftLabel(f.doc, { type: 'guide', id, field: 'title' }, '  Edited target  ', {});
+        editDraftLabel(f.doc, { type: 'guide', id, field: 'accessibleText' }, '  Exact accessibility  ', {});
+        const expected = demoGuideRecords(f.doc).find(r => r.id === id)!.guide;
+        const types = [map, ...['title', 'body', 'accessibleText', 'point', 'destination'].map(k => map.get(k))];
+        const gap = { screenId: f.screen.id, previousGuideId: null, nextGuideId: null };
+        expect(deleteDemoGuide(f.doc, id, gap, {}).guide).toEqual(expected);
+        expect(demoGuideRecords(f.doc).find(r => r.id === id)).toMatchObject({ managed: true, deleted: true, screenId: f.screen.id, guide: expected });
+        restoreDemoGuide(f.doc, id, gap, {});
+        expect(demoGuideRecords(f.doc).find(r => r.id === id)!.guide).toEqual(expected);
+        expect([map, ...['title', 'body', 'accessibleText', 'point', 'destination'].map(k => map.get(k))]).toEqual(types);
+        expect(expected.title).toBe('  Edited target  ');
+        expect(expected.body).toBe('Instructions\nUnicode 🐙');
+        expect(map.get('deleted')).toBe(false);
+    }
+    finally {
+        f.doc.destroy();
+    }
+});
