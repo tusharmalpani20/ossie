@@ -7,6 +7,7 @@ import { Button } from "@ossie/ui/components/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@ossie/ui/components/dialog";
 import { Input } from "@ossie/ui/components/input";
 import { Textarea } from "@ossie/ui/components/textarea";
+import { DemoGuideBody } from "./DemoGuideBody";
 import { VirtualList } from "@ossie/ui/components/virtual-list";
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
 import { api, ApiError } from "./api";
@@ -116,7 +117,10 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
       setProposals(previous => { const next = { ...previous }; delete next[key]; return next; });
       setErrors(previous => { const next = { ...previous }; delete next[key]; return next; });
     } catch {
-      setErrors(previous => ({ ...previous, [key]: `${field.label} ${field.optional ? `must contain no more than ${field.maximum} characters.` : `requires 1–${field.maximum} characters and cannot be blank.`}` }));
+      const message = field.path.type === "guide" && field.path.field === "body"
+        ? `Use plain text without unsupported characters, up to ${field.maximum} characters.`
+        : `${field.label} ${field.optional ? `must contain no more than ${field.maximum} characters.` : `requires 1–${field.maximum} characters and cannot be blank.`}`;
+      setErrors(previous => ({ ...previous, [key]: message }));
     }
   }
   const insertionDisabled = unresolved || guidePosition.dirty || destinationDirty || !collaboration.connected || !collaboration.synced;
@@ -159,7 +163,7 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
     : collaboration.demoScreenMove.unknown ? "Screen order unverified · Check move outcome"
     : moving ? "Draft action awaiting confirmation · Editing paused"
     : collaboration.historyUnavailable || collaboration.demoScreen.error || collaboration.demoChapter.error || collaboration.demoScreenMove.error || collaboration.demoChapterMove.error || collaboration.demoGuideDestination.error ? "Draft action not applied · Review before retrying"
-    : Object.keys(proposals).length || collaboration.invalidLabels ? "Incomplete labels · Not saved"
+    : Object.keys(proposals).length || collaboration.invalidLabels ? "Text needs correction · Not saved"
     : destinationDirty ? "Destination proposal · Not applied"
     : guidePosition.dirty ? "Position proposal · Not applied"
     : collaboration.error ? "Sync unconfirmed · Check connection"
@@ -224,14 +228,17 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
         <section className="workspace-card demo-inspector"><h2>{screen?.id === active?.id ? "Screen details" : active?.id === chapter?.id ? "Chapter details" : active?.title}</h2>
           {active?.fields.map(field => {
             const key = labelKey(field.path), id = `demo-label-${key.replaceAll(":", "-")}`;
-            const value = proposals[key] ?? collaboration.getLabelValue(field.path) ?? field.value;
-            const attributes = { id, value, maxLength: field.maximum, disabled: moving || collaboration.stale,
+            const nativeValue = collaboration.getLabelValue(field.path);
+            const preparingBody = field.path.type === "guide" && field.path.field === "body" && nativeValue === null;
+            const value = proposals[key] ?? nativeValue ?? field.value;
+            const attributes = { id, value, maxLength: field.maximum, disabled: moving || collaboration.stale || preparingBody,
               "aria-invalid": !!errors[key] || (!field.optional && !value.trim()), "aria-describedby": `${id}-help${errors[key] ? ` ${id}-error` : ""}`,
               onFocus: () => collaboration.focus(field.path), onBlur: () => collaboration.focus(null),
               onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => edit(field, event.target.value) };
             return <div className="draft-label-field" key={key}><label htmlFor={id}>{field.label}{field.optional ? " (optional)" : ""}</label>
               {field.path.field === "title" ? <Input {...attributes} /> : <Textarea {...attributes} />}
-              <small id={`${id}-help`}>{value.length}/{field.maximum} characters. Changes save automatically.</small>
+              <small id={`${id}-help`}>{preparingBody ? "Waiting for the body editor to connect…" : `${value.length}/${field.maximum} characters. Changes save automatically.`}
+                {field.path.type === "guide" && field.path.field === "body" && " Keep instructions short. Plain text; line breaks are retained."}</small>
               {errors[key] && <p className="form-error" role="alert" id={`${id}-error`}>{errors[key]}</p>}</div>;
           })}
           {guide && <DemoGuidePositionFields guide={guide} position={guidePosition} disabled={moving || collaboration.stale || destinationDirty} />}
@@ -243,8 +250,8 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
           {!guide && guidePosition.error && <p className="form-error" role="alert">{guidePosition.error}</p>}
           {navigation && <DemoNavigationIssues draft={draft} issues={navigation.issues} />}
           {screen && <div className="demo-overlay-summary">{screen.overlays.length ? <><strong>Captured Guides</strong>
-            <ol>{screen.overlays.map(guide => <li key={guide.id}>{guide.title} · {describeDemoGuideDestination(draft, guide.id).choice} · {describeDemoGuideDestination(draft, guide.id).target}</li>)}</ol>
-            <p>Select a Guide in Contents or on the screenshot to edit its labels, position and destination.</p></> : <><strong>No Overlays on this Screen</strong><p>New Library Screens start with the screenshot only.</p></>}</div>}
+            <ol>{screen.overlays.map(guide => <li key={guide.id}>{guide.title} · {describeDemoGuideDestination(draft, guide.id).choice} · {describeDemoGuideDestination(draft, guide.id).target}<DemoGuideBody body={guide.body} /></li>)}</ol>
+            <p>Select a Guide in Contents or on the screenshot to edit its text, position and destination.</p></> : <><strong>No Overlays on this Screen</strong><p>New Library Screens start with the screenshot only.</p></>}</div>}
           {active?.id === chapter?.id && chapter?.screens.length === 0 && <div className="demo-overlay-summary"><strong>No Screens in this Chapter</strong><p>Add a Screen from the existing Project Media Library.</p></div>}
           {screen && <Button className="demo-insert-narrow" disabled={insertionDisabled} onClick={openInsertion}>Add Screen from Library</Button>}
           <Button className="demo-insert-narrow" variant="neutral" disabled={insertionDisabled} onClick={openChapterInsertion}>Add Chapter</Button>

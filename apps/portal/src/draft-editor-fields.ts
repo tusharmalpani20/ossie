@@ -1,4 +1,5 @@
 import { documentBlockName } from "./document-block-name";
+import { DRAFT_BODY_MAX_CHARACTERS } from "@ossie/shared";
 import type {
   Draft,
   DraftLabelPath,
@@ -154,6 +155,13 @@ export function groups(draft: Draft): Group[] {
                 label: "Guide title",
                 value: guide.title,
                 maximum: 1000,
+              },
+              {
+                path: { type: "guide", id: guide.id, field: "body" },
+                label: "Guide body",
+                value: guide.body,
+                maximum: DRAFT_BODY_MAX_CHARACTERS,
+                optional: true,
               },
               {
                 path: { type: "guide", id: guide.id, field: "accessibleText" },

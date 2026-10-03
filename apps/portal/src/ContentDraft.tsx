@@ -1,5 +1,6 @@
 import { DocumentDivider } from "./DocumentDivider";
 import { describeDemoGuideDestination } from "./demo-guide-destination-description";
+import { DemoGuideBody } from "./DemoGuideBody";
 import { DocumentGif } from "./DocumentGif";
 import { DocumentHeader } from "./DocumentHeader";
 import { DocumentCallout } from "./DocumentCallout";
@@ -391,11 +392,12 @@ export function ContentDraft({
             )}
             {active?.screen && (
               <div className="content-guides">
-                <h3>Saved guide destinations</h3>
+                <h3>Saved Guides</h3>
                 {active.screen.overlays.length ? (
                   active.screen.overlays.map((guide) => (
                     <div key={guide.id} className="content-note">
                       <strong>{guide.title}</strong>
+                      <DemoGuideBody body={guide.body} />
                       <p>{guide.accessibleText}</p>
                       <p>
                         Click destination:{" "}

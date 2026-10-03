@@ -96,5 +96,6 @@
 .demo-destination-option { display: flex; align-items: center; min-width: 0; border: 1px solid var(--border); border-radius: var(--radius); padding-right: 8px; cursor: pointer; }
 .demo-destination-option span { min-width: 0; }
 .demo-destination-option[data-selected="true"] { border: 2px solid var(--focus-ring); background: var(--secondary-background); font-weight: 700; }
+.demo-guide-body { white-space: pre-wrap; overflow-wrap: anywhere; }
 .demo-guide-destination-fields > button { white-space: normal; height: auto; min-height: 44px; }
 .demo-guide-destination-fields p { overflow-wrap: anywhere; }
