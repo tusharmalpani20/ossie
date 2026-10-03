@@ -768,7 +768,7 @@ test('live deletion receipts reject nullable live fields and purge scrubs full s
         await a.ready();
         expect((await request(s.id, op, s.other.client, deletion(a.doc, s.stepId, 1))).status).toBe(200);
         for (const field of ['generation', 'action', 'step_digest', 'proposal_digest', 'revision', 'initial_step', 'causal_anchor']) {
-            await expect(fixture.db.unsafe(`UPDATE document_step_operations SET ${field}=NULL WHERE operation_id=$1::uuid`, [op])).rejects.toMatchObject({ code: 'ERR_POSTGRES_SERVER_ERROR' });
+            await expect((async () => { await fixture.db.unsafe(`UPDATE document_step_operations SET ${field}=NULL WHERE operation_id=$1::uuid`, [op]); })()).rejects.toMatchObject({ code: 'ERR_POSTGRES_SERVER_ERROR' });
         }
         const saved = (await fixture.db `SELECT initial_step,causal_anchor FROM document_step_operations WHERE operation_id=${op}::uuid`)[0];
         expect(saved.initial_step).toEqual(s.initial.sections[0]!.blocks[0]);
