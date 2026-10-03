@@ -17,6 +17,7 @@ const controllers = [
   "demoScreens",
   "demoChapters",
   "demoScreenMoves",
+  "demoChapterMoves",
 ] as const;
 type ControllerKey = (typeof controllers)[number];
 export type DraftActionControllers = Partial<
