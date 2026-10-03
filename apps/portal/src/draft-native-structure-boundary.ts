@@ -1,6 +1,28 @@
 import * as Y from "yjs";
 import { materializeDraftBody } from "@ossie/shared";
 
+function nativeIdentity(type: Y.AbstractType<any>) {
+  return type._item ? [type._item.id.client, type._item.id.clock] : null;
+}
+
+function textBodyOwnership(type: Y.XmlFragment | Y.XmlElement | Y.XmlText): unknown {
+  const runs: { client: number; clock: number; length: number }[] = [];
+  // Canonical JSON erases XML/character identity. Merge harmless item splits,
+  // but retain all surviving ownership so equal-value hidden rewrites are denied.
+  for (let item = type._start; item; item = item.right) {
+    if (item.deleted || !item.countable) continue;
+    const last = runs.at(-1);
+    if (last && last.client === item.id.client && last.clock + last.length === item.id.clock)
+      last.length += item.length;
+    else runs.push({ client: item.id.client, clock: item.id.clock, length: item.length });
+  }
+  return type instanceof Y.XmlText ? runs : {
+    runs,
+    children: type.toArray().map(child => child instanceof Y.XmlElement || child instanceof Y.XmlText
+      ? textBodyOwnership(child) : child),
+  };
+}
+
 /** Visible local prose may be invalid until Undo corrects it; hidden prose never may. */
 export function nativeTextBoundary(doc: Y.Doc) {
   const blocks = doc.getMap("draft").get("blocks");
@@ -8,12 +30,17 @@ export function nativeTextBoundary(doc: Y.Doc) {
   return [...blocks].flatMap(([id, block]) => {
     if (!(block instanceof Y.Map) || block.get("type") !== "text") return [];
     const deleted = block.get("deleted") === true;
+    const body = block.get("body");
+    if (!(body instanceof Y.XmlFragment)) throw new Error("Invalid Text body");
     return [
       {
         id,
         managed: block.has("deleted"),
         deleted,
-        body: deleted ? materializeDraftBody(block.get("body")) : undefined,
+        mapIdentity: nativeIdentity(block),
+        bodyIdentity: nativeIdentity(body),
+        body: deleted ? materializeDraftBody(body) : undefined,
+        ownership: deleted ? textBodyOwnership(body) : undefined,
       },
     ];
   });
