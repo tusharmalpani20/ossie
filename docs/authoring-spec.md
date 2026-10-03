@@ -149,3 +149,8 @@ Implemented [slice054](../plans/054-demo-chapter-moves.md) adds reviewed populat
 ## Ordinary Demo Chapter deletion — slice056
 
 [Plan056](../plans/056-demo-chapter-deletion.md) implements named populated/empty Chapter deletion for authorized Project editors, retaining the complete ordered visible Screen/Guide unit and originals. At least one active Chapter remains; independently hidden Screens are excluded. Full reviewed snapshot/revision/gap, explicit stale re-review and GET-only unknown recovery use existing collaboration boundaries. Actor100 Undo/Redo retains native containers and permanent captured parent/child adoption, with immutable source/ownership barriers; Next/Finish destinations remain unchanged and broken Draft navigation stays repairable. Whole-Demo Delete/Restore, broader Overlay/destination authoring, Preview/playback and publishing remain future.
+
+
+## Captured Guide position editing — slice057
+
+[Plan057](../plans/057-demo-guide-position.md) implements normalized point movement for existing visible captured Guides using drag, Arrow/Shift+Arrow and explicit percentage Apply. Native actor100 Undo preserves peer coordinates; stale numeric proposals require fresh review, and offline applied edits use existing autosave recovery. Point containers, labels, destinations, Screen/Chapter order and protected originals remain intact. Required checks and two-account desktop/narrow tests pass; the final generation1/revision95 proof verifies95 atomic History/Audit entries and192 media claims with all test coordinates restored. New Overlays, body/style/destination authoring, Preview/playback and publishing remain targets. The plan records precise coverage and limitations.

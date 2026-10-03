@@ -40,3 +40,18 @@ Use the live canvas as reference, not its historical frame count. Update frames 
 ## Current Demo Chapter deletion references
 
 [Slice056 reference IDs](design-reference.md#reviewed-ordinary-demo-chapter-deletion--slice056) cover populated/empty Chapter confirmation, exact Check-only unknown, peer stale review and last-Chapter blocked states at desktop/narrow widths. Root inspected all ten actual renders before implementation. [Plan056](../plans/056-demo-chapter-deletion.md) records shipped full-unit retention, two-account runtime/proof evidence and unverified coverage; static frames do not establish permission, persistence or accessibility behavior. Broader Demo playback/Publication flows in the map remain design targets.
+
+
+## Captured Guide position states — slice057
+
+These current-scope references were all rendered and personally inspected. They show point movement on retained screenshots, percentage review, native save status and stale proposals; broader Overlay controls remain future targets.
+
+| State | Desktop frame | Narrow frame |
+| --- | --- | --- |
+| Selected Guide | `6YZ81VjLiV` | `FXNH_2zEI2` |
+| Portrait keyboard movement | `L3wedcCz7X` | `HPi9F-Fwj9` |
+| Invalid coordinate | `fExM1WmtSE` | `FN7jLf8wVK` |
+| Offline applied position | `JroOVTrjr_` | `NTnrYZy1bM` |
+| Peer-stale numeric proposal | `FIhI0lXT8L` | `F9Yev0jpHk` |
+
+Actual rebuilt desktop/narrow validation fields align without horizontal overflow. Runtime retains existing presence/Contents controls and full labels, so its height differs from static compositions. [Plan057](../plans/057-demo-guide-position.md) records browser gestures, keyboard focus, peer review, offline recovery, private clearing and verification limits.

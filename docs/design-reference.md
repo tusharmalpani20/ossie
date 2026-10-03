@@ -722,3 +722,18 @@ Root personally inspected all ten actual current-scope desktop/narrow renders be
 | Last active Chapter blocked | `Ik3o5H86SZ` | `FjZ4mXJfnW` |
 
 Fit, spacing, hierarchy, contrast, alignment, realistic labels and original octopus branding were inspected. Runtime uses the shared scrolling narrow sheet/presence header rather than static inset composition; full retained details add height. Narrow390×844 runtime actions remain reachable without horizontal overflow. Static renders do not prove synchronization, authorization, recovery or accessibility; [plan056](../plans/056-demo-chapter-deletion.md) records actual runtime evidence and honest coverage limits separately.
+
+
+## Captured Guide position states — slice057
+
+These current-scope references were all rendered and personally inspected. They show point movement on retained screenshots, percentage review, native save status and stale proposals; broader Overlay controls remain future targets.
+
+| State | Desktop frame | Narrow frame |
+| --- | --- | --- |
+| Selected Guide | `6YZ81VjLiV` | `FXNH_2zEI2` |
+| Portrait keyboard movement | `L3wedcCz7X` | `HPi9F-Fwj9` |
+| Invalid coordinate | `fExM1WmtSE` | `FN7jLf8wVK` |
+| Offline applied position | `JroOVTrjr_` | `NTnrYZy1bM` |
+| Peer-stale numeric proposal | `FIhI0lXT8L` | `F9Yev0jpHk` |
+
+Actual rebuilt desktop/narrow validation fields align without horizontal overflow. Runtime retains existing presence/Contents controls and full labels, so its height differs from static compositions. [Plan057](../plans/057-demo-guide-position.md) records browser gestures, keyboard focus, peer review, offline recovery, private clearing and verification limits.

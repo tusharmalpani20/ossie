@@ -346,3 +346,18 @@ Current-scope desktop/narrow pairs: confirmation `3-6zftTDmG`/`QeSLqI30_2`; last
 ## Reviewed ordinary Demo Chapter deletion — slice056
 
 Populated retained unit `KvezNZruHj`/`Q8e35xueiz`; empty confirmation `U5FlBibKyX`/`UM0KdoDTSj`; strict unknown `C1I3Vnjj81`/`qDkBUUjLCH`; peer stale `7PyVRNCTT8`/`MnZ0XNrz_Y`; last-Chapter blocked `Ik3o5H86SZ`/`FjZ4mXJfnW`. Root personally inspected all ten actual desktop/narrow renders before implementation. Review names the complete ordered Screen/Guide unit, preserves originals and keeps at least one active Chapter. Runtime uses the existing shared scrolling narrow sheet; [plan056](../plans/056-demo-chapter-deletion.md) separates verified runtime/proof evidence and coverage limits from these static references. Future Overlay/routes/Preview/Publish controls remain excluded.
+
+
+## Captured Guide position states — slice057
+
+These current-scope references were all rendered and personally inspected. They show point movement on retained screenshots, percentage review, native save status and stale proposals; broader Overlay controls remain future targets.
+
+| State | Desktop frame | Narrow frame |
+| --- | --- | --- |
+| Selected Guide | `6YZ81VjLiV` | `FXNH_2zEI2` |
+| Portrait keyboard movement | `L3wedcCz7X` | `HPi9F-Fwj9` |
+| Invalid coordinate | `fExM1WmtSE` | `FN7jLf8wVK` |
+| Offline applied position | `JroOVTrjr_` | `NTnrYZy1bM` |
+| Peer-stale numeric proposal | `FIhI0lXT8L` | `F9Yev0jpHk` |
+
+Actual rebuilt desktop/narrow validation fields align without horizontal overflow. Runtime retains existing presence/Contents controls and full labels, so its height differs from static compositions. [Plan057](../plans/057-demo-guide-position.md) records browser gestures, keyboard focus, peer review, offline recovery, private clearing and verification limits.
