@@ -22,7 +22,7 @@ The [2026-10-03 authoring clarification](accepted-decisions-2026-10-03.md) resol
 The 2026-10-01 record settles initial sharing, public access, retention, and collection privacy. A stale **Open** label in an older document does not reopen it; update that document before implementing the affected feature. No AI product features are in scope.
 
 
-The latest verified Demo increment is [slice065: whole-Demo Working Draft Restore](../plans/065-demo-draft-restore.md). Its acceptance record distinguishes the verified exact retained-state replacement and scoped recovery from subsequent historical playback, other Overlay kinds and distribution work.
+The latest verified Demo increment is [slice066: private historical playback](../plans/066-demo-historical-playback.md). Its acceptance record distinguishes verified selected-state playback and recovery from remaining Overlay/Screen authoring and distribution work.
 
 
 ## Guide bubble appearance — slice062
