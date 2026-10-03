@@ -128,7 +128,7 @@ export function DemoScreenInsertDialog({ draft, projectId, placement, state, sta
             <p>{previous ? `After “${previous.title}”` : "At the start"}</p><p>{next ? `Before “${next.title}”` : "At the end"}</p>
           </div>
         </div>
-        {(changed || anchorMissing || state.conflict) && <div className="form-error" role="alert"><p>{anchorMissing ? "The reviewed position is unavailable. Cancel and choose a new position." : "The Draft changed. Your reviewed position and chosen image are retained."}</p>
+        {!locked && (changed || anchorMissing || state.conflict) && <div className="form-error" role="alert"><p>{anchorMissing ? "The reviewed position is unavailable. Cancel and choose a new position." : "The Draft changed. Your reviewed position and chosen image are retained."}</p>
           {!anchorMissing && <div className="demo-reviewed-gap"><strong>Current position for review · {current?.title}</strong>
             <p>{currentPrevious ? `After “${currentPrevious.title}”` : "At the start"}</p><p>{currentNext ? `Before “${currentNext.title}”` : "At the end"}</p></div>}
           {!anchorMissing && <Button variant="neutral" disabled={stale || locked} onClick={() => void prepare(true)}>Review current position</Button>}</div>}

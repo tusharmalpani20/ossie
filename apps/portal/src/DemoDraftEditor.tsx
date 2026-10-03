@@ -74,6 +74,7 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
     return false;
   }
   function edit(field: Field, value: string) {
+    setNotice("");
     const key = labelKey(field.path);
     setProposals(previous => ({ ...previous, [key]: value }));
     try {
@@ -90,6 +91,7 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
   const insertionDisabled = unresolved || !collaboration.connected || !collaboration.synced;
   function openInsertion() {
     if (!chapter || insertionDisabled) return;
+    setNotice("");
     collaboration.boundary();
     collaboration.dismissDemoScreen();
     const index = screen ? chapter.screens.findIndex(candidate => candidate.id === screen.id) + 1 : 0;
@@ -125,7 +127,7 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
       : collaboration.connected && collaboration.synced ? "No other editors connected" : "Presence unavailable until connected"}</span>
       <div>{(["undo", "redo"] as const).map(direction => <Button key={direction} variant="neutral"
         disabled={moving || !draft || collaboration.stale || !collaboration[direction] || Object.keys(proposals).length > 0}
-        onClick={() => { setHistoryDirection(direction); void collaboration.runHistory(direction); }}>{direction === "undo" ? "Undo" : "Redo"}</Button>)}</div>
+        onClick={() => { setNotice(""); setHistoryDirection(direction); void collaboration.runHistory(direction); }}>{direction === "undo" ? "Undo" : "Redo"}</Button>)}</div>
       <small>Your Undo: {collaboration.undo}/100 grouped actions. Only your edits; held in this browser’s memory.</small>
     </div>
     {!draft ? <div className="workspace-card" aria-busy="true"><p>Waiting for the authorized shared Draft…</p><div className="content-skeleton"><div /><div /><div /></div></div>
