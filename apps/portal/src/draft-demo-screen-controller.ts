@@ -2,6 +2,7 @@ import * as Y from "yjs";
 import type { HocuspocusProvider } from "@hocuspocus/provider";
 import {
   canonicalInitialDemoScreen,
+  copiedDemoScreen,
   canonicalDemoScreenProposal,
   initialDemoScreen,
   validateDemoScreenPlacement,
@@ -57,6 +58,7 @@ export class DraftDemoScreenController {
     proposal: DemoScreenProposal;
     expectedDigest: string | null;
     dimensions: { width: number; height: number } | null;
+    duplicate: { source: DemoScreen; occupiedIds: string[] } | null;
     resolve: (operation: DemoScreenOperation) => void;
     reject: (reason: Error) => void;
   } | null = null;
@@ -116,6 +118,7 @@ export class DraftDemoScreenController {
       this.publish();
       return;
     }
+    const proposal = attempt.proposal;
     const receiptKeys = [
       "operationId",
       "action",
@@ -125,6 +128,7 @@ export class DraftDemoScreenController {
       "sourceOperationId",
       "generation",
       "revision",
+      ...(proposal.action === "duplicate" ? ["duplicateSource"] : []),
     ];
     const placementKeys = ["chapterId", "previousScreenId", "nextScreenId"];
     if (
@@ -137,13 +141,12 @@ export class DraftDemoScreenController {
       throw new Error(
         "The Screen change receipt shape could not be confirmed.",
       );
-    const proposal = attempt.proposal;
     if (
       operation.operationId !== attempt.id ||
       operation.generation !== this.generation ||
       operation.action !== proposal.action ||
       operation.sourceOperationId !== proposal.sourceOperationId ||
-      (proposal.screenId !== null &&
+      (proposal.action !== "duplicate" && proposal.screenId !== null &&
         operation.screenId !== proposal.screenId) ||
       !samePlacement(operation.placement, proposal.placement) ||
       !Number.isSafeInteger(operation.revision) ||
@@ -153,16 +156,22 @@ export class DraftDemoScreenController {
       !/^[0-9a-f]{64}$/.test(operation.screenDigest)
     )
       throw new Error("The Screen change receipt could not be confirmed.");
-    const expectedDigest =
-      attempt.expectedDigest ??
-      (await digest(
-        canonicalInitialDemoScreen(
-          operation.screenId,
-          proposal.screen!,
-          attempt.dimensions!.width,
-          attempt.dimensions!.height,
-        ),
+    let expectedDigest: string;
+    if (proposal.action === "duplicate") {
+      const source = operation.duplicateSource, frozen = attempt.duplicate;
+      if (!source || !frozen || Object.keys(source).length !== 3 ||
+          !["screenId", "screenDigest", "guideIds"].every(key => Object.hasOwn(source, key)) ||
+          source.screenId !== proposal.screenId || source.screenId !== frozen.source.id ||
+          source.screenDigest !== attempt.expectedDigest || !Array.isArray(source.guideIds) ||
+          [operation.screenId, ...source.guideIds].some(id => frozen.occupiedIds.includes(id)))
+        throw new Error("The immutable duplication source could not be confirmed.");
+      // The receipt carries the original fresh IDs even when Check returns a newer Draft.
+      expectedDigest = await digest(JSON.stringify(copiedDemoScreen(frozen.source, operation.screenId, source.guideIds)));
+    } else {
+      expectedDigest = attempt.expectedDigest ?? await digest(canonicalInitialDemoScreen(
+        operation.screenId, proposal.screen!, attempt.dimensions!.width, attempt.dimensions!.height,
       ));
+    }
     if (!this.active || this.attempt !== attempt) return;
     if (
       operation.screenDigest !== expectedDigest ||
@@ -189,6 +198,17 @@ export class DraftDemoScreenController {
           record.deleted !== (proposal.action === "remove" || proposal.action === "delete")
         )
           throw new Error("The saved Screen lifecycle could not be confirmed.");
+        if (proposal.action === "duplicate") {
+          const guides = scratch.getMap("draft").get("overlays") as Y.Map<Y.Map<unknown>>;
+          const copiedIds = operation.duplicateSource!.guideIds;
+          const owned = [...guides].filter(([, guide]) => guide.get("screenId") === operation.screenId);
+          // Equal canonical content alone cannot prove the new retained native lifecycle.
+          if (owned.length !== copiedIds.length || copiedIds.some(id => {
+            const guide = guides.get(id);
+            return !guide || guide.get("screenId") !== operation.screenId || guide.get("deleted") !== false ||
+              !(guide.get("body") instanceof Y.Text);
+          })) throw new Error("The copied Guide ownership could not be confirmed.");
+        }
         if (!record.deleted) {
           const actualDraft = decodeDraft(bytes);
           if (
@@ -321,6 +341,7 @@ export class DraftDemoScreenController {
     expectedDigest: string | null,
     dimensions: { width: number; height: number } | null = null,
     reviewedSnapshot: string | null = null,
+    duplicate: { source: DemoScreen; occupiedIds: string[] } | null = null,
   ) {
     if (!this.active || this.attempt || this.view.pending)
       throw new Error("Resolve the current Screen change first.");
@@ -368,6 +389,7 @@ export class DraftDemoScreenController {
           proposal: structuredClone(proposal),
           expectedDigest: immutableDigest,
           dimensions,
+          duplicate,
           resolve,
           reject,
         };
@@ -435,6 +457,28 @@ export class DraftDemoScreenController {
       null,
       frozenDimensions,
     );
+  }
+  duplicate(
+    screenId: string,
+    placement: DemoScreenPlacement,
+    expectedRevision: number,
+    reviewedScreen: DemoScreen,
+  ) {
+    const source = structuredClone(reviewedScreen), snapshot = JSON.stringify(source);
+    if (source.id !== screenId) throw new Error("Review the exact Screen before duplicating it.");
+    const frozenPlacement = validateDemoScreenPlacement(structuredClone(placement));
+    const root = this.doc.getMap("draft");
+    const occupiedIds = ["screens", "chapters", "overlays"].flatMap(key =>
+      [...(root.get(key) as Y.Map<unknown>).keys()]);
+    return this.submit(current => {
+      const actual = current.draft.kind === "demo" ? current.draft.chapters.flatMap(chapter => chapter.screens).find(screen => screen.id === screenId) : null;
+      if (current.content.revision !== expectedRevision || JSON.stringify(actual) !== snapshot)
+        throw new Error("The source Screen changed. Review its current copy and position.");
+      return {
+        generation: this.generation, action: "duplicate", screenId, screen: null,
+        placement: frozenPlacement, expectedRevision, sourceOperationId: null, expectedOperationId: null,
+      };
+    }, null, null, snapshot, { source, occupiedIds });
   }
   delete(
     screenId: string,
