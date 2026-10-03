@@ -193,3 +193,9 @@ test('ordinary Step deletion history distinguishes block hiding from physical sc
   }
   expect(DOCUMENT_HISTORY_FILTERS).toContainEqual({value:'step-deletion',label:'Step deletion'});
 });
+
+test('Section unit deletion history is readable without private child snapshot or receipt metadata',()=>{
+ for(const [suffix,label] of [['deleted','Section deleted'],['deletion_undone','Section deletion undone'],['deletion_redone','Section deletion redone']])
+  expect(historyOperationInfo(`content.draft.section_${suffix}`,{changes:{section:'private full body',placement:'private gap',sourceOperationId:'private source'}})).toEqual({type:'section-deletion',label,summary:`${label}.`});
+ expect(DOCUMENT_HISTORY_FILTERS).toContainEqual({value:'section-deletion',label:'Section deletion'});
+});
