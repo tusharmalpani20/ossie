@@ -119,3 +119,8 @@ Visible populated/captured and empty Chapters move through explicit named positi
 ## Captured Guide position editing — slice057
 
 [Plan057](../plans/057-demo-guide-position.md) implements normalized point movement for existing visible captured Guides using drag, Arrow/Shift+Arrow and explicit percentage Apply. Native actor100 Undo preserves peer coordinates; stale numeric proposals require fresh review, and offline applied edits use existing autosave recovery. Point containers, labels, destinations, Screen/Chapter order and protected originals remain intact. Required checks and two-account desktop/narrow tests pass; the final generation1/revision95 proof verifies95 atomic History/Audit entries and192 media claims with all test coordinates restored. New Overlays, body/style/destination authoring, Preview/playback and publishing remain targets. The plan records precise coverage and limitations.
+
+
+## Guide destinations and navigation repair — slice058
+
+[Plan058](../plans/058-demo-guide-destinations.md) implements Next, specific Screen, Chapter, external URL and Finish for existing visible Guides. Named current resolution remains separate from local proposals; missing targets are retained for explicit repair and Undo. Serialized actor operations preserve native containers/media/peer point edits, reject raw ownership rewrites, and support fresh stale/offline review and exact GET-only unknown recovery. Required checks, actual two-account desktop/narrow acceptance and read-only revision117 History/Audit/media proof pass. New Overlays/body/style editing, Preview/playback/history/Restore and publication remain future.
