@@ -48,7 +48,7 @@ function ScreenImage({ projectId, screen, onFailure }: Props) {
       <strong>Screenshot unavailable</strong>
       <p>{error} Screen labels and captured Guide positions are retained.</p>
       <Button variant="neutral" onClick={() => setAttempt(value => value + 1)}>Retry screenshot</Button>
-    </div> : !asset ? <div className="content-skeleton" role="status" aria-label="Loading Screen screenshot" /> : <>
+    </div> : !asset ? <div className="content-skeleton" role="status" aria-label="Loading Screen screenshot"><div /><div /><div /></div> : <>
       <div className="demo-screen-image" style={{ aspectRatio: `${screen.width} / ${screen.height}`, maxWidth: `${480 * screen.width / screen.height}px` }}>
         <img src={`${base}/${asset.mimeType === "image/gif" ? "thumbnail" : "original"}?v=${attempt}`} alt={screen.altText}
           onLoad={() => setLoaded(true)} onError={() => {

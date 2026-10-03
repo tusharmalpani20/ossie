@@ -15,11 +15,12 @@ function snapshot(draft: DemoDraft, chapterId: string) {
 }
 
 /** The chosen Library record and named gap stay frozen until an explicit review. */
-export function DemoScreenInsertDialog({ draft, projectId, placement, state, onPrepare, onCreate, onCheck, onReview, onClose, onFailure }: {
+export function DemoScreenInsertDialog({ draft, projectId, placement, state, stale, onPrepare, onCreate, onCheck, onReview, onClose, onFailure }: {
   draft: DemoDraft;
   projectId: string;
   placement: DemoScreenPlacement;
   state: StructureView;
+  stale: boolean;
   onPrepare: (placement: DemoScreenPlacement) => Promise<{ draft: DemoDraft; revision: number; placement: DemoScreenPlacement }>;
   onCreate: (input: DemoScreenInput, placement: DemoScreenPlacement, revision: number, dimensions: { width: number; height: number }) => Promise<void>;
   onCheck: () => void;
@@ -57,7 +58,7 @@ export function DemoScreenInsertDialog({ draft, projectId, placement, state, onP
   const currentIndex = placement.previousScreenId === null ? 0 : (current?.screens.findIndex(screen => screen.id === placement.previousScreenId) ?? -1) + 1;
   const currentPrevious = current?.screens[currentIndex - 1], currentNext = current?.screens[currentIndex];
   async function prepare(refresh: boolean) {
-    if (!selected || busy.current || locked || anchorMissing || !current) return;
+    if (!selected || stale || busy.current || locked || anchorMissing || !current) return;
     busy.current = true; setWorking(true); setError("");
     const index = placement.previousScreenId === null ? 0 : current.screens.findIndex(screen => screen.id === placement.previousScreenId) + 1;
     const candidate = refresh ? { chapterId: current.id, previousScreenId: current.screens[index - 1]?.id ?? null, nextScreenId: current.screens[index]?.id ?? null } : { ...reviewed };
@@ -70,7 +71,7 @@ export function DemoScreenInsertDialog({ draft, projectId, placement, state, onP
     finally { busy.current = false; if (alive.current) setWorking(false); }
   }
   function choose(asset: MediaAsset) {
-    if (locked || busy.current) return;
+    if (stale || locked || busy.current) return;
     if (asset.projectId !== projectId || !asset.mimeType.startsWith("image/") || !Number.isSafeInteger(asset.width) || !Number.isSafeInteger(asset.height) || asset.width < 1 || asset.height < 1) {
       setError("Choose an existing image from this Project."); return;
     }
@@ -79,7 +80,7 @@ export function DemoScreenInsertDialog({ draft, projectId, placement, state, onP
     setRevision(null); setFieldErrors({ title: "", alt: "" }); setError("");
   }
   function submit() {
-    if (!selected || locked || busy.current || changed || state.conflict || anchorMissing || preview !== "ready" || revision === null) return;
+    if (!selected || stale || locked || busy.current || changed || state.conflict || anchorMissing || preview !== "ready" || revision === null) return;
     const errors = { title: screenTitle.trim() ? "" : "Give this Screen a title.", alt: alt.trim() ? "" : "Describe the information shown in the screenshot." };
     let input: DemoScreenInput;
     try { input = validateDemoScreenInput({ assetId: selected.id, title: screenTitle, altText: alt }); }
@@ -99,17 +100,27 @@ export function DemoScreenInsertDialog({ draft, projectId, placement, state, onP
       finalFocus={() => confirmed.current ? false : trigger.current?.isConnected ? trigger.current : null}>
       <DialogTitle ref={heading} tabIndex={-1}>{state.unknown ? "Screen insertion not confirmed" : reviewing ? "Add Screen from Library" : "Choose a Project image"}</DialogTitle>
       <DialogDescription>{state.unknown ? "Check this exact attempt before adding another Screen." : "Review the screenshot, description and exact position."}</DialogDescription>
+      {stale && <p className="content-note" role="status">This proposal belongs to an earlier Draft. Check any unconfirmed outcome before closing this review and reopening the current Draft.</p>}
       {!reviewing && !locked ? <>
         <ProjectMediaPicker projectId={projectId} currentAssetId={null} selected={selected} onChoose={choose} onFailure={onFailure} targetName="Screen" />
+        {(changed || anchorMissing || state.conflict) && <div className="form-error" role="alert">
+          <p>{anchorMissing ? "The reviewed position is unavailable. Cancel and choose a new position." : "The Chapter order changed. Your chosen image is retained; explicitly review its current position."}</p>
+          <div className="demo-insertion-review"><div className="demo-reviewed-gap"><strong>Reviewed position · {chapter?.title}</strong>
+            <p>{previous ? `After “${previous.title}”` : "At the start"}</p><p>{next ? `Before “${next.title}”` : "At the end"}</p></div>
+            {!anchorMissing && <div className="demo-reviewed-gap"><strong>Current position for review · {current?.title}</strong>
+              <p>{currentPrevious ? `After “${currentPrevious.title}”` : "At the start"}</p><p>{currentNext ? `Before “${currentNext.title}”` : "At the end"}</p></div>}</div>
+          {!anchorMissing && <Button variant="neutral" disabled={stale || !selected} onClick={() => void prepare(true)}>Review current position</Button>}
+        </div>}
         <div className="demo-dialog-actions"><Button variant="neutral" onClick={onClose}>Cancel</Button>
-          <Button disabled={!selected || changed || anchorMissing} onClick={() => void prepare(false)}>Review selected image</Button></div>
+          <Button disabled={stale || !selected || changed || anchorMissing} onClick={() => void prepare(false)}>Review selected image</Button></div>
       </> : <>
         <div className="demo-insertion-review">
-          {selected && <figure className="demo-candidate-preview">
+          {selected && <figure className="demo-candidate-preview" aria-busy={preview === "loading"}>
             {preview === "failed" ? <div role="alert"><p>The image preview could not be loaded.</p><Button variant="neutral" disabled={locked} onClick={() => { setPreview("loading"); setRetry(value => value + 1); }}>Retry image preview</Button></div>
               : <img key={`${selected.id}:${retry}`} src={`/api/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(selected.id)}/thumbnail?v=${retry}`} alt="Selected Screen preview"
                 onLoad={() => setPreview("ready")} onError={() => { setPreview("failed"); void onFailure(new Error("The Screen preview could not be loaded.")).catch(() => {}); }} />}
             <figcaption>{selected.filename} · {selected.width} × {selected.height}</figcaption>
+            {preview === "loading" && <p role="status">Loading image preview…</p>}
           </figure>}
           <div className="demo-reviewed-gap" role="status"><strong>{chapter?.title || "The reviewed Chapter"}</strong>
             <p>{previous ? `After “${previous.title}”` : "At the start"}</p><p>{next ? `Before “${next.title}”` : "At the end"}</p>
@@ -118,22 +129,22 @@ export function DemoScreenInsertDialog({ draft, projectId, placement, state, onP
         {(changed || anchorMissing || state.conflict) && <div className="form-error" role="alert"><p>{anchorMissing ? "The reviewed position is unavailable. Cancel and choose a new position." : "The Draft changed. Your reviewed position and chosen image are retained."}</p>
           {!anchorMissing && <div className="demo-reviewed-gap"><strong>Current position for review · {current?.title}</strong>
             <p>{currentPrevious ? `After “${currentPrevious.title}”` : "At the start"}</p><p>{currentNext ? `Before “${currentNext.title}”` : "At the end"}</p></div>}
-          {!anchorMissing && <Button variant="neutral" disabled={locked} onClick={() => void prepare(true)}>Review current position</Button>}</div>}
+          {!anchorMissing && <Button variant="neutral" disabled={stale || locked} onClick={() => void prepare(true)}>Review current position</Button>}</div>}
         {state.unknown ? <><div className="demo-reviewed-gap"><strong>Retained Screen title</strong><p>{screenTitle}</p></div>
           <div className="demo-reviewed-gap"><strong>Reviewed screenshot description</strong><p>{alt}</p></div>
           <div className="content-note" role="status"><strong>Editing is paused</strong><p>Check the outcome before adding another copy.</p></div></> : <><Field id="demo-new-title" label="Screen title (required)" error={fieldErrors.title}>
-          <Input id="demo-new-title" ref={titleInput} disabled={locked} value={screenTitle} maxLength={1000} required aria-invalid={!!fieldErrors.title} aria-describedby={fieldErrors.title ? "demo-new-title-error" : undefined}
+          <Input id="demo-new-title" ref={titleInput} disabled={stale || locked} value={screenTitle} maxLength={1000} required aria-invalid={!!fieldErrors.title} aria-describedby={fieldErrors.title ? "demo-new-title-error" : undefined}
             onChange={event => { setScreenTitle(event.target.value); setFieldErrors(previous => ({ ...previous, title: "" })); }} />
         </Field>
         <Field id="demo-new-alt" label="Screen alt text (required)" error={fieldErrors.alt} help="Review the Library suggestion for this Screen.">
-          <Textarea id="demo-new-alt" ref={altInput} disabled={locked} value={alt} maxLength={1000} required aria-invalid={!!fieldErrors.alt} aria-describedby={`demo-new-alt-help${fieldErrors.alt ? " demo-new-alt-error" : ""}`}
+          <Textarea id="demo-new-alt" ref={altInput} disabled={stale || locked} value={alt} maxLength={1000} required aria-invalid={!!fieldErrors.alt} aria-describedby={`demo-new-alt-help${fieldErrors.alt ? " demo-new-alt-error" : ""}`}
             onChange={event => { setAlt(event.target.value); setFieldErrors(previous => ({ ...previous, alt: "" })); }} />
         </Field></>}
         <p>New Screen: screenshot only, no Overlays. The Media Asset and existing Publications stay unchanged.</p>
         {state.unknown && <Button variant="neutral" disabled={state.pending} onClick={onCheck}>Check Screen outcome</Button>}
         <div className="demo-dialog-actions"><Button variant="neutral" disabled={locked} onClick={onClose}>Cancel</Button>
-          <Button variant="neutral" disabled={locked} onClick={() => setReviewing(false)}>Choose another image</Button>
-          <Button disabled={locked || changed || state.conflict || anchorMissing || preview !== "ready" || revision === null} onClick={submit}>{state.pending || working ? "Adding Screen…" : "Add Screen"}</Button></div>
+          <Button variant="neutral" disabled={stale || locked} onClick={() => setReviewing(false)}>Choose another image</Button>
+          <Button disabled={stale || locked || changed || state.conflict || anchorMissing || preview !== "ready" || revision === null} onClick={submit}>{state.pending || working ? "Adding Screen…" : "Add Screen"}</Button></div>
       </>}
       {(error || state.error) && <p className="form-error" role="alert">{error || state.error}</p>}
     </DialogContent>

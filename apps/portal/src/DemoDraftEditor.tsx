@@ -100,6 +100,7 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
       onClick={() => { collaboration.boundary(); setSelected(group.id); setOutlineOpen(false); }}>{group.title}</Button>} />;
   const status = collaboration.stale ? "Draft generation changed · Local proposals retained"
     : moving ? "Screen change awaiting confirmation · Editing paused"
+    : collaboration.historyUnavailable || collaboration.demoScreen.error ? "Draft action not applied · Review before retrying"
     : Object.keys(proposals).length || collaboration.invalidLabels ? "Incomplete labels · Not saved"
     : collaboration.error ? "Sync unconfirmed · Check connection"
     : !collaboration.connected ? draft ? "Disconnected · Sync unconfirmed" : "Connecting…"
@@ -127,7 +128,7 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
         onClick={() => { setHistoryDirection(direction); void collaboration.runHistory(direction); }}>{direction === "undo" ? "Undo" : "Redo"}</Button>)}</div>
       <small>Your Undo: {collaboration.undo}/100 grouped actions. Only your edits; held in this browser’s memory.</small>
     </div>
-    {!draft ? <div className="workspace-card" aria-busy="true"><p>Waiting for the authorized shared Draft…</p><div className="content-skeleton" /></div>
+    {!draft ? <div className="workspace-card" aria-busy="true"><p>Waiting for the authorized shared Draft…</p><div className="content-skeleton"><div /><div /><div /></div></div>
       : <div className="demo-editor-layout">
         <aside className="workspace-card demo-outline"><h2>Chapters &amp; Screens</h2>{outline}
           <Button disabled={insertionDisabled} onClick={openInsertion}>Add Screen from Library</Button>
@@ -161,7 +162,7 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
         </section>
       </div>}
     <Dialog open={outlineOpen} onOpenChange={setOutlineOpen}><DialogContent><DialogTitle>Chapters &amp; Screens</DialogTitle><DialogDescription>Choose Draft details, a Chapter, a Screen or a captured Guide.</DialogDescription>{outline}</DialogContent></Dialog>
-    {placement && draft && !collaboration.stale && <DemoScreenInsertDialog projectId={receipt.content.projectId} draft={draft} placement={placement} state={collaboration.demoScreen}
+    {placement && draft && <DemoScreenInsertDialog projectId={receipt.content.projectId} draft={draft} placement={placement} state={collaboration.demoScreen} stale={collaboration.stale}
       onFailure={mediaFailure} onPrepare={collaboration.reviewDemoScreenInsertion} onCreate={async (input, anchor, revision, dimensions) => {
         const id = await collaboration.createDemoScreen(input, anchor, revision, dimensions); focusInserted.current = id; setSelected(id); setNotice("Screen added at the reviewed position.");
       }} onCheck={() => void collaboration.checkDemoScreen()} onReview={collaboration.dismissDemoScreen} onClose={() => { collaboration.dismissDemoScreen(); setPlacement(null); }} />}
