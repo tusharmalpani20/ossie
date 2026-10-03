@@ -191,7 +191,7 @@ test('ordinary Chapter lifecycle retains exact captured unit and independent hid
         expect(map.get('deleted')).toBe(false);
         expect(child.get('deleted')).toBe(false);
         const consequences = demoChapterDeletionConsequences(before, id, gap);
-        expect(consequences.after.issues.map(i => i.type)).toEqual(['missing-start']);
+        expect(consequences.after.issues.map(i => i.type)).toEqual(['missing-start', 'no-reachable-finish']);
         expect(consequences.start).toEqual({ beforeScreenId: first, afterScreenId: null });
         const bytes = Y.encodeStateAsUpdate(doc);
         expect(() => deleteDemoChapter(doc, other, { previousChapterId: null, nextChapterId: null }, {})).toThrow();
