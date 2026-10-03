@@ -1,6 +1,6 @@
 # Ordinary Document GIF deletion
 
-Status: implemented and verified locally, 2026-10-03; coherent checkpoint push pending final history HTTP gate. Complete application goal remains active.
+Status: complete verified vertical slice, 2026-10-03; coherent checkpoint ready to push. Complete application goal remains active.
 
 ## Purpose and boundary
 
@@ -42,3 +42,6 @@ Controlled QA dropped only a real successful deletion response, without mocking 
 Current saved GIF inspection and desktop historical revision19 preview start paused with the exact informative description; history labels expose deletion and deletion Undo separately, and Member has no whole-Draft Restore control. Actual original Text and following Text inspectors retained their prose, complemented by exact durable checks. Final read-only generation1/revision19 verifies9GIFreceipts (3original deletions/5inverses), one managed active GIF with unchanged integrated map/primitive identities, strict fixed payloads/digests, actor/source linkage, exact receipt gaps, atomic retained history/Audit and every current/history retained media claim. Projection excluding GIF equals baseline7, including exact Text/Section/peer Summary. Asset `01M3Z4P9KCRKETXAD2K60MYJBT` remains1144bytes with captured SHA256 `bdf0df0d1890cb16622d3e672401ab12bcd9d0615ac5d34689b46b18a2347111`. Guarded helper `/tmp/ossie-gif-final-state-044.ts` pins both baseline and exact final revision, original metadata and file hash.
 
 Editor axe reports desktop43passes/0violations/0incomplete and narrow41/0/0. Narrow modal reports34passes/0violations/2incomplete rules (background focus containment and overlapping contrast need manual evaluation); no exhaustive accessibility claim is made. Escape/locked Escape, focus placement, readable text and settled geometry were manually checked. Physical touch, zoom, six-theme variants, older-generation browser recovery and actual foreign move-away/back were not separately exercised; distinct automated guards passed. Owned QA browsers/server were closed; user development services and other synthetic Documents were preserved. Broader block deletion/duplication/conversion, capture insertion, Demo authoring and distribution remain future work.
+
+
+Final independent history HTTP gate passes29tests/318assertions (`/tmp/ossie-gif-deletion-history-http-final-044.log`). The added case distinguishes GIF deletion from insertion, exposes all three readable outcomes, searches human Undo copy and excludes private asset/alt/GIF/source/gap metadata from search. Fixtures closed normally and exclusive lease returned. Required types/build rerun after this final test addition passes (`/tmp/ossie-gif-deletion-check-closeout-044.log`). No runtime source changed after the browser gates. This closes044 only; the complete application goal continues.
