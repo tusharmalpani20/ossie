@@ -65,6 +65,8 @@ export function assertRawDemoRecords(previous: Saved, current: Saved) {
                     throw invalid();
                 same(value, target);
                 for (const [field, content] of value) {
+                    // Legacy adoption is trusted initial-load preparation, never a raw write.
+                    if (collection === "overlays" && field === "body" && content === "" && target.get(field) !== "") throw invalid();
                     if (content instanceof Y.Array)
                         sameOrder(content, target.get(field) as Y.Array<unknown>);
                     else if (content instanceof Y.AbstractType)

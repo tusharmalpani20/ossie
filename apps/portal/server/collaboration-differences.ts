@@ -21,7 +21,7 @@ function structure(draft: Draft, excludedTextIds: Set<string>) {
     chapter.title = "";
     for (const screen of chapter.screens) {
       screen.title = ""; screen.altText = "";
-      for (const guide of screen.overlays) { guide.title = ""; guide.accessibleText = ""; guide.point = { x: 0, y: 0 }; }
+      for (const guide of screen.overlays) { guide.body = ""; guide.title = ""; guide.accessibleText = ""; guide.point = { x: 0, y: 0 }; }
     }
   }
   return JSON.stringify(copy);
@@ -73,6 +73,7 @@ export function collaborationChanges(before: Draft, after: Draft) {
       screen.overlays.forEach((guide, j) => {
         const other = next.overlays[j]!;
         if (guide.title !== other.title || guide.accessibleText !== other.accessibleText) result.guideLabels++;
+        if (guide.body !== other.body) result.bodies++;
         if (guide.point.x !== other.point.x || guide.point.y !== other.point.y) result.guidePositions++;
       });
     });
