@@ -183,3 +183,47 @@ test("native callout body Undo preserves real peer characters in an actor-create
     expect(getDocumentBody(doc, id)).toBe(fragment);
   } finally { binding.destroy(); history.destroy(); actor.destroy(); peer.destroy(); doc.destroy(); }
 });
+
+test("ordinary Callout deletion is its own actor group and keeps its original direction through Undo/Redo", async () => {
+  const { createDocumentCallout, removeDocumentCallout, restoreDocumentCallout, decodeDraft, editDraftLabel, documentCalloutRecords } = await import("@ossie/shared");
+  const doc = new Y.Doc();
+  Y.applyUpdate(doc, buildBlankDraft("document", "Guide", "").state);
+  const actor = new ActorDraftUndo(doc), history = new DraftSessionHistory(actor, () => {});
+  try {
+    const draft = decodeDraft(Y.encodeStateAsUpdate(doc));
+    if (draft.kind !== "document") throw new Error();
+    const blockId = createId(), placement = { sectionId: draft.sections[0]!.id, previousBlockId: null, nextBlockId: null };
+    createDocumentCallout(doc, blockId, "alert", placement, {}); // Created by another actor; no local insertion group.
+    const blocks = doc.getMap("draft").get("blocks") as Y.Map<Y.Map<unknown>>, originalMap = blocks.get(blockId), originalBody = originalMap!.get("body");
+    actor.edit({ type: "draft", field: "title" }, "Own revised title");
+    actor.stopCapturing();
+    removeDocumentCallout(doc, blockId, placement, {});
+    const deletionId = crypto.randomUUID();
+    history.confirmCallout({ operationId: deletionId, sourceOperationId: null, action: "delete", blockId, calloutType: "alert", placement, blockDigest: "a".repeat(64), generation: 1, revision: 3 });
+    editDraftLabel(doc, { type: "draft", field: "summary" }, "Independent peer Summary", {});
+    let revision = 3;
+    const run = (direction: "undo" | "redo") => history.run(direction, async () => { throw new Error("Unexpected move"); },
+      undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined,
+      async (entry, actualDirection) => {
+        expect(entry.action).toBe("delete");
+        expect(entry.sourceOperationId).toBe(deletionId);
+        if (actualDirection === "undo") restoreDocumentCallout(doc, blockId, entry.placement, {});
+        else removeDocumentCallout(doc, blockId, entry.placement, {});
+        return { ...entry, action: actualDirection === "undo" ? "restore" : "remove", operationId: crypto.randomUUID(), revision: ++revision };
+      });
+    expect(history.undo).toHaveLength(2);
+    await run("undo");
+    expect(documentCalloutRecords(doc)[0]!.deleted).toBe(false);
+    await run("undo");
+    expect(decodeDraft(Y.encodeStateAsUpdate(doc)).title).toBe("Guide");
+    await run("redo"); await run("redo");
+    expect(documentCalloutRecords(doc)[0]!.deleted).toBe(true);
+    await run("undo");
+    expect(blocks.get(blockId)).toBe(originalMap);
+    expect(blocks.get(blockId)!.get("body")).toBe(originalBody);
+    const saved = decodeDraft(Y.encodeStateAsUpdate(doc));
+    expect(saved.summary).toBe("Independent peer Summary");
+    expect(saved.title).toBe("Own revised title");
+    expect(history.unavailable).toBe("");
+  } finally { history.destroy(); actor.destroy(); doc.destroy(); }
+});

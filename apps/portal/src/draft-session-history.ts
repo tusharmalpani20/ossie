@@ -256,8 +256,8 @@ export class DraftSessionHistory {
   }
   confirmCallout(operation: DocumentCalloutOperation) {
     if (this.calloutReceipts.has(operation.operationId) || operation.revision <= this.calloutRevision) return;
-    if (operation.action !== "create" || operation.sourceOperationId !== null)
-      throw new Error("Only the original callout insertion can enter history.");
+    if (!["create", "delete"].includes(operation.action) || operation.sourceOperationId !== null)
+      throw new Error("Only an original callout creation or deletion can enter history.");
     this.actor.stopCapturing();
     this.drop(this.redo.splice(0));
     this.undo.push({ type: "callout", callout: { ...structuredClone(operation), sourceOperationId: operation.operationId } });

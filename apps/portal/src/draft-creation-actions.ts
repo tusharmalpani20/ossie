@@ -1,5 +1,5 @@
 import type { DraftGifController } from "./draft-gif-controller";
-import type { ActorDraftUndo, DocumentGifInput, DocumentBlockPlacement, DocumentSectionPlacement } from "@ossie/shared";
+import type { ActorDraftUndo, DocumentGifInput, DocumentCallout, DocumentBlockPlacement, DocumentSectionPlacement } from "@ossie/shared";
 import type { DraftSessionHistory } from "./draft-session-history";
 import type { DraftTextController } from "./draft-text-controller";
 import type { DraftCalloutController } from "./draft-callout-controller";
@@ -65,6 +65,19 @@ export function createDraftCreationActions(getRoom: () => CreationRoom | null) {
     async createCallout(type: "tip" | "alert", placement: DocumentBlockPlacement) {
       const room = prepare();
       const result = await room.callouts.create(type, placement);
+      confirmed(room);
+      room.history.confirmCallout(result);
+      return result.blockId;
+    },
+    async reviewCalloutDeletion(blockId: string) {
+      const room = prepare();
+      const review = await room.callouts.reviewDeletion(blockId);
+      confirmed(room);
+      return review;
+    },
+    async deleteCallout(blockId: string, type: "tip" | "alert", placement: DocumentBlockPlacement, expectedRevision: number, reviewedBody: DocumentCallout["body"]) {
+      const room = prepare();
+      const result = await room.callouts.delete(blockId, type, placement, expectedRevision, reviewedBody);
       confirmed(room);
       room.history.confirmCallout(result);
       return result.blockId;
