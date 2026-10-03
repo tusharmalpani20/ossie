@@ -22,6 +22,7 @@ import {
 } from "./navigation";
 import { ContentCreate } from "./ContentCreate";
 import { DocumentHistory } from "./DocumentHistory";
+import { DemoHistory } from "./DemoHistory";
 import { ContentDraft } from "./ContentDraft";
 import { readRestoreIdentity } from "./document-restore-recovery";
 import {
@@ -308,6 +309,12 @@ export function ContentLibrary({
       </div>
     );
   if (
+    selected && kind === "demo" && params.get("history") === "1" && !createOpen
+  ) return <DemoHistory key={`${project.id}:${selected}`} contentId={selected} projectId={project.id}
+    onEditor={() => update({ history: null, historyPreview: null, demoPreview: null, contentEdit: 1 })}
+    onBack={() => update({ history: null, historyPreview: null, demoPreview: null })}
+    onAccessLost={loseAccess} checkAuthority={checkAuthority} />;
+  if (
     selected &&
     kind === "document" &&
     (params.get("history") === "1" || recoveringRestore) &&
@@ -338,7 +345,7 @@ export function ContentLibrary({
         initialEditing={params.get("contentEdit") === "1" || (kind === "demo" && params.get("demoPreview") === "1")}
         checkAuthority={checkAuthority}
         onAccessLost={loseAccess}
-        onHistory={() => update({ history: 1, contentEdit: null })}
+        onHistory={() => update({ history: 1, contentEdit: null, demoPreview: null })}
         onBack={() => update({ contentId: null })}
       />
     );

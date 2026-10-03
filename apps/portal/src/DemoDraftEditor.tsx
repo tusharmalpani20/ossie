@@ -39,10 +39,11 @@ import { DemoChapterInsertDialog } from "./DemoChapterInsertDialog";
 import "./draft-editor.css";
 import "./demo-draft-editor.css";
 
-export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
+export function DemoDraftEditor({ receipt, onBack, onAccessLost, onHistory }: {
   receipt: ContentReceipt;
   onBack: () => void;
   onAccessLost: () => void;
+  onHistory?: () => void;
 }) {
   const collaboration = useDraftCollaboration(receipt, onAccessLost);
   const acceptedRoute = useBrowserLocation();
@@ -246,7 +247,11 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
     <div className="collection-heading"><div>
       <Button variant="neutral" disabled={unresolved || guidePosition.dirty || guideAppearance.dirty || destinationDirty || !!guidePlacement} onClick={onBack}>Back to saved Draft</Button>
       <h1 ref={heading} tabIndex={-1}>Edit Demo</h1><p>Private Working Draft · {draft?.title ?? receipt.content.title}</p>
-    </div><Button disabled={insertionDisabled || !!collaboration.error || !orderedScreens.length} onClick={preview.open}>Preview Demo</Button></div>
+    </div><div className="document-history-actions">
+      {onHistory && <Button variant="neutral" disabled={moving} onClick={onHistory}>Demo history</Button>}
+      <Button disabled={insertionDisabled || !!collaboration.error || !orderedScreens.length} onClick={preview.open}>Preview Demo</Button>
+    </div></div>
+    {onHistory && <p className="content-meta">Opening saved history ends this editor’s in-memory Undo session. Saved changes remain available in history.</p>}
     <div className="draft-editor-status" role="status"><strong>{status}</strong>
       {(!collaboration.connected || collaboration.error) && !collaboration.stale && <Button variant="neutral" onClick={collaboration.retry}>Reconnect &amp; check</Button>}
       {collaboration.demoGuideDestination.unknown && !guide && <Button variant="neutral" disabled={collaboration.demoGuideDestination.pending} onClick={() => void collaboration.checkDemoGuideDestination()}>Check destination outcome</Button>}

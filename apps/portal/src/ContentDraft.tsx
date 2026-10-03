@@ -207,7 +207,7 @@ export function ContentDraft({
     return (
       <DraftEditor
         receipt={result}
-        onHistory={kind === "document" ? onHistory : undefined}
+        onHistory={onHistory}
         onAccessLost={() => {
           setResult(null);
           setEditing(false);
@@ -239,11 +239,9 @@ export function ContentDraft({
           <p>{content.summary || "Private saved Draft"}</p>
         </div>
         <div className="document-history-actions">
-          {draft.kind === "document" && (
-            <Button variant="neutral" onClick={onHistory}>
-              Document history
-            </Button>
-          )}
+          <Button variant="neutral" onClick={onHistory}>
+            {draft.kind === "document" ? "Document history" : "Demo history"}
+          </Button>
           <Button onClick={() => setEditing(true)}>
             {draft.kind === "document" ? "Edit Document" : "Edit Demo"}
           </Button>

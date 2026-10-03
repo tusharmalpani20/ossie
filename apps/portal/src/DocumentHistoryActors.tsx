@@ -21,11 +21,13 @@ export function DocumentHistoryActors({
   onChoose,
   onClose,
   onFailure,
+  contentKind = "document",
 }: {
   contentId: string;
   onChoose: (actor: DocumentHistoryActor | null) => void;
   onClose: () => void;
   onFailure: (failure: unknown) => Promise<boolean>;
+  contentKind?: "document" | "demo";
 }) {
   const [q, setQ] = useState(""),
     [applied, setApplied] = useState(""),
@@ -89,7 +91,7 @@ export function DocumentHistoryActors({
       <DialogContent className="document-history-actors">
         <DialogTitle>Filter by actor</DialogTitle>
         <DialogDescription>
-          People named in this Document’s saved changes, including former
+          People named in this {contentKind === "demo" ? "Demo" : "Document"}’s saved changes, including former
           collaborators.
         </DialogDescription>
         <label htmlFor="history-actor-search">Search actors</label>
