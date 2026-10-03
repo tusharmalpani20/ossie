@@ -580,3 +580,16 @@ The user permits designs aligned with existing Doop frames. Root personally insp
 Review verdicts: complete actions fit1280×800/390×844; preview/help/error/actions have distinct spacing and16px action gaps; Document/inspector/dialog hierarchy is clear; existing semantic colors are visibly readable; edges align and narrow actions stack; realistic References Library and named neighbors avoid IDs; original octopus branding remains. Supporting selected/review/unknown/stale GIF041 and Divider043 screenshots were inspected directly. Browser checks are required for interaction and accessibility.
 
 The runtime receipt contains fixed asset identity and description but no filename. Deletion review identifies the selected GIF through its saved description/purpose and named gap rather than making an additional Library metadata request solely for the illustrative filename in the frame. Confirmation stops local playback when preparation begins and reuses the shared static GIF presentation. Actual desktop1440×1000/narrow390×844 confirmation, unknown and stale screenshots were inspected; settled layouts align with these targets.
+
+
+## Document ordinary Header deletion — slice 045 targets
+
+Root personally inspected all six actual final screenshots before implementation, within the user-approved existing Doop direction. Source frames and original octopus remain intact. Shared Dialog/Button and043/044 reviewed-deletion anatomy remain; fixed H2 Header preview has no body/media/level editor.
+
+| State | Desktop | Narrow | Contract |
+| --- | --- | --- | --- |
+| Reviewed deletion | `Vg5ERneR28` | `leBOFEcFck` | Exact reviewed title, named Document/Section/neighbors, retained-history and unchanged-Publications explanation, Cancel/Delete. |
+| Deletion outcome unknown | `kg2FbyVhiW` | `n4IaD5Gj35` | Frozen title/gap, editing-paused retained-Header backdrop, only exact Check enabled; dismissal/repeated Delete stay locked. |
+| Stale deletion review | `cZiAOGdwOS` | `1_lDNayfjJ` | Original title/gap remain separate from current changed Header context; readable conflict, Review current Header and Cancel; Delete disabled. |
+
+Seven visual checks pass: controls/shadows fit1280×800/390×844;16px action spacing and separated help/error/preview; clear dialog/preview/inspector hierarchy; visibly readable inherited semantic colors; shared edges and stacked narrow controls; realistic original/current title and article/References neighbors; original octopus branding. Source selected Header039 and prior deletion043/044 pairs were directly inspected by the design agent. Static designs do not establish native ownership, persistence, recovery or focus; real browser acceptance remains required.
