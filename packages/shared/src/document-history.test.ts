@@ -229,3 +229,9 @@ test('Chapter move audits name ordering without offering a Document-only filter 
  }
  expect(DOCUMENT_HISTORY_FILTERS.some(f=>f.value==='demo-chapter-order')).toBe(false);
 });
+test('Chapter deletion audits distinguish the retained unit without disclosing private child labels',()=>{
+ for(const [operation,label] of [['content.draft.demo_chapter_deleted','Demo Chapter deleted'],['content.draft.demo_chapter_delete_undone','Demo Chapter deletion undone'],['content.draft.demo_chapter_delete_redone','Demo Chapter deletion redone']]){
+  expect(historyOperationInfo(operation!,{changes:{chapterTitle:'Private Chapter',screens:[{title:'Private Screen',overlays:[{title:'Private Guide'}]}]}})).toEqual({type:'demo-chapter-deletion',label,summary:`${label}.`});
+ }
+ expect(DOCUMENT_HISTORY_FILTERS.some(item=>(item.value as string)==='demo-chapter-deletion')).toBe(false);
+});
