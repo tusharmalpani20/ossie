@@ -62,6 +62,19 @@ export function createDraftDemoScreenActions(getRoom: () => Room | null) {
       room.history.confirmDemoScreen(operation);
       return operation.screenId;
     },
+    async reviewDemoScreenDuplication(screenId: string, placement: DemoScreenPlacement) {
+      const room = prepare(), review = await room.demoScreens.review(placement);
+      confirmed(room);
+      const screen = review.draft.chapters.flatMap(chapter => chapter.screens).find(screen => screen.id === screenId);
+      if (!screen) throw new Error("The source Screen is unavailable. Review the current Draft.");
+      return { ...structuredClone(review), screen: structuredClone(screen) };
+    },
+    async duplicateDemoScreen(screenId: string, placement: DemoScreenPlacement, revision: number, screen: DemoScreen) {
+      const room = prepare(), operation = await room.demoScreens.duplicate(screenId, placement, revision, screen);
+      confirmed(room);
+      room.history.confirmDemoScreen(operation);
+      return operation.screenId;
+    },
     async reviewDemoScreenDeletion(screenId: string) {
       const room = prepare(), review = await room.demoScreens.reviewDeletion(screenId);
       confirmed(room);

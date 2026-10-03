@@ -26,6 +26,7 @@ import { useDemoGuidePosition } from "./useDemoGuidePosition";
 import { DemoGuidePositionFields } from "./DemoGuidePositionFields";
 import { DemoScreenInsertDialog } from "./DemoScreenInsertDialog";
 import { DemoScreenMoveDialog } from "./DemoScreenMoveDialog";
+import { DemoScreenDuplicateDialog } from "./DemoScreenDuplicateDialog";
 import { DemoScreenDeleteDialog } from "./DemoScreenDeleteDialog";
 import { DemoChapterDeleteDialog } from "./DemoChapterDeleteDialog";
 import { demoChapterDeletionSelection } from "./demo-chapter-deletion-selection";
@@ -68,6 +69,7 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost, onHistory }: {
   const [chapterPlacement, setChapterPlacement] = useState<DemoChapterPlacement | null>(null);
   const [movingScreen, setMovingScreen] = useState<string | null>(null);
   const [movingChapter, setMovingChapter] = useState<string | null>(null);
+  const [duplicatingScreen, setDuplicatingScreen] = useState<string | null>(null);
   const [deletingScreen, setDeletingScreen] = useState<string | null>(null);
   const [deletingChapter, setDeletingChapter] = useState<string | null>(null);
   const [deletingGuide, setDeletingGuide] = useState<string | null>(null);
@@ -120,10 +122,10 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost, onHistory }: {
     }
   }, [draft, active?.id, deletingScreen, deletingChapter, deletingGuide]);
   useEffect(() => {
-    if (!focusInserted.current || guideReview || deletingGuide || placement || chapterPlacement || movingScreen || movingChapter || active?.id !== focusInserted.current.id) return;
+    if (!focusInserted.current || guideReview || deletingGuide || placement || duplicatingScreen || chapterPlacement || movingScreen || movingChapter || active?.id !== focusInserted.current.id) return;
     const field = document.getElementById(`demo-label-${focusInserted.current.type}-${focusInserted.current.id}-title`);
     if (field) { field.focus(); focusInserted.current = null; }
-  }, [draft, active?.id, guideReview, deletingGuide, placement, chapterPlacement, movingScreen, movingChapter]);
+  }, [draft, active?.id, guideReview, deletingGuide, placement, duplicatingScreen, chapterPlacement, movingScreen, movingChapter]);
   async function mediaFailure(reason: unknown) {
     if (reason instanceof ApiError && reason.status === 401) { onAccessLost(); return true; }
     try { await api<ContentReceipt>(`/api/contents/${receipt.content.id}`); }
@@ -204,6 +206,10 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost, onHistory }: {
     setNotice(""); collaboration.boundary(); collaboration.dismissDemoChapter();
     const index = active?.id === "draft" ? draft.chapters.length : draft.chapters.findIndex(candidate => candidate.id === chapter?.id) + 1;
     setChapterPlacement({ previousChapterId: draft.chapters[index - 1]?.id ?? null, nextChapterId: draft.chapters[index]?.id ?? null });
+  }
+  function openDuplication() {
+    if (!screen || insertionDisabled) return;
+    setNotice(""); collaboration.boundary(); collaboration.dismissDemoScreen(); setDuplicatingScreen(screen.id);
   }
   function openMove() {
     if (!screen || insertionDisabled) return;
@@ -295,6 +301,7 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost, onHistory }: {
           {active?.id === chapter?.id && <p className="content-meta">Chapter {draft.chapters.indexOf(chapter!) + 1} of {draft.chapters.length} · {chapter!.screens.length ? `${chapter!.screens.length} Screens` : "No Screens"}</p>}
           <div className="demo-stage-actions">
           {screen && <Button ref={addGuideTrigger} disabled={insertionDisabled || loadedScreen !== screen.id} onClick={openGuidePlacement}>Add Guide</Button>}
+          {screen && <Button variant="neutral" disabled={insertionDisabled} onClick={openDuplication}>Duplicate Screen</Button>}
           {screen && <Button variant="neutral" disabled={insertionDisabled} onClick={openMove}>Move Screen</Button>}
           {screen && <Button variant="danger" disabled={insertionDisabled} onClick={openScreenDeletion}>Delete Screen</Button>}
           {chapter && active?.id !== "draft" && <Button variant="neutral" disabled={insertionDisabled} onClick={openChapterMove}>Move Chapter</Button>}
@@ -386,6 +393,14 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost, onHistory }: {
         await collaboration.moveDemoChapter(value, from, to, revision); setNotice("Chapter moved to the reviewed position.");
       }} onCheck={() => void collaboration.checkDemoChapterMove()} onReview={collaboration.dismissDemoChapterMove}
       onClose={() => { collaboration.dismissDemoChapterMove(); setMovingChapter(null); }} />}
+    {duplicatingScreen && draft && <DemoScreenDuplicateDialog projectId={receipt.content.projectId} draft={draft} screenId={duplicatingScreen}
+      state={collaboration.demoScreen} stale={collaboration.stale} connected={collaboration.connected && collaboration.synced}
+      onPrepare={collaboration.reviewDemoScreenDuplication} onDuplicate={async review => {
+        const id = await collaboration.duplicateDemoScreen(review.screen.id, review.placement, review.revision, review.screen);
+        focusInserted.current = { id, type: "screen" }; setSelected(id);
+        setNotice("Screen duplicated at the reviewed position. The independent copy is selected; its source and original image remain available.");
+      }} onFailure={mediaFailure} onCheck={() => void collaboration.checkDemoScreen()} onReview={collaboration.dismissDemoScreen}
+      onClose={() => { collaboration.dismissDemoScreen(); setDuplicatingScreen(null); }} />}
     {deletingScreen && draft && <DemoScreenDeleteDialog projectId={receipt.content.projectId} draft={draft} screenId={deletingScreen} state={collaboration.demoScreen} stale={collaboration.stale}
       onPrepare={collaboration.reviewDemoScreenDeletion} onDelete={async review => {
         await collaboration.deleteDemoScreen(review.screen.id, review.placement, review.revision, review.screen);
