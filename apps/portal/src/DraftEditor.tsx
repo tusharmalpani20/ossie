@@ -1,3 +1,4 @@
+import { useDraftCalloutDeletion } from "./useDraftCalloutDeletion";
 import { DraftSelectedBodyEditor } from "./DraftSelectedBodyEditor";
 import { DraftSelectedBlockPreview } from "./DraftSelectedBlockPreview";
 import { useDraftHeaderDeletion } from "./useDraftHeaderDeletion";
@@ -195,6 +196,11 @@ export function DraftEditor({
     review: collaboration.reviewCallout,
     onSelect: setSelected, onFocus: setFocusInserted, onNotice: setSectionNotice,
   });
+  const calloutDeletion = useDraftCalloutDeletion({
+    draft: documentDraft, activeId: active?.id, state: collaboration.callout, stale: collaboration.stale,
+    prepare: collaboration.reviewCalloutDeletion, remove: collaboration.deleteCallout,
+    check: collaboration.checkCallout, review: collaboration.reviewCallout, onSelect: setSelected, onNotice: setSectionNotice,
+  });
   const insertionDisabled = unresolved || !collaboration.connected || !collaboration.synced;
   const openStep = (anchor: DocumentBlockPlacement) => { collaboration.boundary(); stepCreation.open(anchor); };
   const openGif = (anchor: DocumentBlockPlacement) => { collaboration.boundary(); gifCreation.open(anchor); };
@@ -288,7 +294,7 @@ export function DraftEditor({
         : collaboration.header.pending || collaboration.header.unknown
           ? headerDeletion.preparing ? "Reviewing Header" : "Header change awaiting confirmation"
           : collaboration.callout.pending || collaboration.callout.unknown
-            ? "Callout insertion awaiting confirmation · Editing paused"
+            ? calloutDeletion.preparing ? "Reviewing Tip or Alert" : "Tip or Alert change awaiting confirmation · Editing paused"
             : collaboration.step.pending || collaboration.step.unknown
               ? "Step insertion awaiting confirmation · Editing paused"
               : collaboration.redaction.pending || collaboration.redaction.unknown
@@ -421,11 +427,11 @@ export function DraftEditor({
       {collaboration.header.error && ((!headerCreation.isOpen && !headerDeletion.isOpen) || collaboration.stale) && !collaboration.header.unknown && !collaboration.historyUnavailable && (
         <p className="form-error" role="alert">{collaboration.header.error}</p>
       )}
-      {collaboration.callout.unknown && (!calloutCreation.isOpen || collaboration.stale) && (
+      {collaboration.callout.unknown && ((!calloutCreation.isOpen && !calloutDeletion.isOpen) || collaboration.stale) && (
         <Button variant="neutral" disabled={collaboration.callout.pending}
           onClick={() => void collaboration.checkCallout()}>Check callout insertion status</Button>
       )}
-      {collaboration.callout.error && (!calloutCreation.isOpen || collaboration.stale) &&
+      {collaboration.callout.error && ((!calloutCreation.isOpen && !calloutDeletion.isOpen) || collaboration.stale) &&
         !collaboration.callout.unknown && !collaboration.historyUnavailable && (
           <p className="form-error" role="alert">{collaboration.callout.error}</p>
         )}
@@ -696,6 +702,8 @@ export function DraftEditor({
               onDeleteGif={() => { collaboration.boundary(); void gifDeletion.open(active!.id); }}
               onDeleteDivider={() => { collaboration.boundary(); void dividerDeletion.open(active!.id); }}
               onDeleteHeader={() => { collaboration.boundary(); void headerDeletion.open(active!.id); }} />
+            {active?.calloutType && <Button variant="danger" disabled={insertionDisabled}
+              onClick={() => { collaboration.boundary(); void calloutDeletion.open(active.id); }}>Delete {active.calloutType === "tip" ? "Tip" : "Alert"}</Button>}
             {body && <DraftSelectedBodyEditor
               body={body} blockId={active!.blockId!} calloutType={active?.calloutType}
               caretsEnabled={collaboration.connected && collaboration.synced && !collaboration.stale}
@@ -861,6 +869,7 @@ export function DraftEditor({
         </div>
       )}
       {calloutCreation.dialog}
+      {calloutDeletion.dialog}
       {stepCreation.dialog}
       {headerCreation.dialog}
       {headerDeletion.dialog}
