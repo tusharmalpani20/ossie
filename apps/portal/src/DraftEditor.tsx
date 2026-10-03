@@ -1,3 +1,4 @@
+import { useDraftDividerDeletion } from "./useDraftDividerDeletion";
 import { DocumentGif } from "./DocumentGif";
 import { useDraftGifCreation } from "./useDraftGifCreation";
 import { api, ApiError } from "./api";
@@ -158,6 +159,11 @@ export function DraftEditor({
     check: collaboration.checkDivider, review: collaboration.reviewDivider,
     onSelect: setSelected, onNotice: setSectionNotice,
   });
+  const dividerDeletion = useDraftDividerDeletion({
+    draft: documentDraft, activeId: active?.id, state: collaboration.divider, stale: collaboration.stale,
+    prepare: collaboration.reviewDividerDeletion, remove: collaboration.deleteDivider,
+    check: collaboration.checkDivider, review: collaboration.reviewDivider, onSelect: setSelected, onNotice: setSectionNotice,
+  });
   const gifCreation = useDraftGifCreation({
     draft: documentDraft, activeId: active?.id, state: collaboration.gif,
     stale: collaboration.stale, create: collaboration.createGif,
@@ -269,7 +275,7 @@ export function DraftEditor({
       ? collaboration.gif.pending || collaboration.gif.unknown
         ? "GIF insertion awaiting confirmation"
         : collaboration.divider.pending || collaboration.divider.unknown
-        ? "Divider insertion awaiting confirmation"
+        ? dividerDeletion.preparing ? "Reviewing Divider position" : "Divider change awaiting confirmation"
         : collaboration.header.pending || collaboration.header.unknown
           ? "Header insertion awaiting confirmation"
           : collaboration.callout.pending || collaboration.callout.unknown
@@ -394,10 +400,10 @@ export function DraftEditor({
       {collaboration.gif.error && (!gifCreation.isOpen || collaboration.stale) && !collaboration.gif.unknown && !collaboration.historyUnavailable && (
         <p className="form-error" role="alert">{collaboration.gif.error}</p>
       )}
-      {collaboration.divider.unknown && (!dividerCreation.isOpen || collaboration.stale) && (
-        <Button variant="neutral" disabled={collaboration.divider.pending} onClick={() => void collaboration.checkDivider()}>Check Divider insertion status</Button>
+      {collaboration.divider.unknown && ((!dividerCreation.isOpen && !dividerDeletion.isOpen) || collaboration.stale) && (
+        <Button variant="neutral" disabled={collaboration.divider.pending} onClick={() => void collaboration.checkDivider()}>Check Divider change status</Button>
       )}
-      {collaboration.divider.error && (!dividerCreation.isOpen || collaboration.stale) && !collaboration.divider.unknown && !collaboration.historyUnavailable && (
+      {collaboration.divider.error && ((!dividerCreation.isOpen && !dividerDeletion.isOpen) || collaboration.stale) && !collaboration.divider.unknown && !collaboration.historyUnavailable && (
         <p className="form-error" role="alert">{collaboration.divider.error}</p>
       )}
       {collaboration.header.unknown && (!headerCreation.isOpen || collaboration.stale) && (
@@ -640,7 +646,7 @@ export function DraftEditor({
             {outline}
           </aside>
           <div className="workspace-card draft-editor-fields">
-            <h2>{active?.title}</h2>
+            <h2 id="draft-selected-heading" tabIndex={-1}>{active?.title}</h2>
             {documentDraft && active?.blockId && (
               <Button
                 variant="neutral"
@@ -680,6 +686,7 @@ export function DraftEditor({
                 resetKey={`editor:${receipt.content.generation}:${active.id}:${collaboration.stale}`}
                 onImageFailure={() => collaboration.retry()} />
             </div>}
+            {active?.divider && <Button variant="danger" disabled={insertionDisabled} onClick={() => { collaboration.boundary(); void dividerDeletion.open(active.id); }}>Delete Divider</Button>}
             {active?.divider && <div><h2 id={`draft-divider-${active.id}-heading`} tabIndex={-1}>Divider</h2><DocumentDivider /></div>}
             {active?.headerTitle !== undefined && <div className="document-header-preview"><p className="content-meta">Header preview</p><DocumentHeader title={active.headerTitle} /></div>}
             {body && (
@@ -868,6 +875,7 @@ export function DraftEditor({
       {stepCreation.dialog}
       {headerCreation.dialog}
       {dividerCreation.dialog}
+      {dividerDeletion.dialog}
       {gifCreation.dialog}
       {createSection && documentDraft && !collaboration.stale && (
         <DocumentSectionCreateDialog
