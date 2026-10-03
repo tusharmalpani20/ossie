@@ -154,6 +154,7 @@ export const DOCUMENT_HISTORY_OPERATIONS: ReadonlyArray<{
   { operation: "content.draft.section_restored", type: "section-insertion", label: "Section insertion restored" },
 ];
 export const DOCUMENT_HISTORY_EDIT_FIELDS = [
+  { key: "guideAppearances", kind: "count", singular: "Guide appearance edited", plural: "Guide appearances edited" },
   { key: "guidePositions", kind: "count", singular: "Guide position edited", plural: "Guide positions edited" },
   { key: "title", kind: "boolean", singular: "Title edited", plural: "Title edited" },
   { key: "summary", kind: "boolean", singular: "Summary edited", plural: "Summary edited" },

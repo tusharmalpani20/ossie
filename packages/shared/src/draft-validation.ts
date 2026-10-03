@@ -166,7 +166,7 @@ export function materializeDemoChapter(id: string, value: unknown, screens: Y.Ma
 }
 export function materializeDemoGuide(id: string, value: unknown): DemoGuide {
     const candidate = map(value), managed = candidate.has("deleted") || candidate.has("screenId");
-    const overlay = map(value, ["id", "type", "title", "body", "accessibleText", "point", "trigger", "enabled", "destination", ...(managed ? ["screenId", "deleted"] : [])]);
+    const overlay = map(value, ["id", "type", "title", "body", "accessibleText", "point", "trigger", "enabled", "destination", ...demoGuideAppearanceKeys(candidate), ...(managed ? ["screenId", "deleted"] : [])]);
     if (managed && (typeof overlay.get("deleted") !== "boolean" || !overlay.has("screenId"))) return invalidDraft();
     if (managed) draftId(overlay.get("screenId"));
     literal(overlay.get("id"), id); literal(overlay.get("type"), "guide"); literal(overlay.get("trigger"), "click"); literal(overlay.get("enabled"), true);
@@ -177,8 +177,12 @@ export function materializeDemoGuide(id: string, value: unknown): DemoGuide {
     for (const key of ["title", "accessibleText"]) if (/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(text(overlay.get(key),1,1000))) return invalidDraft();
     const point = map(overlay.get("point"), ["x", "y"]), destination = map(overlay.get("destination"));
     const resolved = validateDemoGuideDestination(Object.fromEntries(destination));
-    return {id: id, type: "guide", title: text(overlay.get("title"), 1, 1000), body, accessibleText: text(overlay.get("accessibleText"), 1, 1000), point: {x: draftPosition(point.get("x")), y: draftPosition(point.get("y"))}, trigger: "click", enabled: true, destination: resolved} satisfies DemoGuide;
+    const placement = overlay.get('bubblePlacement'), pointerVisible = overlay.get('pointerVisible');
+    if (overlay.has('bubblePlacement') && !['top', 'right', 'bottom', 'left'].includes(placement as string) || overlay.has('pointerVisible') && pointerVisible !== false) return invalidDraft();
+    return {id: id, type: "guide", title: text(overlay.get("title"), 1, 1000), body, accessibleText: text(overlay.get("accessibleText"), 1, 1000), point: {x: draftPosition(point.get("x")), y: draftPosition(point.get("y"))}, trigger: "click", enabled: true, destination: resolved,
+      ...(overlay.has('bubblePlacement') || overlay.has('pointerVisible') ? { appearance: { placement: (placement ?? 'auto') as NonNullable<DemoGuide['appearance']>['placement'], pointerVisible: pointerVisible !== false } } : {})} satisfies DemoGuide;
 }
+function demoGuideAppearanceKeys(guide: Y.Map<unknown>) { return ['bubblePlacement', 'pointerVisible'].filter(key => guide.has(key)); }
 export function materializeDemoScreen(id: string, value: unknown, overlayRecords: Y.Map<unknown>): DemoScreen {
   const candidate = map(value);
   const screen = map(value, ["id", "title", "assetId", "altText", "width", "height", "fit", "overlayOrder", ...(candidate.has("deleted") ? ["deleted"] : [])]);
@@ -321,7 +325,7 @@ export function materializeDraft(doc: Y.Doc): Draft {
     for (const [id, value] of overlayRecords) {
       const candidate = map(value);
       if (candidate.get("deleted") !== true) continue;
-      const guide = node(id, overlayRecords, ["type","title","body","accessibleText","point","trigger","enabled","destination","screenId","deleted"]);
+      const guide = node(id, overlayRecords, ["type","title","body","accessibleText","point","trigger","enabled","destination",...demoGuideAppearanceKeys(candidate),"screenId","deleted"]);
       if (!screenRecords.has(draftId(guide.get("screenId")))) return invalidDraft();
       inactiveGuides.push(materializeDemoGuide(id, guide)); usedOverlays.add(id);
     }
@@ -331,7 +335,7 @@ export function materializeDraft(doc: Y.Doc): Draft {
       usedScreens.add(screenId);
       for (const overlayId of ordered(screen.get("overlayOrder"), overlayRecords)) {
         const guide = map(overlayRecords.get(overlayId));
-        node(overlayId, overlayRecords, ["type", "title", "body", "accessibleText", "point", "trigger", "enabled", "destination", ...(guide.has("deleted") || guide.has("screenId") ? ["screenId","deleted"] : [])]);
+        node(overlayId, overlayRecords, ["type", "title", "body", "accessibleText", "point", "trigger", "enabled", "destination", ...demoGuideAppearanceKeys(guide), ...(guide.has("deleted") || guide.has("screenId") ? ["screenId","deleted"] : [])]);
         if (guide.get("deleted") === true || guide.has("screenId") && guide.get("screenId") !== screenId) return invalidDraft();
         usedOverlays.add(overlayId);
       }
