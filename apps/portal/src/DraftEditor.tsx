@@ -1,3 +1,4 @@
+import { useDraftHeaderDeletion } from "./useDraftHeaderDeletion";
 import { useDraftGifDeletion } from "./useDraftGifDeletion";
 import { useDraftDividerDeletion } from "./useDraftDividerDeletion";
 import { DocumentGif } from "./DocumentGif";
@@ -154,6 +155,11 @@ export function DraftEditor({
     check: collaboration.checkHeader, review: collaboration.reviewHeader,
     onSelect: setSelected, onNotice: setSectionNotice,
   });
+  const headerDeletion = useDraftHeaderDeletion({
+    draft: documentDraft, activeId: active?.id, state: collaboration.header, stale: collaboration.stale,
+    prepare: collaboration.reviewHeaderDeletion, remove: collaboration.deleteHeader,
+    check: collaboration.checkHeader, review: collaboration.reviewHeader, onSelect: setSelected, onNotice: setSectionNotice,
+  });
   const dividerCreation = useDraftDividerCreation({
     draft: documentDraft, activeId: active?.id, state: collaboration.divider,
     stale: collaboration.stale, create: collaboration.createDivider,
@@ -283,7 +289,7 @@ export function DraftEditor({
         : collaboration.divider.pending || collaboration.divider.unknown
         ? dividerDeletion.preparing ? "Reviewing Divider position" : "Divider change awaiting confirmation"
         : collaboration.header.pending || collaboration.header.unknown
-          ? "Header insertion awaiting confirmation"
+          ? headerDeletion.preparing ? "Reviewing Header" : "Header change awaiting confirmation"
           : collaboration.callout.pending || collaboration.callout.unknown
             ? "Callout insertion awaiting confirmation · Editing paused"
             : collaboration.step.pending || collaboration.step.unknown
@@ -412,10 +418,10 @@ export function DraftEditor({
       {collaboration.divider.error && ((!dividerCreation.isOpen && !dividerDeletion.isOpen) || collaboration.stale) && !collaboration.divider.unknown && !collaboration.historyUnavailable && (
         <p className="form-error" role="alert">{collaboration.divider.error}</p>
       )}
-      {collaboration.header.unknown && (!headerCreation.isOpen || collaboration.stale) && (
-        <Button variant="neutral" disabled={collaboration.header.pending} onClick={() => void collaboration.checkHeader()}>Check Header insertion status</Button>
+      {collaboration.header.unknown && ((!headerCreation.isOpen && !headerDeletion.isOpen) || collaboration.stale) && (
+        <Button variant="neutral" disabled={collaboration.header.pending} onClick={() => void collaboration.checkHeader()}>Check Header change status</Button>
       )}
-      {collaboration.header.error && (!headerCreation.isOpen || collaboration.stale) && !collaboration.header.unknown && !collaboration.historyUnavailable && (
+      {collaboration.header.error && ((!headerCreation.isOpen && !headerDeletion.isOpen) || collaboration.stale) && !collaboration.header.unknown && !collaboration.historyUnavailable && (
         <p className="form-error" role="alert">{collaboration.header.error}</p>
       )}
       {collaboration.callout.unknown && (!calloutCreation.isOpen || collaboration.stale) && (
@@ -695,6 +701,7 @@ export function DraftEditor({
             </div>}
             {active?.divider && <Button variant="danger" disabled={insertionDisabled} onClick={() => { collaboration.boundary(); void dividerDeletion.open(active.id); }}>Delete Divider</Button>}
             {active?.divider && <div><h2 id={`draft-divider-${active.id}-heading`} tabIndex={-1}>Divider</h2><DocumentDivider /></div>}
+            {active?.headerTitle !== undefined && <Button variant="danger" disabled={insertionDisabled} onClick={() => { collaboration.boundary(); void headerDeletion.open(active.id); }}>Delete Header</Button>}
             {active?.headerTitle !== undefined && <div className="document-header-preview"><p className="content-meta">Header preview</p><DocumentHeader title={active.headerTitle} /></div>}
             {body && (
               <DocumentCallout type={active?.calloutType}>
@@ -881,6 +888,7 @@ export function DraftEditor({
       {calloutCreation.dialog}
       {stepCreation.dialog}
       {headerCreation.dialog}
+      {headerDeletion.dialog}
       {dividerCreation.dialog}
       {dividerDeletion.dialog}
       {gifCreation.dialog}

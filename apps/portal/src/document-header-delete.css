@@ -1,0 +1,5 @@
+.document-header-delete-dialog { overflow-wrap: anywhere; }
+.document-header-delete-dialog .document-header-preview { margin: 0; padding: 16px; border: 2px solid var(--border); border-radius: var(--radius); }
+@media (max-width: 560px) {
+  .document-header-delete-dialog .document-dialog-actions > button { width: 100%; }
+}

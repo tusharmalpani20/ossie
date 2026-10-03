@@ -1,0 +1,72 @@
+import { useEffect, useRef, useState } from "react";
+import type { DocumentDraft, DocumentBlockPlacement } from "@ossie/shared";
+import { DocumentHeaderDeleteDialog, type HeaderDeletionReview } from "./DocumentHeaderDeleteDialog";
+import type { StructureView } from "./draft-structure-controller";
+
+/** Retains the reviewed target and hands focus to a surviving item after confirmation. */
+export function useDraftHeaderDeletion({ draft, activeId, state, stale, prepare, remove, check, review, onSelect, onNotice }: {
+  draft: DocumentDraft | null;
+  activeId: string | undefined;
+  state: StructureView;
+  stale: boolean;
+  prepare: (id: string) => Promise<{ draft: DocumentDraft; revision: number; placement: DocumentBlockPlacement }>;
+  remove: (id: string, placement: DocumentBlockPlacement, revision: number, title: string) => Promise<string>;
+  check: () => Promise<void> | undefined;
+  review: () => void;
+  onSelect: (id: string) => void;
+  onNotice: (message: string) => void;
+}) {
+  const [target, setTarget] = useState<HeaderDeletionReview | null>(null);
+  const [preparing, setPreparing] = useState(false);
+  const sequence = useRef(0), trigger = useRef<HTMLElement | null>(null);
+  const removed = useRef<HeaderDeletionReview | null>(null), focus = useRef<string | null>(null);
+  useEffect(() => () => { sequence.current++; }, []);
+  useEffect(() => {
+    const deleted = removed.current;
+    if (!draft || stale || target) return;
+    if (deleted) {
+      if (draft.sections.some(section => section.blocks.some(block => block.id === deleted.headerId))) return;
+      const section = draft.sections.find(section => section.id === deleted.placement.sectionId);
+      const adjacent = [deleted.placement.nextBlockId, deleted.placement.previousBlockId]
+        .find(id => id && section?.blocks.some(block => block.id === id));
+      focus.current = adjacent || section?.id || "draft";
+      removed.current = null;
+      onSelect(focus.current);
+    }
+    if (focus.current && activeId === focus.current) {
+      const heading = document.getElementById("draft-selected-heading");
+      if (heading) { heading.focus(); focus.current = null; }
+    }
+  }, [draft, target, stale, activeId]);
+  async function load(id: string) {
+    const attempt = ++sequence.current;
+    setPreparing(true);
+    try {
+      const current = await prepare(id);
+      const header = current.draft.sections.flatMap(section => section.blocks).find(block => block.id === id);
+      if (header?.type !== "header") throw new Error("This Header is no longer available.");
+      if (attempt === sequence.current) setTarget({ headerId: id, header, ...current });
+    } finally { if (attempt === sequence.current) setPreparing(false); }
+  }
+  return {
+    isOpen: target !== null,
+    preparing,
+    async open(id: string) {
+      if (target || preparing || stale || state.pending || state.unknown) return;
+      trigger.current = document.activeElement as HTMLElement | null;
+      onNotice("");
+      review();
+      try { await load(id); }
+      catch (reason) { onNotice(reason instanceof Error ? reason.message : "The Header could not be reviewed."); }
+    },
+    dialog: target && draft && !stale ? <DocumentHeaderDeleteDialog draft={draft} reviewed={target} state={state} trigger={trigger.current}
+      onDelete={async proposal => {
+        await remove(proposal.headerId, proposal.placement, proposal.revision, proposal.header.title);
+        removed.current = proposal;
+        onNotice("Header deleted. Your Undo can restore it.");
+      }}
+      onRefresh={() => load(target.headerId)} onCheck={() => void check()}
+      // The dialog guards user dismissal; confirmed async work may hold older view props.
+      onClose={() => { review(); setTarget(null); }} /> : null,
+  };
+}

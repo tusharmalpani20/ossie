@@ -435,4 +435,3 @@ test("a known newer generation locks the editor before receipt hashing finishes"
     expect((await pending).message).toContain("confirmed in an earlier Draft");
   } finally { digest.mockRestore(); release(hash); c.destroy(); await pending; f.doc.destroy(); }
 });
-
