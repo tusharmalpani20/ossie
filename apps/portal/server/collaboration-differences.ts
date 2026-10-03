@@ -21,7 +21,7 @@ function structure(draft: Draft, excludedTextIds: Set<string>) {
     chapter.title = "";
     for (const screen of chapter.screens) {
       screen.title = ""; screen.altText = "";
-      for (const guide of screen.overlays) { guide.title = ""; guide.accessibleText = ""; }
+      for (const guide of screen.overlays) { guide.title = ""; guide.accessibleText = ""; guide.point = { x: 0, y: 0 }; }
     }
   }
   return JSON.stringify(copy);
@@ -42,7 +42,7 @@ export function supportedCollaborationChange(before: Draft, after: Draft) {
 
 export function collaborationChanges(before: Draft, after: Draft) {
   const result = { title: before.title !== after.title, summary: before.summary !== after.summary,
-    sectionLabels: 0, headerLabels: 0, stepLabels: 0, chapterLabels: 0, screenLabels: 0, guideLabels: 0,
+    sectionLabels: 0, headerLabels: 0, stepLabels: 0, chapterLabels: 0, screenLabels: 0, guideLabels: 0, guidePositions: 0,
     bodies: 0, addedText: [] as { id: string; sectionId: string; position: number }[],
     removedText: [] as { id: string; sectionId: string; position: number }[] };
   if (before.kind === "document" && after.kind === "document") {
@@ -73,6 +73,7 @@ export function collaborationChanges(before: Draft, after: Draft) {
       screen.overlays.forEach((guide, j) => {
         const other = next.overlays[j]!;
         if (guide.title !== other.title || guide.accessibleText !== other.accessibleText) result.guideLabels++;
+        if (guide.point.x !== other.point.x || guide.point.y !== other.point.y) result.guidePositions++;
       });
     });
   });

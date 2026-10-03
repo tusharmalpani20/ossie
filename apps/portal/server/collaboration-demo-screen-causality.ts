@@ -35,8 +35,11 @@ function native(doc: Y.Doc, id: string) {
         }
     }
     return JSON.stringify({ membership, map: screen._item?.id, title: ownership(screen.get('title') as Y.Text), alt: ownership(screen.get('altText') as Y.Text), order: ownership(order), overlays: order.toArray().map(id => {
-            const overlay = overlays.get(id as string)!;
-            return { map: overlay._item?.id, title: ownership(overlay.get('title') as Y.Text), accessible: ownership(overlay.get('accessibleText') as Y.Text), point: (overlay.get('point') as Y.Map<unknown>)._item?.id, destination: (overlay.get('destination') as Y.Map<unknown>)._item?.id };
+            const overlay = overlays.get(id as string)!, point = overlay.get('point') as Y.Map<number>;
+            // Scalar ownership survives even when a peer returns to equal coordinates
+            // within one native batch, without a canonical revision or audit.
+            const coordinateItems = ['x', 'y'].map(key => point._map.get(key)?.id);
+            return { map: overlay._item?.id, title: ownership(overlay.get('title') as Y.Text), accessible: ownership(overlay.get('accessibleText') as Y.Text), point: { integrated: point._item?.id, coordinateItems }, destination: (overlay.get('destination') as Y.Map<unknown>)._item?.id };
         }) });
 }
 export function changedDemoScreens(previous: Saved, current: Saved) {
