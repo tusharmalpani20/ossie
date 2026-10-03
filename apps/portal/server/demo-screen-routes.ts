@@ -12,11 +12,11 @@ export async function demoScreenRoutes(request: Request, auth: Session | null, s
         throw new ApiError(401, 'Sign in to continue.');
     const id = requiredDraftId(match[1]!), operationId = moveOperationId(match[2]);
     if (request.method !== 'GET' && request.method !== 'POST')
-        throw new ApiError(405, 'Use GET or POST for a Screen insertion.');
+        throw new ApiError(405, 'Use GET or POST for a Screen change.');
     if (request.method === 'POST')
         requirePortalOrigin(request, origin);
     if (!service)
-        throw new ApiError(503, 'Screen insertion is temporarily unavailable.');
+        throw new ApiError(503, 'Screen change is temporarily unavailable.');
     const result = await service.moveRequest(auth, id, async () => {
         if (request.method === 'GET') {
             if ([...url.searchParams.keys()].some(key => key !== 'generation') || url.searchParams.getAll('generation').length !== 1 || !/^[1-9][0-9]*$/.test(url.searchParams.get('generation')!))
@@ -24,7 +24,7 @@ export async function demoScreenRoutes(request: Request, auth: Session | null, s
             return service.readDemoScreenOperation(auth, id, moveGeneration(Number(url.searchParams.get('generation'))), operationId);
         }
         if (url.search)
-            throw new ApiError(422, 'Submit the Screen insertion in JSON.');
+            throw new ApiError(422, 'Submit the Screen change in JSON.');
         return service.changeDemoScreenOperation(auth, id, operationId, demoScreenProposal(id, await finishBody(request, 16384)));
     });
     return Response.json(result, { headers: { 'Cache-Control': 'no-store' }
