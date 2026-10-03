@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { demoNavigation } from "@ossie/shared";
 import type { DemoChapterPlacement, DemoScreenPlacement } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@ossie/ui/components/dialog";
@@ -13,6 +14,8 @@ import { labelKey, useDraftCollaboration } from "./useDraftCollaboration";
 import { beforeNavigateEvent } from "./navigation";
 import { DemoScreenStage } from "./DemoScreenStage";
 import { DemoScreenInsertDialog } from "./DemoScreenInsertDialog";
+import { DemoScreenMoveDialog } from "./DemoScreenMoveDialog";
+import { DemoNavigationIssues } from "./DemoNavigationIssues";
 import { DemoChapterInsertDialog } from "./DemoChapterInsertDialog";
 import "./draft-editor.css";
 import "./demo-draft-editor.css";
@@ -32,10 +35,11 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
   const [discard, setDiscard] = useState(false);
   const [placement, setPlacement] = useState<DemoScreenPlacement | null>(null);
   const [chapterPlacement, setChapterPlacement] = useState<DemoChapterPlacement | null>(null);
+  const [movingScreen, setMovingScreen] = useState<string | null>(null);
   const [historyDirection, setHistoryDirection] = useState<"undo" | "redo">("undo");
   const heading = useRef<HTMLHeadingElement>(null);
   const focusInserted = useRef<{ id: string; type: "screen" | "chapter" } | null>(null);
-  const moving = collaboration.demoScreen.pending || collaboration.demoScreen.unknown || collaboration.demoChapter.pending || collaboration.demoChapter.unknown || collaboration.historyBusy;
+  const moving = collaboration.demoScreen.pending || collaboration.demoScreen.unknown || collaboration.demoChapter.pending || collaboration.demoChapter.unknown || collaboration.demoScreenMove.pending || collaboration.demoScreenMove.unknown || collaboration.historyBusy;
   const unresolved = moving || collaboration.stale || collaboration.pending > 0 || collaboration.invalidLabels || Object.keys(proposals).length > 0;
   const guarded = useRef(unresolved);
   guarded.current = unresolved;
@@ -60,12 +64,13 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
   const active = all.find(group => group.id === selected) ?? all[0];
   const chapter = draft?.chapters.find(chapter => chapter.id === active?.id || chapter.screens.some(screen => screen.id === active?.id || screen.overlays.some(guide => guide.id === active?.id))) ?? draft?.chapters[0];
   const screen = chapter?.screens.find(screen => screen.id === active?.id || screen.overlays.some(guide => guide.id === active?.id));
+  const navigation = draft ? demoNavigation(draft) : null;
   const orderedScreens = draft?.chapters.flatMap(chapter => chapter.screens) ?? [];
   useEffect(() => {
-    if (!focusInserted.current || placement || chapterPlacement || active?.id !== focusInserted.current.id) return;
+    if (!focusInserted.current || placement || chapterPlacement || movingScreen || active?.id !== focusInserted.current.id) return;
     const field = document.getElementById(`demo-label-${focusInserted.current.type}-${focusInserted.current.id}-title`);
     if (field) { field.focus(); focusInserted.current = null; }
-  }, [draft, active?.id, placement, chapterPlacement]);
+  }, [draft, active?.id, placement, chapterPlacement, movingScreen]);
   async function mediaFailure(reason: unknown) {
     if (reason instanceof ApiError && reason.status === 401) { onAccessLost(); return true; }
     try { await api<ContentReceipt>(`/api/contents/${receipt.content.id}`); }
@@ -105,12 +110,17 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
     const index = active?.id === "draft" ? draft.chapters.length : draft.chapters.findIndex(candidate => candidate.id === chapter?.id) + 1;
     setChapterPlacement({ previousChapterId: draft.chapters[index - 1]?.id ?? null, nextChapterId: draft.chapters[index]?.id ?? null });
   }
+  function openMove() {
+    if (!screen || insertionDisabled) return;
+    setNotice(""); collaboration.boundary(); collaboration.dismissDemoScreenMove(); setMovingScreen(screen.id);
+  }
   const outline = <VirtualList items={all} getKey={group => group.id} label="Demo Chapters, Screens and Guides" resetKey={`${receipt.content.generation}:${all.map(group => group.id).join(":")}`}
     renderItem={group => <Button variant="neutral" className="demo-outline-item" aria-current={active?.id === group.id ? "true" : undefined}
       onClick={() => { collaboration.boundary(); setSelected(group.id); setOutlineOpen(false); }}>{group.title}</Button>} />;
   const status = collaboration.stale ? "Draft generation changed · Local proposals retained"
+    : collaboration.demoScreenMove.unknown ? "Screen order unverified · Check move outcome"
     : moving ? "Draft action awaiting confirmation · Editing paused"
-    : collaboration.historyUnavailable || collaboration.demoScreen.error || collaboration.demoChapter.error ? "Draft action not applied · Review before retrying"
+    : collaboration.historyUnavailable || collaboration.demoScreen.error || collaboration.demoChapter.error || collaboration.demoScreenMove.error ? "Draft action not applied · Review before retrying"
     : Object.keys(proposals).length || collaboration.invalidLabels ? "Incomplete labels · Not saved"
     : collaboration.error ? "Sync unconfirmed · Check connection"
     : !collaboration.connected ? draft ? "Disconnected · Sync unconfirmed" : "Connecting…"
@@ -123,6 +133,7 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
     <div className="draft-editor-status" role="status"><strong>{status}</strong>
       {(!collaboration.connected || collaboration.error) && !collaboration.stale && <Button variant="neutral" onClick={collaboration.retry}>Reconnect &amp; check</Button>}
       {collaboration.demoScreen.unknown && <Button variant="neutral" disabled={collaboration.demoScreen.pending} onClick={() => void collaboration.checkDemoScreen()}>Check Screen outcome</Button>}
+      {collaboration.demoScreenMove.unknown && <Button variant="neutral" disabled={collaboration.demoScreenMove.pending} onClick={() => void collaboration.checkDemoScreenMove()}>Check Screen move outcome</Button>}
       {collaboration.demoChapter.unknown && <Button variant="neutral" disabled={collaboration.demoChapter.pending} onClick={() => void collaboration.checkDemoChapter()}>Check Chapter outcome</Button>}
     </div>
     {collaboration.stale && <Button variant="neutral" disabled={moving} onClick={() => setDiscard(true)}>Discard old proposals and reopen current Draft</Button>}
@@ -133,6 +144,7 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
     {collaboration.demoChapter.error && !chapterPlacement && !collaboration.historyUnavailable && <div role="alert" className="form-error">
       <p>{collaboration.demoChapter.error}</p>{!moving && <Button variant="neutral" onClick={collaboration.dismissDemoChapter}>Dismiss Chapter error</Button>}
     </div>}
+    {collaboration.demoScreenMove.error && !movingScreen && !collaboration.historyUnavailable && <div role="alert" className="form-error"><p>{collaboration.demoScreenMove.error}</p>{!moving && <Button variant="neutral" onClick={collaboration.dismissDemoScreenMove}>Dismiss Screen move error</Button>}</div>}
     {collaboration.historyUnavailable && <div className="form-error" role="alert"><p>{collaboration.historyUnavailable}</p>
       <Button variant="neutral" disabled={moving} onClick={() => collaboration.skipHistory(historyDirection)}>Skip unavailable {historyDirection === "undo" ? "Undo" : "Redo"}</Button></div>}
     <div className="draft-editor-presence"><span>{collaboration.presence.length ? collaboration.presence.map(person => `${person.name} · ${person.field ? "editing a label" : "here"}`).join("; ")
@@ -153,6 +165,7 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
           <h2 id="demo-selected-heading" tabIndex={-1}>{screen?.title ?? (active?.id === chapter?.id ? chapter?.title : active?.title)}</h2>
           {screen && <p className="content-meta">Chapter {(draft.chapters.indexOf(chapter!) + 1)} · Screen {orderedScreens.findIndex(candidate => candidate.id === screen.id) + 1} of {orderedScreens.length} · Screenshot {screen.width} × {screen.height}</p>}
           {active?.id === chapter?.id && <p className="content-meta">Chapter {draft.chapters.indexOf(chapter!) + 1} of {draft.chapters.length} · {chapter!.screens.length ? `${chapter!.screens.length} Screens` : "No Screens"}</p>}
+          {screen && <Button variant="neutral" disabled={insertionDisabled} onClick={openMove}>Move Screen</Button>}
           <Button className="demo-outline-toggle" variant="neutral" onClick={() => setOutlineOpen(true)}>Choose Chapter &amp; Screen</Button>
           {screen ? <DemoScreenStage projectId={receipt.content.projectId} screen={screen} resetKey={`${receipt.content.generation}:${collaboration.stale}`} onFailure={mediaFailure} />
             : <div className="workspace-card demo-empty"><EmptyStateIllustration kind="demos" /><h3>{chapter?.screens.length ? "Choose a Screen to view its screenshot" : `Add the first Screen to ${chapter?.title ?? "this Chapter"}`}</h3>
@@ -171,8 +184,9 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
               <small id={`${id}-help`}>{value.length}/{field.maximum} characters. Changes save automatically.</small>
               {errors[key] && <p className="form-error" role="alert" id={`${id}-error`}>{errors[key]}</p>}</div>;
           })}
+          {navigation && <DemoNavigationIssues draft={draft} issues={navigation.issues} />}
           {screen && <div className="demo-overlay-summary">{screen.overlays.length ? <><strong>Captured Guides</strong>
-            <ol>{screen.overlays.map(guide => <li key={guide.id}>{guide.title} · {guide.destination.type === "finish" ? "Finish" : "Next Screen"}</li>)}</ol>
+            <ol>{screen.overlays.map(guide => <li key={guide.id}>{guide.title} · {guide.destination.type === "finish" ? "Finish" : `Next Screen · ${orderedScreens.find(candidate => candidate.id === navigation?.next.find(next => next.overlayId === guide.id)?.targetScreenId)?.title ?? "No next Screen"}`}</li>)}</ol>
             <p>Select a Guide in Contents to edit its title and accessible text.</p></> : <><strong>No Overlays on this Screen</strong><p>New Library Screens start with the screenshot only.</p></>}</div>}
           {active?.id === chapter?.id && chapter?.screens.length === 0 && <div className="demo-overlay-summary"><strong>No Screens in this Chapter</strong><p>Add a Screen from the existing Project Media Library.</p></div>}
           {screen && <Button className="demo-insert-narrow" disabled={insertionDisabled} onClick={openInsertion}>Add Screen from Library</Button>}
@@ -188,6 +202,11 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
       onPrepare={collaboration.reviewDemoChapterInsertion} onCreate={async (input, anchor, revision) => {
         const id = await collaboration.createDemoChapter(input, anchor, revision); focusInserted.current = { id, type: "chapter" }; setSelected(id); setNotice("Chapter added at the reviewed position.");
       }} onCheck={() => void collaboration.checkDemoChapter()} onReview={collaboration.dismissDemoChapter} onClose={() => { collaboration.dismissDemoChapter(); setChapterPlacement(null); }} />}
+    {movingScreen && draft && <DemoScreenMoveDialog draft={draft} screenId={movingScreen} state={collaboration.demoScreenMove} stale={collaboration.stale}
+      onPrepare={collaboration.reviewDemoScreenMove} onMove={async (value, from, to, revision) => {
+        const id = await collaboration.moveDemoScreen(value, from, to, revision); focusInserted.current = { id, type: "screen" }; setSelected(id); setNotice("Screen moved to the reviewed position.");
+      }} onCheck={() => void collaboration.checkDemoScreenMove()} onReview={collaboration.dismissDemoScreenMove}
+      onClose={() => { collaboration.dismissDemoScreenMove(); setMovingScreen(null); }} />}
     <Dialog open={discard} onOpenChange={setDiscard}><DialogContent><DialogTitle>Discard local proposals?</DialogTitle><DialogDescription>This discards the old proposals retained in this page and reopens the current saved Draft. It does not overwrite the newer Draft.</DialogDescription>
       <Button variant="neutral" onClick={() => setDiscard(false)}>Keep local proposals</Button><Button variant="danger" disabled={moving} onClick={() => { if (moving) return; guarded.current = false; onBack(); }}>Discard and reopen</Button>
     </DialogContent></Dialog>
