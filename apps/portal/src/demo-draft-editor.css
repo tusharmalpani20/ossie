@@ -88,3 +88,13 @@
 .demo-screen-stage figcaption > span { display: block; margin-top: 8px; }
 .demo-stage-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .demo-stage-actions > button { min-height: 44px; height: auto; white-space: normal; }
+.demo-guide-destination-fields { display: grid; min-width: 0; gap: 12px; border-top: 1px solid var(--border); padding-top: 16px; }
+.demo-guide-destination-fields h3 { font-size: 20px; font-weight: 700; }
+.demo-guide-destination-fields fieldset { min-width: 0; border: 0; padding: 0; }
+.demo-guide-destination-fields legend { margin-bottom: 8px; font-weight: 700; }
+.demo-destination-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.demo-destination-option { display: flex; align-items: center; min-width: 0; border: 1px solid var(--border); border-radius: var(--radius); padding-right: 8px; cursor: pointer; }
+.demo-destination-option span { min-width: 0; overflow-wrap: anywhere; }
+.demo-destination-option[data-selected="true"] { border: 2px solid var(--focus-ring); background: var(--secondary-background); font-weight: 700; }
+.demo-guide-destination-fields > button { white-space: normal; height: auto; min-height: 44px; }
+.demo-guide-destination-fields p { overflow-wrap: anywhere; }

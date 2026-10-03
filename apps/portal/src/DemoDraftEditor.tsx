@@ -1,3 +1,5 @@
+import { DemoGuideDestinationFields } from "./DemoGuideDestinationFields";
+import { describeDemoGuideDestination } from "./demo-guide-destination-description";
 import { useEffect, useRef, useState } from "react";
 import { demoNavigation } from "@ossie/shared";
 import type { DemoChapterPlacement, DemoScreenPlacement } from "@ossie/shared";
@@ -33,6 +35,7 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
   onAccessLost: () => void;
 }) {
   const collaboration = useDraftCollaboration(receipt, onAccessLost);
+  const [destinationDirty, setDestinationDirty] = useState(false);
   const [selected, setSelected] = useState(() => receipt.draft.kind === "demo"
     ? receipt.draft.chapters[0]?.screens[0]?.id ?? receipt.draft.chapters[0]?.id ?? "draft" : "draft");
   const [outlineOpen, setOutlineOpen] = useState(false);
@@ -50,7 +53,7 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
   const [historyDirection, setHistoryDirection] = useState<"undo" | "redo">("undo");
   const heading = useRef<HTMLHeadingElement>(null);
   const focusInserted = useRef<{ id: string; type: "screen" | "chapter" } | null>(null);
-  const moving = collaboration.demoScreen.pending || collaboration.demoScreen.unknown || collaboration.demoChapter.pending || collaboration.demoChapter.unknown || collaboration.demoScreenMove.pending || collaboration.demoScreenMove.unknown || collaboration.demoChapterMove.pending || collaboration.demoChapterMove.unknown || collaboration.historyBusy;
+  const moving = collaboration.demoGuideDestination.pending || collaboration.demoGuideDestination.unknown || collaboration.demoScreen.pending || collaboration.demoScreen.unknown || collaboration.demoChapter.pending || collaboration.demoChapter.unknown || collaboration.demoScreenMove.pending || collaboration.demoScreenMove.unknown || collaboration.demoChapterMove.pending || collaboration.demoChapterMove.unknown || collaboration.historyBusy;
   const unresolved = moving || collaboration.stale || collaboration.pending > 0 || collaboration.invalidLabels || Object.keys(proposals).length > 0;
   const guarded = useRef(unresolved);
   guarded.current = unresolved;
@@ -77,8 +80,8 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
   const screen = chapter?.screens.find(screen => screen.id === active?.id || screen.overlays.some(guide => guide.id === active?.id));
   const guide = screen?.overlays.find(guide => guide.id === active?.id) ?? null;
   const guidePosition = useDemoGuidePosition({ guideId: guide?.id ?? null, generation: receipt.content.generation,
-    disabled: moving || collaboration.stale, review: collaboration.getGuidePointReview, apply: collaboration.applyGuidePoint, select: setSelected });
-  guarded.current = unresolved || guidePosition.dirty;
+    disabled: moving || collaboration.stale || destinationDirty, review: collaboration.getGuidePointReview, apply: collaboration.applyGuidePoint, select: setSelected });
+  guarded.current = unresolved || guidePosition.dirty || destinationDirty;
   const navigation = draft ? demoNavigation(draft) : null;
   const orderedScreens = draft?.chapters.flatMap(chapter => chapter.screens) ?? [];
   useEffect(() => {
@@ -116,7 +119,7 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
       setErrors(previous => ({ ...previous, [key]: `${field.label} ${field.optional ? `must contain no more than ${field.maximum} characters.` : `requires 1–${field.maximum} characters and cannot be blank.`}` }));
     }
   }
-  const insertionDisabled = unresolved || guidePosition.dirty || !collaboration.connected || !collaboration.synced;
+  const insertionDisabled = unresolved || guidePosition.dirty || destinationDirty || !collaboration.connected || !collaboration.synced;
   function openInsertion() {
     if (!chapter || insertionDisabled) return;
     setNotice("");
@@ -148,25 +151,28 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
     setNotice(""); collaboration.boundary(); collaboration.dismissDemoChapter(); setDeletingChapter(chapter.id);
   }
   const outline = <VirtualList items={all} getKey={group => group.id} label="Demo Chapters, Screens and Guides" resetKey={`${receipt.content.generation}:${all.map(group => group.id).join(":")}`}
-    renderItem={group => <Button variant="neutral" className="demo-outline-item" aria-current={active?.id === group.id ? "true" : undefined}
+    renderItem={group => <Button variant="neutral" disabled={destinationDirty || moving} className="demo-outline-item" aria-current={active?.id === group.id ? "true" : undefined}
       onClick={() => { collaboration.boundary(); setSelected(group.id); setOutlineOpen(false); }}>{group.title}</Button>} />;
   const status = collaboration.stale ? "Draft generation changed · Local proposals retained"
+    : collaboration.demoGuideDestination.unknown ? "Guide destination unverified · Check outcome"
     : collaboration.demoChapterMove.unknown ? "Chapter order unverified · Check move outcome"
     : collaboration.demoScreenMove.unknown ? "Screen order unverified · Check move outcome"
     : moving ? "Draft action awaiting confirmation · Editing paused"
-    : collaboration.historyUnavailable || collaboration.demoScreen.error || collaboration.demoChapter.error || collaboration.demoScreenMove.error || collaboration.demoChapterMove.error ? "Draft action not applied · Review before retrying"
+    : collaboration.historyUnavailable || collaboration.demoScreen.error || collaboration.demoChapter.error || collaboration.demoScreenMove.error || collaboration.demoChapterMove.error || collaboration.demoGuideDestination.error ? "Draft action not applied · Review before retrying"
     : Object.keys(proposals).length || collaboration.invalidLabels ? "Incomplete labels · Not saved"
+    : destinationDirty ? "Destination proposal · Not applied"
     : guidePosition.dirty ? "Position proposal · Not applied"
     : collaboration.error ? "Sync unconfirmed · Check connection"
     : !collaboration.connected ? draft ? "Disconnected · Sync unconfirmed" : "Connecting…"
     : !collaboration.synced ? "Syncing Draft…" : collaboration.pending ? "Saving…" : "All changes saved";
   return <section className="draft-editor demo-draft-editor">
     <div className="collection-heading"><div>
-      <Button variant="neutral" disabled={unresolved || guidePosition.dirty} onClick={onBack}>Back to saved Draft</Button>
+      <Button variant="neutral" disabled={unresolved || guidePosition.dirty || destinationDirty} onClick={onBack}>Back to saved Draft</Button>
       <h1 ref={heading} tabIndex={-1}>Edit Demo</h1><p>Private Working Draft · {draft?.title ?? receipt.content.title}</p>
     </div></div>
     <div className="draft-editor-status" role="status"><strong>{status}</strong>
       {(!collaboration.connected || collaboration.error) && !collaboration.stale && <Button variant="neutral" onClick={collaboration.retry}>Reconnect &amp; check</Button>}
+      {collaboration.demoGuideDestination.unknown && !guide && <Button variant="neutral" disabled={collaboration.demoGuideDestination.pending} onClick={() => void collaboration.checkDemoGuideDestination()}>Check destination outcome</Button>}
       {collaboration.demoScreen.unknown && <Button variant="neutral" disabled={collaboration.demoScreen.pending} onClick={() => void collaboration.checkDemoScreen()}>Check Screen outcome</Button>}
       {collaboration.demoScreenMove.unknown && <Button variant="neutral" disabled={collaboration.demoScreenMove.pending} onClick={() => void collaboration.checkDemoScreenMove()}>Check Screen move outcome</Button>}
       {collaboration.demoChapterMove.unknown && <Button variant="neutral" disabled={collaboration.demoChapterMove.pending} onClick={() => void collaboration.checkDemoChapterMove()}>Check Chapter move outcome</Button>}
@@ -182,12 +188,13 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
     </div>}
     {collaboration.demoScreenMove.error && !movingScreen && !collaboration.historyUnavailable && <div role="alert" className="form-error"><p>{collaboration.demoScreenMove.error}</p>{!moving && <Button variant="neutral" onClick={collaboration.dismissDemoScreenMove}>Dismiss Screen move error</Button>}</div>}
     {collaboration.demoChapterMove.error && !movingChapter && !collaboration.historyUnavailable && <div role="alert" className="form-error"><p>{collaboration.demoChapterMove.error}</p>{!moving && <Button variant="neutral" onClick={collaboration.dismissDemoChapterMove}>Dismiss Chapter move error</Button>}</div>}
+    {collaboration.demoGuideDestination.error && !guide && !collaboration.historyUnavailable && <p role="alert" className="form-error">{collaboration.demoGuideDestination.error}</p>}
     {collaboration.historyUnavailable && <div className="form-error" role="alert"><p>{collaboration.historyUnavailable}</p>
       <Button variant="neutral" disabled={moving} onClick={() => collaboration.skipHistory(historyDirection)}>Skip unavailable {historyDirection === "undo" ? "Undo" : "Redo"}</Button></div>}
     <div className="draft-editor-presence"><span>{collaboration.presence.length ? collaboration.presence.map(person => `${person.name} · ${person.field ? "editing a label" : "here"}`).join("; ")
       : collaboration.connected && collaboration.synced ? "No other editors connected" : "Presence unavailable until connected"}</span>
       <div>{(["undo", "redo"] as const).map(direction => <Button key={direction} variant="neutral"
-        disabled={moving || !draft || collaboration.stale || !collaboration[direction] || Object.keys(proposals).length > 0 || guidePosition.dirty}
+        disabled={moving || !draft || collaboration.stale || !collaboration[direction] || Object.keys(proposals).length > 0 || guidePosition.dirty || destinationDirty}
         onClick={() => { setNotice(""); setHistoryDirection(direction); void collaboration.runHistory(direction); }}>{direction === "undo" ? "Undo" : "Redo"}</Button>)}</div>
       <small>Your Undo: {collaboration.undo}/100 grouped actions. Only your edits; held in this browser’s memory.</small>
     </div>
@@ -207,10 +214,10 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
           {screen && <Button variant="danger" disabled={insertionDisabled} onClick={openScreenDeletion}>Delete Screen</Button>}
           {chapter && active?.id !== "draft" && <Button variant="neutral" disabled={insertionDisabled} onClick={openChapterMove}>Move Chapter</Button>}
           {chapter && active?.id !== "draft" && <Button variant="danger" disabled={insertionDisabled} onClick={openChapterDeletion}>Delete Chapter</Button>}
-          <Button className="demo-outline-toggle" variant="neutral" onClick={() => setOutlineOpen(true)}>Choose Chapter &amp; Screen</Button>
+          <Button className="demo-outline-toggle" variant="neutral" disabled={destinationDirty || moving} onClick={() => setOutlineOpen(true)}>Choose Chapter &amp; Screen</Button>
           </div>
           {screen ? <DemoScreenStage projectId={receipt.content.projectId} screen={screen} resetKey={`${receipt.content.generation}:${collaboration.stale}`} onFailure={mediaFailure}
-            position={guidePosition} selectedGuideId={guide?.id ?? null} onSelectGuide={setSelected} positionDisabled={moving || collaboration.stale} />
+            position={guidePosition} selectedGuideId={guide?.id ?? null} onSelectGuide={setSelected} positionDisabled={moving || collaboration.stale || destinationDirty} />
             : <div className="workspace-card demo-empty"><EmptyStateIllustration kind="demos" /><h3>{chapter?.screens.length ? "Choose a Screen to view its screenshot" : `Add the first Screen to ${chapter?.title ?? "this Chapter"}`}</h3>
               <p>Choose an image from this Project’s Media Library.</p><Button disabled={insertionDisabled} onClick={openInsertion}>Add Screen from Library</Button></div>}
         </div>
@@ -227,12 +234,17 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
               <small id={`${id}-help`}>{value.length}/{field.maximum} characters. Changes save automatically.</small>
               {errors[key] && <p className="form-error" role="alert" id={`${id}-error`}>{errors[key]}</p>}</div>;
           })}
-          {guide && <DemoGuidePositionFields guide={guide} position={guidePosition} disabled={moving || collaboration.stale} />}
+          {guide && <DemoGuidePositionFields guide={guide} position={guidePosition} disabled={moving || collaboration.stale || destinationDirty} />}
+          {guide && <DemoGuideDestinationFields key={`${receipt.content.generation}:${guide.id}`} draft={draft} guide={guide}
+            state={collaboration.demoGuideDestination} connected={collaboration.connected && collaboration.synced}
+            disabled={moving || collaboration.stale || guidePosition.dirty || collaboration.invalidLabels || Object.keys(proposals).length > 0}
+            onReview={collaboration.reviewDemoGuideDestination} onApply={collaboration.changeDemoGuideDestination}
+            onCheck={() => void collaboration.checkDemoGuideDestination()} onDismiss={collaboration.dismissDemoGuideDestination} onDirty={setDestinationDirty} />}
           {!guide && guidePosition.error && <p className="form-error" role="alert">{guidePosition.error}</p>}
           {navigation && <DemoNavigationIssues draft={draft} issues={navigation.issues} />}
           {screen && <div className="demo-overlay-summary">{screen.overlays.length ? <><strong>Captured Guides</strong>
-            <ol>{screen.overlays.map(guide => <li key={guide.id}>{guide.title} · {guide.destination.type === "finish" ? "Finish" : `Next Screen · ${orderedScreens.find(candidate => candidate.id === navigation?.next.find(next => next.overlayId === guide.id)?.targetScreenId)?.title ?? "No next Screen"}`}</li>)}</ol>
-            <p>Select a Guide in Contents or on the screenshot to edit its labels and position.</p></> : <><strong>No Overlays on this Screen</strong><p>New Library Screens start with the screenshot only.</p></>}</div>}
+            <ol>{screen.overlays.map(guide => <li key={guide.id}>{guide.title} · {describeDemoGuideDestination(draft, guide.id).choice} · {describeDemoGuideDestination(draft, guide.id).target}</li>)}</ol>
+            <p>Select a Guide in Contents or on the screenshot to edit its labels, position and destination.</p></> : <><strong>No Overlays on this Screen</strong><p>New Library Screens start with the screenshot only.</p></>}</div>}
           {active?.id === chapter?.id && chapter?.screens.length === 0 && <div className="demo-overlay-summary"><strong>No Screens in this Chapter</strong><p>Add a Screen from the existing Project Media Library.</p></div>}
           {screen && <Button className="demo-insert-narrow" disabled={insertionDisabled} onClick={openInsertion}>Add Screen from Library</Button>}
           <Button className="demo-insert-narrow" variant="neutral" disabled={insertionDisabled} onClick={openChapterInsertion}>Add Chapter</Button>
