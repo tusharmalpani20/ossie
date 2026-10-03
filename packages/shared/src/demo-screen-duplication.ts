@@ -1,0 +1,76 @@
+import * as Y from 'yjs';
+import type { DemoGuide, DemoScreen } from './draft-types';
+import { DRAFT_MAX_ACTIONS, DRAFT_MAX_STATE_BYTES, draftId, invalidDraft, materializeDraft } from './draft-validation';
+import { DocumentMoveConflict } from './document-ordering';
+import { validateDemoScreenPlacement, type DemoScreenPlacement } from './demo-screen-operations';
+
+/** Copy materialized content without initial-input normalization or shared nested objects. */
+export function copiedDemoScreen(source: DemoScreen, newScreenId: string, newGuideIds: string[]): DemoScreen {
+    draftId(newScreenId);
+    if (!Array.isArray(newGuideIds) || newGuideIds.length !== source.overlays.length) return invalidDraft();
+    const oldIds = new Set([draftId(source.id), ...source.overlays.map(guide => draftId(guide.id))]);
+    const freshIds = [newScreenId, ...newGuideIds.map(draftId)];
+    if (new Set(freshIds).size !== freshIds.length || freshIds.some(id => oldIds.has(id))) return invalidDraft();
+    return {
+        id: newScreenId, title: source.title, assetId: source.assetId, altText: source.altText,
+        width: source.width, height: source.height, fit: source.fit,
+        overlays: source.overlays.map((guide, index) => ({
+            id: newGuideIds[index]!, type: guide.type, title: guide.title, body: guide.body,
+            accessibleText: guide.accessibleText, point: { ...guide.point }, trigger: guide.trigger, enabled: guide.enabled,
+            destination: guide.destination.type === 'screen' && guide.destination.screenId === source.id
+                ? { type: 'screen', screenId: newScreenId } : { ...guide.destination },
+            ...(guide.appearance && (guide.appearance.placement !== 'auto' || !guide.appearance.pointerVisible) ? { appearance: { ...guide.appearance } } : {}),
+        })),
+    };
+}
+function guideMap(guide: DemoGuide, screenId: string): Y.Map<unknown> {
+    const entries: [string, unknown][] = [
+        ['id', guide.id], ['type', guide.type], ['title', new Y.Text(guide.title)], ['body', new Y.Text(guide.body)],
+        ['accessibleText', new Y.Text(guide.accessibleText)], ['point', new Y.Map(Object.entries(guide.point))],
+        ['trigger', guide.trigger], ['enabled', guide.enabled], ['destination', new Y.Map(Object.entries(guide.destination))],
+        ['screenId', screenId], ['deleted', false],
+    ];
+    if (guide.appearance?.placement && guide.appearance.placement !== 'auto') entries.push(['bubblePlacement', guide.appearance.placement]);
+    if (guide.appearance?.pointerVisible === false) entries.push(['pointerVisible', false]);
+    return new Y.Map(entries);
+}
+function insertCopy(doc: Y.Doc, screen: DemoScreen, placement: DemoScreenPlacement, index: number, origin: object) {
+    const root = doc.getMap('draft'), screens = root.get('screens') as Y.Map<Y.Map<unknown>>,
+        guides = root.get('overlays') as Y.Map<Y.Map<unknown>>, chapters = root.get('chapters') as Y.Map<Y.Map<unknown>>;
+    doc.transact(() => {
+        for (const guide of screen.overlays) guides.set(guide.id, guideMap(guide, screen.id));
+        const order = new Y.Array<string>(); order.push(screen.overlays.map(guide => guide.id));
+        screens.set(screen.id, new Y.Map<unknown>([
+            ['id', screen.id], ['title', new Y.Text(screen.title)], ['assetId', screen.assetId], ['altText', new Y.Text(screen.altText)],
+            ['width', screen.width], ['height', screen.height], ['fit', screen.fit], ['overlayOrder', order], ['deleted', false],
+        ]));
+        (chapters.get(placement.chapterId)!.get('screenOrder') as Y.Array<string>).insert(index, [screen.id]);
+    }, origin);
+}
+/** Validate the complete retained state before allocating anything in the caller's document. */
+export function duplicateDemoScreen(doc: Y.Doc, newScreenId: string, sourceScreenId: string, newGuideIds: string[], raw: DemoScreenPlacement, origin: object): { screen: DemoScreen; placement: DemoScreenPlacement } {
+    if (!origin || typeof origin !== 'object') return invalidDraft();
+    const draft = materializeDraft(doc);
+    if (draft.kind !== 'demo') return invalidDraft();
+    const source = draft.chapters.flatMap(chapter => chapter.screens).find(screen => screen.id === draftId(sourceScreenId));
+    if (!source) throw new DocumentMoveConflict();
+    const screen = copiedDemoScreen(source, newScreenId, newGuideIds), root = doc.getMap('draft');
+    const records = ['screens', 'chapters', 'overlays'].map(key => root.get(key) as Y.Map<unknown>);
+    const ids = [screen.id, ...screen.overlays.map(guide => guide.id)];
+    if (ids.some(id => records.some(map => map.has(id))) || records[0]!.size + 1 > DRAFT_MAX_ACTIONS || records[2]!.size + screen.overlays.length > DRAFT_MAX_ACTIONS) return invalidDraft();
+    const placement = validateDemoScreenPlacement(raw), chapter = draft.chapters.find(chapter => chapter.id === placement.chapterId);
+    if (!chapter) throw new DocumentMoveConflict();
+    const order = chapter.screens.map(screen => screen.id), index = placement.nextScreenId === null ? order.length : order.indexOf(placement.nextScreenId);
+    if (index < 0 || (order[index - 1] ?? null) !== placement.previousScreenId || (order[index] ?? null) !== placement.nextScreenId) throw new DocumentMoveConflict();
+    const candidate = new Y.Doc({ gc: doc.gc });
+    try {
+        Y.applyUpdate(candidate, Y.encodeStateAsUpdate(doc));
+        // Identical client/clock allocation makes the encoded-byte budget match the real insertion.
+        candidate.clientID = doc.clientID;
+        insertCopy(candidate, screen, placement, index, origin);
+        if (Y.encodeStateAsUpdate(candidate).byteLength > DRAFT_MAX_STATE_BYTES) return invalidDraft();
+        materializeDraft(candidate);
+    } finally { candidate.destroy(); }
+    insertCopy(doc, screen, placement, index, origin);
+    return { screen, placement };
+}

@@ -81,3 +81,5 @@ export * from "./demo-guide-body";
 
 export * from './demo-guide-operations';
 export * from './demo-guide-lifecycle';
+
+export * from "./demo-screen-duplication";
