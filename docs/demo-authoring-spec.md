@@ -124,3 +124,8 @@ Visible populated/captured and empty Chapters move through explicit named positi
 ## Guide destinations and navigation repair — slice058
 
 [Plan058](../plans/058-demo-guide-destinations.md) implements Next, specific Screen, Chapter, external URL and Finish for existing visible Guides. Named current resolution remains separate from local proposals; missing targets are retained for explicit repair and Undo. Serialized actor operations preserve native containers/media/peer point edits, reject raw ownership rewrites, and support fresh stale/offline review and exact GET-only unknown recovery. Required checks, actual two-account desktop/narrow acceptance and read-only revision117 History/Audit/media proof pass. New Overlays/body/style editing, Preview/playback/history/Restore and publication remain future.
+
+
+## Optional Guide body editing — slice059
+
+[Plan059](../plans/059-demo-guide-bodies.md) implements plain optional multiline bodies on existing visible Guides with native autosave and actor Undo/Redo. Trusted initial room preparation preserves old empty canonical payloads and immutable history; raw container adoption/replacement and hidden ownership edits reject. Peer body text survives own native Undo and destination Undo. Required checks and actual two-account desktop/narrow acceptance pass, including local validation, offline recovery and private access clearing. Read-only revision130 proof verifies130 atomic History/Audit points,262 retained media claims, restored bodies/routes and unchanged earlier receipts, native containers and protected originals. New Guide creation/style, Preview/playback/history/Restore and publishing remain targets.
