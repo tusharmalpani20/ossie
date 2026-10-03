@@ -118,3 +118,22 @@ test("Text history keeps original deletion orientation through real retained-fra
   try{await history.run("undo",move,inverse);expect(map.get("body")).toBe(fragment);await history.run("redo",move,inverse);await history.run("undo",move,inverse);expect(map.get("body")).toBe(fragment);expect(documentTextRecords(f.doc)[0]!.body).toEqual(f.body);}
   finally{history.destroy();actor.destroy();f.doc.destroy();}
 });
+
+test("Text known newer generation locks the room before receipt hashing finishes",async()=>{
+  const {spyOn}=await import("bun:test"),f=fixture(true),response=await f.outcome("unused","delete",null,2);
+  const hash=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(f.body)));
+  let hashing=false,fenced=false,release=(_bytes:ArrayBuffer)=>{};
+  const c=f.controller((async(path:string)=>path.endsWith(f.content.id)?f.current():{...response,operation:{...response.operation,operationId:path.split("/").at(-1)!}}) as typeof api,()=>{fenced=true;});
+  const spy=spyOn(crypto.subtle,"digest").mockImplementation(()=>{hashing=true;return new Promise<ArrayBuffer>(resolve=>{release=resolve;});});
+  const pending=c.delete(f.blockId,f.placement,3,f.body).catch(reason=>reason);
+  try{await until(()=>hashing);expect(fenced).toBe(true);expect(c.view.pending).toBe(true);release(hash);expect((await pending).message).toContain("confirmed in an earlier Draft");}
+  finally{spy.mockRestore();release(hash);c.destroy();await pending;f.doc.destroy();}
+});
+
+test("Text deletion review flushes native changes before reading exact current body and gap",async()=>{
+  const f=fixture(true);let flushed=false;
+  const c=new DraftTextController(f.content.id,1,f.doc,{} as HocuspocusProvider,()=>{},async()=>{},()=>true,
+    (async()=>{expect(flushed).toBe(true);return f.current();}) as typeof api,()=>{},()=>true,()=>{},async()=>{flushed=true;});
+  try{const review=await c.reviewDeletion(f.blockId);expect(review.revision).toBe(3);expect(review.placement).toEqual(f.placement);expect(review.draft.sections[0]!.blocks[0]).toMatchObject({type:"text",body:f.body});expect(c.view.pending).toBe(false);}
+  finally{c.destroy();f.doc.destroy();}
+});
