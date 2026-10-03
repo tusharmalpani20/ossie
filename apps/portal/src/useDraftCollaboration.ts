@@ -1,3 +1,5 @@
+import { createDraftDemoGuideDestinationActions } from "./draft-demo-guide-destination-actions";
+import { DraftDemoGuideDestinationController } from "./draft-demo-guide-destination-controller";
 import { createDraftGuidePointActions } from "./draft-guide-point-actions";
 import { initialDraftCollaborationView as initial, type DraftCollaborationView as View, type DraftPresence as Presence } from "./draft-collaboration-view";
 import { createDraftDemoChapterMoveActions } from "./draft-demo-chapter-move-actions";
@@ -80,6 +82,7 @@ export function useDraftCollaboration(
     demoChapters: DraftDemoChapterController;
     demoScreenMoves: DraftDemoScreenMoveController;
     demoChapterMoves: DraftDemoChapterMoveController;
+    demoGuideDestinations: DraftDemoGuideDestinationController;
     dividers: DraftDividerController;
     gifs: DraftGifController;
     headers: DraftHeaderController;
@@ -122,6 +125,7 @@ export function useDraftCollaboration(
     let demoChapters: DraftDemoChapterController;
     let demoScreenMoves: DraftDemoScreenMoveController;
     let demoChapterMoves: DraftDemoChapterMoveController;
+    let demoGuideDestinations: DraftDemoGuideDestinationController;
     let dividers: DraftDividerController;
     let gifs: DraftGifController;
     let headers: DraftHeaderController;
@@ -138,6 +142,7 @@ export function useDraftCollaboration(
           demoChapter: generationOperationView(demoChapters, initial.demoChapter),
           demoScreenMove: generationOperationView(demoScreenMoves, initial.demoScreenMove),
           demoChapterMove: generationOperationView(demoChapterMoves, initial.demoChapterMove),
+          demoGuideDestination: generationOperationView(demoGuideDestinations, initial.demoGuideDestination),
           step: steps ? { ...steps.view } : { ...initial.step },
           gif: gifs ? { ...gifs.view } : { ...initial.gif },
           divider: dividers ? { ...dividers.view } : { ...initial.divider },
@@ -205,6 +210,7 @@ export function useDraftCollaboration(
         demoChapter: generationOperationView(demoChapters, initial.demoChapter),
         demoScreenMove: generationOperationView(demoScreenMoves, initial.demoScreenMove),
         demoChapterMove: generationOperationView(demoChapterMoves, initial.demoChapterMove),
+        demoGuideDestination: generationOperationView(demoGuideDestinations, initial.demoGuideDestination),
         step: steps ? { ...steps.view } : { ...initial.step },
         gif: gifs ? { ...gifs.view } : { ...initial.gif },
         divider: dividers ? { ...dividers.view } : { ...initial.divider },
@@ -237,6 +243,7 @@ export function useDraftCollaboration(
       demoChapters?.destroy();
       demoScreenMoves?.destroy();
       demoChapterMoves?.destroy();
+      demoGuideDestinations?.destroy();
       callouts?.destroy();
       headers?.destroy();
       dividers?.destroy();
@@ -280,6 +287,7 @@ export function useDraftCollaboration(
           const demoChapter = generationOperationView(demoChapters, initial.demoChapter, true);
           const demoScreenMove = generationOperationView(demoScreenMoves, initial.demoScreenMove, true);
           const demoChapterMove = generationOperationView(demoChapterMoves, initial.demoChapterMove, true);
+          const demoGuideDestination = generationOperationView(demoGuideDestinations, initial.demoGuideDestination, true);
           const text = generationOperationView(texts, initial.text, true);
           sectionMoves?.destroy();
           const sectionCreation = generationOperationView(sectionCreations, initial.sectionCreation, true);
@@ -293,6 +301,7 @@ export function useDraftCollaboration(
             demoChapter,
             demoScreenMove,
             demoChapterMove,
+            demoGuideDestination,
             step: steps ? { ...steps.view } : { ...initial.step },
             gif: gifs ? { ...gifs.view } : { ...initial.gif },
             divider: dividers ? { ...dividers.view } : { ...initial.divider },
@@ -458,6 +467,11 @@ export function useDraftCollaboration(
       screenshotAuthority, screenshotAllowed, () => moves.flush(), api, deny,
       () => active && runtime.current?.doc === doc && !runtime.current.denied && !runtime.current.stale, olderGeneration,
     );
+    demoGuideDestinations = new DraftDemoGuideDestinationController(
+      receipt.content.id, receipt.content.generation, doc, provider, publish,
+      screenshotAuthority, screenshotAllowed, () => moves.flush(), api, deny,
+      () => active && runtime.current?.doc === doc && !runtime.current.denied && !runtime.current.stale, olderGeneration,
+    );
     runtime.current = {
       content: receipt.content,
       doc,
@@ -476,6 +490,7 @@ export function useDraftCollaboration(
       demoChapters,
       demoScreenMoves,
       demoChapterMoves,
+      demoGuideDestinations,
       callouts,
       headers,
       dividers,
@@ -514,6 +529,7 @@ export function useDraftCollaboration(
       demoChapters.destroy();
       demoScreenMoves.destroy();
       demoChapterMoves.destroy();
+      demoGuideDestinations.destroy();
       callouts.destroy();
       headers.destroy();
       dividers.destroy();
@@ -647,6 +663,7 @@ export function useDraftCollaboration(
     ...createDraftDemoScreenMoveActions(() => runtime.current),
     ...createDraftDemoChapterMoveActions(() => runtime.current),
     ...createDraftGuidePointActions(() => runtime.current),
+    ...createDraftDemoGuideDestinationActions(() => runtime.current),
     checkGif: () => runtime.current?.gifs.check(),
     reviewGif: () => runtime.current?.gifs.dismissError(),
     checkDivider: () => runtime.current?.dividers.check(),
@@ -760,6 +777,7 @@ export function useDraftCollaboration(
       current.demoChapters.dismissError();
       current.demoScreenMoves.dismissError();
       current.demoChapterMoves.dismissError();
+      current.demoGuideDestinations.dismissError();
       current.callouts.dismissError();
       current.headers.dismissError();
       current.dividers.dismissError();
@@ -825,6 +843,7 @@ export function useDraftCollaboration(
           (entry, direction, latest) => current.demoChapters.inverse(entry, direction, latest),
           (entry, direction, latest) => current.demoScreenMoves.inverse(entry, direction, latest),
           (entry, direction, latest) => current.demoChapterMoves.inverse(entry, direction, latest),
+          (entry, direction, latest) => current.demoGuideDestinations.inverse(entry, direction, latest),
         );
         current.provider.flushPendingUpdates();
       } catch (reason) {
