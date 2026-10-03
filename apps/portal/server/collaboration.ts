@@ -189,7 +189,7 @@ export async function createCollaboration(db: SQL, origin?: string, storageOptio
     async onLoadDocument({ context, documentName, document }) {
       try {
         await authorize(context);
-        const loaded = await loadCollaborationDraft(db, context.auth, context.contentId, context.generation, () => lease!.check());
+        const loaded = await loadCollaborationDraft(db, context.auth, context.contentId, context.generation, () => lease!.check(), true);
         room(documentName).revision = loaded.revision;
         Y.applyUpdate(document, loaded.state);
       } catch { rooms.delete(documentName); throw denied(); }

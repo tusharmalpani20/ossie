@@ -10,7 +10,7 @@ import { persistCalloutCausality } from "./collaboration-callout-causality";
 import { persistScreenshotCausality } from "./collaboration-screenshot-causality";
 import type { SQL, TransactionSQL } from "bun";
 import * as Y from "yjs";
-import { decodeDraft, demoChapterRecords, demoScreenRecords, documentGifRecords, documentDividerRecords, documentHeaderRecords, documentCalloutRecords, documentStepRecords, documentTextRecords, documentSectionRecords, DRAFT_MAX_STATE_BYTES, type Draft } from "@ossie/shared";
+import { prepareDemoGuideBodies, decodeDraft, demoChapterRecords, demoScreenRecords, documentGifRecords, documentDividerRecords, documentHeaderRecords, documentCalloutRecords, documentStepRecords, documentTextRecords, documentSectionRecords, DRAFT_MAX_STATE_BYTES, type Draft } from "@ossie/shared";
 import { ApiError, assertCurrentSession, authenticatedMutation, type Session } from "./core";
 import { contentAccess } from "./content-store";
 import { unavailableContent } from "./content-validation";
@@ -67,15 +67,30 @@ export function collaborationScratch(state: Uint8Array, update?: Uint8Array) {
 async function validateCollaborationAssets(tx: TransactionSQL, projectId: string, assetIds: string[]) {
   for (const id of assetIds) if (!(await tx`SELECT id FROM media_assets WHERE id=${id} AND project_id=${projectId}`)[0]) throw invalid();
 }
-export async function loadCollaborationDraft(db: SQL, auth: Session, contentId: string, generation: number, assertOwner?: () => Promise<void>): Promise<CollaborationDraft> {
+export async function loadCollaborationDraft(db: SQL, auth: Session, contentId: string, generation: number, assertOwner?: () => Promise<void>, prepareGuideBodies = false): Promise<CollaborationDraft> {
   checkScope(contentId, generation);
   return authenticatedMutation(db, auth, async tx => {
     const row = await lockedDraft(tx, auth, contentId, generation);
-    const current = collaborationScratch(new Uint8Array(row.encoded_state));
+    let current = collaborationScratch(new Uint8Array(row.encoded_state));
+    // Only the exclusive initial room loader opts in. This storage preparation
+    // has no actor effects and never rewrites immutable historical states.
+    if (prepareGuideBodies && current.draft.kind === "demo") {
+      const doc = new Y.Doc();
+      try {
+        Y.applyUpdate(doc, current.state);
+        if (prepareDemoGuideBodies(doc)) {
+          const prepared = collaborationScratch(Y.encodeStateAsUpdate(doc));
+          if (JSON.stringify(prepared.draft) !== JSON.stringify(current.draft)) throw invalid();
+          await tx`UPDATE content_drafts SET encoded_state=${prepared.state} WHERE content_id=${contentId}`;
+          current = prepared;
+        }
+      } finally { doc.destroy(); }
+    }
     if (current.draft.kind !== row.kind || current.draft.schemaVersion !== row.schema_version) throw invalid();
     await validateCollaborationAssets(tx, row.project_id, retainedDraftAssets(current));
-    const who = await collaborationIdentity(tx, auth); await assertCurrentSession(tx, auth);
+    const who = await collaborationIdentity(tx, auth);
     await assertOwner?.();
+    await assertCurrentSession(tx, auth);
     return { ...current, revision: row.revision, changed: false, identity: who };
   });
 }
