@@ -522,7 +522,7 @@ export async function createCollaboration(db: SQL, origin?: string, storageOptio
       return inRoom(`draft:${contentId}:${generation}`,()=>readDocumentSectionOperation(db,auth,contentId,generation,operationId,()=>lease!.check()));
     },
     async changeDocumentSection(auth:Session,contentId:string,operationId:string,proposal:SectionProposal) {
-      return mutateRoom(auth,contentId,proposal.generation,revision=>commitDocumentSectionOperation(db,auth,contentId,operationId,proposal,revision,()=>lease!.check()));
+      return mutateScreenshotRoom(auth,contentId,proposal.generation,revision=>commitDocumentSectionOperation(db,auth,contentId,operationId,proposal,revision,()=>lease!.check(),storage));
     },
     async readSectionMoveOperation(auth:Session,contentId:string,generation:number,operationId:string) {
       return inRoom(`draft:${contentId}:${generation}`,()=>readDocumentSectionMove(db,auth,contentId,generation,operationId,()=>lease!.check()));

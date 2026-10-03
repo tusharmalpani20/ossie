@@ -1,3 +1,4 @@
+import { changedManagedSections } from "./collaboration-section-causality";
 import { changedManagedTexts } from "./collaboration-text-causality";
 import { changedManagedHeaders } from "./collaboration-header-causality";
 import { changedManagedSteps } from "./collaboration-step-causality";
@@ -24,9 +25,11 @@ export function assertRawDraftRecords(previous: Records, current: Records) {
     throw invalid();
   for (const [id, before] of oldSections) {
     const after = newSections.get(id);
-    if (!after || before.managed !== after.managed || before.deleted !== after.deleted || before.deleted && before.title !== after.title)
+    if (!after || before.managed !== after.managed || before.deleted !== after.deleted || before.deleted && JSON.stringify(before.section) !== JSON.stringify(after.section))
       throw invalid();
   }
+  const hiddenSections=new Set(previous.sections.filter(record=>record.deleted).map(record=>record.id));
+  if(hiddenSections.size&&changedManagedSections(previous,current).some(id=>hiddenSections.has(id)))throw invalid();
   const oldGifs = new Map(previous.gifs.map(record => [record.id, record]));
   const newGifs = new Map(current.gifs.map(record => [record.id, record]));
   if (oldGifs.size !== newGifs.size) throw invalid();

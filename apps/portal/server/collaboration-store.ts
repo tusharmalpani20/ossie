@@ -1,3 +1,4 @@
+import { persistSectionCausality } from "./collaboration-section-causality";
 import { persistTextCausality } from "./collaboration-text-causality";
 import { retainedDraftAssets } from "./draft-media-references";
 import { persistHeaderCausality } from "./collaboration-header-causality";
@@ -106,6 +107,7 @@ export async function persistCollaborationDraft(tx: TransactionSQL, auth: Sessio
   await persistHeaderCausality(tx, auth.user_id, contentId, generation, previous, current);
   await persistCalloutCausality(tx, auth.user_id, contentId, generation, previous, current);
   await persistTextCausality(tx, auth.user_id, contentId, generation, previous, current);
+  await persistSectionCausality(tx, auth.user_id, contentId, generation, previous, current);
   const changed = JSON.stringify(previous.draft) !== JSON.stringify(current.draft);
   const revision = row.revision + (changed ? 1 : 0), projection = JSON.stringify(current.draft), state = Buffer.from(current.state);
   if (!state.equals(Buffer.from(row.encoded_state))) await tx`UPDATE content_drafts SET encoded_state=${state},projection=${projection}::text::jsonb,revision=${revision} WHERE content_id=${contentId}`;
