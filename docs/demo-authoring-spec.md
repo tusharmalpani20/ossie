@@ -87,3 +87,8 @@ An access-denied Demo library uses the same safe context rule: no previously sel
 Timed auto-advance and per-Demo theme override are deferred. Project Members cannot delete a Demo; only a Project Owner or Organization Admin can. Undo starts with 100 grouped in-memory actions. Keep restorable Draft history until Project purge. Demo video, audio/video, and GIF export are deferred, with no core Remotion dependency. The current editor must not imply those capabilities are included.
 
 Before implementation is accepted, use synthetic Screens at two source aspect ratios and test drag/resize, keyboard movement, stage zoom, replacement/crop, Chapter reorder, broken destination validation, offline save, permission loss, Draft preview, Publish, desktop/narrow playback, and media reference protection. Compare browser behavior to the indexed Doop frames. A static screenshot is composition evidence only.
+
+
+## Implemented empty Chapter creation
+
+[Slice052](../plans/052-demo-chapter-creation.md) adds a named empty Chapter after the selected Chapter or at Demo end when Draft details is selected. Required title and human adjacent-gap review precede creation; stale names/order require explicit fresh review. Confirmed creation selects/focuses the native Chapter title. Chapters begin without Screens or new assets; existing Library Screen insertion can populate them. Actor title/Chapter/Screen history composes safely, retains hidden units and refuses foreign target effects even after peer Undo. Exact unknown recovery, offline retention and access clearing are verified. Chapter moves, ordinary Chapter deletion and broader Overlay/Preview/Publish behavior above remain targets.
