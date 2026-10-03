@@ -21,7 +21,7 @@ function structure(draft: Draft, excludedTextIds: Set<string>) {
     chapter.title = "";
     for (const screen of chapter.screens) {
       screen.title = ""; screen.altText = "";
-      for (const guide of screen.overlays) { guide.body = ""; guide.title = ""; guide.accessibleText = ""; guide.point = { x: 0, y: 0 }; }
+      for (const guide of screen.overlays) { guide.body = ""; guide.title = ""; guide.accessibleText = ""; guide.point = { x: 0, y: 0 }; delete guide.appearance; }
     }
   }
   return JSON.stringify(copy);
@@ -41,6 +41,7 @@ export function supportedCollaborationChange(before: Draft, after: Draft) {
 }
 
 export function collaborationChanges(before: Draft, after: Draft) {
+  let guideAppearances = 0;
   const result = { title: before.title !== after.title, summary: before.summary !== after.summary,
     sectionLabels: 0, headerLabels: 0, stepLabels: 0, chapterLabels: 0, screenLabels: 0, guideLabels: 0, guidePositions: 0,
     bodies: 0, addedText: [] as { id: string; sectionId: string; position: number }[],
@@ -75,8 +76,10 @@ export function collaborationChanges(before: Draft, after: Draft) {
         if (guide.title !== other.title || guide.accessibleText !== other.accessibleText) result.guideLabels++;
         if (guide.body !== other.body) result.bodies++;
         if (guide.point.x !== other.point.x || guide.point.y !== other.point.y) result.guidePositions++;
+        if (JSON.stringify(guide.appearance) !== JSON.stringify(other.appearance)) guideAppearances++;
       });
     });
   });
-  return result;
+  // Older summaries stay byte-compatible; absent means no appearance changes.
+  return { ...result, ...(guideAppearances ? { guideAppearances } : {}) };
 }

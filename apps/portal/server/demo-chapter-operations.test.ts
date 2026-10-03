@@ -794,8 +794,8 @@ test('Member native Guide position persists atomically without changing media, d
         await a.close();
     }
 });
-test('peer equal point ownership fences original Screen and Chapter sources after later own masking without a new revision', async () => {
-    const s = await capturedChapterSetup('guide-position-causal'), a = connect(s.actor.client, s.id), b = connect(s.other.client, s.id);
+test.each(['point', 'appearance'])('peer equal %s ownership fences original Screen and Chapter sources after later own masking without a new revision', async kind => {
+    const s = await capturedChapterSetup(`guide-${kind}-causal`), a = connect(s.actor.client, s.id), b = connect(s.other.client, s.id);
     try {
         await Promise.all([a.ready(), b.ready()]);
         const d = canonical(a.doc), screenId = d.chapters[0]!.screens[0]!.id, guideId = d.chapters[0]!.screens[0]!.overlays[0]!.id;
@@ -814,16 +814,17 @@ test('peer equal point ownership fences original Screen and Chapter sources afte
         const restoredChapter = await request(s.id, crypto.randomUUID(), s.actor.client, inverse(hiddenChapter.data, chapterSource, 'restore'));
         expect(restoredChapter.status).toBe(200);
         await waitFor(() => (b.doc.getMap('draft').get('chapters') as Y.Map<Y.Map<unknown>>).get(d.chapters[0]!.id)?.get('deleted') === false, 'Chapter back');
-        const get = (doc: Y.Doc) => ((doc.getMap('draft').get('overlays') as Y.Map<Y.Map<unknown>>).get(guideId)!.get('point') as Y.Map<number>);
-        const rewrite = (doc: Y.Doc) => { const point = get(doc), x = point.get('x')!; doc.transact(() => { point.set('x', .25); point.set('x', x); }); };
+        const get = (doc: Y.Doc) => { const guide = (doc.getMap('draft').get('overlays') as Y.Map<Y.Map<unknown>>).get(guideId)!; return kind === 'point' ? guide.get('point') as Y.Map<unknown> : guide; };
+        const key = kind === 'point' ? 'x' : 'pointerVisible';
+        const rewrite = (doc: Y.Doc) => { const map = get(doc), x = map.get(key); doc.transact(() => { if (kind === 'point') { map.set(key, .25); map.set(key, x); } else { map.set(key, false); map.delete(key); } }); };
         const before = await counts(s.id), revision = (await durable(s.id)).revision;
         rewrite(b.doc);
-        await waitFor(async () => (await fixture.db `SELECT actor_id FROM demo_chapter_watermarks WHERE content_id=${s.id} AND chapter_id=${d.chapters[0]!.id} AND actor_id=${s.other.userId}`).length > 0, 'point parent watermark');
-        await waitFor(() => !b.provider.hasUnsyncedChanges, 'peer point ack');
-        await waitFor(() => { const x = get(a.doc)._map.get('x')!.id, y = get(b.doc)._map.get('x')!.id; return x.client === y.client && x.clock === y.clock; }, 'own sees peer point');
+        await waitFor(async () => (await fixture.db `SELECT actor_id FROM demo_chapter_watermarks WHERE content_id=${s.id} AND chapter_id=${d.chapters[0]!.id} AND actor_id=${s.other.userId}`).length > 0, 'Guide scalar parent watermark');
+        await waitFor(() => !b.provider.hasUnsyncedChanges, 'peer scalar acknowledgement');
+        await waitFor(() => { const x = get(a.doc)._map.get(key)?.id, y = get(b.doc)._map.get(key)?.id; return !!x && !!y && x.client === y.client && x.clock === y.clock; }, 'own sees peer scalar');
         rewrite(a.doc);
         await Bun.sleep(60);
-        await waitFor(() => !a.provider.hasUnsyncedChanges, 'own point ack');
+        await waitFor(() => !a.provider.hasUnsyncedChanges, 'own scalar acknowledgement');
         expect((await durable(s.id)).revision).toBe(revision);
         expect(await counts(s.id)).toEqual(before);
         expect((await request(s.id, crypto.randomUUID(), s.actor.client, inverse(restoredChapter.data, chapterSource, 'remove'))).status).toBe(409);

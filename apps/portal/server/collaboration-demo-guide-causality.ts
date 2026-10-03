@@ -33,6 +33,8 @@ function signature(doc: Y.Doc, id: string, screenId: string) {
     return JSON.stringify({
         map: guide._item?.id,
         flags: scalar(guide, ['screenId', 'deleted']),
+        // Fixed keys include tombstoned Items after returning to implicit defaults.
+        appearance: scalar(guide, ['bubblePlacement', 'pointerVisible']),
         title: ownership(guide.get('title') as Y.Text),
         accessible: ownership(guide.get('accessibleText') as Y.Text),
         body: ownership(guide.get('body') as Y.Text),

@@ -90,7 +90,7 @@ test('ordinary Member creates a reviewed point Guide in the loaded Screen', asyn
         await a.close();
     }
 });
-import { canonicalInitialDemoGuide, editDraftLabel, type DemoGuideProposal, createDemoChapter } from '@ossie/shared';
+import { canonicalInitialDemoGuide, editDraftLabel, editDraftGuideAppearance, type DemoGuideProposal, createDemoChapter } from '@ossie/shared';
 import { commitDemoGuideOperation, readDemoGuideOperation } from './demo-guide-operations';
 async function captured(label: string) { const s = await setup(label), media = await image(s), seed = buildCaptureDraft('demo', 'Captured', '', [{ assetId: media.assetId, width: 9, height: 7, instruction: 'Existing', altText: 'Image', sourceUrl: null, click: { x: .5, y: .5 } }]), content = await fixture.db.begin(tx => createContent(tx, s.auth, { id: s.projectId, organizationId: s.org }, seed, 'capture', [media.assetId])), id = content.content.id as string, a = connect(s.other.client, id), b = connect(s.actor.client, id); await a.ready(); await b.ready(); const screen = canonical(a.doc).chapters[0]!.screens[0]!; const p: DemoGuideProposal = { generation: 1, action: 'create', guideId: null, guide: { title: ' New Guide ', accessibleText: ' Choose target ', point: { x: .2, y: .3 }, destination: { type: 'finish' } }, placement: { screenId: screen.id, previousGuideId: screen.overlays[0]!.id, nextGuideId: null }, expectedRevision: 1, sourceOperationId: null, expectedOperationId: null }; return { ...s, id, a, b, screen, p, media, async close() { await a.close(); await b.close(); } }; }
 function inverse(p: DemoGuideProposal, guideId: string, source: string, latest: string, action: 'remove' | 'restore'): DemoGuideProposal { return { ...p, guideId, guide: null, expectedRevision: null, sourceOperationId: source, expectedOperationId: latest, action }; }
@@ -185,13 +185,13 @@ test('parent Screen foreign hide/restore fences independently hidden Guide sourc
         await s.close();
     }
 });
-test('canonical-equal peer title ownership persists a barrier without inventing revision or Audit', async () => {
-    const s = await captured('guide-equal-native');
+test.each(['title', 'appearance'])('canonical-equal peer %s ownership persists a barrier without inventing revision or Audit', async kind => {
+    const s = await captured(`guide-equal-${kind}`);
     try {
         const source = crypto.randomUUID(), saved = await request(s.id, source, s.other.client, s.p), id = saved.data.operation.guideId as string;
         await waitFor(() => canonical(s.b.doc).chapters[0]!.screens[0]!.overlays.length === 2, 'created Guide');
-        const before = await counts(s.id), title = ((s.b.doc.getMap('draft').get('overlays') as Y.Map<Y.Map<unknown>>).get(id)!.get('title')) as Y.Text;
-        s.b.doc.transact(() => { title.delete(0, title.length); title.insert(0, 'New Guide'); });
+        const before = await counts(s.id), map = (s.b.doc.getMap('draft').get('overlays') as Y.Map<Y.Map<unknown>>).get(id)!, title = map.get('title') as Y.Text;
+        s.b.doc.transact(() => { if (kind === 'title') { title.delete(0, title.length); title.insert(0, 'New Guide'); } else { map.set('bubblePlacement', 'left'); map.delete('bubblePlacement'); } });
         await waitFor(async () => (await fixture.db `SELECT sequence FROM demo_guide_watermarks WHERE content_id=${s.id} AND guide_id=${id} AND actor_id=${s.actor.userId}`).length === 1, 'equal ownership durable');
         expect(await counts(s.id)).toEqual(before);
         editDraftLabel(s.a.doc, { type: 'draft', field: 'summary' }, 'Own later', {});
@@ -392,10 +392,12 @@ test('captured deletion owns exact padded body snapshot and source-linked recove
             editDraftLabel(s.b.doc, { type: 'guide', id, field: 'title' }, '  Edited Guide  ', {});
             editDraftLabel(s.b.doc, { type: 'guide', id, field: 'accessibleText' }, '  Exact accessibility  ', {});
             editDraftLabel(s.b.doc, { type: 'guide', id, field: 'body' }, 'Unicode 🐙\nRead the next instruction', {});
+            editDraftGuideAppearance(s.b.doc, id, { placement: 'left', pointerVisible: false }, {});
         });
         await waitFor(async () => (await counts(s.id)).revision === 2, 'native review persisted');
         await waitFor(() => canonical(s.a.doc).chapters[0]!.screens[0]!.overlays[0]!.body.includes('🐙'), 'native review synced');
         const expected = canonical(s.a.doc).chapters[0]!.screens[0]!.overlays[0]!;
+        expect(expected.appearance).toEqual({ placement: 'left', pointerVisible: false });
         const map = (s.a.doc.getMap('draft').get('overlays') as Y.Map<Y.Map<unknown>>).get(id)!;
         const identities = [map._item!.id, ...['title', 'body', 'accessibleText', 'point', 'destination'].map(k => (map.get(k) as Y.AbstractType<unknown>)._item!.id)];
         await unlink(join(storageRoot, s.media.key));
@@ -503,6 +505,48 @@ test('deletion rollback preserves captured adoption and purge scrubs full snapsh
     finally {
         if (!s.a.doc.isDestroyed)
             await s.close();
+    }
+});
+test('native appearance final guard rolls back projection, history, Audit, claims, watermarks and old receipt bytes atomically', async () => {
+    const s = await captured('guide-appearance-final-guard');
+    const doc = new Y.Doc();
+    try {
+        const source = crypto.randomUUID(), created = await request(s.id, source, s.other.client, s.p);
+        expect(created.status).toBe(200);
+        const id = created.data.operation.guideId as string;
+        // Close both providers before exercising the persistence boundary directly.
+        await s.close();
+        const saved = (await fixture.db `SELECT encoded_state FROM content_drafts WHERE content_id=${s.id}`)[0]!;
+        Y.applyUpdate(doc, new Uint8Array(saved.encoded_state));
+        const read = async () => ({
+            counts: await counts(s.id),
+            draft: (await fixture.db `SELECT encoded_state,projection,revision FROM content_drafts WHERE content_id=${s.id}`)[0],
+            project: (await fixture.db `SELECT revision FROM projects WHERE id=${s.projectId}`)[0],
+            guideMarks: await fixture.db `SELECT guide_id::text,actor_id::text,sequence::text FROM demo_guide_watermarks WHERE content_id=${s.id} ORDER BY guide_id,actor_id`,
+            screenMarks: await fixture.db `SELECT screen_id::text,actor_id::text,sequence::text FROM demo_screen_watermarks WHERE content_id=${s.id} ORDER BY screen_id,actor_id`,
+            chapterMarks: await fixture.db `SELECT chapter_id::text,actor_id::text,sequence::text FROM demo_chapter_watermarks WHERE content_id=${s.id} ORDER BY chapter_id,actor_id`,
+            destinationMarks: await fixture.db `SELECT guide_id::text,actor_id::text,sequence::text FROM demo_guide_destination_watermarks WHERE content_id=${s.id} ORDER BY guide_id,actor_id`,
+            claims: await fixture.db `SELECT asset_id::text,reference_kind,reference_id FROM media_references WHERE project_id=${s.projectId} ORDER BY asset_id,reference_kind,reference_id`,
+            original: (await fixture.db `SELECT initial_guide,guide_digest,proposal_digest,causal_anchor::text FROM demo_guide_operations WHERE operation_id=${source}::uuid`)[0],
+        });
+        const before = await read(), vector = Y.encodeStateVector(doc);
+        editDraftGuideAppearance(doc, id, { placement: 'bottom', pointerVisible: false }, {});
+        const update = Y.encodeStateAsUpdate(doc, vector);
+        let reached = false;
+        await expect(commitCollaborationUpdate(fixture.db, s.auth, s.id, 1, update, 2, async () => { reached = true; throw Error('Synthetic appearance lease lost'); })).rejects.toThrow('Synthetic appearance lease lost');
+        expect(reached).toBe(true);
+        expect(await read()).toEqual(before);
+        const committed = await commitCollaborationUpdate(fixture.db, s.auth, s.id, 1, update, 2);
+        expect(committed.revision).toBe(3);
+        expect(committed.draft.kind === 'demo' && committed.draft.chapters[0]!.screens[0]!.overlays.find(g => g.id === id)!.appearance).toEqual({ placement: 'bottom', pointerVisible: false });
+        const after = await read();
+        expect(after.original).toEqual(before.original);
+        expect(after.destinationMarks).toEqual(before.destinationMarks);
+        expect(after.counts).toMatchObject({ revision: 3, history: 3, audit: 3, receipts: 1, claims: 1 });
+        expect((await fixture.db `SELECT summary FROM audit_events WHERE target_id=${s.id} AND operation='content.draft.edited'`)[0]!.summary.changes).toMatchObject({ guideAppearances: 1, guidePositions: 0, guideLabels: 0, bodies: 0 });
+    } finally {
+        doc.destroy();
+        if (!s.a.doc.isDestroyed) await s.close();
     }
 });
 test('peer hide/restore fences an older destination source while own Guide lifecycle remains harmless', async () => {
