@@ -1,3 +1,4 @@
+import { useDraftTextDeletion } from "./useDraftTextDeletion";
 import { useDraftCalloutDeletion } from "./useDraftCalloutDeletion";
 import { DraftSelectedBodyEditor } from "./DraftSelectedBodyEditor";
 import { DraftSelectedBlockPreview } from "./DraftSelectedBlockPreview";
@@ -200,6 +201,11 @@ export function DraftEditor({
     draft: documentDraft, activeId: active?.id, state: collaboration.callout, stale: collaboration.stale,
     prepare: collaboration.reviewCalloutDeletion, remove: collaboration.deleteCallout,
     check: collaboration.checkCallout, review: collaboration.reviewCallout, onSelect: setSelected, onNotice: setSectionNotice,
+  });
+  const textDeletion = useDraftTextDeletion({
+    draft: documentDraft, activeId: active?.id, state: collaboration.text, stale: collaboration.stale,
+    prepare: collaboration.reviewTextDeletion, remove: collaboration.deleteText,
+    check: collaboration.checkText, review: collaboration.dismissTextError, onSelect: setSelected, onNotice: setSectionNotice,
   });
   const insertionDisabled = unresolved || !collaboration.connected || !collaboration.synced;
   const openStep = (anchor: DocumentBlockPlacement) => { collaboration.boundary(); stepCreation.open(anchor); };
@@ -549,7 +555,7 @@ export function DraftEditor({
           Check move status
         </Button>
       )}
-      {collaboration.text.unknown && (
+      {collaboration.text.unknown && (!textDeletion.isOpen || collaboration.stale) && (
         <Button
           disabled={collaboration.text.pending}
           onClick={() => void collaboration.checkText()}
@@ -557,12 +563,12 @@ export function DraftEditor({
           Check Text change status
         </Button>
       )}
-      {collaboration.text.error && !collaboration.historyUnavailable && (
+      {collaboration.text.error && (!textDeletion.isOpen || collaboration.stale) && !collaboration.historyUnavailable && (
         <div className="form-error" role="alert">
           <p>{collaboration.text.error}</p>
           {!moving && (
             <Button variant="neutral" onClick={collaboration.dismissTextError}>
-              Dismiss insertion error
+              Dismiss Text error
             </Button>
           )}
         </div>
@@ -695,6 +701,8 @@ export function DraftEditor({
                     onText={addText} onGif={openGif} onDivider={openDivider} onHeader={openHeader} onStep={openStep} onCallout={openCallout} />
                 </div>
               )}
+            {active && documentDraft?.sections.some(section => section.blocks.some(block => block.id === active.id && block.type === "text")) && <Button variant="danger" disabled={insertionDisabled || textDeletion.preparing}
+              onClick={() => { collaboration.boundary(); void textDeletion.open(active.id); }}>Delete Text</Button>}
             <DraftSelectedBlockPreview group={active} projectId={receipt.content.projectId}
               disabled={insertionDisabled}
               gifResetKey={`editor:${receipt.content.generation}:${active?.id}:${collaboration.stale}:${gifDeletion.isOpen}:${gifDeletion.preparing}`}
@@ -870,6 +878,7 @@ export function DraftEditor({
       )}
       {calloutCreation.dialog}
       {calloutDeletion.dialog}
+      {textDeletion.dialog}
       {stepCreation.dialog}
       {headerCreation.dialog}
       {headerDeletion.dialog}

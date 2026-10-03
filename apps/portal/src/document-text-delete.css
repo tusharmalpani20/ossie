@@ -1,0 +1,10 @@
+.document-text-delete-dialog { overflow-wrap: anywhere; }
+.document-text-delete-preview {
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-base);
+  padding: 16px;
+}
+@media (max-width: 560px) {
+  .document-text-delete-dialog .document-dialog-actions > button { width: 100%; }
+}
