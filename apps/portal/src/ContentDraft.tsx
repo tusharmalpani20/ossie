@@ -243,7 +243,7 @@ export function ContentDraft({
             </Button>
           )}
           <Button onClick={() => setEditing(true)}>
-            {draft.kind === "document" ? "Edit Document" : "Edit labels"}
+            {draft.kind === "document" ? "Edit Document" : "Edit Demo"}
           </Button>
         </div>
       </div>
