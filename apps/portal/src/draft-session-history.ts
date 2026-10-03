@@ -318,8 +318,8 @@ export class DraftSessionHistory {
   }
   confirmDemoChapter(operation: import("@ossie/shared").DemoChapterOperation) {
     if (this.demoChapterReceipts.has(operation.operationId) || operation.revision <= this.demoChapterRevision) return;
-    if (operation.action !== "create" || operation.sourceOperationId !== null)
-      throw new Error("Only original Chapter insertion can enter history.");
+    if (!["create", "delete"].includes(operation.action) || operation.sourceOperationId !== null)
+      throw new Error("Only original Chapter creation/deletion can enter history.");
     this.actor.stopCapturing();
     this.drop(this.redo.splice(0));
     this.undo.push({ type: "demoChapter", chapter: { ...structuredClone(operation), sourceOperationId: operation.operationId } });
@@ -733,7 +733,7 @@ export class DraftSessionHistory {
         this.screenMoveReceipts.advance(receipt.screenId,receipt.operationId);
         entry.move={...entry.move,operationId:receipt.operationId,revision:receipt.revision};
       } else if (entry.type === "demoChapter") {
-        if (!demoChapter) throw new Error("Chapter insertion history is unavailable.");
+        if (!demoChapter) throw new Error("Chapter change history is unavailable.");
         const receipt = await demoChapter(entry.chapter, direction, this.latestOwnChapter.get(entry.chapter.chapterId) ?? entry.chapter.operationId);
         this.latestOwnChapter.set(receipt.chapterId, receipt.operationId);
         entry.chapter = { ...entry.chapter, operationId: receipt.operationId, revision: receipt.revision };
