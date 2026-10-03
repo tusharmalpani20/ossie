@@ -361,3 +361,16 @@ These current-scope references were all rendered and personally inspected. They 
 | Peer-stale numeric proposal | `FIhI0lXT8L` | `F9Yev0jpHk` |
 
 Actual rebuilt desktop/narrow validation fields align without horizontal overflow. Runtime retains existing presence/Contents controls and full labels, so its height differs from static compositions. [Plan057](../plans/057-demo-guide-position.md) records browser gestures, keyboard focus, peer review, offline recovery, private clearing and verification limits.
+
+## Guide destination states — slice058
+
+| State | Desktop | Narrow |
+| --- | --- | --- |
+| Specific Screen | `WdEc2ZDwQb` | `rFmBqsnNmg` |
+| Empty/unavailable Chapter | `AkwDKkssMk` | `KfyJKxAMXu` |
+| Invalid URL | `sOZI_xN9Qk` | `eHpfv0TBC5` |
+| Stale proposal | `GN5rhqRCWA` | `v8J2lWczca` |
+| Offline proposal | `UAYE1Pxoi5` | `JjHBMUWCZ0` |
+| Unknown outcome | `D6f2SpExw1` | `Oszum1vxwH` |
+
+All12 actual renders inspected. Rebuilt desktop/narrow runtime preserves named saved/proposed destinations, shared controls, inline invalid treatment and GET-only unknown recovery. The desktop inspector uses one radio column when needed for readable labels; narrow uses two. Existing full labels/point controls and presence/Contents require more scrolling than static frames. [Plan058](../plans/058-demo-guide-destinations.md) records actual browser acceptance, proof and limits.
