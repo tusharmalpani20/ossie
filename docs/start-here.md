@@ -72,3 +72,6 @@ Use these alongside each row's governing specification. An excluded control shou
 6. Add the two appearance settings and six presets, finish responsive and accessibility checks, and document a verified self-host deployment recipe. Theme choices can be implemented earlier where they reduce rework; keep the data scopes separate from the start.
 
 For each slice, read the governing specification and accepted decision row, inspect the **actual** Doop frames, list the states and permission boundary, implement and test the smallest useful vertical path, then check the live browser at desktop and narrow widths. Frames are static targets, so a rendered screenshot alone cannot prove virtualization, authorization, collaboration, metrics, or capture recovery. Do not call a design target shipped until real behavior is verified. Keep changes and commits focused; record discrepancies in the owning specification and frame index.
+
+
+Latest verified Demo authoring increment: [point Guide creation, slice060](../plans/060-demo-guide-creation.md), including retained creation Undo/Redo and explicit stale/offline/unknown review. Ordinary Guide deletion controls and appearance, then Preview/playback/history/Restore and distribution remain subsequent work; follow the ordered build above.
