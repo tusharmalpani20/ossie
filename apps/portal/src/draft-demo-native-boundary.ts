@@ -3,6 +3,9 @@ import * as Y from "yjs";
 function identity(value: Y.AbstractType<any>) {
   return value._item ? [value._item.id.client, value._item.id.clock] : null;
 }
+function identityItem(item: Y.Item | undefined) {
+  return item ? [item.id.client, item.id.clock] : null;
+}
 function runs(value: Y.AbstractType<any>) {
   const result: { client: number; clock: number; length: number }[] = [];
   for (let item = value._start; item; item = item.right) {
@@ -64,6 +67,15 @@ function destinationBoundary(value: unknown) {
     }),
   };
 }
+function retainedGuide(map: Y.Map<unknown>) {
+  return {
+    value: retained(map),
+    scalarOwnership: [...map]
+      .filter(([, value]) => !(value instanceof Y.AbstractType))
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([key]) => [key, identityItem(map._map.get(key))]),
+  };
+}
 function retained(value: unknown): unknown {
   if (value instanceof Y.Map)
     return {
@@ -105,6 +117,18 @@ export function nativeDemoBoundary(doc: Y.Doc) {
         throw new Error("Invalid hidden Screen overlay order");
       for (const id of order.toArray()) hiddenOverlays.add(id);
     }
+  }
+  for (const [id, map] of overlays) {
+    if (!(map instanceof Y.Map) || map.get("id") !== id)
+      throw new Error("Invalid Guide identity");
+    if (
+      map.has("deleted") !== map.has("screenId") ||
+      (map.has("deleted") &&
+        (typeof map.get("deleted") !== "boolean" ||
+          typeof map.get("screenId") !== "string"))
+    )
+      throw new Error("Invalid managed Guide owner");
+    if (map.get("deleted") === true) hiddenOverlays.add(id);
   }
   return {
     collectionIdentities: {
@@ -184,20 +208,22 @@ export function nativeDemoBoundary(doc: Y.Doc) {
         return {
           id,
           map: identity(map),
-          hidden: hiddenOverlays.has(id) ? retained(map) : undefined,
+          hidden: hiddenOverlays.has(id) ? retainedGuide(map) : undefined,
           fields: [...map]
             .sort(([a], [b]) => a.localeCompare(b))
             .map(([key, value]) => [
               key,
-              key === "point"
-                ? pointBoundary(value, hiddenOverlays.has(id))
-                : key === "body"
-                  ? bodyBoundary(value)
-                  : key === "destination"
-                    ? destinationBoundary(value)
-                    : value instanceof Y.Text
-                      ? { identity: identity(value) }
-                      : retained(value),
+              key === "screenId" || key === "deleted"
+                ? { value, item: identityItem(map._map.get(key)) }
+                : key === "point"
+                  ? pointBoundary(value, hiddenOverlays.has(id))
+                  : key === "body"
+                    ? bodyBoundary(value)
+                    : key === "destination"
+                      ? destinationBoundary(value)
+                      : value instanceof Y.Text
+                        ? { identity: identity(value) }
+                        : retained(value),
             ]),
         };
       }),
