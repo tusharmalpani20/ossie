@@ -1,3 +1,4 @@
+import {validateDemoGuideDestination} from './demo-guide-destination';
 import * as Y from "yjs";
 import { validateDocumentAnnotations, validateDocumentCrop } from "./document-annotations";
 import { materializeDraftBody } from "./draft-body-validation";
@@ -175,10 +176,9 @@ export function materializeDemoScreen(id: string, value: unknown, overlayRecords
   const overlays = ordered(screen.get("overlayOrder"), overlayRecords).map(overlayId => {
     const overlay = map(overlayRecords.get(overlayId), ["id", "type", "title", "body", "accessibleText", "point", "trigger", "enabled", "destination"]);
     literal(overlay.get("id"), overlayId); literal(overlay.get("type"), "guide"); literal(overlay.get("body"), ""); literal(overlay.get("trigger"), "click"); literal(overlay.get("enabled"), true);
-    const point = map(overlay.get("point"), ["x", "y"]), destination = map(overlay.get("destination"), ["type"]);
-    const type = destination.get("type");
-    if (type !== "next" && type !== "finish") return invalidDraft();
-    return {id: overlayId, type: "guide", title: label(overlay.get("title")), body: "", accessibleText: label(overlay.get("accessibleText")), point: {x: draftPosition(point.get("x")), y: draftPosition(point.get("y"))}, trigger: "click", enabled: true, destination: {type}} satisfies DemoGuide;
+    const point = map(overlay.get("point"), ["x", "y"]), destination = map(overlay.get("destination"));
+    const resolved = validateDemoGuideDestination(Object.fromEntries(destination));
+    return {id: overlayId, type: "guide", title: label(overlay.get("title")), body: "", accessibleText: label(overlay.get("accessibleText")), point: {x: draftPosition(point.get("x")), y: draftPosition(point.get("y"))}, trigger: "click", enabled: true, destination: resolved} satisfies DemoGuide;
   });
   return {id, title: label(screen.get("title")), assetId: draftId(screen.get("assetId")), altText: label(screen.get("altText")), width: draftDimension(screen.get("width")), height: draftDimension(screen.get("height")), fit: "contain", overlays};
 }

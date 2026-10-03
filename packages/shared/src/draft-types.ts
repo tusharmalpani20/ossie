@@ -33,10 +33,11 @@ export type DocumentDraft = {
   schemaVersion: 1; kind: "document"; title: string; summary: string;
   locale: "en"; cover: null; icon: null; tags: []; sections: DocumentSection[];
 };
+export type DemoGuideDestination = {type:'next'} | {type:'finish'} | {type:'screen';screenId:string} | {type:'chapter';chapterId:string} | {type:'url';url:string};
 export type DemoGuide = {
   id: string; type: "guide"; title: string; body: ""; accessibleText: string;
   point: { x: number; y: number }; trigger: "click"; enabled: true;
-  destination: { type: "next" | "finish" };
+  destination: DemoGuideDestination;
 };
 export type DemoScreen = {
   id: string; title: string; assetId: string; altText: string; width: number; height: number;
