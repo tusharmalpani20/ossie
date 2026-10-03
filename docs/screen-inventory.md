@@ -128,3 +128,15 @@ Root personally inspected all eight actual Doop renders before UI integration. [
 | Private access cleared | `0ZexNejLju` | `C94pyi4HM0` |
 
 Root personally inspected all eight actual renders at1280×800/390×844. These new frozen adaptations preserve existing Restore modal/sheet anatomy, original octopus, named current/requested states and unchanged-Publication boundary. Fit, spacing, hierarchy, contrast, alignment, realistic synthetic labels and brand pass visual inspection; this is not an accessibility audit. Ready generation1/revision254 and success255/256 are illustrative design data. Runtime retains full field comparisons and media location labels, so long sheets scroll. [Plan065](../plans/065-demo-draft-restore.md) records accepted implementation and live confirmation, recovery, peer-stale and access-clearing evidence. The media blocker uses a clearly identified simulated successful review response; real original verification and atomic rejection are covered by server tests. Static frames do not prove generation replacement, recovery or permissions.
+
+
+## Historical Demo playback references — slice066
+
+| State | Desktop | Narrow |
+| --- | --- | --- |
+| Selected historical playback | `mhs6fNtoOU` | `jdSZ-hqSlj` |
+| Historical media unavailable | `w9nJoeq5Ef` | `pe6NfHSD2P` |
+| No starting Screen | `XuzdJ0jii-` | `ShkRvwoa4s` |
+| Private access cleared | `5hQ5YkLRU-` | `0ktr5oRsXW` |
+
+Root personally inspected all eight actual1280×800/390×844 renders before historical UI integration. Named saved actor/time/generation/revision remains separate from newer current Draft; missing media retains text with saved geometry explicitly unverified, and no replacement screenshot. Original octopus, readable hierarchy, spacing, contrast, aligned edges and reachable44px controls fit both widths. Static generation1/revision254 versus current3/260 and screenshot-like Product team HTML are illustrative. [Plan066](../plans/066-demo-historical-playback.md) records implementation progress; these references do not establish shipped playback, media readiness, authorization or accessibility. Final live browser acceptance remains pending.
