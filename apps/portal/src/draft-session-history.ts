@@ -365,8 +365,8 @@ export class DraftSessionHistory {
   }
   confirmDemoScreen(operation: import("@ossie/shared").DemoScreenOperation) {
     if (this.demoScreenReceipts.has(operation.operationId) || operation.revision <= this.demoScreenRevision) return;
-    if (!["create", "delete"].includes(operation.action) || operation.sourceOperationId !== null)
-      throw new Error("Only original Screen creation/deletion can enter history.");
+    if (!["create", "delete", "duplicate"].includes(operation.action) || operation.sourceOperationId !== null)
+      throw new Error("Only original Screen creation/deletion/duplication can enter history.");
     this.actor.stopCapturing();
     this.drop(this.redo.splice(0));
     this.undo.push({ type: "demoScreen", screen: { ...structuredClone(operation), sourceOperationId: operation.operationId } });
