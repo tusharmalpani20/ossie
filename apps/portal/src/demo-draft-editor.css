@@ -76,7 +76,7 @@
 .demo-screen-move-dialog .demo-chapter-deletion-screens { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding-left: 0; list-style: none; }
 .demo-chapter-deletion-screens h4 { font-size: 18px; font-weight: 700; }
 
-.demo-guide-target { position: absolute; width: 44px; height: 44px; padding: 0; background: transparent; border: 0; border-radius: var(--radius); touch-action: none; user-select: none; }
+.demo-guide-target { position: absolute; width: 44px; height: 44px; padding: 0; background: transparent; border: 0; border-radius: var(--radius); touch-action: none; user-select: none; transition: none; }
 .demo-guide-target > .demo-guide-point { pointer-events: none; }
 .demo-guide-target[aria-pressed="true"] > .demo-guide-point { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
 .demo-guide-position-fields { display: grid; gap: 12px; border-top: 1px solid var(--border); padding-top: 16px; }

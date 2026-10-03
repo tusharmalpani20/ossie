@@ -10,7 +10,8 @@ export function DemoGuidePositionFields({ guide, position, disabled }: {
   disabled: boolean;
 }) {
   const xInput = useRef<HTMLInputElement>(null), yInput = useRef<HTMLInputElement>(null);
-  const values = position.fields ?? { x: String(guide.point.x * 100), y: String(guide.point.y * 100) };
+  const displayedPoint = position.preview ?? guide.point;
+  const values = position.fields ?? { x: String(displayedPoint.x * 100), y: String(displayedPoint.y * 100) };
   return <section className="demo-guide-position-fields" aria-labelledby="demo-guide-position-title">
     <h3 id="demo-guide-position-title">Guide position</h3>
     <p>Move the point on the screenshot or enter precise percentages below.</p>
