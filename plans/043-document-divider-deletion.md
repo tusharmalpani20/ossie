@@ -1,6 +1,6 @@
 # Ordinary Document Divider deletion
 
-Status: backend and client commands verified; UI/design authorization pending, 2026-10-03, following verified pushed `8cd897e`. Complete application goal remains active. Earlier pending evidence describes intermediate checkpoints; later observations supersede it.
+Status: backend and client commands verified; authorized UI implementation in progress, 2026-10-03, following verified pushed `8cd897e`. Complete application goal remains active. Earlier pending evidence describes intermediate checkpoints; later observations supersede it.
 
 ## Purpose and scope
 
@@ -50,3 +50,6 @@ Migration030 applied successfully to the local development database through the 
 The real authorized history HTTP gate passes28tests/304assertions (`/tmp/ossie-divider-deletion-history-http-043.log`). New coverage verifies deletion is filtered separately from insertion, readable Undo/Redo outcomes are searchable, and private source/gap/Divider metadata is not searchable. A read-only main database check confirms migration030, unchanged creation uniqueness and strict tombstones; the prior synthetic body Draft remains generation1/revision12 with its exact82-character digest and atomic history unchanged.
 
 Fresh deletion review preparation now flushes native persistence before reading the authoritative current Document, returns its exact gap/revision, holds pending against overlap, and refuses missing targets or stale/disposed rooms. Confirmation retains that reviewed revision instead of silently rebasing after a peer edit. Intended initial review test failures were13pass/2fail/86assertions (missing command); final focused controller/history gate passes20tests/159assertions (`/tmp/ossie-divider-review-green-043.log`). Independent source review found no actual concern. Final required `bun run check` passes (`/tmp/ossie-divider-review-check-043.log`) after this production change; existing chunk warning remains. These checks establish preparation/contracts, not browser Delete acceptance. All owned checks/services are terminal and closed. UI implementation and actual desktop/narrow deletion remain the next dependent work, awaiting the already-presented shared-canvas authorization question.
+
+
+User explicitly approved the prepared designs provided they align with existing Doop frames, then resumed the full goal. This resolves the earlier canvas authorization boundary. New references retain the inspected source styles, shared controls, original octopus and existing state hierarchy; no restyle or scope expansion is authorized. Earlier pending-authorization notes above are historical.
