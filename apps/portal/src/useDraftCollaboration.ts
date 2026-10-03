@@ -1,4 +1,4 @@
-import { sectionGenerationView } from "./draft-section-generation-view";
+import { generationOperationView } from "./draft-generation-operation-view";
 import { createDraftInsertionControllers } from "./draft-insertion-controllers";
 import { DraftGifController } from "./draft-gif-controller";
 import { useEffect, useRef, useState } from "react";
@@ -186,7 +186,8 @@ export function useDraftCollaboration(
           divider: dividers ? { ...dividers.view } : { ...initial.divider },
           header: headers ? { ...headers.view } : { ...initial.header },
           callout: callouts ? { ...callouts.view } : { ...initial.callout },
-          sectionCreation: sectionGenerationView(sectionCreations, initial.sectionCreation),
+          sectionCreation: generationOperationView(sectionCreations, initial.sectionCreation),
+          text: generationOperationView(texts, initial.text),
           redaction: redactions ? { ...redactions.view } : { ...initial.redaction },
           attachment: attachments ? { ...attachments.view } : { ...initial.attachment },
           removal: removals ? { ...removals.view } : { ...initial.removal },
@@ -310,9 +311,9 @@ export function useDraftCollaboration(
           if (!headers?.view.pending && !headers?.view.unknown) headers?.destroy();
           if (!callouts?.view.pending && !callouts?.view.unknown) callouts?.destroy();
           if (!steps?.view.pending && !steps?.view.unknown) steps?.destroy();
-          texts?.destroy();
+          const text = generationOperationView(texts, initial.text, true);
           sectionMoves?.destroy();
-          const sectionCreation = sectionGenerationView(sectionCreations, initial.sectionCreation, true);
+          const sectionCreation = generationOperationView(sectionCreations, initial.sectionCreation, true);
           provider.disconnect();
           setView((previous) => ({
             ...previous,
@@ -330,7 +331,7 @@ export function useDraftCollaboration(
             replacement: replacements ? { ...replacements.view } : { ...initial.replacement },
             annotation: annotations ? { ...annotations.view } : { ...initial.annotation },
             move: { ...initial.move },
-            text: { ...initial.text },
+            text,
             sectionMove: { ...initial.sectionMove },
             sectionProposal: "",
             sectionCreation,

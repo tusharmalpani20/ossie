@@ -4,7 +4,7 @@ import type { HocuspocusProvider } from "@hocuspocus/provider";
 import { buildBlankDraft, createDocumentSection, createId, decodeDraft, type DocumentDraft } from "@ossie/shared";
 import { api, ApiError } from "./api";
 import { DraftModernSectionController } from "./draft-modern-section-controller";
-import { sectionGenerationView } from "./draft-section-generation-view";
+import { generationOperationView as sectionGenerationView } from "./draft-generation-operation-view";
 const fallback = { pending: false, unknown: false, conflict: false, error: "" };
 async function until(fn: () => boolean) { for (let n = 0; n < 100 && !fn(); n++) await new Promise(r => setTimeout(r, 1)); expect(fn()).toBe(true); }
 
