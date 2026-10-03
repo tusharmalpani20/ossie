@@ -1,3 +1,4 @@
+import { createDraftGuidePointActions } from "./draft-guide-point-actions";
 import { initialDraftCollaborationView as initial, type DraftCollaborationView as View, type DraftPresence as Presence } from "./draft-collaboration-view";
 import { createDraftDemoChapterMoveActions } from "./draft-demo-chapter-move-actions";
 import { DraftDemoChapterMoveController } from "./draft-demo-chapter-move-controller";
@@ -645,6 +646,7 @@ export function useDraftCollaboration(
     ...createDraftDemoChapterActions(() => runtime.current),
     ...createDraftDemoScreenMoveActions(() => runtime.current),
     ...createDraftDemoChapterMoveActions(() => runtime.current),
+    ...createDraftGuidePointActions(() => runtime.current),
     checkGif: () => runtime.current?.gifs.check(),
     reviewGif: () => runtime.current?.gifs.dismissError(),
     checkDivider: () => runtime.current?.dividers.check(),

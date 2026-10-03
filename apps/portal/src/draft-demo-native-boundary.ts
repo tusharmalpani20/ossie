@@ -23,13 +23,40 @@ function runs(value: Y.AbstractType<any>) {
   }
   return result;
 }
+function pointBoundary(value: unknown, hidden: boolean) {
+  if (
+    !(value instanceof Y.Map) ||
+    value.size !== 2 ||
+    !value.has("x") ||
+    !value.has("y")
+  )
+    throw new Error("Invalid Guide point containers");
+  return {
+    identity: identity(value),
+    ...(hidden
+      ? {
+          coordinates: ["x", "y"].map((key) => {
+            const item = value._map.get(key);
+            return {
+              key,
+              value: value.get(key),
+              item: item ? [item.id.client, item.id.clock] : null,
+            };
+          }),
+        }
+      : {}),
+  };
+}
 function retained(value: unknown): unknown {
   if (value instanceof Y.Map)
     return {
       identity: identity(value),
       entries: [...value]
         .sort(([a], [b]) => a.localeCompare(b))
-        .map(([key, child]) => [key, retained(child)]),
+        .map(([key, child]) => [
+          key,
+          key === "point" ? pointBoundary(child, true) : retained(child),
+        ]),
     };
   if (value instanceof Y.Text || value instanceof Y.Array)
     return {
@@ -135,8 +162,8 @@ export function nativeDemoBoundary(doc: Y.Doc) {
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([id, map]) => {
         if (!(map instanceof Y.Map)) throw new Error("Invalid Guide");
-        // Captured Guide label Undo remains supported, while geometry, destination
-        // and every native label container retain their existing identity.
+        // Active coordinates and labels support actor Undo; point containers,
+        // destinations and hidden coordinate ownership remain frozen.
         return {
           id,
           map: identity(map),
@@ -145,9 +172,11 @@ export function nativeDemoBoundary(doc: Y.Doc) {
             .sort(([a], [b]) => a.localeCompare(b))
             .map(([key, value]) => [
               key,
-              value instanceof Y.Text
-                ? { identity: identity(value) }
-                : retained(value),
+              key === "point"
+                ? pointBoundary(value, hiddenOverlays.has(id))
+                : value instanceof Y.Text
+                  ? { identity: identity(value) }
+                  : retained(value),
             ]),
         };
       }),
