@@ -71,3 +71,8 @@ Status: audited implementation reference for the new Ossie product. This is a de
 - [x] The plain-language [Start here](start-here.md) handoff links each feature to its governing specification, entry frames, and implementation checks.
 
 Verification on 2026-10-01: 56 questionnaire IDs have exactly one trace row; 217 local documentation links resolve; all 856 Doop frame IDs appear in the current reference/index or historical inventory. These checks validate reference completeness, not shipped behavior.
+
+
+## Later authoring clarification
+
+On 2026-10-03, the user chose populated Section deletion with its blocks retained for Undo/history. [Accepted decision](accepted-decisions-2026-10-03.md) → [authoring target](authoring-spec.md#editor). Dedicated Doop and implementation acceptance are pending in the next slice; the existing last-active-Section invariant remains. This is separate from the 56 original questionnaire answers.

@@ -48,6 +48,8 @@ The initial Document-library request shows bounded result-shaped skeletons and w
 
 ### Editor
 
+**Accepted Section deletion target (2026-10-03):** ordinary Delete removes the selected Section and its ordered contained blocks from the Working Draft, retaining the complete Section for guarded Undo/history. It does not reparent blocks or release retained media. Preserve the current requirement for at least one active Section. This is a target, not a shipped control; see [the explicit clarification](accepted-decisions-2026-10-03.md).
+
 The editor uses a focused document canvas, Contents/outline rail on desktop, contextual inspector for a selected block, and compact outline sheet on narrow screens. Header shows title, draft/publication status, saving/saved/error indicator, preview, publish/share, and overflow for rename, duplicate, history, and delete. Title and summary edit inline. Between every block, an Add control opens Step, Tip, Alert, Capture, Header, GIF, and relevant text choices. Insertion happens at that exact position. Blocks support reorder, duplicate, delete, and accessible keyboard alternatives to drag. Empty draft shows a real first-action state.
 
 The [Document ordering flow](document-ordering-flow.md) defines block and section moves, direct and keyboard paths, derived Step numbers, save recovery, and audit meaning. Live co-editing and presence are accepted; older concurrency notes in that flow must be read through the [2026-10-01 decisions](accepted-decisions-2026-10-01.md).
