@@ -1,10 +1,6 @@
-import { useDraftTextDeletion } from "./useDraftTextDeletion";
-import { useDraftCalloutDeletion } from "./useDraftCalloutDeletion";
+import { useDraftBlockDeletions } from "./useDraftBlockDeletions";
 import { DraftSelectedBodyEditor } from "./DraftSelectedBodyEditor";
 import { DraftSelectedBlockPreview } from "./DraftSelectedBlockPreview";
-import { useDraftHeaderDeletion } from "./useDraftHeaderDeletion";
-import { useDraftGifDeletion } from "./useDraftGifDeletion";
-import { useDraftDividerDeletion } from "./useDraftDividerDeletion";
 import { useDraftGifCreation } from "./useDraftGifCreation";
 import { api, ApiError } from "./api";
 import { navigate } from "./navigation";
@@ -154,26 +150,11 @@ export function DraftEditor({
     check: collaboration.checkHeader, review: collaboration.reviewHeader,
     onSelect: setSelected, onNotice: setSectionNotice,
   });
-  const headerDeletion = useDraftHeaderDeletion({
-    draft: documentDraft, activeId: active?.id, state: collaboration.header, stale: collaboration.stale,
-    prepare: collaboration.reviewHeaderDeletion, remove: collaboration.deleteHeader,
-    check: collaboration.checkHeader, review: collaboration.reviewHeader, onSelect: setSelected, onNotice: setSectionNotice,
-  });
   const dividerCreation = useDraftDividerCreation({
     draft: documentDraft, activeId: active?.id, state: collaboration.divider,
     stale: collaboration.stale, create: collaboration.createDivider,
     check: collaboration.checkDivider, review: collaboration.reviewDivider,
     onSelect: setSelected, onNotice: setSectionNotice,
-  });
-  const dividerDeletion = useDraftDividerDeletion({
-    draft: documentDraft, activeId: active?.id, state: collaboration.divider, stale: collaboration.stale,
-    prepare: collaboration.reviewDividerDeletion, remove: collaboration.deleteDivider,
-    check: collaboration.checkDivider, review: collaboration.reviewDivider, onSelect: setSelected, onNotice: setSectionNotice,
-  });
-  const gifDeletion = useDraftGifDeletion({
-    draft: documentDraft, activeId: active?.id, state: collaboration.gif, stale: collaboration.stale, projectId: receipt.content.projectId,
-    prepare: collaboration.reviewGifDeletion, remove: collaboration.deleteGif,
-    check: collaboration.checkGif, review: collaboration.reviewGif, onSelect: setSelected, onNotice: setSectionNotice,
   });
   const gifCreation = useDraftGifCreation({
     draft: documentDraft, activeId: active?.id, state: collaboration.gif,
@@ -197,15 +178,9 @@ export function DraftEditor({
     review: collaboration.reviewCallout,
     onSelect: setSelected, onFocus: setFocusInserted, onNotice: setSectionNotice,
   });
-  const calloutDeletion = useDraftCalloutDeletion({
-    draft: documentDraft, activeId: active?.id, state: collaboration.callout, stale: collaboration.stale,
-    prepare: collaboration.reviewCalloutDeletion, remove: collaboration.deleteCallout,
-    check: collaboration.checkCallout, review: collaboration.reviewCallout, onSelect: setSelected, onNotice: setSectionNotice,
-  });
-  const textDeletion = useDraftTextDeletion({
-    draft: documentDraft, activeId: active?.id, state: collaboration.text, stale: collaboration.stale,
-    prepare: collaboration.reviewTextDeletion, remove: collaboration.deleteText,
-    check: collaboration.checkText, review: collaboration.dismissTextError, onSelect: setSelected, onNotice: setSectionNotice,
+  const { textDeletion, calloutDeletion, headerDeletion, gifDeletion, dividerDeletion } = useDraftBlockDeletions({
+    draft: documentDraft, activeId: active?.id, projectId: receipt.content.projectId,
+    collaboration, onSelect: setSelected, onNotice: setSectionNotice,
   });
   const insertionDisabled = unresolved || !collaboration.connected || !collaboration.synced;
   const openStep = (anchor: DocumentBlockPlacement) => { collaboration.boundary(); stepCreation.open(anchor); };
