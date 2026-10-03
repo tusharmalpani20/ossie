@@ -1,7 +1,7 @@
 import * as Y from "yjs";
 import { validateDocumentAnnotations, validateDocumentCrop } from "./document-annotations";
 import { materializeDraftBody } from "./draft-body-validation";
-import type { Draft, DocumentStep, DocumentText, DocumentCallout, DocumentHeader, DocumentDivider, DocumentGif, DocumentGifInput, DocumentSection, DemoGuide, DemoScreen, DemoScreenInput } from "./draft-types";
+import type { Draft, DocumentStep, DocumentText, DocumentCallout, DocumentHeader, DocumentDivider, DocumentGif, DocumentGifInput, DocumentSection, DemoGuide, DemoScreen, DemoScreenInput, DemoChapter, DemoChapterInput } from "./draft-types";
 
 export const DRAFT_MAX_ACTIONS = 200;
 export const DRAFT_MAX_STATE_BYTES = 2 * 1024 * 1024;
@@ -146,6 +146,22 @@ export function validateDemoScreenInput(value: unknown): DemoScreenInput {
   };
   return {assetId: draftId(raw.assetId), title: label(raw.title), altText: label(raw.altText)};
 }
+export function validateDemoChapterInput(value: unknown): DemoChapterInput {
+  if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).length !== 1 || !Object.hasOwn(value, "title")) return invalidDraft();
+  const title = draftString((value as {title:unknown}).title, 1, 255).trim();
+  if (!title || /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(title)) return invalidDraft();
+  return {title};
+}
+export function materializeDemoChapter(id: string, value: unknown, screens: Y.Map<unknown>, overlays: Y.Map<unknown>): DemoChapter {
+  const candidate = map(value), chapter = map(value, ["id", "title", "screenOrder", ...(candidate.has("deleted") ? ["deleted"] : [])]);
+  literal(chapter.get("id"), draftId(id));
+  if (chapter.has("deleted") && typeof chapter.get("deleted") !== "boolean") return invalidDraft();
+  const title = text(chapter.get("title"), 1, 255);
+  if (/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(title)) return invalidDraft();
+  const ids = ordered(chapter.get("screenOrder"), screens);
+  if (chapter.get("deleted") === true && ids.length) return invalidDraft();
+  return {id, title, screens: ids.map(screenId => materializeDemoScreen(screenId, screens.get(screenId), overlays))};
+}
 export function materializeDemoScreen(id: string, value: unknown, overlayRecords: Y.Map<unknown>): DemoScreen {
   const candidate = map(value);
   const screen = map(value, ["id", "title", "assetId", "altText", "width", "height", "fit", "overlayOrder", ...(candidate.has("deleted") ? ["deleted"] : [])]);
@@ -188,6 +204,7 @@ export function materializeDraft(doc: Y.Doc): Draft {
   };
   let result: Draft;
   const inactiveScreens: DemoScreen[] = [];
+  const inactiveChapters: DemoChapter[] = [];
   const inactiveSteps: DocumentStep[] = [];
   const inactiveText: DocumentText[] = [];
   const inactiveCallouts: DocumentCallout[] = [];
@@ -305,18 +322,30 @@ export function materializeDraft(doc: Y.Doc): Draft {
       if (screen.has("deleted") && typeof screen.get("deleted") !== "boolean") return invalidDraft();
       if (screen.get("deleted") === true) inactiveScreens.push(visitScreen(id));
     }
+    const usedChapters = new Set<string>();
+    for (const [id, value] of chapterRecords) {
+      const candidate = map(value);
+      if (candidate.get("deleted") === true) {
+        node(id, chapterRecords, ["title", "screenOrder", "deleted"]);
+        inactiveChapters.push(materializeDemoChapter(id, candidate, screenRecords, overlayRecords));
+        usedChapters.add(id);
+      }
+    }
     const chapters = chapterIds.map(id => {
-      const chapter = node(id, chapterRecords, ["title", "screenOrder"]);
+      const candidate = map(chapterRecords.get(id));
+      const chapter = node(id, chapterRecords, ["title", "screenOrder", ...(candidate.has("deleted") ? ["deleted"] : [])]);
+      materializeDemoChapter(id, chapter, screenRecords, overlayRecords);
+      usedChapters.add(id);
       const screens = ordered(chapter.get("screenOrder"), screenRecords).map(visitScreen);
       return { id, title: text(chapter.get("title"), 1, 255), screens };
     });
-    ensureUsed(chapterRecords, new Set(chapterIds)); ensureUsed(screenRecords, usedScreens); ensureUsed(overlayRecords, usedOverlays);
+    ensureUsed(chapterRecords, usedChapters); ensureUsed(screenRecords, usedScreens); ensureUsed(overlayRecords, usedOverlays);
     const screens = chapters.flatMap(chapter => chapter.screens);
     if (screens.at(-1)?.overlays.some(overlay => overlay.destination.type === "next")) return invalidDraft();
     result = { schemaVersion: 1, kind, title, summary, cover: null, chapters };
   }
   const encoder = new TextEncoder();
-  const inactiveBytes = (inactiveScreens.length ? encoder.encode(JSON.stringify(inactiveScreens)).byteLength : 0) + (inactiveGifs.length ? encoder.encode(JSON.stringify(inactiveGifs)).byteLength : 0) + (inactiveDividers.length ? encoder.encode(JSON.stringify(inactiveDividers)).byteLength : 0) + (inactiveHeaders.length ? encoder.encode(JSON.stringify(inactiveHeaders)).byteLength : 0) + (inactiveText.length ? encoder.encode(JSON.stringify(inactiveText)).byteLength : 0)
+  const inactiveBytes = (inactiveChapters.length ? encoder.encode(JSON.stringify(inactiveChapters)).byteLength : 0) + (inactiveScreens.length ? encoder.encode(JSON.stringify(inactiveScreens)).byteLength : 0) + (inactiveGifs.length ? encoder.encode(JSON.stringify(inactiveGifs)).byteLength : 0) + (inactiveDividers.length ? encoder.encode(JSON.stringify(inactiveDividers)).byteLength : 0) + (inactiveHeaders.length ? encoder.encode(JSON.stringify(inactiveHeaders)).byteLength : 0) + (inactiveText.length ? encoder.encode(JSON.stringify(inactiveText)).byteLength : 0)
     + (inactiveSections.length ? encoder.encode(JSON.stringify(inactiveSections)).byteLength : 0)
     + (inactiveCallouts.length ? encoder.encode(JSON.stringify(inactiveCallouts)).byteLength : 0)
     + (inactiveSteps.length ? encoder.encode(JSON.stringify(inactiveSteps)).byteLength : 0);

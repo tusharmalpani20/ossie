@@ -43,6 +43,7 @@ export type DemoScreen = {
   fit: "contain"; overlays: DemoGuide[];
 };
 export type DemoScreenInput = { assetId: string; title: string; altText: string };
+export type DemoChapterInput = { title: string };
 export type DemoChapter = { id: string; title: string; screens: DemoScreen[] };
 export type DemoDraft = {
   schemaVersion: 1; kind: "demo"; title: string; summary: string; cover: null;

@@ -28,7 +28,7 @@ export function getDraftLabel(doc: Y.Doc, path: DraftLabelPath): Y.Text {
     if (!(records instanceof Y.Map)) return invalidDraft();
     const found = records.get(draftId(path.id));
     if (!(found instanceof Y.Map) || found.get("id") !== path.id || (path.type === "step" || path.type === "header") && found.get("type") !== path.type || path.type === "guide" && found.get("type") !== "guide") return invalidDraft();
-    if((path.type === "section" || path.type === "step" || path.type === "header" || path.type === "screen") && found.get("deleted") === true)return invalidDraft();
+    if((path.type === "chapter" || path.type === "section" || path.type === "step" || path.type === "header" || path.type === "screen") && found.get("deleted") === true)return invalidDraft();
     if (path.type === "guide") {
       const screens = root.get("screens") as Y.Map<Y.Map<unknown>>;
       if ([...screens.values()].some(screen => screen.get("deleted") === true && (screen.get("overlayOrder") as Y.Array<string>).toArray().includes(path.id))) return invalidDraft();
