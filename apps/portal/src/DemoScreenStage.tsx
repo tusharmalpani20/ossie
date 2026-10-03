@@ -65,6 +65,8 @@ function ScreenImage({ projectId, screen, onFailure, position, selectedGuideId, 
       <div className={`demo-screen-image${placement ? " demo-guide-placement-stage" : ""}`} style={{ aspectRatio: `${screen.width} / ${screen.height}`, maxWidth: `${480 * screen.width / screen.height}px` }}
         onPointerDown={event => {
           if (!placement || !loaded || event.button !== 0 || !image.current || (event.target as HTMLElement).closest(".demo-guide-provisional")) return;
+          // Keep keyboard placement active after the image would otherwise take focus.
+          event.preventDefault();
           placement.onPoint(pointFromPointer(displayedImageBounds(image.current.getBoundingClientRect(), screen.width, screen.height), event.clientX, event.clientY));
           proposed.current?.focus();
         }}>
