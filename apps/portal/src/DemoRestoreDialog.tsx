@@ -113,7 +113,7 @@ export function DemoRestoreDialog({
                   : "Restore the whole Demo Working Draft, including its title, summary, Chapters, Screens, Guides, destinations, appearance and media references."}
         </DialogDescription>
         {view.error && (
-          <p className="form-error" role="alert">
+          <p className="ossie-alert" role="alert">
             {view.error}
           </p>
         )}
@@ -191,7 +191,7 @@ export function DemoRestoreDialog({
                   protected images verified, including retained hidden Screens.
                 </p>
                 {!!missing.length && (
-                  <div className="form-error" role="alert">
+                  <div className="ossie-alert" role="alert">
                     <p>
                       Restore is unavailable until these historical images can
                       be verified:
