@@ -8,6 +8,7 @@ import {
   demoChapterRecords,
   demoChapterPlacement,
   decodeDraft,
+  type DemoChapter,
   type DemoChapterInput,
   type DemoChapterPlacement,
   type DemoChapterProposal,
@@ -19,9 +20,10 @@ import type { ContentReceipt } from "./content-types";
 export type DemoChapterHistory = Omit<
   DemoChapterOperation,
   "sourceOperationId"
-> & { sourceOperationId: string };
+> & {
+  sourceOperationId: string;
+};
 import type { StructureView } from "./draft-structure-controller";
-
 const initial: StructureView = {
   pending: false,
   unknown: false,
@@ -43,7 +45,6 @@ function samePlacement(a: DemoChapterPlacement, b: DemoChapterPlacement) {
     a.nextChapterId === b.nextChapterId
   );
 }
-
 /** Chapter change has strict immutable receipts and GET-only uncertain recovery. */
 export class DraftDemoChapterController {
   view = { ...initial };
@@ -99,7 +100,7 @@ export class DraftDemoChapterController {
         this.olderGeneration();
         await this.authority();
         throw new Error(
-          "Check this insertion in its original Draft before reopening.",
+          "Check this Chapter change in its original Draft before reopening.",
         );
       }
       this.attempt = null;
@@ -161,7 +162,7 @@ export class DraftDemoChapterController {
       (value.content.generation === this.generation &&
         value.content.revision < operation.revision)
     )
-      throw new Error("The immutable initial Chapter could not be confirmed.");
+      throw new Error("The immutable reviewed Chapter could not be confirmed.");
     const bytes = Uint8Array.from(atob(value.stateBase64), (char) =>
       char.charCodeAt(0),
     );
@@ -178,7 +179,8 @@ export class DraftDemoChapterController {
         if (
           !record ||
           !record.managed ||
-          record.deleted !== (proposal.action === "remove")
+          record.deleted !==
+            (proposal.action === "remove" || proposal.action === "delete")
         )
           throw new Error(
             "The saved Chapter lifecycle could not be confirmed.",
@@ -196,7 +198,7 @@ export class DraftDemoChapterController {
               "The saved Chapter position could not be confirmed.",
             );
         }
-        // Every lifecycle result retains the exact initial payload, including hidden Chapters.
+        // Each lifecycle result retains the complete immutable unit, including hidden Screens/Guides.
         if (
           (await digest(JSON.stringify(record.chapter))) !== expectedDigest ||
           (proposal.action === "create" &&
@@ -205,7 +207,7 @@ export class DraftDemoChapterController {
                 initialDemoChapter(operation.chapterId, proposal.chapter!),
               ))
         )
-          throw new Error("The saved initial Chapter could not be confirmed.");
+          throw new Error("The saved reviewed Chapter could not be confirmed.");
       } finally {
         scratch.destroy();
       }
@@ -308,6 +310,7 @@ export class DraftDemoChapterController {
   private async submit(
     build: (current: ContentReceipt) => DemoChapterProposal,
     expectedDigest: string | null,
+    reviewedSnapshot: string | null = null,
   ) {
     if (!this.active || this.attempt || this.view.pending)
       throw new Error("Resolve the current Chapter change first.");
@@ -337,19 +340,25 @@ export class DraftDemoChapterController {
           this.olderGeneration();
         await this.authority();
         throw new Error(
-          "The Draft changed. Reopen its current generation before adding a Chapter.",
+          "The Draft changed. Reopen its current generation before changing a Chapter.",
         );
       }
       if (!this.allowed())
         throw new Error("The current Draft needs fresh confirmation.");
       const proposal = build(current);
       canonicalDemoChapterProposal({ contentId: this.contentId, ...proposal });
+      const immutableDigest =
+        reviewedSnapshot === null
+          ? expectedDigest
+          : await digest(reviewedSnapshot);
+      if (!this.active || sequence !== this.sequence || !this.allowed())
+        throw new Error("The Draft room changed.");
       return await new Promise<DemoChapterOperation>((resolve, reject) => {
         this.attempt = {
           id: crypto.randomUUID(),
           projectId: current.content.projectId,
           proposal: structuredClone(proposal),
-          expectedDigest,
+          expectedDigest: immutableDigest,
           resolve,
           reject,
         };
@@ -404,6 +413,100 @@ export class DraftDemoChapterController {
       }),
       null,
     );
+  }
+  delete(
+    chapterId: string,
+    placement: DemoChapterPlacement,
+    expectedRevision: number,
+    reviewedChapter: DemoChapter,
+  ) {
+    // Preserve exact native whitespace and the ordered Screen/Guide unit before flushing.
+    const snapshot = structuredClone(reviewedChapter);
+    if (snapshot.id !== chapterId)
+      throw new Error("Review the exact Chapter before deleting it.");
+    const frozenPlacement = validateDemoChapterPlacement(
+      structuredClone(placement),
+    );
+    return this.submit(
+      () => ({
+        generation: this.generation,
+        action: "delete",
+        chapterId,
+        chapter: null,
+        placement: frozenPlacement,
+        expectedRevision,
+        sourceOperationId: null,
+        expectedOperationId: null,
+      }),
+      null,
+      JSON.stringify(snapshot),
+    );
+  }
+  /** Review a visible complete Chapter only after native edits have persisted. */
+  async reviewDeletion(chapterId: string) {
+    if (!this.active || this.attempt || this.view.pending)
+      throw new Error("Resolve the current Chapter change first.");
+    const sequence = ++this.sequence;
+    this.view = { ...initial, pending: true };
+    this.publish();
+    try {
+      await this.flush();
+      const current = await this.request<ContentReceipt>(
+        `/api/contents/${this.contentId}`,
+      );
+      if (!this.active || sequence !== this.sequence)
+        throw new Error("The Draft room closed.");
+      if (
+        current.content.id !== this.contentId ||
+        current.content.kind !== "demo" ||
+        current.draft.kind !== "demo" ||
+        current.content.generation !== this.generation
+      ) {
+        if (current.content.generation !== this.generation)
+          this.olderGeneration();
+        await this.authority();
+        throw new Error(
+          "Reopen the current Draft before reviewing Chapter deletion.",
+        );
+      }
+      if (
+        !this.allowed() ||
+        !Number.isSafeInteger(current.content.revision) ||
+        current.content.revision < 1
+      )
+        throw new Error("The current Draft needs fresh confirmation.");
+      const chapter = current.draft.chapters.find(
+        (chapter) => chapter.id === chapterId,
+      );
+      if (!chapter)
+        throw new Error(
+          "The Chapter is unavailable. Review the current Draft.",
+        );
+      return {
+        draft: structuredClone(current.draft),
+        chapter: structuredClone(chapter),
+        placement: demoChapterPlacement(current.draft, chapterId),
+        revision: current.content.revision,
+      };
+    } catch (reason) {
+      if (reason instanceof ApiError && reason.status === 401) this.denied();
+      else if (
+        reason instanceof ApiError &&
+        [403, 404, 410].includes(reason.status)
+      ) {
+        try {
+          await this.authority();
+        } catch {
+          /* Preserve the original read failure. */
+        }
+      }
+      throw reason;
+    } finally {
+      if (this.active && sequence === this.sequence) {
+        this.view.pending = false;
+        this.publish();
+      }
+    }
   }
   /** Review only an explicit adjacent gap after native persistence. */
   async review(placement: DemoChapterPlacement) {
@@ -491,7 +594,10 @@ export class DraftDemoChapterController {
     return this.submit(
       () => ({
         generation: this.generation,
-        action: direction === "undo" ? "remove" : "restore",
+        action:
+          (direction === "undo") !== (frozen.action === "delete")
+            ? "remove"
+            : "restore",
         chapterId: frozen.chapterId,
         chapter: null,
         placement: frozen.placement,

@@ -1,6 +1,7 @@
 import type {
   ActorDraftUndo,
   DemoChapterInput,
+  DemoChapter,
   DemoChapterPlacement,
 } from "@ossie/shared";
 import {
@@ -16,7 +17,7 @@ type Room = DraftActionControllers & {
   history: DraftSessionHistory;
   demoChapters: DraftDemoChapterController;
 };
-/** Empty Chapter insertion and its confirmed selection belong only to the same live room. */
+/** Chapter changes and confirmed selection belong only to the same live room. */
 export function createDraftDemoChapterActions(getRoom: () => Room | null) {
   function prepare() {
     const room = getRoom();
@@ -51,6 +52,29 @@ export function createDraftDemoChapterActions(getRoom: () => Room | null) {
     ) {
       const room = prepare(),
         operation = await room.demoChapters.create(input, placement, revision);
+      confirmed(room);
+      room.history.confirmDemoChapter(operation);
+      return operation.chapterId;
+    },
+    async reviewDemoChapterDeletion(chapterId: string) {
+      const room = prepare(),
+        review = await room.demoChapters.reviewDeletion(chapterId);
+      confirmed(room);
+      return review;
+    },
+    async deleteDemoChapter(
+      chapterId: string,
+      placement: DemoChapterPlacement,
+      revision: number,
+      chapter: DemoChapter,
+    ) {
+      const room = prepare(),
+        operation = await room.demoChapters.delete(
+          chapterId,
+          placement,
+          revision,
+          chapter,
+        );
       confirmed(room);
       room.history.confirmDemoChapter(operation);
       return operation.chapterId;
