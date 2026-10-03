@@ -214,13 +214,18 @@ export function DemoRestoreDialog({
         )}
         {operation && outcome && (
           <>
-            <p>
-              <strong>{outcome.content.title}</strong>
-            </p>
-            <p>
-              Restore recorded at {historyTime(operation.createdAt)} · revision{" "}
-              {operation.revision} · generation {operation.generation}.
-            </p>
+            <div className="document-restore-states">
+              <section>
+                <strong>Confirmed Restore receipt</strong>
+                <p>Generation {operation.generation} · Revision {operation.revision}</p>
+                <p>Recorded at {historyTime(operation.createdAt)}</p>
+              </section>
+              <section>
+                <strong>Current saved Draft</strong>
+                <p className="document-history-text">{outcome.content.title}</p>
+                <p>Generation {outcome.content.generation} · Revision {outcome.content.revision} · {counts(outcome.draft)}</p>
+              </section>
+            </div>
             <p className="content-note">
               {currentIsRestore
                 ? "The saved Draft returned with this confirmation matches the restore. Opening the editor loads the latest current state."
