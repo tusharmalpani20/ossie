@@ -2,6 +2,7 @@ import { createDraftDemoGuideActions } from "./draft-demo-guide-actions";
 import { DraftDemoGuideController } from "./draft-demo-guide-controller";
 import { createDraftDemoGuideDestinationActions } from "./draft-demo-guide-destination-actions";
 import { DraftDemoGuideDestinationController } from "./draft-demo-guide-destination-controller";
+import { createDraftGuideAppearanceActions } from "./draft-guide-appearance-actions";
 import { createDraftGuidePointActions } from "./draft-guide-point-actions";
 import { initialDraftCollaborationView as initial, type DraftCollaborationView as View, type DraftPresence as Presence } from "./draft-collaboration-view";
 import { createDraftDemoChapterMoveActions } from "./draft-demo-chapter-move-actions";
@@ -675,6 +676,7 @@ export function useDraftCollaboration(
     ...createDraftDemoScreenMoveActions(() => runtime.current),
     ...createDraftDemoChapterMoveActions(() => runtime.current),
     ...createDraftGuidePointActions(() => runtime.current),
+    ...createDraftGuideAppearanceActions(() => runtime.current),
     ...createDraftDemoGuideDestinationActions(() => runtime.current),
     ...createDraftDemoGuideActions(() => runtime.current),
     checkGif: () => runtime.current?.gifs.check(),

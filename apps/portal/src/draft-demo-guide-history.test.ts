@@ -11,6 +11,7 @@ import {
   removeDemoGuide,
   restoreDemoGuide,
   editDraftGuidePoint,
+  editDraftGuideAppearance,
   editDraftGuideDestination,
   type DemoDraft,
   type DemoGuideOperation,
@@ -237,7 +238,7 @@ test("Guide lifecycle copies sources, deduplicates, bounds actor100 and keeps fa
   }
 });
 
-test("captured native body and point edits compose with permanent deletion adoption and source orientation", async () => {
+test("captured native appearance, body and point edits compose with permanent deletion adoption and source orientation", async () => {
   const f = fixture(),
     id = f.screen.overlays[0]!.id;
   const map = (
@@ -256,6 +257,8 @@ test("captured native body and point edits compose with permanent deletion adopt
     latest = crypto.randomUUID();
   const source = latest;
   try {
+    editDraftGuideAppearance(f.doc, id, { placement: "left", pointerVisible: false }, f.actor.origin);
+    f.actor.stopCapturing();
     f.actor.edit({ type: "guide", id, field: "body" }, "Own body 🐙");
     f.actor.stopCapturing();
     editDraftGuidePoint(f.doc, id, { x: 0.5, y: 0.75 }, f.actor.origin);
@@ -291,7 +294,8 @@ test("captured native body and point edits compose with permanent deletion adopt
       };
       return f.history.run(...args);
     };
-    expect(f.history.undo).toHaveLength(3);
+    expect(f.history.undo).toHaveLength(4);
+    await run("undo");
     await run("undo");
     await run("undo");
     await run("undo");
@@ -300,6 +304,8 @@ test("captured native body and point edits compose with permanent deletion adopt
     expect(map.get("screenId")).toBe(f.screen.id);
     await run("redo");
     await run("redo");
+    await run("redo");
+    expect(f.draft().chapters[0]!.screens[0]!.overlays[0]!.appearance).toEqual({ placement: "left", pointerVisible: false });
     expect(f.draft().chapters[0]!.screens[0]!.overlays[0]!.body).toBe(
       "Own body 🐙",
     );

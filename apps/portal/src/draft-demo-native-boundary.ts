@@ -70,6 +70,7 @@ function destinationBoundary(value: unknown) {
 function retainedGuide(map: Y.Map<unknown>) {
   return {
     value: retained(map),
+    appearanceOwnership: ["bubblePlacement", "pointerVisible"].map((key) => [key, identityItem(map._map.get(key))]),
     scalarOwnership: [...map]
       .filter(([, value]) => !(value instanceof Y.AbstractType))
       .sort(([a], [b]) => a.localeCompare(b))
@@ -210,6 +211,7 @@ export function nativeDemoBoundary(doc: Y.Doc) {
           map: identity(map),
           hidden: hiddenOverlays.has(id) ? retainedGuide(map) : undefined,
           fields: [...map]
+            .filter(([key]) => key !== "bubblePlacement" && key !== "pointerVisible")
             .sort(([a], [b]) => a.localeCompare(b))
             .map(([key, value]) => [
               key,
