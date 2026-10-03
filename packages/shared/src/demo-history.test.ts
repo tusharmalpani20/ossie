@@ -1,0 +1,40 @@
+import { expect, test } from "bun:test";
+import { DEMO_HISTORY_FILTERS, DEMO_HISTORY_OPERATIONS, DEMO_HISTORY_EDIT_FIELDS, demoHistoryOperationInfo } from "./demo-history";
+
+test("Demo creation identifies captured Screens and blank Demos, with a Demo-only unknown fallback", () => {
+  expect(demoHistoryOperationInfo("content.draft.created", { source: "capture" })).toEqual({ type: "creation", label: "Demo created", summary: "Created from captured Screens." });
+  expect(demoHistoryOperationInfo("content.draft.created", {})).toEqual({ type: "creation", label: "Demo created", summary: "Created a blank Demo." });
+  expect(demoHistoryOperationInfo("unrecognized.operation", { private: "private prose" })).toEqual({ type: "other", label: "Saved Demo change", summary: "Saved a Demo change." });
+});
+test("Native Demo summaries cover current positive fields in stable order without private prose or Document blocks", () => {
+  const changes = { title: true, summary: true, chapterLabels: 1, screenLabels: 2, guideLabels: 1, guidePositions: 2, guideAppearances: 1, bodies: 2,
+    guideTitle: "PRIVATE", body: "PRIVATE", point: { x: .5, y: .5 }, sectionLabels: 7, addedText: ["PRIVATE"] };
+  expect(demoHistoryOperationInfo("content.draft.edited", { changes })).toEqual({ type: "editing", label: "Demo edited", summary: "Title edited; Summary edited; Chapter text edited; 2 Screen texts edited; Guide text edited; 2 Guide positions edited; Guide appearance edited; 2 Guide bodies edited." });
+  expect(DEMO_HISTORY_EDIT_FIELDS.map(field => field.key)).toEqual(["title", "summary", "chapterLabels", "screenLabels", "guideLabels", "guidePositions", "guideAppearances", "bodies"]);
+});
+test("Nonpositive, malformed and unknown native audit values do not produce searchable change claims", () => {
+  for (const changes of [null, [], { title: "true", summary: 1 }, { chapterLabels: 0, screenLabels: -1, guideLabels: 1.5, guidePositions: "2", guideAppearances: NaN, bodies: Infinity },
+    { bodies: Number.MAX_SAFE_INTEGER + 1, privateText: "PRIVATE" }])
+    expect(demoHistoryOperationInfo("content.draft.edited", { changes })).toEqual({ type: "editing", label: "Demo edited", summary: "Demo edited." });
+  expect(demoHistoryOperationInfo("content.draft.edited", null).summary).toBe("Demo edited.");
+});
+test("Every shipped Guide, Screen and Chapter lifecycle distinguishes insertion and ordinary deletion without exposing snapshots", () => {
+  const privateSummary = { changes: { guideTitle: "PRIVATE", screenTitle: "PRIVATE", chapterTitle: "PRIVATE", body: "PRIVATE", placement: "PRIVATE", initial_guide: "PRIVATE", sourceOperationId: "PRIVATE" } };
+  for (const [unit, prefix, label] of [["guide", "demo-guide", "Guide"], ["screen", "demo-screen", "Demo Screen"], ["chapter", "demo-chapter", "Demo Chapter"]] as const) {
+    for (const [suffix, outcome, family] of [["created", "added", "insertion"], ["removed", "insertion undone", "insertion"], ["restored", "insertion restored", "insertion"], ["deleted", "deleted", "deletion"], ["delete_undone", "deletion undone", "deletion"], ["delete_redone", "deletion redone", "deletion"]] as const)
+      expect(demoHistoryOperationInfo(`content.draft.demo_${unit}_${suffix}`, privateSummary)).toEqual({ type: `${prefix}-${family}`, label: `${label} ${outcome}`, summary: `${label} ${outcome}.` });
+  }
+});
+test("Ordering and destination originals/inverses have fixed readable mappings, independent of raw private audit fields", () => {
+  for (const [unit, label] of [["screen", "Demo Screen"], ["chapter", "Demo Chapter"]] as const)
+    for (const [suffix, outcome] of [["moved", "moved"], ["move_undone", "move undone"], ["move_redone", "move redone"]] as const)
+      expect(demoHistoryOperationInfo(`content.draft.demo_${unit}_${suffix}`, { changes: { title: "PRIVATE", fromPosition: 1, toPosition: 2 } })).toEqual({ type: `demo-${unit}-order`, label: `${label} ${outcome}`, summary: `${label} ${outcome}.` });
+  for (const [suffix, label] of [["changed", "Guide destination changed"], ["undone", "Guide destination change undone"], ["redone", "Guide destination change redone"]])
+    expect(demoHistoryOperationInfo(`content.draft.demo_guide_destination_${suffix}`, { changes: { url: "https://PRIVATE.test", screenId: "PRIVATE", chapterId: "PRIVATE" } })).toEqual({ type: "demo-guide-destination", label, summary: `${label}.` });
+});
+test("Filters expose exactly supported Demo families and each mapped operation has one filter", () => {
+  expect(DEMO_HISTORY_FILTERS.map(filter => filter.value)).toEqual(["all", "creation", "editing", "demo-chapter-insertion", "demo-chapter-deletion", "demo-chapter-order", "demo-screen-insertion", "demo-screen-deletion", "demo-screen-order", "demo-guide-insertion", "demo-guide-deletion", "demo-guide-destination", "other"]);
+  expect(DEMO_HISTORY_OPERATIONS).toHaveLength(29);
+  expect(new Set(DEMO_HISTORY_OPERATIONS.map(info => info.operation)).size).toBe(29);
+  for (const info of DEMO_HISTORY_OPERATIONS) expect(DEMO_HISTORY_FILTERS.some(filter => filter.value === info.type)).toBe(true);
+});

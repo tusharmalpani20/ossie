@@ -1,0 +1,138 @@
+import type { DemoDraft } from "./draft-types";
+export type DemoHistoryType =
+  | "creation" | "editing" | "other"
+  | "demo-chapter-insertion" | "demo-chapter-deletion" | "demo-chapter-order"
+  | "demo-screen-insertion" | "demo-screen-deletion" | "demo-screen-order"
+  | "demo-guide-insertion" | "demo-guide-deletion" | "demo-guide-destination";
+export type DemoHistoryContext = {
+  id: string;
+  projectId: string;
+  kind: "demo";
+  title: string;
+  revision: number;
+  generation: number;
+};
+export type DemoHistoryEvent = {
+  id: string;
+  auditEventId: string;
+  actor: { id: string; name: string };
+  createdAt: string;
+  operation: string;
+  type: DemoHistoryType;
+  label: string;
+  summary: string;
+  contentTitle: string;
+  generation: number;
+  revision: number;
+};
+export type DemoHistoryActor = { id: string; name: string; count: number };
+export type DemoHistoryList = {
+  content: DemoHistoryContext;
+  items: DemoHistoryEvent[];
+  total: number;
+  totalAll: number;
+  page: number;
+  pageSize: number;
+};
+export type DemoHistoryActors = {
+  items: DemoHistoryActor[];
+  total: number;
+  page: number;
+  pageSize: number;
+};
+export type DemoHistoryDetail = {
+  content: DemoHistoryContext;
+  event: DemoHistoryEvent;
+  before: DemoDraft | null;
+  after: DemoDraft;
+};
+export const DEMO_HISTORY_FILTERS: ReadonlyArray<{ value: DemoHistoryType | "all"; label: string }> = [
+  { value: "all", label: "All changes" },
+  { value: "creation", label: "Creation" },
+  { value: "editing", label: "Editing" },
+  { value: "demo-chapter-insertion", label: "Chapter insertion" },
+  { value: "demo-chapter-deletion", label: "Chapter deletion" },
+  { value: "demo-chapter-order", label: "Chapter order" },
+  { value: "demo-screen-insertion", label: "Screen insertion" },
+  { value: "demo-screen-deletion", label: "Screen deletion" },
+  { value: "demo-screen-order", label: "Screen order" },
+  { value: "demo-guide-insertion", label: "Guide insertion" },
+  { value: "demo-guide-deletion", label: "Guide deletion" },
+  { value: "demo-guide-destination", label: "Guide destination" },
+  { value: "other", label: "Other changes" },
+];
+export const DEMO_HISTORY_OPERATIONS: ReadonlyArray<{ operation: string; type: DemoHistoryType; label: string }> = [
+  { operation: "content.draft.created", type: "creation", label: "Demo created" },
+  { operation: "content.draft.edited", type: "editing", label: "Demo edited" },
+  { operation: "content.draft.demo_chapter_created", type: "demo-chapter-insertion", label: "Demo Chapter added" },
+  { operation: "content.draft.demo_chapter_removed", type: "demo-chapter-insertion", label: "Demo Chapter insertion undone" },
+  { operation: "content.draft.demo_chapter_restored", type: "demo-chapter-insertion", label: "Demo Chapter insertion restored" },
+  { operation: "content.draft.demo_chapter_deleted", type: "demo-chapter-deletion", label: "Demo Chapter deleted" },
+  { operation: "content.draft.demo_chapter_delete_undone", type: "demo-chapter-deletion", label: "Demo Chapter deletion undone" },
+  { operation: "content.draft.demo_chapter_delete_redone", type: "demo-chapter-deletion", label: "Demo Chapter deletion redone" },
+  { operation: "content.draft.demo_chapter_moved", type: "demo-chapter-order", label: "Demo Chapter moved" },
+  { operation: "content.draft.demo_chapter_move_undone", type: "demo-chapter-order", label: "Demo Chapter move undone" },
+  { operation: "content.draft.demo_chapter_move_redone", type: "demo-chapter-order", label: "Demo Chapter move redone" },
+  { operation: "content.draft.demo_screen_created", type: "demo-screen-insertion", label: "Demo Screen added" },
+  { operation: "content.draft.demo_screen_removed", type: "demo-screen-insertion", label: "Demo Screen insertion undone" },
+  { operation: "content.draft.demo_screen_restored", type: "demo-screen-insertion", label: "Demo Screen insertion restored" },
+  { operation: "content.draft.demo_screen_deleted", type: "demo-screen-deletion", label: "Demo Screen deleted" },
+  { operation: "content.draft.demo_screen_delete_undone", type: "demo-screen-deletion", label: "Demo Screen deletion undone" },
+  { operation: "content.draft.demo_screen_delete_redone", type: "demo-screen-deletion", label: "Demo Screen deletion redone" },
+  { operation: "content.draft.demo_screen_moved", type: "demo-screen-order", label: "Demo Screen moved" },
+  { operation: "content.draft.demo_screen_move_undone", type: "demo-screen-order", label: "Demo Screen move undone" },
+  { operation: "content.draft.demo_screen_move_redone", type: "demo-screen-order", label: "Demo Screen move redone" },
+  { operation: "content.draft.demo_guide_created", type: "demo-guide-insertion", label: "Guide added" },
+  { operation: "content.draft.demo_guide_removed", type: "demo-guide-insertion", label: "Guide insertion undone" },
+  { operation: "content.draft.demo_guide_restored", type: "demo-guide-insertion", label: "Guide insertion restored" },
+  { operation: "content.draft.demo_guide_deleted", type: "demo-guide-deletion", label: "Guide deleted" },
+  { operation: "content.draft.demo_guide_delete_undone", type: "demo-guide-deletion", label: "Guide deletion undone" },
+  { operation: "content.draft.demo_guide_delete_redone", type: "demo-guide-deletion", label: "Guide deletion redone" },
+  { operation: "content.draft.demo_guide_destination_changed", type: "demo-guide-destination", label: "Guide destination changed" },
+  { operation: "content.draft.demo_guide_destination_undone", type: "demo-guide-destination", label: "Guide destination change undone" },
+  { operation: "content.draft.demo_guide_destination_redone", type: "demo-guide-destination", label: "Guide destination change redone" },
+];
+// Shared positive fields and fixed phrases let the SQL search match visible summaries
+// without indexing raw private labels, bodies, target URLs or receipt metadata.
+export const DEMO_HISTORY_EDIT_FIELDS = [
+  { key: "title", kind: "boolean", singular: "Title edited", plural: "Title edited" },
+  { key: "summary", kind: "boolean", singular: "Summary edited", plural: "Summary edited" },
+  { key: "chapterLabels", kind: "count", singular: "Chapter text edited", plural: "Chapter texts edited" },
+  { key: "screenLabels", kind: "count", singular: "Screen text edited", plural: "Screen texts edited" },
+  { key: "guideLabels", kind: "count", singular: "Guide text edited", plural: "Guide texts edited" },
+  { key: "guidePositions", kind: "count", singular: "Guide position edited", plural: "Guide positions edited" },
+  { key: "guideAppearances", kind: "count", singular: "Guide appearance edited", plural: "Guide appearances edited" },
+  { key: "bodies", kind: "count", singular: "Guide body edited", plural: "Guide bodies edited" },
+] as const;
+export const DEMO_HISTORY_CAPTURE_SUMMARY = "Created from captured Screens.";
+export const DEMO_HISTORY_BLANK_SUMMARY = "Created a blank Demo.";
+export const DEMO_HISTORY_OTHER_LABEL = "Saved Demo change";
+export const DEMO_HISTORY_OTHER_SUMMARY = "Saved a Demo change.";
+function record(value: unknown): Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+    ? value as Record<string, unknown> : {};
+}
+export function demoHistoryOperationInfo(operation: string, summary: unknown): {
+  type: DemoHistoryType;
+  label: string;
+  summary: string;
+} {
+  const info = DEMO_HISTORY_OPERATIONS.find(item => item.operation === operation);
+  if (!info) return { type: "other", label: DEMO_HISTORY_OTHER_LABEL, summary: DEMO_HISTORY_OTHER_SUMMARY };
+  const data = record(summary);
+  if (info.type === "creation")
+    return { type: info.type, label: info.label, summary: data.source === "capture" ? DEMO_HISTORY_CAPTURE_SUMMARY : DEMO_HISTORY_BLANK_SUMMARY };
+  const parts: string[] = [];
+  if (info.type === "editing") {
+    const changes = record(data.changes);
+    for (const field of DEMO_HISTORY_EDIT_FIELDS) {
+      const value = changes[field.key];
+      if (field.kind === "boolean") {
+        if (value === true) parts.push(field.singular);
+      } else if (typeof value === "number" && Number.isSafeInteger(value) && value > 0) {
+        parts.push(value === 1 ? field.singular : `${value} ${field.plural}`);
+      }
+    }
+  }
+  return { type: info.type, label: info.label, summary: parts.length ? `${parts.join("; ")}.` : `${info.label}.` };
+}
