@@ -18,7 +18,7 @@ import { api, ApiError } from "./api";
 import type { ContentReceipt } from "./content-types";
 import { groups, type Field } from "./draft-editor-fields";
 import { labelKey, useDraftCollaboration } from "./useDraftCollaboration";
-import { beforeNavigateEvent } from "./navigation";
+import { beforeNavigateEvent, useBrowserLocation, type NavigationRequest } from "./navigation";
 import { DemoScreenStage } from "./DemoScreenStage";
 import { useDemoGuideAppearance } from "./useDemoGuideAppearance";
 import { DemoGuideAppearanceFields } from "./DemoGuideAppearanceFields";
@@ -32,6 +32,9 @@ import { demoChapterDeletionSelection } from "./demo-chapter-deletion-selection"
 import { demoDeletionSelection } from "./demo-deletion-selection";
 import { DemoChapterMoveDialog } from "./DemoChapterMoveDialog";
 import { DemoNavigationIssues } from "./DemoNavigationIssues";
+import { DemoPrivatePreview } from "./DemoPrivatePreview";
+import { useDemoPreview } from "./useDemoPreview";
+import { isDemoPreviewTransition } from "./demo-preview-route";
 import { DemoChapterInsertDialog } from "./DemoChapterInsertDialog";
 import "./draft-editor.css";
 import "./demo-draft-editor.css";
@@ -42,6 +45,10 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
   onAccessLost: () => void;
 }) {
   const collaboration = useDraftCollaboration(receipt, onAccessLost);
+  const acceptedRoute = useBrowserLocation();
+  const acceptedRouteRef = useRef(acceptedRoute);
+  acceptedRouteRef.current = acceptedRoute;
+  const [previewGenerationChanged, setPreviewGenerationChanged] = useState(false);
   const [guidePlacement, setGuidePlacement] = useState<{ screenId: string; point: GuidePoint } | null>(null);
   const [guideReview, setGuideReview] = useState(false);
   const [loadedScreen, setLoadedScreen] = useState<string | null>(null);
@@ -75,6 +82,7 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
     heading.current?.focus();
     const guard = (event: Event) => {
       collaboration.boundary();
+      if (isDemoPreviewTransition(acceptedRouteRef.current, (event as NavigationRequest).detail.destination, receipt.content.id)) return;
       if (guarded.current || collaboration.hasUnconfirmedChanges()) {
         event.preventDefault();
         setNotice("Your changes are not confirmed. Correct incomplete labels and reconnect before leaving.");
@@ -143,6 +151,16 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
     }
   }
   const insertionDisabled = !!guidePlacement || unresolved || guidePosition.dirty || guideAppearance.dirty || destinationDirty || !collaboration.connected || !collaboration.synced;
+  const preview = useDemoPreview({ receipt, eligible: !insertionDisabled && !collaboration.error,
+    canEnter: () => !guarded.current && !collaboration.hasUnconfirmedChanges(),
+    onDenied: onAccessLost, onGenerationChanged: () => { setPreviewGenerationChanged(true); collaboration.retry(); }, boundary: collaboration.boundary });
+  const previewWasOpen = useRef(preview.requested);
+  useEffect(() => {
+    if (previewWasOpen.current && !preview.requested) {
+      window.requestAnimationFrame(() => document.getElementById("demo-selected-heading")?.focus());
+    }
+    previewWasOpen.current = preview.requested;
+  }, [preview.requested]);
   function cancelGuidePlacement() {
     setGuidePlacement(null);
     requestAnimationFrame(() => {
@@ -220,11 +238,15 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
     : collaboration.error ? "Sync unconfirmed · Check connection"
     : !collaboration.connected ? draft ? "Disconnected · Sync unconfirmed" : "Connecting…"
     : !collaboration.synced ? "Syncing Draft…" : collaboration.pending ? "Saving…" : "All changes saved";
+  if (preview.requested) return <DemoPrivatePreview state={preview.state} verified={!insertionDisabled && !collaboration.error}
+    outdated={preview.state.status === "ready" && !!draft && JSON.stringify(preview.state.receipt.draft) !== JSON.stringify(draft)}
+    onClose={preview.close} onReload={() => void preview.reload()} onFailure={mediaFailure} />;
+  if (previewGenerationChanged) return <section className="collection-state"><h1>The Draft was replaced</h1><p>Reopen the current saved Draft before editing or previewing it.</p><Button onClick={onBack}>Reopen saved Draft</Button></section>;
   return <section className="draft-editor demo-draft-editor">
     <div className="collection-heading"><div>
       <Button variant="neutral" disabled={unresolved || guidePosition.dirty || guideAppearance.dirty || destinationDirty || !!guidePlacement} onClick={onBack}>Back to saved Draft</Button>
       <h1 ref={heading} tabIndex={-1}>Edit Demo</h1><p>Private Working Draft · {draft?.title ?? receipt.content.title}</p>
-    </div></div>
+    </div><Button disabled={insertionDisabled || !!collaboration.error || !orderedScreens.length} onClick={preview.open}>Preview Demo</Button></div>
     <div className="draft-editor-status" role="status"><strong>{status}</strong>
       {(!collaboration.connected || collaboration.error) && !collaboration.stale && <Button variant="neutral" onClick={collaboration.retry}>Reconnect &amp; check</Button>}
       {collaboration.demoGuideDestination.unknown && !guide && <Button variant="neutral" disabled={collaboration.demoGuideDestination.pending} onClick={() => void collaboration.checkDemoGuideDestination()}>Check destination outcome</Button>}

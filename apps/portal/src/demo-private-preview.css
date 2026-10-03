@@ -1,0 +1,34 @@
+.workspace-frame:has(.demo-private-preview) { grid-template-columns: minmax(0, 1fr); }
+.workspace-frame:has(.demo-private-preview) > .workspace-sidebar,
+.workspace-content:has(.demo-private-preview) > .organization-heading { display: none; }
+.demo-private-preview { display: grid; gap: 12px; width: 100%; max-width: 1180px; margin-inline: auto; min-width: 0; }
+.demo-preview-header, .demo-preview-title, .demo-preview-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+.demo-private-preview h1 { font-size: 30px; line-height: 1.2; margin: 0; font-weight: 700; }
+.demo-preview-title span { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; }
+.demo-private-preview h1, .demo-private-preview h2, .demo-private-preview h3, .demo-private-preview p, .demo-preview-outbound { overflow-wrap: anywhere; }
+.demo-preview-screen-title { font-size: 24px; }
+.demo-preview-instruction, .demo-preview-navigation, .demo-preview-complete { display: grid; gap: 16px; }
+.demo-preview-instruction h3 { font-size: 22px; }
+.demo-preview-instruction-copy p { white-space: pre-wrap; }
+.demo-preview-instruction button, .demo-preview-actions button { white-space: normal; height: auto; min-height: 44px; }
+.demo-preview-outbound { display: block; color: var(--foreground); text-decoration: underline; min-height: 44px; padding-block: 12px; }
+.demo-preview-outbound[aria-disabled="true"] { opacity: .65; }
+.demo-private-preview .demo-guide-bubble { background: var(--surface); color: var(--foreground); }
+.demo-private-preview .demo-guide-bubble-pointer line { stroke: var(--border); }
+.demo-preview-navigation { padding-block: 12px; border-top: 1px solid var(--border); }
+.demo-preview-return-compact { display: none; }
+@media (min-width: 641px) { .demo-preview-instruction-copy { display: none; } }
+.demo-preview-media-unready .demo-preview-instruction-copy { display: block; }
+@media (max-width: 640px) {
+  .demo-private-preview { gap: 16px; }
+  .demo-private-preview h1 { font-size: 26px; }
+  body:has(.demo-private-preview) .workspace-header > span { display: none; }
+  .demo-preview-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 12px; }
+  .demo-preview-header p { font-size: 12px; line-height: 1.4; }
+  .demo-preview-return-full, .demo-preview-boundary-note { display: none; }
+  .demo-preview-return-compact { display: inline; }
+  .demo-preview-title span { padding: 6px 10px; font-size: 12px; }
+  .demo-private-preview .demo-guide-bubble, .demo-private-preview .demo-guide-bubble-pointer { display: none; }
+  .demo-preview-actions { justify-content: flex-start; }
+  .demo-preview-actions button { flex: 1 1 140px; }
+}

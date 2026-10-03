@@ -171,6 +171,7 @@ export function ContentLibrary({
     const next = new URLSearchParams(params);
     if (Object.hasOwn(values, "contentId") && values.contentId !== selected) {
       next.delete("contentEdit");
+      next.delete("demoPreview");
       for (const name of [...next.keys()])
         if (name.startsWith("history")) next.delete(name);
     }
@@ -334,7 +335,7 @@ export function ContentLibrary({
         id={selected}
         projectId={project.id}
         kind={kind}
-        initialEditing={params.get("contentEdit") === "1"}
+        initialEditing={params.get("contentEdit") === "1" || (kind === "demo" && params.get("demoPreview") === "1")}
         checkAuthority={checkAuthority}
         onAccessLost={loseAccess}
         onHistory={() => update({ history: 1, contentEdit: null })}
