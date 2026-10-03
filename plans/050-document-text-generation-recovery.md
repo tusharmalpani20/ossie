@@ -1,6 +1,6 @@
 # Text outcome recovery after Draft generation restore
 
-Status: implemented and verified; checkpoint pending push. Continue the full application goal after verification; work on existing main with focused commits.
+Status: implemented and verified; pushed to origin/main at `683f3b2915c0d9e57e67d5362720b78cf34bf53d`, exact remote SHA verified. Continue the full application goal after verification; work on existing main with focused commits.
 
 ## Purpose and scope
 
