@@ -1,3 +1,4 @@
+import {changedManagedDemoGuides} from './collaboration-demo-guide-causality';
 import * as Y from 'yjs';
 import type { DemoChapterRecord, DemoScreenRecord } from '@ossie/shared';
 import { ApiError } from './core';
@@ -27,6 +28,7 @@ function sameOrder(a: Y.Array<unknown>, b: Y.Array<unknown>) {
 }
 /** Demo native writes may edit labels, never replace their authoring containers. */
 export function assertRawDemoRecords(previous: Saved, current: Saved) {
+    const changedGuides = new Set(changedManagedDemoGuides(previous, current));
     const oldChapters = new Map(previous.chapters.map(r=>[r.id,r]));
     if(oldChapters.size !== current.chapters.length)throw invalid();
     for(const after of current.chapters){
@@ -64,6 +66,13 @@ export function assertRawDemoRecords(previous: Saved, current: Saved) {
                 if (!target)
                     throw invalid();
                 same(value, target);
+                if (collection === 'overlays') {
+                    for (const key of ['screenId','deleted']) {
+                        const oldItem=value._map.get(key)?.id,newItem=target._map.get(key)?.id;
+                        if(value.has(key)!==target.has(key)||value.get(key)!==target.get(key)||oldItem?.client!==newItem?.client||oldItem?.clock!==newItem?.clock)throw invalid();
+                    }
+                    if(value.get('deleted')===true && changedGuides.has(id))throw invalid();
+                }
                 for (const [field, content] of value) {
                     // Legacy adoption is trusted initial-load preparation, never a raw write.
                     if (collection === "overlays" && field === "body" && content === "" && target.get(field) !== "") throw invalid();

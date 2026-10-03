@@ -34,7 +34,7 @@ function native(doc: Y.Doc, id: string) {
             break;
         }
     }
-    return JSON.stringify({ membership, map: screen._item?.id, title: ownership(screen.get('title') as Y.Text), alt: ownership(screen.get('altText') as Y.Text), order: ownership(order), overlays: order.toArray().map(id => {
+    return JSON.stringify({ membership, map: screen._item?.id, retainedGuideFlags: [...overlays].filter(([,g])=>g.get("screenId")===id).map(([id,g])=>({id,owner:g.get("screenId"),deleted:g.get("deleted"),items:["screenId","deleted"].map(k=>g._map.get(k)?.id)})).sort((a,b)=>a.id.localeCompare(b.id)), title: ownership(screen.get('title') as Y.Text), alt: ownership(screen.get('altText') as Y.Text), order: ownership(order), overlays: order.toArray().map(id => {
             const overlay = overlays.get(id as string)!, point = overlay.get('point') as Y.Map<number>;
             // Scalar ownership survives even when a peer returns to equal coordinates
             // within one native batch, without a canonical revision or audit.

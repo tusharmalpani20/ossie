@@ -1,3 +1,5 @@
+import type {DemoGuideProposal} from '@ossie/shared';
+import {readDemoGuideOperation,commitDemoGuideOperation} from './demo-guide-operations';
 import {readDemoGuideDestinationOperation,commitDemoGuideDestinationOperation} from './demo-guide-destinations';
 import type {DemoGuideDestinationProposal} from '@ossie/shared';
 import type {DemoChapterMoveProposal} from '@ossie/shared';
@@ -388,6 +390,12 @@ export async function createCollaboration(db: SQL, origin?: string, storageOptio
     },
     async changeDemoScreenMoveOperation(auth:Session,contentId:string,operationId:string,proposal:DemoScreenMoveProposal){
       return mutateScreenshotRoom(auth,contentId,proposal.generation,revision=>commitDemoScreenMoveOperation(db,auth,contentId,operationId,proposal,revision,()=>lease!.check()));
+    },
+    async readDemoGuideOperation(auth:Session,contentId:string,generation:number,operationId:string){
+      return inRoom(`draft:${contentId}:${generation}`,()=>readDemoGuideOperation(db,auth,contentId,generation,operationId,()=>lease!.check()));
+    },
+    async changeDemoGuideOperation(auth:Session,contentId:string,operationId:string,proposal:DemoGuideProposal){
+      return mutateScreenshotRoom(auth,contentId,proposal.generation,revision=>commitDemoGuideOperation(db,auth,contentId,operationId,proposal,revision,()=>lease!.check()));
     },
     async readDemoChapterOperation(auth:Session,contentId:string,generation:number,operationId:string){
       return inRoom(`draft:${contentId}:${generation}`,()=>readDemoChapterOperation(db,auth,contentId,generation,operationId,()=>lease!.check()));
