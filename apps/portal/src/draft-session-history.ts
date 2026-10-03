@@ -332,8 +332,8 @@ export class DraftSessionHistory {
   }
   confirmDemoScreen(operation: import("@ossie/shared").DemoScreenOperation) {
     if (this.demoScreenReceipts.has(operation.operationId) || operation.revision <= this.demoScreenRevision) return;
-    if (operation.action !== "create" || operation.sourceOperationId !== null)
-      throw new Error("Only original Screen insertion can enter history.");
+    if (!["create", "delete"].includes(operation.action) || operation.sourceOperationId !== null)
+      throw new Error("Only original Screen creation/deletion can enter history.");
     this.actor.stopCapturing();
     this.drop(this.redo.splice(0));
     this.undo.push({ type: "demoScreen", screen: { ...structuredClone(operation), sourceOperationId: operation.operationId } });
@@ -738,7 +738,7 @@ export class DraftSessionHistory {
         this.latestOwnChapter.set(receipt.chapterId, receipt.operationId);
         entry.chapter = { ...entry.chapter, operationId: receipt.operationId, revision: receipt.revision };
       } else if (entry.type === "demoScreen") {
-        if (!demoScreen) throw new Error("Screen insertion history is unavailable.");
+        if (!demoScreen) throw new Error("Screen change history is unavailable.");
         const receipt = await demoScreen(entry.screen, direction, this.latestOwnScreen.get(entry.screen.screenId) ?? entry.screen.operationId);
         this.latestOwnScreen.set(receipt.screenId, receipt.operationId);
         entry.screen = { ...entry.screen, operationId: receipt.operationId, revision: receipt.revision };
