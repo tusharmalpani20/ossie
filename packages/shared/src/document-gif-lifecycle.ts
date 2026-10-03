@@ -1,3 +1,4 @@
+import { assertDocumentBlockReleased } from "./document-section-ownership";
 import * as Y from 'yjs';
 import type { DocumentGif, DocumentGifInput, DocumentDraft } from './draft-types';
 import { draftId, invalidDraft, materializeDraft, materializeDocumentGif, DRAFT_MAX_ACTIONS, validateDocumentGifInput } from './draft-validation';
@@ -63,6 +64,7 @@ export function removeDocumentGif(doc: Y.Doc, id: string, raw: DocumentBlockPlac
     return { placement, gif };
 }
 export function restoreDocumentGif(doc: Y.Doc, id: string, raw: DocumentBlockPlacement, origin: object) {
+  assertDocumentBlockReleased(doc, id);
     draftId(id);
     const { draft, blocks, sections } = state(doc, origin), block = blocks.get(id);
     if (!block || block.get('type') !== 'gif' || block.get('deleted') !== true)

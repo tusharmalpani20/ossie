@@ -1,3 +1,4 @@
+import { assertDocumentBlockReleased } from "./document-section-ownership";
 import * as Y from "yjs";
 import type { DocumentCallout, DocumentDraft } from "./draft-types";
 import { DRAFT_MAX_ACTIONS, draftId, invalidDraft, materializeDraft } from "./draft-validation";
@@ -71,6 +72,7 @@ export function removeDocumentCallout(doc: Y.Doc, id: string, raw: DocumentBlock
     return { placement, block: { id, type: block.get("type") as "tip" | "alert", body } };
 }
 export function restoreDocumentCallout(doc: Y.Doc, id: string, raw: DocumentBlockPlacement, origin: object) {
+  assertDocumentBlockReleased(doc, id);
     draftId(id);
     const { draft, blocks, sections } = state(doc, origin);
     const block = blocks.get(id);

@@ -1,3 +1,4 @@
+import { assertDocumentBlockReleased } from "./document-section-ownership";
 import * as Y from 'yjs';
 import type { DocumentDivider, DocumentDraft } from './draft-types';
 import { draftId, invalidDraft, materializeDraft, materializeDocumentDivider, DRAFT_MAX_ACTIONS } from './draft-validation';
@@ -63,6 +64,7 @@ export function removeDocumentDivider(doc: Y.Doc, id: string, raw: DocumentBlock
     return { placement, divider };
 }
 export function restoreDocumentDivider(doc: Y.Doc, id: string, raw: DocumentBlockPlacement, origin: object) {
+  assertDocumentBlockReleased(doc, id);
     draftId(id);
     const { draft, blocks, sections } = state(doc, origin), block = blocks.get(id);
     if (!block || block.get('type') !== 'divider' || block.get('deleted') !== true)

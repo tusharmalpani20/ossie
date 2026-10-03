@@ -1,3 +1,4 @@
+import { assertDocumentBlockReleased } from "./document-section-ownership";
 import * as Y from "yjs";
 import type { DraftBody, DocumentDraft } from "./draft-types";
 import { DRAFT_MAX_ACTIONS, draftId, invalidDraft, materializeDraft } from "./draft-validation";
@@ -65,6 +66,7 @@ export function removeDocumentText(doc: Y.Doc, id: string, raw: DocumentBlockPla
 }
 
 export function restoreDocumentText(doc: Y.Doc, id: string, raw: DocumentBlockPlacement, origin: object) {
+  assertDocumentBlockReleased(doc, id);
   draftId(id);
   const { draft, blocks, sections } = state(doc, origin);
   const block = blocks.get(id);

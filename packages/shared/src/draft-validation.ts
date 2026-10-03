@@ -160,7 +160,7 @@ export function materializeDraft(doc: Y.Doc): Draft {
   const inactiveHeaders: DocumentHeader[] = [];
   const inactiveGifs: DocumentGif[] = [];
   const inactiveDividers: DocumentDivider[] = [];
-  const inactiveSections: DocumentSection[] = [];
+  const inactiveSections: {id:string;title:string;blocks:string[]}[] = [];
   if (kind === "document") {
     literal(root.get("locale"), "en"); literal(root.get("icon"), null);
     const tags = emptyArray(root.get("tags")), sectionRecords = records(root.get("sections")), blockRecords = records(root.get("blocks"));
@@ -175,7 +175,8 @@ export function materializeDraft(doc: Y.Doc): Draft {
       if (typeof candidate.get("deleted") !== "boolean") return invalidDraft();
       if (candidate.get("deleted") !== true) continue;
       const section = node(id, sectionRecords, ["title", "blockOrder", "deleted"]);
-      inactiveSections.push({id, title:text(section.get("title"), 1, 255), blocks:emptyArray(section.get("blockOrder"))});
+      const order = ordered(section.get("blockOrder"), blockRecords);
+      inactiveSections.push({id, title:text(section.get("title"), 1, 255), blocks:order});
       usedSections.add(id);
     }
     // Hidden Text, Step and callout insertions retain their nested identities.
@@ -209,6 +210,17 @@ export function materializeDraft(doc: Y.Doc): Draft {
       usedBlocks.add(blockId);
       if (candidate.get("type") === "text") inactiveText.push({ id: blockId, type: "text", body: materializeDraftBody(block.get("body")) });
       else inactiveCallouts.push({ id: blockId, type: candidate.get("type") as "tip" | "alert", body: materializeDraftBody(block.get("body")) });
+    }
+    // A hidden Section retains its exact ordered unit. Children are validated
+    // once above; ownership prevents active exposure or another hidden owner.
+    const hiddenOwners = new Set<string>();
+    for (const section of inactiveSections) {
+      const order = ordered(map(sectionRecords.get(section.id)).get("blockOrder"), blockRecords);
+      for (const id of order) {
+        const block = map(blockRecords.get(id));
+        if (block.get("deleted") !== true || !usedBlocks.has(id) || hiddenOwners.has(id)) return invalidDraft();
+        hiddenOwners.add(id);
+      }
     }
     const sections = sectionIds.map(id => {
       const candidate = map(sectionRecords.get(id));

@@ -1,3 +1,4 @@
+import { assertDocumentBlockReleased } from "./document-section-ownership";
 import * as Y from 'yjs';
 import type { DocumentHeader, DocumentDraft } from './draft-types';
 import { draftId, invalidDraft, materializeDraft, materializeDocumentHeader, DRAFT_MAX_ACTIONS } from './draft-validation';
@@ -76,6 +77,7 @@ export function removeDocumentHeader(doc: Y.Doc, id: string, raw: DocumentBlockP
     return { placement, header };
 }
 export function restoreDocumentHeader(doc: Y.Doc, id: string, raw: DocumentBlockPlacement, origin: object) {
+  assertDocumentBlockReleased(doc, id);
     draftId(id);
     const { draft, blocks, sections } = state(doc, origin), block = blocks.get(id);
     if (!block || block.get('type') !== 'header' || block.get('deleted') !== true)
