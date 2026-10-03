@@ -206,6 +206,12 @@ test('Demo Screen insertion audit labels omit private alt and target geometry',(
     expect(historyOperationInfo(operation!,{changes})).toMatchObject({type:'demo-screen-insertion',label,summary:`${label}.`});
   }
 });
+test('Demo Screen deletion audits distinguish retained deletion from insertion without exposing payload',()=>{
+ for(const [operation,label] of [['content.draft.demo_screen_deleted','Demo Screen deleted'],['content.draft.demo_screen_delete_undone','Demo Screen deletion undone'],['content.draft.demo_screen_delete_redone','Demo Screen deletion redone']]){
+  expect(historyOperationInfo(operation!,{changes:{screenTitle:'Private title',altText:'Private alt',overlays:[{title:'Private Guide'}],sourceOperationId:'private source'}})).toEqual({type:'demo-screen-deletion',label,summary:`${label}.`});
+ }
+ expect(DOCUMENT_HISTORY_FILTERS.some(item=>(item.value as string)==='demo-screen-deletion')).toBe(false);
+});
 test('Demo Chapter insertion labels omit private title and placement and do not add Document filters',()=>{
  for(const [operation,label] of [['content.draft.demo_chapter_created','Demo Chapter added'],['content.draft.demo_chapter_removed','Demo Chapter insertion undone'],['content.draft.demo_chapter_restored','Demo Chapter insertion restored']]){
   expect(historyOperationInfo(operation!,{changes:{chapterTitle:'Private Chapter',placement:{previousChapterId:'private'}}})).toMatchObject({type:'demo-chapter-insertion',label,summary:`${label}.`});

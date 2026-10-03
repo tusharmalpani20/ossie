@@ -1,5 +1,5 @@
 import type { DocumentDraft } from "./draft-types";
-export type DocumentHistoryType = "demo-chapter-order" | "demo-screen-order" | "demo-chapter-insertion" | "demo-screen-insertion" | "creation" | "editing" | "block-order" | "text-insertion" | "text-deletion" | "step-insertion" | "step-deletion" | "callout-insertion" | "callout-deletion" | "header-insertion" | "header-deletion" | "divider-insertion" | "divider-deletion" | "gif-insertion" | "gif-deletion" | "section-order" | "section-insertion" | "section-deletion" | "restoration" | "annotations" | "redaction" | "screenshot-replacement" | "screenshot-removal" | "screenshot-attachment" | "other";
+export type DocumentHistoryType = "demo-screen-deletion" | "demo-chapter-order" | "demo-screen-order" | "demo-chapter-insertion" | "demo-screen-insertion" | "creation" | "editing" | "block-order" | "text-insertion" | "text-deletion" | "step-insertion" | "step-deletion" | "callout-insertion" | "callout-deletion" | "header-insertion" | "header-deletion" | "divider-insertion" | "divider-deletion" | "gif-insertion" | "gif-deletion" | "section-order" | "section-insertion" | "section-deletion" | "restoration" | "annotations" | "redaction" | "screenshot-replacement" | "screenshot-removal" | "screenshot-attachment" | "other";
 export type DocumentHistoryContext = {
   id: string;
   projectId: string;
@@ -72,6 +72,9 @@ export const DOCUMENT_HISTORY_OPERATIONS: ReadonlyArray<{
   {operation:"content.draft.demo_chapter_created",type:"demo-chapter-insertion",label:"Demo Chapter added"},
   {operation:"content.draft.demo_chapter_removed",type:"demo-chapter-insertion",label:"Demo Chapter insertion undone"},
   {operation:"content.draft.demo_chapter_restored",type:"demo-chapter-insertion",label:"Demo Chapter insertion restored"},
+  {operation:"content.draft.demo_screen_deleted",type:"demo-screen-deletion",label:"Demo Screen deleted"},
+  {operation:"content.draft.demo_screen_delete_undone",type:"demo-screen-deletion",label:"Demo Screen deletion undone"},
+  {operation:"content.draft.demo_screen_delete_redone",type:"demo-screen-deletion",label:"Demo Screen deletion redone"},
   {operation:"content.draft.demo_screen_created",type:"demo-screen-insertion",label:"Demo Screen added"},
   {operation:"content.draft.demo_screen_removed",type:"demo-screen-insertion",label:"Demo Screen insertion undone"},
   {operation:"content.draft.demo_screen_restored",type:"demo-screen-insertion",label:"Demo Screen insertion restored"},
