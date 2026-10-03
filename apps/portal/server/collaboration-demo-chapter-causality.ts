@@ -1,5 +1,6 @@
 import type { TransactionSQL } from 'bun';
 import * as Y from 'yjs';
+import { changedDemoScreens } from './collaboration-demo-screen-causality';
 import { demoChapterRecords } from '@ossie/shared';
 type Saved = {
     state: Uint8Array;
@@ -33,12 +34,13 @@ export function changedManagedDemoChapters(previous: Saved, current: Saved) {
     try {
         Y.applyUpdate(a, previous.state);
         Y.applyUpdate(b, current.state);
+        const changedChildren = new Set(changedDemoScreens(previous, current));
         const old = new Map(demoChapterRecords(a).map(r => [r.id, r]));
         return demoChapterRecords(b).filter(next => {
             if (!next.managed)
                 return false;
             const before = old.get(next.id);
-            return !before || before.deleted !== next.deleted || JSON.stringify(before.chapter) !== JSON.stringify(next.chapter) || native(a, next.id) !== native(b, next.id);
+            return !before || before.deleted !== next.deleted || JSON.stringify(before.chapter) !== JSON.stringify(next.chapter) || next.chapter.screens.some(s => changedChildren.has(s.id)) || native(a, next.id) !== native(b, next.id);
         }).map(r => r.id);
     }
     finally {

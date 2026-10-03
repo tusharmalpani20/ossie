@@ -385,7 +385,7 @@ export async function createCollaboration(db: SQL, origin?: string, storageOptio
       return inRoom(`draft:${contentId}:${generation}`,()=>readDemoChapterOperation(db,auth,contentId,generation,operationId,()=>lease!.check()));
     },
     async changeDemoChapterOperation(auth:Session,contentId:string,operationId:string,proposal:DemoChapterProposal){
-      return mutateScreenshotRoom(auth,contentId,proposal.generation,revision=>commitDemoChapterOperation(db,auth,contentId,operationId,proposal,revision,()=>lease!.check()));
+      return mutateScreenshotRoom(auth,contentId,proposal.generation,revision=>commitDemoChapterOperation(db,storage,auth,contentId,operationId,proposal,revision,()=>lease!.check()));
     },
     async readDemoScreenOperation(auth:Session,contentId:string,generation:number,operationId:string){
       return inRoom(`draft:${contentId}:${generation}`,()=>readDemoScreenOperation(db,auth,contentId,generation,operationId,()=>lease!.check()));
