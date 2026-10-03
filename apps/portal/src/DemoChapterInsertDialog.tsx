@@ -101,7 +101,7 @@ export function DemoChapterInsertDialog({ draft, placement, state, stale, onPrep
       <p>The new Chapter starts with no Screens. Existing Screens, Project Media Assets and Publications stay unchanged.</p>
       {state.unknown && <Button variant="neutral" disabled={state.pending} onClick={onCheck}>Check Chapter outcome</Button>}
       <div className="demo-dialog-actions"><Button variant="neutral" disabled={locked} onClick={onClose}>Cancel</Button>
-        <Button disabled={stale || locked || changed || state.conflict || anchorMissing || revision === null || !!fieldError} onClick={submit}>{preparing ? "Reviewing position…" : state.pending || working ? "Adding Chapter…" : "Add Chapter"}</Button></div>
+        <Button disabled={stale || locked || changed || state.conflict || anchorMissing || revision === null || !!fieldError} onClick={submit}>{state.unknown ? "Add Chapter" : preparing ? "Reviewing position…" : state.pending || working ? "Adding Chapter…" : "Add Chapter"}</Button></div>
       {(error || state.error) && <p className="form-error" role="alert">{error || state.error}</p>}
     </DialogContent>
   </Dialog>;
