@@ -33,9 +33,9 @@ test("Ordering and destination originals/inverses have fixed readable mappings, 
     expect(demoHistoryOperationInfo(`content.draft.demo_guide_destination_${suffix}`, { changes: { url: "https://PRIVATE.test", screenId: "PRIVATE", chapterId: "PRIVATE" } })).toEqual({ type: "demo-guide-destination", label, summary: `${label}.` });
 });
 test("Filters expose exactly supported Demo families and each mapped operation has one filter", () => {
-  expect(DEMO_HISTORY_FILTERS.map(filter => filter.value)).toEqual(["all", "creation", "editing", "demo-chapter-insertion", "demo-chapter-deletion", "demo-chapter-order", "demo-screen-insertion", "demo-screen-deletion", "demo-screen-order", "demo-guide-insertion", "demo-guide-deletion", "demo-guide-destination", "restoration", "other"]);
-  expect(DEMO_HISTORY_OPERATIONS).toHaveLength(30);
-  expect(new Set(DEMO_HISTORY_OPERATIONS.map(info => info.operation)).size).toBe(30);
+  expect(DEMO_HISTORY_FILTERS.map(filter => filter.value)).toEqual(["all", "creation", "editing", "demo-chapter-insertion", "demo-chapter-deletion", "demo-chapter-order", "demo-screen-insertion", "demo-screen-duplication", "demo-screen-deletion", "demo-screen-order", "demo-guide-insertion", "demo-guide-deletion", "demo-guide-destination", "restoration", "other"]);
+  expect(DEMO_HISTORY_OPERATIONS).toHaveLength(33);
+  expect(new Set(DEMO_HISTORY_OPERATIONS.map(info => info.operation)).size).toBe(33);
   for (const info of DEMO_HISTORY_OPERATIONS) expect(DEMO_HISTORY_FILTERS.some(filter => filter.value === info.type)).toBe(true);
 });
 
@@ -50,4 +50,13 @@ test("Malformed or nonpositive restoration source revisions use the generic save
       .toEqual({ type: "restoration", label: "Draft restored", summary: "Working Draft restored from saved history." });
   expect(demoHistoryOperationInfo("content.draft.restored", null).summary).toBe("Working Draft restored from saved history.");
   expect(demoHistoryOperationInfo("content.draft.restored", { sourceRevision: 1 }).summary).toBe("Working Draft restored from saved revision 1.");
+});
+
+test('Screen duplication and its inverses have a distinct readable filter without indexing private copied fields', () => {
+  const summary = { sourceScreenTitle: 'PRIVATE', sourceScreenId: 'PRIVATE', screenTitle: 'PRIVATE', body: 'PRIVATE', duplicateSource: { guideIds: ['PRIVATE'] } };
+  for (const [operation, label] of [
+    ['content.draft.demo_screen_duplicated', 'Demo Screen duplicated'],
+    ['content.draft.demo_screen_duplicate_undone', 'Demo Screen duplication undone'],
+    ['content.draft.demo_screen_duplicate_redone', 'Demo Screen duplication redone'],
+  ]) expect(demoHistoryOperationInfo(operation!, summary)).toEqual({ type: 'demo-screen-duplication', label, summary: `${label}.` });
 });
