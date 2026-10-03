@@ -1,4 +1,5 @@
 import { DraftDemoScreenController } from "./draft-demo-screen-controller";
+import { DraftDemoChapterController } from "./draft-demo-chapter-controller";
 import * as Y from "yjs";
 import type { HocuspocusProvider } from "@hocuspocus/provider";
 import { api } from "./api";
@@ -13,6 +14,7 @@ import { DraftCalloutController } from "./draft-callout-controller";
 /** Builds the fixed insertion controllers bound to this live Draft room. */
 export function createDraftInsertionControllers(contentId: string, generation: number, doc: Y.Doc, provider: HocuspocusProvider, publish: () => void, authority: () => Promise<void>, allowed: () => boolean, flush: () => Promise<void>, denied: () => void, current: () => boolean, olderGeneration: () => void) {
   return {
+    demoChapters: new DraftDemoChapterController(contentId, generation, doc, provider, publish, authority, allowed, flush, api, denied, current, olderGeneration),
     demoScreens: new DraftDemoScreenController(contentId, generation, doc, provider, publish, authority, allowed, flush, api, denied, current, olderGeneration),
     sectionCreations: new DraftModernSectionController(contentId, generation, doc, provider, publish, authority, allowed, flush, api, denied, current, olderGeneration),
     texts: new DraftTextController(contentId, generation, doc, provider, publish, authority, allowed, api, denied, current, olderGeneration, flush),
