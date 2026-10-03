@@ -17,6 +17,6 @@ Detailed reference order:
 5. [Themes](themes.md), [appearance flow](appearance-flow.md), [design system](design-system.md), and [component atlas](component-atlas.md): original octopus, six themes, font and preview/save states, shared controls, invalid forms, select/combobox open states, motion.
 6. [Screen inventory](screen-inventory.md), [design coverage ledger](design-coverage-ledger.md), [Doop design reference](design-reference.md), and [reviewed screen-map additions](doop-screen-map.md): required states, current coverage, viewports, flow proofs, and live canvas mapping.
 
-The [2026-10-03 authoring clarification](accepted-decisions-2026-10-03.md) resolves populated Document Section deletion: delete its contained blocks with it and retain the whole Section for Undo/history. This remains a design target until verified implementation.
+The [2026-10-03 authoring clarification](accepted-decisions-2026-10-03.md) resolves populated Document Section deletion: delete its contained blocks with it and retain the whole Section for Undo/history. The retained whole-unit path is implemented and verified in [slice049](../plans/049-document-section-deletion.md).
 
 The 2026-10-01 record settles initial sharing, public access, retention, and collection privacy. A stale **Open** label in an older document does not reopen it; update that document before implementing the affected feature. No AI product features are in scope.
