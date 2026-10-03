@@ -10,18 +10,22 @@ function value(change: HistoryChange, side: "before" | "after") {
   const text = change[side];
   return text === null ? <p>Not present</p> : <p className="document-history-text">{text || "Empty"}</p>;
 }
-export function DemoHistoryDetail({ contentId, projectId, eventId, onBack, onFailure }: {
+export function DemoHistoryDetail({ contentId, projectId, eventId, onBack, onFailure, onRestore, suspendFocus = false }: {
   contentId: string;
   projectId: string;
   eventId: string;
   onBack: () => void;
   onFailure: (failure: unknown) => Promise<boolean>;
+  onRestore?: (trigger: HTMLButtonElement) => void;
+  suspendFocus?: boolean;
 }) {
   const [result, setResult] = useState<Detail | null>(null),
     [loading, setLoading] = useState(true),
     [error, setError] = useState(""),
     [retry, setRetry] = useState(0);
   const alive = useRef(false), reads = useRef(0), heading = useRef<HTMLHeadingElement>(null);
+  const focusSuspended = useRef(suspendFocus);
+  focusSuspended.current = suspendFocus;
   const callbacks = useRef({ onFailure });
   callbacks.current = { onFailure };
   useEffect(() => {
@@ -47,7 +51,7 @@ export function DemoHistoryDetail({ contentId, projectId, eventId, onBack, onFai
     return () => { alive.current = false; reads.current++; };
   }, [contentId, projectId, eventId, retry]);
   useEffect(() => {
-    if (!loading) {
+    if (!loading && !focusSuspended.current) {
       heading.current?.focus();
       heading.current?.scrollIntoView({ block: "nearest" });
     }
@@ -73,6 +77,7 @@ export function DemoHistoryDetail({ contentId, projectId, eventId, onBack, onFai
       <p>{event.actor.name} · <time dateTime={event.createdAt}>{historyTime(event.createdAt)}</time></p>
       <p className="content-meta">Saved revision {event.revision} · Generation {event.generation} · Read-only record</p>
       <p>{event.summary}</p>
+      {onRestore && <Button onClick={event => onRestore(event.currentTarget)}>Review whole-Demo Restore</Button>}
       {before === null && <p className="content-note">This creation has no previous saved Draft.</p>}
       {changes.length ? <VirtualList
         items={changes} getKey={change => change.key} resetKey={eventId}

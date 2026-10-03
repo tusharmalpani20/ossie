@@ -17,6 +17,8 @@ import { contentError } from "./content-types";
 import { navigate, useBrowserLocation } from "./navigation";
 import { DocumentHistoryActors } from "./DocumentHistoryActors";
 import { DemoHistoryDetail } from "./DemoHistoryDetail";
+import { DemoRestoreDialog } from "./DemoRestoreDialog";
+import { useDemoRestore } from "./useDemoRestore";
 import { DEMO_HISTORY_FILTERS, type DemoHistoryList } from "@ossie/shared";
 import { historyTime } from "./document-history-types";
 import "./document-history.css";
@@ -24,6 +26,8 @@ import "./document-history.css";
 export function DemoHistory({
   contentId,
   projectId,
+  actorUserId,
+  canRestore,
   onEditor,
   onBack,
   onAccessLost,
@@ -31,6 +35,8 @@ export function DemoHistory({
 }: {
   contentId: string;
   projectId: string;
+  actorUserId: string;
+  canRestore: boolean;
   onEditor: () => void;
   onBack: () => void;
   onAccessLost: () => void;
@@ -83,11 +89,34 @@ export function DemoHistory({
   const loader = useRef<(background?: boolean) => Promise<void>>(
     async () => {},
   );
+  const restoreTrigger = useRef<HTMLButtonElement | null>(null);
+  const restore = useDemoRestore({
+    actorId: actorUserId, projectId, contentId, canRestore,
+    onDenied: async failure => {
+      if (!alive.current || !authorized.current) return;
+      if (failure instanceof ApiError && failure.status === 401) {
+        clearPrivate(true);
+        return;
+      }
+      const version = reads.current;
+      try {
+        const permitted = await callbacks.current.checkAuthority();
+        if (!alive.current || !authorized.current || version !== reads.current) return;
+        if (!permitted) clearPrivate(true);
+        else setError("Restore is unavailable. Your current authorized history remains available.");
+      } catch (reason) {
+        if (alive.current && authorized.current && version === reads.current) setError(contentError(reason));
+      }
+    },
+  });
+  const restoreOpen = useRef(false);
+  restoreOpen.current = restore.view.phase !== "idle";
   function update(
     values: Record<string, string | number | null>,
     replace = false,
   ) {
-    if (!alive.current || !authorized.current) return;
+    if (!alive.current || !authorized.current || restore.blocked) return;
+    if (Object.hasOwn(values, "historyEvent") && values.historyEvent !== eventId) restore.close();
     const next = new URLSearchParams(window.location.search);
     for (const [key, value] of Object.entries(values)) {
       if (value === null || value === "") next.delete(key);
@@ -97,6 +126,7 @@ export function DemoHistory({
   }
   function clearPrivate(projectLost: boolean) {
     if (!alive.current || !authorized.current) return;
+    restore.clear();
     authorized.current = false;
     reads.current++;
     foreground.current = false;
@@ -174,8 +204,10 @@ export function DemoHistory({
       }
       setResult(value);
       setConfirmed(query);
+      if (restore.view.review && (restore.view.review.content.generation !== value.content.generation ||
+          restore.view.review.content.revision !== value.content.revision)) restore.invalidate();
       if (
-        (first.current && !eventId) || focusPage.current
+        !restoreOpen.current && ((first.current && !eventId) || focusPage.current)
       ) {
         first.current = false;
         focusPage.current = false;
@@ -223,7 +255,7 @@ export function DemoHistory({
     void loader.current();
   }, [query, contentId, projectId]);
   useEffect(() => {
-    if (previousEvent.current && !eventId) {
+    if (previousEvent.current && !eventId && !restoreOpen.current) {
       heading.current?.focus();
       heading.current?.scrollIntoView({ block: "nearest" });
       focusPage.current = false;
@@ -257,6 +289,8 @@ export function DemoHistory({
     stale = !!result && confirmed !== query;
   const detail = eventId ? (
     <DemoHistoryDetail key={`${contentId}:${projectId}:${eventId}`} contentId={contentId} projectId={projectId} eventId={eventId}
+      suspendFocus={restore.view.phase !== "idle"}
+      onRestore={canRestore ? trigger => { restoreTrigger.current = trigger; void restore.review(eventId); } : undefined}
       onBack={() => { focusPage.current = true; update({ historyEvent: null }); }}
       onFailure={failure => failed(failure, "detail")} />
   ) : null;
@@ -467,6 +501,13 @@ export function DemoHistory({
         )}
       </div>
       <div className="document-history-actions"><Button variant="neutral" onClick={onEditor}>Open current editor</Button></div>
+      <DemoRestoreDialog view={restore.view} onClose={restore.close}
+        onReview={() => { if (restore.view.historyId) void restore.review(restore.view.historyId); }}
+        onSubmit={() => void restore.submit()} onCheck={() => void restore.check()}
+        onEditor={() => { restore.close(); onEditor(); }}
+        onLibrary={() => { restore.close(); navigate(`/projects/${encodeURIComponent(projectId)}?view=media&from=${encodeURIComponent(location)}`); }}
+        onEvent={id => { restore.close(); update({ historyEvent: id, historyPreview: null, historyPage: 1 }); }}
+        finalFocus={() => restoreTrigger.current?.isConnected && !restoreTrigger.current.disabled ? restoreTrigger.current : heading.current} />
       {actorsOpen && (
         <DocumentHistoryActors
           contentKind="demo"

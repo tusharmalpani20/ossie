@@ -70,7 +70,7 @@ export function ContentLibrary({
   const recoveryScope = useRef<string | null>(null);
   const selectedScope = `${actorUserId}:${project.id}:${selected}`;
   let recoveringRestore = recoveryScope.current === selectedScope;
-  if (selected && kind === "document") {
+  if (selected) {
     try {
       const storedRestore = readRestoreIdentity(sessionStorage, {
         actorId: actorUserId,
@@ -309,8 +309,9 @@ export function ContentLibrary({
       </div>
     );
   if (
-    selected && kind === "demo" && params.get("history") === "1" && !createOpen
+    selected && kind === "demo" && (params.get("history") === "1" || recoveringRestore) && !createOpen
   ) return <DemoHistory key={`${project.id}:${selected}`} contentId={selected} projectId={project.id}
+    actorUserId={actorUserId} canRestore={project.role === "admin" || project.role === "owner"}
     onEditor={() => update({ history: null, historyPreview: null, demoPreview: null, contentEdit: 1 })}
     onBack={() => update({ history: null, historyPreview: null, demoPreview: null })}
     onAccessLost={loseAccess} checkAuthority={checkAuthority} />;
