@@ -1,3 +1,4 @@
+import { foreignContainingSectionEffect } from "./document-section-effects";
 import { isDeepStrictEqual } from "node:util";
 import type { SQL, TransactionSQL } from 'bun';
 import * as Y from 'yjs';
@@ -100,6 +101,7 @@ export async function commitDocumentGifOperation(db: SQL, storage: MediaStorage,
                     throw conflict();
                 // Later own moves cannot mask foreign movement or a peer lifecycle
                 // round trip. The original create/delete revision remains immutable.
+                if(await foreignContainingSectionEffect(tx,id,proposal.generation,gifId,auth.user_id,original.revision))throw conflict();
                 if ((await tx `SELECT id FROM (
  SELECT id FROM document_move_operations WHERE content_id=${id} AND generation=${proposal.generation} AND block_id=${gifId} AND actor_id<>${auth.user_id} AND revision>${original.revision}
  UNION ALL SELECT id FROM document_gif_operations WHERE content_id=${id} AND generation=${proposal.generation} AND gif_id=${gifId} AND actor_id<>${auth.user_id} AND revision>${original.revision}) foreign_effects LIMIT 1`)[0])

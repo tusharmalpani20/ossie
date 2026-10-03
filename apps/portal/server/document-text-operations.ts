@@ -1,3 +1,4 @@
+import { foreignContainingSectionEffect } from "./document-section-effects";
 import { modernTextProposal, readDocumentTextOperation as readModernOrLegacyText, commitDocumentTextOperation as commitModernText } from "./document-modern-text-operations";
 import type { DocumentTextProposal } from "@ossie/shared";
 import { screenshotAuthority } from "./document-screenshot";
@@ -90,7 +91,7 @@ export async function commitDocumentTextOperation(db: SQL, auth: Session, id: st
             if (proposal.action !== "create") {
                 // Only the immutable creation digest permits insertion Undo;
                 // a caller cannot replace it with a hash of peer-written prose.
-                const original = (await tx `SELECT actor_id::text,body_digest FROM document_text_operations WHERE content_id=${id} AND generation=${proposal.generation} AND block_id=${blockId} AND action='create' AND protocol='legacy'`)[0];
+                const original = (await tx `SELECT actor_id::text,body_digest,revision FROM document_text_operations WHERE content_id=${id} AND generation=${proposal.generation} AND block_id=${blockId} AND action='create' AND protocol='legacy'`)[0];
                 // Both move and lifecycle receipts advance the structural guard.
                 const latest = (await tx `SELECT actor_id,operation_id,action,placement FROM (
           SELECT actor_id::text,operation_id::text,action,placement,revision FROM document_text_operations WHERE content_id=${id} AND generation=${proposal.generation} AND block_id=${blockId}
@@ -101,6 +102,7 @@ export async function commitDocumentTextOperation(db: SQL, auth: Session, id: st
                     || (proposal.action === "restore" && (latest.action !== "remove" || latest.placement.sectionId !== proposal.placement.sectionId || latest.placement.previousBlockId !== proposal.placement.previousBlockId || latest.placement.nextBlockId !== proposal.placement.nextBlockId))
                     || !block || block.deleted !== (proposal.action === "restore") || extensionDigest(JSON.stringify(block.body)) !== original.body_digest)
                     throw stale();
+                if(await foreignContainingSectionEffect(tx,id,proposal.generation,blockId,auth.user_id,original.revision))throw stale();
             }
             let changed: ReturnType<typeof createDocumentText>;
             try {

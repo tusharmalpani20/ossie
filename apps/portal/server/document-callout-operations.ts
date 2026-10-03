@@ -1,3 +1,4 @@
+import { foreignContainingSectionEffect } from "./document-section-effects";
 import { isDeepStrictEqual } from "node:util";
 import type { SQL, TransactionSQL } from 'bun';
 import * as Y from 'yjs';
@@ -93,6 +94,7 @@ export async function commitDocumentCalloutOperation(db: SQL, auth: Session, id:
                     throw conflict();
                 // The original action anchor never advances with later own actions. Both
                 // native target effects and peer block moves remain barriers after round trips.
+                if(await foreignContainingSectionEffect(tx,id,proposal.generation,blockId,auth.user_id,original.revision))throw conflict();
                 if ((await tx `SELECT id FROM document_callout_watermarks WHERE content_id=${id} AND generation=${proposal.generation} AND block_id=${blockId} AND actor_id<>${auth.user_id} AND sequence>${original.causalAnchor}::bigint LIMIT 1`)[0] || (await tx `SELECT id FROM (SELECT id FROM document_move_operations WHERE content_id=${id} AND generation=${proposal.generation} AND block_id=${blockId} AND actor_id<>${auth.user_id} AND revision>${original.revision}
  UNION ALL SELECT id FROM document_callout_operations WHERE content_id=${id} AND generation=${proposal.generation} AND block_id=${blockId} AND actor_id<>${auth.user_id} AND revision>${original.revision}) foreign_effects LIMIT 1`)[0])
                     throw conflict();
