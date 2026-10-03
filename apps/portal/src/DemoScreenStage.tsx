@@ -15,6 +15,7 @@ type Props = {
   position?: ReturnType<typeof useDemoGuidePosition>;
   selectedGuideId?: string | null;
   onSelectGuide?: (id: string) => void;
+  playback?: { onActivate: (id: string) => void; onSelect: (id: string) => void };
   positionDisabled?: boolean;
   appearance?: {value:DemoGuideAppearance;proposed:boolean};
   onReady?: (screenId: string, ready: boolean) => void;
@@ -26,7 +27,7 @@ export function DemoScreenStage(props: Props) {
   return <ScreenImage key={`${props.projectId}:${props.screen.id}:${props.screen.assetId}:${props.resetKey}`} {...props} />;
 }
 
-function ScreenImage({ projectId, screen, onFailure, position, selectedGuideId, onSelectGuide, positionDisabled, appearance, onReady, placement }: Props) {
+function ScreenImage({ projectId, screen, onFailure, position, selectedGuideId, onSelectGuide, playback, positionDisabled, appearance, onReady, placement }: Props) {
   const [asset, setAsset] = useState<MediaAsset | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -86,7 +87,12 @@ function ScreenImage({ projectId, screen, onFailure, position, selectedGuideId, 
             // Image failures have no HTTP status; refresh content authority before retaining the fallback.
             void failure.current(new Error("The protected image could not be loaded.")).catch(() => {});
           }} />
-        {loaded && screen.overlays.map((guide, index) => position ? <Button key={guide.id} variant="noShadow" size="icon"
+        {loaded && screen.overlays.map((guide, index) => playback ? <Button key={guide.id} variant="noShadow" size="icon"
+          className="demo-guide-target" disabled={positionDisabled} aria-label={`Follow Guide ${index + 1}: ${guide.accessibleText}`}
+          style={{ left: `${guide.point.x * 100}%`, top: `${guide.point.y * 100}%`, transform: `translate(-${guide.point.x * 100}%, -${guide.point.y * 100}%)` }}
+          onFocus={() => playback.onSelect(guide.id)} onClick={() => playback.onActivate(guide.id)}>
+          <span className="demo-guide-point" style={{ left: `${guide.point.x * 100}%`, top: `${guide.point.y * 100}%` }}>{index + 1}</span>
+        </Button> : position ? <Button key={guide.id} variant="noShadow" size="icon"
           className="demo-guide-target" disabled={positionDisabled || !!placement} aria-pressed={selectedGuideId === guide.id}
           aria-label={`Guide ${index + 1}: ${guide.accessibleText}`} aria-describedby={placement ? "demo-guide-placement-help" : "demo-guide-stage-help"}
           style={(() => { const point = selectedGuideId === guide.id && position.preview ? position.preview : guide.point;
@@ -129,7 +135,7 @@ function ScreenImage({ projectId, screen, onFailure, position, selectedGuideId, 
           {appearance?.proposed && <span role="status">Unsaved local appearance.</span>}
           {bubbleFit.adjusted && <span>Bubble adjusted to fit this Screen.</span>}
           {bubbleFit.clipped && <span>Scroll the instruction bubble to read the full text.</span>}
-          {bubbleFit.overlapsTarget && <span>Bubble covers the target at this size. The selected point remains available for editing.</span>}
+          {bubbleFit.overlapsTarget && <span>Bubble covers the target at this size. {playback ? "Use the instruction action below the screenshot." : "The selected point remains available for editing."}</span>}
         </>}
         {placement ? <span id="demo-guide-placement-help">Choose a point on the screenshot. Arrow keys move 1%; Shift + Arrow moves 0.1%. Enter reviews. Escape cancels placement.</span>
           : position && <span id="demo-guide-stage-help">Drag a point and release to apply. Arrow keys move 1%; Shift + Arrow moves 0.1%. Escape cancels a drag.</span>}
