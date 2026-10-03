@@ -4,7 +4,7 @@ import * as Y from "yjs";
 import { annotationBaseline, canonicalAnnotationBaseline, canonicalAnnotationHistoryProposal, editDraftLabel, type DocumentAnnotationBaseline, type DocumentAnnotationHistoryProposal, type DocumentAnnotationHistoryOperation } from "@ossie/shared";
 import { ApiError, assertCurrentSession, authenticatedMutation, type Session } from "./core";
 import { annotationDigest, type AnnotationGuard } from "./document-annotations";
-import { screenshotAuthority as authority, screenshotCurrent as current, screenshotStep, screenshotBaseline, documentStep, protectedScreenshot } from "./document-screenshot";
+import { screenshotAuthority as authority, screenshotCurrent as current, screenshotStep, screenshotBaseline, documentStep, retainedStep, protectedScreenshot } from "./document-screenshot";
 import { collaborationScratch, persistCollaborationDraft } from "./collaboration-store";
 import type { MediaStorage } from "./media-storage";
 export function annotationHistoryProposal(contentId: string, body: Record<string, unknown>): DocumentAnnotationHistoryProposal {
@@ -47,7 +47,7 @@ export async function readDocumentAnnotationHistory(db: SQL, auth: Session, id: 
         if (!prior) {
             if (row.generation !== guard.generation)
                 throw conflict();
-            documentStep(saved.draft, guard.stepId);
+            retainedStep(new Uint8Array(row.encoded_state), guard.stepId);
         }
         await finish(tx, auth, assertOwner);
         return { operation: prior ? receipt(prior) : null, ...saved };

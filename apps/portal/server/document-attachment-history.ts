@@ -3,7 +3,7 @@ import * as Y from "yjs";
 import { replacementState, removalState, attachmentHistoryState, canonicalAttachmentHistoryState, canonicalAttachmentHistoryProposal, editDraftLabel, type DocumentStep, type DocumentReplacementState, type DocumentRemovalState, type DocumentAttachmentHistoryProposal, type DocumentAttachmentHistoryOperation } from "@ossie/shared";
 import { ApiError, assertCurrentSession, authenticatedMutation, type Session } from "./core";
 import { annotationDigest, type AnnotationGuard } from "./document-annotations";
-import { screenshotAuthority as authority, screenshotCurrent as current, documentStep, verifiedLibraryScreenshot } from "./document-screenshot";
+import { screenshotAuthority as authority, screenshotCurrent as current, documentStep, retainedStep, verifiedLibraryScreenshot } from "./document-screenshot";
 import { collaborationScratch, persistCollaborationDraft } from "./collaboration-store";
 import { latestScreenshotOperation } from "./document-screenshot-history";
 import type { MediaStorage } from "./media-storage";
@@ -50,7 +50,7 @@ export async function readDocumentAttachmentHistory(db: SQL, auth: Session, id: 
         if (!prior) {
             if (row.generation !== guard.generation)
                 throw conflict();
-            documentStep(saved.draft, guard.stepId);
+            retainedStep(new Uint8Array(row.encoded_state), guard.stepId);
         }
         await finish(tx, auth, assertOwner);
         return { operation: prior ? receipt(prior) : null, ...saved };

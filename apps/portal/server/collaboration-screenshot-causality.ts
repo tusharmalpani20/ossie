@@ -1,6 +1,6 @@
 import type { TransactionSQL } from "bun";
 import * as Y from "yjs";
-import type { Draft, DocumentStep } from "@ossie/shared";
+import { documentStepRecords, type Draft, type DocumentStep } from "@ossie/shared";
 type Saved = {
     state: Uint8Array;
     draft: Draft;
@@ -10,8 +10,12 @@ type Run = {
     clock: number;
     length: number;
 };
-function steps(draft: Draft): Map<string, DocumentStep> {
-    return new Map(draft.kind === 'document' ? draft.sections.flatMap(section => section.blocks.flatMap(block => block.type === 'step' ? [[block.id, block] as const] : [])) : []);
+function steps(saved: Saved) {
+    const doc = new Y.Doc();
+    try {
+        Y.applyUpdate(doc, saved.state);
+        return new Map(documentStepRecords(doc).map(record => [record.id, record]));
+    } finally { doc.destroy(); }
 }
 function target(step: DocumentStep) {
     return JSON.stringify({ assetId: step.assetId, annotations: step.annotations, altText: step.altText, decorative: step.decorative ?? false, crop: step.crop ?? null });
@@ -37,12 +41,12 @@ function visibleRuns(doc: Y.Doc, id: string): Run[] {
     return runs;
 }
 export function changedScreenshotSteps(previous: Saved, current: Saved): string[] {
-    const before = steps(previous.draft), after = steps(current.draft), changed: string[] = [], equal: string[] = [];
+    const before = steps(previous), after = steps(current), changed: string[] = [], equal: string[] = [];
     for (const [id, old] of before) {
         const next = after.get(id);
         if (!next)
             continue;
-        if (target(old) !== target(next))
+        if (old.deleted !== next.deleted || target(old.step) !== target(next.step))
             changed.push(id);
         else
             equal.push(id);

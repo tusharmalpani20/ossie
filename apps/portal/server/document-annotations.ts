@@ -3,7 +3,7 @@ import * as Y from "yjs";
 import { createHash } from "node:crypto";
 import { annotationBaseline, canonicalAnnotationBaseline, canonicalAnnotationProposal, editDraftLabel, type DocumentAnnotationProposal, type DocumentAnnotationOperation, type DocumentAnnotationStep } from "@ossie/shared";
 import { ApiError, assertCurrentSession, authenticatedMutation, type Session } from "./core";
-import { documentStep, screenshotAuthority as authority, screenshotCurrent as current, screenshotStep as step, screenshotBaseline as baseline, protectedScreenshot } from "./document-screenshot";
+import { documentStep, retainedStep, screenshotAuthority as authority, screenshotCurrent as current, screenshotStep as step, screenshotBaseline as baseline, protectedScreenshot } from "./document-screenshot";
 import { unavailableContent } from "./content-validation";
 import { collaborationScratch, persistCollaborationDraft, type LockedCollaborationDraft } from "./collaboration-store";
 import type { MediaStorage } from "./media-storage";
@@ -65,7 +65,7 @@ export async function readDocumentAnnotations(db: SQL, auth: Session, id: string
         if (!prior) {
             if (row.generation !== guard.generation)
                 throw new ApiError(409, "This Draft changed generation. Reopen its current saved state.");
-            documentStep(saved.draft, guard.stepId);
+            retainedStep(new Uint8Array(row.encoded_state), guard.stepId);
         }
         await finish(tx, auth, assertOwner);
         return { operation: prior ? receipt(prior) : null, ...saved };

@@ -6,7 +6,7 @@ import { ApiError, assertCurrentSession, authenticatedMutation, type Session } f
 import { collaborationScratch, persistCollaborationDraft } from "./collaboration-store";
 import { unavailableContent } from "./content-validation";
 import { annotationDigest, type AnnotationGuard } from "./document-annotations";
-import { documentStep, screenshotAuthority, screenshotCurrent, screenshotStep, screenshotBaseline } from "./document-screenshot";
+import { documentStep, retainedStep, screenshotAuthority, screenshotCurrent, screenshotStep, screenshotBaseline } from "./document-screenshot";
 export function removalProposal(contentId: string, body: Record<string, unknown>): DocumentRemovalProposal {
     try {
         if (Object.hasOwn(body, "contentId"))
@@ -64,7 +64,7 @@ export async function readDocumentRemoval(db: SQL, auth: Session, id: string, op
         if (!prior) {
             if (row.generation !== guard.generation)
                 throw new ApiError(409, "This Draft changed generation. Reopen its current saved state.");
-            documentStep(saved.draft, guard.stepId);
+            retainedStep(new Uint8Array(row.encoded_state), guard.stepId);
         }
         await finish(tx, auth, assertOwner);
         return { operation: prior ? receipt(prior) : null, ...saved };

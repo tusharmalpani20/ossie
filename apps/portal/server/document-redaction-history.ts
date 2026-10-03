@@ -3,7 +3,7 @@ import * as Y from "yjs";
 import { replacementState, canonicalReplacementState, canonicalRedactionHistoryProposal, editDraftLabel, type DocumentReplacementState, type DocumentRedactionHistoryProposal, type DocumentRedactionHistoryOperation } from "@ossie/shared";
 import { ApiError, assertCurrentSession, authenticatedMutation, type Session } from "./core";
 import { annotationDigest, type AnnotationGuard } from "./document-annotations";
-import { screenshotAuthority as authority, screenshotCurrent as current, screenshotStep, screenshotBaseline, documentStep, verifiedLibraryScreenshot } from "./document-screenshot";
+import { screenshotAuthority as authority, screenshotCurrent as current, screenshotStep, screenshotBaseline, documentStep, retainedStep, verifiedLibraryScreenshot } from "./document-screenshot";
 import { collaborationScratch, persistCollaborationDraft } from "./collaboration-store";
 import { latestScreenshotOperation } from "./document-screenshot-history";
 import type { MediaStorage } from "./media-storage";
@@ -47,7 +47,7 @@ export async function readDocumentRedactionHistory(db: SQL, auth: Session, id: s
         if (!prior) {
             if (row.generation !== guard.generation)
                 throw conflict();
-            documentStep(saved.draft, guard.stepId);
+            retainedStep(new Uint8Array(row.encoded_state), guard.stepId);
         }
         await finish(tx, auth, assertOwner);
         return { operation: prior ? receipt(prior) : null, ...saved };

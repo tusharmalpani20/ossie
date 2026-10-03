@@ -24,6 +24,12 @@ export function screenshotCurrent(row: LockedCollaborationDraft, id: string) {
     return { content, draft, stateBase64: Buffer.from(row.encoded_state).toString("base64") };
 }
 /** Status absence needs a retained Step, even if a peer removed its image. */
+/** Status-only lookup admits hidden records without enabling screenshot mutations. */
+export function retainedStep(state: Uint8Array, id: string): DocumentStep {
+    const record = collaborationScratch(state).steps.find(record => record.id === id);
+    if (!record) throw unavailableContent();
+    return record.step;
+}
 export function documentStep(draft: DocumentDraft, id: string): DocumentStep {
     const block = draft.sections.flatMap(section => section.blocks).find(block => block.id === id);
     if (!block || block.type !== "step") throw unavailableContent();
