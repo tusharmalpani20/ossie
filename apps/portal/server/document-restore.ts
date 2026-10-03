@@ -93,10 +93,10 @@ async function verifyOriginals(tx: TransactionSQL, storage: MediaStorage, row: R
   const requested = snapshot.draft;
   if (requested.kind !== "document") throw unavailableContent();
   const titles = new Map<string, string[]>();
-  for (const section of requested.sections)
-    for (const block of section.blocks)
-      if (block.type === "step" && block.assetId !== null)
-        titles.set(block.assetId, [...(titles.get(block.assetId) ?? []), block.title]);
+  for (const record of snapshot.steps) {
+    if (record.step.assetId === null) continue;
+    titles.set(record.step.assetId, [...(titles.get(record.step.assetId) ?? []), record.step.title]);
+  }
   const gifAssets = new Set(snapshot.gifs.map(record => record.gif.assetId));
   for (const record of snapshot.gifs) {
     const section = requested.sections.find(section => section.blocks.some(block => block.id === record.id));
