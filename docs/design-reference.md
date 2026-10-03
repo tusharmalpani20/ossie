@@ -618,3 +618,16 @@ Root personally inspected all six actual final Doop screenshots before UI implem
 | Peer body changed stale review | `ufT400jcRB` | `5yHJjkFYQU` |
 
 Seven visual checks pass: all content/shadows fit, consistent16px action spacing, clear title/body/context hierarchy, readable semantic foreground/status, aligned stacked narrow actions, realistic working-copy/checklist body and Prepare/Verify neighbors, original brand mark. Confirmation retains the exact reviewed body/gap and unchanged-Publications/history copy; unknown offers one Check with dismissal/repeat locked; stale separates original/current bodies and requires Review current Text. Static frames do not establish runtime persistence, recovery, ownership or focus. Long authored bodies use existing shared Dialog internal scrolling; browser acceptance remains required.
+
+
+## Ordinary Step deletion references — slice 048
+
+Root personally inspected all six actual final Doop screenshots before UI implementation. Existing frames remain unchanged. Full-Step review reuses shared Dialog/Button anatomy and the original octopus.
+
+| State | Desktop 1280×800 | Narrow 390×844 |
+| --- | --- | --- |
+| Populated whole-Step confirmation | `2SsXIOI0RV` | `AxYEoZvhbx` |
+| Empty screenshot-less Step unknown | `dz4sS5gCVC` | `-uBfe4H_mD` |
+| Peer body/screenshot changed stale review | `3qjat4286F` | `dOLr2K7IBd` |
+
+Fit: every static action fits both widths; long runtime content uses shared internal scrolling. Spacing: consistent 16px grouping separates snapshots, named gap, consequence and actions. Hierarchy: title, rich body, image purpose and source/Crop context are distinct; stale desktop snapshots sit side by side and narrow snapshots stack. Contrast: readable semantic status and danger treatments with text cues. Alignment: shared snapshot edges and full-width narrow actions. Realism: Verify the working copy, Workflow after Prepare/before Finish, original/current article screenshots and informative alt. Branding: original purple octopus. Delete removes the whole Step while retaining history and leaving Project Media Assets/Publications unchanged. Unknown locks dismissal/repeat and offers one Check; stale requires explicit Review current Step. Static frames do not establish persistence, recovery, media protection or focus.
