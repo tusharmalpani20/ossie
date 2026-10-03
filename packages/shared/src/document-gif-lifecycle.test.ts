@@ -19,6 +19,15 @@ function blank() {
   const placement:DocumentBlockPlacement={sectionId:[...(doc.getMap('draft').get('sections') as Y.Map<unknown>).keys()][0]!,previousBlockId:null,nextBlockId:null};
   return {doc,placement};
 }
+test('ordinary GIF deletion binds the existing ID and fresh revision without client payload', () => {
+  const { doc, placement } = blank();
+  try {
+    const proposal = { contentId: createId(), generation: 1, action: 'delete' as const, gifId: createId(), gif: null, placement, expectedRevision: 3, sourceOperationId: null, expectedOperationId: null };
+    expect(JSON.parse(canonicalDocumentGifProposal(proposal))).toEqual(proposal);
+    for (const bad of [{ ...proposal, gifId: null }, { ...proposal, gif: { assetId: createId(), altText: 'replacement' } }, { ...proposal, expectedRevision: null }, { ...proposal, sourceOperationId: crypto.randomUUID() }, { ...proposal, expectedOperationId: crypto.randomUUID() }])
+      expect(() => canonicalDocumentGifProposal(bad as never)).toThrow();
+  } finally { doc.destroy(); }
+});
 test('GIF lifecycle preserves exact primitive payload/map and strict proposal orientation',()=>{
   const {doc,placement}=blank(),id=createId(),gif={assetId:createId(),altText:'  Animation description  '};
   try {

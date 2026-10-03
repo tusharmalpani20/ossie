@@ -1,5 +1,11 @@
 import { expect, test } from "bun:test";
 import { DOCUMENT_HISTORY_FILTERS, historyOperationInfo } from "./document-history";
+test("ordinary GIF deletion history distinguishes deletion Undo/Redo from insertion and file erasure", () => {
+  for (const [operation, label] of [["gif_deleted", "GIF deleted"], ["gif_deletion_undone", "GIF deletion undone"], ["gif_deletion_redone", "GIF deletion redone"]]) {
+    expect(historyOperationInfo(`content.draft.${operation}`, { changes: { assetId: "private", altText: "private" } })).toEqual({ type: "gif-deletion", label, summary: `${label}.` });
+  }
+  expect(DOCUMENT_HISTORY_FILTERS).toContainEqual({ value: "gif-deletion", label: "GIF deletion" });
+});
 test("ordinary Divider deletion history distinguishes its Undo/Redo from insertion", () => {
   for (const [operation, label] of [["divider_deleted", "Divider deleted"], ["divider_deletion_undone", "Divider deletion undone"], ["divider_deletion_redone", "Divider deletion redone"]]) {
     expect(historyOperationInfo(`content.draft.${operation}`, { changes: { sourceOperationId: "private" } })).toEqual({ type: "divider-deletion", label, summary: `${label}.` });

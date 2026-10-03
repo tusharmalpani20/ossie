@@ -4,7 +4,7 @@ import { draftId, invalidDraft, validateDocumentGifInput } from './draft-validat
 import { validateDocumentBlockPlacement, type DocumentBlockPlacement } from './document-ordering';
 export type DocumentGifProposal = {
     generation: number;
-    action: 'create' | 'remove' | 'restore';
+    action: 'create' | 'delete' | 'remove' | 'restore';
     gifId: string | null;
     gif: DocumentGifInput | null;
     placement: DocumentBlockPlacement;
@@ -46,6 +46,8 @@ export function canonicalDocumentGifProposal(value: DocumentGifProposal & {
     const contentId = draftId(value.contentId), placement = validateDocumentBlockPlacement(value.placement);
     if (value.action === 'create' && value.gifId === null && value.gif !== null && Number.isSafeInteger(value.expectedRevision) && value.expectedRevision! >= 1 && value.sourceOperationId === null && value.expectedOperationId === null)
         return JSON.stringify({ contentId, generation: value.generation, action: value.action, gifId: null, gif: validateDocumentGifInput(value.gif), placement, expectedRevision: value.expectedRevision, sourceOperationId: null, expectedOperationId: null });
+    if (value.action === 'delete' && value.gif === null && Number.isSafeInteger(value.expectedRevision) && value.expectedRevision! >= 1 && value.sourceOperationId === null && value.expectedOperationId === null)
+        return JSON.stringify({ contentId, generation: value.generation, action: value.action, gifId: draftId(value.gifId), gif: null, placement, expectedRevision: value.expectedRevision, sourceOperationId: null, expectedOperationId: null });
     if ((value.action === 'remove' || value.action === 'restore') && value.expectedRevision === null && value.gif === null)
         return JSON.stringify({ contentId, generation: value.generation, action: value.action, gifId: draftId(value.gifId), gif: null, placement, expectedRevision: null, sourceOperationId: uuid(value.sourceOperationId), expectedOperationId: uuid(value.expectedOperationId) });
     return invalidDraft();
