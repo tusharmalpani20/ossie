@@ -1,3 +1,4 @@
+import {assertRawDemoRecords} from "./collaboration-demo-records";
 import { changedManagedSections } from "./collaboration-section-causality";
 import { changedManagedTexts } from "./collaboration-text-causality";
 import { changedManagedHeaders } from "./collaboration-header-causality";
@@ -8,6 +9,7 @@ import type { DocumentGifRecord, DocumentDividerRecord, DocumentHeaderRecord, Do
 import { ApiError } from "./core";
 type Records = {
   state: Uint8Array;
+  screens: import("@ossie/shared").DemoScreenRecord[];
   sections: DocumentSectionRecord[];
   texts: DocumentTextRecord[];
   steps: DocumentStepRecord[];
@@ -19,6 +21,7 @@ type Records = {
 const invalid = () => new ApiError(422, "This Draft update is invalid or changes unsupported structure.");
 /** Raw updates retain authoring records; trusted lifecycle commands use their own guards. */
 export function assertRawDraftRecords(previous: Records, current: Records) {
+  assertRawDemoRecords(previous,current);
   const oldSections = new Map(previous.sections.map(record => [record.id, record]));
   const newSections = new Map(current.sections.map(record => [record.id, record]));
   if (oldSections.size !== newSections.size)

@@ -1,3 +1,4 @@
+import { persistDemoScreenCausality } from "./collaboration-demo-screen-causality";
 import { persistSectionCausality } from "./collaboration-section-causality";
 import { persistTextCausality } from "./collaboration-text-causality";
 import { retainedDraftAssets } from "./draft-media-references";
@@ -7,7 +8,7 @@ import { persistCalloutCausality } from "./collaboration-callout-causality";
 import { persistScreenshotCausality } from "./collaboration-screenshot-causality";
 import type { SQL, TransactionSQL } from "bun";
 import * as Y from "yjs";
-import { decodeDraft, documentGifRecords, documentDividerRecords, documentHeaderRecords, documentCalloutRecords, documentStepRecords, documentTextRecords, documentSectionRecords, DRAFT_MAX_STATE_BYTES, type Draft } from "@ossie/shared";
+import { decodeDraft, demoScreenRecords, documentGifRecords, documentDividerRecords, documentHeaderRecords, documentCalloutRecords, documentStepRecords, documentTextRecords, documentSectionRecords, DRAFT_MAX_STATE_BYTES, type Draft } from "@ossie/shared";
 import { ApiError, assertCurrentSession, authenticatedMutation, type Session } from "./core";
 import { contentAccess } from "./content-store";
 import { unavailableContent } from "./content-validation";
@@ -57,7 +58,7 @@ export function collaborationScratch(state: Uint8Array, update?: Uint8Array) {
     if (doc.store.pendingStructs || doc.store.pendingDs) throw invalid();
     const encoded = Y.encodeStateAsUpdate(doc);
     if (encoded.byteLength > DRAFT_MAX_STATE_BYTES) throw new ApiError(413, "This Draft exceeds the supported size.");
-    return { state: encoded, draft: decodeDraft(encoded), texts: documentTextRecords(doc), sections: documentSectionRecords(doc), steps: documentStepRecords(doc), callouts: documentCalloutRecords(doc), headers: documentHeaderRecords(doc), dividers: documentDividerRecords(doc), gifs: documentGifRecords(doc) };
+    return { state: encoded, draft: decodeDraft(encoded), texts: documentTextRecords(doc), sections: documentSectionRecords(doc), steps: documentStepRecords(doc), callouts: documentCalloutRecords(doc), headers: documentHeaderRecords(doc), dividers: documentDividerRecords(doc), gifs: documentGifRecords(doc), screens: demoScreenRecords(doc) };
   } catch (error) { if (error instanceof ApiError) throw error; throw invalid(); }
   finally { doc.destroy(); }
 }
@@ -107,6 +108,7 @@ export async function persistCollaborationDraft(tx: TransactionSQL, auth: Sessio
   await persistHeaderCausality(tx, auth.user_id, contentId, generation, previous, current);
   await persistCalloutCausality(tx, auth.user_id, contentId, generation, previous, current);
   await persistTextCausality(tx, auth.user_id, contentId, generation, previous, current);
+  await persistDemoScreenCausality(tx, auth.user_id, contentId, generation, previous, current);
   await persistSectionCausality(tx, auth.user_id, contentId, generation, previous, current);
   const changed = JSON.stringify(previous.draft) !== JSON.stringify(current.draft);
   const revision = row.revision + (changed ? 1 : 0), projection = JSON.stringify(current.draft), state = Buffer.from(current.state);

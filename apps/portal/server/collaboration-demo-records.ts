@@ -1,0 +1,70 @@
+import * as Y from 'yjs';
+import type { DemoScreenRecord } from '@ossie/shared';
+import { ApiError } from './core';
+import { changedManagedDemoScreens } from './collaboration-demo-screen-causality';
+type Saved = {
+    state: Uint8Array;
+    screens: DemoScreenRecord[];
+};
+const invalid = () => new ApiError(422, 'This Draft update is invalid or changes unsupported structure.');
+function same(a: unknown, b: unknown) {
+    if (!(a instanceof Y.AbstractType) || !(b instanceof Y.AbstractType))
+        throw invalid();
+    if (!a._item || !b._item || a._item.id.client !== b._item.id.client || a._item.id.clock !== b._item.id.clock)
+        throw invalid();
+}
+function sameOrder(a: Y.Array<unknown>, b: Y.Array<unknown>) {
+    same(a, b);
+    if (a.length !== b.length)
+        throw invalid();
+    for (let i = 0; i < a.length; i++) {
+        const x = Y.createRelativePositionFromTypeIndex(a, i).item, y = Y.createRelativePositionFromTypeIndex(b, i).item;
+        if (!x || !y || x.client !== y.client || x.clock !== y.clock)
+            throw invalid();
+    }
+}
+/** Demo native writes may edit labels, never replace their authoring containers. */
+export function assertRawDemoRecords(previous: Saved, current: Saved) {
+    const old = new Map(previous.screens.map(r => [r.id, r])), next = new Map(current.screens.map(r => [r.id, r]));
+    if (old.size !== next.size)
+        throw invalid();
+    for (const [id, before] of old) {
+        const after = next.get(id);
+        if (!after || before.managed !== after.managed || before.deleted !== after.deleted || before.deleted && JSON.stringify(before.screen) !== JSON.stringify(after.screen))
+            throw invalid();
+    }
+    const hidden = new Set(previous.screens.filter(r => r.deleted).map(r => r.id));
+    if (hidden.size && changedManagedDemoScreens(previous, current).some(id => hidden.has(id)))
+        throw invalid();
+    const a = new Y.Doc(), b = new Y.Doc();
+    try {
+        Y.applyUpdate(a, previous.state);
+        Y.applyUpdate(b, current.state);
+        const root = a.getMap('draft'), currentRoot = b.getMap('draft');
+        if (root.get('kind') !== 'demo')
+            return;
+        sameOrder(root.get('chapterOrder') as Y.Array<unknown>, currentRoot.get('chapterOrder') as Y.Array<unknown>);
+        for (const collection of ['chapters', 'screens', 'overlays']) {
+            const records = root.get(collection) as Y.Map<Y.Map<unknown>>, after = currentRoot.get(collection) as Y.Map<Y.Map<unknown>>;
+            same(records, after);
+            if (records.size !== after.size)
+                throw invalid();
+            for (const [id, value] of records) {
+                const target = after.get(id);
+                if (!target)
+                    throw invalid();
+                same(value, target);
+                for (const [field, content] of value) {
+                    if (content instanceof Y.Array)
+                        sameOrder(content, target.get(field) as Y.Array<unknown>);
+                    else if (content instanceof Y.AbstractType)
+                        same(content, target.get(field));
+                }
+            }
+        }
+    }
+    finally {
+        a.destroy();
+        b.destroy();
+    }
+}
