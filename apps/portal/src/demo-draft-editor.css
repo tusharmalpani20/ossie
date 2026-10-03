@@ -65,3 +65,5 @@
 @media (max-width: 700px) { .demo-move-positions, .demo-move-controls { grid-template-columns: minmax(0, 1fr); } }
 
 .demo-chapter-move-controls { grid-template-columns: minmax(0, 1fr); }
+
+.demo-move-stale-review { display: grid; gap: 12px; }

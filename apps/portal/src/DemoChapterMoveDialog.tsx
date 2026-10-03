@@ -240,7 +240,7 @@ export function DemoChapterMoveDialog({
           issues={consequences.after.issues} />
       </div>}
       {!locked && (changed || state.conflict || (revision === null && error)) &&
-        <div className="form-error" role="alert">
+        <div className="form-error demo-move-stale-review" role="alert">
           <p>Your requested position is retained. {anchorMissing
             ? "Its Chapter or preceding anchor is unavailable. Cancel and choose again."
             : "Review the current position before submitting."}</p>
