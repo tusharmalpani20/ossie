@@ -365,3 +365,29 @@ test("callout review flushes and returns exact current body, kind, position and 
     expect(review.draft.sections[0]!.blocks[0]).toEqual(reviewed); expect(c.view.pending).toBe(false);
   } finally { c.destroy(); f.doc.destroy(); }
 });
+
+test("a known newer generation locks the editor before receipt hashing finishes", async () => {
+  const { spyOn } = await import("bun:test");
+  const f = fixture();
+  let id = "", stale = false, hashing = false, release = (_bytes: ArrayBuffer) => { };
+  const response = await f.created("unused", 2);
+  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(canonicalInitialDocumentCallout(f.blockId, "tip")));
+  const request = (async (path: string) => {
+    if (path.endsWith(f.content.id)) return f.current();
+    id = path.split("/").at(-1)!;
+    return { ...response, operation: { ...response.operation!, operationId: id } };
+  }) as typeof api;
+  const c = controller(f, request, () => true, async () => { }, () => { stale = true; });
+  const digest = spyOn(crypto.subtle, "digest").mockImplementation(() => {
+    hashing = true;
+    return new Promise<ArrayBuffer>(resolve => { release = resolve; });
+  });
+  const pending = c.create("tip", f.placement).catch(reason => reason);
+  try {
+    await until(() => hashing);
+    expect(stale).toBe(true);
+    expect(c.view.pending).toBe(true);
+    release(hash);
+    expect((await pending).message).toContain("confirmed in an earlier Draft");
+  } finally { digest.mockRestore(); release(hash); c.destroy(); await pending; f.doc.destroy(); }
+});
