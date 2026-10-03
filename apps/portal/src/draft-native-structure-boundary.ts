@@ -155,25 +155,41 @@ export function nativeDividerBoundary(doc: Y.Doc) {
   }).sort((a, b) => a.id.localeCompare(b.id));
 }
 
-/** Active titles may need local Undo correction; hidden titles are immutable. */
+/** Parent-owned hidden blocks freeze native ownership, including legacy callout titles/bodies. */
+function hiddenSectionChildren(doc: Y.Doc, order: Y.Array<string>) {
+  const blocks = doc.getMap("draft").get("blocks");
+  if (!(blocks instanceof Y.Map)) throw new Error("Invalid Section blocks");
+  return order.toArray().map(id => {
+    const block = blocks.get(id);
+    if (!(block instanceof Y.Map)) throw new Error("Invalid retained Section child");
+    const native = [...block].flatMap(([key, value]) => {
+      if (value instanceof Y.XmlFragment) return [{ key, identity: nativeIdentity(value), ownership: textBodyOwnership(value) }];
+      if (value instanceof Y.Text || value instanceof Y.Array) return [{ key, identity: nativeIdentity(value), ownership: survivingRuns(value) }];
+      return [];
+    }).sort((a, b) => a.key.localeCompare(b.key));
+    return { id, identity: nativeIdentity(block), payload: block.toJSON(), native };
+  });
+}
+
+/** Freeze retained containers; only hidden values/ownership are immutable. */
 export function nativeSectionBoundary(doc: Y.Doc) {
   const sections = doc.getMap("draft").get("sections");
   if (!(sections instanceof Y.Map)) return [];
-  return [...sections]
-    .map(([id, section]) => {
-      if (!(section instanceof Y.Map)) throw new Error("Invalid Section");
-      const deleted = section.get("deleted") === true;
-      const title = section.get("title");
-      if (deleted && !(title instanceof Y.Text))
-        throw new Error("Invalid hidden Section title");
-      return {
-        id,
-        managed: section.has("deleted"),
-        deleted,
-        title: deleted ? (title as Y.Text).toString() : undefined,
-      };
-    })
-    .sort((a, b) => a.id.localeCompare(b.id));
+  return [...sections].map(([id, section]) => {
+    if (!(section instanceof Y.Map)) throw new Error("Invalid Section");
+    const deleted = section.get("deleted") === true;
+    const title = section.get("title"), order = section.get("blockOrder");
+    if (!(title instanceof Y.Text) || !(order instanceof Y.Array))
+      throw new Error("Invalid Section containers");
+    return {
+      id, managed: section.has("deleted"), deleted,
+      mapIdentity: nativeIdentity(section), titleIdentity: nativeIdentity(title),
+      orderIdentity: nativeIdentity(order),
+      title: deleted ? title.toString() : undefined,
+      order: deleted ? order.toArray() : undefined,
+      ownership: deleted ? { title: survivingRuns(title), order: survivingRuns(order), children: hiddenSectionChildren(doc, order) } : undefined,
+    };
+  }).sort((a, b) => a.id.localeCompare(b.id));
 }
 
 /** Native prose history must not alter managed Gif identity or membership. */

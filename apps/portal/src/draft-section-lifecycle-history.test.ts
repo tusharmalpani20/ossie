@@ -174,6 +174,7 @@ test("Section insertion, native labels/body, Text lifecycle and Section moves Un
       latest: string,
     ) => {
       expect(latest).toBe(sectionStructureGuard);
+      if (!("titleDigest" in entry)) throw new Error("Expected legacy Section history");
       expect(entry.titleDigest).toBe("Review");
       if (direction === "undo")
         removeDocumentSection(doc, sectionId, entry.placement, origin);
@@ -192,7 +193,7 @@ test("Section insertion, native labels/body, Text lifecycle and Section moves Un
     expect(read(doc).sections.map((section) => section.id)).toEqual([initial]);
     expect(
       documentSectionRecords(doc).find((section) => section.id === sectionId),
-    ).toEqual({ id: sectionId, managed: true, deleted: true, title: "Review" });
+    ).toEqual({ id: sectionId, managed: true, deleted: true, title: "Review", section: { id: sectionId, title: "Review", blocks: [] } });
     expect(sectionMap.get("title")).toBe(sectionTitle);
     expect(sectionMap.get("blockOrder")).toBe(sectionOrder);
     for (let n = 0; n < 5; n++)

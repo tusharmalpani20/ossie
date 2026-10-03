@@ -50,7 +50,7 @@ export type SectionMoveHistory = {
   generation: number;
   revision: number;
 };
-export type SectionLifecycleHistory = {
+export type LegacySectionLifecycleHistory = {
   operationId: string;
   action: "create" | "remove" | "restore";
   sectionId: string;
@@ -59,6 +59,8 @@ export type SectionLifecycleHistory = {
   generation: number;
   revision: number;
 };
+export type ModernSectionHistory = Omit<import("@ossie/shared").DocumentSectionOperation, "sourceOperationId"> & { sourceOperationId: string };
+export type SectionLifecycleHistory = LegacySectionLifecycleHistory | ModernSectionHistory;
 export type CalloutHistory = Omit<DocumentCalloutOperation, "sourceOperationId"> & { sourceOperationId: string };
 export type GifHistory = Omit<DocumentGifOperation, "sourceOperationId"> & { sourceOperationId: string };
 export type DividerHistory = Omit<DocumentDividerOperation, "sourceOperationId"> & { sourceOperationId: string };
@@ -344,10 +346,11 @@ export class DraftSessionHistory {
     this.unavailable = "";
     this.changed();
   }
-  confirmSectionLifecycle(section: SectionLifecycleHistory) {
+  confirmSectionLifecycle(section: LegacySectionLifecycleHistory | import("@ossie/shared").DocumentSectionOperation) {
+    if (!["create", "delete"].includes(section.action)) throw new Error("Only an original Section action can enter history.");
     this.actor.stopCapturing();
     this.drop(this.redo.splice(0));
-    this.undo.push({ type: "sectionLifecycle", section });
+    this.undo.push({ type: "sectionLifecycle", section: "sectionDigest" in section ? { ...structuredClone(section), sourceOperationId: section.sourceOperationId ?? section.operationId } : { ...section } });
     this.latestOwnSectionStructural.set(section.sectionId, section.operationId);
     this.trim();
     this.unavailable = "";
@@ -561,10 +564,8 @@ export class DraftSessionHistory {
       if (JSON.stringify(beforeCallouts) !== JSON.stringify(nativeCalloutBoundary(scratch))) return false;
       documentStepRecords(scratch);
       if (JSON.stringify(beforeSteps) !== JSON.stringify(nativeStepBoundary(scratch))) return false;
-      const afterSections = documentSectionRecords(scratch).map((record) => ({
-        ...record,
-        title: record.deleted ? record.title : undefined,
-      }));
+      documentSectionRecords(scratch);
+      const afterSections = nativeSectionBoundary(scratch);
       if (JSON.stringify(beforeSections) !== JSON.stringify(afterSections))
         return false;
       return true;
@@ -596,7 +597,7 @@ export class DraftSessionHistory {
       entry: SectionLifecycleHistory,
       direction: HistoryDirection,
       latestOwnOperation: string,
-    ) => Promise<SectionLifecycleHistory>,
+    ) => Promise<LegacySectionLifecycleHistory | import("@ossie/shared").DocumentSectionOperation>,
     annotation?: (
       entry: AnnotationHistory,
       direction: HistoryDirection,
@@ -742,7 +743,7 @@ export class DraftSessionHistory {
         };
       } else if (entry.type === "sectionLifecycle") {
         if (!sectionLifecycle)
-          throw new Error("Section insertion history is unavailable.");
+          throw new Error("Section change history is unavailable.");
         const receipt = await sectionLifecycle(
           entry.section,
           direction,
