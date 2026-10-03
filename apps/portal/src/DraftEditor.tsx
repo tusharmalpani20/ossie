@@ -696,7 +696,7 @@ export function DraftEditor({
               onDeleteGif={() => { collaboration.boundary(); void gifDeletion.open(active!.id); }}
               onDeleteDivider={() => { collaboration.boundary(); void dividerDeletion.open(active!.id); }}
               onDeleteHeader={() => { collaboration.boundary(); void headerDeletion.open(active!.id); }} />
-            {body && <DraftSelectedBodyEditor key={active!.blockId}
+            {body && <DraftSelectedBodyEditor
               body={body} blockId={active!.blockId!} calloutType={active?.calloutType}
               caretsEnabled={collaboration.connected && collaboration.synced && !collaboration.stale}
               disabled={collaboration.stale || moving} focusInitially={focusInserted === active!.blockId}
