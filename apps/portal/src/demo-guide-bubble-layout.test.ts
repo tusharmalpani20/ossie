@@ -36,3 +36,32 @@ test('invalid geometry cannot produce a misleading placement', () => {
     expect(()=>layoutGuideBubble(bounds,{x:.5,y:.5},{width:100,height:50},'auto')).toThrow();
   expect(()=>layoutGuideBubble({width:100,height:100},{x:2,y:.5},{width:50,height:50},'auto')).toThrow();
 });
+
+test.each(['top', 'right', 'bottom', 'left', 'auto'] as const)('multiline narrow bubble yields a readable scroll viewport clear of the selected target for %s', placement => {
+  const result = layoutGuideBubble(
+    { width: 350, height: 196.875 }, { x: .5, y: .5 },
+    { width: 300, height: 108 }, placement,
+  );
+  expect(result.target).toEqual({ x: 175, y: 98.4375 });
+  expect(result.overlapsTarget).toBe(false);
+  expect(['top', 'bottom']).toContain(result.side);
+  expect(result.height).toBeGreaterThanOrEqual(52);
+  expect(result.height).toBeLessThan(108);
+  expect(result.top).toBeGreaterThanOrEqual(8);
+  expect(result.top + result.height).toBeLessThanOrEqual(188.875);
+  expect(result.left).toBeGreaterThanOrEqual(8);
+  expect(result.left + result.width).toBeLessThanOrEqual(342);
+  expect(result.adjusted).toBe(true);
+  expect(result.clipped).toBe(true);
+  if (placement === 'top' || placement === 'bottom') expect(result.side).toBe(placement);
+  if (result.side === 'top') expect(result.top + result.height).toBeLessThanOrEqual(result.target.y - 26);
+  else expect(result.top).toBeGreaterThanOrEqual(result.target.y + 26);
+});
+
+test('vertical clipping requires at least a readable52px viewport; shorter stages retain truthful overlap', () => {
+  const readable = layoutGuideBubble({ width: 350, height: 172 }, { x: .5, y: .5 }, { width: 300, height: 108 }, 'bottom');
+  expect(readable).toMatchObject({ side: 'bottom', height: 52, top: 112, clipped: true, overlapsTarget: false });
+  const short = layoutGuideBubble({ width: 350, height: 171.9 }, { x: .5, y: .5 }, { width: 300, height: 108 }, 'bottom');
+  expect(short.height).toBe(108);
+  expect(short.overlapsTarget).toBe(true);
+});
