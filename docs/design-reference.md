@@ -659,3 +659,18 @@ Root personally inspected all eight final Doop screenshots before runtime accept
 Seven visual checks pass: complete actions and shadows fit both widths; 16px action spacing and separated preview/field/error groups; clear Chapter/stage/inspector/dialog hierarchy; readable inherited semantic colors; aligned desktop columns and stacked narrow controls; realistic Projects screenshot, filename/dimensions and named neighbors rather than opaque IDs; original octopus branding. The narrow preview and stale comparison were adjusted for fit. Static screenshots do not establish synchronization, authorization, virtualization, source verification, keyboard focus or persistence.
 
 These frames cover existing Project Library image insertion only. They do not enable inline upload/capture, Screen moves/deletion, overlay creation/editing, Draft Preview, Publish or viewer navigation tools. The Media Asset and existing Publications remain unchanged.
+
+
+## Empty Demo Chapter creation references — slice 052
+
+Root personally inspected all ten actual final Doop screenshots at desktop1280×800 and narrow390×844. Existing frames remain unchanged. These references extend the Ossie Pop system with shared Dialog/Field/Button anatomy and original octopus branding.
+
+| State | Desktop | Narrow |
+| --- | --- | --- |
+| Required title and named adjacent Chapter review | `keFykxZoMI` | `3SjgFrNmwe` |
+| Invalid required title with first-field focus | `2_-kRmk7cK` | `lODTol1SGm` |
+| Confirmed selected empty Explore Chapter | `YTmqVEmPQ_` | `rzuA3Jodlr` |
+| Retained title/gap and exact unknown outcome check | `dgROfogrjg` | `cvwql6UVRa` |
+| Original gap separate from peer-changed current position | `OdqeLdiuGt` | `PII5iCiNm6` |
+
+Fit: complete actions and shadows fit both widths. Spacing: 16px groups separate title, gap, consequences and actions. Hierarchy: Chapter name, reviewed/current gap and empty-stage context are distinct. Contrast: readable semantic foreground and explicit error/status text. Alignment: desktop columns and stacked narrow controls align. Realism: Explore after Create/before Invite, Welcome screenshot retained behind review. Branding: original purple octopus. Unknown locks dismissal and repeat creation; stale requires explicit Review current position. Confirmed Chapters start without Screens or new media. Static frames do not prove authorization, persistence, synchronized Undo, unknown recovery or keyboard behavior; [slice052](../plans/052-demo-chapter-creation.md) records runtime acceptance separately. Runtime uses the existing shared narrow scrolling bottom sheet rather than the inset static modal.

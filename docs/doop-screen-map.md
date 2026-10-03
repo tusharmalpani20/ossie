@@ -321,3 +321,8 @@ All four screenshots were reviewed after edits. The no-instance illustration is 
 - Stale position: desktop `OIsiaTJzOk`, narrow `gzfqH5JZAt`. Reviewed and current peer-changed order remain separate, with explicit Review current position/Cancel and Add disabled until fresh review.
 
 Root personally inspected all eight final 1280×800 and 390×844 screenshots for fit, spacing, hierarchy, contrast, alignment, realism and original-octopus branding. Existing frames remain unchanged. [Slice051](../plans/051-demo-screen-library-insertion.md) records completed browser acceptance and its limits; static references alone do not prove authorization, focus, source verification, synchronized history or picker virtualization. The scope is screenshot-only insertion from existing Project Media Assets, leaving those assets and existing Publications unchanged. Inline upload/capture, Screen moves/deletion, new overlay tools, Draft Preview and Publish remain outside this slice.
+
+
+## Reviewed empty Demo Chapter creation — slice 052
+
+Review `keFykxZoMI`/`3SjgFrNmwe`; invalid title `2_-kRmk7cK`/`lODTol1SGm`; confirmed empty Chapter `YTmqVEmPQ_`/`rzuA3Jodlr`; unknown outcome `dgROfogrjg`/`cvwql6UVRa`; stale reviewed gap `OdqeLdiuGt`/`PII5iCiNm6`. Root personally inspected all ten final desktop/narrow screenshots. Named original/current gaps and retained title require explicit review, and the new Chapter has no Screens. See design-reference and plan052 for runtime evidence and limits. Existing frames remain unchanged.
