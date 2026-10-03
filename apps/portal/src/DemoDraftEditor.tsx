@@ -13,6 +13,8 @@ import { groups, type Field } from "./draft-editor-fields";
 import { labelKey, useDraftCollaboration } from "./useDraftCollaboration";
 import { beforeNavigateEvent } from "./navigation";
 import { DemoScreenStage } from "./DemoScreenStage";
+import { useDemoGuidePosition } from "./useDemoGuidePosition";
+import { DemoGuidePositionFields } from "./DemoGuidePositionFields";
 import { DemoScreenInsertDialog } from "./DemoScreenInsertDialog";
 import { DemoScreenMoveDialog } from "./DemoScreenMoveDialog";
 import { DemoScreenDeleteDialog } from "./DemoScreenDeleteDialog";
@@ -73,6 +75,10 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
   const active = all.find(group => group.id === selected) ?? all[0];
   const chapter = draft?.chapters.find(chapter => chapter.id === active?.id || chapter.screens.some(screen => screen.id === active?.id || screen.overlays.some(guide => guide.id === active?.id))) ?? draft?.chapters[0];
   const screen = chapter?.screens.find(screen => screen.id === active?.id || screen.overlays.some(guide => guide.id === active?.id));
+  const guide = screen?.overlays.find(guide => guide.id === active?.id) ?? null;
+  const guidePosition = useDemoGuidePosition({ guideId: guide?.id ?? null, generation: receipt.content.generation,
+    disabled: moving || collaboration.stale, review: collaboration.getGuidePointReview, apply: collaboration.applyGuidePoint, select: setSelected });
+  guarded.current = unresolved || guidePosition.dirty;
   const navigation = draft ? demoNavigation(draft) : null;
   const orderedScreens = draft?.chapters.flatMap(chapter => chapter.screens) ?? [];
   useEffect(() => {
@@ -110,7 +116,7 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
       setErrors(previous => ({ ...previous, [key]: `${field.label} ${field.optional ? `must contain no more than ${field.maximum} characters.` : `requires 1–${field.maximum} characters and cannot be blank.`}` }));
     }
   }
-  const insertionDisabled = unresolved || !collaboration.connected || !collaboration.synced;
+  const insertionDisabled = unresolved || guidePosition.dirty || !collaboration.connected || !collaboration.synced;
   function openInsertion() {
     if (!chapter || insertionDisabled) return;
     setNotice("");
@@ -150,12 +156,13 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
     : moving ? "Draft action awaiting confirmation · Editing paused"
     : collaboration.historyUnavailable || collaboration.demoScreen.error || collaboration.demoChapter.error || collaboration.demoScreenMove.error || collaboration.demoChapterMove.error ? "Draft action not applied · Review before retrying"
     : Object.keys(proposals).length || collaboration.invalidLabels ? "Incomplete labels · Not saved"
+    : guidePosition.dirty ? "Position proposal · Not applied"
     : collaboration.error ? "Sync unconfirmed · Check connection"
     : !collaboration.connected ? draft ? "Disconnected · Sync unconfirmed" : "Connecting…"
     : !collaboration.synced ? "Syncing Draft…" : collaboration.pending ? "Saving…" : "All changes saved";
   return <section className="draft-editor demo-draft-editor">
     <div className="collection-heading"><div>
-      <Button variant="neutral" disabled={unresolved} onClick={onBack}>Back to saved Draft</Button>
+      <Button variant="neutral" disabled={unresolved || guidePosition.dirty} onClick={onBack}>Back to saved Draft</Button>
       <h1 ref={heading} tabIndex={-1}>Edit Demo</h1><p>Private Working Draft · {draft?.title ?? receipt.content.title}</p>
     </div></div>
     <div className="draft-editor-status" role="status"><strong>{status}</strong>
@@ -180,7 +187,7 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
     <div className="draft-editor-presence"><span>{collaboration.presence.length ? collaboration.presence.map(person => `${person.name} · ${person.field ? "editing a label" : "here"}`).join("; ")
       : collaboration.connected && collaboration.synced ? "No other editors connected" : "Presence unavailable until connected"}</span>
       <div>{(["undo", "redo"] as const).map(direction => <Button key={direction} variant="neutral"
-        disabled={moving || !draft || collaboration.stale || !collaboration[direction] || Object.keys(proposals).length > 0}
+        disabled={moving || !draft || collaboration.stale || !collaboration[direction] || Object.keys(proposals).length > 0 || guidePosition.dirty}
         onClick={() => { setNotice(""); setHistoryDirection(direction); void collaboration.runHistory(direction); }}>{direction === "undo" ? "Undo" : "Redo"}</Button>)}</div>
       <small>Your Undo: {collaboration.undo}/100 grouped actions. Only your edits; held in this browser’s memory.</small>
     </div>
@@ -200,7 +207,8 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
           {chapter && active?.id !== "draft" && <Button variant="neutral" disabled={insertionDisabled} onClick={openChapterMove}>Move Chapter</Button>}
           {chapter && active?.id !== "draft" && <Button variant="danger" disabled={insertionDisabled} onClick={openChapterDeletion}>Delete Chapter</Button>}
           <Button className="demo-outline-toggle" variant="neutral" onClick={() => setOutlineOpen(true)}>Choose Chapter &amp; Screen</Button>
-          {screen ? <DemoScreenStage projectId={receipt.content.projectId} screen={screen} resetKey={`${receipt.content.generation}:${collaboration.stale}`} onFailure={mediaFailure} />
+          {screen ? <DemoScreenStage projectId={receipt.content.projectId} screen={screen} resetKey={`${receipt.content.generation}:${collaboration.stale}`} onFailure={mediaFailure}
+            position={guidePosition} selectedGuideId={guide?.id ?? null} onSelectGuide={setSelected} positionDisabled={moving || collaboration.stale} />
             : <div className="workspace-card demo-empty"><EmptyStateIllustration kind="demos" /><h3>{chapter?.screens.length ? "Choose a Screen to view its screenshot" : `Add the first Screen to ${chapter?.title ?? "this Chapter"}`}</h3>
               <p>Choose an image from this Project’s Media Library.</p><Button disabled={insertionDisabled} onClick={openInsertion}>Add Screen from Library</Button></div>}
         </div>
@@ -217,10 +225,12 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
               <small id={`${id}-help`}>{value.length}/{field.maximum} characters. Changes save automatically.</small>
               {errors[key] && <p className="form-error" role="alert" id={`${id}-error`}>{errors[key]}</p>}</div>;
           })}
+          {guide && <DemoGuidePositionFields guide={guide} position={guidePosition} disabled={moving || collaboration.stale} />}
+          {!guide && guidePosition.error && <p className="form-error" role="alert">{guidePosition.error}</p>}
           {navigation && <DemoNavigationIssues draft={draft} issues={navigation.issues} />}
           {screen && <div className="demo-overlay-summary">{screen.overlays.length ? <><strong>Captured Guides</strong>
             <ol>{screen.overlays.map(guide => <li key={guide.id}>{guide.title} · {guide.destination.type === "finish" ? "Finish" : `Next Screen · ${orderedScreens.find(candidate => candidate.id === navigation?.next.find(next => next.overlayId === guide.id)?.targetScreenId)?.title ?? "No next Screen"}`}</li>)}</ol>
-            <p>Select a Guide in Contents to edit its title and accessible text.</p></> : <><strong>No Overlays on this Screen</strong><p>New Library Screens start with the screenshot only.</p></>}</div>}
+            <p>Select a Guide in Contents or on the screenshot to edit its labels and position.</p></> : <><strong>No Overlays on this Screen</strong><p>New Library Screens start with the screenshot only.</p></>}</div>}
           {active?.id === chapter?.id && chapter?.screens.length === 0 && <div className="demo-overlay-summary"><strong>No Screens in this Chapter</strong><p>Add a Screen from the existing Project Media Library.</p></div>}
           {screen && <Button className="demo-insert-narrow" disabled={insertionDisabled} onClick={openInsertion}>Add Screen from Library</Button>}
           <Button className="demo-insert-narrow" variant="neutral" disabled={insertionDisabled} onClick={openChapterInsertion}>Add Chapter</Button>

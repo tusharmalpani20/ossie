@@ -75,3 +75,12 @@
 
 .demo-screen-move-dialog .demo-chapter-deletion-screens { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding-left: 0; list-style: none; }
 .demo-chapter-deletion-screens h4 { font-size: 18px; font-weight: 700; }
+
+.demo-guide-target { position: absolute; width: 44px; height: 44px; padding: 0; background: transparent; border: 0; border-radius: var(--radius); touch-action: none; user-select: none; }
+.demo-guide-target > .demo-guide-point { pointer-events: none; }
+.demo-guide-target[aria-pressed="true"] > .demo-guide-point { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
+.demo-guide-position-fields { display: grid; gap: 12px; border-top: 1px solid var(--border); padding-top: 16px; }
+.demo-guide-position-fields h3 { font-size: 20px; font-weight: 700; }
+.demo-guide-coordinate-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.demo-guide-position-fields > button { white-space: normal; height: auto; min-height: 44px; }
+.demo-screen-stage figcaption > span { display: block; margin-top: 8px; }
