@@ -78,7 +78,7 @@ export async function validateDemoGuideResult(
     (value.content.generation === generation &&
       value.content.revision < operation.revision)
   )
-    throw Error("The immutable initial Guide could not be confirmed.");
+    throw Error("The immutable source Guide could not be confirmed.");
   const bytes = Uint8Array.from(atob(value.stateBase64), (char) =>
     char.charCodeAt(0),
   );
@@ -96,7 +96,8 @@ export async function validateDemoGuideResult(
         !record ||
         !record.managed ||
         record.screenId !== proposal.placement.screenId ||
-        record.deleted !== (proposal.action === "remove")
+        record.deleted !==
+          (proposal.action === "remove" || proposal.action === "delete")
       )
         throw Error("The saved Guide lifecycle could not be confirmed.");
       const actual = decodeDraft(bytes);

@@ -19,145 +19,152 @@ async function until(fn: () => boolean) {
     await new Promise((r) => setTimeout(r, 1));
   expect(fn()).toBe(true);
 }
-for (const phase of ["pending", "unknown"] as const)
-  test(`Guide ${phase} survives generation retirement for one exact Check without old bytes merge or history`, async () => {
-    const doc = new Y.Doc();
-    Y.applyUpdate(
-      doc,
-      buildCaptureDraft("demo", "Demo", "", [
-        {
-          assetId: createId(),
-          width: 800,
-          height: 600,
-          instruction: "Captured",
-          altText: "Image",
-          sourceUrl: null,
-          click: { x: 0.25, y: 0.75 },
+for (const action of ["create", "delete"] as const)
+  for (const phase of ["pending", "unknown"] as const)
+    test(`Guide ${action} ${phase} survives generation retirement for one exact Check without old bytes merge or history`, async () => {
+      const doc = new Y.Doc();
+      Y.applyUpdate(
+        doc,
+        buildCaptureDraft("demo", "Demo", "", [
+          {
+            assetId: createId(),
+            width: 800,
+            height: 600,
+            instruction: "Captured",
+            altText: "Image",
+            sourceUrl: null,
+            click: { x: 0.25, y: 0.75 },
+          },
+        ]).state,
+      );
+      const bytes = Y.encodeStateAsUpdate(doc),
+        draft = decodeDraft(bytes) as DemoDraft,
+        screen = draft.chapters[0]!.screens[0]!,
+        content = {
+          id: createId(),
+          projectId: createId(),
+          kind: "demo" as const,
+          generation: 1,
+          revision: 3,
         },
-      ]).state,
-    );
-    const bytes = Y.encodeStateAsUpdate(doc),
-      draft = decodeDraft(bytes) as DemoDraft,
-      screen = draft.chapters[0]!.screens[0]!,
-      content = {
-        id: createId(),
-        projectId: createId(),
-        kind: "demo" as const,
-        generation: 1,
-        revision: 3,
-      },
-      id = createId(),
-      input = {
-        title: "Guide",
-        accessibleText: "Target",
-        point: { x: 0.5, y: 0.5 },
-        destination: { type: "finish" as const },
-      },
-      gap = {
-        screenId: screen.id,
-        previousGuideId: screen.overlays[0]!.id,
-        nextGuideId: null,
-      },
-      actor = new ActorDraftUndo(doc),
-      history = new DraftSessionHistory(actor, () => {});
-    let posts = 0,
-      gets = 0,
-      uuid = "",
-      release = () => {},
-      stale = false;
-    const request = (async (path: string, body?: unknown) => {
-      if (path === `/api/contents/${content.id}`)
+        id = action === "create" ? createId() : screen.overlays[0]!.id,
+        input = {
+          title: "Guide",
+          accessibleText: "Target",
+          point: { x: 0.5, y: 0.5 },
+          destination: { type: "finish" as const },
+        },
+        gap = {
+          screenId: screen.id,
+          previousGuideId: action === "create" ? screen.overlays[0]!.id : null,
+          nextGuideId: null,
+        },
+        actor = new ActorDraftUndo(doc),
+        history = new DraftSessionHistory(actor, () => {});
+      let posts = 0,
+        gets = 0,
+        uuid = "",
+        release = () => {},
+        stale = false;
+      const request = (async (path: string, body?: unknown) => {
+        if (path === `/api/contents/${content.id}`)
+          return {
+            content,
+            draft,
+            stateBase64: Buffer.from(bytes).toString("base64"),
+          };
+        if (body) {
+          posts++;
+          uuid = path.split("/").at(-1)!;
+          await new Promise<void>((r) => (release = r));
+          throw Error("Lost committed response");
+        }
+        gets++;
+        expect(path).toBe(
+          `/api/contents/${content.id}/demo-guide-operations/${uuid}?generation=1`,
+        );
         return {
-          content,
+          content: { ...content, generation: 2, revision: 1 },
           draft,
           stateBase64: Buffer.from(bytes).toString("base64"),
+          operation: {
+            operationId: uuid,
+            action,
+            guideId: id,
+            placement: gap,
+            guideDigest: await demoGuideDigest(
+              action === "create"
+                ? canonicalInitialDemoGuide(id, input)
+                : JSON.stringify(screen.overlays[0]!),
+            ),
+            sourceOperationId: null,
+            generation: 1,
+            revision: 4,
+          },
         };
-      if (body) {
-        posts++;
-        uuid = path.split("/").at(-1)!;
-        await new Promise<void>((r) => (release = r));
-        throw Error("Lost committed response");
-      }
-      gets++;
-      expect(path).toBe(
-        `/api/contents/${content.id}/demo-guide-operations/${uuid}?generation=1`,
-      );
-      return {
-        content: { ...content, generation: 2, revision: 1 },
-        draft,
-        stateBase64: Buffer.from(bytes).toString("base64"),
-        operation: {
-          operationId: uuid,
-          action: "create",
-          guideId: id,
-          placement: gap,
-          guideDigest: await demoGuideDigest(
-            canonicalInitialDemoGuide(id, input),
-          ),
-          sourceOperationId: null,
-          generation: 1,
-          revision: 4,
+      }) as typeof api;
+      const c = new DraftDemoGuideController(
+          content.id,
+          1,
+          doc,
+          {} as never,
+          () => {},
+          async () => {
+            throw Error("Authority read unavailable");
+          },
+          () => true,
+          async () => {},
+          request,
+          () => {},
+          () => !stale,
+          () => {
+            stale = true;
+          },
+        ),
+        room = {
+          denied: false,
+          stale: false,
+          undo: actor,
+          history,
+          demoGuides: c,
         },
-      };
-    }) as typeof api;
-    const c = new DraftDemoGuideController(
-        content.id,
-        1,
-        doc,
-        {} as never,
-        () => {},
-        async () => {
-          throw Error("Authority read unavailable");
-        },
-        () => true,
-        async () => {},
-        request,
-        () => {},
-        () => !stale,
-        () => {
-          stale = true;
-        },
-      ),
-      room = {
-        denied: false,
-        stale: false,
-        undo: actor,
-        history,
-        demoGuides: c,
-      },
-      actions = createDraftDemoGuideActions(() => room),
-      outcome = actions.createDemoGuide(input, gap, 3).catch((e) => e);
-    try {
-      await until(() => posts === 1);
-      if (phase === "unknown") {
+        actions = createDraftDemoGuideActions(() => room),
+        outcome = (
+          action === "create"
+            ? actions.createDemoGuide(input, gap, 3)
+            : actions.deleteDemoGuide(id, gap, 3, screen.overlays[0]!)
+        ).catch((e) => e);
+      try {
+        await until(() => posts === 1);
+        if (phase === "unknown") {
+          release();
+          await until(() => c.view.unknown);
+        }
+        const view = generationOperationView(
+          c,
+          { pending: false, unknown: false, conflict: false, error: "" },
+          true,
+        );
+        expect(view[phase]).toBe(true);
+        view.error = "Mutated view";
+        expect(c.view.error).not.toBe("Mutated view");
+        room.stale = true;
+        if (phase === "pending") {
+          release();
+          await until(() => c.view.unknown);
+        }
+        await actions.checkDemoGuide();
+        expect(((await outcome) as Error).message).toContain("earlier Draft");
+        expect(stale).toBe(true);
+        expect(posts).toBe(1);
+        expect(gets).toBe(1);
+        expect(Y.encodeStateAsUpdate(doc)).toEqual(bytes);
+        expect(history.undo).toHaveLength(0);
+      } finally {
         release();
-        await until(() => c.view.unknown);
+        c.destroy();
+        history.destroy();
+        actor.destroy();
+        doc.destroy();
       }
-      const view = generationOperationView(
-        c,
-        { pending: false, unknown: false, conflict: false, error: "" },
-        true,
-      );
-      expect(view[phase]).toBe(true);
-      view.error = "Mutated view";
-      expect(c.view.error).not.toBe("Mutated view");
-      room.stale = true;
-      if (phase === "pending") {
-        release();
-        await until(() => c.view.unknown);
-      }
-      await actions.checkDemoGuide();
-      expect(((await outcome) as Error).message).toContain("earlier Draft");
-      expect(stale).toBe(true);
-      expect(posts).toBe(1);
-      expect(gets).toBe(1);
-      expect(Y.encodeStateAsUpdate(doc)).toEqual(bytes);
-      expect(history.undo).toHaveLength(0);
-    } finally {
-      release();
-      c.destroy();
-      history.destroy();
-      actor.destroy();
-      doc.destroy();
-    }
-  });
+    });

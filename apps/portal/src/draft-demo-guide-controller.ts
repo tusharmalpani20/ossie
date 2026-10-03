@@ -3,6 +3,8 @@ import type { HocuspocusProvider } from "@hocuspocus/provider";
 import {
   canonicalDemoGuideProposal,
   initialDemoGuide,
+  demoGuidePlacement,
+  type DemoGuide,
   validateDemoGuidePlacement,
   type DemoGuideInput,
   type DemoGuidePlacement,
@@ -10,7 +12,10 @@ import {
   type DemoGuideOperation,
   type DemoGuideStatus,
 } from "@ossie/shared";
-import { validateDemoGuideResult } from "./draft-demo-guide-result";
+import {
+  demoGuideDigest,
+  validateDemoGuideResult,
+} from "./draft-demo-guide-result";
 import { api, ApiError } from "./api";
 import type { ContentReceipt } from "./content-types";
 export type DemoGuideHistory = Omit<DemoGuideOperation, "sourceOperationId"> & {
@@ -196,6 +201,7 @@ export class DraftDemoGuideController {
   private async submit(
     build: (current: ContentReceipt) => DemoGuideProposal,
     expectedDigest: string | null,
+    reviewedGuideJson?: string,
   ) {
     if (!this.active || this.attempt || this.view.pending)
       throw new Error("Resolve the current Guide change first.");
@@ -231,6 +237,10 @@ export class DraftDemoGuideController {
       if (!this.allowed())
         throw new Error("The current Draft needs fresh confirmation.");
       const proposal = build(current);
+      const digest =
+        reviewedGuideJson === undefined
+          ? expectedDigest
+          : await demoGuideDigest(reviewedGuideJson);
       canonicalDemoGuideProposal({ contentId: this.contentId, ...proposal });
       if (!this.active || sequence !== this.sequence || !this.allowed())
         throw new Error("The Draft room changed.");
@@ -239,7 +249,7 @@ export class DraftDemoGuideController {
           id: crypto.randomUUID(),
           projectId: current.content.projectId,
           proposal: structuredClone(proposal),
-          expectedDigest,
+          expectedDigest: digest,
           resolve,
           reject,
         };
@@ -294,6 +304,100 @@ export class DraftDemoGuideController {
       }),
       null,
     );
+  }
+  delete(
+    guideId: string,
+    placement: DemoGuidePlacement,
+    expectedRevision: number,
+    reviewedGuide: DemoGuide,
+  ) {
+    // Copy the exact native body/labels before flushing or hashing, without normalization.
+    const snapshot = structuredClone(reviewedGuide);
+    if (snapshot.id !== guideId)
+      throw new Error("Review the exact Guide before deleting it.");
+    const frozenPlacement = validateDemoGuidePlacement(
+      structuredClone(placement),
+    );
+    return this.submit(
+      () => ({
+        generation: this.generation,
+        action: "delete",
+        guideId,
+        guide: null,
+        placement: frozenPlacement,
+        expectedRevision,
+        sourceOperationId: null,
+        expectedOperationId: null,
+      }),
+      null,
+      JSON.stringify(snapshot),
+    );
+  }
+  /** Review the full visible Guide only after native changes have persisted. */
+  async reviewDeletion(guideId: string) {
+    if (!this.active || this.attempt || this.view.pending)
+      throw new Error("Resolve the current Guide change first.");
+    const sequence = ++this.sequence;
+    this.view = { ...initial, pending: true };
+    this.publish();
+    try {
+      await this.flush();
+      const current = await this.request<ContentReceipt>(
+        `/api/contents/${this.contentId}`,
+      );
+      if (!this.active || sequence !== this.sequence)
+        throw new Error("The Draft room closed.");
+      if (
+        current.content.id !== this.contentId ||
+        current.content.kind !== "demo" ||
+        current.draft.kind !== "demo" ||
+        current.content.generation !== this.generation
+      ) {
+        if (current.content.generation !== this.generation)
+          this.olderGeneration();
+        await this.authority();
+        throw new Error(
+          "Reopen the current Draft before reviewing Guide deletion.",
+        );
+      }
+      if (
+        !this.allowed() ||
+        !Number.isSafeInteger(current.content.revision) ||
+        current.content.revision < 1
+      )
+        throw new Error("The current Draft needs fresh confirmation.");
+      const guide = current.draft.chapters
+        .flatMap((chapter) =>
+          chapter.screens.flatMap((screen) => screen.overlays),
+        )
+        .find((guide) => guide.id === guideId);
+      if (!guide)
+        throw new Error("The Guide is unavailable. Review the current Draft.");
+      return {
+        draft: structuredClone(current.draft),
+        guide: structuredClone(guide),
+        placement: demoGuidePlacement(current.draft, guideId),
+        revision: current.content.revision,
+      };
+    } catch (reason) {
+      if (reason instanceof ApiError && reason.status === 401) this.denied();
+      else if (
+        reason instanceof ApiError &&
+        [403, 404, 410].includes(reason.status)
+      ) {
+        try {
+          await this.authority();
+        } catch {
+          /* Keep the original read failure. */
+        }
+      }
+      throw reason;
+    } finally {
+      if (this.active && sequence === this.sequence) {
+        this.view.pending = false;
+        this.publish();
+      }
+    }
   }
   /** Review only an explicit adjacent gap after native persistence. */
   async review(placement: DemoGuidePlacement) {
@@ -383,7 +487,10 @@ export class DraftDemoGuideController {
     return this.submit(
       () => ({
         generation: this.generation,
-        action: direction === "undo" ? "remove" : "restore",
+        action:
+          (direction === "undo") === (frozen.action === "delete")
+            ? "restore"
+            : "remove",
         guideId: frozen.guideId,
         guide: null,
         placement: frozen.placement,

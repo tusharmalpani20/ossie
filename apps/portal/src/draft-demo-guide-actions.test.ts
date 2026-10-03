@@ -97,6 +97,17 @@ for (const phase of ["pending", "unknown"] as const)
           1,
         ),
       ).rejects.toThrow("Resolve the current Draft action");
+      await expect(guides.reviewDemoGuideDeletion(guide.id)).rejects.toThrow(
+        "Resolve the current Draft action",
+      );
+      await expect(
+        guides.deleteDemoGuide(
+          guide.id,
+          { screenId: screen.id, previousGuideId: null, nextGuideId: null },
+          1,
+          guide,
+        ),
+      ).rejects.toThrow("Resolve the current Draft action");
       expect(requests).toBe(0);
       expect(history.undo).toHaveLength(0);
     } finally {

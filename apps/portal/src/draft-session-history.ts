@@ -5,25 +5,16 @@ import type { DemoChapterMoveHistory } from "./draft-demo-chapter-move-controlle
 import type {DemoScreenMoveHistory} from "./draft-demo-screen-move-controller";
 import type { DemoChapterHistory } from "./draft-demo-chapter-controller";
 import type { DemoScreenHistory } from "./draft-demo-screen-controller";
-import { nativeDemoBoundary } from "./draft-demo-native-boundary";
+import { preflightDraftNativeHistory } from "./draft-native-history-preflight";
 import * as Y from "yjs";
-import { nativeTextBoundary, nativeStepBoundary, nativeCalloutBoundary, nativeHeaderBoundary, nativeDividerBoundary, nativeGifBoundary, nativeSectionBoundary } from "./draft-native-structure-boundary";
 import { NativeAltBoundary } from "./draft-native-alt-boundary";
 import {
   ActorDraftUndo,
-  decodeDraft,
-  documentStepRecords,
-  documentHeaderRecords,
-  documentDividerRecords,
-  documentGifRecords,
   type DocumentGifOperation,
   type DocumentDividerOperation,
   type DocumentHeaderOperation,
-  documentCalloutRecords,
   type DocumentCalloutOperation,
   type DocumentStepOperation,
-  documentSectionRecords,
-  createDraftUndoDeleteFilter,
   type DocumentBlockPlacement,
   type DocumentSectionPlacement,
   type DocumentAnnotationOperation,
@@ -330,8 +321,8 @@ export class DraftSessionHistory {
   }
   confirmDemoGuide(operation: import("@ossie/shared").DemoGuideOperation) {
     if (this.guideReceipts.seen(operation.operationId, operation.revision)) return;
-    if (operation.action !== "create" || operation.sourceOperationId !== null)
-      throw new Error("Only original Guide creation can enter history.");
+    if (!["create", "delete"].includes(operation.action) || operation.sourceOperationId !== null)
+      throw new Error("Only original Guide creation or deletion can enter history.");
     this.actor.stopCapturing();
     this.drop(this.redo.splice(0));
     this.undo.push({
@@ -587,113 +578,6 @@ export class DraftSessionHistory {
     this.unavailable = "";
     this.changed();
   }
-  /** Scratch state retains original IDs/deleted payloads; preflight never edits the live room. */
-  private preflight(item: StackItem, direction: HistoryDirection) {
-    const scratch = new Y.Doc({ gc: false });
-    let manager: Y.UndoManager | null = null;
-    try {
-      Y.applyUpdate(scratch, Y.encodeStateAsUpdate(this.actor.doc));
-      // Yjs 13.6.33 doesn't encode transient resurrection pointers. Preserve them
-      // by public struct IDs so nested body histories preflight like the live doc.
-      scratch.transact((transaction) => {
-        for (const structs of this.actor.doc.store.clients.values())
-          for (const struct of structs) {
-            if (!(struct instanceof Y.Item) || !struct.redone) continue;
-            const copy = Y.getItemCleanStart(transaction, struct.id);
-            Y.getItemCleanEnd(
-              transaction,
-              scratch.store,
-              Y.createID(struct.id.client, struct.id.clock + struct.length - 1),
-            );
-            if (copy instanceof Y.Item)
-              copy.redone = Y.createID(
-                struct.redone.client,
-                struct.redone.clock,
-              );
-          }
-      });
-      manager = new Y.UndoManager(scratch.getMap("draft"), {
-        // Cloned Items keep the actor's original IDs; scratch Redo allocates its own.
-        deleteFilter: createDraftUndoDeleteFilter(
-          new Set([this.actor.doc.clientID, scratch.clientID]),
-        ),
-      });
-      const beforeDemo = nativeDemoBoundary(scratch);
-      const before = nativeTextBoundary(scratch);
-      const beforeSections = nativeSectionBoundary(scratch);
-      const beforeSteps = nativeStepBoundary(scratch);
-      const beforeCallouts = nativeCalloutBoundary(scratch);
-      const beforeHeaders = nativeHeaderBoundary(scratch);
-      const beforeDividers = nativeDividerBoundary(scratch);
-      const beforeGifs = nativeGifBoundary(scratch);
-      const copy = { ...item, meta: new Map() };
-      if (direction === "undo") manager.undoStack = [copy];
-      else manager.redoStack = [copy];
-      const result = direction === "undo" ? manager.undo() : manager.redo();
-      if (!result) return false;
-      decodeDraft(Y.encodeStateAsUpdate(scratch));
-      if (JSON.stringify(beforeDemo) !== JSON.stringify(nativeDemoBoundary(scratch))) return false;
-      const after = nativeTextBoundary(scratch);
-      // Native history cannot alter server-managed lifecycle flags or hidden bodies.
-      for (const record of before) {
-        const next = after.find((candidate) => candidate.id === record.id);
-        if (
-          (!next && (record.managed || record.deleted)) ||
-          (next &&
-            (next.managed !== record.managed ||
-              next.deleted !== record.deleted ||
-              (record.managed && (JSON.stringify(next.mapIdentity) !== JSON.stringify(record.mapIdentity) || JSON.stringify(next.bodyIdentity) !== JSON.stringify(record.bodyIdentity)))))
-        )
-          return false;
-        if (record.deleted && JSON.stringify(next) !== JSON.stringify(record))
-          return false;
-      }
-      if (
-        after.some(
-          (record) =>
-            record.managed &&
-            !before.some((previous) => previous.id === record.id),
-        )
-      )
-        return false;
-      documentDividerRecords(scratch);
-      // Legacy native Text insertions may change adjacent neighbors without moving
-      // a Divider. Only disappearing/appearing unmanaged Text IDs may be ignored;
-      // every surviving block and the Divider's Section/identity stay fixed.
-      const ignoredText = new Set<string>();
-      for (const records of [before, after]) for (const record of records) {
-        const other = records === before ? after : before;
-        if (!record.managed && !record.deleted && !other.some(next => next.id === record.id))
-          ignoredText.add(record.id);
-      }
-      const projectDividers = (records: ReturnType<typeof nativeDividerBoundary>) => records.map(record => ({
-        ...record, membership: record.membership.map(member => ({
-          ...member, order: member.order.filter(id => !ignoredText.has(id)),
-        })),
-      }));
-      if (JSON.stringify(projectDividers(beforeDividers)) !==
-        JSON.stringify(projectDividers(nativeDividerBoundary(scratch)))) return false;
-      documentGifRecords(scratch);
-      if (JSON.stringify(projectDividers(beforeGifs)) !==
-        JSON.stringify(projectDividers(nativeGifBoundary(scratch)))) return false;
-      documentHeaderRecords(scratch);
-      if (JSON.stringify(beforeHeaders) !== JSON.stringify(nativeHeaderBoundary(scratch))) return false;
-      documentCalloutRecords(scratch);
-      if (JSON.stringify(beforeCallouts) !== JSON.stringify(nativeCalloutBoundary(scratch))) return false;
-      documentStepRecords(scratch);
-      if (JSON.stringify(beforeSteps) !== JSON.stringify(nativeStepBoundary(scratch))) return false;
-      documentSectionRecords(scratch);
-      const afterSections = nativeSectionBoundary(scratch);
-      if (JSON.stringify(beforeSections) !== JSON.stringify(afterSections))
-        return false;
-      return true;
-    } catch {
-      return false;
-    } finally {
-      manager?.destroy();
-      scratch.destroy();
-    }
-  }
   async run(
     direction: HistoryDirection,
     move: (
@@ -768,7 +652,7 @@ export class DraftSessionHistory {
     this.changed();
     try {
       if (entry.type === "demoGuide") {
-        if (!demoGuide) throw new Error("Guide creation history is unavailable.");
+        if (!demoGuide) throw new Error("Guide lifecycle history is unavailable.");
         const receipt = await demoGuide(entry.guide, direction,
           this.guideReceipts.current(entry.guide.guideId, entry.guide.operationId));
         this.guideReceipts.advance(receipt.guideId, receipt.operationId);
@@ -921,7 +805,7 @@ export class DraftSessionHistory {
           revision: receipt.revision,
         };
       } else {
-        if (!this.altBoundary.available(entry.item) || !this.preflight(entry.item, direction)) {
+        if (!this.altBoundary.available(entry.item) || !preflightDraftNativeHistory(this.actor, entry.item, direction)) {
           this.unavailable =
             "This action cannot be applied to the current Draft. It remains in your history. You can explicitly skip it.";
           return;

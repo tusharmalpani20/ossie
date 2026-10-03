@@ -6,6 +6,8 @@ import {
   createId,
   decodeDraft,
   createDemoGuide,
+  deleteDemoGuide,
+  demoGuidePlacement,
   removeDemoGuide,
   restoreDemoGuide,
   editDraftGuidePoint,
@@ -230,6 +232,89 @@ test("Guide lifecycle copies sources, deduplicates, bounds actor100 and keeps fa
     expect(f.history.undo).toHaveLength(100);
     f.history.skip("undo");
     expect(f.history.undo).toHaveLength(99);
+  } finally {
+    f.close();
+  }
+});
+
+test("captured native body and point edits compose with permanent deletion adoption and source orientation", async () => {
+  const f = fixture(),
+    id = f.screen.overlays[0]!.id;
+  const map = (
+    f.doc.getMap("draft").get("overlays") as Y.Map<Y.Map<unknown>>
+  ).get(id)!;
+  const containers = [
+    map,
+    map.get("title"),
+    map.get("body"),
+    map.get("accessibleText"),
+    map.get("point"),
+    map.get("destination"),
+  ];
+  const original = f.screen.overlays[0]!;
+  let revision = 2,
+    latest = crypto.randomUUID();
+  const source = latest;
+  try {
+    f.actor.edit({ type: "guide", id, field: "body" }, "Own body 🐙");
+    f.actor.stopCapturing();
+    editDraftGuidePoint(f.doc, id, { x: 0.5, y: 0.75 }, f.actor.origin);
+    f.actor.stopCapturing();
+    const placement = demoGuidePlacement(f.draft(), id);
+    deleteDemoGuide(f.doc, id, placement, {});
+    f.history.confirmDemoGuide({
+      ...receipt(id, f.screen.id, revision),
+      action: "delete",
+      operationId: source,
+      placement,
+    });
+    const run = (direction: "undo" | "redo") => {
+      const args: Parameters<DraftSessionHistory["run"]> = [
+        direction,
+        async () => {
+          throw Error("Unexpected Document move");
+        },
+      ];
+      args[20] = async (entry, d, guard) => {
+        expect(entry.action).toBe("delete");
+        expect(entry.sourceOperationId).toBe(source);
+        expect(guard).toBe(latest);
+        if (d === "undo") restoreDemoGuide(f.doc, id, entry.placement, {});
+        else removeDemoGuide(f.doc, id, entry.placement, {});
+        latest = crypto.randomUUID();
+        return {
+          ...entry,
+          operationId: latest,
+          action: d === "undo" ? "restore" : "remove",
+          revision: ++revision,
+        };
+      };
+      return f.history.run(...args);
+    };
+    expect(f.history.undo).toHaveLength(3);
+    await run("undo");
+    await run("undo");
+    await run("undo");
+    expect(f.draft().chapters[0]!.screens[0]!.overlays[0]).toEqual(original);
+    expect(map.get("deleted")).toBe(false);
+    expect(map.get("screenId")).toBe(f.screen.id);
+    await run("redo");
+    await run("redo");
+    expect(f.draft().chapters[0]!.screens[0]!.overlays[0]!.body).toBe(
+      "Own body 🐙",
+    );
+    expect(f.draft().chapters[0]!.screens[0]!.overlays[0]!.point.x).toBe(0.5);
+    await run("redo");
+    expect(f.draft().chapters[0]!.screens[0]!.overlays).toHaveLength(0);
+    expect([
+      map,
+      map.get("title"),
+      map.get("body"),
+      map.get("accessibleText"),
+      map.get("point"),
+      map.get("destination"),
+    ]).toEqual(containers);
+    expect(f.history.unavailable).toBe("");
   } finally {
     f.close();
   }

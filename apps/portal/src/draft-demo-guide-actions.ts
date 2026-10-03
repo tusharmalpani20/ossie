@@ -1,6 +1,7 @@
 import type {
   ActorDraftUndo,
   DemoGuideInput,
+  DemoGuide,
   DemoGuidePlacement,
 } from "@ossie/shared";
 import {
@@ -16,7 +17,7 @@ type Room = DraftActionControllers & {
   history: DraftSessionHistory;
   demoGuides: DraftDemoGuideController;
 };
-/** Confirm creation only into the same current room's actor chronology. */
+/** Confirm creation or deletion only into the same current room's actor chronology. */
 export function createDraftDemoGuideActions(getRoom: () => Room | null) {
   function prepare() {
     const room = getRoom();
@@ -51,6 +52,29 @@ export function createDraftDemoGuideActions(getRoom: () => Room | null) {
     ) {
       const room = prepare(),
         operation = await room.demoGuides.create(input, placement, revision);
+      confirmed(room);
+      room.history.confirmDemoGuide(operation);
+      return operation.guideId;
+    },
+    async reviewDemoGuideDeletion(guideId: string) {
+      const room = prepare(),
+        review = await room.demoGuides.reviewDeletion(guideId);
+      confirmed(room);
+      return review;
+    },
+    async deleteDemoGuide(
+      guideId: string,
+      placement: DemoGuidePlacement,
+      revision: number,
+      guide: DemoGuide,
+    ) {
+      const room = prepare(),
+        operation = await room.demoGuides.delete(
+          guideId,
+          placement,
+          revision,
+          guide,
+        );
       confirmed(room);
       room.history.confirmDemoGuide(operation);
       return operation.guideId;
