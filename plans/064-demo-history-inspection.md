@@ -1,6 +1,6 @@
 # Slice064: private Demo saved-history inspection
 
-Status: planned; implementation and acceptance in progress.
+Status: implemented locally; browser acceptance in progress.
 
 ## Purpose and boundaries
 
@@ -25,3 +25,15 @@ Root inspected all twelve current Demo history renders: populated4YR40UYOXa/pjh4
 Test-first meaningful shared summary/filter and independently known diff cases. Real HTTP/PostgreSQL checks cover Member/Admin/Owner access, session/extension/foreign/deleted boundaries, expiry after lock wait, full search/filter/actor combinations, tie ordering/page clamp, exact predecessor linkage/corrupt bytes, old retained kinds/generations and unchanged Draft/history/audit/receipts/media on reads. Preserve Document history/Restore regression coverage.
 
 Root owns DB/service lease and browser execution. Run focused tests and required bun run check; compare real desktop1280×800/narrow390×844 to inspected Doop. Verify URL Back, keyboard virtualized list with multiple pages, detail focus, saved-current versus old detail, loading/failure/Retry, access clearing, actor picker and editor leave guards. Scope axe and record native zoom/theme limitations honestly. Independently pin full synthetic retained state before read-only QA and compare after. Use small local commits; external pushes await the pending direct authorization requested after automatic review rejection.
+
+## Verification checkpoint
+
+Four focused local implementation commits: 016d56a shared readable events, c3b0003 authorized server reads, 27369fd identity-based snapshot comparison, and 138d45f portal history integration. Real HTTP Demo/Document history and Document Restore regression checks passed 57 tests/658 assertions; pure shared/comparison checks passed 49 tests/250 assertions. Required `bun run check` passed after the final keyed UI identity change (`/tmp/ossie-demo-history-final-check-064.log`). Independent UI source review reported no concrete authority, stale-response or navigation-guard findings.
+
+Root exercised the real synthetic Member UI: 254 events over 11 pages; search found the original captured creation beyond the first page; actor picker correctly showed 47 Author and 207 Member events; combining creation search with the other actor produced the filtered-empty state. Inspected latest Guide insertion Undo, initial creation, and revision245 external-URL destination details, including complete authored/resolved target text without navigation or media loading. Keyboard End reached the final creation difference while rendering only five rows; narrow390px document width remained390px. Desktop list/detail columns and narrow separate detail/Back match the inspected Doop anatomy. Private captures: `/tmp/ossie-demo-history-desktop-064.png`, `/tmp/ossie-demo-history-detail-narrow-064.png`.
+
+A reviewed browser-only GET delivery gate exercised initial unknown-count loading, last-confirmed results during changed-filter loading, transport failure/Retry, and late response after leaving history; the late response did not reopen the discarded view. One-shot synthetic403 results were followed by successful real authority reads and therefore do not prove sustained permission removal. Removing cookies only from the isolated Member browser and triggering focus produced real401 responses and cleared private history to authentication. Real membership removal and expiry boundaries also have HTTP coverage.
+
+Narrow detail axe reported zero violations, 43 passes and one incomplete contrast rule on partially clipped virtualized rows; this is not a claim of complete accessibility acceptance. Native zoom, all six themes, long-body detail, desktop detail audit, pagination keyboard/URL Back, and live editor leave guards still need browser checks. No whole-Demo Restore or historical player is shipped by this slice.
+
+Before/after read-only repeatable-read proof passed strict equality for the pinned synthetic generation1/revision254: all254 History/Audit records, native encoded/canonical current and retained states including hidden records,38 receipt/watermark families,50 asset metadata rows,510 media claims, and both fully decoded/hash-checked originals. Private baseline/final: `/tmp/ossie-demo-history-baseline-064.json`, `/tmp/ossie-demo-history-final-064.json`. No fixture mutation was performed.
