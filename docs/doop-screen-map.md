@@ -326,3 +326,8 @@ Root personally inspected all eight final 1280×800 and 390×844 screenshots for
 ## Reviewed empty Demo Chapter creation — slice 052
 
 Review `keFykxZoMI`/`3SjgFrNmwe`; invalid title `2_-kRmk7cK`/`lODTol1SGm`; confirmed empty Chapter `YTmqVEmPQ_`/`rzuA3Jodlr`; unknown outcome `dgROfogrjg`/`cvwql6UVRa`; stale reviewed gap `OdqeLdiuGt`/`PII5iCiNm6`. Root personally inspected all ten final desktop/narrow screenshots. Named original/current gaps and retained title require explicit review, and the new Chapter has no Screens. See design-reference and plan052 for runtime evidence and limits. Existing frames remain unchanged.
+
+
+## Reviewed retained Demo Screen moves — slice 053
+
+Current-scope review `6OdR4HGVO-`/`DuR9H0VY-k`; exact unknown `6gG-i3eSU4`/`Wm7djYo40B`; stale explicit review `-XXQnVdS_6`/`ka1wfH34p9`; persistent inline navigation repair `Q7uVjz-7gy`/`VOsOSgKUak`. Root personally inspected all eight final screenshots. Existing Screen move chooser/confirmed/pending/rejected references were also inspected for lifecycle semantics; their future Preview/Publish/Overlay controls do not authorize incidental implementation. See design-reference and plan053 for runtime status and limits.

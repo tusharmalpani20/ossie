@@ -674,3 +674,17 @@ Root personally inspected all ten actual final Doop screenshots at desktop1280×
 | Original gap separate from peer-changed current position | `OdqeLdiuGt` | `PII5iCiNm6` |
 
 Fit: complete actions and shadows fit both widths. Spacing: 16px groups separate title, gap, consequences and actions. Hierarchy: Chapter name, reviewed/current gap and empty-stage context are distinct. Contrast: readable semantic foreground and explicit error/status text. Alignment: desktop columns and stacked narrow controls align. Realism: Explore after Create/before Invite, Welcome screenshot retained behind review. Branding: original purple octopus. Unknown locks dismissal and repeat creation; stale requires explicit Review current position. Confirmed Chapters start without Screens or new media. Static frames do not prove authorization, persistence, synchronized Undo, unknown recovery or keyboard behavior; [slice052](../plans/052-demo-chapter-creation.md) records runtime acceptance separately. Runtime uses the existing shared narrow scrolling bottom sheet rather than the inset static modal.
+
+
+## Retained Demo Screen move references — slice 053
+
+Root personally inspected all eight current-scope final screenshots and the existing chooser, confirmed, pending, unknown and rejected Screen move desktop/narrow pairs. Current references reuse shared Chapter/position Select anatomy and keep captured Screens/Guides attached.
+
+| State | Desktop | Narrow |
+| --- | --- | --- |
+| Named Chapter and excluded-target position review | `6OdR4HGVO-` | `DuR9H0VY-k` |
+| Retained request and exact Check-only unknown outcome | `6gG-i3eSU4` | `Wm7djYo40B` |
+| Original request separate from changed current gap | `-XXQnVdS_6` | `ka1wfH34p9` |
+| Confirmed Screen with persistent navigation repair inspector | `Q7uVjz-7gy` | `VOsOSgKUak` |
+
+Fit/spacing/hierarchy/contrast/alignment and original octopus branding were reviewed at1280×800/390×844. Stale review explicitly retains the requested predecessor; missing anchors require choosing again. Unknown locks repeat Move/dismissal and permits exact Check. The repair state names an empty first Chapter and terminal Next Guide without rewriting its destination. Existing future-tool frames stay unchanged. Static references are separate from runtime acceptance; [plan053](../plans/053-demo-screen-moves.md) records implementation and verification progress. Runtime uses the existing shared scrolling narrow sheet, and existing labels/presence/history controls can add height.
