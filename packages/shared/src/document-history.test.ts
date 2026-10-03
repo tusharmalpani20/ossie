@@ -206,3 +206,9 @@ test('Demo Screen insertion audit labels omit private alt and target geometry',(
     expect(historyOperationInfo(operation!,{changes})).toMatchObject({type:'demo-screen-insertion',label,summary:`${label}.`});
   }
 });
+test('Demo Chapter insertion labels omit private title and placement and do not add Document filters',()=>{
+ for(const [operation,label] of [['content.draft.demo_chapter_created','Demo Chapter added'],['content.draft.demo_chapter_removed','Demo Chapter insertion undone'],['content.draft.demo_chapter_restored','Demo Chapter insertion restored']]){
+  expect(historyOperationInfo(operation!,{changes:{chapterTitle:'Private Chapter',placement:{previousChapterId:'private'}}})).toMatchObject({type:'demo-chapter-insertion',label,summary:`${label}.`});
+ }
+ expect(DOCUMENT_HISTORY_FILTERS.some(item=>(item.value as string)==='demo-chapter-insertion')).toBe(false);
+});
