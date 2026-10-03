@@ -774,3 +774,15 @@ All eight actual renders inspected. [Plan059](../plans/059-demo-guide-bodies.md)
 | Unknown result | `denktnCAsK` | `ow_Pwmm3ZS` |
 
 All eight actual renders inspected before implementation. [Plan060](../plans/060-demo-guide-creation.md) records real desktop/narrow pointer/keyboard placement and review, required validation, peer-stale order, maximum-title wrapping, explicit reconnect review, same-identity creation Undo/Redo and narrow GET-only unknown recovery. Runtime retains full labels, existing presence/Contents and controls, requiring more vertical scrolling than compact static compositions. Captured Guide deletion, appearance and playback remain targets.
+
+
+## Guide deletion states — slice061
+
+| State | Desktop | Narrow |
+| --- | --- | --- |
+| Full populated review | `17RXDYVi5i` | `_7_rg31u9P` |
+| Optional empty body | `JvDIAlup_N` | `t8xQ-J4iws` |
+| Pending/unknown outcome | `O1tcdtZynY` | `cRumI2gwIu` |
+| Peer-stale full review | `PrcLK4Odra` | `dV7bHMSUY-` |
+
+All eight actual renders personally inspected before UI implementation. [Plan061](../plans/061-demo-guide-deletion.md) records actual desktop/narrow captured and managed deletion, full payload retention, stale/reconnect fresh review, locked unknown outcome and GET-only recovery, selection/focus and actor Undo/Redo. Runtime preserves full labels, body and existing navigation repair lists, with shared vertical scrolling and narrow bottom-sheet layout; compact static compositions require less scrolling. Scoped desktop/narrow dialog axe reports0 violations/0 incomplete. Appearance, other Overlay kinds and playback remain targets.
