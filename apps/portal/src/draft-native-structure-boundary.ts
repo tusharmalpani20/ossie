@@ -5,7 +5,7 @@ function nativeIdentity(type: Y.AbstractType<any>) {
   return type._item ? [type._item.id.client, type._item.id.clock] : null;
 }
 
-function textBodyOwnership(type: Y.XmlFragment | Y.XmlElement | Y.XmlText): unknown {
+function survivingRuns(type: Y.AbstractType<any>) {
   const runs: { client: number; clock: number; length: number }[] = [];
   // Canonical JSON erases XML/character identity. Merge harmless item splits,
   // but retain all surviving ownership so equal-value hidden rewrites are denied.
@@ -16,6 +16,11 @@ function textBodyOwnership(type: Y.XmlFragment | Y.XmlElement | Y.XmlText): unkn
       last.length += item.length;
     else runs.push({ client: item.id.client, clock: item.id.clock, length: item.length });
   }
+  return runs;
+}
+
+function textBodyOwnership(type: Y.XmlFragment | Y.XmlElement | Y.XmlText): unknown {
+  const runs = survivingRuns(type);
   return type instanceof Y.XmlText ? runs : {
     runs,
     children: type.toArray().map(child => child instanceof Y.XmlElement || child instanceof Y.XmlText
@@ -53,11 +58,20 @@ export function nativeStepBoundary(doc: Y.Doc) {
   return [...blocks].flatMap(([id, block]) => {
     if (!(block instanceof Y.Map) || block.get("type") !== "step") return [];
     const deleted = block.get("deleted") === true;
+    const title = block.get("title"), alt = block.get("altText"), body = block.get("body"), annotations = block.get("annotations");
+    if (!(title instanceof Y.Text) || !(alt instanceof Y.Text) || !(body instanceof Y.XmlFragment) || !(annotations instanceof Y.Array))
+      throw new Error("Invalid Step containers");
     return [{
       id, managed: block.has("deleted"), deleted,
-      // Y containers keep their identities on both sides. Their JSON captures every
-      // retained field without requiring active labels/body to validate first.
+      mapIdentity: nativeIdentity(block), titleIdentity: nativeIdentity(title),
+      altIdentity: nativeIdentity(alt), bodyIdentity: nativeIdentity(body), annotationsIdentity: nativeIdentity(annotations),
+      // Active invalid prose remains Undo-correctable. Hidden values and every
+      // surviving native ownership run must stay fixed even after equal rewrites.
       payload: deleted ? JSON.stringify(block.toJSON()) : undefined,
+      ownership: deleted ? {
+        title: survivingRuns(title), alt: survivingRuns(alt), body: textBodyOwnership(body),
+        annotations: survivingRuns(annotations),
+      } : undefined,
     }];
   }).sort((a, b) => a.id.localeCompare(b.id));
 }
