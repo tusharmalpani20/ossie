@@ -66,3 +66,6 @@ export {validateDemoChapterInput} from './draft-validation';
 export * from './demo-screen-move-operations';
 export * from './demo-screen-moves';
 export * from './demo-navigation';
+
+export * from './demo-chapter-move-operations';
+export * from './demo-chapter-moves';

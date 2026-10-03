@@ -37,3 +37,13 @@ export function demoScreenMoveConsequences(draft: DemoDraft, move: DemoScreenMov
     });
     return { before, after, nextChanges, start: { beforeScreenId: before.startScreenId, afterScreenId: after.startScreenId } };
 }
+import { previewDemoChapterMove } from './demo-chapter-moves';
+import type { DemoChapterMove } from './demo-chapter-move-operations';
+export function demoChapterMoveConsequences(draft: DemoDraft, move: DemoChapterMove) {
+    const before = demoNavigation(draft), after = demoNavigation(previewDemoChapterMove(draft, move)), newNext = new Map(after.next.map(n => [n.overlayId, n]));
+    const nextChanges = before.next.flatMap(previous => {
+        const current = newNext.get(previous.overlayId)!;
+        return previous.targetScreenId === current.targetScreenId ? [] : [{ chapterId: previous.chapterId, screenId: previous.screenId, overlayId: previous.overlayId, beforeScreenId: previous.targetScreenId, afterScreenId: current.targetScreenId }];
+    });
+    return { before, after, nextChanges, start: { beforeScreenId: before.startScreenId, afterScreenId: after.startScreenId } };
+}
