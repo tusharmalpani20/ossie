@@ -139,3 +139,8 @@ Demo creation can start empty, upload/select screenshots from the Media Library,
 
 
 Implemented [slice054](../plans/054-demo-chapter-moves.md) adds reviewed populated/empty Chapter ordering with explicit positions, Next/start consequences, retained current selection and exact Check/fresh-review recovery. Ordering Undo/Redo preserves current peer Chapter titles and child Screens while foreign target moves/lifecycle remain barriers to older inverses. Atomic persistence/native identity/media protection and mixed actor history were verified at both widths. Broader Demo deletion, Overlay authoring, playback/Preview, Restore and publishing remain future.
+
+
+## Ordinary Demo Screen deletion — slice055
+
+[Plan055](../plans/055-demo-screen-deletion.md) implements reviewed deletion of captured and Library Screens for Project editors, retaining their complete native Guide payloads and originals for actor Undo/history. Empty Chapters survive. Full snapshot/revision/gap review, fresh peer review and GET-only unknown recovery share existing collaboration boundaries. Undo/Redo retain native identity and refuse foreign effects after immutable original anchors. Required check and shared187/client436/affected server192 tests pass; actual two-account desktop/narrow and read-only revision60 proof verify60 atomic History/Audit points,122 exact claims and unchanged original media. The plan records evidence and coverage limits. Ordinary Chapter deletion, broader Overlay/destination authoring, Preview/playback, whole-Demo history/Restore and publishing remain future.

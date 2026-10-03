@@ -336,3 +336,8 @@ Current-scope review `6OdR4HGVO-`/`DuR9H0VY-k`; exact unknown `6gG-i3eSU4`/`Wm7d
 ## Reviewed retained Demo Chapter moves — slice 054
 
 Populated chooser `B4wqihhL6u`/`z1VtI9FyKB`; empty-first missing-start review `e_YaqaRdzB`/`m0KoTMsTyB`; strict unknown `jHe4Y4ObW6`/`IOP2czfxhE`; peer-stale explicit review `ivf1vXcK7y`/`jRvFiAgMca`. Root personally inspected all eight final screenshots and existing Chapter lifecycle references. Attached Screens/Guides and current selection are retained. See design-reference and plan054 for separate runtime status; frames do not enable future publishing or overlay tools.
+
+
+## Reviewed ordinary Demo Screen deletion — slice055
+
+Current-scope desktop/narrow pairs: confirmation `3-6zftTDmG`/`QeSLqI30_2`; last-Screen empty Chapter `Y-WaZqgvZh`/`qlrtsdFOPK`; strict unknown `brKEdF6HZn`/`G9dQfEPxwb`; peer stale `0sotFl_QsR`/`gQ4mbs0lBd`. Root inspected all eight actual renders and the corrected stale pair, whose Guide point remains20% across/62% down while supported labels change. Fit, spacing, hierarchy, contrast, alignment, realistic labels and original octopus branding pass. Runtime uses shared scrolling narrow sheet/full retained review rather than static inset composition. [Plan055](../plans/055-demo-screen-deletion.md) separates verified runtime and remaining coverage; future CTA/routes/Preview/Publish controls remain excluded.

@@ -104,3 +104,8 @@ Move, insertion and native labels compose in actor100 browser-memory history. Im
 ## Implemented Chapter ordering — slice054
 
 Visible populated/captured and empty Chapters move through explicit named position review with Next/start consequences. Confirmation retains current editor selection/focus. Source-linked actor100 ordering Undo/Redo preserves current peer titles/children; foreign target Chapter position/lifecycle round trips block older inverses. Empty-first and terminal-Next issues remain repairable. Exact GET-only unknown recovery and fresh stale review share existing serialization/authority/generation boundaries. See [plan054](../plans/054-demo-chapter-moves.md) for runtime evidence and limitations. Ordinary deletion, overlay authoring, playback/Preview, Restore and publishing remain targets.
+
+
+## Ordinary Demo Screen deletion — slice055
+
+[Plan055](../plans/055-demo-screen-deletion.md) implements reviewed deletion of captured and Library Screens for Project editors, retaining their complete native Guide payloads and originals for actor Undo/history. Empty Chapters survive. Full snapshot/revision/gap review, fresh peer review and GET-only unknown recovery share existing collaboration boundaries. Undo/Redo retain native identity and refuse foreign effects after immutable original anchors. Required check and shared187/client436/affected server192 tests pass; actual two-account desktop/narrow and read-only revision60 proof verify60 atomic History/Audit points,122 exact claims and unchanged original media. The plan records evidence and coverage limits. Ordinary Chapter deletion, broader Overlay/destination authoring, Preview/playback, whole-Demo history/Restore and publishing remain future.
