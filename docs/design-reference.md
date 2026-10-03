@@ -565,3 +565,18 @@ These twenty-two new frames cover an existing same-Project GIF inserted at an ex
 All twenty-two final screenshots were personally inspected. **Fit:** complete controls and shadows fit 1280×800 and 390×844 without clipping. **Spacing:** fields, previews, errors and actions remain separated; action gaps are 16px. **Hierarchy:** Document, inspector, modal, selected asset and recovery messages are distinguishable. **Contrast:** ink/white/lavender and error treatments are visibly readable, with runtime theme checks still required. **Alignment:** picker rows and fields share edges; narrow actions wrap inside the sheet. **Realism:** named article/References neighbors, plausible filenames/dimensions and GIF-only counts replace opaque identifiers. **Branding:** the original purple octopus is retained, with separate SVG empty/failure illustrations.
 
 Screenshot review prompted targeted fixes: fixed GIF block outline labels, no-GIF copy without an unsupported total-Library count, visible narrow Sort, a wider desktop Sort field and contained miniature poster text. Purpose-choice appearance must use an existing shared purpose control, not authorize a custom primitive. These frames do not establish shipped persistence, permissions, source verification, virtualization, focus or motion behavior; actual browser verification remains required.
+
+
+## Document ordinary GIF deletion — slice 044 targets
+
+The user permits designs aligned with existing Doop frames. Root personally inspected all six actual final screenshots before UI implementation; source frames and original octopus remain intact. Existing shared Dialog/Button and slice043 recovery anatomy are reused. Static references do not prove authorization, persistence, playback or focus.
+
+| State | Desktop | Narrow | Contract |
+| --- | --- | --- | --- |
+| Reviewed deletion | `zJNw8QtT9w` | `b12_loG1ec` | Named Document/Section/neighbors, static poster, fixed informative/Decorative role and saved description, retained Media Asset/history and unchanged Publications, Cancel/Delete. Missing preview does not block hiding. |
+| Deletion outcome unknown | `y0GgsO9VLo` | `C0SpBjKlwR` | Frozen description/role/gap, no image/player, editing and dismissal paused, exact Check deletion status, disabled repeated Delete/Cancel. Pending uses accurate waiting labels. |
+| Stale deletion review | `mo-LijqyID` | `qrmeCcfWve` | GIF not deleted, frozen target/gap, current Section and readable conflict, explicit Review current position and Cancel, Delete disabled. |
+
+Review verdicts: complete actions fit1280×800/390×844; preview/help/error/actions have distinct spacing and16px action gaps; Document/inspector/dialog hierarchy is clear; existing semantic colors are visibly readable; edges align and narrow actions stack; realistic References Library and named neighbors avoid IDs; original octopus branding remains. Supporting selected/review/unknown/stale GIF041 and Divider043 screenshots were inspected directly. Browser checks are required for interaction and accessibility.
+
+The runtime receipt contains fixed asset identity and description but no filename. Deletion review identifies the selected GIF through its saved description/purpose and named gap rather than making an additional Library metadata request solely for the illustrative filename in the frame. Confirmation stops local playback when preparation begins and reuses the shared static GIF presentation. Actual desktop1440×1000/narrow390×844 confirmation, unknown and stale screenshots were inspected; settled layouts align with these targets.
