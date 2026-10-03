@@ -237,7 +237,7 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost }: {
               onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => edit(field, event.target.value) };
             return <div className="draft-label-field" key={key}><label htmlFor={id}>{field.label}{field.optional ? " (optional)" : ""}</label>
               {field.path.field === "title" ? <Input {...attributes} /> : <Textarea {...attributes} />}
-              <small id={`${id}-help`}>{preparingBody ? "Waiting for the body editor to connect…" : `${value.length.toLocaleString("en")}/${field.maximum.toLocaleString("en")} characters. Changes save automatically.`}
+              <small id={`${id}-help`}>{preparingBody ? "Waiting for the body editor to connect…" : `${value.length.toLocaleString("en")}/${field.maximum.toLocaleString("en")} characters. ${errors[key] ? "Local text; not saved. Your text is retained for correction." : !collaboration.connected || !collaboration.synced ? "Local text; save not confirmed. Keep this editor open while reconnecting." : "Changes save automatically."}`}
                 {field.path.type === "guide" && field.path.field === "body" && " Keep instructions short. Plain text; line breaks are retained."}</small>
               {errors[key] && <p className="form-error" role="alert" id={`${id}-error`}>{errors[key]}</p>}</div>;
           })}
