@@ -58,19 +58,19 @@ export function createDemoScreen(doc: Y.Doc, id: string, input: DemoScreenInput,
     }, origin);
     return { placement, screen };
 }
-export function removeDemoScreen(doc: Y.Doc, id: string, raw: DemoScreenPlacement, origin: object) {
+function hideScreen(doc: Y.Doc, id: string, raw: DemoScreenPlacement, origin: object, deletion: boolean) {
     const { draft, screens, chapters, overlays } = state(doc, origin), placement = validateDemoScreenPlacement(raw), screen = screens.get(draftId(id));
-    if (!screen || screen.get('deleted') !== false || JSON.stringify(demoScreenPlacement(draft, id)) !== JSON.stringify(placement))
+    if (!screen || (deletion ? screen.get('deleted') === true : screen.get('deleted') !== false) || JSON.stringify(demoScreenPlacement(draft, id)) !== JSON.stringify(placement))
         throw new DocumentMoveConflict();
     const value = materializeDemoScreen(id, screen, overlays), order = chapters.get(placement.chapterId)!.get('screenOrder') as Y.Array<string>, index = order.toArray().indexOf(id);
     // Removing a final screen cannot silently make an earlier captured Next terminal.
     const visible = draft.chapters.flatMap(c => c.screens).filter(s => s.id !== id);
-    if (visible.at(-1)?.overlays.some(o => o.destination.type === 'next'))
+    if (!deletion && visible.at(-1)?.overlays.some(o => o.destination.type === 'next'))
         throw new DocumentMoveConflict();
     doc.transact(() => { order.delete(index, 1); screen.set('deleted', true); }, origin);
     return { placement, screen: value };
 }
-export function restoreDemoScreen(doc: Y.Doc, id: string, raw: DemoScreenPlacement, origin: object) {
+function restoreScreen(doc: Y.Doc, id: string, raw: DemoScreenPlacement, origin: object, deletion: boolean) {
     const { draft, screens, chapters, overlays } = state(doc, origin), screen = screens.get(draftId(id));
     if (!screen || screen.get('deleted') !== true)
         throw new DocumentMoveConflict();
@@ -78,8 +78,14 @@ export function restoreDemoScreen(doc: Y.Doc, id: string, raw: DemoScreenPlaceme
     const chapterIndex = draft.chapters.findIndex(chapter => chapter.id === placement.chapterId);
     const chapter = draft.chapters[chapterIndex]!;
     const isTerminal = index === chapter.screens.length && draft.chapters.slice(chapterIndex + 1).every(next => next.screens.length === 0);
-    if (isTerminal && value.overlays.some(o => o.destination.type === 'next'))
+    if (!deletion && isTerminal && value.overlays.some(o => o.destination.type === 'next'))
         throw new DocumentMoveConflict();
     doc.transact(() => { screen.set('deleted', false); (chapters.get(placement.chapterId)!.get('screenOrder') as Y.Array<string>).insert(index, [id]); }, origin);
     return { placement, screen: value };
 }
+/** Insertion history retains its existing navigation constraints. */
+export function removeDemoScreen(doc: Y.Doc, id: string, placement: DemoScreenPlacement, origin: object) { return hideScreen(doc, id, placement, origin, false); }
+export function restoreDemoScreen(doc: Y.Doc, id: string, placement: DemoScreenPlacement, origin: object) { return restoreScreen(doc, id, placement, origin, false); }
+/** Ordinary deletion adopts captured maps and retains repairable navigation. */
+export function deleteDemoScreen(doc: Y.Doc, id: string, placement: DemoScreenPlacement, origin: object) { return hideScreen(doc, id, placement, origin, true); }
+export function restoreDeletedDemoScreen(doc: Y.Doc, id: string, placement: DemoScreenPlacement, origin: object) { return restoreScreen(doc, id, placement, origin, true); }

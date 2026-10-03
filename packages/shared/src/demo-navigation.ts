@@ -47,3 +47,20 @@ export function demoChapterMoveConsequences(draft: DemoDraft, move: DemoChapterM
     });
     return { before, after, nextChanges, start: { beforeScreenId: before.startScreenId, afterScreenId: after.startScreenId } };
 }
+import { demoScreenPlacement } from './demo-screen-lifecycle';
+import { validateDemoScreenPlacement, type DemoScreenPlacement } from './demo-screen-operations';
+import { DocumentMoveConflict } from './document-ordering';
+/** Fresh immutable review; deletion leaves the retained parent Chapter in place. */
+export function previewDemoScreenDeletion(draft: DemoDraft, screenId: string, raw: DemoScreenPlacement): DemoDraft {
+    const placement = validateDemoScreenPlacement(raw);
+    if (JSON.stringify(demoScreenPlacement(draft, screenId)) !== JSON.stringify(placement))
+        throw new DocumentMoveConflict();
+    const result = structuredClone(draft), chapter = result.chapters.find(c => c.id === placement.chapterId)!;
+    chapter.screens.splice(chapter.screens.findIndex(s => s.id === screenId), 1);
+    return result;
+}
+export function demoScreenDeletionConsequences(draft: DemoDraft, screenId: string, placement: DemoScreenPlacement) {
+    const before = demoNavigation(draft), after = demoNavigation(previewDemoScreenDeletion(draft, screenId, placement)), newNext = new Map(after.next.map(n => [n.overlayId, n]));
+    const nextChanges = before.next.flatMap(previous => { const current = newNext.get(previous.overlayId); return !current || previous.targetScreenId === current.targetScreenId ? [] : [{ chapterId: previous.chapterId, screenId: previous.screenId, overlayId: previous.overlayId, beforeScreenId: previous.targetScreenId, afterScreenId: current.targetScreenId }]; });
+    return { before, after, nextChanges, start: { beforeScreenId: before.startScreenId, afterScreenId: after.startScreenId } };
+}
