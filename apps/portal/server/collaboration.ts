@@ -383,7 +383,7 @@ export async function createCollaboration(db: SQL, origin?: string, storageOptio
       return inRoom(`draft:${contentId}:${generation}`, () => readDocumentStepOperation(db, auth, contentId, generation, operationId, () => lease!.check()));
     },
     async changeStepOperation(auth: Session, contentId: string, operationId: string, proposal: DocumentStepProposal) {
-      return mutateScreenshotRoom(auth, contentId, proposal.generation, revision => commitDocumentStepOperation(db, auth, contentId, operationId, proposal, revision, () => lease!.check()));
+      return mutateScreenshotRoom(auth, contentId, proposal.generation, revision => commitDocumentStepOperation(db, auth, contentId, operationId, proposal, revision, () => lease!.check(), storage));
     },
     async readAttachmentHistory(auth: Session, contentId: string, operationId: string, guard: AnnotationGuard) {
       return inRoom(`draft:${contentId}:${guard.generation}`, () => readDocumentAttachmentHistory(db, auth, contentId, operationId, guard, () => lease!.check()));

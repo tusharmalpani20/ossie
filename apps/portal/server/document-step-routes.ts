@@ -12,11 +12,11 @@ export async function documentStepRoutes(request: Request, auth: Session | null,
         throw new ApiError(401, 'Sign in to continue.');
     const id = requiredDraftId(match[1]!), operationId = moveOperationId(match[2]);
     if (request.method !== 'GET' && request.method !== 'POST')
-        throw new ApiError(405, 'Use GET or POST for a Step insertion.');
+        throw new ApiError(405, 'Use GET or POST for a Step action.');
     if (request.method === 'POST')
         requirePortalOrigin(request, origin);
     if (!service)
-        throw new ApiError(503, 'Step insertion is temporarily unavailable.');
+        throw new ApiError(503, 'Step editing is temporarily unavailable.');
     const result = await service.moveRequest(auth, id, async () => {
         if (request.method === 'GET') {
             if ([...url.searchParams.keys()].some(key => key !== 'generation') || url.searchParams.getAll('generation').length !== 1 || !/^[1-9][0-9]*$/.test(url.searchParams.get('generation')!))
@@ -24,7 +24,7 @@ export async function documentStepRoutes(request: Request, auth: Session | null,
             return service.readStepOperation(auth, id, moveGeneration(Number(url.searchParams.get('generation'))), operationId);
         }
         if (url.search)
-            throw new ApiError(422, 'Submit the Step insertion in JSON.');
+            throw new ApiError(422, 'Submit the Step action in JSON.');
         return service.changeStepOperation(auth, id, operationId, stepProposal(id, await finishBody(request, 16384)));
     });
     return Response.json(result, { headers: { 'Cache-Control': 'no-store' }

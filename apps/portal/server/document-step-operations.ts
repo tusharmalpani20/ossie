@@ -1,10 +1,11 @@
 import { isDeepStrictEqual } from "node:util";
 import type { SQL, TransactionSQL } from 'bun';
 import * as Y from 'yjs';
-import { createId, canonicalDocumentStepProposal, canonicalInitialDocumentStep, documentStepRecords, createDocumentStep, removeDocumentStep, restoreDocumentStep, DocumentMoveConflict, type DocumentStepProposal, type DocumentStepOperation, type DocumentStep } from '@ossie/shared';
+import { createId, canonicalDocumentStepProposal, documentStepRecords, createDocumentStep, removeDocumentStep, restoreDocumentStep, DocumentMoveConflict, type DocumentStepProposal, type DocumentStepOperation, type DocumentStep } from '@ossie/shared';
 import { ApiError, authenticatedMutation, assertCurrentSession, type Session } from './core';
-import { screenshotAuthority as authority, screenshotCurrent as current } from './document-screenshot';
+import { screenshotAuthority as authority, screenshotCurrent as current, verifiedLibraryScreenshot } from './document-screenshot';
 import { collaborationScratch, persistCollaborationDraft } from './collaboration-store';
+import type { MediaStorage } from './media-storage';
 import { extensionDigest } from './extension-protocol';
 export function stepProposal(contentId: string, body: Record<string, unknown>): DocumentStepProposal {
     try {
@@ -16,7 +17,7 @@ export function stepProposal(contentId: string, body: Record<string, unknown>): 
         return proposal;
     }
     catch {
-        throw new ApiError(422, 'Submit the exact named Step insertion fields.');
+        throw new ApiError(422, 'Submit the exact supported Step action fields.');
     }
 }
 type Row = DocumentStepOperation & {
@@ -36,9 +37,9 @@ function match(row: Row | undefined, id: string, generation: number, digest?: st
     if (row && !row.contentId)
         throw new ApiError(410, 'This Step insertion is no longer available.');
     if (row && (row.contentId !== id || row.generation !== generation || digest !== undefined && row.proposalDigest !== digest))
-        throw new ApiError(409, 'This operation has another Step insertion proposal. Check its exact outcome.');
+        throw new ApiError(409, 'This operation has another Step action proposal. Check its exact outcome.');
 }
-const conflict = () => new ApiError(409, 'This Step or its position changed. Keep it or explicitly Skip this insertion action.');
+const conflict = () => new ApiError(409, 'This Step or its position changed. Keep it or explicitly Skip this Step action.');
 async function finish(tx: TransactionSQL, auth: Session, assertOwner: () => Promise<void>) {
     await assertOwner();
     await assertCurrentSession(tx, auth);
@@ -53,7 +54,7 @@ export async function readDocumentStepOperation(db: SQL, auth: Session, id: stri
         return { operation: saved ? receipt(saved) : null, ...current(row, id) };
     });
 }
-export async function commitDocumentStepOperation(db: SQL, auth: Session, id: string, operationId: string, proposal: DocumentStepProposal, roomRevision: number | null, assertOwner: () => Promise<void>) {
+export async function commitDocumentStepOperation(db: SQL, auth: Session, id: string, operationId: string, proposal: DocumentStepProposal, roomRevision: number | null, assertOwner: () => Promise<void>, storage?: MediaStorage) {
     return authenticatedMutation(db, auth, async (tx) => {
         await tx `SELECT pg_advisory_xact_lock(hashtextextended(${`${auth.user_id}:document-step:${operationId}`},0))`;
         const row = await authority(tx, auth, id), saved = await prior(tx, auth.user_id, operationId), digest = extensionDigest(canonicalDocumentStepProposal({ contentId: id, ...proposal }));
@@ -67,7 +68,7 @@ export async function commitDocumentStepOperation(db: SQL, auth: Session, id: st
         if (row.generation !== proposal.generation)
             throw conflict();
         if (roomRevision === null || roomRevision !== row.revision)
-            throw new ApiError(503, 'Reconnect before changing Step insertions in this Draft.');
+            throw new ApiError(503, 'Reconnect before changing Steps in this Draft.');
         if (proposal.expectedRevision !== null && proposal.expectedRevision !== row.revision)
             throw conflict();
         const previous = collaborationScratch(new Uint8Array(row.encoded_state)), doc = new Y.Doc();
@@ -75,38 +76,51 @@ export async function commitDocumentStepOperation(db: SQL, auth: Session, id: st
             Y.applyUpdate(doc, previous.state);
             const vector = Y.encodeStateVector(doc), stepId = proposal.stepId ?? createId();
             let original: Row | undefined;
-            if (proposal.action !== 'create') {
+            if (proposal.action === 'delete') {
+                const target = documentStepRecords(doc).find(record => record.id === stepId);
+                if (!target || target.deleted) throw conflict();
+            }
+            if (proposal.action === 'remove' || proposal.action === 'restore') {
                 original = await prior(tx, auth.user_id, proposal.sourceOperationId!);
-                if (!original || original.contentId !== id || original.generation !== proposal.generation || original.stepId !== stepId || original.action !== 'create' || !original.initialStep || !original.causalAnchor)
+                if (!original || original.contentId !== id || original.generation !== proposal.generation || original.stepId !== stepId || !['create', 'delete'].includes(original.action) || !original.initialStep || !original.causalAnchor)
                     throw conflict();
                 const latest = (await tx `SELECT actor_id,operation_id,action,placement FROM(
  SELECT actor_id::text,operation_id::text,action,placement,revision FROM document_step_operations WHERE content_id=${id} AND generation=${proposal.generation} AND step_id=${stepId}
  UNION ALL SELECT actor_id::text,operation_id::text,NULL::text,after_placement,revision FROM document_move_operations WHERE content_id=${id} AND generation=${proposal.generation} AND block_id=${stepId}) operations ORDER BY revision DESC LIMIT 1`)[0];
                 const target = documentStepRecords(doc).find(record => record.id === stepId);
-                if (!target || !target.managed || target.deleted !== (proposal.action === 'restore') || !isDeepStrictEqual(target.step, original.initialStep) || extensionDigest(canonicalInitialDocumentStep(stepId, original.initialStep.title)) !== original.stepDigest || latest?.actor_id !== auth.user_id || latest.operation_id !== proposal.expectedOperationId || (proposal.action === 'restore' && (latest.action !== 'remove' || !isDeepStrictEqual(latest.placement, proposal.placement))))
+                const restorable = latest?.action === 'remove' || original.action === 'delete' && latest?.action === 'delete' && latest.operation_id === original.operationId;
+                if (!target || !target.managed || target.deleted !== (proposal.action === 'restore') || !isDeepStrictEqual(target.step, original.initialStep) || extensionDigest(JSON.stringify(target.step)) !== original.stepDigest || latest?.actor_id !== auth.user_id || latest.operation_id !== proposal.expectedOperationId || (proposal.action === 'restore' && (!restorable || !isDeepStrictEqual(latest.placement, proposal.placement))))
                     throw conflict();
                 // The original creation anchor never advances with later own actions. Both
                 // native target effects and peer block moves remain barriers after round trips.
-                if ((await tx `SELECT id FROM document_step_watermarks WHERE content_id=${id} AND generation=${proposal.generation} AND step_id=${stepId} AND actor_id<>${auth.user_id} AND sequence>${original.causalAnchor}::bigint LIMIT 1`)[0] || (await tx `SELECT id FROM document_move_operations WHERE content_id=${id} AND generation=${proposal.generation} AND block_id=${stepId} AND actor_id<>${auth.user_id} AND revision>${original.revision} LIMIT 1`)[0])
+                if ((await tx `SELECT id FROM document_step_watermarks WHERE content_id=${id} AND generation=${proposal.generation} AND step_id=${stepId} AND actor_id<>${auth.user_id} AND sequence>${original.causalAnchor}::bigint LIMIT 1`)[0] || (await tx `SELECT id FROM (SELECT id FROM document_move_operations WHERE content_id=${id} AND generation=${proposal.generation} AND block_id=${stepId} AND actor_id<>${auth.user_id} AND revision>${original.revision}
+ UNION ALL SELECT id FROM document_step_operations WHERE content_id=${id} AND generation=${proposal.generation} AND step_id=${stepId} AND actor_id<>${auth.user_id} AND revision>${original.revision}) foreign_effects LIMIT 1`)[0])
                     throw conflict();
+            }
+            // Hiding never reads image bytes. Only restoration verifies its retained destination.
+            if (proposal.action === 'restore' && original?.initialStep?.assetId !== null && original?.initialStep?.assetId) {
+                if (!storage) throw new ApiError(503, 'Screenshot storage is unavailable.');
+                await verifiedLibraryScreenshot(tx, storage, row.project_id, original.initialStep.assetId);
             }
             let changed: ReturnType<typeof createDocumentStep>;
             try {
-                changed = proposal.action === 'create' ? createDocumentStep(doc, stepId, proposal.title!, proposal.placement, {}) : proposal.action === 'remove' ? removeDocumentStep(doc, stepId, proposal.placement, {}) : restoreDocumentStep(doc, stepId, proposal.placement, {});
+                changed = proposal.action === 'create' ? createDocumentStep(doc, stepId, proposal.title!, proposal.placement, {}) : (proposal.action === 'remove' || proposal.action === 'delete') ? removeDocumentStep(doc, stepId, proposal.placement, {}) : restoreDocumentStep(doc, stepId, proposal.placement, {});
             }
             catch (error) {
                 if (error instanceof DocumentMoveConflict)
                     throw conflict();
                 throw new ApiError(422, 'This Step title or position is invalid.');
             }
-            const next = collaborationScratch(Y.encodeStateAsUpdate(doc)), update = Y.encodeStateAsUpdate(doc, vector), stepDigest = original?.stepDigest ?? extensionDigest(canonicalInitialDocumentStep(stepId, changed.step.title));
-            const committed = await persistCollaborationDraft(tx, auth, id, proposal.generation, row, previous, next, `content.draft.step_${proposal.action}d`, { stepId, action: proposal.action, placement: changed.placement });
+            const next = collaborationScratch(Y.encodeStateAsUpdate(doc)), update = Y.encodeStateAsUpdate(doc, vector), stepDigest = original?.stepDigest ?? extensionDigest(JSON.stringify(changed.step));
+            const auditOperation = original?.action === 'delete' ? `content.draft.step_deletion_${proposal.action === 'restore' ? 'undone' : 'redone'}` : `content.draft.step_${proposal.action}d`;
+            const committed = await persistCollaborationDraft(tx, auth, id, proposal.generation, row, previous, next, auditOperation, { stepId, action: proposal.action, placement: changed.placement });
             if (!committed.changed)
                 throw conflict();
-            const anchor = proposal.action === 'create' ? (await tx `SELECT sequence::text FROM document_step_watermarks WHERE content_id=${id} AND generation=${proposal.generation} AND step_id=${stepId} AND actor_id=${auth.user_id}`)[0]?.sequence : null;
-            if (proposal.action === 'create' && !anchor)
+            const originalAction = proposal.action === 'create' || proposal.action === 'delete';
+            const anchor = originalAction ? (await tx `SELECT sequence::text FROM document_step_watermarks WHERE content_id=${id} AND generation=${proposal.generation} AND step_id=${stepId} AND actor_id=${auth.user_id}`)[0]?.sequence : null;
+            if (originalAction && !anchor)
                 throw conflict();
-            await tx `INSERT INTO document_step_operations(actor_id,operation_id,project_id,content_id,generation,step_id,action,placement,step_digest,proposal_digest,revision,source_operation_id,initial_step,causal_anchor) VALUES(${auth.user_id},${operationId}::uuid,${row.project_id},${id},${proposal.generation},${stepId},${proposal.action},${JSON.stringify(changed.placement)}::text::jsonb,${stepDigest},${digest},${committed.revision},${proposal.sourceOperationId}::uuid,${proposal.action === 'create' ? JSON.stringify(changed.step) : null}::text::jsonb,${anchor}::bigint)`;
+            await tx `INSERT INTO document_step_operations(actor_id,operation_id,project_id,content_id,generation,step_id,action,placement,step_digest,proposal_digest,revision,source_operation_id,initial_step,causal_anchor) VALUES(${auth.user_id},${operationId}::uuid,${row.project_id},${id},${proposal.generation},${stepId},${proposal.action},${JSON.stringify(changed.placement)}::text::jsonb,${stepDigest},${digest},${committed.revision},${proposal.sourceOperationId}::uuid,${originalAction ? JSON.stringify(changed.step) : null}::text::jsonb,${anchor}::bigint)`;
             await finish(tx, auth, assertOwner);
             return { operation: receipt((await prior(tx, auth.user_id, operationId))!), ...current({ ...row, revision: committed.revision, encoded_state: committed.state }, id), recovered: false, update };
         }
