@@ -75,3 +75,6 @@ export * from './demo-guide-destination';
 export * from './demo-guide-destination-operations';
 
 export * from "./demo-guide-body";
+
+export * from './demo-guide-operations';
+export * from './demo-guide-lifecycle';
