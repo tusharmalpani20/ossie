@@ -186,3 +186,10 @@ test('Text deletion is a separate readable family without private rich payload o
     expect(historyOperationInfo(`content.draft.text_${suffix}`, { changes: { body: 'private body', sourceOperationId: 'private source', placement: 'private gap' } })).toEqual({ type: 'text-deletion', label, summary: `${label}.` });
   expect(DOCUMENT_HISTORY_FILTERS).toContainEqual({ value: 'text-deletion', label: 'Text deletion' });
 });
+
+test('ordinary Step deletion history distinguishes block hiding from physical screenshot deletion', () => {
+  for (const [operation,label] of [['step_deleted','Step deleted'],['step_deletion_undone','Step deletion undone'],['step_deletion_redone','Step deletion redone']]) {
+    expect(historyOperationInfo(`content.draft.${operation}`,{changes:{title:'private title',body:'private body',assetId:'private',placement:'private'}})).toEqual({type:'step-deletion',label,summary:`${label}.`});
+  }
+  expect(DOCUMENT_HISTORY_FILTERS).toContainEqual({value:'step-deletion',label:'Step deletion'});
+});
