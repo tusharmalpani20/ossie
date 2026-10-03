@@ -49,7 +49,14 @@ async function priorOperation(tx: TransactionSQL, auth: Session, id: string) {
   FROM document_text_operations WHERE actor_id=${auth.user_id} AND operation_id=${id}::uuid`)[0] as TextRow | undefined;
 }
 function receipt(row: TextRow | undefined) { return row ? { operationId: row.operationId, action: row.action, blockId: row.blockId, placement: row.placement, bodyDigest: row.bodyDigest, generation: row.generation, revision: row.revision } : null; }
-async function outcome(tx: TransactionSQL, id: string, state: Uint8Array, operation: TextRow | undefined) { return { operation: receipt(operation), content: await readContent(tx, id), draft: decodeDraft(state), stateBase64: Buffer.from(state).toString("base64") }; }
+async function outcome(tx: TransactionSQL, id: string, state: Uint8Array, operation: TextRow | undefined) {
+    const content = await readContent(tx, id);
+    // Keep the complete legacy Content response while giving the room coordinator
+    // a validated committed revision for its in-memory state.
+    if (typeof content.revision !== "number" || !Number.isSafeInteger(content.revision) || content.revision < 1)
+        throw new ApiError(500, "This Text's saved revision is unavailable.");
+    return { operation: receipt(operation), content: { ...content, revision: content.revision }, draft: decodeDraft(state), stateBase64: Buffer.from(state).toString("base64") };
+}
 const stale = () => new ApiError(409, "This Text or its position changed. Review the current Draft before changing its history.");
 export async function readDocumentTextOperation(db: SQL, auth: Session, id: string, generation: number, operationId: string, assertOwner: () => Promise<void>) {
     return readModernOrLegacyText(db, auth, id, generation, operationId, assertOwner);
