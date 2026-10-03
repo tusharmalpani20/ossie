@@ -19,6 +19,12 @@ export function pointFromPointer(bounds: ImageBounds, clientX: number, clientY: 
   return { x: clamp((clientX - bounds.left) / bounds.width), y: clamp((clientY - bounds.top) / bounds.height) };
 }
 
+/** Preserve the grab offset inside the marker's larger accessible hit target. */
+export function dragGuidePoint(bounds: ImageBounds, original: GuidePoint, start: GuidePoint, current: GuidePoint): GuidePoint {
+  return pointFromPointer(bounds, bounds.left + original.x * bounds.width + current.x - start.x,
+    bounds.top + original.y * bounds.height + current.y - start.y);
+}
+
 export function moveGuidePoint(point: GuidePoint, key: string, precise: boolean): GuidePoint | null {
   const amount = precise ? .001 : .01;
   if (key === "ArrowLeft") return { x: clamp(point.x - amount), y: point.y };

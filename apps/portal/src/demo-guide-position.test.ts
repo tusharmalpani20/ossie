@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { displayedImageBounds, pointFromPointer, moveGuidePoint, parseGuidePercent } from "./demo-guide-position";
+import { displayedImageBounds, pointFromPointer, dragGuidePoint, moveGuidePoint, parseGuidePercent } from "./demo-guide-position";
 
 describe("Guide position in displayed source bounds", () => {
   test("landscape contain excludes vertical letterboxing", () => {
@@ -19,6 +19,13 @@ describe("Guide position in displayed source bounds", () => {
     expect(() => displayedImageBounds({ left: 0, top: 0, width: 0, height: 1 }, 640, 360)).toThrow();
     expect(() => displayedImageBounds({ left: 0, top: 0, width: 1, height: 1 }, 0, 360)).toThrow();
     expect(() => pointFromPointer({ left: 0, top: 0, width: 1, height: 1 }, NaN, 0)).toThrow();
+  });
+  test("drag retains where the marker was grabbed instead of jumping to the pointer", () => {
+    const bounds = { left: 20, top: 130, width: 400, height: 200 };
+    expect(dragGuidePoint(bounds, { x: .25, y: .5 }, { x: 132, y: 225 }, { x: 172, y: 245 }))
+      .toEqual({ x: .35, y: .6 });
+    expect(dragGuidePoint(bounds, { x: .25, y: .5 }, { x: 132, y: 225 }, { x: -1000, y: 1000 }))
+      .toEqual({ x: 0, y: 1 });
   });
   test("keyboard normal and precise increments share normalized edge clamping", () => {
     expect(moveGuidePoint({ x: .25, y: .5 }, "ArrowRight", false)).toEqual({ x: .26, y: .5 });
