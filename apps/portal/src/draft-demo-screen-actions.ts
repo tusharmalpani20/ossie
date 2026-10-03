@@ -1,5 +1,6 @@
 import type {
   ActorDraftUndo,
+  DemoScreen,
   DemoScreenInput,
   DemoScreenPlacement,
 } from "@ossie/shared";
@@ -16,7 +17,7 @@ type Room = DraftActionControllers & {
   history: DraftSessionHistory;
   demoScreens: DraftDemoScreenController;
 };
-/** Library insertion and its confirmed selection belong only to the same live room. */
+/** Screen changes and their confirmed selection belong only to the same live room. */
 export function createDraftDemoScreenActions(getRoom: () => Room | null) {
   function prepare() {
     const room = getRoom();
@@ -57,6 +58,17 @@ export function createDraftDemoScreenActions(getRoom: () => Room | null) {
           revision,
           dimensions,
         );
+      confirmed(room);
+      room.history.confirmDemoScreen(operation);
+      return operation.screenId;
+    },
+    async reviewDemoScreenDeletion(screenId: string) {
+      const room = prepare(), review = await room.demoScreens.reviewDeletion(screenId);
+      confirmed(room);
+      return review;
+    },
+    async deleteDemoScreen(screenId: string, placement: DemoScreenPlacement, revision: number, screen: DemoScreen) {
+      const room = prepare(), operation = await room.demoScreens.delete(screenId, placement, revision, screen);
       confirmed(room);
       room.history.confirmDemoScreen(operation);
       return operation.screenId;

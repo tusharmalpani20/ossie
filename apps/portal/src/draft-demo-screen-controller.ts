@@ -8,6 +8,7 @@ import {
   demoScreenRecords,
   demoScreenPlacement,
   decodeDraft,
+  type DemoScreen,
   type DemoScreenInput,
   type DemoScreenPlacement,
   type DemoScreenProposal,
@@ -101,7 +102,7 @@ export class DraftDemoScreenController {
         this.olderGeneration();
         await this.authority();
         throw new Error(
-          "Check this insertion in its original Draft before reopening.",
+          "Check this Screen change in its original Draft before reopening.",
         );
       }
       this.attempt = null;
@@ -185,7 +186,7 @@ export class DraftDemoScreenController {
         if (
           !record ||
           !record.managed ||
-          record.deleted !== (proposal.action === "remove")
+          record.deleted !== (proposal.action === "remove" || proposal.action === "delete")
         )
           throw new Error("The saved Screen lifecycle could not be confirmed.");
         if (!record.deleted) {
@@ -201,7 +202,7 @@ export class DraftDemoScreenController {
               "The saved Screen position could not be confirmed.",
             );
         }
-        // Every lifecycle result retains the exact initial payload, including hidden Screens.
+        // Every lifecycle result retains its immutable source payload, including hidden Screens.
         if (
           (await digest(JSON.stringify(record.screen))) !== expectedDigest ||
           (proposal.action === "create" &&
@@ -222,7 +223,7 @@ export class DraftDemoScreenController {
     }
     if (!this.active || this.attempt !== attempt) return;
     if (value.content.generation !== this.generation) {
-      // Never resolve an old creation into the facade: authority is asynchronous,
+      // Never resolve an old change into the facade: authority is asynchronous,
       // so the old room may still look live while that read is in flight.
       this.olderGeneration();
       try {
@@ -319,6 +320,7 @@ export class DraftDemoScreenController {
     build: (current: ContentReceipt) => DemoScreenProposal,
     expectedDigest: string | null,
     dimensions: { width: number; height: number } | null = null,
+    reviewedSnapshot: string | null = null,
   ) {
     if (!this.active || this.attempt || this.view.pending)
       throw new Error("Resolve the current Screen change first.");
@@ -348,19 +350,23 @@ export class DraftDemoScreenController {
           this.olderGeneration();
         await this.authority();
         throw new Error(
-          "The Draft changed. Reopen its current generation before adding a Screen.",
+          "The Draft changed. Reopen its current generation before changing a Screen.",
         );
       }
       if (!this.allowed())
         throw new Error("The current Draft needs fresh confirmation.");
       const proposal = build(current);
       canonicalDemoScreenProposal({ contentId: this.contentId, ...proposal });
+      const immutableDigest = reviewedSnapshot === null
+        ? expectedDigest : await digest(reviewedSnapshot);
+      if (!this.active || sequence !== this.sequence || !this.allowed())
+        throw new Error("The Draft room changed.");
       return await new Promise<DemoScreenOperation>((resolve, reject) => {
         this.attempt = {
           id: crypto.randomUUID(),
           projectId: current.content.projectId,
           proposal: structuredClone(proposal),
-          expectedDigest,
+          expectedDigest: immutableDigest,
           dimensions,
           resolve,
           reject,
@@ -429,6 +435,61 @@ export class DraftDemoScreenController {
       null,
       frozenDimensions,
     );
+  }
+  delete(
+    screenId: string,
+    placement: DemoScreenPlacement,
+    expectedRevision: number,
+    reviewedScreen: DemoScreen,
+  ) {
+    // Preserve exact native whitespace, Guides and optional fields before flushing.
+    const snapshot = structuredClone(reviewedScreen);
+    if (snapshot.id !== screenId)
+      throw new Error("Review the exact Screen before deleting it.");
+    const frozenPlacement = validateDemoScreenPlacement(structuredClone(placement));
+    return this.submit(() => ({
+      generation: this.generation, action: "delete", screenId, screen: null,
+      placement: frozenPlacement, expectedRevision,
+      sourceOperationId: null, expectedOperationId: null,
+    }), null, null, JSON.stringify(snapshot));
+  }
+  /** Review a visible full Screen only after native edits have persisted. */
+  async reviewDeletion(screenId: string) {
+    if (!this.active || this.attempt || this.view.pending)
+      throw new Error("Resolve the current Screen change first.");
+    const sequence = ++this.sequence;
+    this.view = { ...initial, pending: true };
+    this.publish();
+    try {
+      await this.flush();
+      const current = await this.request<ContentReceipt>(`/api/contents/${this.contentId}`);
+      if (!this.active || sequence !== this.sequence)
+        throw new Error("The Draft room closed.");
+      if (current.content.id !== this.contentId || current.content.kind !== "demo" ||
+          current.draft.kind !== "demo" || current.content.generation !== this.generation) {
+        if (current.content.generation !== this.generation) this.olderGeneration();
+        await this.authority();
+        throw new Error("Reopen the current Draft before reviewing Screen deletion.");
+      }
+      if (!this.allowed() || !Number.isSafeInteger(current.content.revision) || current.content.revision < 1)
+        throw new Error("The current Draft needs fresh confirmation.");
+      const screen = current.draft.chapters.flatMap(chapter => chapter.screens).find(screen => screen.id === screenId);
+      if (!screen) throw new Error("The Screen is unavailable. Review the current Draft.");
+      return {
+        draft: structuredClone(current.draft), screen: structuredClone(screen),
+        placement: demoScreenPlacement(current.draft, screenId), revision: current.content.revision,
+      };
+    } catch (reason) {
+      if (reason instanceof ApiError && reason.status === 401) this.denied();
+      else if (reason instanceof ApiError && [403, 404, 410].includes(reason.status)) {
+        try { await this.authority(); } catch { /* Preserve the original read failure. */ }
+      }
+      throw reason;
+    } finally {
+      if (this.active && sequence === this.sequence) {
+        this.view.pending = false; this.publish();
+      }
+    }
   }
   /** Review only an explicit adjacent gap after native persistence. */
   async review(placement: DemoScreenPlacement) {
@@ -521,7 +582,7 @@ export class DraftDemoScreenController {
     return this.submit(
       () => ({
         generation: this.generation,
-        action: direction === "undo" ? "remove" : "restore",
+        action: (direction === "undo") !== (frozen.action === "delete") ? "remove" : "restore",
         screenId: frozen.screenId,
         screen: null,
         placement: frozen.placement,
