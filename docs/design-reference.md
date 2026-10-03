@@ -631,3 +631,15 @@ Root personally inspected all six actual final Doop screenshots before UI implem
 | Peer body/screenshot changed stale review | `3qjat4286F` | `dOLr2K7IBd` |
 
 Fit: every static action fits both widths; long runtime content uses shared internal scrolling. Spacing: consistent 16px grouping separates snapshots, named gap, consequence and actions. Hierarchy: title, rich body, image purpose and source/Crop context are distinct; stale desktop snapshots sit side by side and narrow snapshots stack. Contrast: readable semantic status and danger treatments with text cues. Alignment: shared snapshot edges and full-width narrow actions. Realism: Verify the working copy, Workflow after Prepare/before Finish, original/current article screenshots and informative alt. Branding: original purple octopus. Delete removes the whole Step while retaining history and leaving Project Media Assets/Publications unchanged. Unknown locks dismissal/repeat and offers one Check; stale requires explicit Review current Step. Static frames do not establish persistence, recovery, media protection or focus.
+
+## Ordinary Section deletion references — slice 049
+
+Root personally inspected all six actual final Doop screenshots before UI implementation. Existing frames remain unchanged. The accepted populated-Section decision removes its ordered blocks with it while retaining the unit for Undo/history.
+
+| State | Desktop 1280×800 | Narrow 390×844 |
+| --- | --- | --- |
+| Populated Section confirmation | `2jnkP1Zpsh` | `alJQbeYMkr` |
+| Empty Section unknown | `VLjn40P53z` | `OioIKE-l8y` |
+| Peer title/contained Text stale comparison | `Ql916-0FAS` | `-rnK5SWHnW` |
+
+Fit: complete static actions and shadows fit both widths; runtime long contents use internal scrolling. Spacing: grouped snapshot, named gap, consequences and actions remain distinct. Hierarchy: Section title/count, ordered block names, rich prose and image context are readable. Contrast: semantic danger/status use explicit text cues. Alignment: desktop stale snapshots share columns; narrow snapshots/actions stack. Realism: Workflow contains Verify the working copy and source-checklist Text after Prepare Section/before Finish Section, with informative screenshot/Highlight/Crop/source. Branding: original purple octopus. Unknown retains the reviewed unit and position, locks dismissal/repeat and offers one Check. Stale requires explicit Review current Section. At least one active Section must remain. Static references do not establish retained ownership, media protection, persistence, recovery or focus; browser acceptance remains required.
