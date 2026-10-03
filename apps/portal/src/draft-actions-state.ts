@@ -1,0 +1,33 @@
+import type { StructureView } from "./draft-structure-controller";
+const controllers = [
+  "texts",
+  "steps",
+  "headers",
+  "dividers",
+  "gifs",
+  "callouts",
+  "sectionCreations",
+  "moves",
+  "sectionMoves",
+  "annotations",
+  "replacements",
+  "removals",
+  "attachments",
+  "redactions",
+  "demoScreens",
+] as const;
+type ControllerKey = (typeof controllers)[number];
+export type DraftActionControllers = Partial<
+  Record<ControllerKey, { view: StructureView }>
+>;
+/** One overlap boundary for guarded server actions; callers keep their own room/history checks. */
+export function draftActionsUnresolved(
+  room: DraftActionControllers,
+  exclude: readonly ControllerKey[] = [],
+) {
+  return controllers.some(
+    (key) =>
+      !exclude.includes(key) &&
+      (room[key]?.view.pending || room[key]?.view.unknown),
+  );
+}

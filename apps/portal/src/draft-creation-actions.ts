@@ -1,3 +1,5 @@
+import { draftActionsUnresolved } from "./draft-actions-state";
+import type { DraftDemoScreenController } from "./draft-demo-screen-controller";
 import type { DraftGifController } from "./draft-gif-controller";
 import type { ActorDraftUndo, DocumentGifInput, DocumentStep, DocumentText, DocumentCallout, DocumentBlockPlacement, DocumentSectionPlacement } from "@ossie/shared";
 import type { DraftSessionHistory } from "./draft-session-history";
@@ -11,6 +13,7 @@ import type { StructureView } from "./draft-structure-controller";
 
 type Controller = { view: StructureView };
 type CreationRoom = {
+  demoScreens?: DraftDemoScreenController;
   denied: boolean;
   stale: boolean;
   undo: ActorDraftUndo;
@@ -35,10 +38,7 @@ type CreationRoom = {
 export function createDraftCreationActions(getRoom: () => CreationRoom | null) {
   function prepare() {
     const room = getRoom();
-    if (!room || room.denied || room.stale || room.history.busy || [
-      room.gifs, room.texts, room.steps, room.headers, room.dividers, room.callouts, room.sectionCreations, room.moves, room.sectionMoves,
-      room.annotations, room.replacements, room.removals, room.attachments, room.redactions,
-    ].some(controller => controller.view.pending || controller.view.unknown))
+    if (!room || room.denied || room.stale || room.history.busy || draftActionsUnresolved(room))
       throw new Error("Resolve the current Draft action first.");
     room.undo.stopCapturing();
     return room;
