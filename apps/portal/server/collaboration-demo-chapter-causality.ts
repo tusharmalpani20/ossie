@@ -23,7 +23,9 @@ function ownership(type: Y.Text | Y.Array<unknown>) {
 }
 function native(doc: Y.Doc, id: string) {
     const map = (doc.getMap('draft').get('chapters') as Y.Map<Y.Map<unknown>>).get(id)!;
-    return JSON.stringify({ map: map._item?.id, title: ownership(map.get('title') as Y.Text), order: ownership(map.get('screenOrder') as Y.Array<unknown>) });
+    const order = doc.getMap('draft').get('chapterOrder') as Y.Array<string>, index = order.toArray().indexOf(id);
+    const membership = index < 0 ? null : Y.createRelativePositionFromTypeIndex(order, index).item;
+    return JSON.stringify({ membership, map: map._item?.id, title: ownership(map.get('title') as Y.Text), order: ownership(map.get('screenOrder') as Y.Array<unknown>) });
 }
 /** Full visible membership/payload plus surviving native IDs: foreign Screen round trips remain causal effects. */
 export function changedManagedDemoChapters(previous: Saved, current: Saved) {
