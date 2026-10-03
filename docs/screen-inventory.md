@@ -68,3 +68,15 @@ Actual rebuilt desktop/narrow validation fields align without horizontal overflo
 | Unknown outcome | `D6f2SpExw1` | `Oszum1vxwH` |
 
 All12 actual renders inspected. Rebuilt desktop/narrow runtime preserves named saved/proposed destinations, shared controls, inline invalid treatment and GET-only unknown recovery. The desktop inspector uses one radio column when needed for readable labels; narrow uses two. Existing full labels/point controls and presence/Contents require more scrolling than static frames. [Plan058](../plans/058-demo-guide-destinations.md) records actual browser acceptance, proof and limits.
+
+
+## Guide body states — slice059
+
+| State | Desktop | Narrow |
+|---|---|---|
+| Populated | `dH6kyamfmM` | `o0QToq8iKz` |
+| Optional empty | `KquRjG_Ipm` | `NeVojfFzv5` |
+| Invalid proposal | `fmIq_9sloY` | `pH6IQMtmu8` |
+| Offline | `jv2yS0VOVd` | `AqiBhcpVFD` |
+
+All eight actual renders inspected. [Plan059](../plans/059-demo-guide-bodies.md) records real desktop/narrow autosave, Unicode, peer-safe Undo, validation and offline acceptance. Compact static position/destination summaries are expanded controls at runtime and require vertical scrolling. The oversized static excerpt is a visual state reference; runtime oversized validation uses an injected local proposal beyond ordinary maxLength input. New Guide creation, appearance and playback remain targets.
