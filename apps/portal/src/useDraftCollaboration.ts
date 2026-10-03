@@ -1,3 +1,5 @@
+import { createDraftDemoScreenMoveActions } from "./draft-demo-screen-move-actions";
+import { DraftDemoScreenMoveController } from "./draft-demo-screen-move-controller";
 import { createDraftDemoScreenActions } from "./draft-demo-screen-actions";
 import { createDraftDemoChapterActions } from "./draft-demo-chapter-actions";
 import { DraftDemoChapterController } from "./draft-demo-chapter-controller";
@@ -68,6 +70,7 @@ type View = {
   step: MoveView;
   demoScreen: MoveView;
   demoChapter: MoveView;
+  demoScreenMove: MoveView;
   divider: MoveView;
   gif: MoveView;
   header: MoveView;
@@ -103,6 +106,7 @@ const initial: View = {
   callout: { pending: false, unknown: false, conflict: false, error: "" },
   demoScreen: { pending: false, unknown: false, conflict: false, error: "" },
   demoChapter: { pending: false, unknown: false, conflict: false, error: "" },
+  demoScreenMove: { pending: false, unknown: false, conflict: false, error: "" },
   step: { pending: false, unknown: false, conflict: false, error: "" },
   redaction: { pending: false, unknown: false, conflict: false, error: "" },
   attachment: { pending: false, unknown: false, conflict: false, error: "" },
@@ -142,6 +146,7 @@ export function useDraftCollaboration(
     steps: DraftStepController;
     demoScreens: DraftDemoScreenController;
     demoChapters: DraftDemoChapterController;
+    demoScreenMoves: DraftDemoScreenMoveController;
     dividers: DraftDividerController;
     gifs: DraftGifController;
     headers: DraftHeaderController;
@@ -182,6 +187,7 @@ export function useDraftCollaboration(
     let steps: DraftStepController;
     let demoScreens: DraftDemoScreenController;
     let demoChapters: DraftDemoChapterController;
+    let demoScreenMoves: DraftDemoScreenMoveController;
     let dividers: DraftDividerController;
     let gifs: DraftGifController;
     let headers: DraftHeaderController;
@@ -196,6 +202,7 @@ export function useDraftCollaboration(
           ...previous,
           demoScreen: generationOperationView(demoScreens, initial.demoScreen),
           demoChapter: generationOperationView(demoChapters, initial.demoChapter),
+          demoScreenMove: generationOperationView(demoScreenMoves, initial.demoScreenMove),
           step: steps ? { ...steps.view } : { ...initial.step },
           gif: gifs ? { ...gifs.view } : { ...initial.gif },
           divider: dividers ? { ...dividers.view } : { ...initial.divider },
@@ -261,6 +268,7 @@ export function useDraftCollaboration(
         text: texts ? { ...texts.view } : { ...initial.text },
         demoScreen: generationOperationView(demoScreens, initial.demoScreen),
         demoChapter: generationOperationView(demoChapters, initial.demoChapter),
+          demoScreenMove: generationOperationView(demoScreenMoves, initial.demoScreenMove),
         step: steps ? { ...steps.view } : { ...initial.step },
         gif: gifs ? { ...gifs.view } : { ...initial.gif },
         divider: dividers ? { ...dividers.view } : { ...initial.divider },
@@ -291,6 +299,7 @@ export function useDraftCollaboration(
       steps?.destroy();
       demoScreens?.destroy();
       demoChapters?.destroy();
+      demoScreenMoves?.destroy();
       callouts?.destroy();
       headers?.destroy();
       dividers?.destroy();
@@ -332,6 +341,7 @@ export function useDraftCollaboration(
           if (!steps?.view.pending && !steps?.view.unknown) steps?.destroy();
           const demoScreen = generationOperationView(demoScreens, initial.demoScreen, true);
           const demoChapter = generationOperationView(demoChapters, initial.demoChapter, true);
+          const demoScreenMove = generationOperationView(demoScreenMoves, initial.demoScreenMove, true);
           const text = generationOperationView(texts, initial.text, true);
           sectionMoves?.destroy();
           const sectionCreation = generationOperationView(sectionCreations, initial.sectionCreation, true);
@@ -343,6 +353,7 @@ export function useDraftCollaboration(
             presence: [],
             demoScreen,
             demoChapter,
+            demoScreenMove,
             step: steps ? { ...steps.view } : { ...initial.step },
             gif: gifs ? { ...gifs.view } : { ...initial.gif },
             divider: dividers ? { ...dividers.view } : { ...initial.divider },
@@ -498,6 +509,11 @@ export function useDraftCollaboration(
       () => active && runtime.current?.doc === doc && !runtime.current.denied && !runtime.current.stale,
       olderGeneration,
     ));
+    demoScreenMoves = new DraftDemoScreenMoveController(
+      receipt.content.id, receipt.content.generation, doc, provider, publish,
+      screenshotAuthority, screenshotAllowed, () => moves.flush(), api, deny,
+      () => active && runtime.current?.doc === doc && !runtime.current.denied && !runtime.current.stale, olderGeneration,
+    );
     runtime.current = {
       content: receipt.content,
       doc,
@@ -514,6 +530,7 @@ export function useDraftCollaboration(
       steps,
       demoScreens,
       demoChapters,
+      demoScreenMoves,
       callouts,
       headers,
       dividers,
@@ -550,6 +567,7 @@ export function useDraftCollaboration(
       steps.destroy();
       demoScreens.destroy();
       demoChapters.destroy();
+      demoScreenMoves.destroy();
       callouts.destroy();
       headers.destroy();
       dividers.destroy();
@@ -616,6 +634,7 @@ export function useDraftCollaboration(
         current.stale ||
         current.demoScreens.view.pending || current.demoScreens.view.unknown ||
         current.demoChapters.view.pending || current.demoChapters.view.unknown ||
+        current.demoScreenMoves.view.pending || current.demoScreenMoves.view.unknown ||
         current.redactions.view.pending ||
         current.redactions.view.unknown ||
         current.attachments.view.pending ||
@@ -673,6 +692,7 @@ export function useDraftCollaboration(
     ...createDraftCreationActions(() => runtime.current),
     ...createDraftDemoScreenActions(() => runtime.current),
     ...createDraftDemoChapterActions(() => runtime.current),
+    ...createDraftDemoScreenMoveActions(() => runtime.current),
     checkGif: () => runtime.current?.gifs.check(),
     reviewGif: () => runtime.current?.gifs.dismissError(),
     checkDivider: () => runtime.current?.dividers.check(),
@@ -784,6 +804,7 @@ export function useDraftCollaboration(
       current.steps.dismissError();
       current.demoScreens.dismissError();
       current.demoChapters.dismissError();
+      current.demoScreenMoves.dismissError();
       current.callouts.dismissError();
       current.headers.dismissError();
       current.dividers.dismissError();
@@ -847,6 +868,7 @@ export function useDraftCollaboration(
           (entry, direction, latest) => current.gifs.inverse(entry, direction, latest),
           (entry, direction, latest) => current.demoScreens.inverse(entry, direction, latest),
           (entry, direction, latest) => current.demoChapters.inverse(entry, direction, latest),
+          (entry, direction, latest) => current.demoScreenMoves.inverse(entry, direction, latest),
         );
         current.provider.flushPendingUpdates();
       } catch (reason) {
@@ -872,6 +894,7 @@ export function useDraftCollaboration(
         throw new Error("This Draft is unavailable.");
       if (current.demoScreens.view.pending || current.demoScreens.view.unknown ||
         current.demoChapters.view.pending || current.demoChapters.view.unknown ||
+        current.demoScreenMoves.view.pending || current.demoScreenMoves.view.unknown ||
         current.gifs.view.pending || current.gifs.view.unknown ||
         current.dividers.view.pending || current.dividers.view.unknown ||
         current.headers.view.pending || current.headers.view.unknown ||
