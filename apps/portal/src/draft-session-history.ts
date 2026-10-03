@@ -270,8 +270,8 @@ export class DraftSessionHistory {
   }
   confirmStep(operation: DocumentStepOperation) {
     if (this.stepReceipts.has(operation.operationId) || operation.revision <= this.stepRevision) return;
-    if (operation.action !== "create" || operation.sourceOperationId !== null)
-      throw new Error("Only the original Step insertion can enter history.");
+    if (!["create", "delete"].includes(operation.action) || operation.sourceOperationId !== null)
+      throw new Error("Only an original Step creation or deletion can enter history.");
     this.actor.stopCapturing();
     this.drop(this.redo.splice(0));
     this.undo.push({ type: "step", step: { ...structuredClone(operation), sourceOperationId: operation.operationId } });
