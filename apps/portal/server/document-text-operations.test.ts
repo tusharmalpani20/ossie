@@ -253,3 +253,357 @@ test("first-Text streamed status waits for its exact receipt; cold/non-owner rou
         await a.close();
     }
 });
+
+function modernCreate(s: Awaited<ReturnType<typeof setup>>, revision = 1) {
+    const { expectedBodyDigest: _legacy, ...body } = createBody(s, revision);
+    return { ...body, sourceOperationId: null };
+}
+function modernInverse(operation: {
+    blockId: string;
+    operationId: string;
+    placement: unknown;
+}, source: string, action = 'restore') {
+    return { generation: 1, action, blockId: operation.blockId, placement: operation.placement, expectedRevision: null, sourceOperationId: source, expectedOperationId: operation.operationId };
+}
+test.each(['managed', 'legacy'] as const)('Member deletes %s rich Text with authoritative snapshot and retained fragment', async (kind) => {
+    const s = await setup(`text-delete-${kind}`), a = connect(s.actor.client, s.id), b = connect(s.peer.client, s.id);
+    try {
+        await a.ready();
+        await b.ready();
+        const created = kind === 'managed' ? await request(s.id, crypto.randomUUID(), s.actor.client, modernCreate(s)) : null;
+        if (created)
+            expect(created.status).toBe(200);
+        const id = created?.data.operation.blockId ?? s.legacy;
+        await waitFor(() => canonical(a.doc).sections[0]!.blocks.some(block => block.id === id), 'target exists');
+        const map = (a.doc.getMap('draft').get('blocks') as Y.Map<Y.Map<unknown>>).get(id)!, body = getDocumentBody(a.doc, id);
+        a.doc.transact(() => { const text = new Y.XmlText(); text.insert(0, '  Exact rich reviewed prose  ', { bold: {}, italic: {} }); (body.get(0) as Y.XmlElement).insert(0, [text]); });
+        await a.ready();
+        const expected = (canonical(a.doc).sections[0]!.blocks.find(block => block.id === id) as import('@ossie/shared').DocumentText).body;
+        const reviewed = { generation: 1, action: 'delete', blockId: id, placement: documentBlockPlacement(canonical(a.doc), id), expectedRevision: (await stored(s.id)).revision, sourceOperationId: null, expectedOperationId: null };
+        const op = crypto.randomUUID(), deleted = await request(s.id, op, s.peer.client, reviewed);
+        expect(deleted.status).toBe(200);
+        expect(deleted.data.operation).toMatchObject({ action: 'delete', sourceOperationId: null, bodyDigest: extensionDigest(JSON.stringify(expected)) });
+        expect(Object.keys(deleted.data.operation)).toHaveLength(8);
+        const original = (await fixture.db `SELECT initial_body,causal_anchor::text FROM document_text_operations WHERE operation_id=${op}::uuid`)[0];
+        expect(original.initial_body).toEqual(expected);
+        expect(original.causal_anchor).toBe((await fixture.db `SELECT sequence::text FROM document_text_watermarks WHERE content_id=${s.id} AND block_id=${id} AND actor_id=${s.peer.userId}`)[0].sequence);
+        expect((await request(s.id, crypto.randomUUID(), s.actor.client, modernInverse(deleted.data.operation, op))).status).toBe(409);
+        const restored = await request(s.id, crypto.randomUUID(), s.peer.client, modernInverse(deleted.data.operation, op));
+        expect(restored.status).toBe(200);
+        await waitFor(() => canonical(a.doc).sections[0]!.blocks.some(block => block.id === id), 'restored');
+        expect((a.doc.getMap('draft').get('blocks') as Y.Map<unknown>).get(id)).toBe(map);
+        expect(getDocumentBody(a.doc, id)).toBe(body);
+        expect(map.get('deleted')).toBe(false);
+        expect((await request(s.id, crypto.randomUUID(), s.peer.client, modernInverse(restored.data.operation, op, 'remove'))).status).toBe(200);
+        expect((await request(s.id, op, s.peer.client, reviewed)).data.recovered).toBe(true);
+        expect((await request(s.id, op, s.peer.client)).data.operation).toEqual(deleted.data.operation);
+    }
+    finally {
+        await a.close();
+        await b.close();
+    }
+});
+function modernDelete(s: Awaited<ReturnType<typeof setup>>, id: string, placement: unknown, revision: number) {
+    return { generation: 1, action: 'delete', blockId: id, placement, expectedRevision: revision, sourceOperationId: null, expectedOperationId: null };
+}
+function replaceRich(doc: Y.Doc, id: string, value: string) {
+    const body = getDocumentBody(doc, id), paragraph = new Y.XmlElement('paragraph'), text = new Y.XmlText();
+    if (value) {
+        text.insert(0, value, { bold: {} });
+        paragraph.insert(0, [text]);
+    }
+    body.delete(0, body.length);
+    body.insert(0, [paragraph]);
+}
+async function otherRequest(path: string, client: Client, body: object) {
+    const response = await fetch(server.url.origin + path, { method: 'POST', headers: { cookie: client.cookie, origin: fixture.origin, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    return { status: response.status, data: await response.json() };
+}
+test('legacy Text wire, digest and seven-key receipt remain legacy while modern originals are source-linked', async () => {
+    const s = await setup('text-protocol-compat'), a = connect(s.actor.client, s.id);
+    try {
+        await a.ready();
+        const op = crypto.randomUUID(), legacy = createBody(s), created = await request(s.id, op, s.actor.client, legacy);
+        expect(created.status).toBe(200);
+        expect(Object.keys(created.data.operation)).toHaveLength(7);
+        expect(created.data.operation).not.toHaveProperty('sourceOperationId');
+        const row = (await fixture.db `SELECT protocol,proposal_digest,initial_body,causal_anchor,source_operation_id FROM document_text_operations WHERE operation_id=${op}::uuid`)[0];
+        expect(row).toEqual({ protocol: 'legacy', proposal_digest: extensionDigest(JSON.stringify({ contentId: s.id, ...textProposal(legacy) })), initial_body: null, causal_anchor: null, source_operation_id: null });
+        expect((await request(s.id, crypto.randomUUID(), s.actor.client, modernInverse(created.data.operation, op, 'remove'))).status).toBe(409);
+        const removed = await request(s.id, crypto.randomUUID(), s.actor.client, inverse(created.data.operation));
+        expect(removed.status).toBe(200);
+        expect(Object.keys(removed.data.operation)).toHaveLength(7);
+        expect((await request(s.id, crypto.randomUUID(), s.actor.client, inverse(removed.data.operation, 'restore'))).status).toBe(200);
+        expect((await request(s.id, op, s.actor.client, legacy)).data.operation).toEqual(created.data.operation);
+    }
+    finally {
+        await a.close();
+    }
+});
+for (const effect of ['equal-ownership', 'native-roundtrip', 'transient'] as const) {
+    test(`modern deletion body barrier handles ${effect} despite later own body rewrite`, async () => {
+        const s = await setup(`text-delete-causal-${effect}`), a = connect(s.actor.client, s.id), b = connect(s.peer.client, s.id);
+        try {
+            await a.ready();
+            await b.ready();
+            const created = await request(s.id, crypto.randomUUID(), s.actor.client, modernCreate(s)), id = created.data.operation.blockId;
+            expect(created.status).toBe(200);
+            await waitFor(() => canonical(a.doc).sections[0]!.blocks.length === 2 && canonical(b.doc).sections[0]!.blocks.length === 2, 'created');
+            a.doc.transact(() => replaceRich(a.doc, id, 'Reviewed body'));
+            await a.ready();
+            await waitFor(() => JSON.stringify(canonical(b.doc)).includes('Reviewed body'), 'body synced');
+            const op = crypto.randomUUID(), deleted = await request(s.id, op, s.actor.client, modernDelete(s, id, documentBlockPlacement(canonical(a.doc), id), (await stored(s.id)).revision));
+            expect(deleted.status).toBe(200);
+            const anchor = (await fixture.db `SELECT causal_anchor::text FROM document_text_operations WHERE operation_id=${op}::uuid`)[0].causal_anchor;
+            const restored = await request(s.id, crypto.randomUUID(), s.actor.client, modernInverse(deleted.data.operation, op));
+            expect(restored.status).toBe(200);
+            await waitFor(() => canonical(a.doc).sections[0]!.blocks.length === 2 && canonical(b.doc).sections[0]!.blocks.length === 2, 'restored');
+            const before = await counts(s.id), revision = (await stored(s.id)).revision;
+            if (effect === 'equal-ownership') {
+                b.doc.transact(() => replaceRich(b.doc, id, 'Reviewed body'));
+                await b.ready();
+                await waitFor(async () => !!(await fixture.db `SELECT id FROM document_text_watermarks WHERE content_id=${s.id} AND actor_id=${s.peer.userId} AND sequence>${anchor}::bigint`)[0], 'foreign ownership');
+            }
+            else {
+                const paragraph = getDocumentBody(b.doc, id).get(0) as Y.XmlElement, text = paragraph.get(0) as Y.XmlText;
+                if (effect === 'native-roundtrip') {
+                    const manager = new ActorDraftUndo(b.doc);
+                    try {
+                        b.doc.transact(() => text.insert(0, 'Peer '), manager.origin);
+                        await b.ready();
+                        manager.undo();
+                        await b.ready();
+                    }
+                    finally {
+                        manager.destroy();
+                    }
+                }
+                else {
+                    b.doc.transact(() => { text.insert(0, 'temporary'); text.delete(0, 9); });
+                    await b.ready();
+                }
+            }
+            if (effect !== 'native-roundtrip') {
+                expect((await stored(s.id)).revision).toBe(revision);
+                expect(await counts(s.id)).toEqual(before);
+            }
+            await waitFor(() => Buffer.from(Y.encodeStateVector(a.doc)).equals(Buffer.from(Y.encodeStateVector(b.doc))), 'effects synced');
+            a.doc.transact(() => replaceRich(a.doc, id, 'Reviewed body'));
+            await a.ready();
+            expect((await fixture.db `SELECT causal_anchor::text FROM document_text_operations WHERE operation_id=${op}::uuid`)[0].causal_anchor).toBe(anchor);
+            expect((await request(s.id, crypto.randomUUID(), s.actor.client, modernInverse(restored.data.operation, op, 'remove'))).status).toBe(effect === 'transient' ? 200 : 409);
+        }
+        finally {
+            await a.close();
+            await b.close();
+        }
+    });
+}
+test('empty adopted Text, original orientation, hidden ownership and raw adoption are strict', async () => {
+    const s = await setup('text-delete-empty'), a = connect(s.actor.client, s.id);
+    try {
+        await a.ready();
+        const before = await stored(s.id), scratch = new Y.Doc();
+        try {
+            Y.applyUpdate(scratch, new Uint8Array(before.encoded_state));
+            const vector = Y.encodeStateVector(scratch);
+            (scratch.getMap('draft').get('blocks') as Y.Map<Y.Map<unknown>>).get(s.legacy)!.set('deleted', false);
+            await expect(commitCollaborationUpdate(fixture.db, s.auth, s.id, 1, Y.encodeStateAsUpdate(scratch, vector), before.revision)).rejects.toThrow();
+        }
+        finally {
+            scratch.destroy();
+        }
+        const createdId = crypto.randomUUID(), created = await request(s.id, createdId, s.actor.client, modernCreate(s));
+        expect(created.status).toBe(200);
+        const op = crypto.randomUUID(), deleted = await request(s.id, op, s.actor.client, modernDelete(s, created.data.operation.blockId, created.data.operation.placement, 2));
+        expect(deleted.status).toBe(200);
+        expect((await request(s.id, crypto.randomUUID(), s.actor.client, modernInverse(deleted.data.operation, createdId))).status).toBe(409);
+        const hidden = await stored(s.id), raw = new Y.Doc();
+        try {
+            Y.applyUpdate(raw, new Uint8Array(hidden.encoded_state));
+            const vector = Y.encodeStateVector(raw), block = (raw.getMap('draft').get('blocks') as Y.Map<Y.Map<unknown>>).get(created.data.operation.blockId)!;
+            const fragment = block.get('body') as Y.XmlFragment;
+            fragment.delete(0, fragment.length);
+            fragment.insert(0, [new Y.XmlElement('paragraph')]);
+            await expect(commitCollaborationUpdate(fixture.db, s.auth, s.id, 1, Y.encodeStateAsUpdate(raw, vector), hidden.revision)).rejects.toThrow();
+            expect(await stored(s.id)).toEqual(hidden);
+        }
+        finally {
+            raw.destroy();
+        }
+        const restored = await request(s.id, crypto.randomUUID(), s.actor.client, modernInverse(deleted.data.operation, op));
+        expect(restored.status).toBe(200);
+        expect((await request(s.id, crypto.randomUUID(), s.actor.client, modernInverse(restored.data.operation, createdId, 'remove'))).status).toBe(200);
+        const adopted = await request(s.id, crypto.randomUUID(), s.peer.client, modernDelete(s, s.legacy, { sectionId: s.section, previousBlockId: null, nextBlockId: null }, (await stored(s.id)).revision));
+        expect(adopted.status).toBe(200);
+        expect((await fixture.db `SELECT asset_id FROM media_references WHERE project_id=${s.projectId}`).length).toBe(0);
+    }
+    finally {
+        await a.close();
+    }
+});
+test('modern Text review rejects caller body/stale gap and occupied inverse gap without rebasing', async () => {
+    const s = await setup('text-delete-review'), a = connect(s.actor.client, s.id);
+    try {
+        await a.ready();
+        const created = await request(s.id, crypto.randomUUID(), s.actor.client, modernCreate(s)), id = created.data.operation.blockId, reviewed = modernDelete(s, id, created.data.operation.placement, 2);
+        await waitFor(() => canonical(a.doc).sections[0]!.blocks.length === 2, 'created');
+        write(a.doc, id, 'Changed body');
+        await a.ready();
+        const before = await counts(s.id);
+        expect((await request(s.id, crypto.randomUUID(), s.actor.client, reviewed)).status).toBe(409);
+        expect((await request(s.id, crypto.randomUUID(), s.actor.client, { ...reviewed, body: {} })).status).toBe(422);
+        expect((await request(s.id, crypto.randomUUID(), s.actor.client, { ...reviewed, expectedRevision: 3, placement: { ...created.data.operation.placement, nextBlockId: null } })).status).toBe(409);
+        expect(await counts(s.id)).toEqual(before);
+        const op = crypto.randomUUID(), deleted = await request(s.id, op, s.actor.client, { ...reviewed, expectedRevision: 3 });
+        expect(deleted.status).toBe(200);
+        expect((await request(s.id, crypto.randomUUID(), s.peer.client, modernCreate(s, 4))).status).toBe(200);
+        const occupied = await counts(s.id);
+        expect((await request(s.id, crypto.randomUUID(), s.actor.client, modernInverse(deleted.data.operation, op))).status).toBe(409);
+        expect(await counts(s.id)).toEqual(occupied);
+    }
+    finally {
+        await a.close();
+    }
+});
+test('modern and legacy exact Text receipts recover cold after Restore under current authority', async () => {
+    const s = await setup('text-delete-recovery'), a = connect(s.actor.client, s.id);
+    let legacy!: Awaited<ReturnType<typeof request>>, modern!: Awaited<ReturnType<typeof request>>, legacyBody!: ReturnType<typeof createBody>, modernBody!: ReturnType<typeof modernDelete>;
+    const legacyId = crypto.randomUUID(), modernId = crypto.randomUUID();
+    try {
+        await a.ready();
+        legacyBody = createBody(s);
+        legacy = await request(s.id, legacyId, s.actor.client, legacyBody);
+        expect(legacy.status).toBe(200);
+        modernBody = modernDelete(s, legacy.data.operation.blockId, legacy.data.operation.placement, 2);
+        modern = await request(s.id, modernId, s.peer.client, modernBody);
+        expect(modern.status).toBe(200);
+    }
+    finally {
+        await a.close();
+    }
+    expect((await request(s.id, modernId, s.peer.client, modernBody)).data.recovered).toBe(true);
+    const point = (await fixture.db `SELECT id::text FROM content_history WHERE content_id=${s.id} AND revision=2`)[0].id;
+    expect((await otherRequest(`/api/contents/${s.id}/restore-operations/${crypto.randomUUID()}`, s.actor.client, { historyId: point, expectedGeneration: 1, expectedRevision: 3, confirmation: true })).status).toBe(200);
+    for (const [id, client, body, original] of [[legacyId, s.actor.client, legacyBody, legacy], [modernId, s.peer.client, modernBody, modern]] as const) {
+        const replay = await request(s.id, id, client, body);
+        expect(replay.status).toBe(200);
+        expect(replay.data.content.generation).toBe(2);
+        expect(replay.data.operation).toEqual(original.data.operation);
+        expect((await request(s.id, id, client)).data.operation).toEqual(original.data.operation);
+    }
+    await fixture.db `DELETE FROM project_memberships WHERE project_id=${s.projectId} AND user_id=${s.peer.userId}`;
+    expect((await request(s.id, modernId, s.peer.client)).status).toBe(404);
+});
+test('modern Text deletion final lease/session/audit failure rolls back watermark, receipt and bytes; purge is strict', async () => {
+    const s = await setup('text-delete-rollback'), a = connect(s.actor.client, s.id);
+    let resumed: ReturnType<typeof connect> | undefined;
+    try {
+        await a.ready();
+        const created = await request(s.id, crypto.randomUUID(), s.actor.client, modernCreate(s)), body = textProposal(modernDelete(s, created.data.operation.blockId, created.data.operation.placement, 2));
+        const initial = await stored(s.id), before = await counts(s.id), anchor = (await fixture.db `SELECT sequence::text FROM document_text_watermarks WHERE content_id=${s.id} AND block_id=${created.data.operation.blockId}`)[0].sequence;
+        let reached = false;
+        await expect(commitDocumentTextOperation(fixture.db, s.auth, s.id, crypto.randomUUID(), body, 2, async () => { reached = true; throw Error('Synthetic Text lease loss'); })).rejects.toThrow('Synthetic Text lease loss');
+        expect(reached).toBe(true);
+        reached = false;
+        await fixture.db `UPDATE sessions SET expires_at=clock_timestamp()+interval '500 milliseconds' WHERE id=${s.auth.id}`;
+        await expect(commitDocumentTextOperation(fixture.db, s.auth, s.id, crypto.randomUUID(), body, 2, async () => { reached = true; await Bun.sleep(600); })).rejects.toThrow();
+        expect(reached).toBe(true);
+        await fixture.db `UPDATE sessions SET expires_at=clock_timestamp()+interval '1 day' WHERE id=${s.auth.id}`;
+        resumed = connect(s.actor.client, s.id);
+        await resumed.ready();
+        await fixture.db.unsafe(`CREATE FUNCTION reject_text_delete_audit() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.operation='content.draft.text_deleted' THEN RAISE EXCEPTION 'synthetic rollback'; END IF; RETURN NEW; END $$`);
+        await fixture.db.unsafe('CREATE TRIGGER reject_text_delete_audit BEFORE INSERT ON audit_events FOR EACH ROW EXECUTE FUNCTION reject_text_delete_audit()');
+        try {
+            expect((await request(s.id, crypto.randomUUID(), s.actor.client, body)).status).toBe(503);
+        }
+        finally {
+            await fixture.db.unsafe('DROP TRIGGER reject_text_delete_audit ON audit_events');
+            await fixture.db.unsafe('DROP FUNCTION reject_text_delete_audit()');
+        }
+        expect(await stored(s.id)).toEqual(initial);
+        expect(await counts(s.id)).toEqual(before);
+        expect((await fixture.db `SELECT sequence::text FROM document_text_watermarks WHERE content_id=${s.id} AND block_id=${created.data.operation.blockId}`)[0].sequence).toBe(anchor);
+        const op = crypto.randomUUID();
+        expect((await request(s.id, op, s.actor.client, body)).status).toBe(200);
+        for (const field of ['protocol', 'initial_body', 'causal_anchor', 'generation', 'action', 'body_digest', 'proposal_digest', 'revision']) {
+            const invalid = async () => { await fixture.db.unsafe(`UPDATE document_text_operations SET ${field}=NULL WHERE operation_id='${op}'`); };
+            await expect(invalid()).rejects.toThrow();
+        }
+        await a.close();
+        await resumed.close();
+        await fixture.db.begin(tx => purgeProjectContents(tx, s.projectId));
+        expect((await fixture.db `SELECT id FROM document_text_watermarks WHERE content_id=${s.id}`).length).toBe(0);
+        const row = (await fixture.db `SELECT * FROM document_text_operations WHERE operation_id=${op}::uuid`)[0];
+        for (const field of ['project_id', 'content_id', 'generation', 'block_id', 'action', 'placement', 'body_digest', 'proposal_digest', 'revision', 'protocol', 'source_operation_id', 'initial_body', 'causal_anchor'])
+            expect(row[field]).toBeNull();
+    }
+    finally {
+        if (!a.doc.isDestroyed)
+            await a.close();
+        if (resumed && !resumed.doc.isDestroyed)
+            await resumed.close();
+    }
+});
+for (const sourceAction of ['create', 'delete'] as const)
+    for (const effect of ['lifecycle', 'move'] as const) {
+        test(`modern Text ${sourceAction} inverse refuses foreign ${effect} masked by a later own move`, async () => {
+            const s = await setup(`text-delete-barrier-${sourceAction}-${effect}`), a = connect(s.actor.client, s.id);
+            try {
+                await a.ready();
+                const createId = crypto.randomUUID(), created = await request(s.id, createId, s.actor.client, modernCreate(s));
+                expect(created.status).toBe(200);
+                const id = created.data.operation.blockId;
+                let source = created, sourceId = createId;
+                if (sourceAction === 'delete') {
+                    sourceId = crypto.randomUUID();
+                    source = await request(s.id, sourceId, s.actor.client, modernDelete(s, id, created.data.operation.placement, 2));
+                    expect(source.status).toBe(200);
+                    expect((await request(s.id, crypto.randomUUID(), s.actor.client, modernInverse(source.data.operation, sourceId))).status).toBe(200);
+                }
+                const A = created.data.operation.placement, B = { sectionId: s.section, previousBlockId: s.legacy, nextBlockId: null };
+                if (effect === 'lifecycle') {
+                    const peerId = crypto.randomUUID(), peerDelete = await request(s.id, peerId, s.peer.client, modernDelete(s, id, A, (await stored(s.id)).revision));
+                    expect(peerDelete.status).toBe(200);
+                    expect((await request(s.id, crypto.randomUUID(), s.peer.client, modernInverse(peerDelete.data.operation, peerId))).status).toBe(200);
+                }
+                else
+                    for (const [from, to] of [[A, B], [B, A]])
+                        expect((await request(s.id, crypto.randomUUID(), s.peer.client, { generation: 1, move: { blockId: id, source: from, destination: to }, expectedRevision: (await stored(s.id)).revision, expectedMoveOperationId: null }, 'move')).status).toBe(200);
+                const own = crypto.randomUUID();
+                expect((await request(s.id, own, s.actor.client, { generation: 1, move: { blockId: id, source: A, destination: B }, expectedRevision: (await stored(s.id)).revision, expectedMoveOperationId: null }, 'move')).status).toBe(200);
+                const before = await counts(s.id);
+                expect((await request(s.id, crypto.randomUUID(), s.actor.client, { ...modernInverse(source.data.operation, sourceId, 'remove'), placement: B, expectedOperationId: own })).status).toBe(409);
+                expect(await counts(s.id)).toEqual(before);
+                expect((await request(s.id, crypto.randomUUID(), s.actor.client, modernDelete(s, id, B, (await stored(s.id)).revision))).status).toBe(200);
+            }
+            finally {
+                await a.close();
+            }
+        });
+    }
+test('legacy seven-field inverse cannot bypass a modern creation causal fence after equal body rewrite and own move', async () => {
+    const s = await setup('text-modern-legacy-bypass'), a = connect(s.actor.client, s.id), b = connect(s.peer.client, s.id);
+    try {
+        await a.ready();
+        await b.ready();
+        const created = await request(s.id, crypto.randomUUID(), s.actor.client, modernCreate(s)), id = created.data.operation.blockId;
+        expect(created.status).toBe(200);
+        await waitFor(() => canonical(a.doc).sections[0]!.blocks.length === 2 && canonical(b.doc).sections[0]!.blocks.length === 2, 'created');
+        b.doc.transact(() => replaceRich(b.doc, id, ''));
+        await b.ready();
+        await waitFor(async () => !!(await fixture.db `SELECT id FROM document_text_watermarks WHERE content_id=${s.id} AND actor_id=${s.peer.userId}`)[0], 'peer equal ownership');
+        await waitFor(() => Buffer.from(Y.encodeStateVector(a.doc)).equals(Buffer.from(Y.encodeStateVector(b.doc))), 'peer synced');
+        a.doc.transact(() => replaceRich(a.doc, id, ''));
+        await a.ready();
+        const own = crypto.randomUUID(), destination = { sectionId: s.section, previousBlockId: s.legacy, nextBlockId: null };
+        expect((await request(s.id, own, s.actor.client, { generation: 1, move: { blockId: id, source: created.data.operation.placement, destination }, expectedRevision: 2, expectedMoveOperationId: null }, 'move')).status).toBe(200);
+        const before = await counts(s.id);
+        expect((await request(s.id, crypto.randomUUID(), s.actor.client, { ...inverse(created.data.operation, 'remove', own), placement: destination })).status).toBe(409);
+        expect(await counts(s.id)).toEqual(before);
+    }
+    finally {
+        await a.close();
+        await b.close();
+    }
+});

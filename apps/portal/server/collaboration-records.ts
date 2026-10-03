@@ -1,3 +1,4 @@
+import { changedManagedTexts } from "./collaboration-text-causality";
 import { changedManagedHeaders } from "./collaboration-header-causality";
 import { changedManagedSteps } from "./collaboration-step-causality";
 import { changedManagedCallouts } from "./collaboration-callout-causality";
@@ -83,6 +84,8 @@ export function assertRawDraftRecords(previous: Records, current: Records) {
   for (const [id, after] of newTexts)
     if (!oldTexts.has(id) && after.managed)
       throw invalid();
+  const hiddenTexts = new Set(previous.texts.filter(record => record.deleted).map(record => record.id));
+  if (hiddenTexts.size && changedManagedTexts(previous, current).some(id => hiddenTexts.has(id))) throw invalid();
   assertIntegratedIdentities(previous, current);
 }
 function record(doc: Y.Doc, collection: string, id: string) {

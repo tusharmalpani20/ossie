@@ -534,7 +534,7 @@ export async function createCollaboration(db: SQL, origin?: string, storageOptio
       return inRoom(`draft:${contentId}:${generation}`,()=>readDocumentTextOperation(db,auth,contentId,generation,operationId,()=>lease!.check()));
     },
     async changeDocumentText(auth:Session,contentId:string,operationId:string,proposal:TextProposal) {
-      return mutateRoom(auth,contentId,proposal.generation,revision=>commitDocumentTextOperation(db,auth,contentId,operationId,proposal,revision,()=>lease!.check()));
+      return mutateScreenshotRoom(auth,contentId,proposal.generation,revision=>commitDocumentTextOperation(db,auth,contentId,operationId,proposal,revision,()=>lease!.check()));
     },
     async close() {
       closing = true;
