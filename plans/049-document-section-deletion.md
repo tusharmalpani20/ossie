@@ -1,6 +1,6 @@
 # Ordinary selected Document Section deletion
 
-Status: next vertical slice; not shipped. Continue the complete application goal after its verified checkpoint. Existing main only; small focused commits.
+Status: implementation in progress; not shipped. Shared model and client flow are committed; server verification and desktop/narrow runtime acceptance remain. Continue the complete application goal after its verified checkpoint. Existing main only; small focused commits.
 
 ## Purpose and resolved scope
 
@@ -41,3 +41,11 @@ Run affected shared/client/server tests and required `bun run check`. Root perso
 ## Ownership
 
 Root owns Git, UI Dialog/hook/DraftEditor, documentation and main DB/service lease. Backend agent owns shared model/protocol and server/schema/tests; client agent owns controller/history/native/facade/tests; frame agent owns new Doop references only. Agents do not use Git or DB/services without root lease. Confirm cross-layer protocol before integration; review all results and keep focused commits throughout.
+
+## Interim evidence (2026-10-03)
+
+Root inspected the six actual Doop populated, empty/unknown and stale frames at desktop/narrow widths before UI implementation. The full ordered review, Section selection/focus hook and modern controller are committed in focused changes. Independent source review caught a stale unknown-state recovery action hidden by a retained dialog target; `aa2cffa` adds the existing stale fallback so Check remains reachable when the dialog is hidden.
+
+The frozen shared model/protocol passes 11 focused tests / 63 assertions and all shared tests pass 155 / 908 across 25 files. Frozen client tests pass 347 / 2,673 across 54 files; root reran the six affected client suites with 27 passing tests / 235 assertions. Meaningful reds covered hidden native ownership, copied review gap, required deletion/recovery and malformed current revision. Required `bun run check` passed after the client fixes, including all workspace type checks and both production builds. These are interim checks: final server changes require a fresh gate.
+
+Server tests and isolated teardown remain backend-owned. Prepared private `/tmp` fixture/checker scripts have only been syntax-checked; they have not executed. They cover a seven-kind legacy Section and independently hidden Text, pinned retained containers, History/Audit attribution, original actor anchors, exact media claims and original size/SHA. Browser acceptance, runtime accessibility, unknown-request counts and final checkpoint push remain unverified.
