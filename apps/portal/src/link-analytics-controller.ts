@@ -2,20 +2,8 @@ import { defaultDocumentLinkAnalyticsDateRange, validateDocumentLinkAnalyticsDat
 export type LinkAnalyticsReceiptScope = DocumentLinkAnalyticsDateRange & { link: { id: string; contentId: string; projectId: string } };
 export type LinkAnalyticsTransport = (input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => ReturnType<typeof fetch>;
 export type LinkAnalyticsView<T> = { data: T | null; range: DocumentLinkAnalyticsDateRange; loading: boolean; error: string; denied: boolean; verified: boolean };
-export type LinkAnalyticsDeadline = (expire: () => void) => () => void;
-const defaultDeadline: LinkAnalyticsDeadline = expire => {
-  const timer = setTimeout(expire, 30_000);
-  return () => clearTimeout(timer);
-};
-async function abortable<T>(pending: Promise<T>, signal: AbortSignal): Promise<T> {
-  if (signal.aborted) throw new Error('Analytics read cancelled.');
-  let rejectAbort!: (error: Error) => void;
-  const cancelled = new Promise<never>((_resolve, reject) => { rejectAbort = reject; });
-  const cancel = () => rejectAbort(new Error('Analytics read cancelled.'));
-  signal.addEventListener('abort', cancel, { once: true });
-  try { return await Promise.race([pending, cancelled]); }
-  finally { signal.removeEventListener('abort', cancel); }
-}
+export type { AnalyticsReadDeadline as LinkAnalyticsDeadline } from './analytics-read';
+import { defaultAnalyticsDeadline, abortableAnalyticsRead, type AnalyticsReadDeadline } from './analytics-read';
 /** Private read results are bound to the requested Link, Project and UTC cohort. */
 export class LinkAnalyticsController<T extends LinkAnalyticsReceiptScope> {
   view: LinkAnalyticsView<T> = { data: null, range: defaultDocumentLinkAnalyticsDateRange(), loading: false, error: '', denied: false, verified: false };
@@ -23,7 +11,7 @@ export class LinkAnalyticsController<T extends LinkAnalyticsReceiptScope> {
   constructor(private contentId: string, private projectId: string, private linkId: string, private changed: () => void, private accessLost: () => void,
     private transport: LinkAnalyticsTransport = (input, init) => globalThis.fetch(input, init),
     private validate: (value: unknown) => T | null,
-    private deadline: LinkAnalyticsDeadline = defaultDeadline) {}
+    private deadline: AnalyticsReadDeadline = defaultAnalyticsDeadline) {}
   async load(range: DocumentLinkAnalyticsDateRange = this.view.range): Promise<void> {
     if (!this.active || this.view.denied) return;
     const selected = validateDocumentLinkAnalyticsDateRange(range);
@@ -40,7 +28,7 @@ export class LinkAnalyticsController<T extends LinkAnalyticsReceiptScope> {
       const pending = this.transport(`/api/contents/${encodeURIComponent(this.contentId)}/links/${encodeURIComponent(this.linkId)}/analytics?${query}`, { credentials: 'same-origin', cache: 'no-store', signal });
       // An ignored abort must still retire and cancel any eventual response body.
       pending.then(response => { if (signal.aborted || !current()) void response.body?.cancel().catch(() => {}); }, () => {});
-      const response = await abortable(pending, signal);
+      const response = await abortableAnalyticsRead(pending, signal);
       if (!current()) { void response.body?.cancel().catch(() => {}); return; }
       if ([401, 403, 404].includes(response.status)) {
         void response.body?.cancel().catch(() => {});
@@ -52,7 +40,7 @@ export class LinkAnalyticsController<T extends LinkAnalyticsReceiptScope> {
       const reader = response.body.getReader(); let text = '', size = 0; const decoder = new TextDecoder();
       try {
         while (true) {
-          const part = await abortable(reader.read(), signal); if (!current()) { void reader.cancel().catch(() => {}); return; }
+          const part = await abortableAnalyticsRead(reader.read(), signal); if (!current()) { void reader.cancel().catch(() => {}); return; }
           if (part.done) break;
           size += part.value.byteLength;
           if (size > 8 * 1024 * 1024) throw new Error('Analytics could not be confirmed. Try again.');
