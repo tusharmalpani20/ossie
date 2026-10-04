@@ -1,4 +1,7 @@
 export const CONTENT_RECOVERY_DAYS = 30;
+// Delete retires this connection permanently, even if the same Draft is restored
+// before an asynchronous access check finishes. Reopening creates a fresh client.
+export const CONTENT_DELETED_CLOSE_CODE = 4004;
 export type ContentLifecycleKind = 'document' | 'demo';
 export type ContentLifecycleDependencies = { links: number; activeLinks: number; expiredLinks: number; revokedLinks: number; publications: number; historyVersions: number; referencedMedia: number };
 export type ContentLifecycleContent = { id: string; organizationId: string; projectId: string; kind: ContentLifecycleKind; title: string; generation: number; revision: number; lifecycleRevision: number; deletedAt: string | null; recoveryDeadline: string | null };

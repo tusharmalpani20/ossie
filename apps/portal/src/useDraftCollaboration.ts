@@ -25,6 +25,7 @@ import * as Y from "yjs";
 import { ySyncPluginKey } from "@tiptap/y-tiptap";
 import {
   ActorDraftUndo,
+  CONTENT_DELETED_CLOSE_CODE,
   decodeDraft,
   getDraftLabel,
   getDocumentBody,
@@ -400,7 +401,13 @@ export function useDraftCollaboration(
         publish();
         void check();
       },
-      onDisconnect: () => {
+      onDisconnect: ({ event }) => {
+        // A quick Restore can make the HTTP read succeed again. Retire this
+        // deleted room immediately rather than revive its private editor state.
+        if (event.code === CONTENT_DELETED_CLOSE_CODE) {
+          deny();
+          return;
+        }
         provider?.awareness?.setLocalStateField("cursor", null);
         connected = false;
         synced = false;
