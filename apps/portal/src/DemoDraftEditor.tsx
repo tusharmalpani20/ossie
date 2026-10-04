@@ -43,6 +43,7 @@ import "./demo-draft-editor.css";
 
 export function DemoDraftEditor({ receipt, onBack, onAccessLost, onHistory }: {
   receipt: ContentReceipt;
+  actorUserId: string;
   onBack: () => void;
   onAccessLost: () => void;
   onHistory?: () => void;

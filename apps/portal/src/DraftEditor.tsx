@@ -39,6 +39,7 @@ import { useDocumentPublicationFlow } from "./useDocumentPublicationFlow";
 
 type DraftEditorProps = {
   receipt: ContentReceipt;
+  actorUserId: string;
   onBack: () => void;
   onAccessLost: () => void;
   onHistory?: () => void;

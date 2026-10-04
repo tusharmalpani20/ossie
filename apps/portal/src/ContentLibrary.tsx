@@ -341,6 +341,7 @@ export function ContentLibrary({
       <ContentDraft
         key={selected}
         id={selected}
+        actorUserId={actorUserId}
         projectId={project.id}
         kind={kind}
         initialEditing={params.get("contentEdit") === "1" || (kind === "demo" && params.get("demoPreview") === "1")}

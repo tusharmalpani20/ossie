@@ -68,6 +68,7 @@ function draftItems(draft: Draft): Item[] {
 export function ContentDraft({
   id,
   projectId,
+  actorUserId,
   kind,
   onBack,
   onHistory,
@@ -78,6 +79,7 @@ export function ContentDraft({
 }: {
   id: string;
   projectId: string;
+  actorUserId: string;
   kind: DraftKind;
   onBack: () => void;
   onHistory: () => void;
@@ -209,6 +211,7 @@ export function ContentDraft({
     return (
       <DraftEditor
         receipt={result}
+        actorUserId={actorUserId}
         onHistory={onHistory}
         onAccessLost={() => {
           setResult(null);
