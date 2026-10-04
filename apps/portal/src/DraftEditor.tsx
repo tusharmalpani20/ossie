@@ -35,6 +35,7 @@ import { groups, type Field } from "./draft-editor-fields";
 import { useDraftScreenshotFlow } from "./useDraftScreenshotFlow";
 import { DraftScreenshotPanel } from "./DraftScreenshotPanel";
 import { DemoDraftEditor } from "./DemoDraftEditor";
+import { useDocumentPublicationFlow } from "./useDocumentPublicationFlow";
 
 type DraftEditorProps = {
   receipt: ContentReceipt;
@@ -141,6 +142,15 @@ function DocumentDraftEditor({
     : null;
   const documentDraft =
     collaboration.draft?.kind === "document" ? collaboration.draft : null;
+  const publication = useDocumentPublicationFlow({
+    contentId: receipt.content.id, projectId: receipt.content.projectId,
+    generation: receipt.content.generation, draft: documentDraft,
+    connected: collaboration.connected, currentDraft: collaboration.currentDraft,
+    savedSafe: () => !unresolved && collaboration.synced && !collaboration.error &&
+      !collaboration.hasUnconfirmedChanges(),
+    onAccessLost, onSelect: setSelected, boundary: collaboration.boundary,
+  });
+  guarded.current = unresolved || publication.blocked;
   const sectionCreation = useDraftSectionCreation({
     draft: documentDraft, activeId: active?.id, state: collaboration.sectionCreation,
     stale: collaboration.stale, create: collaboration.createSection,
@@ -352,11 +362,12 @@ function DocumentDraftEditor({
     }
   }
   if (screenshotFlow.view) return screenshotFlow.view;
+  if (publication.reader) return publication.reader;
   return (
     <section className="draft-editor">
       <div className="collection-heading">
         <div>
-          <Button variant="neutral" disabled={unresolved} onClick={onBack}>
+          <Button variant="neutral" disabled={unresolved || publication.blocked} onClick={onBack}>
             Back to saved Draft
           </Button>
           <h1 ref={heading} tabIndex={-1}>
@@ -371,10 +382,12 @@ function DocumentDraftEditor({
         </div>
       </div>
       {onHistory && (
-        <Button variant="neutral" onClick={onHistory}>
+        <Button variant="neutral" disabled={publication.blocked} onClick={onHistory}>
           Document history
         </Button>
       )}
+      {publication.toolbar}
+      {publication.dialog}
       <p className="content-note">
         {receipt.content.kind === "document"
           ? "Write your Document and edit its titles and screenshot descriptions."
