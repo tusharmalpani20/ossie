@@ -21,6 +21,8 @@ import {
   suggestedLinkSlug,
   utcExpiry,
 } from "./link-review-validation";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@ossie/ui/components/tabs";
+import { DocumentEmbedPanel } from "./DocumentEmbedPanel";
 import "./document-share.css";
 function timestamp(value: string) {
   return (
@@ -50,6 +52,7 @@ export type DocumentShareDialogProps = {
 };
 /** Public Links address immutable copies; this flow never writes editor history. */
 export function DocumentShareDialog(props: DocumentShareDialogProps) {
+  const [tab, setTab] = useState("link");
   const links = useDocumentLinks(props);
   const { review, view } = links;
   const popup = useRef<HTMLDivElement>(null),
@@ -69,6 +72,7 @@ export function DocumentShareDialog(props: DocumentShareDialogProps) {
     [copying, setCopying] = useState(false);
   const copySequence = useRef(0);
   useEffect(() => {
+    setTab("link");
     setName("");
     setSlug("");
     setExpiry("");
@@ -117,6 +121,7 @@ export function DocumentShareDialog(props: DocumentShareDialogProps) {
   useEffect(() => {
     if (!props.open || links.busy || !props.publication || selection.error)
       return;
+    setTab("link");
     setPublicationId(props.publication.id);
     setShowForm(true);
     setSelected(null);
@@ -295,6 +300,11 @@ export function DocumentShareDialog(props: DocumentShareDialogProps) {
               ? "After confirmation, readers and embeds using this Link become unavailable. Other Links and the published copy remain."
               : "Share one immutable published copy. Draft edits and later publications do not change existing Links."}
           </DialogDescription>
+          <Tabs value={tab} onValueChange={value => { if (!links.busy && !revoke && value) setTab(String(value)); }}>
+            <TabsList aria-label="Share options" className="document-share-tabs">
+              <TabsTrigger value="link" disabled={links.busy || !!revoke}>Link</TabsTrigger>
+              <TabsTrigger value="embed" disabled={links.busy || !!revoke}>Embed</TabsTrigger>
+            </TabsList>
           {(selection.error || links.error || view.error) && (
             <p className="form-error" role="alert">
               {selection.error || links.error || view.error}
@@ -310,6 +320,7 @@ export function DocumentShareDialog(props: DocumentShareDialogProps) {
               Refreshing current Links and permission…
             </p>
           )}
+          <TabsContent value="link" keepMounted>
           {!view.accessDenied && (
             <>
               {links.busy && (
@@ -598,6 +609,14 @@ export function DocumentShareDialog(props: DocumentShareDialogProps) {
               )}
             </>
           )}
+          </TabsContent>
+          <TabsContent value="embed" keepMounted>
+            {!view.accessDenied && <DocumentEmbedPanel contentId={props.contentId} links={review?.links ?? []}
+              publications={selection.candidates} publicBaseUrl={review?.publicBaseUrl ?? null}
+              verified={links.currentVerified} readOnly={!links.canManage} busy={links.busy}
+              active={props.open && tab === "embed"} onRefresh={() => void links.refresh()} />}
+          </TabsContent>
+          </Tabs>
         </div>
         <footer className="document-share-footer">
           <Button
@@ -607,7 +626,7 @@ export function DocumentShareDialog(props: DocumentShareDialogProps) {
           >
             Done
           </Button>
-          {view.phase === "unknown" ? (
+          {tab === "link" && (view.phase === "unknown" ? (
             <Button disabled={!links.online} onClick={() => void links.check()}>
               Check Link status
             </Button>
@@ -655,7 +674,7 @@ export function DocumentShareDialog(props: DocumentShareDialogProps) {
             >
               Create another Link
             </Button>
-          )}
+          ))}
           {!links.busy && !view.accessDenied && (
             <Button
               variant="neutral"
