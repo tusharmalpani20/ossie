@@ -2,6 +2,10 @@
 
 Implementation plans for the new Ossie live here. The initial project setup is intentionally small; feature plans will be written against the new product model.
 
+## Shared Link duplication — slice085
+
+[Plan085](085-shared-link-duplicate.md) starts reviewed duplication with same-Project retained Publication selection across Document/Demo. Strict reference discovery713f63d and bounded client reads4d74edf pass focused and required preparation checks. Server discovery, independent uncertain-target ownership, UI and native verification remain in progress; Duplicate is not accepted. Existing Create persists a separate Link and permanent path rather than changing the original.
+
 ## Shared Link internal-name editing — slice084
 
 [Plan084](084-shared-link-rename.md) accepts the local both-kind Rename path in Share. Overall revision and bounded latest/immediate-previous Audit bindings preserve exact old outcomes and public/source facts. Required workspace, independent HTTP/migration26/597 and client35/430 checks pass. Root inspected12 Doop states and bounded desktop/narrow success, failure, unknown/stale recovery, permission/offline/focus and Export/Embed preservation evidence. Exact source/Audit proofs and owned cleanup are verified. The plan records controlled-network and broader theme/zoom/accessibility limits. No production migration, deployment or push is claimed. Duplicate, mixed Project Links collection and the remaining full application work continue.
