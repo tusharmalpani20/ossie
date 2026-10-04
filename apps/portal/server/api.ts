@@ -1,3 +1,4 @@
+import { documentLinkPreviewRoutes } from './document-link-preview';
 import { documentLinkRoutes } from './document-link-routes';
 import { publicDocumentLinkRoutes } from './public-document-links';
 import {demoGuideRoutes} from './demo-guide-routes';
@@ -74,6 +75,8 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
       const publicLinkResponse = await publicDocumentLinkRoutes(db, storage, request);
       if (publicLinkResponse) return publicLinkResponse;
       const auth = await readPortalSession(db, request);
+      const previewResponse = await documentLinkPreviewRoutes(db, storage, request, auth);
+      if (previewResponse) return previewResponse;
       const linkResponse = await documentLinkRoutes(db, request, auth, configuredOrigin);
       if (linkResponse) return linkResponse;
       const extensionResponse = await extensionRoutes(db, storage, request, auth, configuredOrigin);

@@ -2,25 +2,11 @@ import type { SQL, TransactionSQL } from 'bun';
 import { ApiError } from './core';
 import { readStoredDocumentPublication } from './document-publications';
 import { storedDocumentLink } from './document-links';
-import { verifiedLibraryScreenshot } from './document-screenshot';
-import { readMediaFile, type MediaStorage } from './media-storage';
-import { decodeMediaImage } from './media-image';
-import { createHash } from 'node:crypto';
+import type { MediaStorage } from './media-storage';
+import { assertDocumentLinkActive, documentLinkViewerMedia, documentLinkViewerHeaders as headers, documentLinkViewerThemes as themes, type DocumentLinkViewerScope as PublicScope } from './document-link-viewer';
 
 let admitted = 0;
-const PUBLIC_PREVIEW_MAX_BYTES = 1024 * 1024; // Static 480×360 WebP previews fit below raw RGBA size.
-const themes = ['ossie-pop', 'confetti', 'midnight-signal', 'citrus-field', 'atelier', 'quiet-current'];
 const unavailable = () => new ApiError(404, 'This Link is unavailable.');
-const headers = { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff' };
-type PublicScope = { id: string; projectId: string; organizationId: string; linkId: string; publicationId: string; theme: string };
-async function active(tx: TransactionSQL, scope: PublicScope) {
-  const row = (await tx`SELECT l.id FROM document_links l JOIN contents c ON c.id=l.content_id AND c.project_id=l.project_id
-    JOIN projects p ON p.id=l.project_id AND p.organization_id=c.organization_id
-    WHERE l.id=${scope.linkId} AND l.content_id=${scope.id} AND l.project_id=${scope.projectId}
-      AND p.organization_id=${scope.organizationId} AND p.deleted_at IS NULL AND c.deleted_at IS NULL
-      AND l.revoked_at IS NULL AND (l.expires_at IS NULL OR l.expires_at>clock_timestamp())`)[0];
-  if (!row) throw unavailable();
-}
 async function publicScope(tx: TransactionSQL, organizationSlug: string, projectSlug: string, linkSlug: string): Promise<PublicScope> {
   // The lookup identifies locks only. Access is rechecked after every lock wait.
   const found = (await tx`SELECT l.id::text AS "linkId",l.content_id::text AS id,l.project_id::text AS "projectId",
@@ -36,31 +22,8 @@ async function publicScope(tx: TransactionSQL, organizationSlug: string, project
     AND project_slug=${projectSlug} AND slug=${linkSlug} FOR UPDATE`)[0];
   if (!locked) throw unavailable();
   const scope = { ...found, theme: organization.publication_theme } as PublicScope;
-  await active(tx, scope);
+  await assertDocumentLinkActive(tx, scope);
   return scope;
-}
-async function media(tx: TransactionSQL, storage: MediaStorage, scope: PublicScope, assetId: string, variant: string) {
-  const claim = (await tx`SELECT asset_id FROM media_references WHERE project_id=${scope.projectId} AND asset_id=${assetId}
-    AND reference_kind='publication' AND reference_id=${scope.publicationId}`)[0];
-  if (!claim) throw unavailable();
-  const asset = await verifiedLibraryScreenshot(tx, storage, scope.projectId, assetId);
-  const row = (await tx`SELECT original_key,thumbnail_key,byte_size::float8 AS size,sha256
-    FROM media_assets WHERE project_id=${scope.projectId} AND id=${assetId}`)[0];
-  const bytes = await readMediaFile(storage, variant === 'original' ? row.original_key : row.thumbnail_key,
-    variant === 'original' ? row.size : PUBLIC_PREVIEW_MAX_BYTES);
-  if (variant === 'original') {
-    if (bytes.byteLength !== row.size || createHash('sha256').update(bytes).digest('hex') !== row.sha256.toLowerCase()) throw Error('Invalid retained original');
-  } else {
-    const preview = await decodeMediaImage(bytes, 'image/webp', 'preview.webp');
-    if (preview.width > 480 || preview.height > 360) throw Error('Invalid retained preview');
-  }
-  // GIF blocks must remain GIFs even if a damaged row claims an allowed other MIME.
-  const { draft } = await readStoredDocumentPublication(tx, scope, scope.publicationId);
-  if (draft.sections.some(section => section.blocks.some(block => block.type === 'gif' && block.assetId === assetId))
-    && asset.mimeType !== 'image/gif') throw Error('Invalid GIF original');
-  await active(tx, scope);
-  return new Response(bytes, { headers: { ...headers, 'Content-Type': variant === 'original' ? asset.mimeType : 'image/webp',
-    'Content-Disposition': `inline; filename="${variant === 'original' ? 'image' : 'preview.webp'}"` } });
 }
 export async function publicDocumentLinkRoutes(db: SQL, storage: MediaStorage, request: Request): Promise<Response | null> {
   const url = new URL(request.url);
@@ -77,9 +40,9 @@ export async function publicDocumentLinkRoutes(db: SQL, storage: MediaStorage, r
     return await db.begin(async tx => {
       const scope = await publicScope(tx, route[1]!, route[2]!, route[3]!);
       await storedDocumentLink(tx, scope, scope.linkId);
-      if (route[4]) return media(tx, storage, scope, route[4], route[5]!);
+      if (route[4]) return documentLinkViewerMedia(tx, storage, scope, route[4], route[5]!);
       const copy = await readStoredDocumentPublication(tx, scope, scope.publicationId);
-      await active(tx, scope);
+      await assertDocumentLinkActive(tx, scope);
       return Response.json({ draft: copy.draft, publicationTheme: scope.theme }, { headers });
     });
   } catch (error) {
