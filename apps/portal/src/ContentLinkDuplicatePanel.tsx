@@ -138,7 +138,7 @@ export function ContentLinkDuplicatePanel(props: Props) {
    {readOnly && <p className="content-note">Managing Links requires an Organization Admin or Project Owner. Exact outcome checking remains available with read access.</p>}
    {!props.online && <p className="content-note">Reconnect to review, create or check this Link.</p>}
    {phase === 'unknown' && <div className="content-note"><p>The new Link may already exist. Check this exact operation before another creation.</p><Button disabled={!props.online} onClick={() => void duplicate.check()}>Check exact status</Button></div>}
-   {!receipt && !duplicate.busy && (needsReview || !view.verified) && <Button variant="neutral" disabled={!props.online || view.loading} onClick={() => void reviewCurrent()}>Review selected target</Button>}
+   {!duplicate.busy && ((!receipt && needsReview) || !view.verified) && <Button variant="neutral" disabled={!props.online || view.loading} onClick={() => void reviewCurrent()}>Review selected target</Button>}
    {receipt && <section className="document-share-publication"><strong>Creation confirmed: {receipt.name}</strong><p>A separate {receipt.kind === 'document' ? 'Document' : 'Demo'} Link was created. Existing view history stays with the original.</p>
     {newUrl ? <><Field id="content-link-duplicate-url" label="New Link URL"><Textarea id="content-link-duplicate-url" value={newUrl} readOnly rows={3} /></Field><Button variant="neutral" disabled={copying || view.loading} onClick={() => void copyNew()}>{copying ? 'Copying…' : 'Copy new link'}</Button>{copy && <p role="status">{copy}</p>}</> : <p>Review current access to load the confirmed URL.</p>}
    </section>}
