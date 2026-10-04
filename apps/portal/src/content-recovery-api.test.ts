@@ -12,6 +12,17 @@ function deferred<T>(){let resolve!:(value:T)=>void;const promise=new Promise<T>
 async function failure(pending:Promise<unknown>){try{await pending;throw Error('Expected rejection');}catch(error){expect(error).toBeInstanceOf(ApiError);return error as ApiError;}}
 
 describe('bounded private Content recovery read',()=>{
+ test('a full legal page fits the bound even when raw titles require JSON escaping',async()=>{
+  const fullQuery:ContentRecoveryQuery={...query,pageSize:100};
+  const value:ContentRecoveryPage={...page(),query:fullQuery,total:100,totalAll:100,
+   items:Array.from({length:100},(_,index)=>({canRestore:true,content:{
+    ...scope,id:`01K${scope.projectId.slice(3,23)}${String(100-index).padStart(3,'0')}`,kind:'document',
+    title:'a'+'\u0001'.repeat(254),generation:1,revision:1,lifecycleRevision:2,
+    deletedAt:'2026-10-05T00:00:00.000Z',recoveryDeadline:'2026-11-04T00:00:00.000Z',
+   }}))};
+  expect(new TextEncoder().encode(JSON.stringify(value)).byteLength).toBeGreaterThan(128*1024);
+  expect((await readContentRecovery(scope,fullQuery,signal(),deps(json(value)))).items).toHaveLength(100);
+ });
  test('GET preserves literal query and accepts separately corrected effective page',async()=>{
   const q={...query,q:'紫 %_ &+'};const value={...page(),query:q};let path='';let options:RequestInit|undefined;
   const result=await readContentRecovery(scope,q,signal(),{transport:async(input,init)=>{path=String(input);options=init;return json(value);}});
@@ -60,7 +71,7 @@ describe('bounded private Content recovery read',()=>{
   expect((await failure(readContentRecovery(scope,query,closed.signal,{transport:async()=>{calls++;return json(page());}}))).status).toBe(408);expect(calls).toBe(0);
  });
  test('fatal UTF8, malformed JSON, wrong MIME and oversize streams fail closed',async()=>{
-  const responses=[new Response(new Uint8Array([0xff]),{headers:{'Content-Type':'application/json'}}),new Response('{',{headers:{'Content-Type':'application/json'}}),new Response('{}'),new Response('{}',{headers:{'Content-Type':'application/json','Content-Length':'131073'}}),new Response(new Uint8Array(131073),{headers:{'Content-Type':'application/json'}})];
+  const responses=[new Response(new Uint8Array([0xff]),{headers:{'Content-Type':'application/json'}}),new Response('{',{headers:{'Content-Type':'application/json'}}),new Response('{}'),Response.json(page(),{headers:{'Content-Length':'262145'}}),new Response(' '.repeat(256*1024)+JSON.stringify(page()),{headers:{'Content-Type':'application/json'}})];
   for(const response of responses)expect((await failure(readContentRecovery(scope,query,signal(),deps(response)))).status).toBe(0);
  });
  test('valid UTF8 split across chunks is decoded and nested receipt is owned',async()=>{

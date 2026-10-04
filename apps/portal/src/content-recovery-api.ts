@@ -6,7 +6,8 @@ export type ContentRecoveryDependencies={
  transport?:(input:RequestInfo|URL,init?:RequestInit)=>Promise<Response>;
  deadline?:(expire:()=>void)=>()=>void;
 };
-const maxBytes=128*1024;
+// A 100-row page must also fit maximally escaped 255-character raw titles.
+const maxBytes=256*1024;
 const identifier=/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/;
 const schedule=(expire:()=>void)=>{const timer=setTimeout(expire,30000);return()=>clearTimeout(timer);};
 const interrupted=()=>new ApiError('The recovery read was interrupted.',408);
