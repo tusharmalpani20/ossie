@@ -44,12 +44,12 @@ export function validatePublicDocumentPayload(value:unknown):PublicDocumentPaylo
 export class PublicDocumentReaderController {
     view:PublicDocumentView={payload:null,loading:false,unavailable:false,error:''};
     private queued=false;private active=true;private request:Promise<void>|null=null;private abort:AbortController|null=null;
-    constructor(private path:string,private changed:()=>void,private transport:(input:Parameters<typeof fetch>[0],init?:Parameters<typeof fetch>[1])=>ReturnType<typeof fetch>=(input,init)=>globalThis.fetch(input,init)){}
+    constructor(private path:string,private changed:()=>void,private transport:(input:Parameters<typeof fetch>[0],init?:Parameters<typeof fetch>[1])=>ReturnType<typeof fetch>=(input,init)=>globalThis.fetch(input,init),private options:{privatePreview?:boolean}={}){}
     refresh(required=false):Promise<void>{if(!this.active)return Promise.resolve();if(this.request){if(required)this.queued=true;return this.request;}this.abort=new AbortController();this.view={...this.view,loading:true,error:''};this.changed();
         const request=this.read(this.abort.signal);this.request=request;void request.finally(()=>{if(this.request===request){this.request=null;if(this.active&&this.queued){this.queued=false;void this.refresh();}}});return request;
     }
-    private async read(signal:AbortSignal){try{const response=await this.transport(this.path,{credentials:'omit',cache:'no-store',signal});if(!this.active)return;
-        if(response.status===404){this.view={payload:null,loading:false,unavailable:true,error:''};this.changed();return;}
+    private async read(signal:AbortSignal){try{const response=await this.transport(this.path,{credentials:this.options.privatePreview?'same-origin':'omit',cache:'no-store',signal});if(!this.active)return;
+        if(response.status===404||(this.options.privatePreview&&(response.status===401||response.status===403))){this.view={payload:null,loading:false,unavailable:true,error:''};this.changed();return;}
         if(!response.ok)throw new Error('We could not check this shared page.');
         const payload=validatePublicDocumentPayload(await response.json());if(!this.active)return;
         const previous=this.view.payload;

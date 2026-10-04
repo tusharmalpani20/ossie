@@ -3,6 +3,15 @@ import { buildBlankDraft, createId, type DocumentDraft } from '@ossie/shared';
 import { PublicDocumentReaderController, validatePublicDocumentPayload } from './public-document-reader';
 function payload(theme='ossie-pop'){const draft=buildBlankDraft('document','Shared','').canonical as DocumentDraft;draft.sections[0]!.blocks=[{id:createId(),type:'header',title:'Start here'}];return {draft,publicationTheme:theme};}
 const ok=(value:unknown)=>new Response(JSON.stringify(value),{headers:{'Content-Type':'application/json'}});
+test('authenticated preview sends same-origin credentials and clears a confirmed copy on read-authority loss',async()=>{
+ let calls=0,credentials:RequestCredentials|undefined;
+ const controller=new PublicDocumentReaderController('/api/contents/private/links/link/preview',()=>{},(async(_url:RequestInfo|URL,init?:RequestInit)=>{credentials=init?.credentials;return ++calls===1?ok(payload()):new Response('',{status:403});}) as unknown as typeof fetch,{privatePreview:true});
+ await controller.refresh();expect(credentials).toBe('same-origin');expect(controller.view.payload).not.toBeNull();await controller.refresh();expect(controller.view.payload).toBeNull();expect(controller.view.unavailable).toBe(true);controller.dispose();
+});
+test('public readers keep credentials omitted and do not interpret an unexpected 403 as authoritative Link absence',async()=>{
+ let calls=0;const controller=new PublicDocumentReaderController('/api/public/documents/org/project/link',()=>{},(async()=>++calls===1?ok(payload()):new Response('',{status:403})) as unknown as typeof fetch);
+ await controller.refresh();await controller.refresh();expect(controller.view.payload).not.toBeNull();expect(controller.view.unavailable).toBe(false);expect(controller.view.error).toBeTruthy();controller.dispose();
+});
 function deferred<T>(){let resolve!:(value:T)=>void;const promise=new Promise<T>(done=>{resolve=done;});return {promise,resolve};}
 test('public read omits credentials/no-store, keeps exact immutable draft on theme refresh and uses no parallel requests',async()=>{
  const first=deferred<Response>(),value=payload();let calls=0,options:RequestInit|undefined;
