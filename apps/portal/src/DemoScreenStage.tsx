@@ -22,6 +22,8 @@ type Props = {
   appearance?: {value:DemoGuideAppearance;proposed:boolean};
   onReady?: (screenId: string, ready: boolean) => void;
   editorZoom?: boolean;
+  onReplace?: () => void;
+  replaceDisabled?: boolean;
   placement?: { point: GuidePoint; onPoint: (point: GuidePoint) => void; onReview: () => void; onCancel: () => void } | null;
 };
 
@@ -30,7 +32,7 @@ export function DemoScreenStage(props: Props) {
   return <ScreenImage key={`${props.projectId}:${props.screen.id}:${props.screen.assetId}:${props.resetKey}`} {...props} />;
 }
 
-function ScreenImage({ projectId, screen, onFailure, position, selectedGuideId, onSelectGuide, playback, positionDisabled, appearance, onReady, placement, editorZoom }: Props) {
+function ScreenImage({ projectId, screen, onFailure, position, selectedGuideId, onSelectGuide, playback, positionDisabled, appearance, onReady, placement, editorZoom, onReplace, replaceDisabled }: Props) {
   const [loaded, setLoaded] = useState(false);
   const [zoom, setZoom] = useState<DemoStageZoom>("fit");
   const [availableWidth, setAvailableWidth] = useState(0);
@@ -100,6 +102,7 @@ function ScreenImage({ projectId, screen, onFailure, position, selectedGuideId, 
       <strong>Screenshot unavailable</strong>
       <p>{error} Screen labels and captured Guide positions are retained.</p>
       <Button variant="neutral" onClick={() => setAttempt(value => value + 1)}>Retry screenshot</Button>
+      {onReplace && <Button variant="neutral" disabled={replaceDisabled} onClick={onReplace}>Replace screenshot</Button>}
     </div> : !asset ? <div className="content-skeleton" role="status" aria-label="Loading Screen screenshot"><div /><div /><div /></div> : <>
       <div ref={viewport} className={editorZoom ? "demo-stage-viewport" : undefined} tabIndex={editorZoom && loaded ? 0 : undefined} role={editorZoom ? "region" : undefined} aria-label={editorZoom ? "Screen stage viewport" : undefined}>
       <div className={`demo-screen-image${placement ? " demo-guide-placement-stage" : ""}`} style={{ aspectRatio: `${screen.width} / ${screen.height}`, ...(editorZoom && availableWidth ? {width: `${demoStageWidth(screen.width, screen.height, availableWidth, zoom)}px`, maxWidth: "none"} : {maxWidth: `${(playback ? 360 : 480) * screen.width / screen.height}px`}) }}
