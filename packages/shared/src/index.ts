@@ -90,3 +90,4 @@ export * from './demo-screen-replacement-operations';
 export * from './document-publication-readiness';
 export * from './document-publication-operations';
 export * from './document-link-operations';
+export * from './public-link-path';
