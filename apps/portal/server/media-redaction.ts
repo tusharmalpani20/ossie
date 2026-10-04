@@ -56,7 +56,7 @@ async function boundedOutput(pipeline: Sharp, maxBytes: number): Promise<Buffer>
     }
 }
 /** Exact per-frame EXIF transforms avoid Sharp's multi-page 90-degree limitation. */
-function orientFrames(pixels: Buffer, width: number, height: number, pages: number, orientation: number) {
+export function orientFrames(pixels: Buffer, width: number, height: number, pages: number, orientation: number) {
     if (orientation < 2 || orientation > 8)
         return pixels;
     const output = Buffer.alloc(pixels.length), outputWidth = orientation >= 5 ? height : width;
