@@ -1,0 +1,44 @@
+.content-lifecycle-dialog {
+  max-width: min(560px, calc(100vw - 32px));
+  gap: 16px;
+}
+.content-lifecycle-dialog [data-slot="dialog-title"] {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 28px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.content-lifecycle-dialog p { line-height: 1.5; overflow-wrap: anywhere; }
+.content-lifecycle-dialog [data-slot="dialog-description"] { font-weight: 400; }
+.content-lifecycle-dialog [data-ossie-illustration] { width: 84px; height: 62px; }
+.content-lifecycle-counts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.content-lifecycle-counts > div {
+  display: flex; gap: 4px; padding: 8px;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--secondary-background); font-size: 12px;
+}
+.content-lifecycle-counts dd { margin: 0; font-weight: 700; }
+.content-lifecycle-policy {
+  border-left: 4px solid var(--eyebrow);
+  background: color-mix(in srgb, var(--eyebrow) 20%, var(--surface));
+  padding: 12px; font-size: 13px; line-height: 1.5;
+}
+.content-lifecycle-policy p { margin: 8px 0 0; }
+.content-lifecycle-muted, .content-lifecycle-meta { color: var(--muted-ink); font-size: 13px; }
+.content-lifecycle-result { padding: 16px; background: var(--secondary-background); border: 1px solid var(--border); border-radius: var(--radius); }
+.content-lifecycle-result > * + * { margin-top: 12px; }
+.content-lifecycle-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; }
+.content-lifecycle-skeleton { padding: 12px; background: var(--secondary-background); border-radius: var(--radius); }
+.content-lifecycle-skeleton span { display: block; height: 12px; max-width: 60%; margin-bottom: 12px; background: var(--border); opacity: .12; border-radius: var(--radius); }
+.content-lifecycle-skeleton span:nth-child(2) { max-width: 20%; }
+@media (max-width: 640px) {
+  .content-lifecycle-dialog {
+    top: auto; bottom: 0; left: 0; transform: none;
+    width: 100%; max-width: 100%; max-height: calc(100dvh - 16px);
+    border-radius: var(--radius) var(--radius) 0 0;
+    padding: 20px 18px; box-shadow: none;
+  }
+  .content-lifecycle-dialog [data-slot="dialog-title"] { font-size: 24px; }
+  .content-lifecycle-actions > button { flex: 1; min-width: 0; white-space: normal; }
+}
