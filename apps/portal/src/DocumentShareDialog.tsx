@@ -6,6 +6,6 @@ export type DocumentShareDialogProps = ContentShareDialogCommonProps & { publica
 
 /** A fixed hook boundary preserves the Document controller across dialog/tab changes. */
 export function DocumentShareDialog(props: DocumentShareDialogProps) {
-  const links = useDocumentLinks(props);
+  const links = useDocumentLinks({ ...props, onBusyChange: undefined });
   return <ContentShareDialog {...props} contentKind="document" links={links} />;
 }

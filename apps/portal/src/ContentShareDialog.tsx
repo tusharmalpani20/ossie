@@ -27,6 +27,8 @@ import {
   utcExpiry,
 } from "./link-review-validation";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@ossie/ui/components/tabs";
+import { ContentLinkDuplicatePanel } from "./ContentLinkDuplicatePanel";
+import { useLinkDuplicate } from "./useLinkDuplicate";
 import { ContentLinkRenamePanel } from "./ContentLinkRenamePanel";
 import { DemoEmbedPanel } from "./DemoEmbedPanel";
 import { DocumentEmbedPanel } from "./DocumentEmbedPanel";
@@ -68,6 +70,17 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
   const [tab, setTab] = useState("link");
   const links = props.links;
   const { review, view } = links;
+  const duplicateRuntime = useLinkDuplicate({ contentId: props.contentId, projectId: props.projectId,
+    readable: !view.accessDenied, online: links.online, parentBusy: links.busy,
+    onTargetUnavailable: () => links.refresh() });
+  const busy = links.busy || duplicateRuntime.busy;
+  const isBusy = () => links.busy || duplicateRuntime.blocked();
+  const busyCallback = useRef(props.onBusyChange); busyCallback.current = props.onBusyChange;
+  useEffect(() => { busyCallback.current?.(busy); }, [busy]);
+  useEffect(() => () => busyCallback.current?.(false), []);
+  const [duplicate, setDuplicate] = useState<{ link: DocumentLink | DemoLink; publication: DocumentPublication | DemoPublication; url: string } | null>(null);
+  const activeDuplicate = duplicate?.link.contentId === props.contentId && duplicate.link.projectId === props.projectId && duplicate.link.kind === props.contentKind;
+  const duplicateInvoker = useRef<HTMLElement | null>(null);
   const popup = useRef<HTMLDivElement>(null),
     heading = useRef<HTMLHeadingElement>(null),
     nameInput = useRef<HTMLInputElement>(null),
@@ -83,13 +96,25 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
   const [rename, setRename] = useState<DocumentLink | DemoLink | null>(null);
   const renameInvoker = useRef<HTMLElement | null>(null);
   const backFromRename = () => {
-    if (links.busy) return;
+    if (isBusy()) return;
     // Keep focus inside the dialog before removing Rename's focused control;
     // otherwise Base UI queues popup focus after our restored invoker focus.
     popup.current?.focus();
     setRename(null);
     links.dismiss();
     const invokerId = renameInvoker.current?.id;
+    requestAnimationFrame(() => {
+      const target = invokerId ? document.getElementById(invokerId) : null;
+      if (target && popup.current?.contains(target)) target.focus();
+    });
+  };
+  const backFromDuplicate = () => {
+    if (isBusy()) return;
+    popup.current?.focus();
+    duplicateRuntime.dismiss();
+    setDuplicate(null);
+    void links.refresh();
+    const invokerId = duplicateInvoker.current?.id;
     requestAnimationFrame(() => {
       const target = invokerId ? document.getElementById(invokerId) : null;
       if (target && popup.current?.contains(target)) target.focus();
@@ -108,6 +133,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
     setErrors({});
     setRevoke(null);
     setRename(null);
+    setDuplicate(null);
     setShowForm(true);
     setSelected(null);
     setCopy("");
@@ -123,6 +149,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
       setErrors({});
       setRevoke(null);
       setRename(null);
+      setDuplicate(null);
       setSelected(null);
       setCopy("");
       setCopying(false);
@@ -146,7 +173,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
     }
   }, [review, props.publication, props.contentId, props.projectId, props.contentKind]);
   useEffect(() => {
-    if (!props.open || links.busy || rename || !props.publication || selection.error)
+    if (!props.open || busy || rename || duplicate || !props.publication || selection.error)
       return;
     setTab("link");
     setPublicationId(props.publication.id);
@@ -316,8 +343,9 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
     <Dialog
       open={props.open}
       onOpenChange={(next) => {
-        if (!next && !links.busy) {
-          if (rename) backFromRename();
+        if (!next && !isBusy()) {
+          if (duplicate) backFromDuplicate();
+          else if (rename) backFromRename();
           else props.onClose();
         }
       }}
@@ -327,32 +355,34 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
         className="document-share-dialog"
         initialFocus={heading}
         finalFocus={props.finalFocus}
-        showCloseButton={!links.busy && !rename}
+        showCloseButton={!busy && !rename && !duplicate}
       >
         {rename && rename.contentId === props.contentId && rename.projectId === props.projectId && rename.kind === props.contentKind && !view.accessDenied ? <ContentLinkRenamePanel key={rename.id} link={rename} links={links}
           publication={review?.publications.find(p => p.id === rename.publicationId)}
           url={review ? linkUrl(review.publicBaseUrl, rename) : ""} onBack={backFromRename} /> : null}
-        <div className="document-share-default" hidden={!!rename && !view.accessDenied}>
+        {duplicate && activeDuplicate && !view.accessDenied ? <ContentLinkDuplicatePanel key={duplicate.link.id} original={duplicate.link}
+          publication={duplicate.publication} originalUrl={duplicate.url} duplicate={duplicateRuntime} online={links.online} onBack={backFromDuplicate} /> : null}
+        <div className="document-share-default" hidden={(!!rename || !!activeDuplicate) && !view.accessDenied}>
         <div className="document-share-body">
-          {(!rename || view.accessDenied) && <DialogTitle ref={heading} tabIndex={-1}>
+          {(!rename && !activeDuplicate || view.accessDenied) && <DialogTitle ref={heading} tabIndex={-1}>
             {title}
           </DialogTitle>}
-          {(!rename || view.accessDenied) && <DialogDescription>
+          {(!rename && !activeDuplicate || view.accessDenied) && <DialogDescription>
             {revoke
               ? "After confirmation, readers and embeds using this Link become unavailable. Other Links and the published copy remain."
               : tab === "export" ? "Download an immutable Publication or an explicitly reviewed saved Draft. Prepare the file, then choose Download."
               : "Share one immutable published copy. Draft edits and later publications do not change existing Links."}
           </DialogDescription>}
-          {!revoke && <Button variant="neutral" disabled={links.busy || !links.currentVerified}
+          {!revoke && <Button variant="neutral" disabled={busy || !links.currentVerified}
             onClick={() => {
               props.onClose();
               navigate(`/projects/${props.projectId}?${new URLSearchParams({ view: "analytics", contentId: props.contentId, analyticsKind: props.contentKind })}`);
             }}>View {props.contentKind === "demo" ? "Demo" : "Document"} analytics</Button>}
-          <Tabs value={tab} onValueChange={value => { if (!links.busy && !revoke && value) setTab(String(value)); }}>
+          <Tabs value={tab} onValueChange={value => { if (!busy && !revoke && value) setTab(String(value)); }}>
             <TabsList aria-label="Share options" className="document-share-tabs">
-              <TabsTrigger value="link" disabled={links.busy || !!revoke}>Link</TabsTrigger>
-              <TabsTrigger value="embed" disabled={links.busy || !!revoke}>Embed</TabsTrigger>
-              {props.contentKind === "document" && <TabsTrigger value="export" disabled={links.busy || !!revoke}>Export</TabsTrigger>}
+              <TabsTrigger value="link" disabled={busy || !!revoke}>Link</TabsTrigger>
+              <TabsTrigger value="embed" disabled={busy || !!revoke}>Embed</TabsTrigger>
+              {props.contentKind === "document" && <TabsTrigger value="export" disabled={busy || !!revoke}>Export</TabsTrigger>}
             </TabsList>
           {(selection.error || links.error || view.error) && (
             <p className="form-error" role="alert">
@@ -410,7 +440,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
                           key={p.id}
                           variant="neutral"
                           aria-pressed={p.id === publicationId}
-                          disabled={links.busy}
+                          disabled={busy}
                           onClick={() => setPublicationId(p.id)}
                         >
                           {p.title} · {timestamp(p.publishedAt)}
@@ -529,7 +559,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
                           : "No expiry"}
                       </p>
                       <div className="document-share-actions document-share-row-actions">
-                        <Button variant="neutral" disabled={links.busy || !links.currentVerified}
+                        <Button variant="neutral" disabled={busy || !links.currentVerified}
                           onClick={() => {
                             props.onClose();
                             const params=new URLSearchParams({view:'analytics',contentId:props.contentId,linkId:link.id});
@@ -538,12 +568,21 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
                           }}>View analytics</Button>
                         <Button
                           variant="neutral"
-                          disabled={links.busy}
+                          disabled={busy}
                           onClick={() => selectLink(link)}
                         >
                           View / Copy Link
                         </Button>
-                        <Button id={`content-link-rename-${link.id}`} variant="neutral" disabled={!links.canManage || links.busy || !links.online}
+                        <Button id={`content-link-duplicate-${link.id}`} variant="neutral" disabled={!links.canManage || busy || !links.online}
+                          onClick={event => {
+                            if (isBusy() || !review) return;
+                            const published = review.publications.find(item => item.id === link.publicationId);
+                            if (!published) return;
+                            duplicateInvoker.current = event.currentTarget;
+                            setRename(null); setRevoke(null);
+                            setDuplicate({ link: structuredClone(link), publication: structuredClone(published), url: linkUrl(review.publicBaseUrl, link) });
+                          }}>Duplicate</Button>
+                        <Button id={`content-link-rename-${link.id}`} variant="neutral" disabled={!links.canManage || busy || !links.online}
                           onClick={event => {
                             renameInvoker.current = event.currentTarget;
                             setRename(structuredClone(link));
@@ -553,7 +592,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
                           <Button
                             variant="neutral"
                             disabled={
-                              !links.canManage || links.busy || !links.online
+                              !links.canManage || busy || !links.online
                             }
                             onClick={() => {
                               setRevoke(structuredClone(link));
@@ -602,7 +641,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
                           ref={nameInput}
                           value={name}
                           maxLength={255}
-                          disabled={!links.canManage || links.busy}
+                          disabled={!links.canManage || busy}
                           aria-invalid={!!errors.name}
                           aria-describedby={fieldDescription(
                             "document-share-name",
@@ -628,7 +667,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
                             ref={expiryInput}
                             type="datetime-local"
                             value={expiry}
-                            disabled={!links.canManage || links.busy}
+                            disabled={!links.canManage || busy}
                             aria-invalid={!!errors.expiry}
                             aria-describedby={fieldDescription(
                               "document-share-expiry",
@@ -650,7 +689,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
                           ref={slugInput}
                           value={slug}
                           maxLength={63}
-                          disabled={!links.canManage || links.busy}
+                          disabled={!links.canManage || busy}
                           aria-invalid={!!errors.slug}
                           aria-describedby={fieldDescription(
                             "document-share-slug",
@@ -674,24 +713,24 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
             {!view.accessDenied && (props.contentKind === "document"
               ? <DocumentEmbedPanel contentId={props.contentId} links={props.links.review?.links ?? []}
                   publications={documentCandidates} publicBaseUrl={review?.publicBaseUrl ?? null}
-                  verified={links.currentVerified} readOnly={!links.canManage} busy={links.busy}
-                  active={props.open && !rename && tab === "embed"} onRefresh={() => void links.refresh()} />
+                  verified={links.currentVerified} readOnly={!links.canManage} busy={busy}
+                  active={props.open && !rename && !duplicate && tab === "embed"} onRefresh={() => void links.refresh()} />
               : <DemoEmbedPanel contentId={props.contentId} links={props.links.review?.links ?? []}
                   publications={demoCandidates} publicBaseUrl={review?.publicBaseUrl ?? null}
-                  verified={links.currentVerified} readOnly={!links.canManage} busy={links.busy}
-                  active={props.open && !rename && tab === "embed"} onRefresh={() => void links.refresh()} />)}
+                  verified={links.currentVerified} readOnly={!links.canManage} busy={busy}
+                  active={props.open && !rename && !duplicate && tab === "embed"} onRefresh={() => void links.refresh()} />)}
           </TabsContent>
           {props.contentKind === "document" && <TabsContent value="export" keepMounted>
             {!view.accessDenied && <DocumentExportPanel key={`${props.projectId}:${props.contentId}`} contentId={props.contentId} projectId={props.projectId}
               publications={documentCandidates} initialPublicationId={props.publication?.id}
-              active={props.open && !rename && tab === "export"} busy={links.busy} onAccessLost={props.onAccessLost} />}
+              active={props.open && !rename && !duplicate && tab === "export"} busy={busy} onAccessLost={props.onAccessLost} />}
           </TabsContent>}
           </Tabs>
         </div>
         <footer className="document-share-footer">
           <Button
             variant="neutral"
-            disabled={links.busy}
+            disabled={busy}
             onClick={props.onClose}
           >
             Done
@@ -745,7 +784,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
               Create another Link
             </Button>
           ))}
-          {tab !== "export" && !links.busy && !view.accessDenied && (
+          {tab !== "export" && !busy && !view.accessDenied && (
             <Button
               variant="neutral"
               disabled={links.loading || !links.online}
