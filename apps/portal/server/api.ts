@@ -3,6 +3,7 @@ import { documentLinkPreviewRoutes } from './document-link-preview';
 import { documentLinkRoutes } from './document-link-routes';
 import { publicDocumentLinkRoutes } from './public-document-links';
 import { publicLinkRoutes } from './public-links';
+import { publicDemoAnalyticsRoutes } from './demo-analytics-routes';
 import { publicDocumentAnalyticsRoutes, documentLinkAnalyticsRoutes } from './document-analytics-routes';
 import { projectDocumentAnalyticsRoutes, documentAnalyticsSummaryRoutes } from './project-document-analytics-routes';
 import {demoGuideRoutes} from './demo-guide-routes';
@@ -78,6 +79,8 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
     const path = url.pathname;
     const respond = (data: unknown, status = 200, headers?: HeadersInit) => Response.json(data, { status, headers: { "Cache-Control": "no-store", ...headers } });
     try {
+      const demoAnalyticsResponse = await publicDemoAnalyticsRoutes(db, request, configuredOrigin);
+      if (demoAnalyticsResponse) return demoAnalyticsResponse;
       const publicAnalyticsResponse = await publicDocumentAnalyticsRoutes(db, request, configuredOrigin);
       if (publicAnalyticsResponse) return publicAnalyticsResponse;
       const neutralPublicLinkResponse = await publicLinkRoutes(db, storage, request);

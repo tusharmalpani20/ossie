@@ -26,7 +26,9 @@ async function lifecycle(tx: TransactionSQL, auth: Session, id: string) {
     (SELECT count(*)::int FROM contents WHERE project_id=${id} AND kind='demo') AS demos,
     (SELECT count(*)::int FROM media_assets WHERE project_id=${id}) AS "mediaAssets",
     ((SELECT count(*)::int FROM document_link_visits WHERE project_id=${id})
-      +(SELECT count(*)::int FROM document_link_events WHERE project_id=${id})) AS "analyticsEvents",
+      +(SELECT count(*)::int FROM document_link_events WHERE project_id=${id})
+      +(SELECT count(*)::int FROM demo_link_visits WHERE project_id=${id})
+      +(SELECT count(*)::int FROM demo_link_events WHERE project_id=${id})) AS "analyticsEvents",
     ((SELECT count(*)::int FROM document_links l JOIN contents c ON c.id=l.content_id AND c.project_id=l.project_id
       WHERE l.project_id=${id} AND l.revoked_at IS NULL AND (l.expires_at IS NULL OR l.expires_at>clock_timestamp())
       AND c.deleted_at IS NULL)
