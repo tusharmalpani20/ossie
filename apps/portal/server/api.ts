@@ -1,3 +1,5 @@
+import { documentLinkRoutes } from './document-link-routes';
+import { publicDocumentLinkRoutes } from './public-document-links';
 import {demoGuideRoutes} from './demo-guide-routes';
 import {demoGuideDestinationRoutes} from './demo-guide-destination-routes';
 import {demoChapterMoveRoutes} from './demo-chapter-move-routes';
@@ -69,7 +71,11 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
     const path = url.pathname;
     const respond = (data: unknown, status = 200, headers?: HeadersInit) => Response.json(data, { status, headers: { "Cache-Control": "no-store", ...headers } });
     try {
+      const publicLinkResponse = await publicDocumentLinkRoutes(db, storage, request);
+      if (publicLinkResponse) return publicLinkResponse;
       const auth = await readPortalSession(db, request);
+      const linkResponse = await documentLinkRoutes(db, request, auth, configuredOrigin);
+      if (linkResponse) return linkResponse;
       const extensionResponse = await extensionRoutes(db, storage, request, auth, configuredOrigin);
       if (extensionResponse) return extensionResponse;
       const calloutResponse = await documentCalloutRoutes(request,auth,documentMoves,configuredOrigin);

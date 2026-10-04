@@ -75,7 +75,8 @@ function match(saved: OperationRow | undefined, scope: Scope, digest?: string) {
   if (saved && (saved.contentId !== scope.id || saved.projectId !== scope.projectId || digest !== undefined && saved.proposalDigest !== digest))
     throw new ApiError(409, 'This operation has another Publish proposal. Check its exact outcome.');
 }
-async function publication(tx: TransactionSQL, scope: Scope, publicationId: string): Promise<DocumentPublicationDetail> {
+/** Caller must authorize and lock the recorded Project/content before reading. */
+export async function readStoredDocumentPublication(tx: TransactionSQL, scope: { id: string; projectId: string }, publicationId: string): Promise<DocumentPublicationDetail> {
   const row = (await tx`SELECT id::text,project_id::text AS "projectId",content_id::text AS "contentId",source_history_id::text AS "sourceHistoryId",
     source_generation AS "sourceGeneration",source_revision AS "sourceRevision",draft_digest AS "draftDigest",canonical_text AS "canonicalText",
     publisher_id::text AS "publisherId",publisher_name AS "publisherName",published_at AS "publishedAt",
@@ -117,7 +118,7 @@ async function publication(tx: TransactionSQL, scope: Scope, publicationId: stri
 async function latest(tx: TransactionSQL, scope: Scope) {
   const row = (await tx`SELECT id::text FROM document_publications WHERE content_id=${scope.id} AND project_id=${scope.projectId}
     ORDER BY published_at DESC,id DESC LIMIT 1`)[0];
-  return row ? (await publication(tx, scope, row.id)).publication : null;
+  return row ? (await readStoredDocumentPublication(tx, scope, row.id)).publication : null;
 }
 async function reviewMedia(tx: TransactionSQL, storage: MediaStorage, scope: Scope, draft: DocumentDraft) {
   const issues: DocumentPublicationReviewIssue[] = [];
@@ -166,7 +167,7 @@ export async function reviewDocumentPublication(db: SQL, storage: MediaStorage, 
 }
 export async function readDocumentPublication(db: SQL, auth: Session, id: string, publicationId: string) {
   return authenticatedMutation(db, auth, async tx => {
-    const scope = await authority(tx, auth, id, false), result = await publication(tx, scope, publicationId);
+    const scope = await authority(tx, auth, id, false), result = await readStoredDocumentPublication(tx, scope, publicationId);
     await assertCurrentSession(tx, auth);
     return result;
   });
@@ -176,7 +177,7 @@ export async function readDocumentPublicationOperation(db: SQL, auth: Session, i
     await operationLock(tx, auth.user_id, operationId);
     const scope = await authority(tx, auth, id, false), saved = await prior(tx, auth.user_id, operationId);
     match(saved, scope);
-    const operation = saved ? { operationId, publication: (await publication(tx, scope, saved.publicationId!)).publication } : null;
+    const operation = saved ? { operationId, publication: (await readStoredDocumentPublication(tx, scope, saved.publicationId!)).publication } : null;
     await assertCurrentSession(tx, auth);
     return { operation };
   });
@@ -189,7 +190,7 @@ export async function createDocumentPublication(db: SQL, storage: MediaStorage, 
     const scope = await authority(tx, auth, id, true), saved = await prior(tx, auth.user_id, operationId);
     match(saved, scope, proposalDigest);
     if (saved) {
-      const operation = { operationId, publication: (await publication(tx, scope, saved.publicationId!)).publication };
+      const operation = { operationId, publication: (await readStoredDocumentPublication(tx, scope, saved.publicationId!)).publication };
       await assertCurrentSession(tx, auth);
       return { operation };
     }
@@ -214,7 +215,7 @@ export async function createDocumentPublication(db: SQL, storage: MediaStorage, 
     await tx`INSERT INTO document_publication_operations(actor_id,operation_id,project_id,content_id,publication_id,proposal_digest)
       VALUES(${auth.user_id},${operationId}::uuid,${scope.projectId},${id},${created.id},${proposalDigest})`;
     await tx`UPDATE projects SET revision=revision+1,updated_at=clock_timestamp() WHERE id=${scope.projectId}`;
-    const operation = { operationId, publication: (await publication(tx, scope, created.id)).publication };
+    const operation = { operationId, publication: (await readStoredDocumentPublication(tx, scope, created.id)).publication };
     await assertCurrentSession(tx, auth);
     return { operation };
   });

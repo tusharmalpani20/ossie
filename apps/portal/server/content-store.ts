@@ -66,6 +66,10 @@ export async function createContent(tx: TransactionSQL, auth: Session, project: 
   return { content: await readContent(tx, contentId), draft };
 }
 export async function purgeProjectContents(tx: TransactionSQL, projectId: string) {
+  // Only public slug reservations survive purge; no private Link facts remain.
+  await tx`UPDATE document_link_operations SET project_id=NULL,content_id=NULL,link_id=NULL,action=NULL,proposal_digest=NULL,
+    receipt_text=NULL,receipt_digest=NULL,audit_event_id=NULL WHERE project_id=${projectId}`;
+  await tx`DELETE FROM document_links WHERE project_id=${projectId}`;
   await tx`UPDATE document_publication_operations SET project_id=NULL,content_id=NULL,publication_id=NULL,proposal_digest=NULL WHERE project_id=${projectId}`;
   await tx`DELETE FROM media_references WHERE project_id=${projectId} AND reference_kind='publication'`;
   // Publications link their exact immutable source History point; remove copies first.

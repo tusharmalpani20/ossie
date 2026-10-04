@@ -14,15 +14,18 @@ async function lifecycle(tx: TransactionSQL, auth: Session, id: string) {
     ((SELECT count(*)::int FROM project_create_operations WHERE project_id=${id})+(SELECT count(*)::int FROM media_upload_operations WHERE project_id=${id})
       +(SELECT count(*)::int FROM capture_create_operations WHERE project_id=${id})+(SELECT count(*)::int FROM capture_action_operations WHERE project_id=${id})
       +(SELECT count(*)::int FROM content_create_operations WHERE project_id=${id})+(SELECT count(*)::int FROM capture_finish_operations WHERE project_id=${id})
-      +(SELECT count(*)::int FROM document_publication_operations WHERE project_id=${id})) AS "creationOperations",
+      +(SELECT count(*)::int FROM document_publication_operations WHERE project_id=${id})
+      +(SELECT count(*)::int FROM document_link_operations WHERE project_id=${id})) AS "creationOperations",
     (SELECT count(*)::int FROM capture_sessions WHERE project_id=${id}) AS "captureSessions",
     (SELECT count(*)::int FROM content_history WHERE project_id=${id}) AS "draftHistory",
     (SELECT count(*)::int FROM document_publications WHERE project_id=${id}) AS publications,
     (SELECT count(*)::int FROM contents WHERE project_id=${id} AND kind='document') AS documents,
     (SELECT count(*)::int FROM contents WHERE project_id=${id} AND kind='demo') AS demos,
-    (SELECT count(*)::int FROM media_assets WHERE project_id=${id}) AS "mediaAssets"`;
-  // Public Links remain unimplemented. Draft/history and capture counts are real.
-  const dependencies = { ...counts[0], sharedLinks: 0 };
+    (SELECT count(*)::int FROM media_assets WHERE project_id=${id}) AS "mediaAssets",
+    (SELECT count(*)::int FROM document_links l JOIN contents c ON c.id=l.content_id AND c.project_id=l.project_id
+      WHERE l.project_id=${id} AND l.revoked_at IS NULL AND (l.expires_at IS NULL OR l.expires_at>clock_timestamp())
+      AND c.deleted_at IS NULL) AS "sharedLinks"`;
+  const dependencies = counts[0];
   const eligibility = await tx`SELECT ${project.deletedAt}::timestamptz IS NOT NULL AND ${project.recoveryDeadline}::timestamptz>clock_timestamp() AS allowed`;
   await assertCurrentSession(tx, auth);
   return { project, state: project.deletedAt ? "deleted" : "active", dependencies, canRestore: eligibility[0].allowed };
