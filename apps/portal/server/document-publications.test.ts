@@ -333,3 +333,36 @@ test('Publish invalidates Project deletion review, soft deletion preserves copie
   expect((await fixture.db`SELECT project_id,content_id,publication_id,proposal_digest FROM document_publication_operations WHERE actor_id=${s.actor.userId} AND operation_id=${uuid}::uuid`)[0])
     .toEqual({ project_id: null, content_id: null, publication_id: null, proposal_digest: null });
 });
+
+test('private Document publication review, creation and exact recovery reject deleted Content', async () => {
+  const s = await setup('publication-deleted-content'), uuid = crypto.randomUUID();
+  const saved = await fixture.request(`/api/contents/${s.id}/publication-operations/${uuid}`, s.actor.client, proposal(s));
+  expect(saved.status).toBe(200);
+  const publicationId = saved.data.operation.publication.id;
+  await fixture.db`UPDATE contents SET deleted_at=clock_timestamp() WHERE id=${s.id}`;
+  for (const suffix of ['publication-review', `publications/${publicationId}`, `publication-operations/${uuid}`])
+    expect((await fixture.request(`/api/contents/${s.id}/${suffix}`, s.actor.client)).status).toBe(404);
+  expect((await fixture.request(`/api/contents/${s.id}/publication-operations/${crypto.randomUUID()}`, s.actor.client, proposal(s))).status).toBe(404);
+  expect((await fixture.db`SELECT count(*)::int AS count FROM document_publications WHERE content_id=${s.id}`)[0].count).toBe(1);
+  await fixture.db`UPDATE contents SET deleted_at=NULL WHERE id=${s.id}`;
+  expect((await fixture.request(`/api/contents/${s.id}/publication-operations/${uuid}`, s.actor.client)).data).toEqual(saved.data);
+});
+
+test('exact Document Publish recovery rejects corrupted proposal digest and a valid peer Publication pointer', async () => {
+  const s = await setup('publication-receipt-binding'), uuid = crypto.randomUUID();
+  const saved = await fixture.request(`/api/contents/${s.id}/publication-operations/${uuid}`, s.actor.client, proposal(s));
+  expect(saved.status).toBe(200);
+  const original = (await fixture.db`SELECT publication_id::text,proposal_digest FROM document_publication_operations WHERE actor_id=${s.actor.userId} AND operation_id=${uuid}::uuid`)[0];
+  await fixture.db`UPDATE document_publication_operations SET proposal_digest=${'f'.repeat(64)} WHERE actor_id=${s.actor.userId} AND operation_id=${uuid}::uuid`;
+  expect((await fixture.request(`/api/contents/${s.id}/publication-operations/${uuid}`, s.actor.client)).status).toBe(409);
+  await fixture.db`UPDATE document_publication_operations SET proposal_digest=${original.proposal_digest} WHERE actor_id=${s.actor.userId} AND operation_id=${uuid}::uuid`;
+  const peer = await member(s, 'publication-receipt-peer');
+  await fixture.db`UPDATE organization_memberships SET role='admin' WHERE organization_id=${s.organizationId} AND user_id=${peer.userId}`;
+  const peerCopy = await fixture.request(`/api/contents/${s.id}/publication-operations/${crypto.randomUUID()}`, peer.client, proposal(s));
+  expect(peerCopy.status).toBe(200);
+  await fixture.db`UPDATE document_publication_operations SET publication_id=${peerCopy.data.operation.publication.id} WHERE actor_id=${s.actor.userId} AND operation_id=${uuid}::uuid`;
+  expect((await fixture.request(`/api/contents/${s.id}/publication-operations/${uuid}`, s.actor.client)).status).toBe(409);
+  expect((await fixture.request(`/api/contents/${s.id}/publication-operations/${uuid}`, s.actor.client, proposal(s))).status).toBe(409);
+  await fixture.db`UPDATE document_publication_operations SET publication_id=${original.publication_id} WHERE actor_id=${s.actor.userId} AND operation_id=${uuid}::uuid`;
+  expect((await fixture.request(`/api/contents/${s.id}/publication-operations/${uuid}`, s.actor.client)).data).toEqual(saved.data);
+});

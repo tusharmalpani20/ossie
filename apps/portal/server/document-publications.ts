@@ -54,7 +54,7 @@ async function authority(tx: TransactionSQL, auth: Session, id: string, manage: 
   const row = (await tx`SELECT c.id::text,c.project_id::text AS "projectId",c.organization_id::text AS "organizationId",
     c.generation,c.revision,d.generation AS "draftGeneration",d.revision AS "draftRevision",
     d.schema_version AS "schemaVersion",d.encoded_state AS state FROM contents c JOIN content_drafts d ON d.content_id=c.id
-    WHERE c.id=${id} AND c.kind='document' FOR UPDATE OF c,d`)[0] as Omit<Scope, 'canPublish'> | undefined;
+    WHERE c.id=${id} AND c.kind='document' AND c.deleted_at IS NULL FOR UPDATE OF c,d`)[0] as Omit<Scope, 'canPublish'> | undefined;
   if (!row || row.schemaVersion !== 1 || row.generation !== row.draftGeneration || row.revision !== row.draftRevision)
     throw unavailableContent();
   return { ...row, canPublish: project.role === 'admin' || project.role === 'owner' };
@@ -120,6 +120,13 @@ async function latest(tx: TransactionSQL, scope: Scope) {
     ORDER BY published_at DESC,id DESC LIMIT 1`)[0];
   return row ? (await readStoredDocumentPublication(tx, scope, row.id)).publication : null;
 }
+async function recoveredPublication(tx: TransactionSQL, scope: Scope, saved: OperationRow, actorId: string) {
+  const publication = (await readStoredDocumentPublication(tx, scope, saved.publicationId!)).publication;
+  // A scoped pointer must also bind the exact source proposal and its publisher.
+  if (publication.publishedBy.id !== actorId || saved.proposalDigest !==
+    extensionDigest(canonicalDocumentPublicationProposal({ contentId: scope.id, ...publication.source }))) throw corruptPublication();
+  return publication;
+}
 async function reviewMedia(tx: TransactionSQL, storage: MediaStorage, scope: Scope, draft: DocumentDraft) {
   const issues: DocumentPublicationReviewIssue[] = [];
   const cache = new Map<string, Awaited<ReturnType<typeof verifiedLibraryScreenshot>> | null>();
@@ -177,7 +184,7 @@ export async function readDocumentPublicationOperation(db: SQL, auth: Session, i
     await operationLock(tx, auth.user_id, operationId);
     const scope = await authority(tx, auth, id, false), saved = await prior(tx, auth.user_id, operationId);
     match(saved, scope);
-    const operation = saved ? { operationId, publication: (await readStoredDocumentPublication(tx, scope, saved.publicationId!)).publication } : null;
+    const operation = saved ? { operationId, publication: await recoveredPublication(tx, scope, saved, auth.user_id) } : null;
     await assertCurrentSession(tx, auth);
     return { operation };
   });
@@ -190,7 +197,7 @@ export async function createDocumentPublication(db: SQL, storage: MediaStorage, 
     const scope = await authority(tx, auth, id, true), saved = await prior(tx, auth.user_id, operationId);
     match(saved, scope, proposalDigest);
     if (saved) {
-      const operation = { operationId, publication: (await readStoredDocumentPublication(tx, scope, saved.publicationId!)).publication };
+      const operation = { operationId, publication: await recoveredPublication(tx, scope, saved, auth.user_id) };
       await assertCurrentSession(tx, auth);
       return { operation };
     }
