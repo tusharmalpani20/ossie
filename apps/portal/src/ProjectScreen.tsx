@@ -11,6 +11,8 @@ import { ContentLibrary } from "./ContentLibrary";
 import { ProjectLifecycle } from "./ProjectLifecycle";
 import type { ProjectLifecycleState } from "./project-lifecycle-types";
 import { DocumentLinkAnalytics } from "./DocumentLinkAnalytics";
+import { ProjectDocumentAnalytics } from "./ProjectDocumentAnalytics";
+import { validateProjectDocumentAnalyticsQuery, type ProjectDocumentAnalyticsQuery } from "@ossie/shared";
 
 export function ProjectScreen({
   onContext,
@@ -37,6 +39,9 @@ export function ProjectScreen({
     else next.delete("view");
     if (view !== "documents" && view !== "demos" && view !== "analytics") next.delete("contentId");
     if (view !== "analytics") next.delete("linkId");
+    if (view !== "analytics") {
+      for (const key of ["from", "to", "status", "page", "analyticsSource"]) next.delete(key);
+    }
     if (transfer) next.set("memberAction", "transfer");
     else next.delete("memberAction");
     navigate(`/projects/${id}${next.size ? `?${next}` : ""}`, replace);
@@ -249,11 +254,35 @@ export function ProjectScreen({
         </Button>
       </CollectionState>
     );
-  if (analytics)
-    return <DocumentLinkAnalytics key={`${id}:${detailParams.get("contentId")}:${detailParams.get("linkId")}`}
-      projectId={id} contentId={detailParams.get("contentId") ?? ""} linkId={detailParams.get("linkId") ?? ""}
-      onBack={() => detailRoute("documents")}
-      onAccessLost={() => { detailRoute(null, false, true); lifecycleAccessLost(); }} />;
+  if (analytics) {
+    const selectedQuery = validateProjectDocumentAnalyticsQuery({
+      from: detailParams.get("from"), to: detailParams.get("to"),
+      status: detailParams.get("status"), page: Number(detailParams.get("page")),
+    }) ?? undefined;
+    function overviewRoute(query?: ProjectDocumentAnalyticsQuery, replace = false) {
+      const next = new URLSearchParams(detailParams);
+      next.set("view", "analytics");
+      for (const key of ["contentId", "linkId", "analyticsSource", "contentEdit", "memberAction"]) next.delete(key);
+      if (query) for (const [key, value] of Object.entries(query)) next.set(key, String(value));
+      navigate(`/projects/${id}?${next}`, replace);
+    }
+    const accessLost = () => { detailRoute(null, false, true); lifecycleAccessLost(); };
+    if (detailParams.has("linkId"))
+      return <DocumentLinkAnalytics key={`${id}:${detailParams.get("contentId")}:${detailParams.get("linkId")}:${selectedQuery?.from}:${selectedQuery?.to}`}
+        projectId={id} contentId={detailParams.get("contentId") ?? ""} linkId={detailParams.get("linkId") ?? ""}
+        initialRange={selectedQuery && { from: selectedQuery.from, to: selectedQuery.to }} backLabel={detailParams.get("analyticsSource") === "project" ? "← Back to Project analytics" : undefined}
+        onBack={() => detailParams.get("analyticsSource") === "project" ? overviewRoute(selectedQuery) : detailRoute("documents")}
+        onAccessLost={accessLost} />;
+    return <ProjectDocumentAnalytics key={id} projectId={id} initialQuery={selectedQuery}
+      onBack={() => detailRoute(null)} onDocuments={() => detailRoute("documents")}
+      onAccessLost={accessLost} onQueryChange={query => overviewRoute(query, true)}
+      onLink={(contentId, linkId, query) => {
+        const next = new URLSearchParams(detailParams);
+        next.set("view", "analytics"); next.set("contentId", contentId); next.set("linkId", linkId); next.set("analyticsSource", "project");
+        for (const [key, value] of Object.entries(query)) next.set(key, String(value));
+        navigate(`/projects/${id}?${next}`);
+      }} />;
+  }
   if (content)
     return (
       <ContentLibrary
@@ -343,8 +372,7 @@ export function ProjectScreen({
       <div className="workspace-card">
         <h2>Documents and Demos</h2>
         <p>
-          Create a blank Draft or inspect saved workflow content. Editing and
-          publication are not available yet.
+          Create Documents and Demos, edit their Drafts, and publish saved Documents.
         </p>
         <div className="flex flex-wrap gap-3">
           <Button onClick={() => detailRoute("documents")}>Documents</Button>
@@ -352,6 +380,11 @@ export function ProjectScreen({
             Demos
           </Button>
         </div>
+      </div>
+      <div className="workspace-card">
+        <h2>Document analytics</h2>
+        <p>Compare public Document Link views and completions, including historical Links.</p>
+        <Button variant="neutral" onClick={() => detailRoute("analytics")}>View Project analytics</Button>
       </div>
     </section>
   );

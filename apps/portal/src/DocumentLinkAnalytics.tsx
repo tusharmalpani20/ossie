@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { defaultDocumentLinkAnalyticsDateRange, publicLinkPath, validateDocumentLinkAnalyticsDateRange } from '@ossie/shared';
+import { defaultDocumentLinkAnalyticsDateRange, publicLinkPath, validateDocumentLinkAnalyticsDateRange, type DocumentLinkAnalyticsDateRange } from '@ossie/shared';
 import { Button } from '@ossie/ui/components/button';
 import { Field, fieldDescription } from '@ossie/ui/components/field';
 import { Input } from '@ossie/ui/components/input';
@@ -7,10 +7,10 @@ import { EmptyStateIllustration } from '@ossie/ui/components/empty-state-illustr
 import { DocumentLinkAnalyticsController, type DocumentLinkAnalyticsView } from './document-link-analytics-controller';
 import './document-link-analytics.css';
 
-type Props = { contentId: string; linkId: string; projectId: string; onBack(): void; onAccessLost(): void };
+type Props = { contentId: string; linkId: string; projectId: string; initialRange?: DocumentLinkAnalyticsDateRange; backLabel?: string; onBack(): void; onAccessLost(): void };
 const count = (value: number) => value.toLocaleString();
 export function DocumentLinkAnalytics(props: Props) {
-  const id = useId(), initialRange = defaultDocumentLinkAnalyticsDateRange();
+  const id = useId(), initialRange = validateDocumentLinkAnalyticsDateRange(props.initialRange) ?? defaultDocumentLinkAnalyticsDateRange();
   const scope = `${props.contentId}/${props.projectId}/${props.linkId}`;
   const [viewScope, setViewScope] = useState(scope);
   const [storedView, setView] = useState<DocumentLinkAnalyticsView>({ data: null, range: initialRange, loading: true, error: '', denied: false, verified: false });
@@ -18,6 +18,7 @@ export function DocumentLinkAnalytics(props: Props) {
   const [from, setFrom] = useState(initialRange.from), [to, setTo] = useState(initialRange.to);
   const [dateError, setDateError] = useState('');
   const fromInput = useRef<HTMLInputElement>(null), toInput = useRef<HTMLInputElement>(null);
+  const section = useRef<HTMLElement>(null), heading = useRef<HTMLHeadingElement>(null);
   const controller = useRef<DocumentLinkAnalyticsController | null>(null);
   const lost = useRef(props.onAccessLost); lost.current = props.onAccessLost;
   useEffect(() => {
@@ -25,8 +26,10 @@ export function DocumentLinkAnalytics(props: Props) {
     const runtime = new DocumentLinkAnalyticsController(props.contentId, props.projectId, props.linkId,
       () => { if (active) setView({ ...runtime.view }); }, () => { if (active) lost.current(); });
     controller.current = runtime; setViewScope(scope);
-    setView({ ...runtime.view }); setFrom(runtime.view.range.from); setTo(runtime.view.range.to); setDateError('');
-    void runtime.load();
+    section.current?.scrollIntoView({ block: 'start' });
+    heading.current?.focus({ preventScroll: true });
+    setFrom(initialRange.from); setTo(initialRange.to); setDateError('');
+    void runtime.load(initialRange);
     const refresh = () => { if (document.visibilityState === 'visible' && !runtime.view.loading) void runtime.load(); };
     const interval = window.setInterval(refresh, 30000);
     window.addEventListener('focus', refresh); window.addEventListener('online', refresh); document.addEventListener('visibilitychange', refresh);
@@ -62,8 +65,8 @@ export function DocumentLinkAnalytics(props: Props) {
     { label: 'Completion', value: data && data.completionRate !== null ? `${(data.completionRate * 100).toLocaleString(undefined, { maximumFractionDigits: 1 })}%` : '—', note: data ? `${count(data.completed)} / ${count(data.started)} started visits` : unavailable },
     { label: 'Completed', value: data ? count(data.completed) : '—', note: data ? 'Reached the final Step' : unavailable },
   ];
-  return <section className="document-link-analytics" aria-busy={view.loading}>
-    <header className="analytics-heading"><div><Button variant="neutral" onClick={props.onBack}>← Back to Links</Button><h1>{link?.name || 'Document Link analytics'}</h1><p>{link ? `Document Link · ${status}` : 'Views and reading progress for this Document Link'}</p></div>
+  return <section ref={section} className="document-link-analytics" aria-busy={view.loading}>
+    <header className="analytics-heading"><div><Button variant="neutral" onClick={props.onBack}>{props.backLabel ?? '← Back to Links'}</Button><h1 ref={heading} tabIndex={-1}>{link?.name || 'Document Link analytics'}</h1><p>{link ? `Document Link · ${status}` : 'Views and reading progress for this Document Link'}</p></div>
       <div className="analytics-actions"><Button variant="neutral" disabled={view.loading} onClick={() => void controller.current?.load()}>Refresh</Button><Button disabled={!openPath} onClick={openLink}>↗ Open Link</Button></div>
     </header>
     <form className="analytics-date-form" onSubmit={applyDates} noValidate>
