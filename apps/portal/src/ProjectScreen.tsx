@@ -16,6 +16,8 @@ import { ProjectDocumentAnalytics } from "./ProjectDocumentAnalytics";
 import type { ProjectAnalyticsQuery, ProjectDocumentAnalyticsQuery } from "@ossie/shared";
 import { ProjectAnalyticsOverview } from "./ProjectAnalyticsOverview";
 import { DemoAnalyticsSummary } from "./DemoAnalyticsSummary";
+import { ProjectSharedLinks } from "./ProjectSharedLinks";
+import { sharedLinksQuery, sharedLinksParams, sharedLinksAnalyticsParams, sharedLinksContentAnalyticsParams, sharedLinksReturnQuery } from "./shared-links-navigation";
 import { contentAnalyticsQuery, projectAnalyticsQuery, projectAnalyticsParams, contentAnalyticsParams, linkAnalyticsParams } from "./analytics-navigation";
 
 export function ProjectScreen({
@@ -34,7 +36,7 @@ export function ProjectScreen({
   const route = useBrowserLocation();
   const detailParams = new URLSearchParams(route.split("?")[1]);
   function detailRoute(
-    view: "settings" | "members" | "media" | "documents" | "demos" | "analytics" | null,
+    view: "settings" | "members" | "media" | "documents" | "demos" | "analytics" | "links" | null,
     transfer = false,
     replace = false,
   ) {
@@ -45,6 +47,9 @@ export function ProjectScreen({
     if (view !== "analytics") next.delete("linkId");
     if (view !== "analytics") {
       for (const key of ["from", "to", "status", "page", "kind", "analyticsKind", "analyticsSource", "summarySource", "projectFrom", "projectTo", "projectStatus", "projectPage", "projectKind"]) next.delete(key);
+    }
+    if (view !== "analytics" && view !== "links") {
+      for (const key of ["linksQ", "linksKind", "linksStatus", "linksSort", "linksPage", "linksPageSize"]) next.delete(key);
     }
     if (transfer) next.set("memberAction", "transfer");
     else next.delete("memberAction");
@@ -58,6 +63,7 @@ export function ProjectScreen({
   const members = detailParams.get("view") === "members";
   const media = detailParams.get("view") === "media";
   const analytics = detailParams.get("view") === "analytics";
+  const sharedLinks = detailParams.get("view") === "links";
   const content =
     detailParams.get("view") === "documents" ||
     detailParams.get("view") === "demos";
@@ -77,7 +83,7 @@ export function ProjectScreen({
   const overviewProject = useRef(project);
   overviewProject.current = project;
   useEffect(() => {
-    if (settings || members || media || content || analytics || lifecycle) return;
+    if (settings || members || media || content || analytics || sharedLinks || lifecycle) return;
     let active = true;
     let reading = false;
     async function refreshAccess() {
@@ -134,7 +140,7 @@ export function ProjectScreen({
       window.removeEventListener("focus", refresh);
       window.clearInterval(timer);
     };
-  }, [id, settings, members, media, content, analytics, !!lifecycle]);
+  }, [id, settings, members, media, content, analytics, sharedLinks, !!lifecycle]);
   useEffect(() => {
     let ignore = false;
     setProject(null);
@@ -265,6 +271,7 @@ export function ProjectScreen({
     const isDemo = detailParams.get("analyticsKind") === "demo";
     const kind = isDemo ? "demo" : "document";
     const returnQuery = projectAnalyticsQuery(detailParams, "project");
+    const linksReturn = sharedLinksReturnQuery(detailParams);
     function go(params: URLSearchParams, replace = false) { navigate(`/projects/${id}?${params}`, replace); }
     function overviewRoute(query?: ProjectAnalyticsQuery, replace = false) { go(projectAnalyticsParams(detailParams, query), replace); }
     function summaryRoute(query?: ProjectDocumentAnalyticsQuery, replace = false) {
@@ -279,8 +286,8 @@ export function ProjectScreen({
       return <LinkAnalytics key={`${kind}:${id}:${contentId}:${detailParams.get("linkId")}:${selectedQuery?.from}:${selectedQuery?.to}`}
         projectId={id} contentId={contentId ?? ""} linkId={detailParams.get("linkId") ?? ""}
         initialRange={selectedQuery && { from: selectedQuery.from, to: selectedQuery.to }}
-        backLabel={source === "project" ? "← Back to Project analytics" : summarySource ? `← Back to ${isDemo ? "Demo" : "Document"} analytics` : undefined}
-        onBack={() => source === "project" ? overviewRoute(selectedProjectQuery) : summarySource ? summaryRoute(selectedQuery) : detailRoute(isDemo ? "demos" : "documents")}
+        backLabel={source === "links" && linksReturn ? "← Back to Shared Links" : source === "project" ? "← Back to Project analytics" : summarySource ? `← Back to ${isDemo ? "Demo" : "Document"} analytics` : undefined}
+        onBack={() => source === "links" && linksReturn ? go(sharedLinksParams(linksReturn)) : source === "project" ? overviewRoute(selectedProjectQuery) : summarySource ? summaryRoute(selectedQuery) : detailRoute(isDemo ? "demos" : "documents")}
         onAccessLost={accessLost} />;
     }
     if (!contentId) return <ProjectAnalyticsOverview key={id} projectId={id} initialQuery={selectedProjectQuery}
@@ -291,8 +298,8 @@ export function ProjectScreen({
         go(contentAnalyticsParams(detailParams, selectedId, selectedKind, { ...contentQuery, page: 1 }, query));
       }}
       onLink={(selectedId, linkId, selectedKind, query) => go(linkAnalyticsParams(detailParams, selectedId, linkId, selectedKind, query, "project"))} />;
-    const backLabel = detailParams.get("summarySource") === "project" ? "Back to Project analytics" : `Back to ${isDemo ? "Demo" : "Document"}`;
-    const onBack = () => detailParams.get("summarySource") === "project" ? overviewRoute(returnQuery) : detailRoute(isDemo ? "demos" : "documents");
+    const backLabel = detailParams.get("summarySource") === "links" && linksReturn ? "Back to Shared Links" : detailParams.get("summarySource") === "project" ? "Back to Project analytics" : `Back to ${isDemo ? "Demo" : "Document"}`;
+    const onBack = () => detailParams.get("summarySource") === "links" && linksReturn ? go(sharedLinksParams(linksReturn)) : detailParams.get("summarySource") === "project" ? overviewRoute(returnQuery) : detailRoute(isDemo ? "demos" : "documents");
     const onLink = (selectedId: string, linkId: string, query: ProjectDocumentAnalyticsQuery) =>
       go(linkAnalyticsParams(detailParams, selectedId, linkId, kind, query, "summary"));
     if (isDemo) return <DemoAnalyticsSummary key={`${id}:${contentId}`} projectId={id} contentId={contentId}
@@ -303,6 +310,17 @@ export function ProjectScreen({
       initialQuery={selectedQuery} backLabel={backLabel} onBack={onBack} onDocuments={() => detailRoute("documents")}
       onProjectAnalytics={() => overviewRoute(returnQuery ?? (selectedQuery && { ...selectedQuery, kind: "all" }))}
       onAccessLost={accessLost} onQueryChange={query => summaryRoute(query, true)} onLink={onLink} />;
+  }
+  if (sharedLinks) {
+    const query = sharedLinksQuery(detailParams);
+    const go = (params: URLSearchParams, replace = false) => navigate(`/projects/${id}?${params}`, replace);
+    return <ProjectSharedLinks key={id} project={project} query={query}
+      onQuery={next => go(sharedLinksParams(next), true)} onBack={() => detailRoute(null)}
+      onContents={kind => detailRoute(kind === "demo" ? "demos" : "documents")}
+      onAccessLost={lifecycleAccessLost}
+      onAnalytics={(contentId, kind, linkId) => go(linkId
+        ? sharedLinksAnalyticsParams(contentId, linkId, kind, query)
+        : sharedLinksContentAnalyticsParams(contentId, kind, query))} />;
   }
   if (content)
     return (
@@ -382,6 +400,11 @@ export function ProjectScreen({
         <Button variant="neutral" onClick={() => detailRoute("members")}>
           Project members
         </Button>
+      </div>
+      <div className="workspace-card">
+        <h2>Shared Links</h2>
+        <p>Find public Document and Demo Links, review their immutable targets and manage sharing.</p>
+        <Button onClick={() => detailRoute("links")}>Shared Links</Button>
       </div>
       <div className="workspace-card">
         <h2>Project media</h2>
