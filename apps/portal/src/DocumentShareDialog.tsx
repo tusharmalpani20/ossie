@@ -25,6 +25,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@ossie/ui/components/t
 import { DocumentEmbedPanel } from "./DocumentEmbedPanel";
 import { DocumentExportPanel } from "./DocumentExportPanel";
 import "./document-share.css";
+import { navigate } from "./navigation";
 function timestamp(value: string) {
   return (
     new Date(value).toLocaleString("en-GB", {
@@ -392,7 +393,6 @@ export function DocumentShareDialog(props: DocumentShareDialogProps) {
                     {links.currentVerified && liveSelected
                       ? status(displayed)
                       : "Current access status unverified"}{" "}
-                    · Analytics: — / Unavailable
                   </p>
                   {copy && (
                     <p role="status" className="document-share-copy">
@@ -455,8 +455,7 @@ export function DocumentShareDialog(props: DocumentShareDialogProps) {
                 <section className="document-share-list">
                   <h2>Sharing Links</h2>
                   <p>
-                    Each Link retains its own published copy. Analytics: — /
-                    Unavailable.
+                    Each Link retains its own published copy and analytics.
                   </p>
                   {!review.links.length && <p>No public Links yet.</p>}
                   {review.links.map((link) => (
@@ -485,6 +484,12 @@ export function DocumentShareDialog(props: DocumentShareDialogProps) {
                           : "No expiry"}
                       </p>
                       <div className="document-share-actions">
+                        <Button variant="neutral" disabled={links.busy || !links.currentVerified}
+                          onClick={() => {
+                            props.onClose();
+                            const params=new URLSearchParams({view:'analytics',contentId:props.contentId,linkId:link.id});
+                            navigate(`/projects/${props.projectId}?${params}`);
+                          }}>View analytics</Button>
                         <Button
                           variant="neutral"
                           disabled={links.busy}

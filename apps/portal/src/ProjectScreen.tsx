@@ -10,6 +10,7 @@ import { MediaLibrary } from "./MediaLibrary";
 import { ContentLibrary } from "./ContentLibrary";
 import { ProjectLifecycle } from "./ProjectLifecycle";
 import type { ProjectLifecycleState } from "./project-lifecycle-types";
+import { DocumentLinkAnalytics } from "./DocumentLinkAnalytics";
 
 export function ProjectScreen({
   onContext,
@@ -27,14 +28,15 @@ export function ProjectScreen({
   const route = useBrowserLocation();
   const detailParams = new URLSearchParams(route.split("?")[1]);
   function detailRoute(
-    view: "settings" | "members" | "media" | "documents" | "demos" | null,
+    view: "settings" | "members" | "media" | "documents" | "demos" | "analytics" | null,
     transfer = false,
     replace = false,
   ) {
     const next = new URLSearchParams(detailParams);
     if (view) next.set("view", view);
     else next.delete("view");
-    if (view !== "documents" && view !== "demos") next.delete("contentId");
+    if (view !== "documents" && view !== "demos" && view !== "analytics") next.delete("contentId");
+    if (view !== "analytics") next.delete("linkId");
     if (transfer) next.set("memberAction", "transfer");
     else next.delete("memberAction");
     navigate(`/projects/${id}${next.size ? `?${next}` : ""}`, replace);
@@ -46,6 +48,7 @@ export function ProjectScreen({
   const settings = detailParams.get("view") === "settings";
   const members = detailParams.get("view") === "members";
   const media = detailParams.get("view") === "media";
+  const analytics = detailParams.get("view") === "analytics";
   const content =
     detailParams.get("view") === "documents" ||
     detailParams.get("view") === "demos";
@@ -65,7 +68,7 @@ export function ProjectScreen({
   const overviewProject = useRef(project);
   overviewProject.current = project;
   useEffect(() => {
-    if (settings || members || media || content || lifecycle) return;
+    if (settings || members || media || content || analytics || lifecycle) return;
     let active = true;
     let reading = false;
     async function refreshAccess() {
@@ -122,7 +125,7 @@ export function ProjectScreen({
       window.removeEventListener("focus", refresh);
       window.clearInterval(timer);
     };
-  }, [id, settings, members, media, content, !!lifecycle]);
+  }, [id, settings, members, media, content, analytics, !!lifecycle]);
   useEffect(() => {
     let ignore = false;
     setProject(null);
@@ -246,6 +249,11 @@ export function ProjectScreen({
         </Button>
       </CollectionState>
     );
+  if (analytics)
+    return <DocumentLinkAnalytics key={`${id}:${detailParams.get("contentId")}:${detailParams.get("linkId")}`}
+      projectId={id} contentId={detailParams.get("contentId") ?? ""} linkId={detailParams.get("linkId") ?? ""}
+      onBack={() => detailRoute("documents")}
+      onAccessLost={() => { detailRoute(null, false, true); lifecycleAccessLost(); }} />;
   if (content)
     return (
       <ContentLibrary

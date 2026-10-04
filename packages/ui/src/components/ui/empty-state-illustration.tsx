@@ -9,7 +9,8 @@ export type EmptyStateKind =
   | "media"
   | "links"
   | "offline"
-  | "permission";
+  | "permission"
+  | "analytics";
 
 type Props = Omit<SVGProps<SVGSVGElement>, "children"> & {
   kind: EmptyStateKind;
@@ -41,6 +42,17 @@ export function EmptyStateIllustration({ kind, ...props }: Props) {
         strokeLinecap="round"
       />
 
+      {kind === "analytics" && (
+        <>
+          <rect x="36" y="30" width="108" height="76" rx="9" fill="var(--surface)" stroke={ink} strokeWidth="2.5" />
+          <path d="M48 94h84" stroke={ink} strokeWidth="2.5" strokeLinecap="round" />
+          <rect x="53" y="72" width="17" height="22" fill={soft} stroke={primary} strokeWidth="3" />
+          <rect x="81" y="57" width="17" height="37" fill={soft} stroke={primary} strokeWidth="3" />
+          <rect x="109" y="42" width="17" height="52" fill={primary} stroke={ink} strokeWidth="2" />
+          <circle cx="142" cy="32" r="14" fill={spark} stroke={ink} strokeWidth="2.5" />
+          <path d="M136 32h12m-6-6v12" stroke={ink} strokeWidth="2.5" strokeLinecap="round" />
+        </>
+      )}
       {kind === "members" && (
         <>
           <circle
