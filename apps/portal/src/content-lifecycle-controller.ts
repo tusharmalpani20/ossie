@@ -17,7 +17,7 @@ export type ContentLifecycleView={
   error:string;accessDenied:boolean;reviewRequired:boolean;verified:boolean;
 };
 type Attempt={actorId:string;operationId:string;action:Action;proposal:Proposal;reviewed:ContentLifecycleReview};
-const initial=():ContentLifecycleView=>({review:null,reviewed:null,operation:null,proposal:null,action:null,operationId:null,confirmationTitle:'',phase:'idle',error:'',accessDenied:false,reviewRequired:true,verified:false});
+export const initialContentLifecycleView=():ContentLifecycleView=>({review:null,reviewed:null,operation:null,proposal:null,action:null,operationId:null,confirmationTitle:'',phase:'idle',error:'',accessDenied:false,reviewRequired:true,verified:false});
 const deadline:ContentLifecycleDeadline=expire=>{const timer=setTimeout(expire,30000);return()=>clearTimeout(timer);};
 const id=/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/;
 async function abortable<T>(pending:Promise<T>,signal:AbortSignal):Promise<T>{
@@ -28,7 +28,7 @@ async function abortable<T>(pending:Promise<T>,signal:AbortSignal):Promise<T>{
 }
 /** Fixed management scope, one frozen write identity, and explicit GET-only recovery. */
 export class ContentLifecycleController{
-  view:ContentLifecycleView=initial();
+  view:ContentLifecycleView=initialContentLifecycleView();
   private disposed=false;private sequence=0;private abort:AbortController|null=null;private attempt:Attempt|null=null;
   private actorId:string|null;
   constructor(private scope:ContentLifecycleScope,private context:ContentLifecycleContext,private changed:()=>void,
@@ -40,7 +40,7 @@ export class ContentLifecycleController{
   private clear(){
     if(this.disposed||this.view.accessDenied)return;
     this.sequence++;this.abort?.abort();this.abort=null;this.attempt=null;
-    this.publish({...initial(),phase:'failed',accessDenied:true,error:'This Content lifecycle review is unavailable.'});
+    this.publish({...initialContentLifecycleView(),phase:'failed',accessDenied:true,error:'This Content lifecycle review is unavailable.'});
     if(!this.disposed)this.accessLost();
   }
   private readable(){
@@ -156,5 +156,5 @@ export class ContentLifecycleController{
     if(!this.readable())return;
     if(!this.context.online()){this.cancel();if(!this.attempt)this.publish({phase:'failed',error:'Reconnect to review this Content.'});}
   }
-  dispose():void{this.disposed=true;this.sequence++;this.abort?.abort();this.abort=null;this.attempt=null;this.view=initial();this.changed=()=>{};this.accessLost=()=>{};}
+  dispose():void{this.disposed=true;this.sequence++;this.abort?.abort();this.abort=null;this.attempt=null;this.view=initialContentLifecycleView();this.changed=()=>{};this.accessLost=()=>{};}
 }
