@@ -2,6 +2,8 @@
 
 These documents specify the **new Ossie product**. They do not inherit the older repository's architecture or skills. Most detailed flows are design targets; foundation, local accounts/Organization invitation entry, Project identity/membership/lifecycle, Organization member administration, invitation collections, manual Project Media Library, independent extension sign-in/destinations, server immediate persistence/new-content Finish, typed Document/Demo creation and saved Draft inspection, and authenticated live label editing are implemented. See [implemented behavior and verification](implementation-status.md). Do not describe a frame or specification as shipped behavior.
 
+Latest local analytics acceptance: [per-Link Document analytics](../plans/077-document-link-analytics.md) and the [Project Document rollup](../plans/078-project-document-analytics.md). Their plans record actual HTTP/browser/source/cleanup evidence and design limits. Per-Document summaries, Demo analytics/distribution, remaining appearance and verified deployment are still required; no deployed service or GitHub push is claimed.
+
 Start with the plain-language [Start here guide](start-here.md): purpose, user journeys, roles, data rules, feature-to-spec-to-Doop map, and an ordered build sequence. Then read the smallest governing specification for the feature you are building.
 
 The [2026-10-01 independent reference audit](reference-audit-2026-10-01.md) records decision/frame coverage, corrections, and the Goal 2 handoff boundary.

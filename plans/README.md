@@ -2,6 +2,10 @@
 
 Implementation plans for the new Ossie live here. The initial project setup is intentionally small; feature plans will be written against the new product model.
 
+## Project Document analytics — slice078
+
+[Plan078](078-project-document-analytics.md) accepts the authorized Document-only Project rollup, full filtered cohort totals,25-Link pages and date-preserving per-Link drilldown. Required checks, focused17/160 and actual HTTP15/283 tests pass. Native desktop/narrow/status/date/pagination/retry/loading/Member-loss/history checks, immutable proofs and owned fixture cleanup are verified. Shared Select sizing is corrected; design/accessibility/automation limits are recorded. Per-Document summaries, Demo analytics/distribution and verified deployment remain required. Commits are local; no push is claimed.
+
 ## Minimal per-Link Document analytics — slice077
 
 [Plan077](077-document-link-analytics.md) accepts anonymous visible-load views, qualified Step progress/completion and authorized per-Link UTC cohort reporting. Memory-only visit keys, strict ingress, fixed expiry, scoped durable events, historical revoke behavior and Project purge are verified. Required checks, focused client25/145, real analytics HTTP9/143 and lifecycle11/271 tests pass. Actual direct/iframe, private-preview exclusion, Member entry/loss, date/zero/retry, revoked history and desktop/narrow checks pass; source invariants and owned fixture cleanup are verified. Design/accessibility/automation limits are recorded. Project/content summaries, Demo analytics/distribution and deployment remain required. Commits are local pending push authorization.
