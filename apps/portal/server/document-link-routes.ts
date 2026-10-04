@@ -18,13 +18,13 @@ async function gate<T>(auth: Session, id: string, work: () => Promise<T>) {
 }
 export async function documentLinkRoutes(db: SQL, request: Request, auth: Session | null, origin?: string) {
   const url = new URL(request.url);
-  const route = /^\/api\/contents\/([^/]+)\/(links|link-operations|link-revoke-operations)(?:\/([^/]+))?$/.exec(url.pathname);
+  const route = /^\/api\/contents\/([^/]+)\/(links|link-operations|link-revoke-operations|link-rename-operations)(?:\/([^/]+))?$/.exec(url.pathname);
   if (!route) return null;
   if (!auth) throw new ApiError(401, 'Sign in to continue.');
   const id = requiredDraftId(route[1]!);
-  const list = route[2] === 'links', action = route[2] === 'link-revoke-operations' ? 'revoke' : 'create';
+  const list = route[2] === 'links', action = route[2] === 'link-revoke-operations' ? 'revoke' : route[2] === 'link-rename-operations' ? 'rename' : 'create';
   if (url.search || list && route[3] || !list && !route[3]) throw new ApiError(422, 'Use the exact Link endpoint.');
-  if (request.method !== 'GET' && !(request.method === 'POST' && !list)) throw new ApiError(405, 'Use GET to read Links or POST to create or revoke.');
+  if (request.method !== 'GET' && !(request.method === 'POST' && !list)) throw new ApiError(405, 'Use GET to read Links or POST to create, rename or revoke.');
   const operationId = list ? null : moveOperationId(route[3]);
   if (request.method === 'POST') requirePortalOrigin(request, origin);
   const result = await gate(auth, id, async () => {
@@ -33,9 +33,9 @@ export async function documentLinkRoutes(db: SQL, request: Request, auth: Sessio
       if (!response) throw new ApiError(500, 'The Link route could not be resolved.');
       return response;
     }
-    if (list) return reviewDocumentLinks(db, auth, id, origin ?? url.origin);
-    if (request.method === 'GET') return readDocumentLinkOperation(db, auth, id, operationId!, action);
-    return changeDocumentLink(db, auth, id, operationId!, action, await finishBody(request, 16384));
+    if (list) return reviewDocumentLinks(db, auth, id, origin ?? url.origin, request.signal);
+    if (request.method === 'GET') return readDocumentLinkOperation(db, auth, id, operationId!, action, request.signal);
+    return changeDocumentLink(db, auth, id, operationId!, action, await finishBody(request, 16384), request.signal);
   });
   if (result instanceof Response) return result;
   return Response.json(result, { headers: { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } });

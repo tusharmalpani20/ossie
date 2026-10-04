@@ -83,7 +83,7 @@ async function readAnalytics(db: SQL, auth: Session, scope: AnalyticsScope,
         count(v.id) FILTER(WHERE v.opened_at<to_timestamp(${start / 1000}))::float8 AS previous_views
       FROM filtered l LEFT JOIN cohort v ON v.kind=l.kind AND v.link_id=l.id GROUP BY l.kind,l.id,l.project_id,l.content_id,l.publication_id,
         l.name,l.slug,l.organization_slug,l.project_slug,l.created_by,l.creator_name,l.created_at,l.expires_at,l.revoked_at,
-        l.revision,l.create_audit_id,l.content_title,l.published_at,l.status
+        l.revision,l.create_audit_id,l.state_audit_id,l.content_title,l.published_at,l.status
     ), page AS MATERIALIZED (SELECT * FROM measured ORDER BY created_at DESC,id DESC LIMIT 25 OFFSET ${(query.page - 1) * 25}),
     daily AS (SELECT to_char(opened_at AT TIME ZONE 'UTC','YYYY-MM-DD') AS date,count(*)::float8 AS views
       FROM cohort WHERE opened_at>=to_timestamp(${start / 1000}) GROUP BY date)
@@ -91,20 +91,23 @@ async function readAnalytics(db: SQL, auth: Session, scope: AnalyticsScope,
         'linkedContents',count(DISTINCT content_id),'views',coalesce(sum(views),0),'started',coalesce(sum(started),0),
         'completed',coalesce(sum(completed),0),'previousViews',coalesce(sum(previous_views),0)) FROM measured) AS totals,
       (SELECT coalesce(jsonb_agg(daily ORDER BY date),'[]'::jsonb) FROM daily) AS daily,
-      (SELECT coalesce(jsonb_agg(jsonb_build_object('row',to_jsonb(page),'creation',to_jsonb(a),'revocation',r.audit)
+      (SELECT coalesce(jsonb_agg(jsonb_build_object('row',to_jsonb(page),'creation',to_jsonb(a),'revocation',r.audit,'state',to_jsonb(state),'previous',to_jsonb(previous))
         ORDER BY page.created_at DESC,page.id DESC),'[]'::jsonb) FROM page
         LEFT JOIN audit_events a ON a.id=page.create_audit_id AND a.project_id=page.project_id
+        LEFT JOIN audit_events state ON state.id=page.state_audit_id AND state.project_id=page.project_id
+        LEFT JOIN audit_events previous ON previous.id=CASE WHEN state.summary->>'previousStateAuditId' ~ '^[0-7][0-9A-HJKMNP-TV-Z]{25}$'
+          THEN (state.summary->>'previousStateAuditId')::ulid ELSE NULL END AND previous.project_id=page.project_id
         LEFT JOIN LATERAL (SELECT to_jsonb(event) AS audit FROM audit_events event WHERE event.target_id=page.id
           AND event.project_id=page.project_id AND event.operation=CASE WHEN page.kind='document'
             THEN 'content.document.link_revoked' ELSE 'content.demo.link_revoked' END LIMIT 1) r ON true) AS rows`)[0];
-    const links = result.rows.map((entry: { row: PageRow; creation: DocumentLinkCreationAudit | null; revocation: DocumentLinkRevocationAudit | null }) => {
+    const links = result.rows.map((entry: { row: PageRow; creation: DocumentLinkCreationAudit | null; revocation: DocumentLinkRevocationAudit | null; state: DocumentLinkCreationAudit | null; previous: DocumentLinkCreationAudit | null }) => {
       const row = entry.row;
       const validate = row.kind === 'document' ? validateStoredDocumentLinkRow : validateStoredDemoLinkRow;
       const link = validate({ id: row.content_id, projectId }, { ...row, projectId: row.project_id,
         contentId: row.content_id, publicationId: row.publication_id, organizationSlug: row.organization_slug,
         projectSlug: row.project_slug, creatorId: row.created_by, creatorName: row.creator_name,
         created_at: new Date(row.created_at), expires_at: row.expires_at ? new Date(row.expires_at) : null,
-        revoked_at: row.revoked_at ? new Date(row.revoked_at) : null }, entry.creation ?? undefined, entry.revocation ?? undefined);
+        revoked_at: row.revoked_at ? new Date(row.revoked_at) : null }, entry.creation ?? undefined, entry.revocation ?? undefined, entry.state ?? undefined, entry.previous ?? undefined);
       return { link, contentTitle: row.content_title, publishedAt: new Date(row.published_at).toISOString(),
         views: row.views, started: row.started, completed: row.completed, completionRate: row.started ? row.completed / row.started : null };
     });
