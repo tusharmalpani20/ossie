@@ -1,6 +1,6 @@
 # Publication, links, embeds, exports, and analytics
 
-Status: distribution target with immutable Document Publication/private reading implemented locally in [slice071](../plans/071-document-publication.md). Public Links, public reader/player/embed, exports and analytics remain targets. The [2026-10-01 accepted decisions](accepted-decisions-2026-10-01.md) settle their initial scope; this page does not claim deployed behavior.
+Status: immutable Document Publication/private reading are accepted locally in [slice071](../plans/071-document-publication.md), and public Document Links/reading/protected media in [slice072](../plans/072-document-public-links.md). Embed configuration, Link rename/duplicate, Demo distribution, exports and analytics remain targets. The [2026-10-01 accepted decisions](accepted-decisions-2026-10-01.md) settle their initial scope; this page does not claim deployed behavior.
 
 The [distribution interaction contract](distribution-flows.md) details the publish, Link, Embed, export, public-unavailable, and per-link analytics controls and states.
 

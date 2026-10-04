@@ -4,7 +4,7 @@ Implementation plans for the new Ossie live here. The initial project setup is i
 
 ## Public Document Links — slice072
 
-[Plan072](072-document-public-links.md) starts public Link creation, immutable public Document reading, expiry and revocation. The planned frozen full public path and permanent path reservations preserve URL identity through parent slug edits and Project purge. Implementation and runtime acceptance remain pending;071 private publication is the verified prerequisite. Embed configuration, analytics, exports and remaining full-application work continue afterward.
+[Plan072](072-document-public-links.md) accepts public Document Link creation/review/revocation, anonymous immutable reading and exact protected media. Frozen full paths and permanent reservations preserve URL identity through parent slug edits and purge. Real browser checks cover exact unknown GET recovery, read-only/full-access changes, expiry, Project Delete/Restore, cross-origin reading/private frame denial, media Retry, six current theme IDs, keyboard and desktop/narrow/reflow layouts. Required checks and independent immutable proofs pass; scoped accessibility limits are recorded. Embed configuration, analytics, exports and remaining full-application work continue afterward. Commits are local pending push authorization.
 
 ## Immutable Document Publication — slice071
 

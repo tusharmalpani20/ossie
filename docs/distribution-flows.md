@@ -1,6 +1,6 @@
 # Distribution and analytics interaction contract
 
-Status: immutable Document Publication and authorized private reading are accepted locally in [slice071](../plans/071-document-publication.md). Public Link creation/reading/revocation are in progress in [slice072](../plans/072-document-public-links.md); remaining distribution interactions are design targets. This expands [distribution-spec.md](distribution-spec.md) and inherits the role matrix in [product-spec.md](product-spec.md). The [2026-10-01 decisions](accepted-decisions-2026-10-01.md) supersede older Link, analytics, and export proposals.
+Status: immutable Document Publication and authorized private reading are accepted locally in [slice071](../plans/071-document-publication.md). Public Document Link creation/reading/revocation are accepted locally in [slice072](../plans/072-document-public-links.md); remaining distribution interactions are design targets. This expands [distribution-spec.md](distribution-spec.md) and inherits the role matrix in [product-spec.md](product-spec.md). The [2026-10-01 decisions](accepted-decisions-2026-10-01.md) supersede older Link, analytics, and export proposals.
 
 ## One consistent object path
 
