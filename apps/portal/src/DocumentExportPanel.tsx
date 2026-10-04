@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import type { DocumentExportOptions, DocumentExportSource, DocumentPublication } from '@ossie/shared';
+import { documentExportFilename, type DocumentExportFormat, type DocumentExportOptions, type DocumentExportSource, type DocumentPublication } from '@ossie/shared';
 import { Button } from '@ossie/ui/components/button';
 import { Checkbox } from '@ossie/ui/components/checkbox';
+import { RadioGroup, RadioGroupItem } from '@ossie/ui/components/radio-group';
 import { Field } from '@ossie/ui/components/field';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ossie/ui/components/select';
 import { DocumentExportController, type DocumentExportView } from './document-export-controller';
@@ -17,6 +18,7 @@ export function DocumentExportPanel(props: Props) {
   const [view, setView] = useState<DocumentExportView>({ review: null, reviewLoading: false, phase: 'idle', artifact: null, error: '' });
   const [source, setSource] = useState<DocumentExportSource | null>(null);
   const [options, setOptions] = useState<DocumentExportOptions>(defaults);
+  const [format, setFormat] = useState<DocumentExportFormat>('html');
   const [downloadStatus, setDownloadStatus] = useState('');
   const controller = useRef<DocumentExportController | null>(null);
   const objectUrls = useRef(new Set<string>());
@@ -29,7 +31,7 @@ export function DocumentExportPanel(props: Props) {
       if (mounted.current) setView({ ...runtime.view });
     }, () => lost.current());
     controller.current = runtime;
-    setSource(null); setOptions(defaults); setDownloadStatus(''); setView({ ...runtime.view });
+    setSource(null); setOptions(defaults); setFormat('html'); setDownloadStatus(''); setView({ ...runtime.view });
     return () => { mounted.current = false; runtime.dispose(); for (const url of objectUrls.current) URL.revokeObjectURL(url); objectUrls.current.clear(); if (controller.current === runtime) controller.current = null; };
   }, [props.contentId, props.projectId]);
   useEffect(() => {
@@ -62,15 +64,23 @@ export function DocumentExportPanel(props: Props) {
   const chosen = source?.kind === 'publication' ? publications.find(item => item.id === source.publicationId) : null;
   const sourceValue = source?.kind === 'draft' ? 'draft' : source?.publicationId ?? '';
   const staleDraft = source?.kind === 'draft' && review && JSON.stringify(source) !== JSON.stringify(review.draft.source);
+  const formatLabel = format === 'html' ? 'HTML' : 'Markdown';
+  const outputName = source && review ? documentExportFilename(chosen?.title ?? review.draft.title, source, format) : '';
+  function changedConfiguration() {
+    const runtime = controller.current;
+    runtime?.cancel(); setDownloadStatus('');
+    // Cancellation after a failed response must not leave preparation with an unverified review.
+    if (props.active && runtime) void runtime.loadReview();
+  }
   function changeSource(value: string) {
-    controller.current?.cancel(); setDownloadStatus('');
+    changedConfiguration();
     setSource(value === 'draft' ? review?.canExportDraft ? { ...review.draft.source } : null : { kind: 'publication', publicationId: value });
   }
   async function prepare() {
     const runtime = controller.current;
     if (!runtime || !source || !review) return;
     setDownloadStatus('');
-    await runtime.prepare({ source, format: 'html', publicationTheme: review.publicationTheme, options });
+    await runtime.prepare({ source, format, publicationTheme: review.publicationTheme, options });
   }
   async function download() {
     const runtime = controller.current;
@@ -88,7 +98,7 @@ export function DocumentExportPanel(props: Props) {
   }
   return <section className="document-export-panel" aria-label="Document Export configuration">
     <h2>Export a portable copy</h2>
-    <p>Packaged HTML includes local images, fonts and reading controls. Extract the ZIP and open index.html.</p>
+    <p>{format === 'html' ? 'Packaged HTML includes local images, fonts and reading controls. Extract the ZIP and open index.html.' : 'Packaged Markdown includes an editable guide.md and local media. Extract the ZIP and open guide.md in a Markdown reader.'}</p>
     <Field id={`${id}-source`} label="Export source">
       <Select value={sourceValue} onValueChange={value => changeSource(String(value))} disabled={disabled || !review}>
         <SelectTrigger id={`${id}-source`}><SelectValue>{source?.kind === 'draft' ? 'Unpublished saved Draft' : chosen ? `${chosen.title} · Published ${time(chosen.publishedAt)}` : 'Choose a source'}</SelectValue></SelectTrigger>
@@ -97,16 +107,22 @@ export function DocumentExportPanel(props: Props) {
     </Field>
     {source?.kind === 'draft' ? <div className="document-share-publication"><h3>Unpublished saved Draft</h3><p>Unsaved browser edits are excluded. Reviewed saved copy: generation {source.generation}, revision {source.revision}.</p>{review && <p>Latest saved copy: {time(review.draft.savedAt)}</p>}</div> : chosen && <div className="document-share-publication"><h3>{chosen.title}</h3><p>Published {time(chosen.publishedAt)}. Public Link expiry or revocation does not prevent authorized export.</p></div>}
     {staleDraft && <div className="document-share-notice"><p>The saved Draft changed. Choose its current saved copy before preparing another export.</p><Button variant="neutral" disabled={disabled} onClick={() => changeSource('draft')}>Use current saved Draft</Button></div>}
-    <div className="document-export-format"><strong>Packaged HTML</strong><span>Offline ZIP</span></div>
-    <fieldset disabled={disabled} className="document-export-options"><legend>Include in the file</legend>{(Object.keys(labels) as (keyof DocumentExportOptions)[]).map(key => <label key={key}><Checkbox checked={options[key]} onCheckedChange={checked => { controller.current?.cancel(); setDownloadStatus(''); setOptions(value => ({ ...value, [key]: checked })); }} />{labels[key]}</label>)}</fieldset>
-    {review && <p>Publication theme: {review.publicationTheme}. Fonts remain included when theme colors are disabled.</p>}
+    <fieldset className="document-export-format-group" disabled={disabled}><legend>Format</legend>
+      <RadioGroup value={format} onValueChange={value => { if (value === 'html' || value === 'markdown') { changedConfiguration(); setFormat(value); } }} className="document-export-formats">
+        <label className="document-export-format"><RadioGroupItem value="html" /><span><strong>HTML</strong><small>Standalone page</small></span></label>
+        <label className="document-export-format"><RadioGroupItem value="markdown" /><span><strong>Markdown</strong><small>Text and local media</small></span></label>
+      </RadioGroup>
+    </fieldset>
+    <fieldset disabled={disabled} className="document-export-options"><legend>Include in the file</legend>{(Object.keys(labels) as (keyof DocumentExportOptions)[]).map(key => <label key={key}><Checkbox checked={options[key]} onCheckedChange={checked => { changedConfiguration(); setOptions(value => ({ ...value, [key]: checked })); }} />{key === 'themeColors' && format === 'markdown' ? 'Theme colors for annotations' : labels[key]}</label>)}</fieldset>
+    {review && <p>{format === 'html' ? `Publication theme: ${review.publicationTheme}. Fonts remain included when theme colors are disabled.` : `Annotation theme: ${review.publicationTheme}. Your Markdown reader chooses page appearance and fonts.`}</p>}
+    {outputName && <div className="document-export-output"><strong>Output filename</strong><p className="document-export-filename">{outputName}</p></div>}
     {!view.error && <Button variant="neutral" disabled={disabled || view.reviewLoading} onClick={() => void controller.current?.loadReview()}>Refresh source review</Button>}
     <p className="document-share-notice">Crop and Blur retain original image pixels. A downloaded copy remains available independently of later access changes.</p>
     {view.reviewLoading && <p role="status">Reviewing the saved source and current permission…</p>}
     {view.error && <div className="document-export-error" role="alert"><h3>Export could not be confirmed</h3><p>{view.error}</p><Button variant="neutral" disabled={disabled || view.reviewLoading} onClick={() => void controller.current?.loadReview()}>Refresh source review</Button></div>}
-    {view.phase === 'preparing' && <div className="document-export-result" role="status" aria-busy="true"><h3>Preparing packaged HTML…</h3><p>Gathering the selected content and verified media. Download becomes available after the whole file is confirmed.</p><Button variant="neutral" onClick={() => controller.current?.cancel()}>Cancel export</Button></div>}
-    {view.artifact && <div className="document-export-result"><h3>Your HTML file is ready</h3><p className="document-export-filename">{view.artifact.filename}</p><p>{(view.artifact.bytes.byteLength / 1024 / 1024).toFixed(2)} MB · {view.artifact.proposal.source.kind === 'draft' ? 'Unpublished saved Draft' : 'Immutable Publication'} · {view.artifact.proposal.publicationTheme}</p><Button disabled={disabled || view.reviewLoading} onClick={() => void download()}>{view.phase === 'checking-download' ? 'Checking download access…' : 'Download HTML ZIP'}</Button></div>}
+    {view.phase === 'preparing' && <div className="document-export-result" role="status" aria-busy="true"><h3>Preparing packaged {formatLabel}…</h3><p>Gathering the selected content and verified media. Download becomes available after the whole file is confirmed.</p><Button variant="neutral" onClick={() => controller.current?.cancel()}>Cancel export</Button></div>}
+    {view.artifact && <div className="document-export-result"><h3>Your {formatLabel} file is ready</h3><p className="document-export-filename">{view.artifact.filename}</p><p>{(view.artifact.bytes.byteLength / 1024 / 1024).toFixed(2)} MB · {view.artifact.proposal.source.kind === 'draft' ? 'Unpublished saved Draft' : 'Immutable Publication'} · {view.artifact.proposal.publicationTheme}</p><Button disabled={disabled || view.reviewLoading} onClick={() => void download()}>{view.phase === 'checking-download' ? 'Checking download access…' : `Download ${formatLabel} ZIP`}</Button></div>}
     {downloadStatus && <p role="status">{downloadStatus}</p>}
-    {!view.artifact && view.phase !== 'preparing' && <Button disabled={disabled || !review || !source || !!staleDraft || view.reviewLoading || !!view.error} onClick={() => void prepare()}>Prepare HTML ZIP</Button>}
+    {!view.artifact && view.phase !== 'preparing' && <Button disabled={disabled || !review || !source || !!staleDraft || view.reviewLoading || !!view.error} onClick={() => void prepare()}>Prepare {formatLabel} ZIP</Button>}
   </section>;
 }
