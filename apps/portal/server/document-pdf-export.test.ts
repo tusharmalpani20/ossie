@@ -602,3 +602,45 @@ test("native pagination keeps a short Step title and screenshot together and ret
   const imagePages = [...imageList.matchAll(/^\s*(\d+)\s+\d+\s+image\s/gm)].map(match => Number(match[1]));
   expect(imagePages.at(-1)).toBe(titlePage + 1);
 });
+
+test("actual Midnight PDF paper mode prints a white canvas and dark readable text while preserving screenshot pixels", async () => {
+  const input = await fixture();
+  input.theme = "midnight-signal";
+  input.options.includeContents = false;
+  input.options.includeCaptions = false;
+  const step = input.draft.sections[0]!.blocks[0];
+  if (step.type !== "step") throw new Error("fixture");
+  step.crop = undefined;
+  step.annotations = [];
+  input.draft.sections[0]!.blocks = [step];
+  const render = async (printBackground: boolean) => {
+    const pdf = await buildDocumentPdf(input, { ...options, includeCover: false, printBackground });
+    const process = Bun.spawn(["pdftoppm", "-png", "-singlefile", "-f", "1", "-r", "72", "-"], {
+      stdin: "pipe", stdout: "pipe", stderr: "pipe",
+    });
+    process.stdin.write(pdf.bytes);
+    process.stdin.end();
+    const png = await new Response(process.stdout).arrayBuffer();
+    expect(await process.exited).toBe(0);
+    return sharp(png).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  };
+  const paper = await render(false), themed = await render(true);
+  const sample = (image: typeof paper, x: number, y: number) => [...image.data.subarray((y * image.info.width + x) * 3, (y * image.info.width + x) * 3 + 3)];
+  expect(sample(paper, Math.floor(paper.info.width / 2), paper.info.height - 90)).toEqual([255, 255, 255]);
+  expect(Math.max(...sample(themed, Math.floor(themed.info.width / 2), themed.info.height - 90))).toBeLessThan(80);
+  const count = (image: typeof paper, predicate: (red: number, green: number, blue: number) => boolean, maxY = image.info.height) => {
+    let result = 0;
+    for (let y = 40; y < maxY; y++) {
+      for (let x = 40; x < image.info.width - 40; x++) {
+        const offset = (y * image.info.width + x) * 3;
+        if (predicate(image.data[offset]!, image.data[offset + 1]!, image.data[offset + 2]!)) result++;
+      }
+    }
+    return result;
+  };
+  expect(count(paper, (r, g, b) => Math.max(r, g, b) < 80, 160)).toBeGreaterThan(200);
+  expect(count(themed, (r, g, b) => Math.min(r, g, b) > 200, 160)).toBeGreaterThan(200);
+  for (const image of [paper, themed]) {
+    expect(count(image, (r, g, b) => Math.abs(r - 247) < 4 && Math.abs(g - 83) < 4 && Math.abs(b - 164) < 4)).toBeGreaterThan(10000);
+  }
+});
