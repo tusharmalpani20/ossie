@@ -1,0 +1,116 @@
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import type { DocumentDraft, DocumentPublication } from '@ossie/shared';
+import { Button } from '@ossie/ui/components/button';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@ossie/ui/components/dialog';
+import { EmptyStateIllustration } from '@ossie/ui/components/empty-state-illustration';
+import { DocumentBodyRenderer } from './DocumentBodyRenderer';
+import { DocumentCallout } from './DocumentCallout';
+import { DocumentDivider } from './DocumentDivider';
+import { safeBodyLink } from './document-body-schema';
+import { DocumentReaderGif, DocumentReaderScreenshot, type DocumentReaderMediaProps } from './DocumentReaderMedia';
+import { documentReaderItems, documentReaderItemName, documentReaderNeighbor, documentReaderStepProgress, type DocumentReaderItem } from './document-reader-navigation';
+import './document-reader.css';
+
+export type DocumentReaderProps = DocumentReaderMediaProps & {
+    draft: DocumentDraft;
+    context: 'draft-preview' | 'publication';
+    publication?: Pick<DocumentPublication, 'publishedAt' | 'publishedBy'>;
+    onBack?: () => void;
+    onReview?: () => void;
+};
+/** One visible snapshot serves private preview and authorized immutable reading, without an editor runtime. */
+export function DocumentReader({draft,context,publication,mediaUrl,onMediaFailure,onBack,onReview}:DocumentReaderProps) {
+    const items=useMemo(()=>documentReaderItems(draft),[draft]),prefix=useId();
+    const [selected,setSelected]=useState<string|null>(()=>items[0]?.id??null),[mode,setMode]=useState<'scroll'|'slides'>('scroll'),[contentsOpen,setContentsOpen]=useState(false),[completed,setCompleted]=useState(false),[zoomedItem,setZoomedItem]=useState<string|null>(null);
+    const zoomChanged=useCallback((id:string,open:boolean)=>setZoomedItem(previous=>open?id:previous===id?null:previous),[]);
+    const root=useRef<HTMLElement>(null),scroll=useRef<HTMLDivElement>(null),headings=useRef(new Map<string,HTMLElement>()),articles=useRef(new Map<string,HTMLElement>()),drawerHeading=useRef<HTMLHeadingElement>(null),contentsTrigger=useRef<HTMLElement|null>(null),pendingFocus=useRef<string|null>(null);
+    const active=items.find(item=>item.id===selected)??items[0],progress=documentReaderStepProgress(items,active?.id??null);
+    const before=documentReaderNeighbor(items,active?.id??null,-1),after=documentReaderNeighbor(items,active?.id??null,1);
+    function focus(id:string) {
+        requestAnimationFrame(()=>{const element=headings.current.get(id);element?.scrollIntoView({block:'start',behavior:'instant'});element?.focus({preventScroll:true});});
+    }
+    function choose(id:string) {
+        const item=items.find(item=>item.id===id)??items.find(item=>item.sectionId===id);
+        if(item)setSelected(item.id);
+        else if(draft.sections.some(section=>section.id===id))setMode('scroll');
+        setCompleted(false);
+        pendingFocus.current=mode==='slides'&&item?item.id:id;
+        if(contentsOpen)setContentsOpen(false);else focus(pendingFocus.current);
+    }
+    function openContents() { contentsTrigger.current=document.activeElement as HTMLElement|null;pendingFocus.current=null;setContentsOpen(true); }
+    function switchMode(next:'scroll'|'slides') {
+        if(next===mode)return;
+        setMode(next);setCompleted(false);
+        if(active)focus(active.id);
+    }
+    useEffect(()=>{
+        if(mode!=='scroll'||contentsOpen||zoomedItem!==null||!scroll.current)return;
+        const viewport=scroll.current,timers=new Map<string,ReturnType<typeof setTimeout>>(),visible=new Set<string>();
+        const observer=new IntersectionObserver(entries=>{
+            for(const entry of entries) {
+                const id=(entry.target as HTMLElement).dataset.readerItem;
+                if(!id)continue;
+                if(entry.isIntersecting)visible.add(id);else visible.delete(id);
+                const item=items.find(item=>item.id===id);
+                const enough=entry.isIntersecting&&entry.boundingClientRect.height>0&&entry.intersectionRect.height>=entry.boundingClientRect.height/2;
+                if(item?.stepNumber&&enough&&!timers.has(id))timers.set(id,setTimeout(()=>{
+                    timers.delete(id);
+                    if(item.stepNumber===progress.total)setCompleted(true);
+                },1000));
+                if(!enough&&timers.has(id)){clearTimeout(timers.get(id)!);timers.delete(id);}
+            }
+            const top=viewport.getBoundingClientRect().top;
+            const candidates=items.filter(item=>visible.has(item.id)).sort((a,b)=>Math.abs((articles.current.get(a.id)?.getBoundingClientRect().top??Infinity)-top)-Math.abs((articles.current.get(b.id)?.getBoundingClientRect().top??Infinity)-top));
+            if(candidates[0])setSelected(candidates[0].id);
+        },{root:viewport,threshold:Array.from({length:21},(_,i)=>i/20)});
+        for(const item of items){const element=articles.current.get(item.id);if(element)observer.observe(element);}
+        return()=>{observer.disconnect();for(const timer of timers.values())clearTimeout(timer);};
+    },[items,mode,progress.total,contentsOpen,zoomedItem]);
+    const headingRef=(id:string)=>(element:HTMLElement|null)=>{if(element)headings.current.set(id,element);else headings.current.delete(id);};
+    function itemContent(item:DocumentReaderItem) {
+        const block=item.block,name=documentReaderItemName(item);
+        return <article key={item.id} id={`${prefix}-block-${item.id}`} data-reader-item={item.id} ref={element=>{if(element)articles.current.set(item.id,element);else articles.current.delete(item.id);}} className="document-reader-block">
+            <h3 ref={headingRef(item.id)} tabIndex={-1} className="document-reader-block-heading">{name}</h3>
+            {block.type==='step'&&<><DocumentBodyRenderer body={block.body} />{block.assetId?<DocumentReaderScreenshot key={`${block.id}:${block.assetId}`} step={block} mediaUrl={mediaUrl} onMediaFailure={onMediaFailure} onZoomOpenChange={zoomChanged} />:<p className="document-reader-note">This Step has no screenshot.</p>}
+                {block.sourceUrl&&safeBodyLink(block.sourceUrl)&&<p className="document-reader-source"><a href={block.sourceUrl} target="_blank" rel="noopener noreferrer nofollow">Open captured source: {block.sourceUrl} <span>(opens in a new tab)</span></a></p>}</>}
+                        {block.type==='divider'&&<DocumentDivider />}
+            {block.type==='gif'&&<DocumentReaderGif key={`${block.id}:${block.assetId}`} gif={block} mediaUrl={mediaUrl} onMediaFailure={onMediaFailure} />}
+            {(block.type==='text'||block.type==='tip'||block.type==='alert')&&<DocumentCallout type={block.type==='text'?undefined:block.type}><DocumentBodyRenderer body={block.body} /></DocumentCallout>}
+        </article>;
+    }
+    const outline=<nav aria-label="Document Contents" className="document-reader-contents-list">{draft.sections.map(section=><div key={section.id}>
+        <Button variant="neutral" className="document-reader-section-link" onClick={()=>choose(section.id)}>{section.title}</Button>
+        {items.filter(item=>item.sectionId===section.id).map(item=><Button key={item.id} variant="neutral" aria-current={active?.id===item.id?'step':undefined} onClick={()=>choose(item.id)}>{documentReaderItemName(item)}{active?.id===item.id&&<span className="sr-only"> · Current item</span>}</Button>)}
+    </div>)}</nav>;
+    function readAgain(){setCompleted(false);if(items[0])choose(items[0].id);}
+    return <section ref={root} className="document-reader" aria-label={context==='draft-preview'?'Private Document Draft preview':'Private Document Publication'}>
+        <div className="document-reader-header"><div><h2 tabIndex={-1}>{draft.title}</h2>{draft.summary&&<p className="document-reader-summary">{draft.summary}</p>}
+            <p className="document-reader-note">{context==='draft-preview'?'Private Draft preview · Existing Links keep their published copy.':'Private immutable Publication · A public Link is created separately.'}</p>
+            {context==='publication'&&publication&&<p className="document-reader-summary">Published {new Date(publication.publishedAt).toLocaleString()} by {publication.publishedBy.name}.</p>}</div>
+            <div className="document-reader-actions">{onBack&&<Button variant="neutral" onClick={onBack}>{context==='draft-preview'?'Back to editor':'Back'}</Button>}{onReview&&<Button onClick={onReview}>Review &amp; publish</Button>}</div>
+        </div>
+        <div className="document-reader-toolbar"><div role="group" aria-label="Reading mode"><Button variant="neutral" aria-pressed={mode==='scroll'} onClick={()=>switchMode('scroll')}>Scroll</Button><Button variant="neutral" aria-pressed={mode==='slides'} onClick={()=>switchMode('slides')}>Slides</Button></div>
+            <Button className="document-reader-contents-open" variant="neutral" onClick={openContents}>Contents · {draft.sections.length} Section{draft.sections.length===1?'':'s'}</Button>
+            <p role="status">{mode==='slides'?`Item ${active?items.indexOf(active)+1:0} of ${items.length} · `:''}{progress.total?`Step ${progress.current} of ${progress.total}`:`${items.length} content ${items.length===1?'item':'items'}`}</p>
+            {progress.total>0&&<progress max={progress.total} value={progress.current} aria-label="Current Step progress" />}
+        </div>
+        {!items.length?<div className="document-reader-empty"><EmptyStateIllustration kind="documents" /><h3>No visible content</h3><p>This snapshot has no blocks to read.</p></div>:<div className="document-reader-layout">
+            <aside className="document-reader-contents"><h3>Contents</h3>{outline}</aside>
+            <div className="document-reader-main">{mode==='scroll'?<div ref={scroll} className="document-reader-scroll" tabIndex={0} role="region" aria-label="Document reading area">{draft.sections.map(section=><section key={section.id} className="document-reader-section"><h2 ref={headingRef(section.id)} id={`${prefix}-section-${section.id}`} tabIndex={-1}>{section.title}</h2>{items.filter(item=>item.sectionId===section.id).map(itemContent)}</section>)}</div>
+                :<div className="document-reader-slide" tabIndex={0} role="region" aria-label="Document slide" onKeyDown={event=>{
+                    const target=event.target as HTMLElement, popup=target.closest('[data-slot="dialog-content"]');
+                    // The reader may itself be hosted in a full-screen dialog;
+                    // only a nested zoom/Contents dialog owns these Arrow keys.
+                    if(contentsOpen||target.closest('button,a,input,textarea,select')||(popup&&!popup.contains(event.currentTarget)))return;
+                    const next=event.key==='ArrowLeft'?before:event.key==='ArrowRight'?after:null;if(next){event.preventDefault();choose(next.id);}
+                }}>{completed?<div className="document-reader-completed"><EmptyStateIllustration kind="documents" /><h3 tabIndex={-1}>Reading complete</h3><p>You reached the end of this snapshot.</p><Button onClick={readAgain}>Read again</Button><Button variant="neutral" onClick={openContents}>Open Contents</Button></div>:active&&<><h2>{active.sectionTitle}</h2>{itemContent(active)}</>}</div>}
+                {mode==='scroll'&&completed&&<p role="status" className="document-reader-note">The final Step has been reached. You can continue reading or return to Contents.</p>}
+                <div className="document-reader-navigation"><Button variant="neutral" disabled={!before||completed&&mode==='slides'} onClick={()=>before&&choose(before.id)}>Previous{before?`: ${documentReaderItemName(before)}`:''}</Button>
+                    {after?<Button variant="neutral" disabled={completed&&mode==='slides'} onClick={()=>choose(after.id)}>Next: {documentReaderItemName(after)}</Button>:<Button disabled={completed&&mode==='slides'} onClick={()=>{setCompleted(true);if(mode==='slides')requestAnimationFrame(()=>root.current?.querySelector<HTMLElement>('.document-reader-completed h3')?.focus());}}>Finish reading</Button>}</div>
+            </div>
+        </div>}
+        <Dialog open={contentsOpen} onOpenChange={setContentsOpen}><DialogContent className="document-reader-contents-dialog" initialFocus={drawerHeading} finalFocus={()=>pendingFocus.current?headings.current.get(pendingFocus.current)??contentsTrigger.current:contentsTrigger.current}>
+            <DialogTitle ref={drawerHeading} tabIndex={-1}>Document Contents</DialogTitle><DialogDescription>Choose a Section or item to read.</DialogDescription>{outline}<Button variant="neutral" onClick={()=>setContentsOpen(false)}>Close Contents</Button>
+        </DialogContent></Dialog>
+    </section>;
+}
