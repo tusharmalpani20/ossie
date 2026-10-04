@@ -2,7 +2,7 @@ import { useId } from "react";
 import { Button } from "./button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select";
 
-type Props = { total: number; page: number; pageSize: number; onPage: (page: number) => void; onPageSize: (size: number) => void; disabled?: boolean };
+type Props = { total: number; page: number; pageSize: number; onPage: (page: number) => void; onPageSize?: (size: number) => void; disabled?: boolean };
 
 export function CollectionPagination({ total, page, pageSize, onPage, onPageSize, disabled = false }: Props) {
   const sizeId = useId();
@@ -15,6 +15,6 @@ export function CollectionPagination({ total, page, pageSize, onPage, onPageSize
     <div className="flex items-center gap-2"><Button variant="neutral" disabled={disabled || page <= 1} onClick={() => onPage(page - 1)}>Previous</Button>
       <div className="hidden items-center gap-2 lg:flex">{pageChoices.map((value, index) => <span className="flex items-center gap-2" key={value}>{index > 0 && value - pageChoices[index - 1]! > 1 && <span aria-hidden="true">…</span>}<Button variant={value === page ? "default" : "neutral"} aria-label={`Page ${value}`} aria-current={value === page ? "page" : undefined} disabled={disabled} onClick={() => onPage(value)}>{value}</Button></span>)}</div>
       <Button variant="neutral" disabled={disabled || page >= pageCount} onClick={() => onPage(page + 1)}>Next</Button></div>
-    <div className="flex items-center gap-2"><label htmlFor={sizeId} className="text-sm">Per page</label><Select value={pageSize} disabled={disabled} onValueChange={value => { if (value === 25 || value === 50 || value === 100) onPageSize(value); }}><SelectTrigger id={sizeId} className="w-24"><SelectValue>{pageSize}</SelectValue></SelectTrigger><SelectContent>{[25, 50, 100].map(size => <SelectItem key={size} value={size}>{size}</SelectItem>)}</SelectContent></Select></div>
+    {onPageSize && <div className="flex items-center gap-2"><label htmlFor={sizeId} className="text-sm">Per page</label><Select value={pageSize} disabled={disabled} onValueChange={value => { if (value === 25 || value === 50 || value === 100) onPageSize(value); }}><SelectTrigger id={sizeId} className="w-24"><SelectValue>{pageSize}</SelectValue></SelectTrigger><SelectContent>{[25, 50, 100].map(size => <SelectItem key={size} value={size}>{size}</SelectItem>)}</SelectContent></Select></div>}
   </nav>;
 }
