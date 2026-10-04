@@ -1,0 +1,35 @@
+/* A theme changes semantic tokens; shared components never carry a hard-coded palette. */
+:root,
+[data-ossie-theme="ossie-pop"] {
+  --background: #fafaff;
+  --foreground: #1f0f4d;
+  --surface: #ffffff;
+  --secondary-background: #e9e4ff;
+  --main: #6c4df6;
+  --main-foreground: #ffffff;
+  --muted-ink: #5d5277;
+  --accent: #e9e4ff;
+  --highlight: #ffc845;
+  --highlight-foreground: #1f0f4d;
+  --ink: #1f0f4d;
+  --border: #1f0f4d;
+  --radius: 10px;
+  --shadow: 4px 4px 0 var(--border);
+  --focus-ring: #6c4df6;
+  --hero-glow: #e9e4ff;
+  --hero-accent: #6c4df6;
+  --eyebrow: #ffc845;
+  --demo-card: #dff7f5;
+  --error: #b51f51;
+  --error-foreground: #ffffff;
+  --font-body: "DM Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
+}
+
+/* All shared controls consume these names; presets change their values once here. */
+[data-ossie-theme="confetti"] { --background:#fffdf6; --foreground:#22203b; --surface:#ffffff; --secondary-background:#ffe4f2; --main:#c71669; --main-foreground:#ffffff; --muted-ink:#56506b; --accent:#ffe4f2; --ink:#22203b; --border:#22203b; --radius:12px; --shadow:4px 4px 0 var(--border); --focus-ring:#a40852; --hero-glow:#ffe4f2; --hero-accent:#c71669; --eyebrow:#ffd54f; --highlight:#ffd54f; --highlight-foreground:#22203b; --demo-card:#d9f5ef; --error:#ad1b45; --error-foreground:#ffffff; }
+[data-ossie-theme="midnight-signal"] { --background:#101525; --foreground:#f3f5ff; --surface:#1b2235; --secondary-background:#2c3350; --main:#9a8bff; --main-foreground:#101525; --muted-ink:#c0c7e1; --accent:#2c3350; --ink:#f3f5ff; --border:#75809f; --radius:8px; --shadow:0 6px 24px #0006; --focus-ring:#bdb3ff; --hero-glow:#2c3350; --hero-accent:#b7acff; --eyebrow:#5ee0d6; --highlight:#5ee0d6; --highlight-foreground:#101525; --demo-card:#243c46; --error:#ff729b; --error-foreground:#101525; --font-display:"Sora Variable",sans-serif; --font-body:"Manrope Variable",sans-serif; }
+[data-ossie-theme="citrus-field"] { --background:#f6f9ed; --foreground:#182e24; --surface:#ffffff; --secondary-background:#dff3c7; --main:#2d8f57; --main-foreground:#ffffff; --muted-ink:#3e5e4c; --accent:#dff3c7; --ink:#182e24; --border:#182e24; --radius:6px; --shadow:3px 3px 0 var(--border); --focus-ring:#236f43; --hero-glow:#dff3c7; --hero-accent:#236f43; --eyebrow:#f6c64a; --highlight:#f6c64a; --highlight-foreground:#182e24; --demo-card:#fce4d9; --error:#a32a43; --error-foreground:#ffffff; --font-display:"Archivo Black",sans-serif; --font-body:"Archivo Variable",sans-serif; }
+[data-ossie-theme="atelier"] { --background:#f5f0e7; --foreground:#332b2a; --surface:#fffcf7; --secondary-background:#ebdee5; --main:#7c4d67; --main-foreground:#ffffff; --muted-ink:#625453; --accent:#ebdee5; --ink:#332b2a; --border:#91817c; --radius:4px; --shadow:0 2px 7px #332b2a20; --focus-ring:#7c4d67; --hero-glow:#ebdee5; --hero-accent:#7c4d67; --eyebrow:#e3bf86; --highlight:#c99b56; --highlight-foreground:#332b2a; --demo-card:#e9e1d4; --error:#a62948; --error-foreground:#ffffff; --font-display:"Fraunces Variable",serif; --font-body:"Source Sans 3 Variable",sans-serif; }
+[data-ossie-theme="quiet-current"] { --background:#f8fafc; --foreground:#26384a; --surface:#ffffff; --secondary-background:#e7eff8; --main:#436b9a; --main-foreground:#ffffff; --muted-ink:#526579; --accent:#e7eff8; --ink:#26384a; --border:#a6b6c8; --radius:12px; --shadow:0 2px 8px #26384a14; --focus-ring:#436b9a; --hero-glow:#e7eff8; --hero-accent:#436b9a; --eyebrow:#dce8f3; --highlight:#c8d9eb; --highlight-foreground:#26384a; --demo-card:#e9f4f4; --error:#a6284c; --error-foreground:#ffffff; --font-display:"Newsreader Variable",serif; --font-body:"Work Sans Variable",sans-serif; }
+

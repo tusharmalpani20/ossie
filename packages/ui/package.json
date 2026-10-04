@@ -12,7 +12,8 @@
     "./styles.css": "./src/styles/globals.css",
     "./components/*": "./src/components/ui/*.tsx",
     "./lib/*": "./src/lib/*.ts",
-    "./hooks/*": "./src/hooks/*.ts"
+    "./hooks/*": "./src/hooks/*.ts",
+    "./themes.css": "./src/styles/themes.css"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"
