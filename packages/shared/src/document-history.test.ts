@@ -251,3 +251,14 @@ test('Guide destination audits are readable without exposing target IDs or priva
   expect(result.label).toBe(label);expect(result.summary).toBe(`${label}.`);expect(JSON.stringify(result)).not.toContain('PRIVATE');expect(JSON.stringify(result)).not.toContain('private.example');
  }
 });
+
+
+test('Demo screenshot replacement fallback labels do not expose private metadata or add Document filters', () => {
+  const summary = { changes: { screenTitle: 'PRIVATE SCREEN', altText: 'PRIVATE ALT', sourceAssetId: 'PRIVATE SOURCE', replacementAssetId: 'PRIVATE IMAGE', guides: [{ body: 'PRIVATE BODY' }] } };
+  for (const [operation, label] of [
+    ['content.draft.demo_screen_replaced', 'Demo Screen screenshot replaced'],
+    ['content.draft.demo_screen_replacement_undone', 'Demo Screen screenshot replacement undone'],
+    ['content.draft.demo_screen_replacement_redone', 'Demo Screen screenshot replacement redone'],
+  ]) expect(historyOperationInfo(operation!, summary)).toEqual({ type: 'demo-screen-replacement', label, summary: `${label}.` });
+  expect(DOCUMENT_HISTORY_FILTERS.some(item => (item.value as string) === 'demo-screen-replacement')).toBe(false);
+});

@@ -33,9 +33,9 @@ test("Ordering and destination originals/inverses have fixed readable mappings, 
     expect(demoHistoryOperationInfo(`content.draft.demo_guide_destination_${suffix}`, { changes: { url: "https://PRIVATE.test", screenId: "PRIVATE", chapterId: "PRIVATE" } })).toEqual({ type: "demo-guide-destination", label, summary: `${label}.` });
 });
 test("Filters expose exactly supported Demo families and each mapped operation has one filter", () => {
-  expect(DEMO_HISTORY_FILTERS.map(filter => filter.value)).toEqual(["all", "creation", "editing", "demo-chapter-insertion", "demo-chapter-deletion", "demo-chapter-order", "demo-screen-insertion", "demo-screen-duplication", "demo-screen-deletion", "demo-screen-order", "demo-guide-insertion", "demo-guide-deletion", "demo-guide-destination", "restoration", "other"]);
-  expect(DEMO_HISTORY_OPERATIONS).toHaveLength(33);
-  expect(new Set(DEMO_HISTORY_OPERATIONS.map(info => info.operation)).size).toBe(33);
+  expect(DEMO_HISTORY_FILTERS.map(filter => filter.value)).toEqual(["all", "creation", "editing", "demo-chapter-insertion", "demo-chapter-deletion", "demo-chapter-order", "demo-screen-insertion", "demo-screen-duplication", "demo-screen-deletion", "demo-screen-replacement", "demo-screen-order", "demo-guide-insertion", "demo-guide-deletion", "demo-guide-destination", "restoration", "other"]);
+  expect(DEMO_HISTORY_OPERATIONS).toHaveLength(36);
+  expect(new Set(DEMO_HISTORY_OPERATIONS.map(info => info.operation)).size).toBe(36);
   for (const info of DEMO_HISTORY_OPERATIONS) expect(DEMO_HISTORY_FILTERS.some(filter => filter.value === info.type)).toBe(true);
 });
 
@@ -59,4 +59,15 @@ test('Screen duplication and its inverses have a distinct readable filter withou
     ['content.draft.demo_screen_duplicate_undone', 'Demo Screen duplication undone'],
     ['content.draft.demo_screen_duplicate_redone', 'Demo Screen duplication redone'],
   ]) expect(demoHistoryOperationInfo(operation!, summary)).toEqual({ type: 'demo-screen-duplication', label, summary: `${label}.` });
+});
+
+
+test('Screen screenshot replacement and inverses expose fixed labels without private image or Guide metadata', () => {
+  const summary = { changes: { screenTitle: 'PRIVATE SCREEN', altText: 'PRIVATE ALT', sourceAssetId: 'PRIVATE SOURCE', replacementAssetId: 'PRIVATE IMAGE', guides: [{ body: 'PRIVATE BODY' }] }, history: { before: 'PRIVATE SNAPSHOT' } };
+  for (const [operation, label] of [
+    ['content.draft.demo_screen_replaced', 'Demo Screen screenshot replaced'],
+    ['content.draft.demo_screen_replacement_undone', 'Demo Screen screenshot replacement undone'],
+    ['content.draft.demo_screen_replacement_redone', 'Demo Screen screenshot replacement redone'],
+  ]) expect(demoHistoryOperationInfo(operation!, summary)).toEqual({ type: 'demo-screen-replacement', label, summary: `${label}.` });
+  expect(DEMO_HISTORY_FILTERS).toContainEqual({ value: 'demo-screen-replacement', label: 'Screen screenshot replacement' });
 });

@@ -2,7 +2,7 @@ import type { DemoDraft } from "./draft-types";
 export type DemoHistoryType =
   | "creation" | "editing" | "restoration" | "other"
   | "demo-chapter-insertion" | "demo-chapter-deletion" | "demo-chapter-order"
-  | "demo-screen-insertion" | "demo-screen-deletion" | "demo-screen-order" | "demo-screen-duplication"
+  | "demo-screen-insertion" | "demo-screen-deletion" | "demo-screen-replacement" | "demo-screen-order" | "demo-screen-duplication"
   | "demo-guide-insertion" | "demo-guide-deletion" | "demo-guide-destination";
 export type DemoHistoryContext = {
   id: string;
@@ -61,6 +61,7 @@ export const DEMO_HISTORY_FILTERS: ReadonlyArray<{ value: DemoHistoryType | "all
   { value: "demo-screen-insertion", label: "Screen insertion" },
   { value: "demo-screen-duplication", label: "Screen duplication" },
   { value: "demo-screen-deletion", label: "Screen deletion" },
+  { value: "demo-screen-replacement", label: "Screen screenshot replacement" },
   { value: "demo-screen-order", label: "Screen order" },
   { value: "demo-guide-insertion", label: "Guide insertion" },
   { value: "demo-guide-deletion", label: "Guide deletion" },
@@ -90,6 +91,9 @@ export const DEMO_HISTORY_OPERATIONS: ReadonlyArray<{ operation: string; type: D
   { operation: "content.draft.demo_screen_deleted", type: "demo-screen-deletion", label: "Demo Screen deleted" },
   { operation: "content.draft.demo_screen_delete_undone", type: "demo-screen-deletion", label: "Demo Screen deletion undone" },
   { operation: "content.draft.demo_screen_delete_redone", type: "demo-screen-deletion", label: "Demo Screen deletion redone" },
+  { operation: "content.draft.demo_screen_replaced", type: "demo-screen-replacement", label: "Demo Screen screenshot replaced" },
+  { operation: "content.draft.demo_screen_replacement_undone", type: "demo-screen-replacement", label: "Demo Screen screenshot replacement undone" },
+  { operation: "content.draft.demo_screen_replacement_redone", type: "demo-screen-replacement", label: "Demo Screen screenshot replacement redone" },
   { operation: "content.draft.demo_screen_moved", type: "demo-screen-order", label: "Demo Screen moved" },
   { operation: "content.draft.demo_screen_move_undone", type: "demo-screen-order", label: "Demo Screen move undone" },
   { operation: "content.draft.demo_screen_move_redone", type: "demo-screen-order", label: "Demo Screen move redone" },
