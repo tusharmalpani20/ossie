@@ -1,0 +1,21 @@
+# Slice069: Demo screenshot replacement
+
+Status: implementation in progress; no replacement UI or server behavior accepted yet.
+
+## Scope and review
+
+Project editors replace a visible Demo Screen image with an existing image from the same Project Library. Explicitly review the current Screen, destination original, intrinsic dimensions, meaningful alt text and whether to keep or remove its currently visible Guides. Keep is the initial choice. Points remain literally source-normalized; contrasting aspect ratios change displayed pixel positions and require human assessment. Remove retains the same Guide maps and payloads for Undo/history; independently hidden Guides stay hidden. Retain Screen identity, title, Chapter/gap and native text/order containers. No new asset, silent destination rewrite or Publication mutation occurs. Broken inbound Guide destinations remain repairable Draft issues.
+
+Actual Library desktop/narrow frames4Jzrb91_wR/NS7-zlMOkG and screenshot-failure jgR2wEgIuU/gigdG3XG1l were personally inspected. Reuse Project Library picker, shared Dialog/sheet, Radio, Button and semantic tokens. Keep the original octopus. A replacement-specific review adapts the existing full retained Screen review; compare current/requested images and Guide positions, with stacked narrow content and reachable44px actions. Missing current media retains reviewable labels/Guides and allows repair; only the destination original must be verified. Loading, empty/search, destination failure/Retry, pending, unknown Check, stale fresh review, offline and private access clearing need explicit behavior.
+
+## Boundaries
+
+Add a separate semantic operation family, preserving existing lifecycle wire contracts. Strict reviewed source/revision and immutable original before/after snapshots guard the first replacement; actor/source-linked inverses use latest own operation and causal barriers. Server-authoritative asset metadata supplies dimensions. Verify destination original hash/full decode, including Undo's destination. Authorization precedes exact replay; uncertain outcomes use exact actor UUID GET without POST resend. Generation retirement cannot merge obsolete state or register old history. Persist native Draft/projection, revision, History, Audit, retained media claims, Project changes, receipt and causality atomically under existing room serialization, session and owner-lease guards. Purge scrubs private replacement receipts.
+
+Shared mutation preflights a scratch document and byte budget before modifying the caller. Preserve native containers and literal full payloads, adopting captured Guide ownership only on removal. Undo restores only operation-owned image/alt and reviewed removed membership; it must not overwrite peer text or previously hidden Guides. Add image scalar Item ownership to Screen causality and source-image context to numeric point proposals, fencing equal-value replacement round trips. Review cross-family lifecycle/move/destination/native history guards before server acceptance. Raw image/lifecycle updates remain denied.
+
+## Verification and delivery
+
+Focused tests cover landscape-to-portrait keep/remove, padded bodies/appearance, captured/managed and previously hidden Guides, retained native identity, inverse membership, invalid/stale state without partial mutation and state-size bounds. Distinct server tests cover same-Project media, missing-current repair, missing-destination rejection, roles, authorization before replay, atomic rollback, raw-update rejection, actor chronology/foreign round trips and exact cold/old-generation recovery. Client tests cover frozen full review/digests, stale image proposals and unknown recovery. Run bun run check after code changes.
+
+Acceptance requires actual desktop/narrow two-actor browser checks, readable coordinate comparison, keyboard/focus, real failures/disconnection/access loss and independently declared synthetic mutations with complete immutable History/Audit/receipt/native/media proofs. Record accessibility/theme/zoom limits. Commit small coherent changes on existing main. GitHub push remains subject to the earlier automatic approval rejection; local implementation continues. Other Overlay kinds, crop/fit, existing-Draft capture and distribution remain subsequent work.
