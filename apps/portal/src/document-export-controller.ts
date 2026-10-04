@@ -76,7 +76,7 @@ export class DocumentExportController {
   }
   private async review(sequence: number): Promise<DocumentExportReview> {
     const response = await this.transport(`${this.path()}/review`, { credentials: 'same-origin', cache: 'no-store', signal: this.abort!.signal });
-    if (!this.current(sequence)) throw new Error('Export cancelled.');
+    if (!this.current(sequence)) { void response.body?.cancel().catch(() => {}); throw new Error('Export cancelled.'); }
     if (!response.ok) return this.responseError(response, sequence);
     const bytes = await body(response, 128 * 1024, () => this.current(sequence));
     const next = validatedReview(JSON.parse(new TextDecoder().decode(bytes)), this.contentId, this.projectId);
@@ -174,6 +174,13 @@ export class DocumentExportController {
       else { this.view.phase = 'error'; this.view.error = error instanceof Error ? error.message : 'Download authority could not be confirmed. Retry.'; }
       return null;
     } finally { this.finish(sequence); if (!this.current(sequence)) return null; }
+  }
+  /** Hidden tabs retire requests and authority, while retaining already verified output bytes. */
+  pause() {
+    if (!this.active || !this.readable) return;
+    this.sequence++; this.abort?.abort(); this.abort = null; this.busy = false; this.verified = false;
+    this.view = { ...this.view, reviewLoading: false, phase: this.view.artifact ? 'ready' : 'idle', error: '' };
+    this.changed();
   }
   cancel() {
     if (!this.active) return;

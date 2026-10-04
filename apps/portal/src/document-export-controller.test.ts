@@ -200,3 +200,58 @@ test('PDF and ZIP receipts reject cross-format filenames, MIME and body signatur
     await controller.loadReview(); expect(await controller.prepare(selected)).toBeNull(); expect(controller.view.artifact).toBeNull();
   }
 });
+
+test('pausing an inactive Export tab preserves confirmed output but requires a fresh review and download authority', async () => {
+  let posts = 0, reads = 0, mode = 'ok', lost = 0;
+  const controller = new DocumentExportController(contentId, projectId, () => {}, () => { lost++; }, async (input, init) => {
+    if (init?.method === 'POST') { posts++; return receipt(pathId(input)); }
+    reads++;
+    return mode === 'ok' ? Response.json(review) : new Response(null, { status: 404 });
+  });
+  await controller.loadReview();
+  const artifact = await controller.prepare(proposal);
+  expect(artifact).not.toBeNull();
+  controller.pause();
+  expect(controller.view.artifact).toBe(artifact);
+  expect(controller.view.phase).toBe('ready');
+  expect(await controller.prepare(proposal)).toBeNull();
+  expect(posts).toBe(1); expect(reads).toBe(1);
+  expect(await controller.loadReview()).toEqual(review);
+  expect(controller.view.artifact).toBe(artifact);
+  expect(await controller.authorizeDownload()).toBe(artifact);
+  expect(reads).toBe(3);
+  expect(artifact?.bytes).toEqual(zip); expect(artifact?.proposal).toEqual(proposal);
+  expect(artifact?.filename).toBe('guide-unpublished-draft-html.zip');
+  controller.pause(); controller.cancel(); expect(controller.view.artifact).toBeNull();
+  await controller.loadReview(); await controller.prepare(proposal);
+  controller.pause(); mode = 'denied';
+  expect(await controller.authorizeDownload()).toBeNull();
+  expect(controller.view.artifact).toBeNull(); expect(controller.view.review).toBeNull(); expect(lost).toBe(1);
+});
+
+test('pause aborts unfinished preparation and download checks; late success or denial cannot deliver or restore state', async () => {
+  const postEntered = deferred<void>(), latePost = deferred<Response>();
+  let postId = '', signal: AbortSignal | null | undefined, lost = 0;
+  const controller = new DocumentExportController(contentId, projectId, () => {}, () => { lost++; }, async (input, init) => {
+    if (init?.method !== 'POST') return Response.json(review);
+    postId = pathId(input); signal = init.signal; postEntered.resolve(); return latePost.promise;
+  });
+  await controller.loadReview(); const preparing = controller.prepare(proposal); await postEntered.promise;
+  controller.pause(); expect(signal?.aborted).toBe(true);
+  expect(controller.view.artifact).toBeNull(); expect(controller.view.phase).toBe('idle');
+  latePost.resolve(await receipt(postId)); expect(await preparing).toBeNull(); expect(controller.view.artifact).toBeNull();
+  const checkEntered = deferred<void>(), lateCheck = deferred<Response>(); let checks = false;
+  const ready = new DocumentExportController(contentId, projectId, () => {}, () => { lost++; }, async (input, init) => {
+    if (init?.method === 'POST') return receipt(pathId(input));
+    if (!checks) return Response.json(review);
+    signal = init?.signal; checkEntered.resolve(); return lateCheck.promise;
+  });
+  await ready.loadReview(); const artifact = await ready.prepare(proposal); checks = true;
+  const checking = ready.authorizeDownload(); await checkEntered.promise; ready.pause();
+  expect(signal?.aborted).toBe(true); expect(ready.view.artifact).toBe(artifact); expect(ready.view.phase).toBe('ready');
+  let bodyCancelled = false;
+  lateCheck.resolve(new Response(new ReadableStream({ cancel() { bodyCancelled = true; } }), { status: 401 }));
+  expect(await checking).toBeNull(); expect(bodyCancelled).toBe(true);
+  expect(lost).toBe(0); expect(ready.view.artifact).toBe(artifact);
+  ready.dispose(); expect(ready.view.artifact).toBeNull(); expect(ready.view.review).toBeNull();
+});

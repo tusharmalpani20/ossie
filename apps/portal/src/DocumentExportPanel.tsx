@@ -28,6 +28,7 @@ export function DocumentExportPanel(props: Props) {
   const initialPublication = useRef(props.initialPublicationId);
   const lost = useRef(props.onAccessLost); lost.current = props.onAccessLost;
   const mounted = useRef(false);
+  const active = useRef(props.active); active.current = props.active;
   useEffect(() => {
     mounted.current = true;
     const runtime = new DocumentExportController(props.contentId, props.projectId, () => {
@@ -45,11 +46,11 @@ export function DocumentExportPanel(props: Props) {
   useEffect(() => {
     const runtime = controller.current;
     if (!runtime) return;
-    if (!props.active) { runtime.cancel(); setDownloadStatus(''); return; }
+    if (!props.active) { runtime.pause(); setDownloadStatus(''); return; }
     void runtime.loadReview();
-    const refresh = () => { if (document.visibilityState === 'visible') void runtime.loadReview(); };
+    const refresh = () => { if (active.current && document.visibilityState === 'visible') void runtime.loadReview(); };
     window.addEventListener('focus', refresh); window.addEventListener('online', refresh); document.addEventListener('visibilitychange', refresh);
-    return () => { window.removeEventListener('focus', refresh); window.removeEventListener('online', refresh); document.removeEventListener('visibilitychange', refresh); runtime.cancel(); };
+    return () => { window.removeEventListener('focus', refresh); window.removeEventListener('online', refresh); document.removeEventListener('visibilitychange', refresh); runtime.pause(); };
   }, [props.active, props.contentId, props.projectId, props.initialPublicationId]);
   const review = view.review;
   const publications = [...props.publications];
@@ -63,7 +64,7 @@ export function DocumentExportPanel(props: Props) {
     else if (review.canExportDraft) setSource({ ...review.draft.source });
   }, [review, source, props.initialPublicationId, props.publications]);
   const preparing = view.phase === 'preparing' || view.phase === 'checking-download';
-  const disabled = props.busy || preparing;
+  const disabled = !props.active || props.busy || preparing;
   const chosen = source?.kind === 'publication' ? publications.find(item => item.id === source.publicationId) : null;
   const sourceValue = source?.kind === 'draft' ? 'draft' : source?.publicationId ?? '';
   const staleDraft = source?.kind === 'draft' && review && JSON.stringify(source) !== JSON.stringify(review.draft.source);
@@ -82,17 +83,17 @@ export function DocumentExportPanel(props: Props) {
   }
   async function prepare() {
     const runtime = controller.current;
-    if (!runtime || !source || !review) return;
+    if (!active.current || !runtime || !source || !review) return;
     setDownloadStatus('');
     const common = { source, publicationTheme: review.publicationTheme, publicationFontPair: review.publicationFontPair, options };
     await runtime.prepare(format === 'pdf' ? { ...common, format, pdf } : { ...common, format });
   }
   async function download() {
     const runtime = controller.current;
-    if (!runtime) return;
+    if (!active.current || !runtime) return;
     setDownloadStatus('');
     const artifact = await runtime.authorizeDownload();
-    if (!artifact || !mounted.current || runtime !== controller.current) return;
+    if (!artifact || !mounted.current || !active.current || runtime !== controller.current) return;
     const url = URL.createObjectURL(new Blob([new Uint8Array(artifact.bytes)], { type: artifact.proposal.format === 'pdf' ? 'application/pdf' : 'application/zip' }));
     objectUrls.current.add(url);
     const anchor = document.createElement('a'); anchor.href = url; anchor.download = artifact.filename;
