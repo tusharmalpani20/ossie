@@ -1,6 +1,6 @@
 # Immutable Demo Publication — slice081
 
-Status: source and design review in progress. No Demo Publish route, immutable Demo copy or public playback is claimed. The full goal retains remaining Overlay authoring, crop, existing-Draft capture, content lifecycle, Demo Links/Embed/analytics, Link management and verified self-host deployment.
+Status: shared readiness/contracts and immutable Demo persistence/private HTTP routes are implemented and verified locally. Client review, immutable playback and public distribution remain unfinished. The full goal retains remaining Overlay authoring, crop, existing-Draft capture, content lifecycle, Demo Links/Embed/analytics, Link management and verified self-host deployment.
 
 ## Purpose and source boundary
 
@@ -35,3 +35,5 @@ Commit plan, shared validation/contracts, persistence/HTTP, client recovery, rev
 Preparation evidence: plan committed0f84255. Actual createApi HTTP review of an authorized saved empty Demo expected200 but returned404 (`/tmp/ossie-demo-publication-http-red-081.log`); the disposable suite completed teardown. Shared content/navigation readiness and strict immutable proposal/recovery metadata are now under root review; no server or UI acceptance is claimed.
 
 Doop review inspected all12 publish-state screenshots independently. Ready jHZwFWcjK8/IqUDOGRJ45 now says Current publication appearance and explains that Links use the Organization's current theme/fonts. Confirmed JSuAFsBcgd/rFQ9h4-zT9 removes a saved-theme implication. Other eight blocker/pending/media-failure/unknown frames were unchanged. Root personally inspected corrected ready, exact blocker and unknown narrow frames; footer actions fit. No unresolved human feedback was encountered. Static frames still do not prove runtime recovery, authority or immutability.
+
+Verified backend checkpoints: shared readiness/receipt contracts9140fb5; active Document recovery correction0ac6e40; Demo persistence, migration053, generic kind dispatch and lifecycle accountingb7a3aac. Actual API regressions pass34 tests/534 assertions across Demo, Document and Project lifecycle (`/tmp/ossie-publication-boundaries-http-root-081.log`); shared readiness/receipt tests pass9/53. Corrupt source/claims/dimensions/audit/actor receipts, hidden originals, stale proposals, concurrent UUIDs, session expiry, abort rollback and deleted-content recovery are covered. Required stable `bun run check` passes (`/tmp/ossie-publication-boundaries-stable-workspace-081.log`). Disposable test state was removed. No application migration, Demo publishing UI, public player/Link/Embed/analytics or native acceptance is claimed. Cropped publication remains blocked rather than silently rendered uncropped.
