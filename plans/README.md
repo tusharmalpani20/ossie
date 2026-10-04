@@ -4,7 +4,7 @@ Implementation plans for the new Ossie live here. The initial project setup is i
 
 ## Packaged HTML Document export — slice074
 
-[Plan074](074-document-html-export.md) starts the first complete authorized Document export/download path, defaulting to an immutable Publication with a separate fenced Unpublished saved Draft option. Offline HTML/media/theme fidelity and actual downloads require verification. Packaged Markdown and PDF remain required subsequent formats, alongside analytics, Demo distribution and deployment.
+[Plan074](074-document-html-export.md) accepts the authorized HTML ZIP preparation and explicit Download path, defaulting to an immutable Publication with a separate fenced Unpublished saved Draft option. Actual browser downloads, extracted local files, crop/ordered annotations, original PNG/animated GIF bytes, all six bundled theme/font pairs, Member access loss, cancellation/retry and unchanged-source proofs pass. Required checks and scoped accessibility pass; limitations and cleanup are recorded. Packaged Markdown and PDF remain required, alongside analytics, Demo distribution and deployment. Commits remain local pending push authorization.
 
 ## Document Embed configuration — slice073
 
