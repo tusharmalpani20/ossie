@@ -1,5 +1,10 @@
 import { expect, test } from 'bun:test';
 import { portalShellHeaders } from './portal-shell-headers';
+test('only the exact isolated private preview viewer allows same-origin framing',()=>{
+ const path='/_preview/documents/01K6C0B4B6RKFZC8H4WDE8GJXY/links/01K6C0B4B6RKFZC8H4WDE8GJXZ';
+ const headers=new Headers(portalShellHeaders(path));expect(headers.get('content-security-policy')).toBe("frame-ancestors 'self'");expect(headers.get('x-frame-options')).toBe('SAMEORIGIN');
+ for(const invalid of [path+'/editor',path+'/',path.toLowerCase(),path.replace('/links/','/links/%30')]){const denied=new Headers(portalShellHeaders(invalid));expect(denied.get('content-security-policy')).toBe("frame-ancestors 'none'");expect(denied.get('x-frame-options')).toBe('DENY');}
+});
 
 test('only exact public Link shells permit website framing', () => {
   const publicHeaders = new Headers(portalShellHeaders('/ossie-team/onboarding/share/first-run'));

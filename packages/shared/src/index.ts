@@ -91,3 +91,4 @@ export * from './document-publication-readiness';
 export * from './document-publication-operations';
 export * from './document-link-operations';
 export * from './public-link-path';
+export * from './document-embed';
