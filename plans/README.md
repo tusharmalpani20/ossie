@@ -8,7 +8,7 @@ Implementation plans for the new Ossie live here. The initial project setup is i
 
 ## Demo summaries and complete Project analytics — slice083
 
-[Plan083](083-demo-summary-project-analytics.md) implements local mixed Document/Demo Project totals, fixed Demo summaries and shared reporting controls/navigation. Root actual HTTP22/508, focused41/313 and required workspace checks pass; all18 matching Project/Demo Doop states are inspected. Native browser acceptance and owned cleanup remain pending. No migration/new visitor data/deployment/push is claimed; the full build remains active.
+[Plan083](083-demo-summary-project-analytics.md) accepts local mixed Document/Demo Project totals, fixed Demo summaries and shared reporting controls/navigation. Root actual HTTP22/508, focused41/313 and required workspace checks pass; all18 matching Project/Demo Doop states are inspected. Native desktop/narrow drilldown/filter/Retry/Member-loss, both-kind details/Share entry and unpublished zero checks pass with exact unchanged-source proofs and owned cleanup. The plan records two unexpected fixture terminations, excluded transient screenshots and remaining shell/theme/zoom/accessibility/action-label limits. No migration/new visitor data/deployment/push is claimed; the full build remains active.
 
 ## Per-Document analytics summary — slice079
 
