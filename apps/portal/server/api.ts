@@ -1,4 +1,5 @@
 import { contentLifecycleRoutes, type ContentLifecycleService } from './content-lifecycle-routes';
+import { contentRecoveryRoutes, type ContentRecoveryService } from './content-recovery-routes';
 import { documentExportRoutes } from './document-export-routes';
 import { documentLinkPreviewRoutes } from './document-link-preview';
 import { documentLinkRoutes } from './document-link-routes';
@@ -61,7 +62,7 @@ function cookie(request: Request, credential: string, clear = false, publicOrigi
   const secure = new URL(publicOrigin || request.url).protocol === "https:";
   return `${cookieName}=${credential}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${clear ? 0 : 2592000}${secure ? "; Secure" : ""}`;
 }
-export function createApi(db: SQL, publicOrigin?: string, storageOptions?: MediaStorageOptions, documentMoves?: (DocumentMoveService & Partial<ContentLifecycleService>) | null) {
+export function createApi(db: SQL, publicOrigin?: string, storageOptions?: MediaStorageOptions, documentMoves?: (DocumentMoveService & Partial<ContentLifecycleService> & Partial<ContentRecoveryService>) | null) {
   const configuredOrigin = publicOrigin ? new URL(publicOrigin).origin : undefined;
   const storage = mediaStorageConfig(storageOptions);
   async function state(auth: Session | null, queryDb: SQL | TransactionSQL = db) {
@@ -119,6 +120,8 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
       if (extensionResponse) return extensionResponse;
       const contentLifecycleResponse = await contentLifecycleRoutes(request,auth,documentMoves,configuredOrigin);
       if(contentLifecycleResponse)return contentLifecycleResponse;
+      const contentRecoveryResponse = await contentRecoveryRoutes(request,auth,documentMoves);
+      if(contentRecoveryResponse)return contentRecoveryResponse;
       const calloutResponse = await documentCalloutRoutes(request,auth,documentMoves,configuredOrigin);
       if(calloutResponse)return calloutResponse;
       const guideDestinationResponse=await demoGuideDestinationRoutes(request,auth,documentMoves,configuredOrigin);
