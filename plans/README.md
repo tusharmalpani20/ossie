@@ -2,6 +2,10 @@
 
 Implementation plans for the new Ossie live here. The initial project setup is intentionally small; feature plans will be written against the new product model.
 
+## Demo summaries and complete Project analytics — slice083
+
+[Plan083](083-demo-summary-project-analytics.md) implements local mixed Document/Demo Project totals, fixed Demo summaries and shared reporting controls/navigation. Root actual HTTP22/508, focused41/313 and required workspace checks pass; all18 matching Project/Demo Doop states are inspected. Native browser acceptance and owned cleanup remain pending. No migration/new visitor data/deployment/push is claimed; the full build remains active.
+
 ## Per-Document analytics summary — slice079
 
 [Plan079](079-document-analytics-summary.md) implements the active Document summary between Project and per-Link reporting, reusing the authorized full cohort aggregate and 25-Link pages without new collection or storage. Strict content identity, weighted completion, unpublished/no-Link zero and status/date/page context are verified. Required workspace checks, focused shared/controller 14/115 and actual HTTP 18/342 tests pass. Native desktop/narrow details/Share entry, pagination/drilldown/back, real loading/error/retry, keyboard validation/status and Member-loss checks pass with unchanged source/activity proofs. The plan records owned fixture cleanup, one incomplete narrow contrast check and manual table contrast verification, plus unverified date-picker typing/touch/zoom/all-theme coverage. Eight actual Doop state frames are reviewed separately from runtime fixture evidence. Demo summaries/analytics/distribution, remaining authoring/appearance and verified deployment remain required; commits are local and no GitHub push is claimed.

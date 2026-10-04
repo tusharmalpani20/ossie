@@ -469,3 +469,14 @@ Loading and failed initial reads withhold Current preset/font claims; shape-matc
 Unknown outcome retains the exact attempted preview and offers Check status while Save and Cancel remain blocked. Its copy separates the recovered operation outcome from the fresh read needed to confirm latest appearance. Font failure explicitly labels the readable system fallback as different from the selected Sora + Manrope pair, disables Save and retains Cancel/Retry fonts. Confirmed publication context uses Ossie Pop and its default Bricolage Grotesque/DM Sans pair in these synthetic examples; an Admin publication change restyles existing Links without changing immutable content.
 
 All twelve new actual renders were screenshot reviewed for fit, spacing, hierarchy, contrast, alignment, realistic content and logos. Original octopus and established Ossie Pop/settings control anatomy remain; no existing frames were edited. Desktop footer clipping was corrected before handoff, and the narrow font-failure composition keeps all three actions visible. These static references do not prove runtime recovery, permissions, font availability, keyboard behavior or accessibility. [Plan080](../plans/080-organization-appearance.md) records separate implementation and browser acceptance evidence.
+
+## Demo analytics summary references — slice083
+
+| State | Desktop1280×800 | Narrow390×844 |
+| --- | --- | --- |
+| Populated | `vglsWZ7nzx` | `vU61DLBotS` |
+| No Links | `QOyB_e1_7v` | `a6ZPb_XRE9` |
+| Loading | `_HQM4rNOKU` | `xdwtJwJN_h` |
+| Request failed | `upanesSuwC` | `7TnBTl8o1D` |
+
+Root personally screenshot-reviewed all eight. Existing frames remain untouched. The new references use the approved Document summary composition, original octopus/separate SVG state art, real UTC labels, independent Link rows and weighted explicit-Finish completion. Unverified loading/failure headings expose no Demo title or totals. Runtime keeps Apply available to supersede an older request, refining the disabled loading mockup. These static4views/4started/2completed figures are separate from later native fixtures; see [plan083](../plans/083-demo-summary-project-analytics.md).
