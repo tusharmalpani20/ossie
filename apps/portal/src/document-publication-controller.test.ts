@@ -470,3 +470,22 @@ test("a failed Check cannot establish absence or permit another POST", async () 
     expect(f.calls).toHaveLength(3);
   }
 });
+
+test("an initial interrupted review does not infer Publish denial from an unknown role", async () => {
+  const controller = new DocumentPublicationController(
+    createId(),
+    createId(),
+    {
+      source: () => null,
+      online: () => false,
+      canPublish: () => false,
+      canRead: () => true,
+    },
+    () => {},
+  );
+  controller.sourceChanged();
+  expect(controller.view.publishDenied).toBe(false);
+  expect(controller.view.accessDenied).toBe(false);
+  expect(controller.view.stale).toBe(true);
+  controller.destroy();
+});

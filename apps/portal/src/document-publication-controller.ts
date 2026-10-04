@@ -156,7 +156,10 @@ export class DocumentPublicationController {
     if (stale || this.view.phase === "reviewing") this.reviewInvalidated = true;
     this.publishView({
       stale: this.view.stale || stale || this.view.phase === "reviewing",
-      publishDenied: !this.context.canPublish(),
+      // Before a review exists, false may mean the Project role is not loaded yet.
+      publishDenied: this.reviewed
+        ? !this.reviewed.canPublish || !this.context.canPublish()
+        : this.view.publishDenied,
     });
   }
 

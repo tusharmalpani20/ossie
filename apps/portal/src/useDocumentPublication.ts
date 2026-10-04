@@ -185,10 +185,23 @@ export function useDocumentPublication(inputs: DocumentPublicationInputs) {
       const source = await current.source.prepare();
       if (
         runtime.current !== current ||
-        sequence !== preparation.current.sequence ||
-        !source
+        sequence !== preparation.current.sequence
       )
         return null;
+      if (!source) {
+        // Preparation also returns null when a live editor change cancels its
+        // snapshot. Disposal/access loss stay silent; a current reader needs a next step.
+        if (current.source.canRead()) {
+          current.controller.sourceChanged();
+          const latest = callbacks.current;
+          setPreparationError(
+            !latest.online || !latest.connected || !latest.savedSafe()
+              ? "Save and reconnect before reviewing this Document."
+              : "The saved Document changed. Review its current content.",
+          );
+        }
+        return null;
+      }
       return await current.controller.review();
     } catch (error) {
       if (
