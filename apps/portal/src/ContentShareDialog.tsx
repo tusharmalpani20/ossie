@@ -84,6 +84,9 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
   const renameInvoker = useRef<HTMLElement | null>(null);
   const backFromRename = () => {
     if (links.busy) return;
+    // Keep focus inside the dialog before removing Rename's focused control;
+    // otherwise Base UI queues popup focus after our restored invoker focus.
+    popup.current?.focus();
     setRename(null);
     links.dismiss();
     const invokerId = renameInvoker.current?.id;
