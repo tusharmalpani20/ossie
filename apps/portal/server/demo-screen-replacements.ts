@@ -125,7 +125,7 @@ export async function readDemoScreenReplacementOperation(db: SQL, auth: Session,
     return authenticatedMutation(db, auth, async tx => {
         const row = await authority(tx, auth, id), saved = await prior(tx, auth.user_id, operationId);
         match(saved, id, generation);
-        if (!saved && row.generation !== generation) throw conflict();
+        // Exact authorized absence permits recovery even after Draft retirement.
         const operation = saved ? receipt(saved) : null;
         await finish(tx, auth, assertOwner);
         return { operation, ...current(row, id) };

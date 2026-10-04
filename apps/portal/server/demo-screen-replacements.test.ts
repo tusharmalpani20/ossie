@@ -715,6 +715,10 @@ test("cold old-generation recovery avoids current-image verification and purge s
   expect(status.status).toBe(200);
   expect(replay.data.content.generation).toBe(2);
   expect(status.data.operation).toEqual(saved.data.operation);
+  const absent = await request(s.id, crypto.randomUUID(), s.actor.client);
+  expect(absent.status).toBe(200);
+  expect(absent.data.operation).toBeNull();
+  expect(absent.data.content.generation).toBe(2);
   expect(await durable(s)).toEqual(before);
   await fixture.db.begin((tx) => purgeProjectContents(tx, s.projectId));
   const tombstone = (
