@@ -3,6 +3,7 @@ import type { DocumentGif, DocumentStep } from '@ossie/shared';
 import { Button } from '@ossie/ui/components/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@ossie/ui/components/dialog';
 import { DocumentAnnotatedImage } from './DocumentAnnotatedImage';
+import { usePublicationAppearanceScope } from './PublicationAppearanceScope';
 export type DocumentReaderMediaProps = {
     mediaUrl: (assetId: string, variant: 'original' | 'thumbnail') => string;
     onMediaFailure: (reason: unknown) => Promise<boolean>;
@@ -10,7 +11,7 @@ export type DocumentReaderMediaProps = {
 function retryUrl(url: string, retry: number) { return `${url}${url.includes('?') ? '&' : '?'}readerRetry=${retry}`; }
 
 /** Protected media transport belongs to the caller; local viewing never changes an asset. */
-export function DocumentReaderScreenshot({step, mediaUrl, onMediaFailure, onZoomOpenChange}: DocumentReaderMediaProps & {step:DocumentStep; onZoomOpenChange?: (stepId:string, open:boolean)=>void}) {
+export function DocumentReaderScreenshot({step, mediaUrl, onMediaFailure, onZoomOpenChange, presentationAvailable=true}: DocumentReaderMediaProps & {step:DocumentStep; onZoomOpenChange?: (stepId:string, open:boolean)=>void; presentationAvailable?:boolean}) {
     const [failed,setFailed]=useState(false),[ready,setReady]=useState(false),[retry,setRetry]=useState(0),[zoom,setZoom]=useState(false);
     const trigger=useRef<HTMLButtonElement>(null),errorHeading=useRef<HTMLHeadingElement>(null),zoomChanged=useRef(onZoomOpenChange);
     zoomChanged.current=onZoomOpenChange;
@@ -25,10 +26,11 @@ export function DocumentReaderScreenshot({step, mediaUrl, onMediaFailure, onZoom
             : <><DocumentAnnotatedImage src={src} annotations={step.annotations} crop={step.crop} altText={step.altText} decorative={step.decorative} onLoad={()=>setReady(true)} onError={failure} />
                 {!ready && <p role="status">Loading screenshot…</p>}
                 <Button ref={trigger} variant="neutral" disabled={!ready} onClick={()=>changeZoom(true)}>Zoom screenshot: {step.title}</Button></>}
-        {zoom && <ScreenshotZoom step={step} src={src} onError={failure} onClose={()=>changeZoom(false)} finalFocus={()=>trigger.current??errorHeading.current} />}
+        {zoom && presentationAvailable && <ScreenshotZoom step={step} src={src} onError={failure} onClose={()=>changeZoom(false)} finalFocus={()=>trigger.current??errorHeading.current} />}
     </div>;
 }
 function ScreenshotZoom({step,src,onError,onClose,finalFocus}:{step:DocumentStep;src:string;onError:()=>void;onClose:()=>void;finalFocus:()=>HTMLElement|null}) {
+    const appearanceScope=usePublicationAppearanceScope();
     const [scale,setScale]=useState(125),[base,setBase]=useState(0),[dimensions,setDimensions]=useState<{width:number;height:number}|null>(null);
     const viewport=useRef<HTMLDivElement>(null),heading=useRef<HTMLHeadingElement>(null),drag=useRef<{x:number;y:number;left:number;top:number}|null>(null),initialPan=useRef(false);
     // Dialog content can attach after the initial effect. Image load supplies
@@ -61,7 +63,7 @@ function ScreenshotZoom({step,src,onError,onClose,finalFocus}:{step:DocumentStep
         setScale(next);
         requestAnimationFrame(()=>{if(element&&center){element.scrollLeft=center.x*element.scrollWidth-element.clientWidth/2;element.scrollTop=center.y*element.scrollHeight-element.clientHeight/2;}});
     }
-    return <Dialog open onOpenChange={open=>{if(!open)onClose();}}><DialogContent className="document-reader-zoom" initialFocus={heading} finalFocus={finalFocus}>
+    return <Dialog open onOpenChange={open=>{if(!open)onClose();}}><DialogContent {...appearanceScope} className="document-reader-zoom" initialFocus={heading} finalFocus={finalFocus}>
         <DialogTitle ref={heading} tabIndex={-1}>Screenshot zoom · {step.title}</DialogTitle>
         <DialogDescription>Pan the screenshot with a pointer or focus its viewport and use Arrow keys. Escape closes this view and returns to the same Step.</DialogDescription>
         <div className="document-reader-actions"><Button variant="neutral" disabled={scale<=50} onClick={()=>changeScale(Math.max(50,scale-25))}>Zoom out</Button><span role="status">{scale}%</span><Button variant="neutral" disabled={scale>=400} onClick={()=>changeScale(Math.min(400,scale+25))}>Zoom in</Button><Button variant="neutral" onClick={()=>{setScale(100);requestAnimationFrame(()=>viewport.current?.scrollTo({left:0,top:0}));}}>Reset zoom</Button><Button variant="neutral" onClick={onClose}>Close zoom</Button></div>

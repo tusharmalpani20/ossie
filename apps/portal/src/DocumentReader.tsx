@@ -11,6 +11,7 @@ import { DocumentReaderGif, DocumentReaderScreenshot, type DocumentReaderMediaPr
 import { documentReaderItems, documentReaderItemName, documentReaderNeighbor, documentReaderStepProgress, type DocumentReaderItem } from './document-reader-navigation';
 import { DocumentStepQualification, documentStepHalfVisible } from './document-step-qualification';
 import './document-reader.css';
+import { usePublicationAppearanceScope } from './PublicationAppearanceScope';
 
 export type DocumentReaderProps = DocumentReaderMediaProps & {
     draft: DocumentDraft;
@@ -20,12 +21,14 @@ export type DocumentReaderProps = DocumentReaderMediaProps & {
     onReview?: () => void;
     chrome?: 'current' | 'light' | 'dark';
     onStepReached?: (stepId: string) => void;
+    presentationAvailable?: boolean;
 };
 function readerDocumentVisible() {
     return document.visibilityState==='visible'&&(document as Document & {prerendering?:boolean}).prerendering!==true;
 }
 /** One visible snapshot serves private preview and authorized immutable reading, without an editor runtime. */
-export function DocumentReader({draft,context,publication,mediaUrl,onMediaFailure,onBack,onReview,chrome='current',onStepReached}:DocumentReaderProps) {
+export function DocumentReader({draft,context,publication,mediaUrl,onMediaFailure,onBack,onReview,chrome='current',onStepReached,presentationAvailable=true}:DocumentReaderProps) {
+    const appearanceScope=usePublicationAppearanceScope();
     const items=useMemo(()=>documentReaderItems(draft),[draft]),prefix=useId();
     const [selected,setSelected]=useState<string|null>(()=>items[0]?.id??null),[mode,setMode]=useState<'scroll'|'slides'>('scroll'),[contentsOpen,setContentsOpen]=useState(false),[completed,setCompleted]=useState(false),[zoomedItem,setZoomedItem]=useState<string|null>(null);
     const zoomChanged=useCallback((id:string,open:boolean)=>setZoomedItem(previous=>open?id:previous===id?null:previous),[]);
@@ -34,7 +37,7 @@ export function DocumentReader({draft,context,publication,mediaUrl,onMediaFailur
     reachedCallback.current=onStepReached;
     const resetExposure=useRef<()=>void>(()=>{});
     const [readerVisibility,setReaderVisibility]=useState(()=>({visible:typeof document==='undefined'||readerDocumentVisible()}));
-    const readerVisible=readerVisibility.visible;
+    const readerVisible=readerVisibility.visible&&presentationAvailable;
     useEffect(()=>{
         const visibilityChanged=()=>{
             if(!readerDocumentVisible())resetExposure.current();
@@ -70,7 +73,7 @@ export function DocumentReader({draft,context,publication,mediaUrl,onMediaFailur
     useEffect(()=>{
         if(mode!=='slides'||!readerVisible||!readerDocumentVisible()||contentsOpen||zoomedItem!==null||completed||active?.block.type!=='step')return;
         if(qualification.current.slide(active.id))reachedCallback.current?.(active.id);
-    },[mode,readerVisibility,contentsOpen,zoomedItem,completed,active?.id,active?.block.type]);
+    },[mode,readerVisibility,presentationAvailable,contentsOpen,zoomedItem,completed,active?.id,active?.block.type]);
     useEffect(()=>{
         if(mode!=='scroll'||!readerVisible||contentsOpen||zoomedItem!==null||!scroll.current)return;
         const viewport=scroll.current,timers=new Map<string,ReturnType<typeof setTimeout>>(),visible=new Set<string>();
@@ -133,13 +136,13 @@ export function DocumentReader({draft,context,publication,mediaUrl,onMediaFailur
             reset();
             if(resetExposure.current===reset)resetExposure.current=()=>{};
         };
-    },[items,mode,progress.total,contentsOpen,zoomedItem,readerVisibility]);
+    },[items,mode,progress.total,contentsOpen,zoomedItem,readerVisibility,presentationAvailable]);
     const headingRef=(id:string)=>(element:HTMLElement|null)=>{if(element)headings.current.set(id,element);else headings.current.delete(id);};
     function itemContent(item:DocumentReaderItem) {
         const block=item.block,name=documentReaderItemName(item);
         return <article key={item.id} id={`${prefix}-block-${item.id}`} data-reader-item={item.id} ref={element=>{if(element)articles.current.set(item.id,element);else articles.current.delete(item.id);}} className="document-reader-block">
             <h3 ref={headingRef(item.id)} tabIndex={-1} className="document-reader-block-heading">{name}</h3>
-            {block.type==='step'&&<><DocumentBodyRenderer body={block.body} />{block.assetId?<DocumentReaderScreenshot key={`${block.id}:${block.assetId}`} step={block} mediaUrl={mediaUrl} onMediaFailure={onMediaFailure} onZoomOpenChange={zoomChanged} />:<p className="document-reader-note">This Step has no screenshot.</p>}
+            {block.type==='step'&&<><DocumentBodyRenderer body={block.body} />{block.assetId?<DocumentReaderScreenshot key={`${block.id}:${block.assetId}`} step={block} mediaUrl={mediaUrl} onMediaFailure={onMediaFailure} onZoomOpenChange={zoomChanged} presentationAvailable={presentationAvailable} />:<p className="document-reader-note">This Step has no screenshot.</p>}
                 {block.sourceUrl&&safeBodyLink(block.sourceUrl)&&<p className="document-reader-source"><a href={block.sourceUrl} target="_blank" rel="noopener noreferrer nofollow">Open captured source: {block.sourceUrl} <span>(opens in a new tab)</span></a></p>}</>}
                         {block.type==='divider'&&<DocumentDivider />}
             {block.type==='gif'&&<DocumentReaderGif key={`${block.id}:${block.assetId}`} gif={block} mediaUrl={mediaUrl} onMediaFailure={onMediaFailure} />}
@@ -177,7 +180,7 @@ export function DocumentReader({draft,context,publication,mediaUrl,onMediaFailur
                     {after?<Button variant="neutral" disabled={completed&&mode==='slides'} onClick={()=>choose(after.id)}>Next: {documentReaderItemName(after)}</Button>:<Button disabled={completed&&mode==='slides'} onClick={()=>{setCompleted(true);if(mode==='slides')requestAnimationFrame(()=>root.current?.querySelector<HTMLElement>('.document-reader-completed h3')?.focus());}}>Finish reading</Button>}</div>
             </div>
         </div>}
-        <Dialog open={contentsOpen} onOpenChange={setContentsOpen}><DialogContent className="document-reader-contents-dialog" initialFocus={drawerHeading} finalFocus={()=>pendingFocus.current?headings.current.get(pendingFocus.current)??contentsTrigger.current:contentsTrigger.current}>
+        <Dialog open={contentsOpen&&presentationAvailable} onOpenChange={setContentsOpen}><DialogContent {...appearanceScope} className="document-reader-contents-dialog" initialFocus={drawerHeading} finalFocus={()=>pendingFocus.current?headings.current.get(pendingFocus.current)??contentsTrigger.current:contentsTrigger.current}>
             <DialogTitle ref={drawerHeading} tabIndex={-1}>Document Contents</DialogTitle><DialogDescription>Choose a Section or item to read.</DialogDescription>{outline}<Button variant="neutral" onClick={()=>setContentsOpen(false)}>Close Contents</Button>
         </DialogContent></Dialog>
     </section>;

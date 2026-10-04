@@ -1,16 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { validateDocumentPublicationOperation, type DocumentDraft, type DocumentPublication, type DocumentPublicationDetail, type DocumentPublicationReviewIssue, type Draft } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@ossie/ui/components/dialog";
 import { api, ApiError } from "./api";
 import { contentError } from "./content-types";
 import { DocumentPublicationDialog } from "./DocumentPublicationDialog";
 import { DocumentShareDialog } from "./DocumentShareDialog";
-import { DocumentReader } from "./DocumentReader";
+import { PrivateDocumentReader } from "./PrivateDocumentReader";
 import { publicationDraftDigest } from "./document-publication-source";
 import { useDocumentPublication } from "./useDocumentPublication";
 import type { Project } from "./projects-api";
-import { Brand } from "./Entry";
 
 type Snapshot = { draft: DocumentDraft; context: "draft-preview" | "publication"; returnToReview: boolean; publication?: DocumentPublication };
 type Inputs = {
@@ -31,7 +29,6 @@ export function useDocumentPublicationFlow(inputs: Inputs) {
   const [shareBusy, setShareBusy] = useState(false);
   const shareTrigger = useRef<HTMLButtonElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  const readerPopup = useRef<HTMLDivElement>(null);
   const callbacks = useRef(inputs);
   callbacks.current = inputs;
   const alive = useRef(true), reads = useRef(0);
@@ -137,16 +134,11 @@ export function useDocumentPublicationFlow(inputs: Inputs) {
       onClose={() => setShareOpen(false)} onBusyChange={setShareBusy} finalFocus={() => shareTrigger.current}
       onAccessLost={() => { setShareOpen(false); setSharePublication(undefined); setSnapshot(null); setOpen(false); callbacks.current.onAccessLost(); }} />
   </>;
-  const reader = snapshot ? <Dialog open onOpenChange={next => { if (!next) returnFromReader(); }}>
-    <DialogContent ref={readerPopup} className="document-reader-frame" showCloseButton={false}
-      initialFocus={() => readerPopup.current?.querySelector<HTMLElement>(".document-reader-header h2") ?? null} finalFocus={() => trigger.current}>
-    <DialogTitle className="sr-only">{snapshot.context === "draft-preview" ? "Private Draft preview" : "Private published copy"}</DialogTitle>
-    <DialogDescription className="sr-only">Read this snapshot with Scroll, Slides, Contents and screenshot zoom. Return to the editor without changing the Document.</DialogDescription>
-    <div className="document-reader-frame-header"><Brand /><Button variant="neutral" onClick={returnFromReader}>Back to editor</Button></div>
-    {error && <p className="form-error" role="alert">{error}</p>}
-    <DocumentReader draft={snapshot.draft} context={snapshot.context} publication={snapshot.publication} mediaUrl={mediaUrl} onMediaFailure={checkMediaAccess}
-      onReview={snapshot.context === "draft-preview" ? () => { setSnapshot(null); void review(); } : undefined} />
-    </DialogContent>
-  </Dialog> : null;
+  const reader = snapshot ? <PrivateDocumentReader contentId={inputs.contentId} projectId={inputs.projectId}
+    draft={snapshot.draft} context={snapshot.context} publication={snapshot.publication}
+    publicationAppearance={snapshot.context === "publication" || snapshot.returnToReview} error={error}
+    mediaUrl={mediaUrl} onMediaFailure={checkMediaAccess} onClose={returnFromReader} finalFocus={() => trigger.current}
+    onAccessLost={() => { setSnapshot(null); setOpen(false); callbacks.current.onAccessLost(); }}
+    onReview={snapshot.context === "draft-preview" ? () => { setSnapshot(null); void review(); } : undefined} /> : null;
   return { toolbar, dialog, reader, blocked };
 }
