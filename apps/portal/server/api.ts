@@ -2,6 +2,7 @@ import { documentExportRoutes } from './document-export-routes';
 import { documentLinkPreviewRoutes } from './document-link-preview';
 import { documentLinkRoutes } from './document-link-routes';
 import { publicDocumentLinkRoutes } from './public-document-links';
+import { publicDocumentAnalyticsRoutes, documentLinkAnalyticsRoutes } from './document-analytics-routes';
 import {demoGuideRoutes} from './demo-guide-routes';
 import {demoGuideDestinationRoutes} from './demo-guide-destination-routes';
 import {demoChapterMoveRoutes} from './demo-chapter-move-routes';
@@ -73,9 +74,13 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
     const path = url.pathname;
     const respond = (data: unknown, status = 200, headers?: HeadersInit) => Response.json(data, { status, headers: { "Cache-Control": "no-store", ...headers } });
     try {
+      const publicAnalyticsResponse = await publicDocumentAnalyticsRoutes(db, request, configuredOrigin);
+      if (publicAnalyticsResponse) return publicAnalyticsResponse;
       const publicLinkResponse = await publicDocumentLinkRoutes(db, storage, request);
       if (publicLinkResponse) return publicLinkResponse;
       const auth = await readPortalSession(db, request);
+      const analyticsResponse = await documentLinkAnalyticsRoutes(db, request, auth);
+      if (analyticsResponse) return analyticsResponse;
       const exportResponse = await documentExportRoutes(db, storage, request, auth, configuredOrigin);
       if (exportResponse) return exportResponse;
       const previewResponse = await documentLinkPreviewRoutes(db, storage, request, auth);

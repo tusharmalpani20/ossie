@@ -7,7 +7,7 @@ import { assertDocumentLinkActive, documentLinkViewerMedia, documentLinkViewerHe
 
 let admitted = 0;
 const unavailable = () => new ApiError(404, 'This Link is unavailable.');
-async function publicScope(tx: TransactionSQL, organizationSlug: string, projectSlug: string, linkSlug: string): Promise<PublicScope> {
+export async function publicScope(tx: TransactionSQL, organizationSlug: string, projectSlug: string, linkSlug: string): Promise<PublicScope> {
   // The lookup identifies locks only. Access is rechecked after every lock wait.
   const found = (await tx`SELECT l.id::text AS "linkId",l.content_id::text AS id,l.project_id::text AS "projectId",
     c.organization_id::text AS "organizationId",l.publication_id::text AS "publicationId"
