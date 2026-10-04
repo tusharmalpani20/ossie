@@ -1,0 +1,21 @@
+import { expect, test } from 'bun:test';
+import { buildCaptureDraft, createId, type DemoDraft } from '@ossie/shared';
+import { demoScreenReplacementPreview, demoScreenReplacementReviewKey, demoScreenReplacementInbound, demoScreenReplacementAltError } from './demo-screen-replacement-review';
+function fixture() { return buildCaptureDraft('demo','Demo','',Array.from({length:2},()=>({assetId:createId(),width:640,height:360,instruction:'  Source  ',altText:'Screenshot',sourceUrl:null,click:{x:.2,y:.7}}))).canonical as DemoDraft; }
+test('replacement preview preserves literal Guide payload and normalized geometry across aspect ratios, without mutating input',()=>{
+ const draft=fixture(),source=draft.chapters[0]!.screens[0]!,before=structuredClone(draft);source.overlays[0]!.body='  Complete body\nwith spacing  ';source.overlays[0]!.appearance={placement:'bottom',pointerVisible:false};
+ const original=structuredClone(draft),screen=demoScreenReplacementPreview(source,{assetId:createId(),altText:'  Portrait source  ',width:360,height:640},true);
+ expect(screen.overlays).toEqual(source.overlays);expect(screen.overlays[0]).not.toBe(source.overlays[0]);expect(screen.id).toBe(source.id);expect(screen.title).toBe(source.title);expect(screen.altText).toBe('  Portrait source  ');expect(screen.width).toBe(360);expect(screen.height).toBe(640);expect(draft).toEqual(original);
+ expect(demoScreenReplacementPreview(source,{assetId:createId(),altText:'Different',width:360,height:640},false).overlays).toEqual([]);expect(before.chapters[0]!.screens[1]).toEqual(draft.chapters[0]!.screens[1]);
+});
+test('review detects full source, labels, navigation and visible order changes while ignoring unrelated summary',()=>{
+ const draft=fixture(),source=draft.chapters[0]!.screens[0]!,key=demoScreenReplacementReviewKey(draft,source.id);draft.summary='Other prose';expect(demoScreenReplacementReviewKey(draft,source.id)).toBe(key);
+ for(const mutate of [(d:DemoDraft)=>{d.chapters[0]!.screens[0]!.width=360;},(d:DemoDraft)=>{d.chapters[0]!.screens[0]!.overlays[0]!.body='Peer';},(d:DemoDraft)=>{d.chapters[0]!.screens[1]!.title='Peer';},(d:DemoDraft)=>{d.chapters[0]!.screens.reverse();},(d:DemoDraft)=>{d.chapters[0]!.screens[1]!.overlays[0]!.destination={type:'screen',screenId:source.id};}]) {const copy=structuredClone(draft);mutate(copy);expect(demoScreenReplacementReviewKey(copy,source.id)).not.toBe(key);}
+});
+test('review identifies surviving explicit inbound Screen destinations with literal titles',()=>{
+ const draft=fixture(),source=draft.chapters[0]!.screens[0]!,other=draft.chapters[0]!.screens[1]!.overlays[0]!;other.destination={type:'screen',screenId:source.id};
+ expect(demoScreenReplacementInbound(draft,source)).toEqual([{screenId:draft.chapters[0]!.screens[1]!.id,guideId:other.id,title:other.title,targetId:source.id}]);other.destination={type:'finish'};expect(demoScreenReplacementInbound(draft,source)).toEqual([]);
+});
+test('alt description requires meaningful valid Unicode and preserves literal accepted input',()=>{
+ expect(demoScreenReplacementAltError('   ')).toBeTruthy();expect(demoScreenReplacementAltError('x'.repeat(1001))).toBeTruthy();expect(demoScreenReplacementAltError('\ud800')).toBeTruthy();expect(demoScreenReplacementAltError('  Portrait 🐙  ')).toBe('');
+});

@@ -1,0 +1,21 @@
+.demo-screen-move-dialog.demo-screen-replace-dialog { width: min(64rem, calc(100vw - 2rem)); max-width: 64rem; max-height: calc(100dvh - 2rem); overflow-y: auto; }
+.demo-screen-replace-dialog :is(p, li, strong, label, legend, h3) { overflow-wrap: anywhere; }
+.demo-screen-replace-dialog .demo-dialog-actions { flex-wrap: wrap; }
+.demo-screen-replace-dialog button { min-height: 44px; white-space: normal; }
+.demo-replacement-comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.demo-replacement-source { min-width: 0; display: grid; gap: .75rem; align-content: start; border: 2px solid var(--border); border-radius: var(--radius); padding: 1rem; background: var(--background); }
+.demo-replacement-source ol { padding-inline-start: 1.5rem; display: grid; gap: 1rem; }
+.demo-replacement-source .demo-screen-stage { min-width: 0; }
+.demo-replacement-source .demo-screen-image { width: 100%; margin-inline: auto; }
+.demo-replacement-coordinates ol { padding-inline-start: 1.5rem; display: grid; gap: .75rem; }
+.demo-replacement-guide-choice { min-width: 0; border: 0; padding: 0; }
+.demo-replacement-guide-choice legend { font-weight: 700; margin-bottom: .75rem; }
+.demo-replacement-guide-choice label { min-height: 44px; display: flex; gap: .75rem; align-items: center; padding: .5rem; }
+.demo-replacement-warning, .demo-replacement-selection { padding: 1rem; border: 2px solid var(--border); border-radius: var(--radius); background: var(--secondary); }
+.demo-screen-replace-dialog .content-image-error { width: 100%; min-width: 0; }
+@media (max-width: 700px) {
+ .demo-screen-move-dialog.demo-screen-replace-dialog { width: 100%; max-width: 100%; max-height: calc(100dvh - 1rem); padding: 1rem; }
+ .demo-replacement-comparison { grid-template-columns: minmax(0, 1fr); }
+ .demo-screen-replace-dialog .demo-dialog-actions { display: grid; grid-template-columns: minmax(0, 1fr); }
+ .demo-replacement-source { padding: .75rem; }
+}
