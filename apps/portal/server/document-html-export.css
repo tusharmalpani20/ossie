@@ -1,1 +1,187 @@
-*{box-sizing:border-box}html{font-family:var(--font-body);color:var(--foreground);background:var(--background);scroll-behavior:smooth}body{margin:0;padding:clamp(12px,3vw,32px)}main{max-width:960px;margin:auto;min-width:0}h1,h2,h3{font-family:var(--font-display);line-height:1.2;overflow-wrap:anywhere}h1{font-size:clamp(28px,6vw,48px)}h2{font-size:clamp(22px,4vw,30px)}h3{font-size:22px}p,li{line-height:1.6;overflow-wrap:anywhere}a{color:var(--main);overflow-wrap:anywhere}a:focus-visible{outline:3px solid var(--focus-ring);outline-offset:3px}.source-label{color:var(--muted-ink)}nav,article,.callout{background:var(--surface);border:2px solid var(--border);border-radius:var(--radius);padding:clamp(12px,3vw,24px);margin-block:20px}nav ol{padding-left:24px}section{margin-block:32px}article{box-shadow:var(--shadow)}.callout{background:var(--secondary-background)}.callout.alert{border-color:var(--error)}.callout-label{font-weight:700}hr{border:0;border-top:2px solid var(--border);margin-block:28px}figure{margin:20px 0;min-width:0}figcaption{padding:12px;font-size:14px}.document-annotated-source{position:relative}.document-annotated-source img{display:block;width:100%;height:auto}.document-annotated-source svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}.document-crop-viewport{position:relative;overflow:hidden;min-width:0}.document-crop-viewport .document-annotated-source img{width:100%;height:100%}.document-highlight{fill:color-mix(in srgb,var(--highlight) 32%,transparent);stroke:var(--main);stroke-width:2px;vector-effect:non-scaling-stroke}.document-box{fill:none;stroke:var(--foreground);stroke-width:2px;vector-effect:non-scaling-stroke}.document-arrow-line{stroke:var(--foreground);stroke-width:2.5px;vector-effect:non-scaling-stroke}.document-arrow-head{fill:var(--foreground)}.gif img{display:block;max-width:100%;height:auto}html[data-export-colors="false"]{filter:grayscale(1)}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}@media print{body{padding:0}article{box-shadow:none}a{color:inherit}figure,article{break-inside:avoid}}
+* {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: var(--font-body);
+  color: var(--foreground);
+  background: var(--background);
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  padding: clamp(12px,3vw,32px);
+}
+
+main {
+  max-width: 960px;
+  margin: auto;
+  min-width: 0;
+}
+
+h1,h2,h3 {
+  font-family: var(--font-display);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+h1 {
+  font-size: clamp(28px,6vw,48px);
+}
+
+h2 {
+  font-size: clamp(22px,4vw,30px);
+}
+
+h3 {
+  font-size: 22px;
+}
+
+p,li {
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+a {
+  color: var(--main);
+  overflow-wrap: anywhere;
+}
+
+a: focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+.source-label {
+  color: var(--muted-ink);
+}
+
+nav,article,.callout {
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  padding: clamp(12px,3vw,24px);
+  margin-block: 20px;
+}
+
+nav ol {
+  padding-left: 24px;
+}
+
+section {
+  margin-block: 32px;
+}
+
+article {
+  box-shadow: var(--shadow);
+}
+
+.callout {
+  background: var(--secondary-background);
+}
+
+.callout.alert {
+  border-color: var(--error);
+}
+
+.callout-label {
+  font-weight: 700;
+}
+
+hr {
+  border: 0;
+  border-top: 2px solid var(--border);
+  margin-block: 28px;
+}
+
+figure {
+  margin: 20px 0;
+  min-width: 0;
+}
+
+figcaption {
+  padding: 12px;
+  font-size: 14px;
+}
+
+.document-annotated-source {
+  position: relative;
+}
+
+.document-annotated-source img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.document-annotated-source svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.document-crop-viewport {
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.document-crop-viewport .document-annotated-source img {
+  width: 100%;
+  height: 100%;
+}
+
+.document-highlight {
+  fill: color-mix(in srgb,var(--highlight) 32%,transparent);
+  stroke: var(--main);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.document-box {
+  fill: none;
+  stroke: var(--foreground);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.document-arrow-line {
+  stroke: var(--foreground);
+  stroke-width: 2.5px;
+  vector-effect: non-scaling-stroke;
+}
+
+.document-arrow-head {
+  fill: var(--foreground);
+}
+
+.gif img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+@media print {
+  body {
+    padding: 0;
+  }
+  article {
+    box-shadow: none;
+  }
+  a {
+    color: inherit;
+  }
+  figure,article {
+    break-inside: avoid;
+  }
+}
