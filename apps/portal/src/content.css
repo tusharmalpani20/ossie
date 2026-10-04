@@ -77,6 +77,13 @@
   padding: 18px;
   min-height: 112px;
 }
+.content-row-actions { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.content-row-actions > .content-row { min-width: 0; flex: 1; }
+.content-row-actions > button:not(.content-row) { flex-shrink: 0; }
+@media (max-width: 640px) {
+  .content-row-actions { align-items: stretch; flex-direction: column; }
+  .content-row-actions > button:not(.content-row) { align-self: flex-end; }
+}
 .content-row > span:nth-child(2) {
   display: grid;
   gap: 6px;

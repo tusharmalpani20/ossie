@@ -24,6 +24,7 @@ import { ContentCreate } from "./ContentCreate";
 import { DocumentHistory } from "./DocumentHistory";
 import { DemoHistory } from "./DemoHistory";
 import { ContentDraft } from "./ContentDraft";
+import { ContentLifecycle } from "./ContentLifecycle";
 import { readRestoreIdentity } from "./document-restore-recovery";
 import {
   contentCount,
@@ -103,7 +104,8 @@ export function ContentLibrary({
     [busy, setBusy] = useState(() => !!storedContentOperation(storageKey)),
     [createOpen, setCreateOpen] = useState(
       () => !!storedContentOperation(storageKey),
-    );
+    ),
+    [lifecycleTarget, setLifecycleTarget] = useState<string | null>(null);
   const alive = useRef(false),
     epoch = useRef(0),
     reads = useRef(0),
@@ -130,6 +132,7 @@ export function ContentLibrary({
     blocked.current = false;
     setBusy(false);
     setCreateOpen(false);
+    setLifecycleTarget(null);
     setResult(null);
     setDraft("");
     setError("");
@@ -292,13 +295,31 @@ export function ContentLibrary({
     setRetry((value) => value + 1);
   }
   function openCreate(event: React.MouseEvent<HTMLButtonElement>) {
+    if (blocked.current || lifecycleTarget) return;
     trigger.current = event.currentTarget;
     setCreateOpen(true);
+  }
+  function reviewDelete(contentId: string, event: React.MouseEvent<HTMLButtonElement>) {
+    if (blocked.current || createOpen || lifecycleTarget || loading || error || authorityError
+      || !authorized.current || project.role === 'member') return;
+    trigger.current = event.currentTarget;
+    // Retire a foreground/background list read before opening the named review.
+    epoch.current++; reads.current++;
+    setLifecycleTarget(contentId);
   }
   const finalFocus = () =>
     trigger.current?.isConnected && !trigger.current.disabled
       ? trigger.current
       : heading.current;
+  function closeLifecycle() {
+    setLifecycleTarget(null);
+    setRetry(value => value + 1);
+    // Conditional unmount and the collection reload can retire or disable the
+    // invoker before the popup restores focus. Return after that render settles.
+    window.requestAnimationFrame(() => {
+      if (alive.current && authorized.current) finalFocus()?.focus({ preventScroll: true });
+    });
+  }
   if (denied)
     return (
       <div className="collection-state">
@@ -505,6 +526,7 @@ export function ContentLibrary({
                   offset={(result.page - 1) * result.pageSize}
                   resetKey={`${confirmedQuery}:${project.id}`}
                   renderItem={(item) => (
+                    <div className="content-row-actions">
                     <button
                       className="content-row"
                       disabled={busy || loading || !!error || !!authorityError}
@@ -523,6 +545,11 @@ export function ContentLibrary({
                       </span>
                       <span aria-hidden="true">›</span>
                     </button>
+                    {project.role !== 'member' && <Button variant="neutral"
+                      disabled={busy || loading || !!error || !!authorityError}
+                      aria-label={`Delete ${singular} “${item.title}”`}
+                      onClick={event => reviewDelete(item.id, event)}>Delete {singular}</Button>}
+                    </div>
                   )}
                 />
               ) : result && !loading && !error ? (
@@ -604,6 +631,16 @@ export function ContentLibrary({
           }}
         />
       )}
+      {lifecycleTarget && <ContentLifecycle
+        key={`${actorUserId}:${project.id}:${lifecycleTarget}:${kind}`}
+        scope={{ contentId: lifecycleTarget, projectId: project.id, organizationId: project.organizationId, kind }}
+        actorId={actorUserId} canManage={project.role === 'admin' || project.role === 'owner'} action="delete"
+        finalFocus={finalFocus} checkAuthority={checkAuthority}
+        onBusy={value => { blocked.current = value; setBusy(value); }}
+        onClose={closeLifecycle}
+        onUnavailable={() => { void checkAuthority().catch(() => {}); setRetry(value => value + 1); }}
+        onConfirmed={() => { setRetry(value => value + 1); }}
+      />}
     </section>
   );
 }
