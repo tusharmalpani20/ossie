@@ -9,11 +9,10 @@ const failure=()=>{throw new Error('The shared page response could not be confir
 function object(value:unknown,required:string[],optional:string[]=[]):Record<string,unknown>{if(!value||typeof value!=='object'||Array.isArray(value))return failure();const p=value as Record<string,unknown>;if(required.some(key=>!Object.hasOwn(p,key))||Object.keys(p).some(key=>![...required,...optional].includes(key)))return failure();return p;}
 function text(value:unknown,max:number,min=0):string {if(typeof value!=='string'||value.length<min||value.length>max||value.includes('\0')||/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(value))return failure();return value;}
 function list(value:unknown,max:number):unknown[]{if(!Array.isArray(value)||value.length>max)return failure();return value;}
-/** This transport check protects the renderer's bounded JSON shape; server materialization remains authoritative. */
-export function validatePublicDocumentPayload(value:unknown):PublicDocumentPayload {
-    const p=object(value,['draft','publicationTheme','publicationFontPair']);const appearance=validateAppearanceChoice({preset:p.publicationTheme,fontPair:p.publicationFontPair});if(!appearance)return failure();
-    if(new TextEncoder().encode(JSON.stringify(p.draft)).byteLength>DRAFT_MAX_CANONICAL_BYTES)return failure();
-    const d=object(p.draft,['schemaVersion','kind','title','summary','locale','cover','icon','tags','sections']);
+/** Strict bounded canonical projection shared by public reading and selected-copy review. */
+export function validatePublishedDocumentDraft(raw:unknown):DocumentDraft {
+    if(new TextEncoder().encode(JSON.stringify(raw)).byteLength>DRAFT_MAX_CANONICAL_BYTES)return failure();
+    const d=object(raw,['schemaVersion','kind','title','summary','locale','cover','icon','tags','sections']);
     if(d.schemaVersion!==1||d.kind!=='document'||d.locale!=='en'||d.cover!==null||d.icon!==null||list(d.tags,0).length)return failure();
     text(d.title,255,1);text(d.summary,2000);
     const ids=new Set<string>();let blocks=0;
@@ -37,9 +36,15 @@ export function validatePublicDocumentPayload(value:unknown):PublicDocumentPaylo
             if(block.decorative!==undefined&&block.decorative!==true)return failure();if(block.assetId!==null&&!block.decorative&&!String(block.altText).trim())return failure();
         }
     }
-    const draft=structuredClone(p.draft) as DocumentDraft;if(!documentPublicationReadiness(draft).ready)return failure();
-    return {draft,publicationTheme:appearance.preset,publicationFontPair:appearance.fontPair};
+    const draft=structuredClone(raw) as DocumentDraft;if(!documentPublicationReadiness(draft).ready)return failure();
+    return draft;
 }
+/** This transport check protects the renderer's bounded JSON shape; server materialization remains authoritative. */
+export function validatePublicDocumentPayload(value:unknown):PublicDocumentPayload {
+    const p=object(value,['draft','publicationTheme','publicationFontPair']);const appearance=validateAppearanceChoice({preset:p.publicationTheme,fontPair:p.publicationFontPair});if(!appearance)return failure();
+    return {draft:validatePublishedDocumentDraft(p.draft),publicationTheme:appearance.preset,publicationFontPair:appearance.fontPair};
+}
+
 
 /** One mounted path owns one read at a time. Disposal aborts and ignores late responses. */
 export class PublicDocumentReaderController {

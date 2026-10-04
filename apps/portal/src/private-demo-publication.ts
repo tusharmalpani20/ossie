@@ -29,6 +29,15 @@ export async function readPrivateDemoPublication(
  cancelled(signal);
  const frozen=metadata(expected);
  const raw:unknown=await wait(request(`/api/contents/${frozen.contentId}/publications/${frozen.id}`,undefined,{signal}),signal);
+ return verifyPrivateDemoPublicationDetail(raw,signal,frozen);
+}
+
+/** Verifies already-read bytes without issuing another immutable detail request. */
+export async function verifyPrivateDemoPublicationDetail(
+ raw:unknown,signal:AbortSignal,expected:DemoPublication,
+):Promise<DemoPublicationDetail> {
+ cancelled(signal);
+ const frozen=metadata(expected);
  if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.getPrototypeOf(raw)!==Object.prototype||Reflect.ownKeys(raw).length!==2||!Object.hasOwn(raw,'publication')||!Object.hasOwn(raw,'draft'))throw invalid();
  const detail=raw as {publication:unknown;draft:unknown};
  const publication=metadata(detail.publication);
