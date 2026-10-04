@@ -9,6 +9,7 @@ import { DocumentDivider } from './DocumentDivider';
 import { safeBodyLink } from './document-body-schema';
 import { DocumentReaderGif, DocumentReaderScreenshot, type DocumentReaderMediaProps } from './DocumentReaderMedia';
 import { documentReaderItems, documentReaderItemName, documentReaderNeighbor, documentReaderStepProgress, type DocumentReaderItem } from './document-reader-navigation';
+import { DocumentStepQualification, documentStepHalfVisible } from './document-step-qualification';
 import './document-reader.css';
 
 export type DocumentReaderProps = DocumentReaderMediaProps & {
@@ -18,13 +19,35 @@ export type DocumentReaderProps = DocumentReaderMediaProps & {
     onBack?: () => void;
     onReview?: () => void;
     chrome?: 'current' | 'light' | 'dark';
+    onStepReached?: (stepId: string) => void;
 };
+function readerDocumentVisible() {
+    return document.visibilityState==='visible'&&(document as Document & {prerendering?:boolean}).prerendering!==true;
+}
 /** One visible snapshot serves private preview and authorized immutable reading, without an editor runtime. */
-export function DocumentReader({draft,context,publication,mediaUrl,onMediaFailure,onBack,onReview,chrome='current'}:DocumentReaderProps) {
+export function DocumentReader({draft,context,publication,mediaUrl,onMediaFailure,onBack,onReview,chrome='current',onStepReached}:DocumentReaderProps) {
     const items=useMemo(()=>documentReaderItems(draft),[draft]),prefix=useId();
     const [selected,setSelected]=useState<string|null>(()=>items[0]?.id??null),[mode,setMode]=useState<'scroll'|'slides'>('scroll'),[contentsOpen,setContentsOpen]=useState(false),[completed,setCompleted]=useState(false),[zoomedItem,setZoomedItem]=useState<string|null>(null);
     const zoomChanged=useCallback((id:string,open:boolean)=>setZoomedItem(previous=>open?id:previous===id?null:previous),[]);
     const root=useRef<HTMLElement>(null),scroll=useRef<HTMLDivElement>(null),headings=useRef(new Map<string,HTMLElement>()),articles=useRef(new Map<string,HTMLElement>()),drawerHeading=useRef<HTMLHeadingElement>(null),contentsTrigger=useRef<HTMLElement|null>(null),pendingFocus=useRef<string|null>(null);
+    const qualification=useRef(new DocumentStepQualification()),reachedCallback=useRef(onStepReached);
+    reachedCallback.current=onStepReached;
+    const resetExposure=useRef<()=>void>(()=>{});
+    const [readerVisibility,setReaderVisibility]=useState(()=>({visible:typeof document==='undefined'||readerDocumentVisible()}));
+    const readerVisible=readerVisibility.visible;
+    useEffect(()=>{
+        const visibilityChanged=()=>{
+            if(!readerDocumentVisible())resetExposure.current();
+            // A hide/show pair must reset timing even if React batches both events.
+            setReaderVisibility({visible:readerDocumentVisible()});
+        };
+        document.addEventListener('visibilitychange',visibilityChanged);
+        document.addEventListener('prerenderingchange',visibilityChanged);
+        return()=>{
+            document.removeEventListener('visibilitychange',visibilityChanged);
+            document.removeEventListener('prerenderingchange',visibilityChanged);
+        };
+    },[]);
     const active=items.find(item=>item.id===selected)??items[0],progress=documentReaderStepProgress(items,active?.id??null);
     const before=documentReaderNeighbor(items,active?.id??null,-1),after=documentReaderNeighbor(items,active?.id??null,1);
     function focus(id:string) {
@@ -45,28 +68,72 @@ export function DocumentReader({draft,context,publication,mediaUrl,onMediaFailur
         if(active)focus(active.id);
     }
     useEffect(()=>{
-        if(mode!=='scroll'||contentsOpen||zoomedItem!==null||!scroll.current)return;
+        if(mode!=='slides'||!readerVisible||!readerDocumentVisible()||contentsOpen||zoomedItem!==null||completed||active?.block.type!=='step')return;
+        if(qualification.current.slide(active.id))reachedCallback.current?.(active.id);
+    },[mode,readerVisibility,contentsOpen,zoomedItem,completed,active?.id,active?.block.type]);
+    useEffect(()=>{
+        if(mode!=='scroll'||!readerVisible||contentsOpen||zoomedItem!==null||!scroll.current)return;
         const viewport=scroll.current,timers=new Map<string,ReturnType<typeof setTimeout>>(),visible=new Set<string>();
+        const exposures=new Map<string,DocumentStepQualification>();
+        const reset=()=>{
+            for(const timer of timers.values())clearTimeout(timer);
+            timers.clear();exposures.clear();
+        };
+        resetExposure.current=reset;
+        function qualify(item:DocumentReaderItem,enough:boolean) {
+            if(!enough||!readerDocumentVisible()) {
+                exposures.delete(item.id);
+                return;
+            }
+            let exposure=exposures.get(item.id);
+            if(!exposure){exposure=new DocumentStepQualification();exposures.set(item.id,exposure);}
+            if(exposure.sample(item.id,true,performance.now())) {
+                if(qualification.current.slide(item.id))reachedCallback.current?.(item.id);
+                if(item.stepNumber===progress.total)setCompleted(true);
+            }
+        }
+        const schedule=(item:DocumentReaderItem)=>{
+            const delay=exposures.get(item.id)?.delay(item.id,performance.now())??null;
+            if(delay===null||timers.has(item.id))return;
+            timers.set(item.id,setTimeout(()=>{
+                timers.delete(item.id);
+                const element=articles.current.get(item.id),bounds=viewport.getBoundingClientRect();
+                // Recheck current full bounds at the deadline. Timer delivery may be
+                // early, so pending exposure is rescheduled for the remaining duration.
+                const clip={
+                    left:Math.max(0,bounds.left+viewport.clientLeft),
+                    top:Math.max(0,bounds.top+viewport.clientTop),
+                    right:Math.min(window.innerWidth,bounds.left+viewport.clientLeft+viewport.clientWidth),
+                    bottom:Math.min(window.innerHeight,bounds.top+viewport.clientTop+viewport.clientHeight),
+                };
+                qualify(item,!!element&&documentStepHalfVisible(element.getBoundingClientRect(),clip));
+                schedule(item);
+            },delay));
+        };
         const observer=new IntersectionObserver(entries=>{
             for(const entry of entries) {
                 const id=(entry.target as HTMLElement).dataset.readerItem;
                 if(!id)continue;
                 if(entry.isIntersecting)visible.add(id);else visible.delete(id);
                 const item=items.find(item=>item.id===id);
-                const enough=entry.isIntersecting&&entry.boundingClientRect.height>0&&entry.intersectionRect.height>=entry.boundingClientRect.height/2;
-                if(item?.stepNumber&&enough&&!timers.has(id))timers.set(id,setTimeout(()=>{
-                    timers.delete(id);
-                    if(item.stepNumber===progress.total)setCompleted(true);
-                },1000));
-                if(!enough&&timers.has(id)){clearTimeout(timers.get(id)!);timers.delete(id);}
+                const enough=entry.isIntersecting&&documentStepHalfVisible(entry.boundingClientRect,entry.intersectionRect);
+                if(item?.block.type==='step') {
+                    qualify(item,enough);
+                    if(enough)schedule(item);
+                    if(!enough&&timers.has(id)){clearTimeout(timers.get(id)!);timers.delete(id);}
+                }
             }
             const top=viewport.getBoundingClientRect().top;
             const candidates=items.filter(item=>visible.has(item.id)).sort((a,b)=>Math.abs((articles.current.get(a.id)?.getBoundingClientRect().top??Infinity)-top)-Math.abs((articles.current.get(b.id)?.getBoundingClientRect().top??Infinity)-top));
             if(candidates[0])setSelected(candidates[0].id);
         },{root:viewport,threshold:Array.from({length:21},(_,i)=>i/20)});
         for(const item of items){const element=articles.current.get(item.id);if(element)observer.observe(element);}
-        return()=>{observer.disconnect();for(const timer of timers.values())clearTimeout(timer);};
-    },[items,mode,progress.total,contentsOpen,zoomedItem]);
+        return()=>{
+            observer.disconnect();
+            reset();
+            if(resetExposure.current===reset)resetExposure.current=()=>{};
+        };
+    },[items,mode,progress.total,contentsOpen,zoomedItem,readerVisibility]);
     const headingRef=(id:string)=>(element:HTMLElement|null)=>{if(element)headings.current.set(id,element);else headings.current.delete(id);};
     function itemContent(item:DocumentReaderItem) {
         const block=item.block,name=documentReaderItemName(item);

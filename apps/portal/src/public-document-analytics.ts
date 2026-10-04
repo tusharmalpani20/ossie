@@ -50,8 +50,9 @@ export class PublicDocumentAnalytics {
     void (async () => {
       let retry = false, timedOut = false;
       const timeout = setTimeout(() => { timedOut = true; request.abort(); }, 15000);
+      request.signal.addEventListener('abort', () => clearTimeout(timeout), { once: true });
       try {
-        const response = await this.transport(`${this.path}/analytics`, { method: 'POST', credentials: 'omit', cache: 'no-store',
+        const response = await this.transport(`${this.path}/analytics`, { method: 'POST', credentials: 'omit', cache: 'no-store', mode: 'same-origin', redirect: 'error',
           headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(event), signal: request.signal });
         if (generation !== this.generation || request.signal.aborted) return;
         // Ingestion returns no identity or analytics data; release any unexpected body.
