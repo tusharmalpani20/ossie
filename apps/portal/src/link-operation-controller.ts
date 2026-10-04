@@ -1,6 +1,7 @@
 import {
   type DocumentLinkCreateProposal,
   type DocumentLinkRevokeProposal,
+  type DocumentLinkRenameProposal,
   type DocumentLinkOperation,
   type DemoLinkOperation,
 } from "@ossie/shared";
@@ -11,6 +12,7 @@ import { contentError, contentUnknown } from "./content-types";
 export type LinkValidators<T extends DocumentLinkOperation | DemoLinkOperation> = {
   create(value: unknown): DocumentLinkCreateProposal;
   revoke(value: unknown): DocumentLinkRevokeProposal;
+  rename(value: unknown): DocumentLinkRenameProposal;
   status(value: unknown): { operation: T | null };
 };
 
@@ -21,7 +23,8 @@ export type LinkContext = {
 };
 export type LinkProposal =
   | { action: "create"; value: DocumentLinkCreateProposal }
-  | { action: "revoke"; value: DocumentLinkRevokeProposal };
+  | { action: "revoke"; value: DocumentLinkRevokeProposal }
+  | { action: "rename"; value: DocumentLinkRenameProposal };
 export type LinkView<T extends DocumentLinkOperation | DemoLinkOperation> = {
   phase: "idle" | "pending" | "unknown" | "confirmed" | "failed";
   proposal: LinkProposal | null;
@@ -94,9 +97,12 @@ export class LinkController<T extends DocumentLinkOperation | DemoLinkOperation>
   revoke(value: DocumentLinkRevokeProposal): Promise<T | null> {
     return this.submit("revoke", value);
   }
+  rename(value: DocumentLinkRenameProposal): Promise<T | null> {
+    return this.submit("rename", value);
+  }
   private async submit(
-    action: "create" | "revoke",
-    value: DocumentLinkCreateProposal | DocumentLinkRevokeProposal,
+    action: "create" | "revoke" | "rename",
+    value: DocumentLinkCreateProposal | DocumentLinkRevokeProposal | DocumentLinkRenameProposal,
   ): Promise<T | null> {
     if (!this.readable() || this.attempt) return null;
     let proposal: LinkProposal;
@@ -104,7 +110,9 @@ export class LinkController<T extends DocumentLinkOperation | DemoLinkOperation>
       proposal =
         action === "create"
           ? { action, value: this.validators.create(value) }
-          : { action, value: this.validators.revoke(value) };
+          : action === "rename"
+            ? { action, value: this.validators.rename(value) }
+            : { action, value: this.validators.revoke(value) };
     } catch (error) {
       this.publish({ phase: "failed", error: contentError(error) });
       return null;
@@ -188,13 +196,12 @@ export class LinkController<T extends DocumentLinkOperation | DemoLinkOperation>
         throw new Error(
           "This Link creation does not match the reviewed proposal.",
         );
-    } else if (
-      link.id !== proposal.value.linkId ||
-      link.revision !== proposal.value.revision + 1
-    )
-      throw new Error(
-        "This Link revocation does not match the reviewed revision.",
-      );
+    } else {
+      if (link.id !== proposal.value.linkId || link.revision !== proposal.value.revision + 1)
+        throw new Error("This Link change does not match the reviewed revision.");
+      if (proposal.action === "rename" && link.name !== proposal.value.name)
+        throw new Error("This Link name does not match the reviewed proposal.");
+    }
     return operation;
   }
   private async resolve(
@@ -228,7 +235,9 @@ export class LinkController<T extends DocumentLinkOperation | DemoLinkOperation>
       const family =
         attempt.proposal.action === "create"
           ? "link-operations"
-          : "link-revoke-operations";
+          : attempt.proposal.action === "rename"
+            ? "link-rename-operations"
+            : "link-revoke-operations";
       const path = `/api/contents/${encodeURIComponent(this.contentId)}/${family}/${attempt.operationId}`;
       const raw = await this.receive(
         path,

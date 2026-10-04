@@ -1,6 +1,7 @@
 import {
   validateDocumentLinkCreateProposal,
   validateDocumentLinkRevokeProposal,
+  validateDocumentLinkRenameProposal,
   validateDocumentLinkStatus,
   type DocumentLinkOperation,
 } from "@ossie/shared";
@@ -25,6 +26,7 @@ export class DocumentLinkController extends LinkController<DocumentLinkOperation
     super(contentId, projectId, context, changed, {
       create: validateDocumentLinkCreateProposal,
       revoke: validateDocumentLinkRevokeProposal,
+      rename: validateDocumentLinkRenameProposal,
       status: validateDocumentLinkStatus,
     }, "Document", request);
   }

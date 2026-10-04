@@ -1,6 +1,7 @@
 import {
   validateDemoLinkCreateProposal,
   validateDemoLinkRevokeProposal,
+  validateDemoLinkRenameProposal,
   validateDemoLinkStatus,
   type DemoLinkOperation,
 } from "@ossie/shared";
@@ -25,6 +26,7 @@ export class DemoLinkController extends LinkController<DemoLinkOperation> {
     super(contentId, projectId, context, changed, {
       create: validateDemoLinkCreateProposal,
       revoke: validateDemoLinkRevokeProposal,
+      rename: validateDemoLinkRenameProposal,
       status: validateDemoLinkStatus,
     }, "Demo", request);
   }

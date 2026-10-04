@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type {
   DocumentLinkCreateProposal,
   DocumentLinkRevokeProposal,
+  DocumentLinkRenameProposal,
   DocumentLinkOperation, DemoLinkOperation,
 } from "@ossie/shared";
 import { api, ApiError } from "./api";
@@ -193,26 +194,28 @@ export function useContentLinks<
   }, [busy]);
   useEffect(() => () => callbacks.current.onBusyChange?.(false), []);
   const mutate = async (
-    action: "create" | "revoke" | "check",
-    value?: DocumentLinkCreateProposal | DocumentLinkRevokeProposal,
+    action: "create" | "revoke" | "rename" | "check",
+    value?: DocumentLinkCreateProposal | DocumentLinkRevokeProposal | DocumentLinkRenameProposal,
   ) => {
     const current = runtime.current;
     if (!current || (action !== "check" && (!currentVerified || loading)))
       return;
-    // A revoke may reveal a newer Link revision. Require a fresh list before
+    // A rename/revoke may reveal a newer Link revision. Require a fresh list before
     // its previous reviewed state can authorize another mutation.
-    if (action === "revoke") setVerified(false);
+    if (action === "revoke" || action === "rename") setVerified(false);
     const result =
       action === "create"
         ? await current.controller.create(value as DocumentLinkCreateProposal)
         : action === "revoke"
           ? await current.controller.revoke(value as DocumentLinkRevokeProposal)
-          : await current.controller.check();
+          : action === "rename"
+            ? await current.controller.rename(value as DocumentLinkRenameProposal)
+            : await current.controller.check();
     if (runtime.current !== current || !current.readable) return;
     if (result) {
       setVerified(false);
       await current.refresh();
-    } else if (action === "revoke") {
+    } else if (action === "revoke" || action === "rename") {
       setVerified(false);
     }
   };
@@ -238,6 +241,7 @@ export function useContentLinks<
       !view.tombstoned,
     create: (value: DocumentLinkCreateProposal) => mutate("create", value),
     revoke: (value: DocumentLinkRevokeProposal) => mutate("revoke", value),
+    rename: (value: DocumentLinkRenameProposal) => mutate("rename", value),
     check: () => mutate("check"),
     dismiss: () => runtime.current?.controller.dismissError(),
   };
