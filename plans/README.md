@@ -4,7 +4,7 @@ Implementation plans for the new Ossie live here. The initial project setup is i
 
 ## Demo Screen presentation crop — slice070
 
-[Plan070](070-demo-screen-crop.md) begins the next bounded authoring slice. Actual Document crop and selected Demo Screen desktop/narrow references are inspected; Demo crop review frames and optional-schema compatibility are next. Excluded Guide behavior is awaiting the user's requested choice before dependent persistence/UI. No Demo crop is shipped by this plan; independent source-coordinate and retained-history review continues.
+[Plan070](070-demo-screen-crop.md) prepares source-coordinate transforms, strict optional crop format/native guards and crop-preserving screenshot replacement/inverses. Focused shared/client and isolated HTTP/forward-migration checks pass, along with required workspace checks. Actual Document crop and selected Demo Screen desktop/narrow references are inspected; Demo crop adaptations remain required. Excluded Guide behavior awaits the user's choice before dependent save/player/UI work. No user-facing Demo crop is shipped or accepted; the whole goal continues. Commits remain local pending push approval.
 
 ## Guide destinations and navigation repair — slice058
 

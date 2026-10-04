@@ -1,6 +1,6 @@
 # Demo Screen presentation crop — slice070
 
-Status: planning and compatibility review. No crop control or persisted Demo crop ships yet. The whole-application goal remains active.
+Status: verified internal format, coordinate and replacement compatibility preparation. No crop control or user-authored Demo crop ships yet. The whole-application goal remains active.
 
 ## Purpose and governing references
 
@@ -11,6 +11,8 @@ Read product.md, product-spec.md, authoring-spec.md, demo-authoring-spec.md, dis
 ## Decision pending before persistence or UI
 
 The Demo specification says targets are source-relative and clamped on crop changes, while also requiring out-of-bounds repair before Publish. An asynchronous question asks whether excluded Guide points retain their original position with explicit repair, or move to the nearest crop edge. Do not silently choose either rule or implement dependent save/player behavior before the answer. Independent compatibility and coordinate research can proceed. Record the answer in the governing specification and adapt frames accordingly.
+
+Image replacement owns image identity/dimensions, alt text and the explicitly reviewed Guide membership only. Preserve an existing normalized crop literally in replacement and its inverses; do not reset it implicitly or let image Undo add/clear/change independent presentation state. The full comparison must eventually show the preserved crop against each image. This scope clarification permits retained snapshot compatibility work independently of the pending excluded-target crop-save choice.
 
 ## Small implementation checkpoints
 
@@ -54,3 +56,15 @@ Guide point reviews, active native actor boundaries, Screen/Guide causal signatu
 Five shared format cases and five native/review guard cases failed for the intended missing behavior before implementation. Root reviewed the bounded shared contribution, added raw add/change/clear/replace checks and independently inspected the HTTP raw persistence path: native assertions and supported-structure comparison run before persistence. Final combined shared crop/duplication/lifecycle/replacement, client point/history/native/appearance/replacement and server Guide/destination causality checks pass103 tests/752 assertions. Final `bun run check` passes all workspace typechecks and both builds; `git diff --check` passes. Logs are `/tmp/ossie-demo-crop-format-guards-tests-070.log` and `/tmp/ossie-demo-crop-format-check-070.log`. An earlier workspace check overlapped the shared test-first edits and failed on the then-missing optional type; the stable final check is green.
 
 Tests use isolated in-memory native fixtures. No application database, originals, existing receipt/History rows, QA service or browser changed. Existing replacement's optional-crop snapshot/SQL compatibility and its explicit crop consequence remain unfinished, alongside semantic crop receipts, save/player behavior, readable history, Doop adaptations and browser acceptance. Crop cannot currently be authored through the application, and this slice is not accepted. The excluded-target question remains pending; the whole goal continues and no push was attempted.
+
+## Verified replacement compatibility preparation
+
+Replacement and image inverses now preserve an existing crop literally, including native ownership. Inverses reject adding, clearing or changing independent crop state. Client receipt checks also protect absent crop tombstones: a forged add/clear response remains unknown and merges no state. Review snapshots copy crop by value and detect a changed source crop. The existing eight-field request and nine-field receipt envelope stay unchanged.
+
+Server snapshots reconstruct optional crop through the strict native validator, with JSONB key order independent of canonical receipt digests. Forward migration048 extends the retained replacement constraint while requiring identical crop presence/value before and after; migration047 remains unchanged. Geometry sums use the shared validator's IEEE-754 behavior. A populated synthetic old-format table upgraded with the actual forward SQL retains its complete rows unchanged. This probe and all HTTP tests ran in disposable schemas; no application database migration was applied.
+
+The initial cropped HTTP tests failed at replacement POST under the old receipt constraint. Diagnostic checks established successful authorized source loading and provider synchronization before attributing that failure; connection-close warnings alone did not establish its cause. After implementation, the existing replacement suite plus crop tests pass16 tests/240 assertions. Root then strengthened the two crop tests to independently verify every declared History Screen, exact Audit sequence and media claims, unchanged original metadata/files, invalid SQL crop rejection, floating boundary rollback and the legacy upgrade probe; the final crop-only run passes2 tests/82 assertions. Shared/client checks pass52 tests/456 assertions. Final `bun run check` and `git diff --check` pass.
+
+Evidence: `/tmp/ossie-demo-replacement-crop-shared-client-070.log`, `/tmp/ossie-demo-replacement-crop-server-diagnostic-red-070.log`, `/tmp/ossie-demo-replacement-crop-server-green-070.log`, `/tmp/ossie-demo-replacement-crop-server-final-070.log` and `/tmp/ossie-demo-replacement-crop-final-check-070.log`. Fixtures close their services and remove schemas/media. Generic collaboration connection-close warnings occurred during the passing HTTP runs; these tests establish loaded-room API compatibility, not continuous browser crop collaboration. No browser-visible crop behavior was added or accepted.
+
+Local focused commits:6707a7d shared inverse/review compatibility,0f05fb7 client native crop recovery guard and30bf197 server snapshots/forward constraint/regression tests. Semantic crop operations, excluded-target save policy, Doop desktop/narrow adaptations, editor/Preview/history presentation and real browser acceptance remain unfinished. The user choice is still pending and the complete goal remains active. No GitHub push was attempted.
