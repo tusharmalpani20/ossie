@@ -41,4 +41,54 @@ describe("Guide position in displayed source bounds", () => {
     for (const value of ["", "   ", "-1", "100.1", "NaN", "Infinity", "25%", "junk"])
       expect(parseGuidePercent(value)).toBeNull();
   });
+  test("cropped landscape pointer positions map to original source coordinates", () => {
+    // Source 1600×900, crop 800×360, displayed 400×180 at a scrolled offset.
+    const bounds = { left: -80, top: 30, width: 400, height: 180 };
+    const crop = { x: .25, y: .2, width: .5, height: .4 };
+    expect(pointFromPointer(bounds, 120, 120, crop)).toEqual({ x: .5, y: .4 });
+    const edge = pointFromPointer(bounds, -200, 300, crop);
+    expect(edge.x).toBe(.25);
+    expect(edge.y).toBeCloseTo(.6, 12);
+  });
+  test("portrait crop retains the same source target when its display is resized", () => {
+    const crop = { x: .125, y: .25, width: .5, height: .5 };
+    const bounds = displayedImageBounds({ left: 10, top: 20, width: 400, height: 400 }, 180, 320);
+    expect(pointFromPointer(bounds, 210, 220, crop)).toEqual({ x: .375, y: .5 });
+    const smaller = displayedImageBounds({ left: 10, top: 20, width: 200, height: 200 }, 180, 320);
+    expect(pointFromPointer(smaller, 110, 120, crop)).toEqual({ x: .375, y: .5 });
+  });
+  test("cropped drag preserves grab offset and clamps interactive movement to the visible source region", () => {
+    const bounds = { left: -80, top: 30, width: 400, height: 180 };
+    const crop = { x: .25, y: .2, width: .5, height: .4 };
+    const original = { x: .5, y: .4 };
+    expect(dragGuidePoint(bounds, original, { x: 130, y: 115 }, { x: 170, y: 160 }, crop))
+      .toEqual({ x: .55, y: .5 });
+    const edge = dragGuidePoint(bounds, original, { x: 130, y: 115 }, { x: -1000, y: 1000 }, crop);
+    expect(edge.x).toBe(.25);
+    expect(edge.y).toBeCloseTo(.6, 12);
+    expect(original).toEqual({ x: .5, y: .4 });
+  });
+  test("cropped keyboard movement retains source-normalized increments", () => {
+    const crop = { x: .25, y: .2, width: .5, height: .4 };
+    expect(moveGuidePoint({ x: .5, y: .4 }, "ArrowRight", false, crop)).toEqual({ x: .51, y: .4 });
+    expect(moveGuidePoint({ x: .25, y: .2 }, "ArrowLeft", true, crop)).toEqual({ x: .25, y: .2 });
+    const edge = moveGuidePoint({ x: .75, y: .6 }, "ArrowDown", false, crop)!;
+    expect(edge.x).toBe(.75);
+    expect(edge.y).toBeCloseTo(.6, 12);
+  });
+  test("malformed crop geometry never produces a saved-point candidate", () => {
+    const bounds = { left: 0, top: 0, width: 400, height: 200 };
+    for (const crop of [
+      { x: .2, y: .2, width: 0, height: .5 },
+      { x: -.1, y: .2, width: .5, height: .5 },
+      { x: .75, y: .2, width: .5, height: .5 },
+      { x: 1, y: .2, width: Number.MIN_VALUE, height: .5 },
+      { x: .2, y: 1, width: .5, height: Number.MIN_VALUE },
+      { x: .2, y: .2, width: .5, height: Infinity },
+    ]) {
+      expect(() => pointFromPointer(bounds, 100, 100, crop)).toThrow();
+      expect(() => dragGuidePoint(bounds, { x: .5, y: .5 }, { x: 100, y: 100 }, { x: 120, y: 120 }, crop)).toThrow();
+      expect(() => moveGuidePoint({ x: .5, y: .5 }, "ArrowRight", false, crop)).toThrow();
+    }
+  });
 });

@@ -1,6 +1,15 @@
 export type GuidePoint = { x: number; y: number };
 export type ImageBounds = { left: number; top: number; width: number; height: number };
+export type SourceViewport = { x: number; y: number; width: number; height: number };
+const fullSource: SourceViewport = { x: 0, y: 0, width: 1, height: 1 };
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
+
+function viewportBounds(viewport: SourceViewport) {
+  if (![viewport.x, viewport.y, viewport.width, viewport.height].every(Number.isFinite) || viewport.x < 0 || viewport.y < 0 || viewport.x >= 1 || viewport.y >= 1 ||
+    viewport.width <= 0 || viewport.height <= 0 || viewport.x + viewport.width > 1 || viewport.y + viewport.height > 1)
+    throw new Error("The screenshot viewport is unavailable.");
+  return { left: viewport.x, top: viewport.y, right: viewport.x + viewport.width, bottom: viewport.y + viewport.height };
+}
 
 /** Object-fit contain may letterbox; pointer coordinates belong to source pixels. */
 export function displayedImageBounds(rect: ImageBounds, width: number, height: number): ImageBounds {
@@ -13,24 +22,31 @@ export function displayedImageBounds(rect: ImageBounds, width: number, height: n
     top: rect.top + (rect.height - displayedHeight) / 2, width: displayedWidth, height: displayedHeight };
 }
 
-export function pointFromPointer(bounds: ImageBounds, clientX: number, clientY: number): GuidePoint {
+export function pointFromPointer(bounds: ImageBounds, clientX: number, clientY: number, viewport: SourceViewport = fullSource): GuidePoint {
+  viewportBounds(viewport);
   if (![clientX, clientY, bounds.left, bounds.top, bounds.width, bounds.height].every(Number.isFinite) ||
     bounds.width <= 0 || bounds.height <= 0) throw new Error("The screenshot bounds are unavailable.");
-  return { x: clamp((clientX - bounds.left) / bounds.width), y: clamp((clientY - bounds.top) / bounds.height) };
+  // Display bounds describe the visible viewport; stored coordinates still describe the full original.
+  return { x: viewport.x + clamp((clientX - bounds.left) / bounds.width) * viewport.width,
+    y: viewport.y + clamp((clientY - bounds.top) / bounds.height) * viewport.height };
 }
 
 /** Preserve the grab offset inside the marker's larger accessible hit target. */
-export function dragGuidePoint(bounds: ImageBounds, original: GuidePoint, start: GuidePoint, current: GuidePoint): GuidePoint {
-  return pointFromPointer(bounds, bounds.left + original.x * bounds.width + current.x - start.x,
-    bounds.top + original.y * bounds.height + current.y - start.y);
+export function dragGuidePoint(bounds: ImageBounds, original: GuidePoint, start: GuidePoint, current: GuidePoint, viewport: SourceViewport = fullSource): GuidePoint {
+  viewportBounds(viewport);
+  return pointFromPointer(bounds, bounds.left + (original.x - viewport.x) / viewport.width * bounds.width + current.x - start.x,
+    bounds.top + (original.y - viewport.y) / viewport.height * bounds.height + current.y - start.y, viewport);
 }
 
-export function moveGuidePoint(point: GuidePoint, key: string, precise: boolean): GuidePoint | null {
+export function moveGuidePoint(point: GuidePoint, key: string, precise: boolean, viewport: SourceViewport = fullSource): GuidePoint | null {
+  const edges = viewportBounds(viewport);
+  const boundedX = (value: number) => Math.min(edges.right, Math.max(edges.left, value));
+  const boundedY = (value: number) => Math.min(edges.bottom, Math.max(edges.top, value));
   const amount = precise ? .001 : .01;
-  if (key === "ArrowLeft") return { x: clamp(point.x - amount), y: point.y };
-  if (key === "ArrowRight") return { x: clamp(point.x + amount), y: point.y };
-  if (key === "ArrowUp") return { x: point.x, y: clamp(point.y - amount) };
-  if (key === "ArrowDown") return { x: point.x, y: clamp(point.y + amount) };
+  if (key === "ArrowLeft") return { x: boundedX(point.x - amount), y: point.y };
+  if (key === "ArrowRight") return { x: boundedX(point.x + amount), y: point.y };
+  if (key === "ArrowUp") return { x: point.x, y: boundedY(point.y - amount) };
+  if (key === "ArrowDown") return { x: point.x, y: boundedY(point.y + amount) };
   return null;
 }
 
