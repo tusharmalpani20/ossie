@@ -439,3 +439,16 @@ Fit, spacing, hierarchy, contrast, alignment, realistic synthetic content and br
 # Document publication theme-reference correction — slice071
 
 Root inspected actual blocker/ready/pending/confirmed/failure/unknown/authority-loss/fix-return desktop/narrow publication frames under CodexPublication. Ready JXqvusuX21/bSc6w4rf0p now says Links use the Organization's current publication theme, replacing stale recorded-appearance copy. Confirmed ha4N0EkTP8/HHo0Q-Z9FL no longer attaches a fixed Ossie Pop badge to the immutable copy. These targeted corrections follow accepted decision27 and themes.md; the original layouts/branding remain. All four changed screenshots were reviewed for fit, spacing, hierarchy, contrast, alignment and realistic copy. Static review does not establish a working Publish route or public Link. Plan071 records the implementation and acceptance boundary.
+
+## Per-Document analytics summary references — slice079
+
+| State | Desktop 1280×800 | Narrow 390×844 |
+| --- | --- | --- |
+| Populated | `ohcnGWDzxU` | `-DsoPKKE2r` |
+| No Links | `xATiMIh-Kr` | `1NSnr2VEAu` |
+| Loading | `QQ8lLWkzr2` | `f1pnVwZlh6` |
+| Request failed | `HCe4wG-0cP` | `lLlS_lDhqg` |
+
+All eight new actual frames were screenshot reviewed for fit, spacing, hierarchy, contrast, alignment, realistic synthetic content and brand; no existing reference frames were changed. The original purple octopus, Ossie Pop typography/tokens and separate theme-swappable chart art remain. The populated example sums independent Link A 3 started/1 completed and Link B 1 started/1 completed to 4 Views, 4 Started, 2 Completed and weighted 50% completion. Publication timestamps lead row labels; Link actions/count metadata and empty/retry controls fit their exact viewports. Loading/failure never claim unknown zeros. Generic permission references remain reusable; these frames establish no new security policy.
+
+These are static design targets, not runtime or authorization evidence. The UI intentionally uses a generic heading until current Document identity is verified and keeps Apply available to supersede an older read. Runtime reporting retains full accessible rows and bounded daily tables rather than treating the artboard as a scrolling implementation. [Plan079](../plans/079-document-analytics-summary.md) records the separate measured 1/1/1 runtime fixture, source/cleanup proofs and scoped accessibility/automation limits. Demo summaries/analytics and broader distribution work remain required.

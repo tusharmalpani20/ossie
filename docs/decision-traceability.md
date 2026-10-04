@@ -2,7 +2,7 @@
 
 Status: audited implementation reference for the new Ossie product. This is a design target, not shipped behavior. The source is the 56-answer questionnaire at /home/tm/Downloads/ossie-my-decisions.json, the accepted 2026-10-01 decision record, and the user's later clarifications. Each row is one questionnaire answer. The settled rule takes precedence over older proposals. Frame IDs below link to the rendered reference indexed in [design-reference.md](design-reference.md); a backend-only or deferred rule explicitly names its lack of a current UI frame.
 
-Runtime analytics evidence is recorded in [slice077](../plans/077-document-link-analytics.md) and [slice078](../plans/078-project-document-analytics.md). The latter preserves existing active-Document authority and retention while adding a Document-only Project aggregate; per-content summaries and Demo analytics remain targets. This does not mark every reference row implemented.
+Runtime Document analytics evidence is recorded in [slice077](../plans/077-document-link-analytics.md), [slice078](../plans/078-project-document-analytics.md) and [slice079](../plans/079-document-analytics-summary.md). Project and selected-Document aggregates preserve existing active-Document authority, collection privacy and retention; the summary adds exact content identity, weighted Link totals and contextual drilldown without new events or storage. The [eight reviewed summary frames](doop-screen-map.md#per-document-analytics-summary-references--slice079) remain static references. Demo summaries and analytics remain targets. This does not mark every reference row implemented.
 
 | ID | Settled rule | Canonical specification | Affected Doop scope | Implementation consequence / audit note |
 | --- | --- | --- | --- | --- |
