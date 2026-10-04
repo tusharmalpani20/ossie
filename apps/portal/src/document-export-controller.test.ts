@@ -1,0 +1,112 @@
+import { expect, test } from 'bun:test';
+import { canonicalDocumentExportProposal, DOCUMENT_EXPORT_MAX_RESPONSE_BYTES, type DocumentExportProposal } from '@ossie/shared';
+import { DocumentExportController, type DocumentExportReview } from './document-export-controller';
+const contentId = '01M42KX1W0NAFZ9ESV645KZS2X', projectId = '01M42KX1QWGDZ4426A3XNFS4BW';
+const review: DocumentExportReview = { content: { id: contentId, projectId, title: 'Guide' }, draft: { source: { kind: 'draft', generation: 1, revision: 1, draftDigest: 'a'.repeat(64) }, title: 'Guide', savedAt: '2026-10-04T00:00:00.000Z' }, publication: null, publicationTheme: 'ossie-pop', canExportDraft: true };
+const proposal: DocumentExportProposal = { source: review.draft.source, format: 'html', publicationTheme: 'ossie-pop', options: { includeContents: true, includeCaptions: true, includeSourceLinks: true, themeColors: true } };
+const zip = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 1, 2, 3, 4]);
+async function hash(bytes: Uint8Array | string) { return [...new Uint8Array(await crypto.subtle.digest('SHA-256', (typeof bytes === 'string' ? new TextEncoder().encode(bytes) : bytes) as BufferSource))].map(b => b.toString(16).padStart(2, '0')).join(''); }
+async function receipt(requestId: string, overrides: Record<string, string> = {}, bytes = zip): Promise<Response> {
+  return new Response(bytes, { headers: { 'Content-Type': 'application/zip', 'Content-Length': String(bytes.byteLength), 'X-Ossie-Export-Request': requestId, 'X-Ossie-Export-Proposal': await hash(canonicalDocumentExportProposal(proposal)), 'X-Ossie-Export-Sha256': await hash(bytes), 'X-Ossie-Export-Filename': 'guide-unpublished-draft-html.zip', ...overrides } });
+}
+function deferred<T>() { let resolve!: (value: T) => void; const promise = new Promise<T>(done => { resolve = done; }); return { promise, resolve }; }
+const pathId = (input: Parameters<typeof fetch>[0]) => String(input).split('/').at(-1)!;
+
+test('prepare freezes one proposal/UUID before notification and only explicit fresh authorization returns output', async () => {
+  const calls: string[] = []; let controller!: DocumentExportController; let reentered = false;
+  controller = new DocumentExportController(contentId, projectId, () => {
+    if (controller.view.phase === 'preparing' && !reentered) { reentered = true; void controller.prepare(proposal); }
+  }, () => { throw Error('Unexpected loss'); }, async (input, init) => {
+    calls.push(`${init?.method ?? 'GET'} ${input}`);
+    return init?.method === 'POST' ? receipt(pathId(input)) : Response.json(review);
+  });
+  expect(await controller.loadReview()).toEqual(review);
+  const artifact = await controller.prepare(proposal);
+  expect(artifact?.bytes).toEqual(zip); expect(artifact?.proposal).toEqual(proposal);
+  expect(controller.view.phase).toBe('ready'); expect(calls.filter(call => call.startsWith('POST'))).toHaveLength(1);
+  expect(calls).toHaveLength(2);
+  expect(await controller.authorizeDownload()).toBe(artifact); expect(calls).toHaveLength(3);
+});
+
+test('wrong metadata, digest, body and excessive declared bytes never become ready', async () => {
+  const changes: Record<string, string>[] = [
+    { 'X-Ossie-Export-Request': '00000000-0000-4000-8000-000000000000' },
+    { 'X-Ossie-Export-Proposal': 'b'.repeat(64) }, { 'X-Ossie-Export-Sha256': 'b'.repeat(64) },
+    { 'X-Ossie-Export-Filename': '../guide.zip' }, { 'X-Ossie-Export-Filename': 'guide-html.zip' },
+    { 'Content-Type': 'text/html' }, { 'Content-Length': String(DOCUMENT_EXPORT_MAX_RESPONSE_BYTES + 1) }, { 'Content-Length': '9' },
+  ];
+  for (const change of changes) {
+    const controller = new DocumentExportController(contentId, projectId, () => {}, () => {}, async (input, init) => init?.method === 'POST' ? receipt(pathId(input), change) : Response.json(review));
+    await controller.loadReview(); expect(await controller.prepare(proposal)).toBeNull(); expect(controller.view.artifact).toBeNull(); expect(controller.view.phase).toBe('error');
+  }
+  const controller = new DocumentExportController(contentId, projectId, () => {}, () => {}, async (input, init) => init?.method === 'POST' ? receipt(pathId(input), {}, new Uint8Array([1, 2, 3, 4])) : Response.json(review));
+  await controller.loadReview(); expect(await controller.prepare(proposal)).toBeNull();
+});
+
+test('untrusted receipt headers cancel the unread binary stream', async () => {
+  let cancelled = false;
+  const controller = new DocumentExportController(contentId, projectId, () => {}, () => {}, async (_input, init) => {
+    if (init?.method !== 'POST') return Response.json(review);
+    return new Response(new ReadableStream({ cancel() { cancelled = true; } }), { headers: { 'Content-Type': 'application/zip' } });
+  });
+  await controller.loadReview(); expect(await controller.prepare(proposal)).toBeNull(); expect(cancelled).toBe(true);
+});
+
+test('review rejects wrong scope, foreign fields and invalid source timestamps before preparation', async () => {
+  for (const raw of [{ ...review, content: { ...review.content, projectId: contentId } }, { ...review, extra: true }, { ...review, draft: { ...review.draft, savedAt: 'today' } }, { ...review, draft: { ...review.draft, source: { ...review.draft.source, revision: 0 } } }]) {
+    const controller = new DocumentExportController(contentId, projectId, () => {}, () => {}, async () => Response.json(raw));
+    expect(await controller.loadReview()).toBeNull(); expect(await controller.prepare(proposal)).toBeNull();
+  }
+});
+
+test('cancel and disposal ignore late responses including late denial', async () => {
+  const response = deferred<Response>(); let lost = 0, notifications = 0;
+  const controller = new DocumentExportController(contentId, projectId, () => { notifications++; }, () => { lost++; }, async (_input, init) => init?.method === 'POST' ? response.promise : Response.json(review));
+  await controller.loadReview(); const pending = controller.prepare(proposal); controller.cancel();
+  response.resolve(new Response(null, { status: 401 })); await pending;
+  expect(lost).toBe(0); expect(controller.view.artifact).toBeNull(); expect(controller.view.phase).toBe('idle');
+  const late = deferred<Response>(); const disposed = new DocumentExportController(contentId, projectId, () => { notifications++; }, () => { lost++; }, async () => late.promise);
+  const loading = disposed.loadReview(); disposed.dispose(); const before = notifications; late.resolve(Response.json(review)); await loading;
+  expect(notifications).toBe(before); expect(disposed.view.review).toBeNull();
+});
+
+test('fresh download denial clears output and context, while transient failures retain exact bytes', async () => {
+  let mode = 'ok', lost = 0;
+  const controller = new DocumentExportController(contentId, projectId, () => {}, () => { lost++; }, async (input, init) => {
+    if (init?.method === 'POST') return receipt(pathId(input));
+    return mode === 'ok' ? Response.json(review) : new Response(null, { status: mode === 'transient' ? 503 : 404 });
+  });
+  await controller.loadReview(); const artifact = await controller.prepare(proposal);
+  mode = 'transient'; expect(await controller.authorizeDownload()).toBeNull(); expect(controller.view.artifact).toBe(artifact);
+  mode = 'denied'; expect(await controller.authorizeDownload()).toBeNull(); expect(controller.view.artifact).toBeNull(); expect(controller.view.review).toBeNull(); expect(lost).toBe(1);
+});
+
+test('selected-source 404 rechecks authority and does not misreport full access loss', async () => {
+  let lost = 0, calls = 0;
+  const controller = new DocumentExportController(contentId, projectId, () => {}, () => { lost++; }, async (_input, init) => { calls++; return init?.method === 'POST' ? new Response(null, { status: 404 }) : Response.json(review); });
+  await controller.loadReview(); expect(await controller.prepare(proposal)).toBeNull(); expect(calls).toBe(3); expect(lost).toBe(0); expect(controller.view.review).toEqual(review);
+});
+
+test('caller mutation cannot change the frozen prepared bytes proposal and newer saved content does not retarget download', async () => {
+  let nextReview = review; const bodies: string[] = [];
+  const controller = new DocumentExportController(contentId, projectId, () => {}, () => {}, async (input, init) => {
+    if (init?.method !== 'POST') return Response.json(nextReview);
+    bodies.push(String(init.body)); return receipt(pathId(input));
+  });
+  await controller.loadReview();
+  const mutable = structuredClone(proposal), pending = controller.prepare(mutable);
+  mutable.options.includeContents = false; mutable.source = { ...review.draft.source, revision: 99 };
+  const artifact = await pending;
+  expect(bodies).toEqual([canonicalDocumentExportProposal(proposal)]); expect(artifact?.proposal).toEqual(proposal);
+  nextReview = { ...review, publicationTheme: 'atelier', draft: { ...review.draft, source: { ...review.draft.source, revision: 2 } } };
+  expect(await controller.authorizeDownload()).toBe(artifact); expect(artifact?.proposal.source).toEqual(review.draft.source);
+});
+
+test('loss of Draft export authority denies delivery without falsely clearing readable private context', async () => {
+  let exportable = true, lost = 0;
+  const controller = new DocumentExportController(contentId, projectId, () => {}, () => { lost++; }, async (input, init) =>
+    init?.method === 'POST' ? receipt(pathId(input)) : Response.json({ ...review, canExportDraft: exportable }));
+  await controller.loadReview(); const artifact = await controller.prepare(proposal); exportable = false;
+  expect(await controller.authorizeDownload()).toBeNull(); expect(controller.view.artifact).toBe(artifact);
+  expect(controller.view.review?.canExportDraft).toBe(false); expect(lost).toBe(0); expect(controller.view.error).toContain('Draft');
+});
