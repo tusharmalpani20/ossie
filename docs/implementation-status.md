@@ -2,6 +2,10 @@
 
 Updated 2026-10-04. Specifications and Doop frames remain targets unless listed here with runtime evidence.
 
+## Reviewed Document PDF export — slice076
+
+[Plan076](../plans/076-document-pdf-export.md) is accepted locally. Share offers PDF, HTML and Markdown with reviewed immutable Publication or visibly Unpublished saved Draft identity, frozen format options and explicit authority-checked Download. PDF adds shared page/orientation/cover/background/quality controls, safe shared reader materialization, bounded sandboxed Chromium printing and awaited process/profile cleanup. Native tests12/70, focused contracts/controller/HTML27/220, real HTTP10/201 and required workspace checks pass. Actual desktop/narrow keyboard, format/configuration changes, downloads, cancellation/retry, Member loss and unchanged-source proofs pass; all relevant Poppler pages and six theme/font samples are inspected. Paper-mode pixel verification reproduces and fixes dark backgrounds while preserving screenshots. Owned browser/service/schema/media cleanup is independently verified. The plan records reflow, annotation contrast, browser/platform and accessibility limits; [runtime requirements](self-hosting-spec.md#implemented-document-export-runtime) are documented. Analytics, remaining Demo/distribution work and verified deployment remain required. Commits are local pending push authorization.
+
 ## Foundation and entry
 
 Shipped in this checkout: Bun workspace/server, React portal/extension scaffold, shared themed controls/fonts/brand assets, local PostgreSQL ULIDs, local sign-up/sign-in/sign-out, digest-backed opaque sessions, Organization creation and selection, and Admin-created copied invitations with explicit acceptance and revocation. Server-side Organization isolation and invitation permissions are enforced. Successful account, session, Organization, membership creation, and invitation changes persist their audit events in the same transaction.

@@ -2,6 +2,10 @@
 
 Implementation plans for the new Ossie live here. The initial project setup is intentionally small; feature plans will be written against the new product model.
 
+## Reviewed Document PDF export — slice076
+
+[Plan076](076-document-pdf-export.md) accepts direct PDF preparation and explicit Download through the frozen source and fresh authority boundary. Shared print controls, sandboxed Chromium, bounded native output, first-frame/compact images, paper backgrounds and process/profile cleanup are verified. Required workspace checks, focused27/220, native12/70 and real HTTP10/201 checks pass. Actual desktop/narrow controls, keyboard, cancellation/retry, Member loss, immutable-source proofs and Poppler page/theme inspection pass; limitations and owned fixture cleanup are recorded. Analytics, Demo distribution and verified deployment remain required. Commits remain local pending push authorization.
+
 ## Packaged Markdown Document export — slice075
 
 [Plan075](075-document-markdown-export.md) accepts safe Markdown/local media packaging through the shared reviewed export boundary and explicit Download. Actual desktop/narrow keyboard/format/download/reader checks, failure/cancel/retry, Member loss and unchanged-source proofs pass. Required checks and focused renderer/controller/HTTP tests pass; peak render bounds, native cancellation behavior, reader limitations and cleanup are recorded. PDF, analytics, Demo distribution and deployment remain required. Commits remain local pending push authorization.
