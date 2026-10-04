@@ -25,6 +25,7 @@ import { DocumentHistory } from "./DocumentHistory";
 import { DemoHistory } from "./DemoHistory";
 import { ContentDraft } from "./ContentDraft";
 import { ContentLifecycle } from "./ContentLifecycle";
+import { ContentRecovery } from "./ContentRecovery";
 import { readRestoreIdentity } from "./document-restore-recovery";
 import {
   contentCount,
@@ -65,6 +66,7 @@ export function ContentLibrary({
   )
     ? Number(params.get(`${prefix}PageSize`))
     : 25;
+  const recoveryView = params.get(`${prefix}Status`) === 'deleted';
   const selected = params.get("contentId");
   // A manually reopened saved/editor URL must resolve the same pending operation
   // before it can mount a new collaboration room.
@@ -173,6 +175,7 @@ export function ContentLibrary({
     if (blocked.current || !authorized.current) return;
     if (Object.hasOwn(values, "history")) recoveryScope.current = null;
     const next = new URLSearchParams(params);
+    if (recoveryView && Object.hasOwn(values, 'history')) next.delete(`${prefix}Status`);
     if (Object.hasOwn(values, "contentId") && values.contentId !== selected) {
       next.delete("contentEdit");
       next.delete("demoPreview");
@@ -202,7 +205,7 @@ export function ContentLibrary({
     async () => {},
   );
   async function load(background = false) {
-    if (!authorized.current || blocked.current || selected) return;
+    if (!authorized.current || blocked.current || selected || recoveryView) return;
     const sequence = ++reads.current,
       version = epoch.current;
     setLoading(true);
@@ -255,11 +258,11 @@ export function ContentLibrary({
     return () => {
       reads.current++;
     };
-  }, [query, retry, selected]);
+  }, [query, retry, selected, recoveryView]);
   useEffect(() => {
     // Authority checks have their own epoch and never invalidate foreground collection reads.
     const refresh = () => {
-      if (!authorized.current) return;
+      if (!authorized.current || recoveryView) return;
       if (blocked.current || selected) void checkAuthority().catch(() => {});
       else void loader.current(true);
     };
@@ -269,7 +272,7 @@ export function ContentLibrary({
       window.removeEventListener("focus", refresh);
       clearInterval(timer);
     };
-  }, [checkAuthority, selected]);
+  }, [checkAuthority, selected, recoveryView]);
   useEffect(() => {
     const guard = (event: Event) => {
       if (blocked.current) event.preventDefault();
@@ -291,7 +294,7 @@ export function ContentLibrary({
     blocked.current = false;
     setBusy(false);
     setCreateOpen(false);
-    update({ contentId: content.id });
+    update({ contentId: content.id, [`${prefix}Status`]: null });
     setRetry((value) => value + 1);
   }
   function openCreate(event: React.MouseEvent<HTMLButtonElement>) {
@@ -329,6 +332,14 @@ export function ContentLibrary({
         <Button onClick={onBack}>Back to Projects</Button>
       </div>
     );
+  // A retained creation UUID must finish its existing recovery before another
+  // lifecycle controller can own the navigation guard, including on a cold URL.
+  if (recoveryView && !createOpen && !recoveringRestore) return <ContentRecovery key={`${actorUserId}:${project.organizationId}:${project.id}:${kind}`}
+    project={project} actorId={actorUserId} query={{ kind, q, sort, page, pageSize: pageSize as 25 | 50 | 100 }}
+    checkAuthority={checkAuthority} onBack={onBack}
+    onBusy={value => { blocked.current = value; setBusy(value); }}
+    onActive={() => update({ [`${prefix}Status`]: null, contentId: null })}
+    onQuery={next => update({ [`${prefix}Q`]: next.q, [`${prefix}Sort`]: next.sort, [`${prefix}Page`]: next.page, [`${prefix}PageSize`]: next.pageSize }, true)} />;
   if (
     selected && kind === "demo" && (params.get("history") === "1" || recoveringRestore) && !createOpen
   ) return <DemoHistory key={`${project.id}:${selected}`} contentId={selected} projectId={project.id}
@@ -404,6 +415,10 @@ export function ContentLibrary({
           </Button>
         )}
       </div>
+      {project.role !== 'member' && <div className="content-recovery-tabs">
+        <Button aria-pressed disabled={busy}>Active</Button><Button variant="neutral" disabled={busy || createOpen || !!lifecycleTarget}
+          onClick={() => update({ [`${prefix}Status`]: 'deleted', [`${prefix}Page`]: 1, contentId: null })}>Deleted</Button>
+      </div>}
       {result && (
         <p className="content-badge">
           {result.totalAll} saved Draft{result.totalAll === 1 ? "" : "s"}

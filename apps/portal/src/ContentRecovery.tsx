@@ -1,0 +1,148 @@
+import { useEffect, useId, useRef, useState } from 'react';
+import type { ContentRecoveryPage, ContentRecoveryQuery } from '@ossie/shared';
+import { Button } from '@ossie/ui/components/button';
+import { Input } from '@ossie/ui/components/input';
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@ossie/ui/components/select';
+import { VirtualList } from '@ossie/ui/components/virtual-list';
+import { CollectionPagination } from '@ossie/ui/components/collection-pagination';
+import { EmptyStateIllustration } from '@ossie/ui/components/empty-state-illustration';
+import type { Project } from './projects-api';
+import { contentDenied, contentError } from './content-types';
+import { ContentLifecycle } from './ContentLifecycle';
+import { readContentRecovery } from './content-recovery-api';
+
+type Props = {
+  project: Project; actorId: string; query: ContentRecoveryQuery;
+  onQuery(query: ContentRecoveryQuery): void; onActive(): void; onBack(): void;
+  checkAuthority(): Promise<boolean>; onBusy(value: boolean): void;
+};
+const date = (value: string) => new Date(value).toLocaleString('en-GB', { timeZone: 'UTC', dateStyle: 'medium', timeStyle: 'short' }) + ' UTC';
+
+/** Deleted rows expose management metadata only; they never open the ordinary Draft. */
+export function ContentRecovery(props: Props) {
+  const { project, actorId, query } = props;
+  const canManage = project.role === 'owner' || project.role === 'admin';
+  const latest = useRef(props); latest.current = props;
+  const allowed = useRef(canManage); allowed.current = canManage;
+  const live = useRef(false), sequence = useRef(0), request = useRef<AbortController | null>(null);
+  const locked = useRef(false), trigger = useRef<HTMLButtonElement | null>(null), heading = useRef<HTMLHeadingElement>(null);
+  const [result, setResult] = useState<ContentRecoveryPage | null>(null), [error, setError] = useState('');
+  const [loading, setLoading] = useState(true), [denied, setDenied] = useState(false), [retry, setRetry] = useState(0);
+  const [draft, setDraft] = useState(query.q), [target, setTarget] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false), [online, setOnline] = useState(navigator.onLine);
+  const searchId = useId(), sortId = useId(), queryKey = JSON.stringify(query);
+  const plural = query.kind === 'document' ? 'Documents' : 'Demos', singular = query.kind === 'document' ? 'Document' : 'Demo';
+  useEffect(() => {
+    live.current = true;
+    return () => { live.current = false; sequence.current++; request.current?.abort(); latest.current.onBusy(false); };
+  }, []);
+  useEffect(() => { setDraft(query.q); }, [query.q]);
+  useEffect(() => {
+    if (draft === query.q || busy || target) return;
+    const timer = setTimeout(() => latest.current.onQuery({ ...latest.current.query, q: draft, page: 1 }), 300);
+    return () => clearTimeout(timer);
+  }, [draft, query.q, busy, target]);
+  useEffect(() => {
+    const changed = () => setOnline(navigator.onLine);
+    window.addEventListener('online', changed); window.addEventListener('offline', changed);
+    return () => { window.removeEventListener('online', changed); window.removeEventListener('offline', changed); };
+  }, []);
+  useEffect(() => {
+    const current = ++sequence.current;
+    request.current?.abort();
+    if (!canManage || denied) { setResult(null); setLoading(false); return; }
+    if (!online || target) { setLoading(false); return; }
+    const controller = new AbortController(); request.current = controller;
+    setLoading(true); setError(''); setResult(null);
+    const valid = () => live.current && current === sequence.current && allowed.current && !controller.signal.aborted;
+    void (async () => {
+      try {
+        if (!await latest.current.checkAuthority() || !valid()) return;
+        const value = await readContentRecovery({ organizationId: project.organizationId, projectId: project.id }, query, controller.signal);
+        if (valid()) setResult(value);
+      } catch (failure) {
+        if (!valid()) return;
+        if (contentDenied(failure)) { setDenied(true); setResult(null); void latest.current.checkAuthority().catch(() => {}); }
+        else setError(contentError(failure));
+      } finally { if (valid()) setLoading(false); }
+    })();
+    return () => controller.abort();
+  }, [project.id, project.organizationId, queryKey, canManage, denied, online, target, retry]);
+  useEffect(() => {
+    const fresh = () => {
+      if (document.visibilityState !== 'visible') return;
+      void latest.current.checkAuthority().catch(() => {});
+      if (!locked.current && !target) setRetry(value => value + 1);
+    };
+    const timer = setInterval(fresh, 30000);
+    window.addEventListener('focus', fresh); document.addEventListener('visibilitychange', fresh);
+    return () => { clearInterval(timer); window.removeEventListener('focus', fresh); document.removeEventListener('visibilitychange', fresh); };
+  }, [target]);
+  const visible = canManage && !denied && result && JSON.stringify(result.query) === queryKey ? result : null;
+  const disabled = busy || loading || !online || !!error || !!target;
+  const finalFocus = () => trigger.current?.isConnected && !trigger.current.disabled ? trigger.current : heading.current;
+  function close() {
+    setTarget(null); setRetry(value => value + 1);
+    requestAnimationFrame(() => { if (live.current) finalFocus()?.focus({ preventScroll: true }); });
+  }
+  function change(next: Partial<ContentRecoveryQuery>) {
+    if (!disabled) props.onQuery({ ...query, ...next });
+  }
+  return <section className="content-library content-recovery">
+    <div className="collection-heading"><div>
+      <Button variant="neutral" disabled={busy} onClick={props.onBack}>Project overview</Button>
+      <p className="content-context">{project.name}</p><h1 tabIndex={-1} ref={heading}>{plural}</h1>
+      <p>Manage this Project’s saved instructions.</p>
+    </div></div>
+    <div className="content-recovery-tabs"><Button variant="neutral" disabled={busy} onClick={props.onActive}>Active</Button>
+      <Button aria-pressed disabled={busy}>Deleted{visible ? ` (${visible.totalAll})` : ''}</Button></div>
+    {!canManage || denied ? <div className="collection-state" role="status">
+      <EmptyStateIllustration kind="permission" /><h2>Content recovery is unavailable</h2>
+      <p>A Project Owner or Organization Admin can manage deleted Content.</p>
+      <Button variant="neutral" disabled={busy} onClick={props.onActive}>Back to active</Button>
+    </div> : <>
+      {!online && <p role="status">You’re offline. Reconnect to review current recovery deadlines.</p>}
+      <div className="collection-card"><div className="content-filters">
+        <div><label htmlFor={searchId}>Search deleted {plural}</label><Input id={searchId} value={draft} maxLength={2000}
+          disabled={busy || !!target} placeholder="Search by title" onChange={event => setDraft(event.target.value)}
+          onKeyDown={event => {
+            if (event.key === 'Enter' && !event.nativeEvent.isComposing && !busy && !target) {
+              event.preventDefault(); props.onQuery({ ...query, q: draft, page: 1 });
+            }
+          }} /></div>
+        <div><label htmlFor={sortId}>Sort</label><Select value={query.sort} disabled={disabled}
+          onValueChange={value => { if (value === 'newest' || value === 'name') change({ sort: value, page: 1 }); }}>
+          <SelectTrigger id={sortId}><SelectValue>{query.sort === 'newest' ? 'Recently deleted' : 'Name'}</SelectValue></SelectTrigger>
+          <SelectContent><SelectItem value="newest">Recently deleted</SelectItem><SelectItem value="name">Name</SelectItem></SelectContent>
+        </Select></div>
+      </div>
+      {loading && <p role="status">Loading deleted {plural}…</p>}
+      {error && <div role="alert" className="form-error">{error} <Button variant="neutral" disabled={busy || !online} onClick={() => setRetry(value => value + 1)}>Retry</Button></div>}
+      {visible?.items.length ? <VirtualList items={visible.items} getKey={item => item.content.id} label={`Deleted ${plural}`}
+        total={visible.total} offset={(visible.page - 1) * query.pageSize} resetKey={queryKey}
+        renderItem={item => <article className="content-recovery-row">
+          <h2>{item.content.title}</h2><p className="content-meta">Deleted {date(item.content.deletedAt!)}</p>
+          <p><strong>Recovery deadline: {date(item.content.recoveryDeadline!)}</strong></p>
+          <p className="content-lifecycle-policy">Deletion pauses otherwise-active Links and embeds. Previously active, unexpired Links can resume after Restore.</p>
+          <p className="content-meta">The saved Draft, History and Publications remain retained for recovery. Protected Media Assets remain intact.</p>
+          {!item.canRestore && <p role="status">The recovery window has ended. Restore is unavailable.</p>}
+          <Button disabled={disabled || !item.canRestore}
+            onClick={event => { trigger.current = event.currentTarget; sequence.current++; request.current?.abort(); setTarget(item.content.id); }}>
+            Restore {singular}</Button>
+        </article>} /> : visible && !loading && !error ? <div className="collection-state">
+          <EmptyStateIllustration kind={visible.totalAll ? 'history' : query.kind === 'document' ? 'documents' : 'demos'} />
+          <h2>{visible.totalAll ? `No matching deleted ${plural}` : `No deleted ${plural}`}</h2>
+          <p>{visible.totalAll ? `No titles match this search. There ${visible.totalAll === 1 ? 'is' : 'are'} ${visible.totalAll} deleted ${visible.totalAll === 1 ? singular : plural} in this recovery view; each recovery deadline still applies.` : `No deleted ${plural} are available in this recovery view. Your active ${plural} are available in the Active view.`}</p>
+          <Button onClick={() => visible.totalAll ? props.onQuery({ ...query, q: '', page: 1 }) : props.onActive()}>{visible.totalAll ? 'Clear search' : 'Back to active'}</Button>
+        </div> : null}
+      {visible && <CollectionPagination total={visible.total} page={visible.page} pageSize={query.pageSize} disabled={disabled}
+        onPage={page => change({ page })} onPageSize={pageSize => change({ page: 1, pageSize: pageSize as 25 | 50 | 100 })} />}
+      </div>
+    </>}
+    {target && <ContentLifecycle key={target} scope={{ organizationId: project.organizationId, projectId: project.id, contentId: target, kind: query.kind }}
+      actorId={actorId} action="restore" canManage={canManage && !denied} checkAuthority={props.checkAuthority} finalFocus={finalFocus}
+      onBusy={value => { locked.current = value; setBusy(value); latest.current.onBusy(value); }} onClose={close}
+      onUnavailable={() => { setResult(null); void latest.current.checkAuthority().catch(() => {}); setRetry(value => value + 1); }}
+      onConfirmed={() => { setResult(null); setRetry(value => value + 1); }} />}
+  </section>;
+}
