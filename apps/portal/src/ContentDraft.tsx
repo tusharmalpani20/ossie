@@ -71,6 +71,7 @@ export function ContentDraft({
   kind,
   onBack,
   onHistory,
+  onAnalytics,
   initialEditing = false,
   checkAuthority,
   onAccessLost,
@@ -80,6 +81,7 @@ export function ContentDraft({
   kind: DraftKind;
   onBack: () => void;
   onHistory: () => void;
+  onAnalytics?: () => void;
   initialEditing?: boolean;
   checkAuthority: () => Promise<boolean>;
   onAccessLost: () => void;
@@ -239,6 +241,7 @@ export function ContentDraft({
           <p>{content.summary || "Private saved Draft"}</p>
         </div>
         <div className="document-history-actions">
+          {draft.kind === "document" && onAnalytics && <Button variant="neutral" onClick={onAnalytics}>Document analytics</Button>}
           <Button variant="neutral" onClick={onHistory}>
             {draft.kind === "document" ? "Document history" : "Demo history"}
           </Button>

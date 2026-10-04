@@ -303,6 +303,11 @@ export function DocumentShareDialog(props: DocumentShareDialogProps) {
               : tab === "export" ? "Download an immutable Publication or an explicitly reviewed saved Draft. Prepare the file, then choose Download."
               : "Share one immutable published copy. Draft edits and later publications do not change existing Links."}
           </DialogDescription>
+          {!revoke && <Button variant="neutral" disabled={links.busy || !links.currentVerified}
+            onClick={() => {
+              props.onClose();
+              navigate(`/projects/${props.projectId}?${new URLSearchParams({ view: "analytics", contentId: props.contentId })}`);
+            }}>View Document analytics</Button>}
           <Tabs value={tab} onValueChange={value => { if (!links.busy && !revoke && value) setTab(String(value)); }}>
             <TabsList aria-label="Share options" className="document-share-tabs">
               <TabsTrigger value="link" disabled={links.busy || !!revoke}>Link</TabsTrigger>
