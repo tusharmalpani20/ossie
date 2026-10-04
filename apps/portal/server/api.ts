@@ -2,6 +2,7 @@ import { documentExportRoutes } from './document-export-routes';
 import { documentLinkPreviewRoutes } from './document-link-preview';
 import { documentLinkRoutes } from './document-link-routes';
 import { publicDocumentLinkRoutes } from './public-document-links';
+import { publicLinkRoutes } from './public-links';
 import { publicDocumentAnalyticsRoutes, documentLinkAnalyticsRoutes } from './document-analytics-routes';
 import { projectDocumentAnalyticsRoutes, documentAnalyticsSummaryRoutes } from './project-document-analytics-routes';
 import {demoGuideRoutes} from './demo-guide-routes';
@@ -79,6 +80,8 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
     try {
       const publicAnalyticsResponse = await publicDocumentAnalyticsRoutes(db, request, configuredOrigin);
       if (publicAnalyticsResponse) return publicAnalyticsResponse;
+      const neutralPublicLinkResponse = await publicLinkRoutes(db, storage, request);
+      if (neutralPublicLinkResponse) return neutralPublicLinkResponse;
       const publicLinkResponse = await publicDocumentLinkRoutes(db, storage, request);
       if (publicLinkResponse) return publicLinkResponse;
       const auth = await readPortalSession(db, request);
