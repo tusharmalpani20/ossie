@@ -35,6 +35,7 @@ import type { SQL, TransactionSQL } from "bun";
 import { ApiError, assertCurrentSession, requiredId, jsonBody, value, audit, authenticatedMutation as mutate, type Session } from "./core";
 import { projectMembershipRoutes } from "./project-membership";
 import { organizationMemberRoutes } from "./organization-members";
+import { organizationAppearanceRoutes } from "./organization-appearance-routes";
 import { projectRoutes } from "./projects";
 import { invitationAdminRoutes } from "./invitation-admin";
 import { projectLifecycleRoutes } from "./project-lifecycle";
@@ -80,6 +81,8 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
       const publicLinkResponse = await publicDocumentLinkRoutes(db, storage, request);
       if (publicLinkResponse) return publicLinkResponse;
       const auth = await readPortalSession(db, request);
+      const appearanceResponse = await organizationAppearanceRoutes(db, request, auth, configuredOrigin);
+      if (appearanceResponse) return appearanceResponse;
       const analyticsResponse = await documentLinkAnalyticsRoutes(db, request, auth);
       if (analyticsResponse) return analyticsResponse;
       const projectAnalyticsResponse = await projectDocumentAnalyticsRoutes(db, request, auth);
@@ -237,7 +240,10 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
         if (Object.keys(fields).length) throw new ApiError(422, "Check the highlighted fields.", fields);
         try {
           auth.active_organization_id = await authenticatedMutation(auth, async tx => {
-            const rows = await tx`INSERT INTO organizations(name,slug) VALUES (${name},${slug}) RETURNING id::text`;
+            const rows = await tx`INSERT INTO organizations(name,slug,
+              internal_appearance_actor_id,internal_appearance_actor_name,
+              publication_appearance_actor_id,publication_appearance_actor_name)
+              VALUES (${name},${slug},${auth.user_id},${auth.name},${auth.user_id},${auth.name}) RETURNING id::text`;
             const id = rows[0].id;
             await tx`INSERT INTO organization_memberships(organization_id,user_id,role) VALUES (${id},${auth.user_id},'admin')`;
             await tx`UPDATE sessions SET active_organization_id=${id} WHERE id=${auth.id}`;
