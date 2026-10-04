@@ -87,3 +87,5 @@ export * from "./demo-screen-duplication";
 export * from './demo-screen-replacement';
 
 export * from './demo-screen-replacement-operations';
+export * from './document-publication-readiness';
+export * from './document-publication-operations';
