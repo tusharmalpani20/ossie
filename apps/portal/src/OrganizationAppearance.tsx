@@ -110,7 +110,7 @@ export function OrganizationAppearance(props: Props) {
   }
   const currentChoice = view?.current?.[scope];
   const status = locked ? unknown ? 'Save outcome is not confirmed. Check this exact operation before another save.' : view?.phase === 'checking' ? 'Checking the exact save outcome…' : 'Saving appearance… Current choices remain active until confirmation.'
-    : view?.reviewRequired ? 'Another Admin changed appearance. Your preview is retained; review the current saved choices before applying it.'
+    : view?.reviewRequired ? 'Your preview is retained; review the current saved choices before applying it.'
     : view?.error || (loading ? 'Loading saved appearance… Current appearance is not confirmed yet.' : view?.phase === 'confirmed' ? 'Appearance save confirmed.' : '');
   const fontFeedback = <>
     {unavailableFonts.length > 0 && <div className="appearance-status" role="alert" data-error="true"><p>Selected fonts did not load for {unavailableFonts.map(scopeName).join(' and ')}. The sample uses a system fallback. {member ? 'Retry fonts to view the saved pair.' : 'Choose an available pair or retry fonts before saving.'}</p><Button variant="neutral" disabled={locked || fontReloading} onClick={() => void retryFonts()}>Retry fonts</Button></div>}
