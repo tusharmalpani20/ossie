@@ -33,3 +33,28 @@ test('shipped font cascade stays synchronized with the central registry', async 
   const marker = '/* Generated font rules: appearanceFontCss() in lib/appearance.ts. */';
   expect(css.slice(css.indexOf(marker))).toBe(appearanceFontCss());
 });
+
+function luminance(hex: string): number {
+  const digits = hex.slice(1);
+  const expanded = digits.length === 3 ? [...digits].map(digit => digit + digit).join('') : digits;
+  if (!/^[0-9a-f]{6}$/i.test(expanded)) throw new Error('Expected an opaque CSS hex color');
+  const linear = [0, 2, 4].map(offset => {
+    const srgb = Number.parseInt(expanded.slice(offset, offset + 2), 16) / 255;
+    return srgb <= .04045 ? srgb / 12.92 : ((srgb + .055) / 1.055) ** 2.4;
+  });
+  return .2126 * linear[0]! + .7152 * linear[1]! + .0722 * linear[2]!;
+}
+
+test.each([...appearancePresetIds])('primary-action normal text meets 4.5:1 contrast in %s', async preset => {
+  const css = await Bun.file(resolve(import.meta.dir, '../styles/themes.css')).text();
+  const palette = new RegExp(`\\[data-ossie-theme="${preset}"\\]\\s*\\{([^}]+)\\}`).exec(css)?.[1];
+  if (!palette) throw new Error(`Missing actual CSS palette: ${preset}`);
+  const token = (name: string) => {
+    const value = new RegExp(`--${name}\\s*:\\s*(#[0-9a-f]+)\\s*;`, 'i').exec(palette)?.[1];
+    if (!value) throw new Error(`Missing opaque primary-action token: ${preset}/${name}`);
+    return luminance(value);
+  };
+  const background = token('main'), foreground = token('main-foreground');
+  const contrast = (Math.max(background, foreground) + .05) / (Math.min(background, foreground) + .05);
+  expect(contrast).toBeGreaterThanOrEqual(4.5);
+});
