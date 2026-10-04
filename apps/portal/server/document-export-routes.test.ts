@@ -148,7 +148,7 @@ test('export fails the complete preparation for corrupt or missing-source media 
 });
 
 test('export denies a session expiring during a real retained-media lock wait', async () => {
-  for (const format of ['html', 'markdown']) {
+  for (const format of ['html', 'markdown', 'pdf']) {
     const s = await setup(`export-late-${format}`);
     let acquired!: () => void, release!: () => void, blockerPid = 0;
     const held = new Promise<void>(resolve => { acquired = resolve; }), resume = new Promise<void>(resolve => { release = resolve; });
@@ -156,7 +156,7 @@ test('export denies a session expiring during a real retained-media lock wait', 
     await held;
     try {
       await fixture.db`UPDATE sessions SET expires_at=clock_timestamp()+interval '2 seconds' WHERE id=${s.auth.id}`;
-      const response = prepare(s, { ...proposal(s), format });
+      const response = prepare(s, format === 'pdf' ? pdfProposal(s) : { ...proposal(s), format });
       let waiting = false;
       for (let attempt = 0; attempt < 40; attempt++) {
         if ((await fixture.db`SELECT count(*)::int AS count FROM pg_stat_activity WHERE ${blockerPid}=ANY(pg_blocking_pids(pid))`)[0].count) { waiting = true; break; }
@@ -243,3 +243,125 @@ test('Markdown prepare uses the same private source boundary and packages local 
   expect((await fixture.db`SELECT count(*)::int AS count FROM document_publications WHERE content_id=${s.id}`)[0].count).toBe(1);
   expect(sha(await Bun.file(join(storage.storageRoot, s.originalKey)).bytes())).toBe(sha(s.bytes));
 });
+
+function pdfProposal(s: Setup) {
+  return { ...proposal(s), format: 'pdf', pdf: { pageSize: 'a4', orientation: 'portrait', includeCover: true, printBackground: true, imageQuality: 'original' } };
+}
+
+test('real sandboxed Chromium PDF uses the frozen private source, exact receipt and preserves original Draft/Publication/media', async () => {
+  const s = await setup('export-pdf', true), reader = await member(s, 'pdf-member'), outsider = await fixture.signup('pdf-outsider');
+  const before = { draft: (await fixture.db`SELECT encoded_state,generation,revision FROM content_drafts WHERE content_id=${s.id}`)[0],
+    refs: await fixture.db`SELECT asset_id::text,reference_kind,reference_id::text FROM media_references WHERE project_id=${s.projectId} ORDER BY asset_id,reference_kind,reference_id`,
+    audit: (await fixture.db`SELECT count(*)::int AS count FROM audit_events WHERE project_id=${s.projectId}`)[0].count };
+  const requestId = crypto.randomUUID(), selected = pdfProposal(s);
+  expect((await prepare(s, selected, { cookie: '' })).status).toBe(401);
+  expect((await prepare(s, selected, outsider.client)).status).toBe(404);
+  const response = await prepare(s, selected, reader.client, requestId);
+  expect(response.status).toBe(200); expect(response.headers.get('content-type')).toBe('application/pdf');
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  expect(new TextDecoder().decode(bytes.slice(0, 5))).toBe('%PDF-');
+  expect(response.headers.get('x-ossie-export-request')).toBe(requestId);
+  expect(response.headers.get('x-ossie-export-proposal')).toBe(sha(JSON.stringify(selected)));
+  expect(response.headers.get('x-ossie-export-sha256')).toBe(sha(bytes));
+  expect(response.headers.get('x-ossie-export-filename')).toBe('exported-immutable-guide-pdf.pdf');
+  expect(response.headers.get('content-disposition')).toBe('attachment; filename="exported-immutable-guide-pdf.pdf"');
+  expect(response.headers.get('content-length')).toBe(String(bytes.length)); expect(response.headers.get('cache-control')).toBe('no-store');
+  expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+  const text = Bun.spawn(['pdftotext', '-', '-'], { stdin: bytes, stdout: 'pipe', stderr: 'pipe' });
+  expect(await new Response(text.stdout).text()).toContain('Exported immutable guide'); expect(await text.exited).toBe(0);
+  expect((await fixture.db`SELECT encoded_state,generation,revision FROM content_drafts WHERE content_id=${s.id}`)[0]).toEqual(before.draft);
+  expect(await fixture.db`SELECT asset_id::text,reference_kind,reference_id::text FROM media_references WHERE project_id=${s.projectId} ORDER BY asset_id,reference_kind,reference_id`).toEqual(before.refs);
+  expect((await fixture.db`SELECT count(*)::int AS count FROM audit_events WHERE project_id=${s.projectId}`)[0].count).toBe(before.audit);
+  expect((await fixture.db`SELECT count(*)::int AS count FROM content_history WHERE content_id=${s.id}`)[0].count).toBe(1);
+  expect((await fixture.db`SELECT count(*)::int AS count FROM document_publications WHERE content_id=${s.id}`)[0].count).toBe(1);
+  expect(sha(await Bun.file(join(storage.storageRoot, s.originalKey)).bytes())).toBe(sha(s.bytes));
+  const review = await fixture.request(`${s.base}/review`, reader.client);
+  await fixture.db`UPDATE contents SET revision=2 WHERE id=${s.id}`; await fixture.db`UPDATE content_drafts SET revision=2 WHERE content_id=${s.id}`;
+  expect((await prepare(s, { ...selected, source: review.data.draft.source }, reader.client)).status).toBe(409);
+  await fixture.db`UPDATE organizations SET publication_theme='atelier' WHERE id=${s.organizationId}`;
+  expect((await prepare(s, selected, reader.client)).status).toBe(409);
+  expect((await prepare(s, { ...proposal(s), format: 'pdf' })).status).toBe(422);
+  expect((await prepare(s, { ...selected, pdf: { ...selected.pdf, imageQuality: 'thumbnail' } })).status).toBe(422);
+}, 20000);
+
+test('unavailable Chromium fails PDF alone without partial attachment or native diagnostics and releases admission', async () => {
+  const s = await setup('export-pdf-unavailable');
+  const previous = process.env.PDF_CHROMIUM_EXECUTABLE, concurrent = process.env.EXPORT_MAX_CONCURRENT;
+  try {
+    process.env.PDF_CHROMIUM_EXECUTABLE = '/tmp/ossie-no-such-chromium-076'; process.env.EXPORT_MAX_CONCURRENT = '1';
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const response = await prepare(s, pdfProposal(s));
+      expect(response.status).toBe(503); expect(response.headers.get('content-type')).toContain('application/json');
+      expect(response.headers.get('content-disposition')).toBeNull(); expect(response.headers.get('x-ossie-export-filename')).toBeNull();
+      const error = JSON.stringify(await response.json()); expect(error).toContain('Chromium');
+      expect(error).not.toContain('/tmp/ossie-no-such-chromium'); expect(error).not.toContain('LaunchOptions');
+    }
+    const html = await prepare(s, proposal(s)); expect(html.status).toBe(200); await html.arrayBuffer();
+  } finally {
+    if (previous === undefined) delete process.env.PDF_CHROMIUM_EXECUTABLE; else process.env.PDF_CHROMIUM_EXECUTABLE = previous;
+    if (concurrent === undefined) delete process.env.EXPORT_MAX_CONCURRENT; else process.env.EXPORT_MAX_CONCURRENT = concurrent;
+  }
+});
+
+test('PDF final session check denies output after an admitted real Chromium render outlasts the session', async () => {
+  const s = await setup('export-pdf-final-session');
+  const wrapper = join(storage.storageRoot, 'delayed-pdf-chromium.sh'), marker = join(storage.storageRoot, 'pdf-render-entered');
+  const previous = process.env.PDF_CHROMIUM_EXECUTABLE;
+  // A test-owned launch delay makes expiry deterministic without changing any
+  // Chromium arguments or disabling its sandbox, or adding production hooks.
+  await writeFile(wrapper, `#!/bin/sh\nprintf 'started' > '${marker}'\nsleep 2.5\nexec /usr/bin/chromium "$@"\n`, { mode: 0o700 });
+  try {
+    process.env.PDF_CHROMIUM_EXECUTABLE = wrapper;
+    await fixture.db`UPDATE sessions SET expires_at=clock_timestamp()+interval '2 seconds' WHERE id=${s.auth.id}`;
+    const pending = prepare(s, pdfProposal(s));
+    let entered = false;
+    for (let attempt = 0; attempt < 100; attempt++) {
+      if (await Bun.file(marker).exists()) { entered = true; break; }
+      await Bun.sleep(20);
+    }
+    expect(entered).toBe(true);
+    const response = await pending;
+    expect(response.status).toBe(401); expect(response.headers.get('content-disposition')).toBeNull();
+    expect(response.headers.get('x-ossie-export-filename')).toBeNull();
+    expect(await response.json()).toEqual({ error: 'Sign in to continue.' });
+  } finally {
+    if (previous === undefined) delete process.env.PDF_CHROMIUM_EXECUTABLE; else process.env.PDF_CHROMIUM_EXECUTABLE = previous;
+    await rm(wrapper, { force: true }); await rm(marker, { force: true });
+  }
+}, 15000);
+
+test('PDF rendering failure reports safe scoped422 without partial output and releases admission for retry', async () => {
+  const s = await setup('export-pdf-render-error');
+  const wrapper = join(storage.storageRoot, 'no-fonts-pdf-chromium.sh');
+  const previous = process.env.PDF_CHROMIUM_EXECUTABLE, concurrent = process.env.EXPORT_MAX_CONCURRENT;
+  await writeFile(wrapper, '#!/bin/sh\nexec /usr/bin/chromium --disable-remote-fonts "$@"\n', { mode: 0o700 });
+  try {
+    process.env.EXPORT_MAX_CONCURRENT = '1';
+    // Even a matching immutable hash/size cannot turn malformed bytes into a
+    // verified source. This failure is deliberately before PDF native rendering.
+    const corrupt = new Uint8Array([1, 2, 3]);
+    await writeFile(join(storage.storageRoot, s.originalKey), corrupt);
+    await fixture.db`UPDATE media_assets SET byte_size=${corrupt.length},sha256=${sha(corrupt)} WHERE id=${s.assetId}`;
+    const invalid = await prepare(s, pdfProposal(s)); expect(invalid.status).toBe(422);
+    expect(invalid.headers.get('content-disposition')).toBeNull();
+    expect(await invalid.json()).toEqual({ error: 'A referenced image is unavailable. Review the selected Document source and its media.' });
+    await writeFile(join(storage.storageRoot, s.originalKey), s.bytes);
+    await fixture.db`UPDATE media_assets SET byte_size=${s.bytes.length},sha256=${sha(s.bytes)} WHERE id=${s.assetId}`;
+    // The source now verifies. Blocking remote fonts in actual Chromium reaches
+    // its separate required-font readiness gate with sandbox unchanged.
+    process.env.PDF_CHROMIUM_EXECUTABLE = wrapper;
+    const response = await prepare(s, pdfProposal(s));
+    expect(response.status).toBe(422); expect(response.headers.get('content-type')).toContain('application/json');
+    expect(response.headers.get('content-disposition')).toBeNull(); expect(response.headers.get('x-ossie-export-filename')).toBeNull();
+    expect(await response.json()).toEqual({ error: 'This Document could not be prepared for PDF. Check its images and retry the reviewed export.' });
+    if (previous === undefined) delete process.env.PDF_CHROMIUM_EXECUTABLE; else process.env.PDF_CHROMIUM_EXECUTABLE = previous;
+    const retried = await prepare(s, pdfProposal(s)); expect(retried.status).toBe(200);
+    expect(new TextDecoder().decode(new Uint8Array(await retried.arrayBuffer()).slice(0, 5))).toBe('%PDF-');
+  } finally {
+    if (previous === undefined) delete process.env.PDF_CHROMIUM_EXECUTABLE; else process.env.PDF_CHROMIUM_EXECUTABLE = previous;
+    if (concurrent === undefined) delete process.env.EXPORT_MAX_CONCURRENT; else process.env.EXPORT_MAX_CONCURRENT = concurrent;
+    await writeFile(join(storage.storageRoot, s.originalKey), s.bytes);
+    await fixture.db`UPDATE media_assets SET byte_size=${s.bytes.length},sha256=${sha(s.bytes)} WHERE id=${s.assetId}`;
+    await rm(wrapper, { force: true });
+  }
+}, 15000);
