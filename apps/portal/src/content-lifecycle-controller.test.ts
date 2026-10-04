@@ -188,3 +188,29 @@ test('cancel/supersede settle ignored reads; reentrant cancel cannot start a wri
   ({controller:c}=setup(async(_input,init)=>{if(init?.method==='POST')posts++;return json(review);},()=>{if(c?.view.phase==='pending')c.cancel();}));
   await c.load();c.stageTitle(review.content.title);await c.delete();expect(posts).toBe(0);expect(c.view.phase).toBe('unknown');expect(c.view.operationId).not.toBeNull();
 });
+
+test('Demo Delete and Restore use exact Demo namespace and retain fixed kind and Content identity',async()=>{
+  const demoScope={...scope,kind:'demo' as const},demoReview={...review,content:{...review.content,kind:'demo' as const}};
+  const calls:{path:string;method:string;body:unknown}[]=[];let controller:ContentLifecycleController;
+  const context:ContentLifecycleContext={actorId:()=>actor,canRead:()=>true,canManage:()=>true,online:()=>true};
+  controller=new ContentLifecycleController(demoScope,context,()=>{
+    // Presentation data cannot rewrite the fixed Demo proposal reserved before notification.
+    if(controller.view.phase==='pending')controller.view.proposal!.kind='document';
+  },()=>{},async(input,init)=>{
+    const path=String(input),body=init?.body?JSON.parse(String(init.body)):undefined;
+    calls.push({path,method:init?.method??'GET',body});
+    return json(body?outcome(path,body):demoReview);
+  });
+  await controller.load();expect(calls[0]).toEqual({path:`/api/contents/${scope.contentId}/lifecycle?kind=demo`,method:'GET',body:undefined});
+  controller.stageTitle(demoReview.content.title);const deletion=await controller.delete();
+  expect(deletion?.action).toBe('delete');expect(deletion?.review.content.kind).toBe('demo');
+  expect(controller.view.review?.content).toMatchObject({id:scope.contentId,projectId:scope.projectId,organizationId:scope.organizationId,kind:'demo',lifecycleRevision:2});
+  expect(calls[1]!.path).toBe(`/api/contents/${scope.contentId}/lifecycle-delete-operations/${deletion!.operationId}`);
+  expect(calls[1]!.body).toEqual({kind:'demo',expectedGeneration:2,expectedRevision:7,expectedLifecycleRevision:1,confirmationTitle:demoReview.content.title,dependencies:demoReview.dependencies});
+  const restoration=await controller.restore();
+  expect(restoration?.action).toBe('restore');expect(restoration?.review.content.kind).toBe('demo');
+  expect(calls[2]!.path).toBe(`/api/contents/${scope.contentId}/lifecycle-restore-operations/${restoration!.operationId}`);
+  expect(calls[2]!.body).toEqual({kind:'demo',expectedGeneration:2,expectedRevision:7,expectedLifecycleRevision:2});
+  expect(controller.view.review?.content).toEqual({...demoReview.content,lifecycleRevision:3});
+  expect(calls.filter(call=>call.method==='POST')).toHaveLength(2);
+});
