@@ -1,3 +1,4 @@
+import { demoLinkRoutes, linkContentKind } from './demo-link-routes';
 import type { SQL } from 'bun';
 import { ApiError, requirePortalOrigin, type Session } from './core';
 import { finishBody, requiredDraftId } from './content-validation';
@@ -27,9 +28,15 @@ export async function documentLinkRoutes(db: SQL, request: Request, auth: Sessio
   const operationId = list ? null : moveOperationId(route[3]);
   if (request.method === 'POST') requirePortalOrigin(request, origin);
   const result = await gate(auth, id, async () => {
+    if (await linkContentKind(db, auth, id, request.signal) === 'demo') {
+      const response = await demoLinkRoutes(db, request, auth, origin);
+      if (!response) throw new ApiError(500, 'The Link route could not be resolved.');
+      return response;
+    }
     if (list) return reviewDocumentLinks(db, auth, id, origin ?? url.origin);
     if (request.method === 'GET') return readDocumentLinkOperation(db, auth, id, operationId!, action);
     return changeDocumentLink(db, auth, id, operationId!, action, await finishBody(request, 16384));
   });
+  if (result instanceof Response) return result;
   return Response.json(result, { headers: { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } });
 }

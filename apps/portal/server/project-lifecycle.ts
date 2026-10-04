@@ -16,7 +16,8 @@ async function lifecycle(tx: TransactionSQL, auth: Session, id: string) {
       +(SELECT count(*)::int FROM content_create_operations WHERE project_id=${id})+(SELECT count(*)::int FROM capture_finish_operations WHERE project_id=${id})
       +(SELECT count(*)::int FROM document_publication_operations WHERE project_id=${id})
       +(SELECT count(*)::int FROM demo_publication_operations WHERE project_id=${id})
-      +(SELECT count(*)::int FROM document_link_operations WHERE project_id=${id})) AS "creationOperations",
+      +(SELECT count(*)::int FROM document_link_operations WHERE project_id=${id})
+      +(SELECT count(*)::int FROM demo_link_operations WHERE project_id=${id})) AS "creationOperations",
     (SELECT count(*)::int FROM capture_sessions WHERE project_id=${id}) AS "captureSessions",
     (SELECT count(*)::int FROM content_history WHERE project_id=${id}) AS "draftHistory",
     ((SELECT count(*)::int FROM document_publications WHERE project_id=${id})
@@ -26,9 +27,12 @@ async function lifecycle(tx: TransactionSQL, auth: Session, id: string) {
     (SELECT count(*)::int FROM media_assets WHERE project_id=${id}) AS "mediaAssets",
     ((SELECT count(*)::int FROM document_link_visits WHERE project_id=${id})
       +(SELECT count(*)::int FROM document_link_events WHERE project_id=${id})) AS "analyticsEvents",
-    (SELECT count(*)::int FROM document_links l JOIN contents c ON c.id=l.content_id AND c.project_id=l.project_id
+    ((SELECT count(*)::int FROM document_links l JOIN contents c ON c.id=l.content_id AND c.project_id=l.project_id
       WHERE l.project_id=${id} AND l.revoked_at IS NULL AND (l.expires_at IS NULL OR l.expires_at>clock_timestamp())
-      AND c.deleted_at IS NULL) AS "sharedLinks"`;
+      AND c.deleted_at IS NULL)
+      +(SELECT count(*)::int FROM demo_links l JOIN contents c ON c.id=l.content_id AND c.project_id=l.project_id
+      WHERE l.project_id=${id} AND l.revoked_at IS NULL AND (l.expires_at IS NULL OR l.expires_at>clock_timestamp())
+      AND c.deleted_at IS NULL)) AS "sharedLinks"`;
   const dependencies = counts[0];
   const eligibility = await tx`SELECT ${project.deletedAt}::timestamptz IS NOT NULL AND ${project.recoveryDeadline}::timestamptz>clock_timestamp() AS allowed`;
   await assertCurrentSession(tx, auth);
