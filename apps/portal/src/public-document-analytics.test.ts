@@ -40,3 +40,43 @@ test('network failures retry on a fresh visible activation without creating anot
   collector.activate(); await settle(); collector.pause(); collector.activate(); await settle();
   expect(bodies).toEqual([{ kind: 'view', visitKey: key }, { kind: 'view', visitKey: key }]); collector.pause();
 });
+
+test('confirmed availability reactivation recovers three exhausted failures with the same visit and pending progress', async () => {
+  const steps = [createId(), createId()], bodies: unknown[] = [];
+  let available = false;
+  const collector = new PublicDocumentAnalytics('/public', steps, key, async (_, init) => {
+    bodies.push(JSON.parse(init.body as string));
+    return new Response(null, { status: available ? 204 : 503 });
+  });
+  const waitForCalls = async (count: number) => {
+    const deadline = performance.now() + 4500;
+    while (bodies.length < count && performance.now() < deadline) await Bun.sleep(10);
+    expect(bodies).toHaveLength(count);
+    await settle();
+  };
+  try {
+    collector.reached(steps[0]!);
+    collector.reached(steps[1]!);
+    collector.activate();
+    // Exercise the real one-second and two-second retry timers, without a fake clock.
+    await waitForCalls(3);
+    await Bun.sleep(100);
+    expect(bodies).toHaveLength(3);
+    available = true;
+    collector.activate();
+    await waitForCalls(6);
+    expect(bodies).toEqual([
+      { kind: 'view', visitKey: key },
+      { kind: 'view', visitKey: key },
+      { kind: 'view', visitKey: key },
+      { kind: 'view', visitKey: key },
+      { kind: 'reached', visitKey: key, stepId: steps[0] },
+      { kind: 'reached', visitKey: key, stepId: steps[1] },
+    ]);
+    collector.reached(steps[0]!);
+    collector.reached(steps[1]!);
+    collector.activate();
+    await settle();
+    expect(bodies).toHaveLength(6);
+  } finally { collector.pause(); }
+}, 10000);
