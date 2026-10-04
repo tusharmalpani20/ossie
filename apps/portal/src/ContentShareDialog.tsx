@@ -58,6 +58,9 @@ export type ContentShareDialogCommonProps = {
   onClose(): void;
   onAccessLost(): void;
   onBusyChange?(busy: boolean): void;
+  /** A collection entry selects this exact Link only after a fresh private review. */
+  initialLinkId?: string;
+  onAnalytics?(linkId?: string): void;
   finalFocus: () => HTMLElement | null;
 };
 export type ContentShareDialogProps = ContentShareDialogCommonProps & (
@@ -92,7 +95,9 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
     [publicationId, setPublicationId] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({}),
     [revoke, setRevoke] = useState<DocumentLink | DemoLink | null>(null),
-    [showForm, setShowForm] = useState(true);
+    [showForm, setShowForm] = useState(!props.initialLinkId);
+  const initialLinkApplied = useRef<string | null>(null);
+  const [entryError, setEntryError] = useState("");
   const [rename, setRename] = useState<DocumentLink | DemoLink | null>(null);
   const renameInvoker = useRef<HTMLElement | null>(null);
   const backFromRename = () => {
@@ -134,12 +139,24 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
     setRevoke(null);
     setRename(null);
     setDuplicate(null);
-    setShowForm(true);
+    setShowForm(!props.initialLinkId);
+    initialLinkApplied.current = null;
+    setEntryError("");
     setSelected(null);
     setCopy("");
     setCopying(false);
     copySequence.current++;
   }, [props.contentId, props.projectId, props.contentKind]);
+  useEffect(() => {
+    if (!props.open) { initialLinkApplied.current = null; return; }
+    if (!props.initialLinkId || !review || !links.currentVerified || links.loading || busy || rename || duplicate
+      || initialLinkApplied.current === props.initialLinkId) return;
+    const link = review.links.find(item => item.id === props.initialLinkId);
+    initialLinkApplied.current = props.initialLinkId;
+    setSelected(link ?? null);
+    setShowForm(false);
+    setEntryError(link ? "" : "This Link is unavailable. Refresh the collection before selecting another Link.");
+  }, [props.open, props.initialLinkId, review, links.currentVerified, links.loading, busy, rename, duplicate]);
   useEffect(() => {
     if (view.accessDenied) {
       setName("");
@@ -151,6 +168,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
       setRename(null);
       setDuplicate(null);
       setSelected(null);
+      setEntryError("");
       setCopy("");
       setCopying(false);
       copySequence.current++;
@@ -333,6 +351,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
   };
   const selectLink = (link: DocumentLink | DemoLink) => {
     copySequence.current++;
+    setEntryError("");
     setCopying(false);
     setSelected(link);
     setCopy("");
@@ -376,6 +395,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
           {!revoke && <Button variant="neutral" disabled={busy || !links.currentVerified}
             onClick={() => {
               props.onClose();
+              if (props.onAnalytics) { props.onAnalytics(); return; }
               navigate(`/projects/${props.projectId}?${new URLSearchParams({ view: "analytics", contentId: props.contentId, analyticsKind: props.contentKind })}`);
             }}>View {props.contentKind === "demo" ? "Demo" : "Document"} analytics</Button>}
           <Tabs value={tab} onValueChange={value => { if (!busy && !revoke && value) setTab(String(value)); }}>
@@ -389,6 +409,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
               {selection.error || links.error || view.error}
             </p>
           )}
+          {entryError && !view.accessDenied && <p className="form-error" role="alert">{entryError}</p>}
           {!links.online && (
             <p className="content-note" role="status">
               Reconnect to create, rename, revoke or check a Link.
@@ -562,6 +583,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
                         <Button variant="neutral" disabled={busy || !links.currentVerified}
                           onClick={() => {
                             props.onClose();
+                            if (props.onAnalytics) { props.onAnalytics(link.id); return; }
                             const params=new URLSearchParams({view:'analytics',contentId:props.contentId,linkId:link.id});
                             if (props.contentKind === 'demo') params.set('analyticsKind', 'demo');
                             navigate(`/projects/${props.projectId}?${params}`);
