@@ -33,6 +33,7 @@ import { ContentLinkRenamePanel } from "./ContentLinkRenamePanel";
 import { DemoEmbedPanel } from "./DemoEmbedPanel";
 import { DocumentEmbedPanel } from "./DocumentEmbedPanel";
 import { DocumentExportPanel } from "./DocumentExportPanel";
+import { publicationTimestamp } from "./publication-timestamp";
 import "./document-share.css";
 import { navigate } from "./navigation";
 function timestamp(value: string) {
@@ -97,6 +98,11 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
     [revoke, setRevoke] = useState<DocumentLink | DemoLink | null>(null),
     [showForm, setShowForm] = useState(!props.initialLinkId);
   const initialLinkApplied = useRef<string | null>(null);
+  const entryKey = `${props.projectId}:${props.contentKind}:${props.contentId}:${props.initialLinkId ?? ""}`;
+  const [entryPublication, setEntryPublication] = useState<{ key: string; id: string } | null>(null);
+  // Freeze the entry's immutable copy; later source choices and review refreshes
+  // must not reset Export or make an old Link silently export the latest copy.
+  const exportPublicationId = props.publication?.id ?? (entryPublication?.key === entryKey ? entryPublication.id : undefined);
   const [entryError, setEntryError] = useState("");
   const [rename, setRename] = useState<DocumentLink | DemoLink | null>(null);
   const renameInvoker = useRef<HTMLElement | null>(null);
@@ -141,18 +147,20 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
     setDuplicate(null);
     setShowForm(!props.initialLinkId);
     initialLinkApplied.current = null;
+    setEntryPublication(null);
     setEntryError("");
     setSelected(null);
     setCopy("");
     setCopying(false);
     copySequence.current++;
-  }, [props.contentId, props.projectId, props.contentKind]);
+  }, [props.contentId, props.projectId, props.contentKind, props.initialLinkId]);
   useEffect(() => {
     if (!props.open) { initialLinkApplied.current = null; return; }
     if (!props.initialLinkId || !review || !links.currentVerified || links.loading || busy || rename || duplicate
       || initialLinkApplied.current === props.initialLinkId) return;
     const link = review.links.find(item => item.id === props.initialLinkId);
     initialLinkApplied.current = props.initialLinkId;
+    if (link) setEntryPublication({ key: entryKey, id: link.publicationId });
     setSelected(link ?? null);
     setShowForm(false);
     setEntryError(link ? "" : "This Link is unavailable. Refresh the collection before selecting another Link.");
@@ -169,6 +177,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
       setDuplicate(null);
       setSelected(null);
       setEntryError("");
+      setEntryPublication(null);
       setCopy("");
       setCopying(false);
       copySequence.current++;
@@ -447,7 +456,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
                 <section className="document-share-publication">
                   <strong>{target.title}</strong>
                   <p>
-                    Published {timestamp(target.publishedAt)} by{" "}
+                    Published {publicationTimestamp(target.publishedAt)} by{" "}
                     {target.publishedBy.name} · {target.kind === "document" ? `${target.blockCount} blocks` : `${target.screenCount} ${target.screenCount === 1 ? "Screen" : "Screens"}`}
                   </p>
                   <p>This Link will keep this published copy.</p>
@@ -464,7 +473,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
                           disabled={busy}
                           onClick={() => setPublicationId(p.id)}
                         >
-                          {p.title} · {timestamp(p.publishedAt)}
+                          {p.title} · {publicationTimestamp(p.publishedAt)}
                         </Button>
                       ))}
                     </div>
@@ -564,7 +573,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
                           )?.title
                         }{" "}
                         · Published{" "}
-                        {timestamp(
+                        {publicationTimestamp(
                           review.publications.find(
                             (p) => p.id === link.publicationId,
                           )!.publishedAt,
@@ -746,8 +755,8 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
           </TabsContent>
           {props.contentKind === "document" && <TabsContent value="export" keepMounted>
             {!view.accessDenied && <DocumentExportPanel key={`${props.projectId}:${props.contentId}`} contentId={props.contentId} projectId={props.projectId}
-              publications={documentCandidates} initialPublicationId={props.publication?.id}
-              active={props.open && !rename && !duplicate && tab === "export"} busy={busy} onAccessLost={props.onAccessLost} />}
+              publications={documentCandidates} initialPublicationId={exportPublicationId}
+              active={props.open && !rename && !duplicate && tab === "export" && (!props.initialLinkId || !!exportPublicationId)} busy={busy} onAccessLost={props.onAccessLost} />}
           </TabsContent>}
           </Tabs>
         </div>

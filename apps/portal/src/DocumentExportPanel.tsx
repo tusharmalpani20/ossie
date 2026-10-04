@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { DocumentExportController, type DocumentExportView } from './document-export-controller';
 import { DocumentPdfOptions, defaultDocumentPdfOptions } from './DocumentPdfOptions';
 import './document-export.css';
+import { publicationTimestamp } from './publication-timestamp';
 
 type Props = { contentId: string; projectId: string; publications: DocumentPublication[]; initialPublicationId?: string; active: boolean; busy: boolean; onAccessLost(): void };
 const defaults: DocumentExportOptions = { includeContents: true, includeSourceLinks: true, includeCaptions: true, themeColors: true };
@@ -107,11 +108,11 @@ export function DocumentExportPanel(props: Props) {
     <p>{format === 'pdf' ? 'PDF includes the selected content, images and print layout. Animations appear as still frames.' : format === 'html' ? 'Packaged HTML includes local images, fonts and reading controls. Extract the ZIP and open index.html.' : 'Packaged Markdown includes an editable guide.md and local media. Extract the ZIP and open guide.md in a Markdown reader.'}</p>
     <Field id={`${id}-source`} label="Export source">
       <Select value={sourceValue} onValueChange={value => changeSource(String(value))} disabled={disabled || !review}>
-        <SelectTrigger id={`${id}-source`}><SelectValue>{source?.kind === 'draft' ? 'Unpublished saved Draft' : chosen ? `${chosen.title} · Published ${time(chosen.publishedAt)}` : 'Choose a source'}</SelectValue></SelectTrigger>
-        <SelectContent>{publications.map(item => <SelectItem key={item.id} value={item.id}>{item.title} · Published {time(item.publishedAt)}</SelectItem>)}{review?.canExportDraft && <SelectItem value="draft">Unpublished saved Draft</SelectItem>}</SelectContent>
+        <SelectTrigger id={`${id}-source`}><SelectValue>{source?.kind === 'draft' ? 'Unpublished saved Draft' : chosen ? `${chosen.title} · Published ${publicationTimestamp(chosen.publishedAt)}` : 'Choose a source'}</SelectValue></SelectTrigger>
+        <SelectContent>{publications.map(item => <SelectItem key={item.id} value={item.id}>{item.title} · Published {publicationTimestamp(item.publishedAt)}</SelectItem>)}{review?.canExportDraft && <SelectItem value="draft">Unpublished saved Draft</SelectItem>}</SelectContent>
       </Select>
     </Field>
-    {source?.kind === 'draft' ? <div className="document-share-publication"><h3>Unpublished saved Draft</h3><p>Unsaved browser edits are excluded. Reviewed saved copy: generation {source.generation}, revision {source.revision}.</p>{review && <p>Latest saved copy: {time(review.draft.savedAt)}</p>}</div> : chosen && <div className="document-share-publication"><h3>{chosen.title}</h3><p>Published {time(chosen.publishedAt)}. Public Link expiry or revocation does not prevent authorized export.</p></div>}
+    {source?.kind === 'draft' ? <div className="document-share-publication"><h3>Unpublished saved Draft</h3><p>Unsaved browser edits are excluded. Reviewed saved copy: generation {source.generation}, revision {source.revision}.</p>{review && <p>Latest saved copy: {time(review.draft.savedAt)}</p>}</div> : chosen && <div className="document-share-publication"><h3>{chosen.title}</h3><p>Published {publicationTimestamp(chosen.publishedAt)}. Public Link expiry or revocation does not prevent authorized export.</p></div>}
     {staleDraft && <div className="document-share-notice"><p>The saved Draft changed. Choose its current saved copy before preparing another export.</p><Button variant="neutral" disabled={disabled} onClick={() => changeSource('draft')}>Use current saved Draft</Button></div>}
     <fieldset className="document-export-format-group" disabled={disabled}><legend>Format</legend>
       <RadioGroup disabled={disabled} value={format} onValueChange={value => { if (value === 'pdf' || value === 'html' || value === 'markdown') { changedConfiguration(); setFormat(value); } }} className="document-export-formats">

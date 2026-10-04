@@ -1,3 +1,4 @@
+import { publicationTimestamp } from './publication-timestamp';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
 import { validateProjectLinkTargetsQuery, type ProjectLinkTarget, type ProjectLinkTargetsQuery } from '@ossie/shared';
@@ -18,7 +19,7 @@ export type ProjectLinkTargetPickerProps = {
   onSelect(target: ProjectLinkTarget): void;
 };
 const kindLabel = (kind: ProjectLinkTargetsQuery['kind']) => kind === 'all' ? 'All content' : kind === 'document' ? 'Documents' : 'Demos';
-const published = (value: string) => new Date(value).toLocaleString('en-GB', { timeZone: 'UTC', dateStyle: 'medium', timeStyle: 'short' }) + ' UTC';
+
 const targetKey = (target: ProjectLinkTarget) => target.publication.id;
 
 /** Discovery pages never replace the separately reviewed selected Publication. */
@@ -58,7 +59,7 @@ export function ProjectLinkTargetPicker(props: ProjectLinkTargetPickerProps) {
     <h3>Published content</h3>
     {selected ? <div className="document-share-publication">
       <strong>Selected: {selected.content.title}</strong>
-      <p>{selected.content.kind === 'document' ? 'Document' : 'Demo'} · Published {published(selected.publication.publishedAt)}</p>
+      <p>{selected.content.kind === 'document' ? 'Document' : 'Demo'} · Published {publicationTimestamp(selected.publication.publishedAt)}</p>
       <p>The title is the current Content name. This selected Publication stays selected across searches and pages.</p>
     </div> : <p>Choose a published Document or Demo in this Project.</p>}
     <div className="grid min-w-0 gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
@@ -91,7 +92,7 @@ export function ProjectLinkTargetPicker(props: ProjectLinkTargetPickerProps) {
         offset={(data.page - 1) * 25} resetKey={`${props.projectId}:${data.kind}:${data.q}:${data.page}`}
         renderItem={target => <article className="document-share-row min-w-0">
           <strong className="break-words">{target.content.title}</strong>
-          <p>{target.content.kind === 'document' ? 'Document' : 'Demo'} · Published {published(target.publication.publishedAt)}</p>
+          <p>{target.content.kind === 'document' ? 'Document' : 'Demo'} · Published {publicationTimestamp(target.publication.publishedAt)}</p>
           <Button type="button" variant={selected?.publication.id === target.publication.id ? 'default' : 'neutral'}
             disabled={locked} aria-pressed={selected?.publication.id === target.publication.id}
             onClick={() => { if (!latest.current.disabled && !latest.current.view.denied && target.content.projectId === latest.current.projectId) latest.current.onSelect(target); }}>
