@@ -39,7 +39,7 @@ function linkStatus(link: DocumentLink, now: number) {
 export function DocumentEmbedPanel(props: DocumentEmbedPanelProps) {
   const id = useId();
   const [chosenId, setChosenId] = useState("");
-  const chosen = props.links.find(link => link.id === chosenId) ?? props.links[0];
+  const chosen = chosenId ? props.links.find(link => link.id === chosenId) : props.links[0];
   const publication = props.publications.find(p => p.id === chosen?.publicationId);
   const defaults = defaultDocumentEmbedConfig("Document guide");
   const [sizing, setSizing] = useState(defaults.sizing);
@@ -83,6 +83,10 @@ export function DocumentEmbedPanel(props: DocumentEmbedPanelProps) {
     setChosenId(""); setSizing("responsive"); setWidth("960"); setHeight("540");
     setTitle("Document guide"); titleEdited.current = false; setChrome("current");
   }, [props.contentId]);
+  // Freeze the initial choice: a refreshed list may insert a newer Link first.
+  useEffect(() => {
+    if (!chosenId && props.links[0]) setChosenId(props.links[0].id);
+  }, [chosenId, props.links[0]?.id]);
   useEffect(() => {
     if (publication && !titleEdited.current) setTitle(publication.title);
   }, [publication]);
