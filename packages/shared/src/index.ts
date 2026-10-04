@@ -103,3 +103,5 @@ export * from './organization-appearance';
 export * from './demo-publication-readiness';
 export * from './publication-appearance';
 export * from './demo-publication-operations';
+export * from './demo-link-operations';
+export * from './demo-link-analytics';
