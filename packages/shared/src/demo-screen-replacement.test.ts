@@ -17,6 +17,42 @@ function fixture(gc = true) {
     deleteDemoGuide(doc, hiddenId, { screenId: screen().id, previousGuideId: screen().overlays[0]!.id, nextGuideId: null }, {});
     return { doc, screen, map, guides, first, hidden: guides.get(hiddenId)!, next: { assetId: createId(), altText: 'Portrait destination', width: 360, height: 720, fit: 'contain' as const, keepGuides: true } };
 }
+test.each([true, false])('replacement and inverse preserve reviewed crop ownership with keepGuides=%s', keepGuides => {
+    const f = fixture(false);
+    try {
+        const crop = { x: .25, y: .2, width: .5, height: .4 };
+        f.map.set('crop', crop);
+        const original = f.screen(), cropItem = f.map._map.get('crop')!.id;
+        const hidden = f.hidden.toJSON();
+        const result = replaceDemoScreenImage(f.doc, original.id, original, { ...f.next, keepGuides }, {});
+        expect(result.after.crop).toEqual(crop);
+        expect(f.screen()).toEqual(result.after);
+        expect(f.map._map.get('crop')!.id).toEqual(cropItem);
+        expect(f.map.get('crop')).toBe(crop);
+        expect(result.after.overlays).toEqual(keepGuides ? original.overlays : []);
+        restoreDemoScreenImage(f.doc, original.id, result.after, original, {});
+        expect(f.screen()).toEqual(original);
+        expect(f.map._map.get('crop')!.id).toEqual(cropItem);
+        expect(f.hidden.toJSON()).toEqual(hidden);
+    } finally { f.doc.destroy(); }
+});
+test('image inverse cannot add, clear or change a crop it does not own', () => {
+    const f = fixture(false);
+    try {
+        const original = f.screen();
+        const changed = replaceDemoScreenImage(f.doc, original.id, original, f.next, {}).after;
+        const crop = { x: .25, y: .2, width: .5, height: .4 };
+        const bytes = Y.encodeStateAsUpdate(f.doc);
+        expect(() => restoreDemoScreenImage(f.doc, original.id, changed, { ...original, crop }, {})).toThrow();
+        expect(Y.encodeStateAsUpdate(f.doc)).toEqual(bytes);
+        // A later crop is independent state; an older image operation must not clear it.
+        f.map.set('crop', crop);
+        const current = f.screen(), croppedBytes = Y.encodeStateAsUpdate(f.doc);
+        expect(() => restoreDemoScreenImage(f.doc, original.id, current, original, {})).toThrow();
+        expect(() => restoreDemoScreenImage(f.doc, original.id, current, { ...original, crop: { ...crop, x: .2 } }, {})).toThrow();
+        expect(Y.encodeStateAsUpdate(f.doc)).toEqual(croppedBytes);
+    } finally { f.doc.destroy(); }
+});
 test('keep changes only reviewed image and alt; native source and Guide containers remain intact', () => {
     const f = fixture();
     try {

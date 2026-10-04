@@ -2,6 +2,7 @@ import * as Y from 'yjs';
 import type { DemoScreen } from './draft-types';
 import { DRAFT_MAX_STATE_BYTES, draftDimension, draftId, draftString, invalidDraft, materializeDemoGuide, materializeDraft } from './draft-validation';
 import { DocumentMoveConflict } from './document-ordering';
+import { validateDocumentCrop } from './document-annotations';
 
 export type DemoScreenReplacementImage = { assetId: string; altText: string; width: number; height: number; fit: 'contain'; keepGuides: boolean };
 function same(a: unknown, b: unknown): boolean {
@@ -28,7 +29,11 @@ function image(value: DemoScreenReplacementImage): DemoScreenReplacementImage {
     return { assetId: draftId(value.assetId), altText: altText(value.altText), width: draftDimension(value.width), height: draftDimension(value.height), fit: 'contain', keepGuides: value.keepGuides };
 }
 function validateTarget(doc: Y.Doc, before: DemoScreen, target: DemoScreen) {
-    if (!target || typeof target !== 'object' || Array.isArray(target) || Object.keys(target).length !== 8 || Object.keys(target).some(key => !['id', 'title', 'assetId', 'altText', 'width', 'height', 'fit', 'overlays'].includes(key)) || target.id !== before.id || target.title !== before.title || target.fit !== 'contain' || !Array.isArray(target.overlays)) return invalidDraft();
+    const keys = ['id', 'title', 'assetId', 'altText', 'width', 'height', 'fit', 'overlays', ...(target && Object.hasOwn(target, 'crop') ? ['crop'] : [])];
+    if (!target || typeof target !== 'object' || Array.isArray(target) || Object.keys(target).length !== keys.length || Object.keys(target).some(key => !keys.includes(key)) || target.id !== before.id || target.title !== before.title || target.fit !== 'contain' || !Array.isArray(target.overlays)) return invalidDraft();
+    if (Object.hasOwn(target, 'crop')) validateDocumentCrop(target.crop);
+    // Image operations do not own the crop; inverses cannot overwrite a later presentation edit.
+    if (!same(before.crop, target.crop)) throw new DocumentMoveConflict();
     draftId(target.assetId); draftDimension(target.width); draftDimension(target.height);
     // Retained native descriptions preserve literal text, including legacy whitespace.
     draftString(target.altText, 1, 1000);
