@@ -61,3 +61,11 @@
 @media (max-width: 420px) {
   .project-analytics-filters > button { margin-top: 1.75rem; }
 }
+
+/* The neutral Project adds one kind selector without changing summary forms. */
+.project-document-analytics .project-analytics-filters-kind {
+  grid-template-columns: repeat(4, minmax(0, 12rem)) auto;
+}
+@media (max-width: 900px) {
+  .project-document-analytics .project-analytics-filters-kind { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
