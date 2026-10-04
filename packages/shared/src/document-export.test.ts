@@ -46,3 +46,14 @@ test('download names are bounded ASCII filenames and visibly identify unpublishe
   }
   expect(() => documentExportFilename('Guide', { kind: 'link' } as never)).toThrow();
 });
+
+test('Markdown is a distinct validated canonical format with bounded clearly labeled filenames', () => {
+  const markdown: DocumentExportProposal = { ...draft, format: 'markdown' };
+  expect(validateDocumentExportProposal(markdown)).toEqual(markdown);
+  expect(canonicalDocumentExportProposal(markdown)).toContain('"format":"markdown"');
+  expect(documentExportFilename('Research Guide', publication.source, 'markdown')).toBe('research-guide-markdown.zip');
+  expect(documentExportFilename('Research Guide', draft.source, 'markdown')).toBe('research-guide-unpublished-draft-markdown.zip');
+  expect(documentExportFilename('x'.repeat(1000), draft.source, 'markdown').length).toBeLessThan(100);
+  expect(() => documentExportFilename('Guide', draft.source, 'pdf' as never)).toThrow();
+  expect(validateDocumentExportProposal({ ...markdown, format: 'Markdown' })).toBeNull();
+});

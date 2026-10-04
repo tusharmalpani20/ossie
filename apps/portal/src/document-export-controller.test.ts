@@ -6,8 +6,8 @@ const review: DocumentExportReview = { content: { id: contentId, projectId, titl
 const proposal: DocumentExportProposal = { source: review.draft.source, format: 'html', publicationTheme: 'ossie-pop', options: { includeContents: true, includeCaptions: true, includeSourceLinks: true, themeColors: true } };
 const zip = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 1, 2, 3, 4]);
 async function hash(bytes: Uint8Array | string) { return [...new Uint8Array(await crypto.subtle.digest('SHA-256', (typeof bytes === 'string' ? new TextEncoder().encode(bytes) : bytes) as BufferSource))].map(b => b.toString(16).padStart(2, '0')).join(''); }
-async function receipt(requestId: string, overrides: Record<string, string> = {}, bytes = zip): Promise<Response> {
-  return new Response(bytes, { headers: { 'Content-Type': 'application/zip', 'Content-Length': String(bytes.byteLength), 'X-Ossie-Export-Request': requestId, 'X-Ossie-Export-Proposal': await hash(canonicalDocumentExportProposal(proposal)), 'X-Ossie-Export-Sha256': await hash(bytes), 'X-Ossie-Export-Filename': 'guide-unpublished-draft-html.zip', ...overrides } });
+async function receipt(requestId: string, overrides: Record<string, string> = {}, bytes = zip, selected = proposal): Promise<Response> {
+  return new Response(bytes, { headers: { 'Content-Type': 'application/zip', 'Content-Length': String(bytes.byteLength), 'X-Ossie-Export-Request': requestId, 'X-Ossie-Export-Proposal': await hash(canonicalDocumentExportProposal(selected)), 'X-Ossie-Export-Sha256': await hash(bytes), 'X-Ossie-Export-Filename': `guide-unpublished-draft-${selected.format}.zip`, ...overrides } });
 }
 function deferred<T>() { let resolve!: (value: T) => void; const promise = new Promise<T>(done => { resolve = done; }); return { promise, resolve }; }
 const pathId = (input: Parameters<typeof fetch>[0]) => String(input).split('/').at(-1)!;
@@ -109,4 +109,44 @@ test('loss of Draft export authority denies delivery without falsely clearing re
   await controller.loadReview(); const artifact = await controller.prepare(proposal); exportable = false;
   expect(await controller.authorizeDownload()).toBeNull(); expect(controller.view.artifact).toBe(artifact);
   expect(controller.view.review?.canExportDraft).toBe(false); expect(lost).toBe(0); expect(controller.view.error).toContain('Draft');
+});
+
+test('Markdown freezes its format before observers reenter and ignores later caller format changes', async () => {
+  const markdown: DocumentExportProposal = { ...proposal, format: 'markdown' };
+  const mutable = structuredClone(markdown); let controller!: DocumentExportController, reentered = false; const bodies: string[] = [];
+  controller = new DocumentExportController(contentId, projectId, () => {
+    if (controller.view.phase === 'preparing' && !reentered) { reentered = true; void controller.prepare(proposal); }
+  }, () => {}, async (input, init) => {
+    if (init?.method !== 'POST') return Response.json(review);
+    bodies.push(String(init.body)); return receipt(pathId(input), {}, zip, markdown);
+  });
+  await controller.loadReview(); const pending = controller.prepare(mutable); mutable.format = 'html';
+  const artifact = await pending;
+  expect(artifact?.proposal.format).toBe('markdown'); expect(artifact?.filename).toBe('guide-unpublished-draft-markdown.zip');
+  expect(bodies).toEqual([canonicalDocumentExportProposal(markdown)]); expect(await controller.authorizeDownload()).toBe(artifact);
+});
+
+test('ZIP filename must match the frozen format even when its proposal and bytes digests are correct', async () => {
+  for (const [format, filename] of [['html', 'guide-unpublished-draft-markdown.zip'], ['markdown', 'guide-unpublished-draft-html.zip'], ['markdown', 'guide-markdown.zip']] as const) {
+    const selected: DocumentExportProposal = { ...proposal, format };
+    const controller = new DocumentExportController(contentId, projectId, () => {}, () => {}, async (input, init) =>
+      init?.method === 'POST' ? receipt(pathId(input), { 'X-Ossie-Export-Filename': filename }, zip, selected) : Response.json(review));
+    await controller.loadReview(); expect(await controller.prepare(selected)).toBeNull(); expect(controller.view.artifact).toBeNull();
+  }
+});
+
+test('a changed configuration after failed preparation succeeds only after a fresh source review', async () => {
+  let posts = 0, reviews = 0;
+  const markdown: DocumentExportProposal = { ...proposal, format: 'markdown' };
+  const controller = new DocumentExportController(contentId, projectId, () => {}, () => {}, async (input, init) => {
+    if (init?.method !== 'POST') { reviews++; return Response.json(review); }
+    posts++;
+    return posts === 1 ? Response.json({ error: 'The saved source changed. Review it again.' }, { status: 409 }) : receipt(pathId(input), {}, zip, markdown);
+  });
+  await controller.loadReview(); expect(await controller.prepare(proposal)).toBeNull();
+  controller.cancel();
+  expect(await controller.prepare(markdown)).toBeNull(); expect(posts).toBe(1);
+  expect(await controller.loadReview()).toEqual(review);
+  expect((await controller.prepare(markdown))?.proposal.format).toBe('markdown');
+  expect(posts).toBe(2); expect(reviews).toBe(2);
 });

@@ -122,7 +122,8 @@ export class DocumentExportController {
       const filename = response.headers.get('X-Ossie-Export-Filename'), declared = response.headers.get('Content-Length');
       if (response.headers.get('Content-Type') !== 'application/zip' || response.headers.get('X-Ossie-Export-Request') !== requestId ||
         response.headers.get('X-Ossie-Export-Proposal') !== proposalDigest || !filename || filename.length >= 100 ||
-        !/^[a-z0-9]+(?:-[a-z0-9]+)*-html\.zip$/.test(filename) || frozen.source.kind === 'draft' && !filename.endsWith('-unpublished-draft-html.zip') ||
+        !/^[a-z0-9]+(?:-[a-z0-9]+)*\.zip$/.test(filename) || !filename.endsWith(`-${frozen.format}.zip`) ||
+        frozen.source.kind === 'draft' && !filename.endsWith(`-unpublished-draft-${frozen.format}.zip`) ||
         !declared || !/^[1-9][0-9]*$/.test(declared) || !Number.isSafeInteger(Number(declared)) || Number(declared) > DOCUMENT_EXPORT_MAX_RESPONSE_BYTES) return invalid();
       const expectedDigest = response.headers.get('X-Ossie-Export-Sha256');
       if (!expectedDigest || !/^[0-9a-f]{64}$/.test(expectedDigest)) return invalid();
