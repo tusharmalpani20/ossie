@@ -16,7 +16,9 @@ export function documentPdfStyles(pdf: DocumentExportPdfOptions) {
       section { margin-block: 18pt; }
       article, .callout, figure, figcaption, nav { break-inside: auto; box-shadow: none; }
       article, .callout { padding: 10pt; margin-block: 12pt; }
-      figure { margin-block: 12pt; }
+      figure { margin-block: 12pt; break-inside: avoid-page; }
+      .pdf-short-step { break-inside: avoid-page; }
+      .pdf-source-link { break-before: avoid-page; font-size: 11pt; }
       figcaption { padding: 8pt 0; break-inside: avoid-page; }
       .document-annotated-source, .document-crop-viewport, .gif img { break-inside: avoid-page; }
       .document-annotated-source img { max-height: none; height: auto; }

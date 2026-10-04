@@ -33,3 +33,22 @@ export async function fitDocumentPdfImages(page: Page, maxHeight: number) {
     await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
   }, maxHeight);
 }
+
+/** Group only Steps that fit a page; longer bodies and captions remain fragmentable. */
+export async function groupDocumentPdfSteps(page: Page, printableHeight: number) {
+  await page.evaluate(printableHeight => {
+    for (const article of document.querySelectorAll<HTMLElement>("article")) {
+      const figure = article.querySelector<HTMLElement>(":scope > figure");
+      const source = figure?.nextElementSibling;
+      if (figure && source?.tagName === "P" && source.querySelector("a")) {
+        source.classList.add("pdf-source-link");
+        figure.append(source);
+      }
+      // Include the Step's margins when deciding whether avoiding a break is feasible.
+      const style = getComputedStyle(article);
+      const height = article.getBoundingClientRect().height
+        + parseFloat(style.marginTop) + parseFloat(style.marginBottom);
+      if (height <= printableHeight) article.classList.add("pdf-short-step");
+    }
+  }, printableHeight);
+}

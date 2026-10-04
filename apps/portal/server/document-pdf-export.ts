@@ -1,4 +1,4 @@
-import { assertDocumentPdfReady, fitDocumentPdfImages } from "./document-pdf-ready";
+import { assertDocumentPdfReady, fitDocumentPdfImages, groupDocumentPdfSteps } from "./document-pdf-ready";
 import { documentExportFilename, type DocumentExportPdfOptions } from "@ossie/shared";
 import { strFromU8, strToU8 } from "fflate";
 import type { DocumentExportInput } from "./document-export-input";
@@ -58,6 +58,7 @@ export async function buildDocumentPdf(
       if (resources.failed()) throw new DocumentPdfRenderError();
       const maxImageHeight = (paper.height - 1.1) * 96 * .72;
       await fitDocumentPdfImages(page, maxImageHeight);
+      await groupDocumentPdfSteps(page, (paper.height - 1.1) * 96);
       check();
       if (resources.failed()) throw new DocumentPdfRenderError();
       const cdp = await context.newCDPSession(page);

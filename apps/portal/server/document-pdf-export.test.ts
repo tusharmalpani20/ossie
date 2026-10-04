@@ -561,3 +561,44 @@ test("actual print layout fits tall cropped and uncropped screenshots with align
     }
   });
 });
+
+test("native pagination keeps a short Step title and screenshot together and retains its source with the figure", async () => {
+  const input = await fixture();
+  input.options.includeContents = false;
+  const first = input.draft.sections[0]!.blocks[0];
+  if (first.type !== "step") throw new Error("fixture");
+  first.body = {
+    type: "doc",
+    content: Array.from({ length: 12 }, (_, index) => ({
+      type: "paragraph" as const,
+      content: [{ type: "text" as const, text: `Flow paragraph ${index + 1}. ${"Body content ".repeat(10)}` }],
+    })),
+  };
+  first.annotations = [];
+  input.draft.sections[0]!.blocks.push({
+    ...first,
+    id: "second",
+    title: "Short screenshot Step",
+    body: { type: "doc", content: [] },
+    crop: undefined,
+    annotations: [{ id: "caption", type: "box", x: .1, y: .1, width: .2, height: .2, label: "Second screenshot caption" }],
+  });
+  const result = await buildDocumentPdf(input, {
+    ...options, pageSize: "letter", orientation: "landscape", includeCover: false,
+    imageQuality: "compact", printBackground: false,
+  });
+  const proof = await inspect(result.bytes);
+  const pages = proof.text.split("\f");
+  const titlePage = pages.findIndex(page => page.includes("Short screenshot Step"));
+  const captionPage = pages.findIndex(page => page.includes("Second screenshot caption"));
+  expect(titlePage).toBeGreaterThanOrEqual(0);
+  expect(captionPage).toBe(titlePage);
+  expect(pages[captionPage]).toContain("Source page");
+  const images = Bun.spawn(["pdfimages", "-list", "-"], { stdin: "pipe", stdout: "pipe", stderr: "pipe" });
+  images.stdin.write(result.bytes);
+  images.stdin.end();
+  const imageList = await new Response(images.stdout).text();
+  expect(await images.exited).toBe(0);
+  const imagePages = [...imageList.matchAll(/^\s*(\d+)\s+\d+\s+image\s/gm)].map(match => Number(match[1]));
+  expect(imagePages.at(-1)).toBe(titlePage + 1);
+});
