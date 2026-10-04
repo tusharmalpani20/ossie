@@ -3,6 +3,9 @@ import { validateProjectDocumentAnalyticsQuery } from '@ossie/shared';
 import { ApiError, type Session } from './core';
 import { requiredDraftId } from './content-validation';
 import { readProjectDocumentAnalytics, readDocumentAnalyticsSummary } from './project-document-analytics';
+import { readDemoAnalyticsSummary } from './project-analytics';
+import { linkContentKind } from './demo-link-routes';
+import { assertAnalyticsRequest } from './document-analytics-ingestion';
 
 let admitted = 0;
 const headers = { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff' };
@@ -28,7 +31,19 @@ async function analyticsRoutes(db: SQL, request: Request, auth: Session | null, 
       throw new ApiError(422, 'Choose a valid UTC date range, Link status and page.');
     if (admitted >= 128) throw new ApiError(503, 'Project analytics could not be loaded. Try again.');
     admitted++; active = true;
-    return Response.json(await (scope === 'project' ? readProjectDocumentAnalytics : readDocumentAnalyticsSummary)(db, auth, id, query, request.signal), { headers });
+    let read: typeof readProjectDocumentAnalytics | typeof readDocumentAnalyticsSummary | typeof readDemoAnalyticsSummary
+      = readProjectDocumentAnalytics;
+    if (scope === 'document') {
+      let kind;
+      try { kind = await linkContentKind(db, auth, id, request.signal); }
+      catch (error) {
+        // Kind discovery shares Link authorization, but this route retains its analytics cancellation response.
+        assertAnalyticsRequest(request.signal);
+        throw error;
+      }
+      read = kind === 'demo' ? readDemoAnalyticsSummary : readDocumentAnalyticsSummary;
+    }
+    return Response.json(await read(db, auth, id, query, request.signal), { headers });
   } catch (error) {
     const known = error instanceof ApiError;
     return Response.json({ error: known ? error.message : 'Project analytics could not be loaded. Try again.' },

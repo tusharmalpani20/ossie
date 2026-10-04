@@ -7,6 +7,7 @@ import { publicDemoAnalyticsRoutes } from './demo-analytics-routes';
 import { demoLinkPreviewRoutes } from './demo-link-preview';
 import { publicDocumentAnalyticsRoutes, documentLinkAnalyticsRoutes } from './document-analytics-routes';
 import { projectDocumentAnalyticsRoutes, documentAnalyticsSummaryRoutes } from './project-document-analytics-routes';
+import { projectAnalyticsRoutes } from './project-analytics-routes';
 import {demoGuideRoutes} from './demo-guide-routes';
 import {demoGuideDestinationRoutes} from './demo-guide-destination-routes';
 import {demoChapterMoveRoutes} from './demo-chapter-move-routes';
@@ -93,6 +94,8 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
       if (appearanceResponse) return appearanceResponse;
       const analyticsResponse = await documentLinkAnalyticsRoutes(db, request, auth);
       if (analyticsResponse) return analyticsResponse;
+      const allProjectAnalyticsResponse = await projectAnalyticsRoutes(db, request, auth);
+      if (allProjectAnalyticsResponse) return allProjectAnalyticsResponse;
       const projectAnalyticsResponse = await projectDocumentAnalyticsRoutes(db, request, auth);
       if (projectAnalyticsResponse) return projectAnalyticsResponse;
       const documentSummaryResponse = await documentAnalyticsSummaryRoutes(db, request, auth);

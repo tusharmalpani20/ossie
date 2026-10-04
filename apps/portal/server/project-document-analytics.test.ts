@@ -220,7 +220,7 @@ test('real extension credentials and wrong HTTP methods cannot access Project an
 });
 
 
-test('unpublished Document summary returns exact title and measured zero while Demo and nonexistent scopes remain unavailable',async()=>{
+test('unpublished Document summary keeps its DTO while Demo dispatch returns its fixed-kind zero summary',async()=>{
   const s=await setup('document-summary-empty'), reader=await member(s,'document-summary-reader');
   const blank=await fixture.db.begin(tx=>createContent(tx,s.auth,{id:s.projectId,organizationId:s.organizationId},buildBlankDraft('document','Unpublished title',''),'blank',[]));
   const selected={...s,id:blank.content.id as string};
@@ -229,7 +229,9 @@ test('unpublished Document summary returns exact title and measured zero while D
     totalLinks:0,activeLinks:0,linkedDocuments:0,views:0,started:0,completed:0,completionRate:null,previousViews:0,links:[],dailyViews:[{date:day(),views:0}]});
   expect((await fixture.db`SELECT count(*)::int AS count FROM document_publications WHERE content_id=${selected.id}`)[0].count).toBe(0);
   const demo=await fixture.db.begin(tx=>createContent(tx,s.auth,{id:s.projectId,organizationId:s.organizationId},buildBlankDraft('demo','Unpublished Demo',''),'blank',[]));
-  expect((await summary({...s,id:demo.content.id as string},reader.client)).status).toBe(404);
+  const demoSummary=await summary({...s,id:demo.content.id as string},reader.client);expect(demoSummary.status).toBe(200);
+  expect(demoSummary.data).toMatchObject({kind:'demo',content:{id:demo.content.id,kind:'demo',title:'Unpublished Demo'},linkedContents:0,views:0,links:[]});
+  expect(demoSummary.data.linkedDocuments).toBeUndefined();
   expect((await summary({...s,id:createId()},reader.client)).status).toBe(404);
 });
 
