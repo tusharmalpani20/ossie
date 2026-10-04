@@ -2,6 +2,10 @@
 
 Implementation plans for the new Ossie live here. The initial project setup is intentionally small; feature plans will be written against the new product model.
 
+## Shared Link internal-name editing — slice084
+
+[Plan084](084-shared-link-rename.md) plans one both-kind Rename path in existing Share. The overall Link revision fences stale reviews; a bounded latest-state Audit binding preserves immutable creation/revocation records and old exact outcomes. Root inspected all12 actual Rename Doop states. Implementation and failing contract/backend checks are starting; no Rename control or route is accepted yet. Duplicate and the mixed Project Links collection remain required afterward, alongside the remaining full application work.
+
 ## Demo summaries and complete Project analytics — slice083
 
 [Plan083](083-demo-summary-project-analytics.md) implements local mixed Document/Demo Project totals, fixed Demo summaries and shared reporting controls/navigation. Root actual HTTP22/508, focused41/313 and required workspace checks pass; all18 matching Project/Demo Doop states are inspected. Native browser acceptance and owned cleanup remain pending. No migration/new visitor data/deployment/push is claimed; the full build remains active.
