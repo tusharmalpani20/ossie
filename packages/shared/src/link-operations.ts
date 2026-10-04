@@ -7,6 +7,7 @@ export type LinkCreateProposal = {
   expiresAt: string | null;
 };
 export type LinkRevokeProposal = { linkId: string; revision: number };
+export type LinkRenameProposal = LinkRevokeProposal & { name: string };
 export type LinkPath = {
   organizationSlug: string;
   projectSlug: string;
@@ -30,7 +31,7 @@ export type Link<K extends LinkKind> = {
 };
 export type LinkOperation<K extends LinkKind> = {
   operationId: string;
-  action: "create" | "revoke";
+  action: "create" | "revoke" | "rename";
   link: Link<K>;
 };
 export type LinkStatus<K extends LinkKind> = { operation: LinkOperation<K> | null };
@@ -103,6 +104,11 @@ export function validateLinkRevokeProposal(
   const p = object(value, ["linkId", "revision"]);
   return { linkId: draftId(p.linkId), revision: revision(p.revision) };
 }
+/** Renaming changes only the internal label at an explicitly reviewed revision. */
+export function validateLinkRenameProposal(value: unknown): LinkRenameProposal {
+  const p = object(value, ["linkId", "revision", "name"]);
+  return { linkId: draftId(p.linkId), revision: revision(p.revision), name: label(p.name) };
+}
 /** The immutable proposal digest includes content scope, although that scope is in the route. */
 export function canonicalLinkCreateProposal(
   value: LinkCreateProposal & { contentId: string },
@@ -134,6 +140,14 @@ export function canonicalLinkRevokeProposal(
       linkId: p.linkId,
       revision: p.revision,
     }),
+  });
+}
+
+export function canonicalLinkRenameProposal(value: LinkRenameProposal & { contentId: string }): string {
+  const p = object(value, ["contentId", "linkId", "revision", "name"]);
+  return JSON.stringify({
+    contentId: draftId(p.contentId),
+    ...validateLinkRenameProposal({ linkId: p.linkId, revision: p.revision, name: p.name }),
   });
 }
 
@@ -202,19 +216,19 @@ export function validateLinkOperation<K extends LinkKind>(
     !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
       p.operationId,
     ) ||
-    !["create", "revoke"].includes(p.action as string)
+    !["create", "revoke", "rename"].includes(p.action as string)
   )
     return invalidDraft();
   const link = validateLink(p.link, kind);
   if (
-    p.action === "create"
-      ? link.revokedAt !== null || link.revision !== 1
-      : link.revokedAt === null || link.revision < 2
+    (p.action === "create" && (link.revokedAt !== null || link.revision !== 1)) ||
+    (p.action === "revoke" && (link.revokedAt === null || link.revision < 2)) ||
+    (p.action === "rename" && link.revision < 2)
   )
     return invalidDraft();
   return {
     operationId: p.operationId.toLowerCase(),
-    action: p.action as "create" | "revoke",
+    action: p.action as LinkOperation<K>["action"],
     link,
   };
 }
