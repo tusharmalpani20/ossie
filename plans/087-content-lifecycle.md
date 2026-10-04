@@ -89,3 +89,9 @@ Evidence `/tmp/ossie-content-lifecycle-dialog-087/`: observed JSON assertions pa
 Six new actual Doop pending/management frames are indexed in design documents; root reviewed all six and all seven visual criteria pass. Current total28. Empty/no-match and additional Demo/Restore failure/stale targets remain incomplete. Database authorization and server wire/conservation/race acceptance remain pending; no rejected action was retried.
 
 Positive Demo controller coverage now checks exact `kind=demo` review and both operation namespaces, immutable submitted kind despite display mutation, declared version/title/dependency proposals and retained identity after Restore. Root reviewed the test and independently runs47 tests718 assertions across the six focused files (controller14/146); the final required workspace log is `/tmp/ossie-content-lifecycle-demo-workspace-087.log`. These are controller/request/shared boundaries, not actual Demo lifecycle or native UI acceptance.
+
+## Deleted-library empty and search references
+
+Four further root-inspected renders cover deleted-library true empty `ABMYKuNJAx`/`C7ziPaiSC5` and literal no-match `9mtgexx5Tz`/`1QpVjK-zyy`. The confirmed empty collection and zero matches among two retained deleted items stay distinct. Search characters are literal; clearing search only restores visibility, with no Restore grant. Truthful ranges, disabled pagination, separate SVG artwork and original branding fit both widths. All seven visual criteria pass; the current total is thirty-two static references. Deleted-library runtime, measured contrast and accessibility remain unverified.
+
+The four new frames preserve the earlier populated references. Root reviewed the actual rendered screenshots, not only their descriptions. Manifest: `/tmp/ossie-content-lifecycle-library-empty-manifest.json`. These references prepare the management-only recovery collection; they do not establish a shipped recovery query or UI.
