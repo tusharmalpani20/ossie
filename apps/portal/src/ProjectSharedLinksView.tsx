@@ -32,6 +32,13 @@ export function ProjectSharedLinksView(props: ProjectSharedLinksViewProps) {
  // A host scope/query switch masks old metadata before any effects run.
  const data = view.verified && !view.loading && !view.error && !view.denied && view.data?.projectId === projectId
   && queryKey(view.data) === queryKey(query) ? view.data : null;
+ // Keep only pagination metadata during a same-query refresh so an open size
+ // chooser remains mounted. Rows and authority always require fresh verification.
+ const lastPagination = useRef<{key:string;total:number;page:number;pageSize:number} | null>(null);
+ if(lastPagination.current?.key !== key || view.denied || view.error)lastPagination.current=null;
+ if(data)lastPagination.current={key,total:data.total,page:query.page,pageSize:query.pageSize};
+ const pagination=data ? lastPagination.current : view.loading ? lastPagination.current : null;
+ const paginationBeyond=!!pagination && pagination.page>Math.max(1,Math.ceil(pagination.total/pagination.pageSize));
  const identity = data ? `${key}/${data.asOf}` : '';
  const mounted = useRef(false), copySequence = useRef(0), searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
  const id = useId(), resultsHeading = useRef<HTMLHeadingElement>(null), focusPage = useRef<string | null>(null);
@@ -157,8 +164,9 @@ export function ProjectSharedLinksView(props: ProjectSharedLinksViewProps) {
     }} />
     <p className="shared-links-muted">Views are estimates of qualifying public loads, not unique people. Public addresses can be guessed. Times are UTC; status was checked {utc(data.asOf)}.</p>
    </>}
-   {data && !beyond && <CollectionPagination total={data.total} page={query.page} pageSize={query.pageSize} disabled={actionLocked}
+   {pagination && !paginationBeyond && <CollectionPagination total={pagination.total} page={pagination.page} pageSize={pagination.pageSize} disabled={actionLocked}
      onPage={page=>issue({...query,page},true)} onPageSize={pageSize=>{if(pageSize===25||pageSize===50||pageSize===100)issue({...query,pageSize,page:1},true);}} />}
+   {pagination && !data && view.loading && <p className="shared-links-muted" role="status">Refreshing Links; pagination shows last confirmed range for these filters.</p>}
    {filtersActive && data && <p className="shared-links-muted">Filters affect matching results; the counts above describe the whole available Project collection.</p>}
   </div>
  </section>;
