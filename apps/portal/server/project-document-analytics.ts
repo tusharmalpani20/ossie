@@ -1,5 +1,5 @@
 import type { SQL } from 'bun';
-import { validateProjectDocumentAnalytics, type ProjectDocumentAnalyticsQuery } from '@ossie/shared';
+import { validateProjectDocumentAnalytics, validateDocumentAnalyticsSummary, type ProjectDocumentAnalyticsQuery } from '@ossie/shared';
 import { ApiError, assertCurrentSession, authenticatedMutation, type Session } from './core';
 import { projectAccess } from './projects';
 import { assertAnalyticsRequest } from './document-analytics-ingestion';
@@ -11,12 +11,32 @@ type PageRow = Omit<StoredDocumentLinkRow, 'projectId' | 'contentId' | 'publicat
   document_title: string; published_at: string; views: number; started: number; completed: number;
 };
 const DAY = 86400000;
-export async function readProjectDocumentAnalytics(db: SQL, auth: Session, projectId: string,
+type AnalyticsScope = { kind: 'project' | 'document'; id: string };
+export function readProjectDocumentAnalytics(db: SQL, auth: Session, projectId: string,
+  query: ProjectDocumentAnalyticsQuery, signal: AbortSignal) {
+  return readAnalytics(db, auth, { kind: 'project', id: projectId }, query, signal);
+}
+export function readDocumentAnalyticsSummary(db: SQL, auth: Session, contentId: string,
+  query: ProjectDocumentAnalyticsQuery, signal: AbortSignal) {
+  return readAnalytics(db, auth, { kind: 'document', id: contentId }, query, signal);
+}
+async function readAnalytics(db: SQL, auth: Session, scope: AnalyticsScope,
   query: ProjectDocumentAnalyticsQuery, signal: AbortSignal) {
   return authenticatedMutation(db, auth, async tx => {
     assertAnalyticsRequest(signal);
     if ((await tx`SELECT kind FROM sessions WHERE id=${auth.id}`)[0]?.kind !== 'portal') throw new ApiError(401, 'Sign in to continue.');
+    const target = scope.kind === 'document' ? (await tx`SELECT project_id::text FROM contents WHERE id=${scope.id}`)[0] : null;
+    const projectId = scope.kind === 'project' ? scope.id : target?.project_id as string | undefined;
+    if (!projectId) throw new ApiError(404, 'This Document is unavailable.');
     await projectAccess(tx, auth, projectId);
+    let content: { id: string; projectId: string; kind: 'document'; title: string } | undefined;
+    if (scope.kind === 'document') {
+      const row = (await tx`SELECT title FROM contents WHERE id=${scope.id} AND project_id=${projectId}
+        AND kind='document' AND deleted_at IS NULL FOR UPDATE`)[0];
+      if (!row) throw new ApiError(404, 'This Document is unavailable.');
+      content = { id: scope.id, projectId, kind: 'document', title: row.title as string };
+    }
+    const selectedId = content?.id ?? null;
     // Project writers use the same authority lock, keeping status/title scope
     // coherent while the database-clock snapshot and complete totals are read.
     const asOf = (await tx`SELECT clock_timestamp() AS at`)[0].at as Date;
@@ -28,6 +48,7 @@ export async function readProjectDocumentAnalytics(db: SQL, auth: Session, proje
       FROM document_links l JOIN contents c ON c.id=l.content_id AND c.project_id=l.project_id
       JOIN document_publications p ON p.id=l.publication_id AND p.content_id=l.content_id AND p.project_id=l.project_id
       WHERE l.project_id=${projectId} AND c.kind='document' AND c.deleted_at IS NULL
+        AND (${selectedId}::ulid IS NULL OR c.id=${selectedId})
     ), filtered AS MATERIALIZED (SELECT * FROM eligible WHERE ${query.status}='all' OR status=${query.status}),
     cohort AS (
       SELECT v.id,v.link_id,v.opened_at,count(e.id) FILTER(WHERE e.kind='reached')>0 AS started,
@@ -72,8 +93,9 @@ export async function readProjectDocumentAnalytics(db: SQL, auth: Session, proje
       const date = new Date(start + index * DAY).toISOString().slice(0, 10);
       return { date, views: Number(result.daily.find((row: { date: string }) => row.date === date)?.views ?? 0) };
     });
-    const receipt = validateProjectDocumentAnalytics({ ...query, projectId, asOf: asOf.toISOString(), pageSize: 25,
-      ...result.totals, completionRate: result.totals.started ? result.totals.completed / result.totals.started : null, dailyViews, links });
+    const aggregate = { ...query, projectId, asOf: asOf.toISOString(), pageSize: 25,
+      ...result.totals, completionRate: result.totals.started ? result.totals.completed / result.totals.started : null, dailyViews, links };
+    const receipt = content ? validateDocumentAnalyticsSummary({ ...aggregate, content }) : validateProjectDocumentAnalytics(aggregate);
     if (!receipt) throw new ApiError(503, 'Project analytics could not be loaded. Try again.');
     await assertCurrentSession(tx, auth); assertAnalyticsRequest(signal);
     return receipt;

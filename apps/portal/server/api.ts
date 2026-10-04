@@ -3,7 +3,7 @@ import { documentLinkPreviewRoutes } from './document-link-preview';
 import { documentLinkRoutes } from './document-link-routes';
 import { publicDocumentLinkRoutes } from './public-document-links';
 import { publicDocumentAnalyticsRoutes, documentLinkAnalyticsRoutes } from './document-analytics-routes';
-import { projectDocumentAnalyticsRoutes } from './project-document-analytics-routes';
+import { projectDocumentAnalyticsRoutes, documentAnalyticsSummaryRoutes } from './project-document-analytics-routes';
 import {demoGuideRoutes} from './demo-guide-routes';
 import {demoGuideDestinationRoutes} from './demo-guide-destination-routes';
 import {demoChapterMoveRoutes} from './demo-chapter-move-routes';
@@ -84,6 +84,8 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
       if (analyticsResponse) return analyticsResponse;
       const projectAnalyticsResponse = await projectDocumentAnalyticsRoutes(db, request, auth);
       if (projectAnalyticsResponse) return projectAnalyticsResponse;
+      const documentSummaryResponse = await documentAnalyticsSummaryRoutes(db, request, auth);
+      if (documentSummaryResponse) return documentSummaryResponse;
       const exportResponse = await documentExportRoutes(db, storage, request, auth, configuredOrigin);
       if (exportResponse) return exportResponse;
       const previewResponse = await documentLinkPreviewRoutes(db, storage, request, auth);

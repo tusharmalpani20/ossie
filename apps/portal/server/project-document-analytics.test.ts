@@ -5,10 +5,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as Y from 'yjs';
 import sharp from 'sharp';
-import { buildCaptureDraft, createDocumentHeader, createId, decodeDraft, type DocumentDraft } from '@ossie/shared';
+import { buildBlankDraft, buildCaptureDraft, createDocumentHeader, createId, decodeDraft, type DocumentDraft } from '@ossie/shared';
 import type { Session } from './core';
 import { createContent } from './content-store';
 import { commitCollaborationUpdate } from './collaboration-store';
+import { documentAnalyticsSummaryRoutes } from './project-document-analytics-routes';
 import { createHttpFixture } from './http-test-fixture';
 import { newStorageKey, writeMediaFile, readMediaFile } from './media-storage';
 
@@ -64,6 +65,9 @@ async function member(s: Setup, label: string) {
 function overview(s: Setup, client = s.actor.client, status = 'all', page = 1, from = day(), to = day()) {
   return fixture.request(`/api/projects/${s.projectId}/document-analytics?from=${from}&to=${to}&status=${status}&page=${page}`, client);
 }
+function summary(s: Setup, client=s.actor.client,status='all',page=1,from=day(),to=day()) {
+  return fixture.request(`/api/contents/${s.id}/analytics?from=${from}&to=${to}&status=${status}&page=${page}`,client);
+}
 async function anotherDocument(s: Setup) {
   const assets = await fixture.db`SELECT id::text FROM media_assets WHERE project_id=${s.projectId}`;
   const created = await fixture.db.begin(tx => createContent(tx, s.auth, {id:s.projectId,organizationId:s.organizationId}, s.seed, 'capture', assets.map((row: {id:string}) => row.id)));
@@ -112,6 +116,13 @@ test('Project overview counts independent Links with weighted completions, zero 
   expect(result.data.links.find((row:{link:{id:string}})=>row.link.id===zero.linkId).link.publicationId).toBe(next.data.operation.publication.id);
   expect(new Set(result.data.links.map((row:{link:{publicationId:string}})=>row.link.publicationId)).size).toBe(3);
   expect(result.data.asOf).toMatch(/^\d{4}-/); expect(result.data.links[0].publishedAt).toMatch(/^\d{4}-/);
+  const selected=await summary(s),otherSelected=await summary(other);expect(selected.status).toBe(200);expect(otherSelected.status).toBe(200);
+  expect(selected.data).toMatchObject({content:{id:s.id,projectId:s.projectId,kind:'document',title:'Measured instructions'},
+    totalLinks:2,activeLinks:2,linkedDocuments:1,views:3,started:3,completed:1,completionRate:1/3,dailyViews:[{date:day(),views:3}]});
+  expect(otherSelected.data).toMatchObject({content:{id:other.id,projectId:s.projectId,kind:'document',title:'Current renamed Document'},
+    totalLinks:1,linkedDocuments:1,views:1,started:1,completed:1,completionRate:1,dailyViews:[{date:day(),views:1}]});
+  expect(selected.data.links.every((row:{link:{contentId:string}})=>row.link.contentId===s.id)).toBe(true);
+  expect(otherSelected.data.links[0].link.id).toBe(other.linkId);
   expect(hash(await readMediaFile(storage,s.key))).toBe(originalHash);
   expect(await fixture.db`SELECT encoded_state,generation,revision FROM content_drafts WHERE project_id=${s.projectId}`).toEqual(before.drafts);
   expect(await fixture.db`SELECT id::text,encoded_state FROM content_history WHERE project_id=${s.projectId} ORDER BY id`).toEqual(before.history);
@@ -132,9 +143,12 @@ test('Project status and UTC cohorts are current, historical, zero-filled and in
   const all=await overview(s); expect(all.data).toMatchObject({totalLinks:3,activeLinks:1,linkedDocuments:1,views:0,previousViews:1,dailyViews:[{date:day(),views:0}]});
   for(const [status,id,activeLinks] of [['active',s.linkId,1],['revoked',revoked.linkId,0],['expired',expired.linkId,0]] as const) {
     const result=await overview(s,s.actor.client,status); expect(result.status).toBe(200);
-    expect(result.data).toMatchObject({totalLinks:1,activeLinks,linkedDocuments:1}); expect(result.data.links[0].link.id).toBe(id); }
+    expect(result.data).toMatchObject({totalLinks:1,activeLinks,linkedDocuments:1}); expect(result.data.links[0].link.id).toBe(id);
+    const selected=await summary(s,s.actor.client,status);expect(selected.status).toBe(200);
+    expect(selected.data).toMatchObject({content:{id:s.id},totalLinks:1,activeLinks,linkedDocuments:1});expect(selected.data.links[0].link.id).toBe(id); }
   const yesterday=new Date(Date.now()-86400000).toISOString().slice(0,10), historical=await overview(s,s.actor.client,'revoked',1,yesterday,yesterday);
   expect(historical.data).toMatchObject({views:1,started:1,completed:1,completionRate:1});
+  expect((await summary(s,s.actor.client,'revoked',1,yesterday,yesterday)).data).toMatchObject({views:1,started:1,completed:1,completionRate:1});
   for(const boundary of ['1970-01-01','9999-12-31']) expect((await overview(s,s.actor.client,'all',1,boundary,boundary)).status).toBe(200);
   const high=await overview(s,s.actor.client,'all',1000000); expect(high.status).toBe(200); expect(high.data).toMatchObject({totalLinks:3,activeLinks:1,linkedDocuments:1,previousViews:1,links:[]});
   for(const suffix of ['&x=1','&page=2','&status=active']) expect((await fixture.request(`/api/projects/${s.projectId}/document-analytics?from=${day()}&to=${day()}&status=all&page=1${suffix}`,s.actor.client)).status).toBe(422);
@@ -151,20 +165,25 @@ test('Project overview paginates stable newest Links while totals count every ze
   const ids=(response:typeof first)=>response.data.links.map((row:{link:{id:string}})=>row.link.id);
   expect(ids(first)).toEqual(ids(repeat)); expect(new Set([...ids(first),...ids(second)]).size).toBe(27);
   expect(second.data.totalLinks).toBe(27); expect(second.data.views).toBe(0);
+  const selected=await summary(s,s.actor.client,'all',2);expect(selected.status).toBe(200);
+  expect(selected.data).toMatchObject({content:{id:s.id},totalLinks:27,linkedDocuments:1,views:0});expect(ids(selected)).toEqual(ids(second));
+  expect((await summary(s,s.actor.client,'all',1000000)).data).toMatchObject({totalLinks:27,links:[]});
 });
 
 test('Project analytics uses current Member authority, excludes deleted Documents and rejects corrupt visible Link Audits',async()=>{
   const s=await setup('project-analytics-private'), reader=await member(s,'project-reader'), outsider=await fixture.signup('project-outsider');
   expect((await ingest(s,{kind:'view',visitKey:nonce()})).status).toBe(204);
+  expect((await summary(s,reader.client)).status).toBe(200);expect((await summary(s,outsider.client)).status).toBe(404);
   expect((await overview(s,reader.client)).status).toBe(200); expect((await overview(s,{cookie:''})).status).toBe(401);
   expect((await overview(s,outsider.client)).status).toBe(404);
   await fixture.db`UPDATE contents SET deleted_at=clock_timestamp() WHERE id=${s.id}`;
+  expect((await summary(s,reader.client)).status).toBe(404);
   expect((await overview(s,reader.client)).data).toMatchObject({totalLinks:0,activeLinks:0,linkedDocuments:0,views:0,links:[]});
   expect((await fixture.db`SELECT count(*)::int AS count FROM document_link_visits WHERE content_id=${s.id}`)[0].count).toBe(1);
   await fixture.db`UPDATE contents SET deleted_at=NULL WHERE id=${s.id}`;
-  expect((await overview(s,reader.client)).data.views).toBe(1);
+  expect((await overview(s,reader.client)).data.views).toBe(1);expect((await summary(s,reader.client)).data.views).toBe(1);
   await fixture.db`DELETE FROM project_memberships WHERE project_id=${s.projectId} AND user_id=${reader.userId}`;
-  expect((await overview(s,reader.client)).status).toBe(404);
+  expect((await overview(s,reader.client)).status).toBe(404);expect((await summary(s,reader.client)).status).toBe(404);
   await fixture.db`UPDATE audit_events SET summary=summary||'{"name":"corrupted"}'::jsonb WHERE id=(SELECT create_audit_id FROM document_links WHERE id=${s.linkId})`;
   const failed=await overview(s); expect(failed.status).toBe(409); expect(failed.data).toEqual({error:'This Link operation changed. Check its exact outcome.'});
 });
@@ -193,4 +212,50 @@ test('real extension credentials and wrong HTTP methods cannot access Project an
   expect((await fixture.request(path,{cookie:''},undefined,{authorization:`Bearer ${credential}`})).status).toBe(401);
   expect((await fixture.request(path,{cookie:`ossie_session=${credential}`})).status).toBe(401);
   expect((await fixture.request(path,s.actor.client,{})).status).toBe(405);
+  const selected=`/api/contents/${s.id}/analytics?from=${day()}&to=${day()}&status=all&page=1`;
+  expect((await fixture.request(selected,{cookie:''},undefined,{authorization:`Bearer ${credential}`})).status).toBe(401);
+  expect((await fixture.request(selected,{cookie:`ossie_session=${credential}`})).status).toBe(401);
+  expect((await fixture.request(selected,s.actor.client,{})).status).toBe(405);
+  for(const suffix of ['&x=1','&status=active','&page=2'])expect((await fixture.request(`${selected}${suffix}`,s.actor.client)).status).toBe(422);
+});
+
+
+test('unpublished Document summary returns exact title and measured zero while Demo and nonexistent scopes remain unavailable',async()=>{
+  const s=await setup('document-summary-empty'), reader=await member(s,'document-summary-reader');
+  const blank=await fixture.db.begin(tx=>createContent(tx,s.auth,{id:s.projectId,organizationId:s.organizationId},buildBlankDraft('document','Unpublished title',''),'blank',[]));
+  const selected={...s,id:blank.content.id as string};
+  const result=await summary(selected,reader.client);expect(result.status).toBe(200);
+  expect(result.data).toMatchObject({content:{id:selected.id,projectId:s.projectId,kind:'document',title:'Unpublished title'},
+    totalLinks:0,activeLinks:0,linkedDocuments:0,views:0,started:0,completed:0,completionRate:null,previousViews:0,links:[],dailyViews:[{date:day(),views:0}]});
+  expect((await fixture.db`SELECT count(*)::int AS count FROM document_publications WHERE content_id=${selected.id}`)[0].count).toBe(0);
+  const demo=await fixture.db.begin(tx=>createContent(tx,s.auth,{id:s.projectId,organizationId:s.organizationId},buildBlankDraft('demo','Unpublished Demo',''),'blank',[]));
+  expect((await summary({...s,id:demo.content.id as string},reader.client)).status).toBe(404);
+  expect((await summary({...s,id:createId()},reader.client)).status).toBe(404);
+});
+
+test('Document summary final session check denies expiry during a dependent Content lock wait',async()=>{
+  const s=await setup('document-summary-session');let acquired!:()=>void,release!:()=>void,pid=0;
+  const held=new Promise<void>(resolve=>{acquired=resolve}),resume=new Promise<void>(resolve=>{release=resolve});
+  const blocker=fixture.db.begin(async tx=>{pid=(await tx`SELECT pg_backend_pid() AS pid`)[0].pid;
+    await tx`SELECT id FROM contents WHERE id=${s.id} FOR UPDATE`;acquired();await resume;});await held;
+  try{await fixture.db`UPDATE sessions SET expires_at=clock_timestamp()+interval '2 seconds' WHERE id=${s.auth.id}`;
+    const pending=summary(s);let waiting=false;
+    for(let attempt=0;attempt<40;attempt++){if((await fixture.db`SELECT count(*)::int AS count FROM pg_stat_activity WHERE ${pid}=ANY(pg_blocking_pids(pid))`)[0].count){waiting=true;break;}await Bun.sleep(25);}
+    expect(waiting).toBe(true);await Bun.sleep(2100);release();await blocker;expect((await pending).status).toBe(401);
+  }finally{release();await blocker;}
+});
+
+
+test('Document summary abort during Content lock wait withholds its receipt and permits a fresh retry',async()=>{
+  const s=await setup('document-summary-abort'),controller=new AbortController();let acquired!:()=>void,release!:()=>void,pid=0;
+  const held=new Promise<void>(resolve=>{acquired=resolve}),resume=new Promise<void>(resolve=>{release=resolve});
+  const blocker=fixture.db.begin(async tx=>{pid=(await tx`SELECT pg_backend_pid() AS pid`)[0].pid;
+    await tx`SELECT id FROM contents WHERE id=${s.id} FOR UPDATE`;acquired();await resume;});await held;
+  try{const request=new Request(`${fixture.origin}/api/contents/${s.id}/analytics?from=${day()}&to=${day()}&status=all&page=1`,{signal:controller.signal});
+    const pending=documentAnalyticsSummaryRoutes(fixture.db,request,s.auth);let waiting=false;
+    for(let attempt=0;attempt<40;attempt++){if((await fixture.db`SELECT count(*)::int AS count FROM pg_stat_activity WHERE ${pid}=ANY(pg_blocking_pids(pid))`)[0].count){waiting=true;break;}await Bun.sleep(25);}
+    expect(waiting).toBe(true);controller.abort();release();await blocker;
+    const response=await pending;expect(response?.status).toBe(408);expect(await response?.json()).toEqual({error:'The viewing event was interrupted.'});
+    expect((await summary(s)).status).toBe(200);
+  }finally{release();await blocker;}
 });
