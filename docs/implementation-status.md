@@ -2,6 +2,10 @@
 
 Updated 2026-10-05. Specifications and Doop frames remain targets unless listed here with runtime evidence.
 
+## Shared Link duplication — slice085
+
+[Plan085](../plans/085-shared-link-duplicate.md) records local scoped retained-Publication discovery and mounted both-kind Duplicate review. The chosen immutable copy is verified before a separate Create operation, whose bounded requests preserve exact UUID recovery through uncertain outcomes. Existing Share panels remain mounted while Duplicate is open. Root focused43/332 and final required workspace check pass; native desktop/narrow, original/source/media/visitor preservation and exact fixture cleanup remain pending. Duplicate is not accepted yet; checkpoints are local.
+
 ## Shared Link Rename — slice084
 
 [Plan084](../plans/084-shared-link-rename.md) records the local both-kind internal-name path in Share. Authorized Admins/Owners can rename active, expired or revoked Links without changing public URLs, immutable Publications, expiry/revocation, visitor history or source records. Link revision fences stale Rename/Revoke proposals; exact historical receipts remain separate from current labels. Migration056 preserves legacy facts while introducing bounded latest/immediate-previous Audit validation. Shared UI retains existing Share panels while Rename is open and uses explicit review and GET-only uncertain-outcome recovery.

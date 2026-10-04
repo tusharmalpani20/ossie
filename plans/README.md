@@ -4,7 +4,7 @@ Implementation plans for the new Ossie live here. The initial project setup is i
 
 ## Shared Link duplication — slice085
 
-[Plan085](085-shared-link-duplicate.md) starts reviewed duplication with same-Project retained Publication selection across Document/Demo. Strict reference discovery713f63d and bounded client reads4d74edf pass focused and required preparation checks. Server discovery, independent uncertain-target ownership, UI and native verification remain in progress; Duplicate is not accepted. Existing Create persists a separate Link and permanent path rather than changing the original.
+[Plan085](085-shared-link-duplicate.md) implements local same-Project retained Publication discovery, exact selected-copy verification, independent uncertain-target ownership and the mounted both-kind Duplicate panel. Four small client checkpoints culminate in491e026; root focused43/332 and final required workspace check pass. Native desktop/narrow behavior, recovery and source/original invariants remain under verification; Duplicate is not accepted. Existing Create persists a separate Link and permanent path rather than changing the original.
 
 ## Shared Link internal-name editing — slice084
 
