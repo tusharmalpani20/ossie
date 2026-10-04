@@ -1,3 +1,4 @@
+import { documentExportRoutes } from './document-export-routes';
 import { documentLinkPreviewRoutes } from './document-link-preview';
 import { documentLinkRoutes } from './document-link-routes';
 import { publicDocumentLinkRoutes } from './public-document-links';
@@ -75,6 +76,8 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
       const publicLinkResponse = await publicDocumentLinkRoutes(db, storage, request);
       if (publicLinkResponse) return publicLinkResponse;
       const auth = await readPortalSession(db, request);
+      const exportResponse = await documentExportRoutes(db, storage, request, auth, configuredOrigin);
+      if (exportResponse) return exportResponse;
       const previewResponse = await documentLinkPreviewRoutes(db, storage, request, auth);
       if (previewResponse) return previewResponse;
       const linkResponse = await documentLinkRoutes(db, request, auth, configuredOrigin);
