@@ -1,3 +1,4 @@
+import type { DemoScreenReplacementHistory } from "./draft-demo-screen-replacement-controller";
 import type { DemoGuideHistory } from "./draft-demo-guide-controller";
 import type { DemoGuideDestinationHistory } from "./draft-demo-guide-destination-controller";
 import { DraftDemoMoveReceipts } from "./draft-demo-move-receipts";
@@ -80,11 +81,13 @@ export type AttachmentHistory = DocumentAttachmentOperation & { sourceOperationI
 export type RemovalHistory = DocumentRemovalOperation & { sourceOperationId: string };
 export type ReplacementHistory = DocumentReplacementOperation & { sourceOperationId: string };
 export type AnnotationHistory = DocumentAnnotationOperation & { sourceOperationId: string };
+export type ScreenReplacementHistory = DemoScreenReplacementHistory & { operationId: string; revision: number };
 type Entry =
   | { type: "native"; item: StackItem }
   | { type: "move"; move: MoveHistory }
   | { type: "text"; text: TextHistory }
   | { type: "step"; step: StepHistory }
+  | { type: "demoScreenReplacement"; replacement: ScreenReplacementHistory }
   | { type: "demoScreen"; screen: DemoScreenHistory }
   | { type: "demoChapter"; chapter: DemoChapterHistory }
   | { type: "demoScreenMove"; move: DemoScreenMoveHistory }
@@ -126,6 +129,7 @@ export class DraftSessionHistory {
   private readonly screenMoveReceipts = new DraftDemoMoveReceipts();
   private readonly chapterMoveReceipts = new DraftDemoMoveReceipts();
   private readonly guideDestinationReceipts = new DraftDemoMoveReceipts();
+  private readonly screenReplacementReceipts = new DraftDemoMoveReceipts();
   private readonly guideReceipts = new DraftDemoMoveReceipts();
   private demoChapterRevision = 0;
   private readonly demoChapterReceipts = new Set<string>();
@@ -204,6 +208,8 @@ export class DraftSessionHistory {
     for (const id of this.headerReceipts)
       if (!retainedHeaders.has(id)) this.headerReceipts.delete(id);
     const moveEntries = [...this.undo, ...this.redo];
+    this.screenReplacementReceipts.prune(moveEntries.flatMap(entry =>
+      entry.type === "demoScreenReplacement" ? [{ sourceOperationId: entry.replacement.sourceOperationId, targetId: entry.replacement.screenId }] : []));
     this.guideReceipts.prune(moveEntries.flatMap(entry =>
       entry.type === "demoGuide" ? [{
         sourceOperationId: entry.guide.sourceOperationId,
@@ -317,6 +323,20 @@ export class DraftSessionHistory {
     this.drop(this.redo.splice(0));
     this.undo.push({type: "demoChapterMove", move: {...structuredClone(operation), sourceOperationId: operation.operationId}});
     this.chapterMoveReceipts.record(operation.operationId, operation.revision, operation.chapterId);
+    this.trim(); this.unavailable = ""; this.changed();
+  }
+  confirmDemoScreenReplacement(operation: import("@ossie/shared").DemoScreenReplacementOperation) {
+    if (this.screenReplacementReceipts.seen(operation.operationId, operation.revision)) return;
+    if (operation.action !== "replace" || operation.sourceOperationId !== null || !operation.history)
+      throw new Error("Only an original Screen replacement can enter history.");
+    this.actor.stopCapturing();
+    this.drop(this.redo.splice(0));
+    this.undo.push({ type: "demoScreenReplacement", replacement: {
+      ...structuredClone(operation.history), screenId: operation.screenId,
+      sourceOperationId: operation.operationId, operationId: operation.operationId,
+      revision: operation.revision,
+    } });
+    this.screenReplacementReceipts.record(operation.operationId, operation.revision, operation.screenId);
     this.trim(); this.unavailable = ""; this.changed();
   }
   confirmDemoGuide(operation: import("@ossie/shared").DemoGuideOperation) {
@@ -641,6 +661,8 @@ export class DraftSessionHistory {
     demoGuideDestination?: (entry:DemoGuideDestinationHistory,direction:HistoryDirection,latestOwnOperation:string)=>Promise<import("@ossie/shared").DemoGuideDestinationOperation>,
     demoGuide?: (entry: DemoGuideHistory, direction: HistoryDirection,
       latestOwnOperation: string) => Promise<import("@ossie/shared").DemoGuideOperation>,
+    demoScreenReplacement?: (entry: ScreenReplacementHistory, direction: HistoryDirection,
+      latestOwnOperation: string) => Promise<import("@ossie/shared").DemoScreenReplacementOperation>,
   ) {
     if (this.busy) return;
     const from = this[direction],
@@ -651,7 +673,14 @@ export class DraftSessionHistory {
     this.unavailable = "";
     this.changed();
     try {
-      if (entry.type === "demoGuide") {
+      if (entry.type === "demoScreenReplacement") {
+        if (!demoScreenReplacement) throw new Error("Screen replacement history is unavailable.");
+        const receipt = await demoScreenReplacement(entry.replacement, direction,
+          this.screenReplacementReceipts.current(entry.replacement.screenId, entry.replacement.operationId));
+        this.screenReplacementReceipts.advance(receipt.screenId, receipt.operationId);
+        // Inverse receipts describe a transition; the original comparison remains immutable.
+        entry.replacement = { ...entry.replacement, operationId: receipt.operationId, revision: receipt.revision };
+      } else if (entry.type === "demoGuide") {
         if (!demoGuide) throw new Error("Guide lifecycle history is unavailable.");
         const receipt = await demoGuide(entry.guide, direction,
           this.guideReceipts.current(entry.guide.guideId, entry.guide.operationId));
@@ -856,6 +885,7 @@ export class DraftSessionHistory {
     this.actor.manager.off("stack-item-updated", this.updated);
     this.screenMoveReceipts.clear(); this.chapterMoveReceipts.clear();
     this.guideDestinationReceipts.clear(); this.guideReceipts.clear();
+    this.screenReplacementReceipts.clear();
     this.demoChapterReceipts.clear();
     this.latestOwnChapter.clear();
     this.demoScreenReceipts.clear();

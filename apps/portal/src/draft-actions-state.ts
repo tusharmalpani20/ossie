@@ -15,6 +15,7 @@ const controllers = [
   "attachments",
   "redactions",
   "demoScreens",
+  "demoScreenReplacements",
   "demoChapters",
   "demoScreenMoves",
   "demoChapterMoves",

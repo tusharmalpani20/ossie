@@ -1,3 +1,4 @@
+import { DraftDemoScreenReplacementController } from "./draft-demo-screen-replacement-controller";
 import { DraftDemoGuideController } from "./draft-demo-guide-controller";
 import { DraftDemoScreenController } from "./draft-demo-screen-controller";
 import { DraftDemoChapterController } from "./draft-demo-chapter-controller";
@@ -17,6 +18,7 @@ export function createDraftInsertionControllers(contentId: string, generation: n
   return {
     demoGuides: new DraftDemoGuideController(contentId, generation, doc, provider, publish, authority, allowed, flush, api, denied, current, olderGeneration),
     demoChapters: new DraftDemoChapterController(contentId, generation, doc, provider, publish, authority, allowed, flush, api, denied, current, olderGeneration),
+    demoScreenReplacements: new DraftDemoScreenReplacementController(contentId, generation, doc, provider, publish, authority, allowed, flush, api, denied, current, olderGeneration),
     demoScreens: new DraftDemoScreenController(contentId, generation, doc, provider, publish, authority, allowed, flush, api, denied, current, olderGeneration),
     sectionCreations: new DraftModernSectionController(contentId, generation, doc, provider, publish, authority, allowed, flush, api, denied, current, olderGeneration),
     texts: new DraftTextController(contentId, generation, doc, provider, publish, authority, allowed, api, denied, current, olderGeneration, flush),

@@ -1,3 +1,5 @@
+import { DraftDemoScreenReplacementController } from "./draft-demo-screen-replacement-controller";
+import { createDraftDemoScreenReplacementActions } from "./draft-demo-screen-replacement-actions";
 import { createDraftDemoGuideActions } from "./draft-demo-guide-actions";
 import { DraftDemoGuideController } from "./draft-demo-guide-controller";
 import { createDraftDemoGuideDestinationActions } from "./draft-demo-guide-destination-actions";
@@ -82,6 +84,7 @@ export function useDraftCollaboration(
     texts: DraftTextController;
     steps: DraftStepController;
     demoScreens: DraftDemoScreenController;
+    demoScreenReplacements: DraftDemoScreenReplacementController;
     demoChapters: DraftDemoChapterController;
     demoScreenMoves: DraftDemoScreenMoveController;
     demoChapterMoves: DraftDemoChapterMoveController;
@@ -126,6 +129,7 @@ export function useDraftCollaboration(
     let texts: DraftTextController;
     let steps: DraftStepController;
     let demoScreens: DraftDemoScreenController;
+    let demoScreenReplacements: DraftDemoScreenReplacementController;
     let demoChapters: DraftDemoChapterController;
     let demoScreenMoves: DraftDemoScreenMoveController;
     let demoChapterMoves: DraftDemoChapterMoveController;
@@ -144,6 +148,7 @@ export function useDraftCollaboration(
         setView(previous => ({
           ...previous,
           demoScreen: generationOperationView(demoScreens, initial.demoScreen),
+          demoScreenReplacement: generationOperationView(demoScreenReplacements, initial.demoScreenReplacement),
           demoChapter: generationOperationView(demoChapters, initial.demoChapter),
           demoScreenMove: generationOperationView(demoScreenMoves, initial.demoScreenMove),
           demoChapterMove: generationOperationView(demoChapterMoves, initial.demoChapterMove),
@@ -213,6 +218,7 @@ export function useDraftCollaboration(
         move: moves ? { ...moves.view } : { ...initial.move },
         text: texts ? { ...texts.view } : { ...initial.text },
         demoScreen: generationOperationView(demoScreens, initial.demoScreen),
+          demoScreenReplacement: generationOperationView(demoScreenReplacements, initial.demoScreenReplacement),
         demoChapter: generationOperationView(demoChapters, initial.demoChapter),
         demoScreenMove: generationOperationView(demoScreenMoves, initial.demoScreenMove),
         demoChapterMove: generationOperationView(demoChapterMoves, initial.demoChapterMove),
@@ -247,6 +253,7 @@ export function useDraftCollaboration(
       moves?.destroy();
       steps?.destroy();
       demoScreens?.destroy();
+      demoScreenReplacements?.destroy();
       demoChapters?.destroy();
       demoScreenMoves?.destroy();
       demoChapterMoves?.destroy();
@@ -291,6 +298,7 @@ export function useDraftCollaboration(
           if (!headers?.view.pending && !headers?.view.unknown) headers?.destroy();
           if (!callouts?.view.pending && !callouts?.view.unknown) callouts?.destroy();
           if (!steps?.view.pending && !steps?.view.unknown) steps?.destroy();
+          const demoScreenReplacement = generationOperationView(demoScreenReplacements, initial.demoScreenReplacement, true);
           const demoScreen = generationOperationView(demoScreens, initial.demoScreen, true);
           const demoChapter = generationOperationView(demoChapters, initial.demoChapter, true);
           const demoScreenMove = generationOperationView(demoScreenMoves, initial.demoScreenMove, true);
@@ -307,6 +315,7 @@ export function useDraftCollaboration(
             stale: true,
             presence: [],
             demoScreen,
+            demoScreenReplacement,
             demoChapter,
             demoScreenMove,
             demoChapterMove,
@@ -461,7 +470,7 @@ export function useDraftCollaboration(
       invalidateDraftGeneration(runtime.current, setView);
       publish();
     };
-    ({ texts, steps, headers, dividers, gifs, callouts, sectionCreations, demoScreens, demoChapters, demoGuides } = createDraftInsertionControllers(
+    ({ texts, steps, headers, dividers, gifs, callouts, sectionCreations, demoScreens, demoScreenReplacements, demoChapters, demoGuides } = createDraftInsertionControllers(
       receipt.content.id, receipt.content.generation, doc, provider, publish,
       screenshotAuthority, screenshotAllowed, () => moves.flush(), deny,
       () => active && runtime.current?.doc === doc && !runtime.current.denied && !runtime.current.stale,
@@ -497,6 +506,7 @@ export function useDraftCollaboration(
       texts,
       steps,
       demoScreens,
+      demoScreenReplacements,
       demoChapters,
       demoScreenMoves,
       demoChapterMoves,
@@ -537,6 +547,7 @@ export function useDraftCollaboration(
       moves.destroy();
       steps.destroy();
       demoScreens.destroy();
+      demoScreenReplacements.destroy();
       demoChapters.destroy();
       demoScreenMoves.destroy();
       demoChapterMoves.destroy();
@@ -611,6 +622,7 @@ export function useDraftCollaboration(
         !current ||
         current.denied ||
         current.stale ||
+        current.demoScreenReplacements.view.pending || current.demoScreenReplacements.view.unknown ||
         current.demoScreens.view.pending || current.demoScreens.view.unknown ||
         current.demoChapters.view.pending || current.demoChapters.view.unknown ||
         current.demoScreenMoves.view.pending || current.demoScreenMoves.view.unknown ||
@@ -672,6 +684,7 @@ export function useDraftCollaboration(
     },
     ...createDraftCreationActions(() => runtime.current),
     ...createDraftDemoScreenActions(() => runtime.current),
+    ...createDraftDemoScreenReplacementActions(() => runtime.current),
     ...createDraftDemoChapterActions(() => runtime.current),
     ...createDraftDemoScreenMoveActions(() => runtime.current),
     ...createDraftDemoChapterMoveActions(() => runtime.current),
@@ -789,6 +802,7 @@ export function useDraftCollaboration(
       current.history.skip(direction);
       current.steps.dismissError();
       current.demoScreens.dismissError();
+      current.demoScreenReplacements.dismissError();
       current.demoChapters.dismissError();
       current.demoScreenMoves.dismissError();
       current.demoChapterMoves.dismissError();
@@ -861,6 +875,7 @@ export function useDraftCollaboration(
           (entry, direction, latest) => current.demoChapterMoves.inverse(entry, direction, latest),
           (entry, direction, latest) => current.demoGuideDestinations.inverse(entry, direction, latest),
           (entry, direction, latest) => current.demoGuides.inverse(entry, direction, latest),
+          (entry, direction, latest) => current.demoScreenReplacements.inverse(entry, direction, latest),
         );
         current.provider.flushPendingUpdates();
       } catch (reason) {
@@ -884,7 +899,8 @@ export function useDraftCollaboration(
       const current = runtime.current;
       if (!current || current.denied || current.stale)
         throw new Error("This Draft is unavailable.");
-      if (current.demoScreens.view.pending || current.demoScreens.view.unknown ||
+      if (current.demoScreenReplacements.view.pending || current.demoScreenReplacements.view.unknown ||
+        current.demoScreens.view.pending || current.demoScreens.view.unknown ||
         current.demoChapters.view.pending || current.demoChapters.view.unknown ||
         current.demoScreenMoves.view.pending || current.demoScreenMoves.view.unknown ||
         current.demoChapterMoves.view.pending || current.demoChapterMoves.view.unknown ||
