@@ -306,6 +306,7 @@ for (const forged of [
   "hidden-native",
   "alt-native",
   "order-native",
+  "crop-tombstone",
 ] as const) {
   test(`a successful but forged ${forged} result remains unknown and merges no state`, async () => {
     const f = fixture(),
@@ -345,6 +346,15 @@ for (const forged of [
             screen.set("altText", new Y.Text("Portrait"));
           if (forged === "order-native")
             screen.set("overlayOrder", new Y.Array<string>());
+          if (forged === "crop-tombstone") {
+            screen.set("crop", {
+              x: 0.125,
+              y: 0.125,
+              width: 0.75,
+              height: 0.75,
+            });
+            screen.delete("crop");
+          }
         },
       );
       if (forged === "projection")
@@ -719,5 +729,93 @@ test("exact authorized absence after generation retirement clears the old attemp
   expect(posts).toBe(1);
   expect(Y.encodeStateAsUpdate(f.doc)).toEqual(baseline);
   c.destroy();
+  f.doc.destroy();
+});
+
+for (const present of [false, true])
+  test(`replacement preserves ${present ? "present crop" : "cleared crop tombstone"} ownership with unchanged wire/receipt fields`, async () => {
+    const f = fixture(),
+      screen = (
+        f.doc.getMap("draft").get("screens") as Y.Map<Y.Map<unknown>>
+      ).get(f.screenId)!,
+      crop = { x: 0.125, y: 0.125, width: 0.75, height: 0.75 };
+    screen.set("crop", crop);
+    if (!present) screen.delete("crop");
+    const owner = { ...screen._map.get("crop")!.id },
+      before = f.source();
+    let proposal: DemoScreenReplacementProposal | undefined;
+    const c = controller(f, (async (path: string, body?: unknown) => {
+      if (!body) return f.current();
+      proposal = body as DemoScreenReplacementProposal;
+      return f.saved(path.split("/").at(-1)!, proposal);
+    }) as typeof api);
+    const operation = await c.replace(
+      f.screenId,
+      before,
+      { ...f.replacement, keepGuides: true },
+      3,
+      f.dimensions,
+    );
+    expect(Object.keys(proposal!)).toEqual([
+      "generation",
+      "action",
+      "screenId",
+      "expectedScreenDigest",
+      "replacement",
+      "expectedRevision",
+      "sourceOperationId",
+      "expectedOperationId",
+    ]);
+    expect(Object.keys(operation)).toEqual([
+      "operationId",
+      "action",
+      "screenId",
+      "beforeDigest",
+      "afterDigest",
+      "sourceOperationId",
+      "generation",
+      "revision",
+      "history",
+    ]);
+    expect(operation.history!.before.crop).toEqual(present ? crop : undefined);
+    expect(operation.history!.after.crop).toEqual(present ? crop : undefined);
+    expect(f.source().overlays).toEqual(before.overlays);
+    expect(screen._map.get("crop")!.id).toEqual(owner);
+    expect(screen.has("crop")).toBe(present);
+    c.destroy();
+    f.doc.destroy();
+  });
+
+test("another crop-clear response cannot replace an already retained absence tombstone", async () => {
+  const f = fixture(),
+    screen = (
+      f.doc.getMap("draft").get("screens") as Y.Map<Y.Map<unknown>>
+    ).get(f.screenId)!;
+  screen.set("crop", { x: 0.125, y: 0.125, width: 0.75, height: 0.75 });
+  screen.delete("crop");
+  const bytes = Y.encodeStateAsUpdate(f.doc),
+    owner = { ...screen._map.get("crop")!.id };
+  const c = controller(f, (async (path: string, body?: unknown) => {
+    if (!body) return f.current();
+    return f.saved(
+      path.split("/").at(-1)!,
+      body as DemoScreenReplacementProposal,
+      (copy) => {
+        const source = (
+          copy.getMap("draft").get("screens") as Y.Map<Y.Map<unknown>>
+        ).get(f.screenId)!;
+        source.set("crop", { x: 0.25, y: 0.25, width: 0.5, height: 0.5 });
+        source.delete("crop");
+      },
+    );
+  }) as typeof api);
+  const pending = c
+    .replace(f.screenId, f.source(), f.replacement, 3, f.dimensions)
+    .catch((error) => error);
+  await until(() => c.view.unknown);
+  expect(Y.encodeStateAsUpdate(f.doc)).toEqual(bytes);
+  expect(screen._map.get("crop")!.id).toEqual(owner);
+  c.destroy();
+  expect((await pending).message).toContain("closed");
   f.doc.destroy();
 });

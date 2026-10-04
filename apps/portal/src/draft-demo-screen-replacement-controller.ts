@@ -127,6 +127,17 @@ function nativeSignature(doc: Y.Doc, before: DemoScreen, after: DemoScreen) {
       return {
         id: itemId(native._item),
         type: "map",
+        // Crop is never owned by screenshot replacement. A cleared optional
+        // field still retains an Item that present-key enumeration would miss.
+        ...(path === `draft/screens/${before.id}`
+          ? {
+              cropOwnership: {
+                present: value.has("crop"),
+                value: value.get("crop") ?? null,
+                item: itemId(native._map?.get("crop")),
+              },
+            }
+          : {}),
         entries: [...value]
           .sort(([a], [b]) => a.localeCompare(b))
           .map(([key, child]) => {
