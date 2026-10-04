@@ -8,6 +8,7 @@ export type DocumentExportLimits = {
   maxRenderBytes: number;
   maxRenderFrames: number;
   renderTimeoutSeconds: number;
+  pdfTimeoutSeconds: number;
 };
 export function documentExportLimits(env: Record<string, string | undefined> = process.env): DocumentExportLimits {
   const number = (name: string, fallback: number, max: number) => {
@@ -25,7 +26,8 @@ export function documentExportLimits(env: Record<string, string | undefined> = p
     maxConcurrent: number("EXPORT_MAX_CONCURRENT", 2, 16),
     maxRenderBytes: number("EXPORT_MAX_RENDER_BYTES", 256 * 1024 ** 2, 512 * 1024 ** 2),
     maxRenderFrames: number("EXPORT_MAX_RENDER_FRAMES", 1000, 10000),
-    renderTimeoutSeconds: number("EXPORT_RENDER_TIMEOUT_SECONDS", 30, 120)
+    renderTimeoutSeconds: number("EXPORT_RENDER_TIMEOUT_SECONDS", 30, 120),
+    pdfTimeoutSeconds: number("EXPORT_PDF_TIMEOUT_SECONDS", 60, 300)
   };
 }
 export class DocumentExportLimitError extends Error {

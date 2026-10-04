@@ -1,0 +1,563 @@
+import { expect, test } from "bun:test";
+import sharp from "sharp";
+import { buildDocumentPdf, DocumentPdfUnavailableError } from "./document-pdf-export";
+import { documentExportLimits } from "./document-export-limits";
+import type { DocumentExportInput } from "./document-export-input";
+import type { DocumentExportPdfOptions } from "@ossie/shared";
+const options: DocumentExportPdfOptions = {
+  pageSize: "a4",
+  orientation: "portrait",
+  includeCover: true,
+  printBackground: true,
+  imageQuality: "original"
+};
+async function fixture(): Promise<DocumentExportInput> {
+  const bytes = await sharp({
+    create: {
+      width: 100,
+      height: 50,
+      channels: 4,
+      background: "#f753a4"
+    }
+  }).png().toBuffer();
+  return {
+    source: {
+      kind: "publication",
+      publicationId: "01ARZ3NDEKTSV4RRFFQ69G5FAV"
+    },
+    sourceLabel: "Published copy",
+    theme: "atelier",
+    options: {
+      includeContents: true,
+      includeSourceLinks: true,
+      includeCaptions: true,
+      themeColors: true
+    },
+    assets: [{
+        id: "selected",
+        mimeType: "image/png",
+        width: 100,
+        height: 50,
+        bytes
+      }],
+    draft: {
+      schemaVersion: 1,
+      kind: "document",
+      title: "PDF Caf\u00E9 \u65E5\u672C\u8A9E <script>bad()</script>",
+      summary: "Safe summary",
+      locale: "en",
+      cover: null,
+      icon: null,
+      tags: [],
+      sections: [{
+          id: "section",
+          title: "Ordered section",
+          blocks: [{
+              id: "step",
+              type: "step",
+              title: "First step",
+              body: {
+                type: "doc",
+                content: [{
+                    type: "paragraph",
+                    content: [{
+                        type: "text",
+                        text: "Bold text",
+                        marks: [{
+                            type: "bold"
+                          }]
+                      }, {
+                        type: "hardBreak"
+                      }, {
+                        type: "text",
+                        text: "Italic text",
+                        marks: [{
+                            type: "italic"
+                          }]
+                      }]
+                  }, {
+                    type: "orderedList",
+                    attrs: {
+                      start: 7
+                    },
+                    content: [{
+                        type: "listItem",
+                        content: [{
+                            type: "paragraph",
+                            content: [{
+                                type: "text",
+                                text: "Nested item"
+                              }]
+                          }]
+                      }]
+                  }]
+              },
+              assetId: "selected",
+              altText: "Selected image",
+              sourceUrl: "https://example.test/source",
+              crop: {
+                x: 0.25,
+                y: 0,
+                width: 0.5,
+                height: 1
+              },
+              annotations: [{
+                  id: "blur",
+                  type: "blur",
+                  x: 0.1,
+                  y: 0.1,
+                  width: 0.2,
+                  height: 0.2,
+                  label: "Blur label"
+                }, {
+                  id: "arrow",
+                  type: "arrow",
+                  x: 0,
+                  y: 0,
+                  endX: 1,
+                  endY: 1,
+                  label: "Arrow label"
+                }]
+            }, {
+              id: "tip",
+              type: "tip",
+              body: {
+                type: "doc",
+                content: [{
+                    type: "paragraph",
+                    content: [{
+                        type: "text",
+                        text: "Last callout"
+                      }]
+                  }]
+              }
+            }]
+        }]
+    }
+  };
+}
+async function inspect(bytes: Uint8Array) {
+  async function command(args: string[]) {
+    const p = Bun.spawn(args, {
+      stdin: "pipe",
+      stdout: "pipe",
+      stderr: "pipe"
+    });
+    p.stdin.write(bytes);
+    p.stdin.end();
+    const output = await new Response(p.stdout).text();
+    if (await p.exited !== 0)
+      throw new Error("PDF inspection failed");
+    return output;
+  }
+  return {
+    info: await command(["pdfinfo", "-"]),
+    text: await command(["pdftotext", "-", "-"])
+  };
+}
+test("real sandboxed Chromium prints A4 fonts, literal text, source links, structured blocks and page numbers", async () => {
+  const input = await fixture(), before = Buffer.from(input.assets[0]!.bytes), result = await buildDocumentPdf(input, options), proof = await inspect(result.bytes);
+  expect(Buffer.from(result.bytes.subarray(0, 5)).toString()).toBe("%PDF-");
+  expect(result.filename).toEndWith("-pdf.pdf");
+  expect(proof.info).toMatch(/Tagged:\s+yes/);
+  expect(proof.info).toContain("A4");
+  expect(proof.text).toContain("Caf\u00E9");
+  expect(proof.text).toContain("\u65E5\u672C\u8A9E");
+  expect(proof.text).toContain("<script>bad()");
+  expect(proof.text).toContain("</script>");
+  expect(proof.text).toContain("Bold text");
+  expect(proof.text).toContain("Nested item");
+  expect(proof.text).toContain("Arrow label");
+  expect(proof.text.indexOf("First step")).toBeLessThan(proof.text.indexOf("Last callout"));
+  expect(Buffer.from(input.assets[0]!.bytes)).toEqual(before);
+});
+test("Letter landscape without cover prints long content across pages and dark theme remains readable without backgrounds", async () => {
+  const input = await fixture();
+  input.theme = "midnight-signal";
+  const step = input.draft.sections[0]!.blocks[0];
+  if (step.type !== "step")
+    throw new Error("fixture");
+  step.body = {
+    type: "doc",
+    content: Array.from({
+      length: 60
+    }, (_, index) => ({
+      type: "paragraph" as const,
+      content: [{
+          type: "text" as const,
+          text: `Paragraph ${index + 1}: ${"Long readable content ".repeat(12)}`
+        }]
+    }))
+  };
+  const proof = await inspect((await buildDocumentPdf(input, {
+    ...options,
+    pageSize: "letter",
+    orientation: "landscape",
+    includeCover: false,
+    printBackground: false,
+    imageQuality: "compact"
+  })).bytes);
+  expect(proof.info).toMatch(/Page size:\s+792 x 612/);
+  expect(Number(/Pages:\s+(\d+)/.exec(proof.info)![1])).toBeGreaterThan(2);
+  expect(proof.text).toContain("Paragraph 60:");
+  expect(proof.text).toContain("Last callout");
+});
+test("missing executable is safe actionable runtime failure; bounded output and cancellation return no PDF", async () => {
+  const input = await fixture(), prior = Bun.env.PDF_CHROMIUM_EXECUTABLE;
+  Bun.env.PDF_CHROMIUM_EXECUTABLE = "/tmp/ossie-missing-chromium-076";
+  try {
+    await expect(buildDocumentPdf(input, options)).rejects.toBeInstanceOf(DocumentPdfUnavailableError);
+  }
+  finally {
+    if (prior === undefined)
+      delete Bun.env.PDF_CHROMIUM_EXECUTABLE;
+    else
+      Bun.env.PDF_CHROMIUM_EXECUTABLE = prior;
+  }
+  await expect(buildDocumentPdf(input, options, {
+    ...documentExportLimits({}),
+    maxOutputBytes: 1024
+  })).rejects.toThrow("limit");
+  const controller = new AbortController();
+  controller.abort();
+  await expect(buildDocumentPdf(input, options, undefined, controller.signal)).rejects.toMatchObject({
+    name: "AbortError"
+  });
+});
+test("actual print resource boundary blocks inherited names, credential URLs, foreign requests and unsafe methods", async () => {
+  const { chromium } = await import("playwright-core");
+  const { installDocumentPdfResources, documentPdfOrigin } = await import("./document-pdf-resources");
+  let outboundRequests = 0;
+  const server = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    fetch: () => {
+      outboundRequests++;
+      return new Response("forbidden");
+    }
+  });
+  const browser = await chromium.launch({
+    executablePath: "/usr/bin/chromium",
+    chromiumSandbox: true,
+    headless: true,
+    args: ["--host-resolver-rules=MAP * ~NOTFOUND"],
+    env: {
+      PATH: "/usr/bin:/bin",
+      LANG: "C.UTF-8",
+      LC_ALL: "C.UTF-8",
+      TZ: "UTC"
+    }
+  });
+  try {
+    const context = await browser.newContext({
+      serviceWorkers: "block",
+      acceptDownloads: false
+    });
+    await installDocumentPdfResources(context, {
+      "index.html": new TextEncoder().encode("<!doctype html><title>Trusted resource boundary test</title>")
+    });
+    const page = await context.newPage();
+    await page.goto(documentPdfOrigin + "/index.html");
+    const proof = await page.evaluate(async ({ origin, foreign }) => {
+      const attempt = async (url: string, init?: RequestInit) => {
+        try {
+          await fetch(url, init);
+          return "allowed";
+        }
+        catch {
+          return "blocked";
+        }
+      };
+      return Promise.all([attempt(origin + "/constructor"), attempt(origin + "/toString"), attempt(origin + "/index.html?extra=1"), attempt(origin + "/index.html", {
+          method: "POST"
+        }), attempt(foreign), attempt(origin.replace("//", "//user:secret@") + "/index.html")]);
+    }, {
+      origin: documentPdfOrigin,
+      foreign: `http://127.0.0.1:${server.port}/outbound`
+    });
+    expect(proof).toEqual(["blocked", "blocked", "blocked", "blocked", "blocked", "blocked"]);
+    expect(outboundRequests).toBe(0);
+    expect(await context.cookies()).toEqual([]);
+  }
+  finally {
+    await browser.close();
+    server.stop(true);
+  }
+});
+test("actual failed print fonts are rejected even when FontFaceSet.ready resolves", async () => {
+  const { chromium } = await import("playwright-core");
+  const { installDocumentPdfResources, documentPdfOrigin } = await import("./document-pdf-resources");
+  const { assertDocumentPdfReady } = await import("./document-pdf-ready");
+  const browser = await chromium.launch({
+    executablePath: "/usr/bin/chromium",
+    chromiumSandbox: true,
+    headless: true,
+    env: {
+      PATH: "/usr/bin:/bin",
+      LANG: "C.UTF-8",
+      LC_ALL: "C.UTF-8",
+      TZ: "UTC"
+    }
+  });
+  try {
+    const context = await browser.newContext({
+      serviceWorkers: "block",
+      acceptDownloads: false
+    });
+    const encode = (text: string) => new TextEncoder().encode(text);
+    await installDocumentPdfResources(context, {
+      "index.html": encode("<!doctype html><link rel=\"stylesheet\" href=\"styles.css\"><h1>Required font</h1><p>Body</p>"),
+      "styles.css": encode("@font-face{font-family:\"Broken\";src:url(\"fonts/broken.woff2\")}body,h1{font-family:\"Broken\"}"),
+      "fonts/broken.woff2": encode("not a valid font")
+    });
+    const page = await context.newPage();
+    await page.goto(documentPdfOrigin + "/index.html");
+    await page.evaluate(() => document.fonts.ready);
+    await expect(assertDocumentPdfReady(page)).rejects.toThrow("font unavailable");
+  }
+  finally {
+    await browser.close();
+  }
+});
+test("native CDP PDF stream output is bounded independently of generated font/media resources", async () => {
+  const { withDocumentPdfBrowser } = await import("./document-pdf-browser");
+  const { readDocumentPdfStream } = await import("./document-pdf-stream");
+  const { installDocumentPdfResources, documentPdfOrigin } = await import("./document-pdf-resources");
+  await withDocumentPdfBrowser(performance.now() + 10000, undefined, async (browser, check) => {
+    const context = await browser.newContext({
+      serviceWorkers: "block",
+      acceptDownloads: false
+    });
+    await installDocumentPdfResources(context, {
+      "index.html": new TextEncoder().encode("<!doctype html><h1>Native bounded PDF stream</h1><p>Small resources, complete generated PDF.</p>")
+    });
+    const page = await context.newPage();
+    await page.goto(documentPdfOrigin + "/index.html");
+    const cdp = await context.newCDPSession(page);
+    const result = await cdp.send("Page.printToPDF", {
+      transferMode: "ReturnAsStream"
+    });
+    expect(result.stream).toBeDefined();
+    await expect(readDocumentPdfStream(cdp, result.stream!, 1024, check)).rejects.toThrow("limit");
+  });
+});
+async function ownedCleanupCase(action: "abort" | "deadline") {
+  const { mkdtemp, writeFile, readFile, rm, stat } = await import("node:fs/promises");
+  const { withDocumentPdfBrowser } = await import("./document-pdf-browser");
+  const { installDocumentPdfResources, documentPdfOrigin } = await import("./document-pdf-resources");
+  const directory = await mkdtemp("/tmp/ossie-pdf-cleanup-076-");
+  const executable = directory + "/chromium", prior = Bun.env.PDF_CHROMIUM_EXECUTABLE;
+  await writeFile(executable, `#!/bin/sh\nprintf '%s\\n' "$$" > '${directory}/pid'\nprintf '%s\\n' "$@" > '${directory}/args'\nexec /usr/bin/chromium "$@"\n`, {
+    mode: 448
+  });
+  Bun.env.PDF_CHROMIUM_EXECUTABLE = executable;
+  const controller = new AbortController();
+  let printingStarted = false;
+  try {
+    const operation = withDocumentPdfBrowser(performance.now() + (action === "deadline" ? 1000 : 10000), controller.signal, async (browser) => {
+      const context = await browser.newContext({
+        serviceWorkers: "block",
+        acceptDownloads: false
+      });
+      const html = "<!doctype html><style>.page{break-after:page}</style>" + Array.from({
+        length: 1000
+      }, (_, index) => `<div class="page">Owned native printing page ${index}</div>`).join("");
+      await installDocumentPdfResources(context, {
+        "index.html": new TextEncoder().encode(html)
+      });
+      const page = await context.newPage();
+      await page.goto(documentPdfOrigin + "/index.html");
+      const cdp = await context.newCDPSession(page);
+      if (action === "deadline") {
+        await page.waitForTimeout(10000);
+        return;
+      }
+      printingStarted = true;
+      const print = cdp.send("Page.printToPDF", {
+        transferMode: "ReturnAsStream"
+      });
+      const timer = setTimeout(() => controller.abort(), 10);
+      try {
+        await print;
+      }
+      finally {
+        clearTimeout(timer);
+      }
+    });
+    if (action === "abort")
+      await expect(operation).rejects.toMatchObject({
+        name: "AbortError"
+      });
+    else
+      await expect(operation).rejects.toMatchObject({
+        name: "Error",
+        status: 503
+      });
+    if (action === "abort")
+      expect(printingStarted).toBe(true);
+    const pid = (await readFile(directory + "/pid", "utf8")).trim();
+    const args = await readFile(directory + "/args", "utf8");
+    expect(args).not.toContain("--no-sandbox");
+    expect(args).toContain("--host-resolver-rules=MAP * ~NOTFOUND");
+    const profile = /^--user-data-dir=(.+)$/m.exec(args)![1]!;
+    expect(await Bun.file(`/proc/${pid}/cmdline`).exists()).toBe(false);
+    await expect(stat(profile)).rejects.toMatchObject({
+      code: "ENOENT"
+    });
+  }
+  finally {
+    if (prior === undefined)
+      delete Bun.env.PDF_CHROMIUM_EXECUTABLE;
+    else
+      Bun.env.PDF_CHROMIUM_EXECUTABLE = prior;
+    await rm(directory, {
+      force: true,
+      recursive: true
+    });
+  }
+}
+test("abort during actual native printing awaits owned process/profile cleanup", () => ownedCleanupCase("abort"));
+test("browser deadline awaits owned process/profile cleanup", () => ownedCleanupCase("deadline"));
+test("PDF first-frame and compact image preparation preserve originals and bound printable resolution", async () => {
+  const { prepareDocumentPdfImages } = await import("./document-pdf-images");
+  const input = await fixture();
+  const width = 100, height = 50;
+  const pixels = Buffer.concat([Buffer.alloc(width * height * 3, 30), Buffer.alloc(width * height * 3, 180)]);
+  const gif = await sharp(pixels, {
+    raw: {
+      width,
+      height: height * 2,
+      channels: 3,
+      pageHeight: height
+    }
+  }).gif({
+    delay: [70, 130],
+    keepDuplicateFrames: true
+  }).toBuffer();
+  input.assets = [{
+      ...input.assets[0]!,
+      mimeType: "image/gif",
+      bytes: gif
+    }];
+  const prepared = await prepareDocumentPdfImages(input, options, documentExportLimits({}), performance.now() + 10000);
+  expect(prepared.animated).toBe(true);
+  const metadata = await sharp(prepared.input.assets[0]!.bytes).metadata();
+  expect(metadata.pages ?? 1).toBe(1);
+  const frame = await sharp(prepared.input.assets[0]!.bytes).raw().toBuffer();
+  expect([...frame.subarray(0, 3)]).toEqual([30, 30, 30]);
+  expect(Buffer.from(input.assets[0]!.bytes)).toEqual(gif);
+  const large = await sharp({
+    create: {
+      width: 1920,
+      height: 1080,
+      channels: 4,
+      background: "#f753a4"
+    }
+  }).png().toBuffer();
+  input.assets = [{
+      ...input.assets[0]!,
+      mimeType: "image/png",
+      width: 1920,
+      height: 1080,
+      bytes: large
+    }];
+  const compact = await prepareDocumentPdfImages(input, {
+    ...options,
+    imageQuality: "compact"
+  }, documentExportLimits({}), performance.now() + 10000);
+  expect(compact.input.assets[0]!.width).toBeLessThanOrEqual(1076);
+  expect(compact.input.assets[0]!.height).toBeLessThanOrEqual(605);
+  expect(Buffer.from(input.assets[0]!.bytes)).toEqual(large);
+});
+test("actual print layout fits tall cropped and uncropped screenshots with aligned source-normalized marks", async () => {
+  const { withDocumentPdfBrowser } = await import("./document-pdf-browser");
+  const { installDocumentPdfResources, documentPdfOrigin } = await import("./document-pdf-resources");
+  const { buildDocumentHtmlFiles } = await import("./document-html-export");
+  const { assertDocumentPdfReady, fitDocumentPdfImages } = await import("./document-pdf-ready");
+  const input = await fixture();
+  const source = await sharp({
+    create: {
+      width: 400,
+      height: 2400,
+      channels: 4,
+      background: "#f753a4"
+    }
+  }).png().toBuffer();
+  input.assets = [{
+      ...input.assets[0]!,
+      width: 400,
+      height: 2400,
+      bytes: source
+    }];
+  const step = input.draft.sections[0]!.blocks[0];
+  if (step.type !== "step")
+    throw new Error("fixture");
+  const annotations = [{
+      id: "arrow",
+      type: "arrow" as const,
+      x: 0.1,
+      y: 0.2,
+      endX: 0.9,
+      endY: 0.8,
+      label: "Aligned arrow"
+    }];
+  input.draft.sections[0]!.blocks = [{
+      ...step,
+      crop: undefined,
+      annotations
+    }, {
+      ...step,
+      id: "cropped",
+      crop: {
+        x: 0.1,
+        y: 0.1,
+        width: 0.8,
+        height: 0.5
+      },
+      annotations
+    }];
+  const files = await buildDocumentHtmlFiles(input);
+  await withDocumentPdfBrowser(performance.now() + 10000, undefined, async (browser) => {
+    const context = await browser.newContext({
+      viewport: {
+        width: 700,
+        height: 1000
+      },
+      serviceWorkers: "block",
+      acceptDownloads: false
+    });
+    await installDocumentPdfResources(context, files);
+    const page = await context.newPage();
+    await page.emulateMedia({
+      media: "print"
+    });
+    await page.goto(documentPdfOrigin + "/index.html");
+    await assertDocumentPdfReady(page);
+    await fitDocumentPdfImages(page, 300);
+    const measurements = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".document-annotated-source")].map(source => {
+      const image = source.querySelector("img")!, line = source.querySelector("line")!, svg = source.querySelector("svg")!;
+      const view = source.parentElement!.classList.contains("document-crop-viewport") ? source.parentElement! : source;
+      const box = source.getBoundingClientRect(), picture = image.getBoundingClientRect();
+      return {
+        width: box.width,
+        height: box.height,
+        imageWidth: picture.width,
+        imageHeight: picture.height,
+        viewportHeight: view.getBoundingClientRect().height,
+        x1: Number(line.getAttribute("x1")),
+        y1: Number(line.getAttribute("y1")),
+        svgWidth: svg.viewBox.baseVal.width,
+        svgHeight: svg.viewBox.baseVal.height
+      };
+    }));
+    expect(measurements).toHaveLength(2);
+    for (const measurement of measurements) {
+      expect(measurement.viewportHeight).toBeLessThanOrEqual(300.1);
+      expect(measurement.imageWidth).toBeCloseTo(measurement.width, 1);
+      expect(measurement.imageHeight).toBeCloseTo(measurement.height, 1);
+      expect(measurement.width / measurement.height).toBeCloseTo(1 / 6, 3);
+      expect(measurement.x1).toBeCloseTo(measurement.svgWidth * 0.1, 3);
+      expect(measurement.y1).toBeCloseTo(measurement.svgHeight * 0.2, 3);
+    }
+  });
+});

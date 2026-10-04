@@ -1,0 +1,35 @@
+import type { Page } from "playwright-core";
+
+/** FontFaceSet.ready alone also resolves after failed fonts; selected families must load. */
+export async function assertDocumentPdfReady(page: Page) {
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await Promise.all([...document.images].map(image => image.decode()));
+    const stylesheet = [...document.styleSheets].find(sheet => sheet.href === location.origin + "/styles.css");
+    if (!stylesheet || !stylesheet.cssRules.length) throw new Error("Required print stylesheet unavailable");
+    const faces = [...document.fonts];
+    if (faces.some(face => face.status === "error")) throw new Error("Required print font unavailable");
+    const family = (element: Element) => getComputedStyle(element).fontFamily.split(",")[0]!.trim().replace(/^["']|["']$/g, "");
+    const expected = new Set([family(document.body), family(document.querySelector("h1")!)]);
+    if ([...expected].some(name => !faces.some(face => face.family.replace(/^["']|["']$/g, "") === name && face.status === "loaded"))) throw new Error("Required print font unavailable");
+  });
+}
+
+/** Width and natural aspect stay coupled, so tall images and SVG overlays never letterbox. */
+export async function fitDocumentPdfImages(page: Page, maxHeight: number) {
+  await page.evaluate(async maxHeight => {
+    for (const source of document.querySelectorAll<HTMLElement>(".document-annotated-source")) {
+      const image = source.querySelector("img")!;
+      const crop = source.parentElement!.classList.contains("document-crop-viewport");
+      const viewport = crop ? source.parentElement! : source;
+      const bounds = viewport.getBoundingClientRect();
+      const ratio = crop ? bounds.width / bounds.height : image.naturalWidth / image.naturalHeight;
+      if (!Number.isFinite(ratio) || ratio <= 0) throw new Error("Invalid screenshot layout");
+      // Clamp width and retain natural aspect. A height-only cap would letterbox
+      // screenshots while normalized SVG marks still fill the full source width.
+      viewport.style.width = Math.min(bounds.width, maxHeight * ratio) + "px";
+      viewport.classList.add("pdf-image-wrapper");
+    }
+    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+  }, maxHeight);
+}
