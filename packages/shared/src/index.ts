@@ -114,3 +114,4 @@ export * from './project-link-targets';
 export * from './project-shared-links';
 
 export * from './content-lifecycle';
+export * from './content-lifecycle-receipt';
