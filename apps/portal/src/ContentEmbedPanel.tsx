@@ -21,6 +21,8 @@ import "./document-embed.css";
 
 type ContentEmbedPanelCommonProps = {
   contentId: string;
+  initialLinkId?: string;
+  initialPublicationId?: string;
   publicBaseUrl: string | null;
   verified: boolean;
   readOnly: boolean;
@@ -47,8 +49,12 @@ export function ContentEmbedPanel(props: ContentEmbedPanelProps) {
   const buildPreviewPath = props.contentKind === "document" ? documentPreviewPath : demoPreviewPath;
   const previewMessageType = props.contentKind === "document" ? "ossie-document-preview" : "ossie-demo-preview";
   const id = useId();
-  const [chosenId, setChosenId] = useState("");
-  const chosen = chosenId ? props.links.find(link => link.id === chosenId) : props.links[0];
+  const [chosenId, setChosenId] = useState(props.initialLinkId ?? "");
+  // A collection entry must not silently embed a newer Link or another copy.
+  // After initialization, an explicit choice stays independent across refreshes.
+  const initialLink = props.initialLinkId ? props.links.find(link => link.id === props.initialLinkId)
+    : props.initialPublicationId ? props.links.find(link => link.publicationId === props.initialPublicationId) : props.links[0];
+  const chosen = chosenId ? props.links.find(link => link.id === chosenId) : initialLink;
   const publication = props.publications.find(p => p.id === chosen?.publicationId);
   const defaults = defaultDocumentEmbedConfig(defaultTitle);
   const [sizing, setSizing] = useState(defaults.sizing);
@@ -89,13 +95,13 @@ export function ContentEmbedPanel(props: ContentEmbedPanelProps) {
   const mixedContent = props.publicBaseUrl?.startsWith("http:") ?? false;
 
   useEffect(() => {
-    setChosenId(""); setSizing("responsive"); setWidth("960"); setHeight("540");
+    setChosenId(props.initialLinkId ?? ""); setSizing("responsive"); setWidth("960"); setHeight("540");
     setTitle(defaultTitle); titleEdited.current = false; setChrome("current");
-  }, [props.contentId, props.contentKind]);
+  }, [props.contentId, props.contentKind, props.initialLinkId, props.initialPublicationId]);
   // Freeze the initial choice: a refreshed list may insert a newer Link first.
   useEffect(() => {
-    if (!chosenId && props.links[0]) setChosenId(props.links[0].id);
-  }, [chosenId, props.links[0]?.id]);
+    if (!chosenId && initialLink) setChosenId(initialLink.id);
+  }, [chosenId, initialLink?.id]);
   useEffect(() => {
     if (publication && !titleEdited.current) setTitle(publication.title);
   }, [publication]);

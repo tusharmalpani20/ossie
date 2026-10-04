@@ -734,10 +734,12 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
           <TabsContent value="embed" keepMounted>
             {!view.accessDenied && (props.contentKind === "document"
               ? <DocumentEmbedPanel contentId={props.contentId} links={props.links.review?.links ?? []}
+                  initialLinkId={props.initialLinkId} initialPublicationId={props.publication?.id}
                   publications={documentCandidates} publicBaseUrl={review?.publicBaseUrl ?? null}
                   verified={links.currentVerified} readOnly={!links.canManage} busy={busy}
                   active={props.open && !rename && !duplicate && tab === "embed"} onRefresh={() => void links.refresh()} />
               : <DemoEmbedPanel contentId={props.contentId} links={props.links.review?.links ?? []}
+                  initialLinkId={props.initialLinkId} initialPublicationId={props.publication?.id}
                   publications={demoCandidates} publicBaseUrl={review?.publicBaseUrl ?? null}
                   verified={links.currentVerified} readOnly={!links.canManage} busy={busy}
                   active={props.open && !rename && !duplicate && tab === "embed"} onRefresh={() => void links.refresh()} />)}
