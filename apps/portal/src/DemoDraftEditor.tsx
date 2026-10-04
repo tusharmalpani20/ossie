@@ -38,10 +38,11 @@ import { DemoPrivatePreview } from "./DemoPrivatePreview";
 import { useDemoPreview } from "./useDemoPreview";
 import { isDemoPreviewTransition } from "./demo-preview-route";
 import { DemoChapterInsertDialog } from "./DemoChapterInsertDialog";
+import { useDemoPublicationFlow } from "./useDemoPublicationFlow";
 import "./draft-editor.css";
 import "./demo-draft-editor.css";
 
-export function DemoDraftEditor({ receipt, onBack, onAccessLost, onHistory }: {
+export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, onHistory }: {
   receipt: ContentReceipt;
   actorUserId: string;
   onBack: () => void;
@@ -160,6 +161,12 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost, onHistory }: {
   const preview = useDemoPreview({ receipt, eligible: !insertionDisabled && !collaboration.error,
     canEnter: () => !guarded.current && !collaboration.hasUnconfirmedChanges(),
     onDenied: onAccessLost, onGenerationChanged: () => { setPreviewGenerationChanged(true); collaboration.retry(); }, boundary: collaboration.boundary });
+  const publication = useDemoPublicationFlow({ actorUserId, contentId: receipt.content.id, projectId: receipt.content.projectId,
+    generation: receipt.content.generation, draft, connected: collaboration.connected && collaboration.synced,
+    // Publication's own pending/unknown state must not invalidate its frozen source.
+    savedSafe: () => !guarded.current && !collaboration.hasUnconfirmedChanges() && collaboration.synced && !collaboration.error,
+    currentDraft: collaboration.currentDraft, onAccessLost, onSelect: setSelected,
+    boundary: collaboration.boundary, onNotice: setNotice });
   const previewWasOpen = useRef(preview.requested);
   useEffect(() => {
     if (previewWasOpen.current && !preview.requested) {
@@ -265,11 +272,12 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost, onHistory }: {
   if (previewGenerationChanged) return <section className="collection-state"><h1>The Draft was replaced</h1><p>Reopen the current saved Draft before editing or previewing it.</p><Button onClick={onBack}>Reopen saved Draft</Button></section>;
   return <section className="draft-editor demo-draft-editor">
     <div className="collection-heading"><div>
-      <Button variant="neutral" disabled={unresolved || guidePosition.dirty || guideAppearance.dirty || destinationDirty || !!guidePlacement} onClick={onBack}>Back to saved Draft</Button>
+      <Button variant="neutral" disabled={publication.blocked || unresolved || guidePosition.dirty || guideAppearance.dirty || destinationDirty || !!guidePlacement} onClick={onBack}>Back to saved Draft</Button>
       <h1 ref={heading} tabIndex={-1}>Edit Demo</h1><p>Private Working Draft · {draft?.title ?? receipt.content.title}</p>
     </div><div className="document-history-actions">
-      {onHistory && <Button variant="neutral" disabled={moving} onClick={onHistory}>Demo history</Button>}
-      <Button disabled={insertionDisabled || !!collaboration.error || !orderedScreens.length} onClick={preview.open}>Preview Demo</Button>
+      {onHistory && <Button variant="neutral" disabled={moving || publication.blocked} onClick={onHistory}>Demo history</Button>}
+      <Button disabled={publication.blocked || insertionDisabled || !!collaboration.error || !orderedScreens.length} onClick={preview.open}>Preview Demo</Button>
+      {publication.toolbar}
     </div></div>
     {onHistory && <p className="content-meta">Opening saved history ends this editor’s in-memory Undo session. Saved changes remain available in history.</p>}
     <div className="draft-editor-status" role="status"><strong>{status}</strong>
@@ -449,5 +457,7 @@ export function DemoDraftEditor({ receipt, onBack, onAccessLost, onHistory }: {
     <Dialog open={discard} onOpenChange={setDiscard}><DialogContent><DialogTitle>Discard local proposals?</DialogTitle><DialogDescription>This discards the old proposals retained in this page and reopens the current saved Draft. It does not overwrite the newer Draft.</DialogDescription>
       <Button variant="neutral" onClick={() => setDiscard(false)}>Keep local proposals</Button><Button variant="danger" disabled={moving} onClick={() => { if (moving) return; guarded.current = false; onBack(); }}>Discard and reopen</Button>
     </DialogContent></Dialog>
+    {publication.dialog}
+    {publication.reader}
   </section>;
 }
