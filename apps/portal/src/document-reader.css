@@ -8,11 +8,11 @@
 .document-reader-toolbar { margin-bottom: 1rem; }
 .document-reader-toolbar [role="group"] { display: flex; gap: .5rem; }
 .document-reader-toolbar button[aria-pressed="true"] { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-.document-reader button { min-height: 44px; white-space: normal; }
+.document-reader button { height: auto; min-height: 44px; white-space: normal; }
 .document-reader-layout { display: grid; grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
 .document-reader-contents { border: 2px solid var(--border); border-radius: var(--radius); padding: 1rem; background: var(--secondary-background); }
-.document-reader-contents-list { display: grid; gap: 1rem; max-height: 60dvh; overflow-y: auto; }
-.document-reader-contents-list > div { display: grid; gap: .5rem; }
+.document-reader-contents-list { display: grid; gap: 1rem; max-height: 60dvh; overflow-y: auto; min-width: 0; }
+.document-reader-contents-list > div { display: grid; gap: .5rem; min-width: 0; }
 .document-reader-contents-list button { justify-content: start; text-align: left; }
 .document-reader-contents-list button[aria-current="step"] { border-width: 3px; background: var(--main); color: var(--main-foreground); font-weight: 700; }
 .document-reader-section-link { font-weight: 700; }
@@ -38,8 +38,12 @@
 .document-reader-zoom-viewport { height: min(60dvh, 38rem); overflow: auto; border: 2px solid var(--border); border-radius: var(--radius); touch-action: none; overscroll-behavior: contain; }
 .document-reader-zoom-viewport .document-annotated-image { max-width: none; }
 .document-reader-zoom-viewport img { user-select: none; }
-.document-reader-zoom .document-reader-actions button { min-height: 44px; white-space: normal; }
+.document-reader-zoom .document-reader-actions button { height: auto; min-height: 44px; white-space: normal; }
+.document-reader-zoom :is(p,h2,button) { overflow-wrap: anywhere; }
 .document-reader-contents-dialog { max-width: 30rem; }
+.document-reader-contents-dialog :is(p,h2,button) { overflow-wrap: anywhere; }
+.document-reader-contents-dialog button { min-width: 0; white-space: normal; }
+.document-reader-contents-dialog .document-reader-contents-list button { height: auto; min-height: 44px; }
 .document-reader-frame[data-slot="dialog-content"] {
  inset: 0;
  transform: none;
@@ -57,6 +61,7 @@
 }
 .document-reader-frame-header {
  display: flex;
+ flex-wrap: wrap;
  justify-content: space-between;
  align-items: center;
  gap: 12px;
@@ -64,6 +69,7 @@
  border-bottom: 2px solid var(--border);
  background: var(--surface);
 }
+.document-reader-frame-header button { height: auto; min-height: 44px; min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .document-reader-frame .document-reader { padding: 24px; }
 .document-reader-frame .document-reader-block { box-shadow: var(--shadow); }
 .document-reader-toolbar progress { accent-color: var(--main); height: 8px; }
