@@ -169,6 +169,7 @@
   }
   .workspace-sidebar .workspace-navigation {
     flex-direction: row;
+    flex-wrap: wrap;
     margin-top: 16px;
   }
   .workspace-content {
