@@ -1,7 +1,39 @@
 import { describe, expect, test } from "bun:test";
-import { displayedImageBounds, pointFromPointer, dragGuidePoint, moveGuidePoint, parseGuidePercent } from "./demo-guide-position";
+import { displayedImageBounds, pointFromPointer, dragGuidePoint, moveGuidePoint, parseGuidePercent, projectGuidePoint } from "./demo-guide-position";
 
 describe("Guide position in displayed source bounds", () => {
+  test("source-to-viewport projection retains full-source identity and literal outside points", () => {
+    const point = { x: .125, y: .875 };
+    expect(projectGuidePoint(point)).toEqual(point);
+    expect(projectGuidePoint(point, { x: .25, y: .25, width: .5, height: .5 }))
+      .toEqual({ x: -.25, y: 1.25 });
+    expect(point).toEqual({ x: .125, y: .875 });
+  });
+  test("source point projection maps crop edges and center without moving the stored target", () => {
+    const crop = { x: .125, y: .25, width: .5, height: .5 };
+    expect(projectGuidePoint({ x: .125, y: .25 }, crop)).toEqual({ x: 0, y: 0 });
+    expect(projectGuidePoint({ x: .625, y: .75 }, crop)).toEqual({ x: 1, y: 1 });
+    expect(projectGuidePoint({ x: .375, y: .5 }, crop)).toEqual({ x: .5, y: .5 });
+  });
+  test("displayed crop point and pointer inverse retain the source target across resize and scroll", () => {
+    const crop = { x: .25, y: .2, width: .5, height: .4 }, source = { x: .6, y: .45 };
+    const projected = projectGuidePoint(source, crop);
+    expect(projected.x).toBeCloseTo(.7, 12);
+    expect(projected.y).toBeCloseTo(.625, 12);
+    for (const bounds of [{ left: -80, top: 30, width: 400, height: 180 },
+      { left: 20, top: -100, width: 200, height: 90 }]) {
+      const result = pointFromPointer(bounds, bounds.left + projected.x * bounds.width,
+        bounds.top + projected.y * bounds.height, crop);
+      expect(result.x).toBeCloseTo(source.x, 12);
+      expect(result.y).toBeCloseTo(source.y, 12);
+    }
+  });
+  test("invalid source and unpreviewable projection never return display coordinates", () => {
+    for (const point of [{ x: NaN, y: .5 }, { x: .5, y: Infinity }, { x: -1, y: .5 }, { x: .5, y: 2 }])
+      expect(() => projectGuidePoint(point)).toThrow();
+    expect(() => projectGuidePoint({ x: .5, y: .5 }, { x: 0, y: 0, width: 0, height: 1 })).toThrow();
+    expect(() => projectGuidePoint({ x: .5, y: .5 }, { x: 0, y: 0, width: 1e-310, height: 1e-310 })).toThrow();
+  });
   test("landscape contain excludes vertical letterboxing", () => {
     const bounds = displayedImageBounds({ left: 20, top: 30, width: 400, height: 400 }, 800, 400);
     expect(bounds).toEqual({ left: 20, top: 130, width: 400, height: 200 });

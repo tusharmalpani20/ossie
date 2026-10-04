@@ -11,6 +11,18 @@ function viewportBounds(viewport: SourceViewport) {
   return { left: viewport.x, top: viewport.y, right: viewport.x + viewport.width, bottom: viewport.y + viewport.height };
 }
 
+/** Project source coordinates without deciding how an excluded target is handled. */
+export function projectGuidePoint(point: GuidePoint, viewport: SourceViewport = fullSource): GuidePoint {
+  viewportBounds(viewport);
+  if (![point.x, point.y].every(Number.isFinite) || point.x < 0 || point.x > 1 || point.y < 0 || point.y > 1)
+    throw new Error("The Guide point is unavailable.");
+  const result = { x: (point.x - viewport.x) / viewport.width, y: (point.y - viewport.y) / viewport.height };
+  if (Object.values(result).some(value => !Number.isFinite(value) || Math.abs(value) > 1e12))
+    throw new Error("The screenshot viewport is unavailable.");
+  // Outside values stay outside. Clamping here would silently move stored targets in presentation.
+  return result;
+}
+
 /** Object-fit contain may letterbox; pointer coordinates belong to source pixels. */
 export function displayedImageBounds(rect: ImageBounds, width: number, height: number): ImageBounds {
   if (![rect.left, rect.top, rect.width, rect.height, width, height].every(Number.isFinite) ||
