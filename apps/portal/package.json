@@ -30,6 +30,7 @@
     "@tiptap/react": "3.31.4",
     "@tiptap/y-tiptap": "3.0.9",
     "crossws": "0.4.4",
+    "fflate": "^0.8.3",
     "lucide-react": "^1.22.0",
     "motion": "^13.4.4",
     "react": "^19.2.0",
