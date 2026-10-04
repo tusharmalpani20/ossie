@@ -3,28 +3,35 @@ import { resolveDemoGuideDestination, type DemoDraft } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ossie/ui/components/select";
-import { DemoScreenStage } from "./DemoScreenStage";
+import { DemoScreenStage, type DemoScreenMediaScope } from "./DemoScreenStage";
 import { beginDemoPlayback, transitionDemoPlayback, type DemoPlaybackAction } from "./demo-playback";
 import { usePublicationAppearanceScope } from "./PublicationAppearanceScope";
 import "./demo-private-preview.css";
 
-type Props = {
+type Props = DemoScreenMediaScope & {
   draft: DemoDraft;
-  projectId: string;
   snapshotKey: string;
   verified: boolean;
   onClose: () => void;
   onFailure: (reason: unknown) => Promise<boolean>;
   historical?: boolean;
   onLibrary?: () => void;
-  context?: "review" | "publication";
+  context?: "review" | "publication" | "public-link";
   closeLabel?: string;
+  chrome?: "current" | "light" | "dark";
+  onScreenReady?: (screenId: string | null) => void;
+  onFinish?: (screenId: string, guideId: string) => void;
+  onComplete?: (complete: boolean) => void;
 };
 /** A loaded canonical snapshot has an independent, read-only viewer journey. */
 export function DemoPlayback(props: Props) {
-  return <Playback key={`${props.projectId}:${props.snapshotKey}`} {...props} />;
+  const scope = props.publicMediaBase ?? props.privatePreviewMediaBase ?? props.projectId;
+  return <Playback key={`${scope}:${props.snapshotKey}`} {...props} />;
 }
-function Playback({ draft, projectId, snapshotKey, verified, onClose, onFailure, historical = false, onLibrary, context, closeLabel }: Props) {
+function Playback(props: Props) {
+  const { draft, snapshotKey, verified, onClose, onFailure, historical = false, onLibrary, context, closeLabel, onScreenReady, onFinish } = props;
+  const mediaScope: DemoScreenMediaScope = props.publicMediaBase !== undefined ? { publicMediaBase: props.publicMediaBase }
+    : props.privatePreviewMediaBase !== undefined ? { privatePreviewMediaBase: props.privatePreviewMediaBase } : { projectId: props.projectId };
   const [result, setResult] = useState(() => beginDemoPlayback(draft));
   const [selectedGuide, setSelectedGuide] = useState<string | null>(null);
   const [loadedScreen, setLoadedScreen] = useState<string | null>(null);
@@ -32,7 +39,7 @@ function Playback({ draft, projectId, snapshotKey, verified, onClose, onFailure,
   const [chapterOpen, setChapterOpen] = useState(false);
   const scope = usePublicationAppearanceScope();
   const readOnly = context !== undefined;
-  const sourceLabel = context === "publication" ? "Published copy" : context === "review" ? "Reviewed saved Demo" : historical ? "Historical Draft" : "Draft";
+  const sourceLabel = context === "publication" || context === "public-link" ? "Published copy" : context === "review" ? "Reviewed saved Demo" : historical ? "Historical Draft" : "Draft";
   const returnLabel = closeLabel ?? (historical ? "Back to saved change" : "Back to editor");
   const heading = useRef<HTMLHeadingElement>(null);
   const sequence = draft.chapters.flatMap(chapter => chapter.screens.map(screen => ({ chapter, screen })));
@@ -42,6 +49,14 @@ function Playback({ draft, projectId, snapshotKey, verified, onClose, onFailure,
   const destination = guide ? resolveDemoGuideDestination(draft, guide.id) : null;
   const blockedCrop = readOnly && !!current?.screen.crop;
   const ready = verified && !blockedCrop && loadedScreen === current?.screen.id;
+  useEffect(() => {
+    onScreenReady?.(ready && !result.state.complete ? current?.screen.id ?? null : null);
+  }, [ready, result.state.complete, current?.screen.id, onScreenReady]);
+  useEffect(() => () => onScreenReady?.(null), [onScreenReady]);
+  useEffect(() => {
+    props.onComplete?.(result.state.complete);
+  }, [result.state.complete, props.onComplete]);
+  useEffect(() => () => props.onComplete?.(false), [props.onComplete]);
   useEffect(() => {
     if (!verified) { setGuideOpen(false); setChapterOpen(false); }
   }, [verified]);
@@ -53,6 +68,8 @@ function Playback({ draft, projectId, snapshotKey, verified, onClose, onFailure,
   function act(action: DemoPlaybackAction) {
     if (!verified) return;
     const next = transitionDemoPlayback(draft, result.state, action);
+    if (ready && !result.state.complete && next.state.complete && action.type === "guide" && current)
+      onFinish?.(current.screen.id, action.guideId);
     // An outbound destination is always an explicit link; hotspot clicks never launch a window.
     setResult(next.externalUrl ? { state: next.state, error: "Use the external link below to open this destination in a new tab." } : next);
   }
@@ -62,12 +79,12 @@ function Playback({ draft, projectId, snapshotKey, verified, onClose, onFailure,
     {result.error && <p className="form-error" role="alert">{result.error}</p>}
     {result.state.complete ? <div className="demo-preview-complete workspace-card">
       {readOnly && <EmptyStateIllustration kind="demos" />}
-      <h2 ref={historical ? heading : undefined} tabIndex={historical ? -1 : undefined}>You reached Finish</h2><p>{historical ? "This historical journey reached an explicit Finish action. Branches may skip Screens; this does not mean every Screen was visited." : "This private journey reached an explicit Finish action. Branches may skip Screens; this does not mean every Screen was visited."}</p>
+      <h2 ref={historical ? heading : undefined} tabIndex={historical ? -1 : undefined}>You reached Finish</h2><p>{historical ? "This historical journey reached an explicit Finish action. Branches may skip Screens; this does not mean every Screen was visited." : context === "public-link" ? "You completed this Demo through a Finish Guide. Branches may skip Screens; this does not mean every Screen was visited." : "This private journey reached an explicit Finish action. Branches may skip Screens; this does not mean every Screen was visited."}</p>
       <p>{new Set(result.state.visited).size} of {sequence.length} Screens along the current path.</p>
       <div className="demo-preview-actions"><Button disabled={!verified} onClick={() => act({ type: "restart" })}>Restart Demo</Button><Button variant="neutral" onClick={onClose}>{returnLabel}</Button></div>
     </div> : current ? <>
       <h2 ref={historical ? heading : undefined} tabIndex={historical ? -1 : undefined} className="demo-preview-screen-title">{current.screen.title}</h2>
-      {blockedCrop ? <div className="content-image-error" role="status"><strong>Screen presentation unavailable</strong><p>This saved Screen has a crop that cannot be played here. Its image and Guide positions have been retained. Browse another Screen or return to the review.</p></div> : <DemoScreenStage projectId={projectId} screen={current.screen} resetKey={`preview:${snapshotKey}`}
+      {blockedCrop ? <div className="content-image-error" role="status"><strong>Screen presentation unavailable</strong><p>This saved Screen has a crop that cannot be played here. Its image and Guide positions have been retained. Browse another Screen or return to the review.</p></div> : <DemoScreenStage {...mediaScope} screen={current.screen} resetKey={`preview:${snapshotKey}`}
         selectedGuideId={verified ? guide?.id : null} positionDisabled={!ready} onFailure={onFailure}
         onReady={(id, loaded) => setLoadedScreen(loaded ? id : null)}
         playback={{ onSelect: id => { if (verified) setSelectedGuide(id); }, onActivate: id => { if (verified) setSelectedGuide(id); if (ready) act({ type: "guide", guideId: id }); } }} />}
@@ -84,7 +101,7 @@ function Playback({ draft, projectId, snapshotKey, verified, onClose, onFailure,
         <Button variant="neutral" disabled={!verified} onClick={onLibrary}>Open Project Media Library</Button>
       </div>}
     </> : <div className="collection-state"><EmptyStateIllustration kind="demos" /><h2 ref={historical ? heading : undefined} tabIndex={historical ? -1 : undefined}>No starting Screen</h2><p>{readOnly ? "The first Chapter in this saved copy has no Screen. Return to the review to inspect it." : historical ? "The first Chapter in this saved Draft has no Screen. This historical record is read-only." : "Add a Screen to the first Chapter to start this Demo."}</p></div>}
-    <div className="demo-preview-navigation">
+    <div className={`demo-preview-navigation${props.chrome ? " viewer-chrome" : ""}`} data-embed-chrome={props.chrome}>
       <div className="demo-preview-actions"><Button variant="neutral" disabled={!verified || (!result.state.complete && result.state.visited.length < 2)} onClick={() => act({ type: "previous" })}>Previous</Button>
         {!result.state.complete && <Button variant="neutral" disabled={!verified || index < 0 || index >= sequence.length - 1} onClick={() => act({ type: "skip" })}>Skip Screen</Button>}</div>
       {!result.state.complete && index === sequence.length - 1 && index >= 0 && <p>The last Screen needs an explicit Finish Guide to complete the Demo.</p>}
