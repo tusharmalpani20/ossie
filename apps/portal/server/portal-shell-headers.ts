@@ -1,4 +1,4 @@
-import { parseDocumentPreviewPath, parsePublicLinkPath } from '@ossie/shared';
+import { parseDocumentPreviewPath, parseDemoPreviewPath, parsePublicLinkPath } from '@ossie/shared';
 
 /** Public content permits hosts; the isolated private viewer permits only this portal. */
 export function portalShellHeaders(pathname: string): HeadersInit {
@@ -9,7 +9,7 @@ export function portalShellHeaders(pathname: string): HeadersInit {
     'X-Content-Type-Options': 'nosniff',
     ...(parsePublicLinkPath(pathname)
       ? { 'Content-Security-Policy': 'frame-ancestors *' }
-      : parseDocumentPreviewPath(pathname)
+      : parseDocumentPreviewPath(pathname) || parseDemoPreviewPath(pathname)
         ? { 'Content-Security-Policy': "frame-ancestors 'self'", 'X-Frame-Options': 'SAMEORIGIN' }
         : { 'Content-Security-Policy': "frame-ancestors 'none'", 'X-Frame-Options': 'DENY' }),
   };

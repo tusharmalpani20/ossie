@@ -105,3 +105,4 @@ export * from './publication-appearance';
 export * from './demo-publication-operations';
 export * from './demo-link-operations';
 export * from './demo-link-analytics';
+export * from './demo-embed';
