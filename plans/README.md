@@ -2,6 +2,10 @@
 
 Implementation plans for the new Ossie live here. The initial project setup is intentionally small; feature plans will be written against the new product model.
 
+## Immutable Document Publication — slice071
+
+[Plan071](071-document-publication.md) begins the independent Document publishing path while slice070 awaits its Guide decision. Actual publication review/result/recovery/fix desktop/narrow references are inspected; stale theme-recording copy is corrected against accepted current publication themes. No Publication API/UI is implemented or accepted yet. Public Links, reader/embed, exports and analytics remain required.
+
 ## Demo Screen presentation crop — slice070
 
 [Plan070](070-demo-screen-crop.md) prepares source-coordinate transforms, strict optional crop format/native guards and crop-preserving screenshot replacement/inverses. Focused shared/client and isolated HTTP/forward-migration checks pass, along with required workspace checks. Actual Document crop and selected Demo Screen desktop/narrow references are inspected; Demo crop adaptations remain required. Excluded Guide behavior awaits the user's choice before dependent save/player/UI work. No user-facing Demo crop is shipped or accepted; the whole goal continues. Commits remain local pending push approval.
