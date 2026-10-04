@@ -31,6 +31,21 @@ function fixture() {
     )!;
   return { doc, screen, guide, map };
 }
+test.each(['replace', 'clear', 'roundtrip'])('native actor boundary freezes active Screen crop %s ownership', action => {
+  const f = fixture();
+  try {
+    const screen = (f.doc.getMap('draft').get('screens') as Y.Map<Y.Map<unknown>>).get(f.screen.id)!;
+    const crop = { x: .1, y: .1, width: .8, height: .8 };
+    if (action !== 'roundtrip') screen.set('crop', crop);
+    const before = nativeDemoBoundary(f.doc);
+    f.doc.transact(() => {
+      if (action === 'roundtrip') { screen.set('crop', crop); screen.delete('crop'); }
+      else if (action === 'clear') screen.delete('crop');
+      else screen.set('crop', { ...crop });
+    });
+    expect(nativeDemoBoundary(f.doc)).not.toEqual(before);
+  } finally { f.doc.destroy(); }
+});
 test("independently hidden Guide freezes surviving body and point ownership even with active parent", () => {
   for (const field of ["body", "point", "enabled"] as const) {
     const f = fixture();

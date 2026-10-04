@@ -35,7 +35,7 @@ function native(doc: Y.Doc, id: string) {
         }
     }
     // Equal-value image round trips remain effects on retained Screen history.
-    const image = ['assetId', 'width', 'height', 'fit'].map(key => ({ key, value: screen.get(key), item: screen._map.get(key)?.id }));
+    const image = ['assetId', 'width', 'height', 'fit', 'crop'].map(key => ({ key, value: screen.get(key), item: screen._map.get(key)?.id }));
     return JSON.stringify({ membership, image, map: screen._item?.id, retainedGuideFlags: [...overlays].filter(([,g])=>g.get("screenId")===id).map(([id,g])=>({id,owner:g.get("screenId"),deleted:g.get("deleted"),items:["screenId","deleted"].map(k=>g._map.get(k)?.id)})).sort((a,b)=>a.id.localeCompare(b.id)), title: ownership(screen.get('title') as Y.Text), alt: ownership(screen.get('altText') as Y.Text), order: ownership(order), overlays: order.toArray().map(id => {
             const overlay = overlays.get(id as string)!, point = overlay.get('point') as Y.Map<number>;
             // Scalar ownership survives even when a peer returns to equal coordinates

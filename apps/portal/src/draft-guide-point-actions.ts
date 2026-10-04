@@ -44,6 +44,9 @@ function snapshot(room: Room, id: string): DraftGuidePointReview {
     fields: ['assetId', 'width', 'height', 'fit'].map(key => ({
       key, value: owner[1].get(key), item: copiedId(owner[1]._map.get(key)?.id),
     })),
+    // An absent crop may still retain ownership after a peer clears it.
+    crop: { present: owner[1].has('crop'), value: owner[1].get('crop'),
+      item: owner[1]._map.get('crop') ? copiedId(owner[1]._map.get('crop')!.id) : null },
   });
   return {
     guideId: id,

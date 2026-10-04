@@ -66,6 +66,12 @@ export function assertRawDemoRecords(previous: Saved, current: Saved) {
                 if (!target)
                     throw invalid();
                 same(value, target);
+                if (collection === 'screens') {
+                    const oldItem = value._map.get('crop')?.id, newItem = target._map.get('crop')?.id;
+                    // Canonical equality cannot authorize a crop ownership round trip.
+                    if (value.has('crop') !== target.has('crop') || JSON.stringify(value.get('crop')) !== JSON.stringify(target.get('crop')) ||
+                        oldItem?.client !== newItem?.client || oldItem?.clock !== newItem?.clock) throw invalid();
+                }
                 if (collection === 'overlays') {
                     for (const key of ['screenId','deleted']) {
                         const oldItem=value._map.get(key)?.id,newItem=target._map.get(key)?.id;

@@ -185,7 +185,7 @@ export function materializeDemoGuide(id: string, value: unknown): DemoGuide {
 function demoGuideAppearanceKeys(guide: Y.Map<unknown>) { return ['bubblePlacement', 'pointerVisible'].filter(key => guide.has(key)); }
 export function materializeDemoScreen(id: string, value: unknown, overlayRecords: Y.Map<unknown>): DemoScreen {
   const candidate = map(value);
-  const screen = map(value, ["id", "title", "assetId", "altText", "width", "height", "fit", "overlayOrder", ...(candidate.has("deleted") ? ["deleted"] : [])]);
+  const screen = map(value, ["id", "title", "assetId", "altText", "width", "height", "fit", "overlayOrder", ...(candidate.has("deleted") ? ["deleted"] : []), ...(candidate.has("crop") ? ["crop"] : [])]);
   literal(screen.get("id"), draftId(id)); literal(screen.get("fit"), "contain");
   if (screen.has("deleted") && typeof screen.get("deleted") !== "boolean") return invalidDraft();
   const label = (value: unknown) => {
@@ -194,7 +194,9 @@ export function materializeDemoScreen(id: string, value: unknown, overlayRecords
     return result;
   };
   const overlays = ordered(screen.get("overlayOrder"), overlayRecords).map(overlayId => materializeDemoGuide(overlayId, overlayRecords.get(overlayId)));
-  return {id, title: label(screen.get("title")), assetId: draftId(screen.get("assetId")), altText: label(screen.get("altText")), width: draftDimension(screen.get("width")), height: draftDimension(screen.get("height")), fit: "contain", overlays};
+  return {id, title: label(screen.get("title")), assetId: draftId(screen.get("assetId")), altText: label(screen.get("altText")), width: draftDimension(screen.get("width")), height: draftDimension(screen.get("height")), fit: "contain", overlays,
+    // Legacy Screens keep the same field order and omission; reads never store defaults.
+    ...(screen.has("crop") ? { crop: validateDocumentCrop(screen.get("crop")) } : {})};
 }
 
 /** Strict initial schema: future editor node types require deliberate additions here. */
@@ -331,7 +333,7 @@ export function materializeDraft(doc: Y.Doc): Draft {
     }
     const visitScreen = (screenId: string) => {
       const candidate = map(screenRecords.get(screenId));
-      const screen = node(screenId, screenRecords, ["title", "assetId", "altText", "width", "height", "fit", "overlayOrder", ...(candidate.has("deleted") ? ["deleted"] : [])]);
+      const screen = node(screenId, screenRecords, ["title", "assetId", "altText", "width", "height", "fit", "overlayOrder", ...(candidate.has("deleted") ? ["deleted"] : []), ...(candidate.has("crop") ? ["crop"] : [])]);
       usedScreens.add(screenId);
       for (const overlayId of ordered(screen.get("overlayOrder"), overlayRecords)) {
         const guide = map(overlayRecords.get(overlayId));

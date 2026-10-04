@@ -43,7 +43,7 @@ function signature(doc: Y.Doc, id: string, screenId: string) {
         membership: index < 0 ? null : Y.createRelativePositionFromTypeIndex(order, index).item,
         // Position/prose do not change the Guide's source-image context.
         parent: { map: screen._item?.id, order: order._item?.id,
-            context: scalar(screen, ['deleted', 'assetId', 'width', 'height', 'fit']) }
+            context: scalar(screen, ['deleted', 'assetId', 'width', 'height', 'fit', 'crop']) }
     });
 }
 /** Guide effects only: sibling Guides, parent prose and parent moves remain harmless. */

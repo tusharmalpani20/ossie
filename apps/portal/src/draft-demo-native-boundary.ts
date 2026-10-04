@@ -197,6 +197,7 @@ export function nativeDemoBoundary(doc: Y.Doc) {
           width: map.get("width"),
           height: map.get("height"),
           fit: map.get("fit"),
+          crop: { present: map.has('crop'), value: map.get('crop'), item: identityItem(map._map.get('crop')) },
           hidden: map.get("deleted") === true ? retained(map) : undefined,
         };
       }),

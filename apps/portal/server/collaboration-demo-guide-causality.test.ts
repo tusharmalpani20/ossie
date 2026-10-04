@@ -5,6 +5,41 @@ import { collaborationScratch } from './collaboration-store';
 import { assertRawDraftRecords } from './collaboration-records';
 import { changedManagedDemoGuides } from './collaboration-demo-guide-causality';
 import { changedDemoScreens } from './collaboration-demo-screen-causality';
+import { supportedCollaborationChange } from './collaboration-differences';
+test.each(['add', 'change', 'clear', 'replace'])('raw Screen crop %s cannot bypass presentation review', action => {
+    const f = fixture();
+    try {
+        const screen = (f.root.get('screens') as Y.Map<Y.Map<unknown>>).get(f.screen.id)!;
+        const crop = { x: .1, y: .1, width: .8, height: .8 };
+        if (action !== 'add') screen.set('crop', crop);
+        const before = collaborationScratch(Y.encodeStateAsUpdate(f.doc));
+        if (action === 'clear') screen.delete('crop');
+        else screen.set('crop', { ...crop, ...(action === 'change' ? { x: .2 } : {}) });
+        const after = collaborationScratch(Y.encodeStateAsUpdate(f.doc));
+        expect(supportedCollaborationChange(before.draft, after.draft)).toBe(action === 'replace');
+        expect(changedDemoScreens(before, after)).toEqual([f.screen.id]);
+        expect(changedManagedDemoGuides(before, after)).toEqual([f.id]);
+        expect(() => assertRawDraftRecords(before, after)).toThrow('unsupported structure');
+        if (before.draft.kind !== 'demo' || after.draft.kind !== 'demo') throw Error('Expected Demo');
+        expect(after.draft.chapters[0]!.screens[0]!.overlays).toEqual(before.draft.chapters[0]!.screens[0]!.overlays);
+    } finally { f.doc.destroy(); }
+});
+test('removed crop ownership fences Screen and Guide history and rejects raw canonical-equal writes', () => {
+    const f = fixture();
+    try {
+        const before = collaborationScratch(Y.encodeStateAsUpdate(f.doc));
+        const screen = (f.root.get('screens') as Y.Map<Y.Map<unknown>>).get(f.screen.id)!;
+        f.doc.transact(() => {
+            screen.set('crop', { x: .1, y: .1, width: .8, height: .8 });
+            screen.delete('crop');
+        });
+        const after = collaborationScratch(Y.encodeStateAsUpdate(f.doc));
+        expect(after.draft).toEqual(before.draft);
+        expect(changedDemoScreens(before, after)).toEqual([f.screen.id]);
+        expect(changedManagedDemoGuides(before, after)).toEqual([f.id]);
+        expect(() => assertRawDraftRecords(before, after)).toThrow('unsupported structure');
+    } finally { f.doc.destroy(); }
+});
 test.each(['assetId', 'width', 'height', 'fit'])('equal-value Screen %s ownership fences retained Screen history', key => {
     const f = fixture();
     try {

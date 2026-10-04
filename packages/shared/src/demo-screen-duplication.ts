@@ -21,6 +21,7 @@ export function copiedDemoScreen(source: DemoScreen, newScreenId: string, newGui
                 ? { type: 'screen', screenId: newScreenId } : { ...guide.destination },
             ...(guide.appearance && (guide.appearance.placement !== 'auto' || !guide.appearance.pointerVisible) ? { appearance: { ...guide.appearance } } : {}),
         })),
+        ...(source.crop ? { crop: { ...source.crop } } : {}),
     };
 }
 function guideMap(guide: DemoGuide, screenId: string): Y.Map<unknown> {
@@ -43,6 +44,7 @@ function insertCopy(doc: Y.Doc, screen: DemoScreen, placement: DemoScreenPlaceme
         screens.set(screen.id, new Y.Map<unknown>([
             ['id', screen.id], ['title', new Y.Text(screen.title)], ['assetId', screen.assetId], ['altText', new Y.Text(screen.altText)],
             ['width', screen.width], ['height', screen.height], ['fit', screen.fit], ['overlayOrder', order], ['deleted', false],
+            ...(screen.crop ? [['crop', { ...screen.crop }] as [string, unknown]] : []),
         ]));
         (chapters.get(placement.chapterId)!.get('screenOrder') as Y.Array<string>).insert(index, [screen.id]);
     }, origin);

@@ -44,7 +44,7 @@ export type DemoGuide = {
 };
 export type DemoScreen = {
   id: string; title: string; assetId: string; altText: string; width: number; height: number;
-  fit: "contain"; overlays: DemoGuide[];
+  fit: "contain"; overlays: DemoGuide[]; crop?: DocumentCrop;
 };
 export type DemoScreenInput = { assetId: string; title: string; altText: string };
 export type DemoChapterInput = { title: string };
