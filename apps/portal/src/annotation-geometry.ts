@@ -84,32 +84,7 @@ export function adjustArrow<T extends ArrowPoints>(
   }
   return next.x === next.endX && next.y === next.endY ? arrow : next;
 }
-/** Arrowhead distances are display pixels, not normalized units on a non-square image. */
-export function displayedArrow(
-  arrow: ArrowPoints,
-  viewport: { width: number; height: number },
-) {
-  const start = { x: arrow.x * viewport.width, y: arrow.y * viewport.height },
-    end = { x: arrow.endX * viewport.width, y: arrow.endY * viewport.height };
-  const dx = end.x - start.x,
-    dy = end.y - start.y,
-    length = Math.hypot(dx, dy);
-  if (!length) return { start, end, head: [end, end, end] };
-  const ux = dx / length,
-    uy = dy / length,
-    headLength = Math.min(12, length / 2),
-    halfWidth = Math.min(5, length / 4);
-  const base = { x: end.x - ux * headLength, y: end.y - uy * headLength };
-  return {
-    start,
-    end,
-    head: [
-      end,
-      { x: base.x - uy * halfWidth, y: base.y + ux * halfWidth },
-      { x: base.x + uy * halfWidth, y: base.y - ux * halfWidth },
-    ],
-  };
-}
+export { displayedDocumentArrow as displayedArrow } from "@ossie/shared";
 
 export type MarkAdjustment = "move" | "resize" | "start" | "end";
 export function adjustAnnotation(
