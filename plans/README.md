@@ -2,6 +2,10 @@
 
 Implementation plans for the new Ossie live here. The initial project setup is intentionally small; feature plans will be written against the new product model.
 
+## Document Embed configuration — slice073
+
+[Plan073](073-document-embed.md) starts the Document Embed tab, escaped responsive/fixed iframe code and a separate authenticated preview/test viewer. Public Link access remains authoritative; private previews remain separate from future public analytics. Implementation and browser acceptance are pending. Exports, analytics, Demo distribution and deployment verification remain required.
+
 ## Public Document Links — slice072
 
 [Plan072](072-document-public-links.md) accepts public Document Link creation/review/revocation, anonymous immutable reading and exact protected media. Frozen full paths and permanent reservations preserve URL identity through parent slug edits and purge. Real browser checks cover exact unknown GET recovery, read-only/full-access changes, expiry, Project Delete/Restore, cross-origin reading/private frame denial, media Retry, six current theme IDs, keyboard and desktop/narrow/reflow layouts. Required checks and independent immutable proofs pass; scoped accessibility limits are recorded. Embed configuration, analytics, exports and remaining full-application work continue afterward. Commits are local pending push authorization.
