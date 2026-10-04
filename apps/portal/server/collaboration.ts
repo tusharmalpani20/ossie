@@ -1,3 +1,5 @@
+import { readDemoScreenReplacementOperation, commitDemoScreenReplacementOperation } from './demo-screen-replacements';
+import type { DemoScreenReplacementProposal } from '@ossie/shared';
 import type {DemoGuideProposal} from '@ossie/shared';
 import {readDemoGuideOperation,commitDemoGuideOperation} from './demo-guide-operations';
 import {readDemoGuideDestinationOperation,commitDemoGuideDestinationOperation} from './demo-guide-destinations';
@@ -402,6 +404,12 @@ export async function createCollaboration(db: SQL, origin?: string, storageOptio
     },
     async changeDemoChapterOperation(auth:Session,contentId:string,operationId:string,proposal:DemoChapterProposal){
       return mutateScreenshotRoom(auth,contentId,proposal.generation,revision=>commitDemoChapterOperation(db,storage,auth,contentId,operationId,proposal,revision,()=>lease!.check()));
+    },
+    async readDemoScreenReplacementOperation(auth: Session, contentId: string, generation: number, operationId: string) {
+      return inRoom(`draft:${contentId}:${generation}`, () => readDemoScreenReplacementOperation(db, auth, contentId, generation, operationId, () => lease!.check()));
+    },
+    async changeDemoScreenReplacementOperation(auth: Session, contentId: string, operationId: string, proposal: DemoScreenReplacementProposal) {
+      return mutateScreenshotRoom(auth, contentId, proposal.generation, revision => commitDemoScreenReplacementOperation(db, storage, auth, contentId, operationId, proposal, revision, () => lease!.check()));
     },
     async readDemoScreenOperation(auth:Session,contentId:string,generation:number,operationId:string){
       return inRoom(`draft:${contentId}:${generation}`,()=>readDemoScreenOperation(db,auth,contentId,generation,operationId,()=>lease!.check()));
