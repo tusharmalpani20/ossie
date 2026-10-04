@@ -87,10 +87,7 @@ function readerScript() {
   });
 }
 
-export async function buildDocumentHtmlArchive(input: DocumentHtmlExportInput, limits: DocumentExportLimits = documentExportLimits(), signal?: AbortSignal): Promise<{
-  bytes: Uint8Array<ArrayBuffer>;
-  filename: string;
-}> {
+export async function buildDocumentHtmlFiles(input: DocumentHtmlExportInput, limits: DocumentExportLimits = documentExportLimits(), signal?: AbortSignal): Promise<Record<string, Uint8Array>> {
   signal?.throwIfAborted();
   const files: Record<string, Uint8Array> = {}, paths = new Map<string, string>(), assets = new Map(input.assets.map(a => [a.id, a]));
   let total = 0;
@@ -192,14 +189,14 @@ export async function buildDocumentHtmlArchive(input: DocumentHtmlExportInput, l
   add("index.html", strToU8(html));
   add("README.txt", strToU8("Ossie packaged HTML Document\n\nExtract the entire ZIP, then open index.html. Keep styles.css, reader.js, fonts and media together. All reading resources are included; reading makes no network requests. Explicit outbound links may open their destinations.\n\nThis is a standalone copy of the chosen saved source and reviewed publication appearance. Subsequent edits, Link revocation or access changes do not erase downloaded files. Crop and annotations are display treatments. Blur and crop retain original screenshot pixels in media; they do not redact confidential content. True Redaction uses the selected derivative supplied by the Document. Animated GIFs remain animated. Font licenses are included in fonts. Characters outside bundled font coverage use available system fallback fonts.\n"));
   signal?.throwIfAborted();
-  const bytes = zipSync(files, {
-    level: 6
-  });
+  return files;
+}
+
+export async function buildDocumentHtmlArchive(input: DocumentHtmlExportInput, limits: DocumentExportLimits = documentExportLimits(), signal?: AbortSignal): Promise<{ bytes: Uint8Array<ArrayBuffer>; filename: string }> {
+  const files = await buildDocumentHtmlFiles(input, limits, signal);
   signal?.throwIfAborted();
-  if (bytes.byteLength > limits.maxOutputBytes)
-    throw new DocumentExportLimitError();
-  return {
-    bytes,
-    filename: documentExportFilename(input.draft.title, input.source)
-  };
+  const bytes = zipSync(files, { level: 6 });
+  signal?.throwIfAborted();
+  if (bytes.byteLength > limits.maxOutputBytes) throw new DocumentExportLimitError();
+  return { bytes, filename: documentExportFilename(input.draft.title, input.source) };
 }
