@@ -54,10 +54,10 @@ export async function contentRoutes(db: SQL, request: Request, auth: Session | n
     return respond(await authenticatedMutation(db, auth, async tx => {
       await projectAccess(tx, auth, projectId);
       const counts = await tx`SELECT count(*)::int AS "totalAll",count(*) FILTER(WHERE position(lower(${q}) in lower(title))>0)::int AS total
-        FROM contents WHERE project_id=${projectId} AND kind=${kind}`;
+        FROM contents WHERE project_id=${projectId} AND kind=${kind} AND deleted_at IS NULL`;
       const { total, totalAll } = counts[0];
       const effectivePage = Math.min(page, Math.max(1, Math.ceil(total / pageSize)));
-      const items = await tx.unsafe(`${contentSelect} WHERE c.project_id=$1::ulid AND c.kind=$2 AND position(lower($3) in lower(c.title))>0
+      const items = await tx.unsafe(`${contentSelect} WHERE c.project_id=$1::ulid AND c.kind=$2 AND c.deleted_at IS NULL AND position(lower($3) in lower(c.title))>0
         ORDER BY ${sort === "name" ? "lower(c.title),c.id" : "c.updated_at DESC,c.id DESC"} LIMIT $4 OFFSET $5`, [projectId, kind, q, pageSize, (effectivePage - 1) * pageSize]);
       await assertCurrentSession(tx, auth);
       return { items: items.map((row: Record<string, unknown>) => contentSummary(row)), total, totalAll, page: effectivePage, pageSize };

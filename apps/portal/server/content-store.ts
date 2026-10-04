@@ -24,7 +24,9 @@ export function contentSummary(row: Record<string, unknown>) {
   return result;
 }
 export async function readContent(tx: TransactionSQL, id: string) {
-  const rows = await tx.unsafe(`${contentSelect} WHERE c.id=$1::ulid`, [id]);
+  // Deleted Content has a separate management-only lifecycle review. Ordinary
+  // reads and retained creation receipts must not become a private Trash grant.
+  const rows = await tx.unsafe(`${contentSelect} WHERE c.id=$1::ulid AND c.deleted_at IS NULL`, [id]);
   if (!rows[0]) throw unavailableContent();
   return contentSummary(rows[0]);
 }

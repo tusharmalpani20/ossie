@@ -68,7 +68,7 @@ async function authority(tx: TransactionSQL, auth: Session, id: string, expected
   }
   const rows = await tx `SELECT c.id::text,c.project_id::text AS "projectId",c.organization_id::text AS "organizationId",c.kind,c.title,c.revision,c.generation,
   d.encoded_state AS "encodedState",d.schema_version AS "schemaVersion",d.revision AS "draftRevision",d.generation AS "draftGeneration"
-  FROM contents c JOIN content_drafts d ON d.content_id=c.id WHERE c.id=${id} FOR UPDATE OF c,d`;
+  FROM contents c JOIN content_drafts d ON d.content_id=c.id WHERE c.id=${id} AND c.deleted_at IS NULL FOR UPDATE OF c,d`;
   const row = rows[0] as RestoreRow | undefined;
   if (!row || !["document", "demo"].includes(row.kind) || (expectedKind && row.kind !== expectedKind) || row.schemaVersion !== 1 || row.revision !== row.draftRevision || row.generation !== row.draftGeneration)
     throw unavailableContent();
