@@ -518,6 +518,10 @@ export function ProjectLifecycle({
                   <dd>{status.dependencies.draftHistory}</dd>
                 </div>
                 <div>
+                  <dt>Publications</dt>
+                  <dd>{status.dependencies.publications}</dd>
+                </div>
+                <div>
                   <dt>Active Shared Links</dt>
                   <dd>{status.dependencies.sharedLinks}</dd>
                 </div>
