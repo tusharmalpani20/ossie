@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { buildCaptureDraft, createId, demoNavigation, type DemoDraft } from '@ossie/shared';
-import { demoScreenDuplicationGap, currentDemoScreenDuplicationGap, demoScreenDuplicationPreview, demoScreenDuplicationReviewKey } from './demo-screen-duplication-review';
+import { demoScreenDuplicationScreenName, demoScreenDuplicationGap, currentDemoScreenDuplicationGap, demoScreenDuplicationPreview, demoScreenDuplicationReviewKey } from './demo-screen-duplication-review';
 function fixture() {
   return buildCaptureDraft('demo','Demo','',Array.from({length:3},(_,i)=>({assetId:createId(),width:800,height:600,instruction:`Screen ${i+1}`,altText:'Screenshot',sourceUrl:null,click:{x:.2,y:.7}}))).canonical as DemoDraft;
 }
@@ -44,4 +44,15 @@ test('source body/appearance/Guide order and visible gap labels invalidate revie
   source.overlays.reverse();expect(demoScreenDuplicationReviewKey(draft,source.id)).not.toBe(ordered);
   const gap=demoScreenDuplicationGap(draft,draft.chapters[0]!.id,2);draft.chapters[0]!.screens.splice(2,0,{...draft.chapters[0]!.screens[2]!,id:createId()});
   expect(()=>demoScreenDuplicationPreview(draft,source.id,gap,createId(),source.overlays.map(()=>createId()))).toThrow('position changed');
+});
+
+test('named reviewed neighbors distinguish equal titles using their actual global Screen ordinal', () => {
+  const draft=fixture(),chapter=draft.chapters[0]!;
+  chapter.screens[1]!.title='  Peer reviewed workspace067  ';chapter.screens[2]!.title=chapter.screens[1]!.title;
+  expect(demoScreenDuplicationScreenName(draft,chapter.screens[1]!.id)).toBe('Screen 2 · “  Peer reviewed workspace067  ”');
+  expect(demoScreenDuplicationScreenName(draft,chapter.screens[2]!.id)).toBe('Screen 3 · “  Peer reviewed workspace067  ”');
+  const nextChapter={id:createId(),title:'Next Chapter',screens:[chapter.screens.pop()!]};draft.chapters.push(nextChapter);
+  expect(demoScreenDuplicationScreenName(draft,nextChapter.screens[0]!.id)).toBe('Screen 3 · “  Peer reviewed workspace067  ”');
+  expect(demoScreenDuplicationScreenName(draft,null)).toBe('No Screen');
+  expect(demoScreenDuplicationScreenName(draft,createId())).toBe('Unavailable Screen');
 });

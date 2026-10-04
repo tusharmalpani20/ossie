@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { DemoScreenStage } from './DemoScreenStage';
 import { DemoRetainedGuideReview } from './DemoRetainedGuideReview';
 import { DemoNavigationIssues } from './DemoNavigationIssues';
-import { currentDemoScreenDuplicationGap, demoScreenDuplicationGap, demoScreenDuplicationPreview, demoScreenDuplicationReviewKey } from './demo-screen-duplication-review';
+import { currentDemoScreenDuplicationGap, demoScreenDuplicationGap, demoScreenDuplicationPreview, demoScreenDuplicationReviewKey, demoScreenDuplicationScreenName } from './demo-screen-duplication-review';
 import type { StructureView } from './draft-structure-controller';
 export type DemoScreenDuplicationReview = { draft: DemoDraft; screen: DemoScreen; placement: DemoScreenPlacement; revision: number };
 
@@ -34,7 +34,7 @@ export function DemoScreenDuplicateDialog({ projectId, draft, screenId, state, s
     const candidate = currentDemoScreenDuplicationGap(draft, to), unavailable = !current || !candidate;
     const destination = snapshot.chapters.find(chapter => chapter.id === to.chapterId)!;
     const index = to.nextScreenId === null ? destination.screens.length : destination.screens.findIndex(screen => screen.id === to.nextScreenId);
-    const options = Array.from({ length: destination.screens.length + 1 }, (_, i) => ({ value: String(i), label: `${i + 1} of ${destination.screens.length + 1} · ${i === 0 ? 'At the start' : `After “${destination.screens[i - 1]!.title}”`}` }));
+    const options = Array.from({ length: destination.screens.length + 1 }, (_, i) => ({ value: String(i), label: `${i + 1} of ${destination.screens.length + 1} · ${i === 0 ? 'At the start' : `After ${demoScreenDuplicationScreenName(snapshot, destination.screens[i - 1]!.id)}`}` }));
     const sourceKey = JSON.stringify(selected), mediaReady = loadedKey === sourceKey;
     while (previewIds.current.guides.length < selected.overlays.length) previewIds.current.guides.push(createId());
     const preview = demoScreenDuplicationPreview(snapshot, screenId, to, previewIds.current.screen, previewIds.current.guides.slice(0, selected.overlays.length));
@@ -46,11 +46,11 @@ export function DemoScreenDuplicateDialog({ projectId, draft, screenId, state, s
         const target = after.next.find(next => next.overlayId === previous.overlayId)!.targetScreenId;
         return target === previous.targetScreenId ? [] : [{ ...previous, afterScreenId: target }];
     });
-    const name = (value: DemoDraft, id: string | null) => id === previewIds.current.screen ? 'the new copy' : id === null ? 'No Screen' : value.chapters.flatMap(chapter => chapter.screens).find(screen => screen.id === id)?.title ?? 'Unavailable Screen';
+    const name = (value: DemoDraft, id: string | null) => `${demoScreenDuplicationScreenName(value, id)}${id === previewIds.current.screen ? ' (new copy)' : ''}`;
     function describeGap(value: DemoDraft, placement: DemoScreenPlacement, label: string) {
         const chapter = value.chapters.find(chapter => chapter.id === placement.chapterId);
         return <div className="demo-reviewed-gap"><strong>{label}</strong><p>{chapter?.title ?? 'Unavailable Chapter'}</p>
-            <p>{placement.previousScreenId ? `After “${name(value, placement.previousScreenId)}”` : 'At the Chapter start'}{placement.nextScreenId ? ` · Before “${name(value, placement.nextScreenId)}”` : ' · At the Chapter end'}</p></div>;
+            <p>{placement.previousScreenId ? `After ${name(value, placement.previousScreenId)}` : 'At the Chapter start'}{placement.nextScreenId ? ` · Before ${name(value, placement.nextScreenId)}` : ' · At the Chapter end'}</p></div>;
     }
     function describeSource(value: DemoDraft, screen: DemoScreen, label: string, trackReady: boolean) {
         const key = JSON.stringify(screen);
@@ -102,9 +102,9 @@ export function DemoScreenDuplicateDialog({ projectId, draft, screenId, state, s
                 {!locked && needsReview && current && describeSource(draft, current, 'Current source for fresh review', false)}
             </div>
             <div className="demo-reviewed-gap"><strong>Navigation after duplication</strong>
-                {nextChanges.length ? <ul>{nextChanges.map(change => <li key={change.overlayId}>“{name(snapshot, change.screenId)}” · Guide “{snapshot.chapters.flatMap(chapter => chapter.screens).flatMap(screen => screen.overlays).find(guide => guide.id === change.overlayId)?.title}”: Next changes from “{name(snapshot, change.targetScreenId)}” to “{name(preview, change.afterScreenId)}”.</li>)}</ul> : <p>Existing Guides keep their resolved Next targets.</p>}
-                {copiedNext.map(guide => <p key={guide.id}>Copied Guide “{guide.title}”: Next resolves to “{name(preview, guide.targetScreenId)}”.</p>)}
-                <p>{before.startScreenId === after.startScreenId ? `Demo start stays “${name(snapshot, before.startScreenId)}”.` : `Demo start changes from “${name(snapshot, before.startScreenId)}” to “${name(preview, after.startScreenId)}”.`}</p>
+                {nextChanges.length ? <ul>{nextChanges.map(change => <li key={change.overlayId}>{name(snapshot, change.screenId)} · Guide “{snapshot.chapters.flatMap(chapter => chapter.screens).flatMap(screen => screen.overlays).find(guide => guide.id === change.overlayId)?.title}”: Next changes from {name(snapshot, change.targetScreenId)} to {name(preview, change.afterScreenId)}.</li>)}</ul> : <p>Existing Guides keep their resolved Next targets.</p>}
+                {copiedNext.map(guide => <p key={guide.id}>Copied Guide “{guide.title}”: Next resolves to {name(preview, guide.targetScreenId)}.</p>)}
+                <p>{before.startScreenId === after.startScreenId ? `Demo start stays ${name(snapshot, before.startScreenId)}.` : `Demo start changes from ${name(snapshot, before.startScreenId)} to ${name(preview, after.startScreenId)}.`}</p>
                 <DemoNavigationIssues draft={preview} issues={after.issues} />
             </div>
             <p>The source stays in order. The copy keeps its exact title and visible Guide text, position, appearance and actions. Independently hidden Guides are excluded.</p>

@@ -33,3 +33,10 @@ export function demoScreenDuplicationReviewKey(draft: DemoDraft, sourceId: strin
         }),
     })));
 }
+
+/** Ordinals distinguish intentionally identical source/copy titles without rewriting payload. */
+export function demoScreenDuplicationScreenName(draft: DemoDraft, id: string | null): string {
+    if (id === null) return 'No Screen';
+    const screens = draft.chapters.flatMap(chapter => chapter.screens), index = screens.findIndex(screen => screen.id === id);
+    return index < 0 ? 'Unavailable Screen' : `Screen ${index + 1} · “${screens[index]!.title}”`;
+}
