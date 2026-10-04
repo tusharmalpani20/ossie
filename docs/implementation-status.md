@@ -2,11 +2,11 @@
 
 Updated 2026-10-05. Specifications and Doop frames remain targets unless listed here with runtime evidence.
 
-## Shared Link Rename — implemented, native acceptance pending
+## Shared Link Rename — slice084
 
 [Plan084](../plans/084-shared-link-rename.md) records the local both-kind internal-name path in Share. Authorized Admins/Owners can rename active, expired or revoked Links without changing public URLs, immutable Publications, expiry/revocation, visitor history or source records. Link revision fences stale Rename/Revoke proposals; exact historical receipts remain separate from current labels. Migration056 preserves legacy facts while introducing bounded latest/immediate-previous Audit validation. Shared UI retains existing Share panels while Rename is open and uses explicit review and GET-only uncertain-outcome recovery.
 
-Required workspace checks pass; root independent actual HTTP/migration26/597 and client35/430 checks pass, alongside delegated affected HTTP76/1,758 regressions. Backend a121bd4 and UI9807f18 are local checkpoints. All12 actual Rename Doop frames are inspected; native desktop/narrow verification remains in progress. No production migration, deployment, native acceptance or push is claimed. Duplicate, Project Links collection and the remaining complete-application work remain required.
+Required workspace checks pass; root independent actual HTTP/migration26/597 and client35/430 checks pass, alongside delegated affected HTTP76/1,758 regressions. All12 actual Rename Doop frames and bounded native desktop/narrow success, exact unknown recovery, stale revisions, Member/full-access loss, offline gating and focus are reviewed. Confirmed Export bytes survive Cancel/completion and still require fresh Download authority; Embed options remain unchanged. Exact source/media/public payload/original receipt/visitor proofs and owned cleanup are verified. The plan qualifies controlled network cases and remaining full-theme/zoom/touch/accessibility scope. Rename is accepted locally; no production migration, deployment or push is claimed. Duplicate, Project Links collection and remaining complete-application work remain required.
 
 ## Per-Document analytics summary — slice079
 
