@@ -1,0 +1,112 @@
+import { useEffect, useId, useRef, useState } from 'react';
+import type { DocumentExportOptions, DocumentExportSource, DocumentPublication } from '@ossie/shared';
+import { Button } from '@ossie/ui/components/button';
+import { Checkbox } from '@ossie/ui/components/checkbox';
+import { Field } from '@ossie/ui/components/field';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ossie/ui/components/select';
+import { DocumentExportController, type DocumentExportView } from './document-export-controller';
+import './document-export.css';
+
+type Props = { contentId: string; projectId: string; publications: DocumentPublication[]; initialPublicationId?: string; active: boolean; busy: boolean; onAccessLost(): void };
+const defaults: DocumentExportOptions = { includeContents: true, includeSourceLinks: true, includeCaptions: true, themeColors: true };
+const labels: Record<keyof DocumentExportOptions, string> = { includeContents: 'Table of contents', includeSourceLinks: 'Source page links', includeCaptions: 'Annotation captions', themeColors: 'Theme colors' };
+const time = (value: string) => new Date(value).toLocaleString('en-GB', { timeZone: 'UTC', dateStyle: 'medium', timeStyle: 'short' }) + ' UTC';
+
+export function DocumentExportPanel(props: Props) {
+  const id = useId();
+  const [view, setView] = useState<DocumentExportView>({ review: null, reviewLoading: false, phase: 'idle', artifact: null, error: '' });
+  const [source, setSource] = useState<DocumentExportSource | null>(null);
+  const [options, setOptions] = useState<DocumentExportOptions>(defaults);
+  const [downloadStatus, setDownloadStatus] = useState('');
+  const controller = useRef<DocumentExportController | null>(null);
+  const objectUrls = useRef(new Set<string>());
+  const initialPublication = useRef(props.initialPublicationId);
+  const lost = useRef(props.onAccessLost); lost.current = props.onAccessLost;
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    const runtime = new DocumentExportController(props.contentId, props.projectId, () => {
+      if (mounted.current) setView({ ...runtime.view });
+    }, () => lost.current());
+    controller.current = runtime;
+    setSource(null); setOptions(defaults); setDownloadStatus(''); setView({ ...runtime.view });
+    return () => { mounted.current = false; runtime.dispose(); for (const url of objectUrls.current) URL.revokeObjectURL(url); objectUrls.current.clear(); if (controller.current === runtime) controller.current = null; };
+  }, [props.contentId, props.projectId]);
+  useEffect(() => {
+    if (initialPublication.current === props.initialPublicationId) return;
+    initialPublication.current = props.initialPublicationId;
+    controller.current?.cancel(); setSource(null); setDownloadStatus('');
+  }, [props.initialPublicationId]);
+  useEffect(() => {
+    const runtime = controller.current;
+    if (!runtime) return;
+    if (!props.active) { runtime.cancel(); setDownloadStatus(''); return; }
+    void runtime.loadReview();
+    const refresh = () => { if (document.visibilityState === 'visible') void runtime.loadReview(); };
+    window.addEventListener('focus', refresh); window.addEventListener('online', refresh); document.addEventListener('visibilitychange', refresh);
+    return () => { window.removeEventListener('focus', refresh); window.removeEventListener('online', refresh); document.removeEventListener('visibilitychange', refresh); runtime.cancel(); };
+  }, [props.active, props.contentId, props.projectId, props.initialPublicationId]);
+  const review = view.review;
+  const publications = [...props.publications];
+  if (review?.publication && !publications.some(item => item.id === review.publication!.id)) publications.push(review.publication);
+  useEffect(() => {
+    if (source || !review) return;
+    const publication = props.initialPublicationId ? publications.find(item => item.id === props.initialPublicationId) : review.publication;
+    // An explicitly requested retained copy must never fall back to a newer one.
+    if (props.initialPublicationId && !publication) return;
+    if (publication) setSource({ kind: 'publication', publicationId: publication.id });
+    else if (review.canExportDraft) setSource({ ...review.draft.source });
+  }, [review, source, props.initialPublicationId, props.publications]);
+  const preparing = view.phase === 'preparing' || view.phase === 'checking-download';
+  const disabled = props.busy || preparing;
+  const chosen = source?.kind === 'publication' ? publications.find(item => item.id === source.publicationId) : null;
+  const sourceValue = source?.kind === 'draft' ? 'draft' : source?.publicationId ?? '';
+  const staleDraft = source?.kind === 'draft' && review && JSON.stringify(source) !== JSON.stringify(review.draft.source);
+  function changeSource(value: string) {
+    controller.current?.cancel(); setDownloadStatus('');
+    setSource(value === 'draft' ? review?.canExportDraft ? { ...review.draft.source } : null : { kind: 'publication', publicationId: value });
+  }
+  async function prepare() {
+    const runtime = controller.current;
+    if (!runtime || !source || !review) return;
+    setDownloadStatus('');
+    await runtime.prepare({ source, format: 'html', publicationTheme: review.publicationTheme, options });
+  }
+  async function download() {
+    const runtime = controller.current;
+    if (!runtime) return;
+    setDownloadStatus('');
+    const artifact = await runtime.authorizeDownload();
+    if (!artifact || !mounted.current || runtime !== controller.current) return;
+    const url = URL.createObjectURL(new Blob([new Uint8Array(artifact.bytes)], { type: 'application/zip' }));
+    objectUrls.current.add(url);
+    const anchor = document.createElement('a'); anchor.href = url; anchor.download = artifact.filename;
+    document.body.append(anchor); anchor.click(); anchor.remove();
+    // The browser has received the download request; it does not report a completed save.
+    window.setTimeout(() => { URL.revokeObjectURL(url); objectUrls.current.delete(url); }, 1000);
+    setDownloadStatus('Download requested. Check your browser’s downloads.');
+  }
+  return <section className="document-export-panel" aria-label="Document Export configuration">
+    <h2>Export a portable copy</h2>
+    <p>Packaged HTML includes local images, fonts and reading controls. Extract the ZIP and open index.html.</p>
+    <Field id={`${id}-source`} label="Export source">
+      <Select value={sourceValue} onValueChange={value => changeSource(String(value))} disabled={disabled || !review}>
+        <SelectTrigger id={`${id}-source`}><SelectValue>{source?.kind === 'draft' ? 'Unpublished saved Draft' : chosen ? `${chosen.title} · Published ${time(chosen.publishedAt)}` : 'Choose a source'}</SelectValue></SelectTrigger>
+        <SelectContent>{publications.map(item => <SelectItem key={item.id} value={item.id}>{item.title} · Published {time(item.publishedAt)}</SelectItem>)}{review?.canExportDraft && <SelectItem value="draft">Unpublished saved Draft</SelectItem>}</SelectContent>
+      </Select>
+    </Field>
+    {source?.kind === 'draft' ? <div className="document-share-publication"><h3>Unpublished saved Draft</h3><p>Unsaved browser edits are excluded. Reviewed saved copy: generation {source.generation}, revision {source.revision}.</p>{review && <p>Latest saved copy: {time(review.draft.savedAt)}</p>}</div> : chosen && <div className="document-share-publication"><h3>{chosen.title}</h3><p>Published {time(chosen.publishedAt)}. Public Link expiry or revocation does not prevent authorized export.</p></div>}
+    {staleDraft && <div className="document-share-notice"><p>The saved Draft changed. Choose its current saved copy before preparing another export.</p><Button variant="neutral" disabled={disabled} onClick={() => changeSource('draft')}>Use current saved Draft</Button></div>}
+    <div className="document-export-format"><strong>Packaged HTML</strong><span>Offline ZIP</span></div>
+    <fieldset disabled={disabled} className="document-export-options"><legend>Include in the file</legend>{(Object.keys(labels) as (keyof DocumentExportOptions)[]).map(key => <label key={key}><Checkbox checked={options[key]} onCheckedChange={checked => { controller.current?.cancel(); setDownloadStatus(''); setOptions(value => ({ ...value, [key]: checked })); }} />{labels[key]}</label>)}</fieldset>
+    {review && <p>Publication theme: {review.publicationTheme}. Fonts remain included when theme colors are disabled.</p>}
+    {!view.error && <Button variant="neutral" disabled={disabled || view.reviewLoading} onClick={() => void controller.current?.loadReview()}>Refresh source review</Button>}
+    <p className="document-share-notice">Crop and Blur retain original image pixels. A downloaded copy remains available independently of later access changes.</p>
+    {view.reviewLoading && <p role="status">Reviewing the saved source and current permission…</p>}
+    {view.error && <div className="document-export-error" role="alert"><h3>Export could not be confirmed</h3><p>{view.error}</p><Button variant="neutral" disabled={disabled || view.reviewLoading} onClick={() => void controller.current?.loadReview()}>Refresh source review</Button></div>}
+    {view.phase === 'preparing' && <div className="document-export-result" role="status" aria-busy="true"><h3>Preparing packaged HTML…</h3><p>Gathering the selected content and verified media. Download becomes available after the whole file is confirmed.</p><Button variant="neutral" onClick={() => controller.current?.cancel()}>Cancel export</Button></div>}
+    {view.artifact && <div className="document-export-result"><h3>Your HTML file is ready</h3><p className="document-export-filename">{view.artifact.filename}</p><p>{(view.artifact.bytes.byteLength / 1024 / 1024).toFixed(2)} MB · {view.artifact.proposal.source.kind === 'draft' ? 'Unpublished saved Draft' : 'Immutable Publication'} · {view.artifact.proposal.publicationTheme}</p><Button disabled={disabled || view.reviewLoading} onClick={() => void download()}>{view.phase === 'checking-download' ? 'Checking download access…' : 'Download HTML ZIP'}</Button></div>}
+    {downloadStatus && <p role="status">{downloadStatus}</p>}
+    {!view.artifact && view.phase !== 'preparing' && <Button disabled={disabled || !review || !source || !!staleDraft || view.reviewLoading || !!view.error} onClick={() => void prepare()}>Prepare HTML ZIP</Button>}
+  </section>;
+}

@@ -23,6 +23,7 @@ import {
 } from "./link-review-validation";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@ossie/ui/components/tabs";
 import { DocumentEmbedPanel } from "./DocumentEmbedPanel";
+import { DocumentExportPanel } from "./DocumentExportPanel";
 import "./document-share.css";
 function timestamp(value: string) {
   return (
@@ -298,12 +299,14 @@ export function DocumentShareDialog(props: DocumentShareDialogProps) {
           <DialogDescription>
             {revoke
               ? "After confirmation, readers and embeds using this Link become unavailable. Other Links and the published copy remain."
+              : tab === "export" ? "Download an immutable Publication or an explicitly reviewed saved Draft. Prepare the file, then choose Download."
               : "Share one immutable published copy. Draft edits and later publications do not change existing Links."}
           </DialogDescription>
           <Tabs value={tab} onValueChange={value => { if (!links.busy && !revoke && value) setTab(String(value)); }}>
             <TabsList aria-label="Share options" className="document-share-tabs">
               <TabsTrigger value="link" disabled={links.busy || !!revoke}>Link</TabsTrigger>
               <TabsTrigger value="embed" disabled={links.busy || !!revoke}>Embed</TabsTrigger>
+              <TabsTrigger value="export" disabled={links.busy || !!revoke}>Export</TabsTrigger>
             </TabsList>
           {(selection.error || links.error || view.error) && (
             <p className="form-error" role="alert">
@@ -616,6 +619,11 @@ export function DocumentShareDialog(props: DocumentShareDialogProps) {
               verified={links.currentVerified} readOnly={!links.canManage} busy={links.busy}
               active={props.open && tab === "embed"} onRefresh={() => void links.refresh()} />}
           </TabsContent>
+          <TabsContent value="export" keepMounted>
+            {!view.accessDenied && <DocumentExportPanel key={`${props.projectId}:${props.contentId}`} contentId={props.contentId} projectId={props.projectId}
+              publications={selection.candidates} initialPublicationId={props.publication?.id}
+              active={props.open && tab === "export"} busy={links.busy} onAccessLost={props.onAccessLost} />}
+          </TabsContent>
           </Tabs>
         </div>
         <footer className="document-share-footer">
@@ -675,7 +683,7 @@ export function DocumentShareDialog(props: DocumentShareDialogProps) {
               Create another Link
             </Button>
           ))}
-          {!links.busy && !view.accessDenied && (
+          {tab !== "export" && !links.busy && !view.accessDenied && (
             <Button
               variant="neutral"
               disabled={links.loading || !links.online}
