@@ -13,8 +13,9 @@ import './document-link-analytics.css';
 import './project-document-analytics.css';
 
 type Props = {
-  projectId: string; initialQuery?: ProjectDocumentAnalyticsQuery;
+  projectId: string; contentId?: string; backLabel?: string; initialQuery?: ProjectDocumentAnalyticsQuery;
   onBack(): void; onDocuments(): void;
+  onDocument?(contentId: string, query: ProjectDocumentAnalyticsQuery): void;
   onLink(contentId: string, linkId: string, query: ProjectDocumentAnalyticsQuery): void;
   onQueryChange(query: ProjectDocumentAnalyticsQuery): void; onAccessLost(): void;
 };
@@ -31,16 +32,19 @@ function emptyView(query: ProjectDocumentAnalyticsQuery): ProjectDocumentAnalyti
 }
 
 export function ProjectDocumentAnalytics(props: Props) {
+  const documentScope = props.contentId !== undefined;
+  const scopeKey = `${props.projectId}/${props.contentId ?? ''}`;
+  const backLabel = props.backLabel ?? (documentScope ? 'Back to Document' : 'Back to Project');
   const id = useId(), defaultQuery = useRef<ProjectDocumentAnalyticsQuery>({ ...defaultDocumentLinkAnalyticsDateRange(), status: 'all', page: 1 });
   const initial = validateProjectDocumentAnalyticsQuery(props.initialQuery) ?? defaultQuery.current;
   const initialKey = `${initial.from}/${initial.to}/${initial.status}/${initial.page}`;
-  const [viewScope, setViewScope] = useState(props.projectId);
+  const [viewScope, setViewScope] = useState(scopeKey);
   const [storedView, setView] = useState<ProjectDocumentAnalyticsView>(() => emptyView(initial));
   const previousInitialKey=useRef(initialKey);
   const requestedKey=`${storedView.query.from}/${storedView.query.to}/${storedView.query.status}/${storedView.query.page}`;
   // A changed external URL must never paint the previous query's private receipt.
   // Locally issued filters remain usable when no initialQuery prop is supplied.
-  const view = viewScope === props.projectId && (previousInitialKey.current === initialKey || requestedKey === initialKey)
+  const view = viewScope === scopeKey && (previousInitialKey.current === initialKey || requestedKey === initialKey)
     ? storedView : emptyView(initial);
   const [from, setFrom] = useState(initial.from), [to, setTo] = useState(initial.to);
   const [status, setStatus] = useState<ProjectDocumentAnalyticsQuery['status']>(initial.status), [dateError, setDateError] = useState('');
@@ -53,8 +57,9 @@ export function ProjectDocumentAnalytics(props: Props) {
   useEffect(() => {
     let mounted = true;
     const controller = new ProjectDocumentAnalyticsController(props.projectId,
-      () => { if (mounted) setView({ ...controller.view }); }, () => { if (mounted) callbacks.current.onAccessLost(); });
-    runtime.current = controller; setViewScope(props.projectId);
+      () => { if (mounted) setView({ ...controller.view }); }, () => { if (mounted) callbacks.current.onAccessLost(); },
+      undefined, props.contentId);
+    runtime.current = controller; setViewScope(scopeKey); focusPageResults.current = false;
     // A deep Link drilldown or tall Project page must not leave the new view
     // scrolled past its heading, or keyboard focus on the removed control.
     section.current?.scrollIntoView({ block: 'start' });
@@ -71,7 +76,7 @@ export function ProjectDocumentAnalytics(props: Props) {
       window.removeEventListener('focus', refresh); window.removeEventListener('online', refresh); document.removeEventListener('visibilitychange', refresh);
       if (runtime.current === controller) runtime.current = null;
     };
-  }, [props.projectId]);
+  }, [props.projectId, props.contentId]);
 
   useEffect(() => {
     previousInitialKey.current=initialKey;
@@ -81,7 +86,7 @@ export function ProjectDocumentAnalytics(props: Props) {
     // controller.query before replacing the URL, so its echo does not fetch twice.
     setFrom(initial.from); setTo(initial.to); setStatus(initial.status); setDateError('');
     void controller.load(initial);
-  }, [props.projectId, initialKey]);
+  }, [props.projectId, props.contentId, initialKey]);
 
   function load(query: ProjectDocumentAnalyticsQuery) {
     focusPageResults.current = !!runtime.current && query.page !== runtime.current.view.query.page;
@@ -106,22 +111,33 @@ export function ProjectDocumentAnalytics(props: Props) {
     }
   }, [data]);
   const unavailable = view.loading ? 'Loading analytics' : view.error ? 'Temporarily unavailable' : '';
-  const metrics = [
-    { label: 'Views', value: data ? count(data.views) : '—', note: data ? `${data.views >= data.previousViews ? '+' : '−'}${count(Math.abs(data.views - data.previousViews))} vs previous ${data.dailyViews.length} UTC days (${count(data.previousViews)} views)` : unavailable },
-    { label: 'Completed', value: data ? count(data.completed) : '—', note: data ? 'Visits that reached the final Step' : unavailable },
+  const viewsMetric = { label: 'Views', value: data ? count(data.views) : '—', note: data ? `${data.views >= data.previousViews ? '+' : '−'}${count(Math.abs(data.views - data.previousViews))} vs previous ${data.dailyViews.length} UTC days (${count(data.previousViews)} views)` : unavailable };
+  const completedMetric = { label: 'Completed', value: data ? count(data.completed) : '—', note: data ? 'Visits that reached the final Step' : unavailable };
+  const metrics = documentScope ? [
+    viewsMetric,
+    { label: 'Started', value: data ? count(data.started) : '—', note: data ? 'Visits that reached any Step' : unavailable },
+    { label: 'Completion', value: data?.completionRate != null ? `${(data.completionRate * 100).toLocaleString(undefined, { maximumFractionDigits: 1 })}%` : '—', note: data ? data.completionRate === null ? 'No started visits to compare' : `${count(data.completed)} completed / ${count(data.started)} started` : unavailable },
+    completedMetric,
+  ] : [
+    viewsMetric,
+    completedMetric,
     { label: 'Active Links', value: data ? count(data.activeLinks) : '—', note: data ? 'Currently active matching Document Links' : unavailable },
     { label: 'Linked Documents', value: data ? count(data.linkedDocuments) : '—', note: data ? 'Distinct Documents with a matching Link' : unavailable },
   ];
+  const errorPanel = view.error && <div className="analytics-panel analytics-error project-analytics-state" role="alert"><EmptyStateIllustration kind="offline" /><div>
+    <h2>{documentScope ? 'Couldn’t load Document analytics' : 'Couldn’t load analytics'}</h2><p>{view.error}</p><Button onClick={() => void runtime.current?.load()}>Retry analytics</Button>
+    <p>A dash means analytics are unavailable; it does not mean zero visits.</p></div></div>;
   if (view.denied) return <section className="document-link-analytics project-document-analytics">
     <h1>Analytics unavailable</h1>
     <div className="analytics-panel analytics-unavailable"><EmptyStateIllustration kind="permission" />
-      <h2>Analytics aren’t available to this account</h2><p>We can’t show this Project’s analytics or Link details with your current access.</p>
-      <Button onClick={props.onBack}>Back to Project</Button>
+      <h2>Analytics aren’t available to this account</h2><p>We can’t show these analytics or Link details with your current access.</p>
+      <Button onClick={props.onBack}>{backLabel}</Button>
     </div>
   </section>;
   return <section ref={section} className="document-link-analytics project-document-analytics" aria-busy={view.loading}>
-    <header className="analytics-heading"><div><Button variant="neutral" onClick={props.onBack}>← Back to Project</Button>
-      <h1 ref={heading} tabIndex={-1}>Document analytics overview</h1><p>Project results from public Document Links and embeds.</p></div>
+    <header className="analytics-heading"><div><Button variant="neutral" onClick={props.onBack}>← {backLabel}</Button>
+      <h1 ref={heading} tabIndex={-1}>{documentScope ? data?.content?.title ?? 'Document analytics' : 'Document analytics overview'}</h1>
+      <p>{documentScope ? 'Totals across this Document’s matching Links and embeds.' : 'Project results from public Document Links and embeds.'}</p></div>
       <div className="analytics-actions"><Button variant="neutral" disabled={view.loading} onClick={() => void runtime.current?.load()}>Refresh analytics</Button>
         <Button variant="neutral" onClick={props.onDocuments}>Documents &amp; Share →</Button></div>
     </header>
@@ -136,34 +152,37 @@ export function ProjectDocumentAnalytics(props: Props) {
       <Button type="submit">Apply filters</Button>
     </form>
     <p className="analytics-range">Selected cohort: {view.query.from}–{view.query.to}, inclusive UTC days. {statuses.find(option => option.value === view.query.status)?.label}.</p>
-    <p className="project-analytics-help">Document activity only. Totals add independent visits across matching Links; they do not count identified people. Each Link keeps its own Step progress. Demo activity is excluded.</p>
-    {view.loading && <p role="status">Loading confirmed Project analytics. Totals and rows are unavailable until the response is confirmed.</p>}
-    {view.error && <div className="analytics-panel analytics-error project-analytics-state" role="alert"><EmptyStateIllustration kind="offline" /><div>
-      <h2>Couldn’t load analytics</h2><p>{view.error}</p><Button onClick={() => void runtime.current?.load()}>Retry analytics</Button>
-      <p>A dash means analytics are unavailable; it does not mean zero visits.</p></div></div>}
+    <p className="project-analytics-help">Document activity only. Totals add independent visits across {documentScope ? 'this Document’s ' : ''}matching Links; they do not count identified people. Each Link keeps its own Step progress. Demo activity is excluded.</p>
+    {view.loading && <p role="status">Loading confirmed {documentScope ? 'Document' : 'Project'} analytics. Totals and rows are unavailable until the response is confirmed.</p>}
+    {!documentScope && errorPanel}
     <div className="analytics-metrics">{metrics.map((metric, index) => <article className={`analytics-metric analytics-metric-${index}`} key={metric.label}>
       <h2>{metric.label}</h2>{view.loading ? <span className="analytics-skeleton analytics-value-skeleton" aria-hidden="true" /> : <strong>{metric.value}</strong>}<p>{metric.note}</p>
     </article>)}</div>
+    {documentScope && data && <p className="analytics-range">{count(data.activeLinks)} active Links · {count(data.totalLinks)} total matching Links · status confirmed as of <time dateTime={data.asOf}>{new Date(data.asOf).toLocaleString(undefined, { timeZone: 'UTC' })} UTC</time>.</p>}
+    {documentScope && errorPanel}
     {data?.totalLinks === 0 && <div className="analytics-panel project-analytics-state"><EmptyStateIllustration kind="analytics" /><div>
-      <h2>{data.status === 'all' ? 'No Document Links yet' : 'No matching Document Links'}</h2>
-      <p>{data.status === 'all' ? 'Publish a Document, then create a Link in Share to start collecting views.' : 'No Document Links have the selected status. Choose another status or open Documents to review their Links.'}</p>
+      <h2>{data.status === 'all' ? documentScope ? 'No Links for this Document yet' : 'No Document Links yet' : 'No matching Document Links'}</h2>
+      <p>{data.status === 'all' ? 'A published saved copy and a Link created in Share collect public views and reading progress here.' : 'No Document Links have the selected status. Choose another status or open Documents to review their Links.'}</p>
       <Button onClick={props.onDocuments}>Open Documents &amp; Share</Button>
     </div></div>}
     {data && data.totalLinks > 0 && data.views === 0 && <div className="analytics-panel analytics-empty"><EmptyStateIllustration kind="analytics" /><div>
       <h2>No views in this date range</h2><p>Matching Links are listed below. Zero is a confirmed measurement for this date and status selection.</p>
     </div></div>}
-    <section className="analytics-panel"><h2 ref={resultsHeading} tabIndex={-1}>Results by Link</h2><p>Open a Link for its own views, Step progress and completion.</p>
+    <section className="analytics-panel"><h2 ref={resultsHeading} tabIndex={-1}>{view.loading && documentScope ? 'Loading Link results' : 'Results by Link'}</h2><p>Open a Link for its own views, Step progress and completion.</p>
       {data ? <>
         {data.links.length ? <div className="project-analytics-table" role="region" aria-label="Document Link results"><table>
           <caption className="sr-only">Document Links in the selected UTC cohort and current status filter</caption>
-          <thead><tr><th scope="col">Link / Document</th><th scope="col">Publication</th><th scope="col">Views</th><th scope="col">Completed</th><th scope="col">Status</th><th scope="col"><span className="sr-only">Link analytics</span></th></tr></thead>
+          <thead><tr><th scope="col">{documentScope ? 'Link' : 'Link / Document'}</th><th scope="col">Publication</th><th scope="col">Views</th><th scope="col">Completed</th><th scope="col">Status</th><th scope="col"><span className="sr-only">Analytics actions</span></th></tr></thead>
           <tbody>{data.links.map(row => <tr key={row.link.id}>
-            <th scope="row"><strong>{row.link.name}</strong><span>{row.documentTitle}</span><code>/{row.link.slug}</code></th>
-            <td data-label="Publication"><code>{row.link.publicationId}</code><span><time dateTime={row.publishedAt}>{new Date(row.publishedAt).toLocaleString(undefined, { timeZone: 'UTC' })} UTC</time></span></td>
+            <th scope="row"><strong>{row.link.name}</strong>{!documentScope && <span>{row.documentTitle}</span>}<code>/{row.link.slug}</code></th>
+            <td data-label="Publication"><time dateTime={row.publishedAt}>Published {new Date(row.publishedAt).toLocaleString(undefined, { timeZone: 'UTC' })} UTC</time></td>
             <td data-label="Views">{count(row.views)}</td>
             <td data-label="Completed">{count(row.completed)}<span>{row.completionRate === null ? 'No started visits' : `${(row.completionRate * 100).toLocaleString(undefined, { maximumFractionDigits: 1 })}% of ${count(row.started)} started`}</span></td>
             <td data-label="Status"><span className="project-analytics-status">{linkStatus(row, data.asOf)}</span></td>
-            <td><Button variant="neutral" aria-label={`View Link analytics: ${row.link.name}`} onClick={() => props.onLink(row.link.contentId, row.link.id, { from: data.from, to: data.to, status: data.status, page: data.page })}>View Link analytics →</Button></td>
+            <td className="project-analytics-row-actions">
+              {!documentScope && props.onDocument && <Button variant="neutral" aria-label={`View Document analytics: ${row.documentTitle}`} onClick={() => props.onDocument?.(row.link.contentId, { from: data.from, to: data.to, status: data.status, page: data.page })}>View Document summary</Button>}
+              <Button variant="neutral" aria-label={`View Link analytics: ${row.link.name}`} onClick={() => props.onLink(row.link.contentId, row.link.id, { from: data.from, to: data.to, status: data.status, page: data.page })}>View Link analytics →</Button>
+            </td>
           </tr>)}</tbody>
         </table></div> : <p>{data.totalLinks ? 'There are no Links on this page. Use Previous to return to earlier results.' : 'No matching Links to list.'}</p>}
       </> : view.loading ? <div className="analytics-loading-rows" aria-hidden="true">{[0, 1, 2, 3].map(row => <div key={row}><span className="analytics-skeleton analytics-label-skeleton" /><span className="analytics-skeleton analytics-row-skeleton" /></div>)}</div> : <p>Link results are unavailable.</p>}
@@ -174,12 +193,12 @@ export function ProjectDocumentAnalytics(props: Props) {
     </section>
     <section className="analytics-panel"><h2>How to read these totals</h2><p>Started means a visit reached any Step. Completed means it reached the final Step. Completion rate divides total completed visits by total started visits, rather than averaging Link percentages.</p>
       <p>{data ? `${count(data.completed)} completed / ${count(data.started)} started visits${data.completionRate === null ? ' · No started visits to compare.' : ` · ${(data.completionRate * 100).toLocaleString(undefined, { maximumFractionDigits: 1 })}% completion.`}` : 'Completion totals are unavailable.'}</p>
-      <p>Active Links and Linked Documents follow the selected status filter, independently of visit dates. Deleted Documents are excluded.</p>
+      <p>{documentScope ? 'Total and active Links' : 'Active Links and Linked Documents'} follow the selected status filter, independently of visit dates. Deleted Documents are excluded.</p>
       {data && <p>Status and current Link totals confirmed as of <time dateTime={data.asOf}>{new Date(data.asOf).toLocaleString(undefined, { timeZone: 'UTC' })} UTC</time>.</p>}
       <p>Counts are estimates. Private previews, known crawlers, prefetches and blocked loads are excluded. Analytics do not retain IP addresses, typed input, referrers or persistent visitor profiles.</p>
     </section>
     <section className="analytics-panel"><h2>Daily views</h2><p>Visits are grouped by the UTC day they opened. Later progress stays with that opening-date cohort.</p>
-      {data ? <div className="analytics-daily" tabIndex={0} role="region" aria-label="Project daily views table"><table>
+      {data ? <div className="analytics-daily" tabIndex={0} role="region" aria-label={`${documentScope ? 'Document' : 'Project'} daily views table`}><table>
         <caption>Views from {data.from} through {data.to} (UTC)</caption><thead><tr><th scope="col">UTC date</th><th scope="col">Views</th></tr></thead>
         <tbody>{data.dailyViews.map(day => <tr key={day.date}><th scope="row">{day.date}</th><td>{count(day.views)}</td></tr>)}</tbody>
       </table></div> : <p>{view.loading ? 'Loading daily views…' : 'Daily views are unavailable.'}</p>}

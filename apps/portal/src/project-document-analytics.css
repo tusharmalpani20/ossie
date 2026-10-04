@@ -39,6 +39,7 @@
   margin-bottom: .3rem;
 }
 .project-analytics-table code { font-size: .7rem; }
+.project-analytics-row-actions button + button { margin-top: .5rem; }
 .project-analytics-table td > span, .project-analytics-table th > span { font-size: .75rem; }
 .project-analytics-table button { width: 100%; white-space: normal; height: auto; min-height: 44px; }
 .project-analytics-status { display: inline-block !important; padding: .2rem .35rem; border: 1px solid var(--border); border-radius: .2rem; background: var(--secondary-background); }
