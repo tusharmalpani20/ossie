@@ -102,4 +102,4 @@ Implementation plans for the new Ossie live here. The initial project setup is i
 
 ## Organization appearance and Demo publication preparation
 
-[Plan080](080-organization-appearance.md) records locally implemented independent current choices, shared typography, reviewed settings and actual browser verification with precise remaining coverage limits. [Plan081](081-demo-publication.md) starts exact saved-Demo readiness and immutable Publication persistence; client review/private playback and subsequent Demo sharing remain unfinished. The whole-application goal remains active.
+[Plan080](080-organization-appearance.md) records locally implemented independent current choices, shared typography, reviewed settings and actual browser verification with precise remaining coverage limits. [Plan081](081-demo-publication.md) records verified saved-Demo readiness, immutable persistence and actor-bound client recovery/source preparation; mounted review UI/private playback and subsequent Demo sharing remain unfinished. The whole-application goal remains active.
