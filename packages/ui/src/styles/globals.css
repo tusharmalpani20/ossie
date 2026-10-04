@@ -54,7 +54,8 @@
 
 * { box-sizing: border-box; }
 html { font-family: var(--font-body); color: var(--foreground); background: var(--background); }
-body { margin: 0; min-width: 320px; }
+/* Extension pages give body a browser font; declare the scoped token rather than inheriting html. */
+body { margin: 0; min-width: 320px; font-family: var(--font-body); }
 button, input, select, textarea { font: inherit; }
 button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
 
