@@ -1,3 +1,5 @@
+import { appearancePresetIds, validateAppearanceChoice } from "@ossie/shared";
+import { appearancePresets } from "@ossie/ui/lib/appearance";
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, ChevronDown } from "lucide-react";
 import { Button } from "@ossie/ui/components/button";
@@ -146,9 +148,23 @@ export function Popup() {
     };
   }, []);
   useEffect(() => {
-    document.documentElement.dataset.ossieTheme =
-      state?.organization?.internalTheme ?? "ossie-pop";
-  }, [state?.organization?.internalTheme]);
+    const current = state?.organization;
+    const preset = appearancePresetIds.find(id => id === current?.internalTheme);
+    const pair = current?.internalFontPair === undefined
+      ? (preset ? appearancePresets[preset].defaultFontPair : undefined) : current.internalFontPair;
+    const choice = validateAppearanceChoice({ preset, fontPair: pair });
+    const attributes = document.documentElement.dataset;
+    if (!current) {
+      attributes.ossieTheme = 'ossie-pop'; attributes.ossieFontPair = 'ossie-pop';
+    } else if (choice) {
+      attributes.ossieTheme = choice.preset; attributes.ossieFontPair = choice.fontPair;
+    } else {
+      // A corrupt current setting uses readable base styling without claiming
+      // an unknown preset or pair is the Organization's confirmed appearance.
+      delete attributes.ossieTheme; delete attributes.ossieFontPair;
+    }
+    return () => { attributes.ossieTheme = 'ossie-pop'; attributes.ossieFontPair = 'ossie-pop'; };
+  }, [state?.organization?.internalTheme, state?.organization?.internalFontPair, state?.organization?.id]);
   async function act(action: string, args?: Record<string, unknown>) {
     if (locked.current) return;
     setWorking(true);

@@ -69,7 +69,7 @@ async function organizations(db: SQL, auth: ExtensionSession, url: URL) {
   return await authenticatedMutation(db, auth, async tx => {
     // Count, page clamp and items share one statement snapshot of current memberships.
     const rows = await tx`WITH authorized AS (
-      SELECT o.id::text,o.name,o.slug,m.role,o.internal_theme AS "internalTheme" FROM organizations o
+      SELECT o.id::text,o.name,o.slug,m.role,o.internal_theme AS "internalTheme",o.internal_font_pair AS "internalFontPair" FROM organizations o
       JOIN organization_memberships m ON m.organization_id=o.id AND m.user_id=${auth.user_id}
     ), matched AS (SELECT * FROM authorized WHERE position(lower(${q}) in lower(name))>0 OR position(lower(${q}) in lower(slug))>0),
     totals AS (SELECT (SELECT count(*)::int FROM authorized) AS "totalAll",count(*)::int AS total FROM matched),
@@ -128,7 +128,7 @@ export async function extensionRoutes(db: SQL, storage: MediaStorage, request: R
       const id = requiredId(organization[1]!);
       return respond(await authenticatedMutation(db, auth, async tx => {
         await tx`SELECT id FROM organizations WHERE id=${id} FOR UPDATE`;
-        const rows = await tx`SELECT o.id::text,o.name,o.slug,m.role,o.internal_theme AS "internalTheme" FROM organizations o
+        const rows = await tx`SELECT o.id::text,o.name,o.slug,m.role,o.internal_theme AS "internalTheme",o.internal_font_pair AS "internalFontPair" FROM organizations o
           JOIN organization_memberships m ON m.organization_id=o.id AND m.user_id=${auth.user_id} WHERE o.id=${id} FOR UPDATE OF m`;
         await assertCurrentSession(tx, auth);
         if (!rows[0]) throw new ApiError(404, "This Organization is unavailable.");

@@ -4,6 +4,8 @@ export type Organization = {
   slug: string;
   role: "admin" | "member";
   internalTheme: string;
+  /** Old stored destination/session shapes use the approved theme default until refreshed. */
+  internalFontPair?: string;
   publicationTheme: string;
 };
 export type Session = {

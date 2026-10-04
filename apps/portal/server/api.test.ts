@@ -857,3 +857,21 @@ test("session recovery rechecks expiry after waiting and signed-out recovery rem
   expect((await request("/api/session")).data).toEqual({ user: null, organizations: [], activeOrganizationId: null });
   expect((await request("/api/session", actor.client)).data.user).toBeNull();
 });
+
+test('portal session carries independent internal font pairs through Organization selection and signout', async () => {
+  const actor = await signup('session-appearance');
+  const first = await organization(actor.client, 'session-appearance-first'), second = await organization(actor.client, 'session-appearance-second');
+  const changed = await request(`/api/organizations/${first}/appearance-operations/${crypto.randomUUID()}`, actor.client,
+    { expectedRevision: 1, internal: { preset: 'confetti', fontPair: 'midnight-signal' }, publication: { preset: 'ossie-pop', fontPair: 'ossie-pop' } });
+  expect(changed.status).toBe(200);
+  const selected = await request('/api/organizations/select', actor.client, { organizationId: first });
+  expect(selected.data.activeOrganizationId).toBe(first);
+  expect(selected.data.organizations.find((row: { id: string }) => row.id === first)).toMatchObject({ internalTheme: 'confetti', internalFontPair: 'midnight-signal' });
+  const refreshed = await request('/api/session', actor.client);
+  expect(refreshed.data.organizations.find((row: { id: string }) => row.id === first)).toMatchObject({ internalTheme: 'confetti', internalFontPair: 'midnight-signal' });
+  const switched = await request('/api/organizations/select', actor.client, { organizationId: second });
+  expect(switched.data.activeOrganizationId).toBe(second);
+  expect(switched.data.organizations.find((row: { id: string }) => row.id === second)).toMatchObject({ internalTheme: 'ossie-pop', internalFontPair: 'ossie-pop' });
+  expect((await request('/api/auth/signout', actor.client, {})).status).toBe(200);
+  expect((await request('/api/session', actor.client)).data).toMatchObject({ user: null, organizations: [], activeOrganizationId: null });
+});

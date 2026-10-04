@@ -1,3 +1,5 @@
+import { appearancePresetIds, validateAppearanceChoice } from "@ossie/shared";
+import { appearancePresets } from "@ossie/ui/lib/appearance";
 import { useEffect, useState, useCallback, useRef } from "react";
 import { Button } from "@ossie/ui/components/button";
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
@@ -81,9 +83,23 @@ export function App() {
     void refresh();
   }, [refresh]);
   useEffect(() => {
-    document.documentElement.dataset.ossieTheme =
-      organization?.internalTheme || "ossie-pop";
-  }, [organization?.internalTheme]);
+    const current = organization;
+    const preset = appearancePresetIds.find(id => id === current?.internalTheme);
+    const pair = current?.internalFontPair === undefined
+      ? (preset ? appearancePresets[preset].defaultFontPair : undefined) : current.internalFontPair;
+    const choice = validateAppearanceChoice({ preset, fontPair: pair });
+    const attributes = document.documentElement.dataset;
+    if (!current) {
+      attributes.ossieTheme = 'ossie-pop'; attributes.ossieFontPair = 'ossie-pop';
+    } else if (choice) {
+      attributes.ossieTheme = choice.preset; attributes.ossieFontPair = choice.fontPair;
+    } else {
+      // A corrupt current setting uses readable base styling without claiming
+      // an unknown preset or pair is the Organization's confirmed appearance.
+      delete attributes.ossieTheme; delete attributes.ossieFontPair;
+    }
+    return () => { attributes.ossieTheme = 'ossie-pop'; attributes.ossieFontPair = 'ossie-pop'; };
+  }, [organization?.internalTheme, organization?.internalFontPair, organization?.id]);
   // A removed membership must stop showing tenant details in already-open screens.
   useEffect(() => {
     const onFocus = () => void refresh();

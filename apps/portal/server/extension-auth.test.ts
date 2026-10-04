@@ -196,12 +196,14 @@ test("destination collections stay bounded and isolated, and current membership/
   expect(empty.data).toMatchObject({ items: [], total: 0, totalAll: 0, page: 1, pageSize: 25 });
   const organizations: string[] = [];
   for (let index = 0; index < 26; index++) organizations.push(await fixture.organization(actor.client, `extension-org-${String(index).padStart(2, "0")}`));
+  expect((await fixture.request(`/api/organizations/${organizations[25]}/appearance-operations/${crypto.randomUUID()}`, actor.client,
+    { expectedRevision: 1, internal: { preset: 'atelier', fontPair: 'quiet-current' }, publication: { preset: 'ossie-pop', fontPair: 'ossie-pop' } })).status).toBe(200);
   const page = await extension("/organizations?page=2&pageSize=25", pending.credential);
   expect(page.data).toMatchObject({ total: 26, totalAll: 26, page: 2 });
   expect(page.data.items).toHaveLength(1);
-  expect(page.data.items[0]).toMatchObject({ id: organizations[25], role: "admin", internalTheme: "ossie-pop" });
+  expect(page.data.items[0]).toMatchObject({ id: organizations[25], role: "admin", internalTheme: "atelier", internalFontPair: "quiet-current" });
   expect((await extension("/organizations?q=org-25", pending.credential)).data.items[0].id).toBe(organizations[25]);
-  expect((await extension(`/organizations/${organizations[25]}`, pending.credential)).data.organization.id).toBe(organizations[25]);
+  expect((await extension(`/organizations/${organizations[25]}`, pending.credential)).data.organization).toMatchObject({id:organizations[25],internalTheme:"atelier",internalFontPair:"quiet-current"});
   const org = organizations[0]!;
   const created = await fixture.request(`/api/organizations/${org}/projects`, actor.client, { name: "Only Visible Project", slug: "only-visible" });
   const id = created.data.project.id;
