@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
-import type { DemoPublicationReview, DemoPublicationReviewIssue } from "@ossie/shared";
+import type { DemoPublication, DemoPublicationReview, DemoPublicationReviewIssue } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@ossie/ui/components/dialog";
 import type { DemoPublicationView } from "./demo-publication-controller";
@@ -52,7 +52,7 @@ function issueTarget(review: DemoPublicationReview, issue: DemoPublicationReview
 /** Dismissing an unknown result leaves its exact operation owned by the mounted flow. */
 export function DemoPublicationDialog({
   open, view, preparing, online, readError, onClose, onReview, onPublish, onCheck,
-  onFix, onPreview, onRead, finalFocus,
+  onFix, onPreview, onRead, onShare, finalFocus,
 }: {
   open: boolean;
   view: DemoPublicationView;
@@ -66,6 +66,7 @@ export function DemoPublicationDialog({
   onFix: (issue: DemoPublicationReviewIssue) => void;
   onPreview: () => void;
   onRead: (publicationId: string) => void;
+  onShare: (publication: DemoPublication) => void;
   finalFocus: () => HTMLElement | null;
 }) {
   const popup = useRef<HTMLDivElement>(null);
@@ -176,10 +177,12 @@ export function DemoPublicationDialog({
             : publication ? <>
               <Button variant="neutral" onClick={onClose}>Back to editor</Button>
               <Button disabled={!online} onClick={() => onRead(publication.id)}>Read published copy</Button>
+              <Button variant="neutral" onClick={() => onShare(publication)}>Share published copy</Button>
             </> : <>
               <Button variant="neutral" onClick={onClose}>Back to editor</Button>
               {review && <Button variant="neutral" onClick={onPreview}>Preview reviewed copy</Button>}
               {review?.latestPublication && <Button variant="neutral" disabled={!online} onClick={() => onRead(review.latestPublication!.id)}>Read latest published copy</Button>}
+              {review?.latestPublication && <Button variant="neutral" onClick={() => onShare(review.latestPublication!)}>Share latest published copy</Button>}
               {ready ? <Button onClick={onPublish}>Publish Demo</Button>
                 : <Button disabled={!online || locked} onClick={onReview}>Review saved Demo</Button>}
             </>}

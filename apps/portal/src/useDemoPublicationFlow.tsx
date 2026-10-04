@@ -4,6 +4,7 @@ import { Button } from '@ossie/ui/components/button';
 import { api, ApiError } from './api';
 import { contentError, type ContentReceipt } from './content-types';
 import { DemoPublicationDialog } from './DemoPublicationDialog';
+import { DemoShareDialog } from './DemoShareDialog';
 import { PrivateDemoReader } from './PrivateDemoReader';
 import { readPrivateDemoPublication } from './private-demo-publication';
 import { useDemoPublication } from './useDemoPublication';
@@ -27,6 +28,9 @@ export function useDemoPublicationFlow(inputs: Inputs) {
   const [opened, setOpened] = useState<string | null>(null);
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [reading, setReading] = useState<string | null>(null);
+  const [sharing, setSharing] = useState<{ identity: string; publication?: DemoPublication } | null>(null);
+  const [shareBusy, setShareBusy] = useState(false);
+  const shareTrigger = useRef<HTMLButtonElement>(null);
   const [error, setError] = useState({ identity, message: '' });
   const trigger = useRef<HTMLButtonElement>(null);
   const alive = useRef(false), sequence = useRef(0), activeRead = useRef<AbortController | null>(null);
@@ -35,7 +39,7 @@ export function useDemoPublicationFlow(inputs: Inputs) {
     `${callbacks.current.actorUserId}:${callbacks.current.contentId}:${callbacks.current.projectId}`;
   useEffect(() => {
     alive.current = true;
-    setOpened(null); setSnapshot(null); setReading(null); setError({ identity, message: '' });
+    setOpened(null); setSnapshot(null); setReading(null); setSharing(null); setError({ identity, message: '' });
     const network = () => setOnline(navigator.onLine);
     window.addEventListener('online', network); window.addEventListener('offline', network);
     return () => {
@@ -46,7 +50,7 @@ export function useDemoPublicationFlow(inputs: Inputs) {
   function loseAccess(owner: string) {
     if (!belongs(owner)) return;
     sequence.current++; activeRead.current?.abort(); activeRead.current = null;
-    setSnapshot(null); setOpened(null); setReading(null); setError({ identity: owner, message: '' });
+    setSnapshot(null); setOpened(null); setReading(null); setSharing(null); setError({ identity: owner, message: '' });
     callbacks.current.onAccessLost();
   }
   async function review() {
@@ -131,19 +135,30 @@ export function useDemoPublicationFlow(inputs: Inputs) {
   const currentError = error.identity === identity ? error.message : '';
   const isReading = reading === identity;
   const open = opened === identity;
-  const blocked = publication.blocked || isReading;
+  const blocked = publication.blocked || isReading || shareBusy;
+  function share(copy?: DemoPublication) {
+    if (!belongs(identity) || blocked) return;
+    callbacks.current.boundary();
+    setSnapshot(null); setOpened(null); setSharing({ identity, publication: copy });
+  }
   const retained = !!publication.view.review || !!publication.view.operation || publication.view.phase === 'unknown';
   const toolbar = <div className="document-publication-editor-actions">
     <Button ref={trigger} disabled={blocked || !online || !inputs.connected || !inputs.draft || !inputs.savedSafe()}
       onClick={() => void review()}>Review &amp; publish</Button>
-    {!open && retained && <Button variant="neutral" disabled={isReading} onClick={() => setOpened(identity)}>
+    <Button ref={shareTrigger} variant="neutral" disabled={blocked} onClick={() => share()}>Share Demo</Button>
+    {!open && retained && <Button variant="neutral" disabled={isReading || shareBusy} onClick={() => setOpened(identity)}>
       {publication.view.phase === 'unknown' ? 'Check publication result' : 'Return to publication review'}</Button>}
     {!open && currentError && <p className="form-error" role="alert">{currentError}</p>}
   </div>;
-  const dialog = <DemoPublicationDialog open={open} view={publication.view} preparing={publication.preparing || isReading}
+  const dialog = <><DemoPublicationDialog open={open} view={publication.view} preparing={publication.preparing || isReading}
     online={online} readError={currentError} onClose={() => setOpened(null)} onReview={() => void review()}
     onPublish={() => void publication.publish()} onCheck={() => void publication.check()} onFix={fix}
-    onPreview={preview} onRead={id => void readCopy(id)} finalFocus={() => trigger.current} />;
+    onPreview={preview} onRead={id => void readCopy(id)} onShare={share} finalFocus={() => trigger.current} />
+    <DemoShareDialog key={identity} open={sharing?.identity === identity} contentId={inputs.contentId} projectId={inputs.projectId}
+      publication={sharing?.identity === identity ? sharing.publication : undefined}
+      onClose={() => setSharing(null)} onBusyChange={setShareBusy} finalFocus={() => shareTrigger.current}
+      onAccessLost={() => loseAccess(identity)} />
+  </>;
   const reader = currentSnapshot ? <PrivateDemoReader contentId={inputs.contentId} projectId={inputs.projectId}
     draft={currentSnapshot.draft} context={currentSnapshot.context} publication={currentSnapshot.publication}
     onClose={() => { setSnapshot(null); setOpened(identity); }} onAccessLost={() => loseAccess(identity)}
