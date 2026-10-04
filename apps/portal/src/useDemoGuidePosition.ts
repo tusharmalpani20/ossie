@@ -86,6 +86,10 @@ export function useDemoGuidePosition(props: Props) {
     drag.current = null;
     if (gesture) commit(gesture.id, gesture.review, gesture.point);
   }
+  function cancelDrag() {
+    if (!drag.current) return;
+    drag.current = null; setPreview(null);
+  }
   function cancel() {
     drag.current = null; setPreview(null);
   }
@@ -131,5 +135,5 @@ export function useDemoGuidePosition(props: Props) {
     setStale(false); setError(""); setPreview(null);
   }
   return { preview, fields, error, invalid, stale, dirty: !!fields || !!drag.current,
-    begin, move, end, cancel, key, edit, applyFields, reviewCurrent, cancelFields };
+    begin, move, end, cancel, cancelDrag, key, edit, applyFields, reviewCurrent, cancelFields };
 }

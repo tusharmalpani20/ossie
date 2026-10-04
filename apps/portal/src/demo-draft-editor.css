@@ -120,3 +120,10 @@
 .demo-guide-bubble-pointer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; overflow: visible; }
 .demo-guide-bubble-pointer line { stroke: var(--main); stroke-width: 3px; }
 .demo-guide-target { z-index: 3; }
+
+/* Resize the image layout, preserving readable bubbles and 44px Guide targets. */
+.demo-stage-viewport { min-width: 0; max-width: 100%; max-height: 496px; padding: 8px; overflow: auto; overscroll-behavior: contain; }
+.demo-stage-viewport:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.demo-stage-zoom-controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+.demo-stage-zoom-controls label { display: grid; gap: 8px; min-width: 150px; font-weight: 600; }
+.demo-stage-zoom-controls small { flex-basis: 100%; color: var(--muted-ink); }

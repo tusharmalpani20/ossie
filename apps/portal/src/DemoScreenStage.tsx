@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { DemoGuideBubble } from "./DemoGuideBubble";
 import type { DemoGuideAppearance, DemoScreen } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ossie/ui/components/select";
+import { demoStageWidth, type DemoStageZoom } from "./demo-stage-zoom";
 import { api } from "./api";
 import { mediaError, type MediaAsset } from "./media-types";
 import { displayedImageBounds, moveGuidePoint, pointFromPointer, type GuidePoint } from "./demo-guide-position";
@@ -19,6 +21,7 @@ type Props = {
   positionDisabled?: boolean;
   appearance?: {value:DemoGuideAppearance;proposed:boolean};
   onReady?: (screenId: string, ready: boolean) => void;
+  editorZoom?: boolean;
   placement?: { point: GuidePoint; onPoint: (point: GuidePoint) => void; onReview: () => void; onCancel: () => void } | null;
 };
 
@@ -27,11 +30,31 @@ export function DemoScreenStage(props: Props) {
   return <ScreenImage key={`${props.projectId}:${props.screen.id}:${props.screen.assetId}:${props.resetKey}`} {...props} />;
 }
 
-function ScreenImage({ projectId, screen, onFailure, position, selectedGuideId, onSelectGuide, playback, positionDisabled, appearance, onReady, placement }: Props) {
+function ScreenImage({ projectId, screen, onFailure, position, selectedGuideId, onSelectGuide, playback, positionDisabled, appearance, onReady, placement, editorZoom }: Props) {
+  const [loaded, setLoaded] = useState(false);
+  const [zoom, setZoom] = useState<DemoStageZoom>("fit");
+  const [availableWidth, setAvailableWidth] = useState(0);
+  const viewport = useRef<HTMLDivElement>(null);
+  const currentPosition = useRef(position);
+  currentPosition.current = position;
+  useEffect(() => {
+    const element = viewport.current;
+    if (!editorZoom || !element) return;
+    const observer = new ResizeObserver(() => {
+      currentPosition.current?.cancelDrag();
+      setAvailableWidth(Math.max(1, element.clientWidth - 16));
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [editorZoom, loaded]);
+  function changeZoom(value: DemoStageZoom) {
+    currentPosition.current?.cancelDrag();
+    setZoom(value);
+    if (value === "fit") viewport.current?.scrollTo({left: 0, top: 0});
+  }
   const [asset, setAsset] = useState<MediaAsset | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
-  const [loaded, setLoaded] = useState(false);
   const [bubbleFit, setBubbleFit] = useState({ adjusted: false, overlapsTarget: false, clipped: false });
   const reportBubbleFit = useCallback((adjusted: boolean, overlapsTarget: boolean, clipped: boolean) => {
     setBubbleFit(previous => previous.adjusted === adjusted && previous.overlapsTarget === overlapsTarget && previous.clipped === clipped
@@ -65,12 +88,21 @@ function ScreenImage({ projectId, screen, onFailure, position, selectedGuideId, 
     return () => { active = false; position?.cancel(); ready.current?.(screen.id, false); };
   }, [base, attempt, projectId, screen.assetId, screen.width, screen.height]);
   return <figure className="demo-screen-stage">
+    {editorZoom && <div className="demo-stage-zoom-controls">
+      <label>Stage zoom<Select value={zoom} onValueChange={value => changeZoom(value as DemoStageZoom)} disabled={!loaded || !!error}>
+        <SelectTrigger aria-label="Stage zoom"><SelectValue>{zoom === "fit" ? "Fit stage" : `${zoom}%`}</SelectValue></SelectTrigger>
+        <SelectContent><SelectItem value="fit">Fit stage</SelectItem>{(["50", "75", "100", "150", "200"] as const).map(value => <SelectItem key={value} value={value}>{value}%</SelectItem>)}</SelectContent>
+      </Select></label>
+      <Button variant="neutral" disabled={!loaded || !!error || zoom === "fit"} onClick={() => changeZoom("fit")}>Fit stage</Button>
+      <small>Zoom changes this view only. Scroll to inspect the screenshot.</small>
+    </div>}
     {error ? <div className="content-image-error" role="status">
       <strong>Screenshot unavailable</strong>
       <p>{error} Screen labels and captured Guide positions are retained.</p>
       <Button variant="neutral" onClick={() => setAttempt(value => value + 1)}>Retry screenshot</Button>
     </div> : !asset ? <div className="content-skeleton" role="status" aria-label="Loading Screen screenshot"><div /><div /><div /></div> : <>
-      <div className={`demo-screen-image${placement ? " demo-guide-placement-stage" : ""}`} style={{ aspectRatio: `${screen.width} / ${screen.height}`, maxWidth: `${(playback ? 360 : 480) * screen.width / screen.height}px` }}
+      <div ref={viewport} className={editorZoom ? "demo-stage-viewport" : undefined} tabIndex={editorZoom && loaded ? 0 : undefined} role={editorZoom ? "region" : undefined} aria-label={editorZoom ? "Screen stage viewport" : undefined}>
+      <div className={`demo-screen-image${placement ? " demo-guide-placement-stage" : ""}`} style={{ aspectRatio: `${screen.width} / ${screen.height}`, ...(editorZoom && availableWidth ? {width: `${demoStageWidth(screen.width, screen.height, availableWidth, zoom)}px`, maxWidth: "none"} : {maxWidth: `${(playback ? 360 : 480) * screen.width / screen.height}px`}) }}
         onPointerDown={event => {
           if (!placement || !loaded || event.button !== 0 || !image.current || (event.target as HTMLElement).closest(".demo-guide-provisional")) return;
           // Keep keyboard placement active after the image would otherwise take focus.
@@ -129,7 +161,8 @@ function ScreenImage({ projectId, screen, onFailure, position, selectedGuideId, 
             else if (event.key === "Escape") { event.preventDefault(); placement.onCancel(); }
           }}><span style={{ left: `${placement.point.x * 100}%`, top: `${placement.point.y * 100}%` }}>+</span></Button>}
       </div>
-      <figcaption>{loaded ? "Screenshot fits the stage without cropping." : "Loading screenshot…"}
+      </div>
+      <figcaption>{loaded ? editorZoom && zoom !== "fit" ? `Screenshot shown at ${zoom}% of its original size without cropping.` : "Screenshot fits the stage without cropping." : "Loading screenshot…"}
         {asset.mimeType === "image/gif" && " GIF shown as a still."}
         {loaded && selectedGuideId && !placement && <>
           {appearance?.proposed && <span role="status">Unsaved local appearance.</span>}
