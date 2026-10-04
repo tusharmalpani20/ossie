@@ -1,4 +1,4 @@
-import type { DocumentDraft, DocumentExportOptions, DocumentExportSource, DocumentExportTheme } from '@ossie/shared';
+import type { AppearanceFontPairId, DocumentDraft, DocumentExportOptions, DocumentExportSource, DocumentExportTheme } from '@ossie/shared';
 
 /** Verified saved source and visible originals shared by each packaged format. */
 export type DocumentExportInput = {
@@ -6,6 +6,7 @@ export type DocumentExportInput = {
   source: DocumentExportSource;
   sourceLabel: string;
   theme: DocumentExportTheme;
+  fontPair: AppearanceFontPairId;
   options: DocumentExportOptions;
   assets: { id: string; mimeType: string; width: number; height: number; bytes: Uint8Array }[];
 };

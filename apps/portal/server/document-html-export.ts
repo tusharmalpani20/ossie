@@ -1,4 +1,5 @@
 import { neutralThemeCss } from "./document-export-theme";
+import { appearanceFontPairs } from "@ossie/ui/lib/appearance";
 import { zipSync, strToU8 } from "fflate";
 import { dirname, resolve } from "node:path";
 import {
@@ -6,7 +7,6 @@ import {
   displayedDocumentArrow,
   documentExportFilename,
   draftBodyLink,
-  type DocumentExportTheme,
   type DraftBodyBlock,
   type DraftInline,
   type DocumentStep,
@@ -61,15 +61,6 @@ function bodyBlock(block: DraftBodyBlock): string {
   return block.type === "bulletList" ? `<ul>${children}</ul>` : `<ol start="${block.attrs.start}">${children}</ol>`;
 }
 
-const fontPairs: Record<DocumentExportTheme, string[]> = {
-  "ossie-pop": ["@fontsource-variable/bricolage-grotesque/wght.css", "@fontsource-variable/dm-sans/wght.css"],
-  confetti: ["@fontsource-variable/bricolage-grotesque/wght.css", "@fontsource-variable/dm-sans/wght.css"],
-  "midnight-signal": ["@fontsource-variable/sora/wght.css", "@fontsource-variable/manrope/wght.css"],
-  "citrus-field": ["@fontsource/archivo-black/400.css", "@fontsource-variable/archivo/wght.css"],
-  atelier: ["@fontsource-variable/fraunces/wght.css", "@fontsource-variable/source-sans-3/wght.css"],
-  "quiet-current": ["@fontsource-variable/newsreader/wght.css", "@fontsource-variable/work-sans/wght.css"]
-};
-
 let reader: Promise<Uint8Array> | undefined;
 
 function readerScript() {
@@ -121,7 +112,10 @@ export async function buildDocumentHtmlFiles(input: DocumentHtmlExportInput, lim
   }
   let fontCss = "";
   const uiRoot = resolve(import.meta.dir, "../../../packages/ui");
-  for (const [fontIndex, entry] of fontPairs[input.theme].entries()) {
+  const pair = Object.hasOwn(appearanceFontPairs, input.fontPair) ? appearanceFontPairs[input.fontPair] : null;
+  if (!pair) throw new Error("This publication font pair is unavailable for export.");
+  for (const [fontIndex, font] of [pair.display, pair.body].entries()) {
+    const entry = font.stylesheet;
     const cssPath = Bun.resolveSync(entry, uiRoot), css = await Bun.file(cssPath).text();
     let rewritten = css;
     for (const match of css.matchAll(/url\((\.\/files\/([a-z0-9-]+\.woff2))\)/g)) {
@@ -174,7 +168,7 @@ export async function buildDocumentHtmlFiles(input: DocumentHtmlExportInput, lim
   const contents = input.options.includeContents ? `<nav aria-label="Contents"><h2>Contents</h2><ol>${input.draft.sections.map((s, i) => `<li><a href="#section-${i + 1}">${escape(s.title || `Section ${i + 1}`)}</a></li>`).join("")}</ol></nav>` : "";
   const html = [
     '<!doctype html>',
-    `<html lang="en" data-ossie-theme="${input.theme}" data-export-colors="${input.options.themeColors}">`,
+    `<html lang="en" data-ossie-theme="${input.theme}" data-ossie-font-pair="${input.fontPair}" data-export-colors="${input.options.themeColors}">`,
     '<head><meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width,initial-scale=1">',
     '<meta name="referrer" content="no-referrer">',

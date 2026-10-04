@@ -1,20 +1,23 @@
 import { expect, test } from 'bun:test';
 import { canonicalDocumentExportProposal, documentExportFilename, documentExportThemes, validateDocumentExportProposal, type DocumentExportProposal } from './document-export';
+import { appearanceFontPairIds } from './organization-appearance';
 
 const publicationId = '01M42KX1YAJFA2YDJ5KA94KB7Y';
 const options = { includeContents: true, includeSourceLinks: false, includeCaptions: true, themeColors: true };
-const publication: DocumentExportProposal = { source: { kind: 'publication', publicationId }, format: 'html', publicationTheme: 'ossie-pop', options };
+const publication: DocumentExportProposal = { source: { kind: 'publication', publicationId }, format: 'html', publicationTheme: 'ossie-pop', publicationFontPair: 'ossie-pop', options };
 const draft: DocumentExportProposal = { ...publication, source: { kind: 'draft', generation: 1, revision: 42, draftDigest: 'a'.repeat(64) } };
 
 test('export accepts exact retained Publication or saved Draft proposals and known themes without rewriting', () => {
   expect(validateDocumentExportProposal(publication)).toEqual(publication);
   expect(validateDocumentExportProposal(draft)).toEqual(draft);
   for (const publicationTheme of documentExportThemes) expect(validateDocumentExportProposal({ ...publication, publicationTheme })).not.toBeNull();
+  for (const publicationFontPair of appearanceFontPairIds) expect(validateDocumentExportProposal({ ...publication, publicationFontPair })).not.toBeNull();
   expect(validateDocumentExportProposal({ ...draft, source: { ...draft.source, generation: Number.MAX_SAFE_INTEGER, revision: Number.MAX_SAFE_INTEGER } })).not.toBeNull();
 });
 
 test('export rejects foreign keys, invalid source fences and nonboolean options', () => {
   for (const value of [null, [], Object.create(publication), { ...publication, format: 'pdf' }, { ...publication, publicationTheme: 'custom' },
+    { ...publication, publicationFontPair: 'uploaded' }, { ...publication, publicationFontPair: undefined },
     { ...publication, extra: 1 }, { ...publication, source: { ...publication.source, revision: 1 } },
     { ...publication, source: { kind: 'publication', publicationId: publicationId.toLowerCase() } },
     { ...publication, source: { kind: 'publication', publicationId: '8' + publicationId.slice(1) } },
@@ -29,8 +32,9 @@ test('export rejects foreign keys, invalid source fences and nonboolean options'
 });
 
 test('canonical export proposal has stable validated key order for exact request identity', () => {
-  expect(canonicalDocumentExportProposal(publication)).toBe(`{"source":{"kind":"publication","publicationId":"${publicationId}"},"format":"html","publicationTheme":"ossie-pop","options":{"includeContents":true,"includeSourceLinks":false,"includeCaptions":true,"themeColors":true}}`);
-  expect(canonicalDocumentExportProposal({ options, publicationTheme: 'ossie-pop', format: 'html', source: { publicationId, kind: 'publication' } })).toBe(canonicalDocumentExportProposal(publication));
+  expect(canonicalDocumentExportProposal(publication)).toBe(`{"source":{"kind":"publication","publicationId":"${publicationId}"},"format":"html","publicationTheme":"ossie-pop","publicationFontPair":"ossie-pop","options":{"includeContents":true,"includeSourceLinks":false,"includeCaptions":true,"themeColors":true}}`);
+  expect(canonicalDocumentExportProposal({ options, publicationTheme: 'ossie-pop', publicationFontPair: 'ossie-pop', format: 'html', source: { publicationId, kind: 'publication' } })).toBe(canonicalDocumentExportProposal(publication));
+  expect(canonicalDocumentExportProposal({ ...publication, publicationFontPair: 'atelier' })).not.toBe(canonicalDocumentExportProposal(publication));
   expect(() => canonicalDocumentExportProposal({ ...publication, format: 'pdf' } as never)).toThrow();
 });
 

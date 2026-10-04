@@ -1,6 +1,6 @@
-import { canonicalDocumentExportProposal, DOCUMENT_EXPORT_MAX_RESPONSE_BYTES, documentExportThemes, validateDocumentExportProposal, validateDocumentPublicationOperation,
-  type DocumentExportProposal, type DocumentExportSource, type DocumentExportTheme, type DocumentPublication } from '@ossie/shared';
-export type DocumentExportReview = { content: { id: string; projectId: string; title: string }; draft: { source: Extract<DocumentExportSource, { kind: 'draft' }>; title: string; savedAt: string }; publication: DocumentPublication | null; publicationTheme: DocumentExportTheme; canExportDraft: boolean };
+import { canonicalDocumentExportProposal, DOCUMENT_EXPORT_MAX_RESPONSE_BYTES, documentExportThemes, appearanceFontPairIds, validateDocumentExportProposal, validateDocumentPublicationOperation,
+  type AppearanceFontPairId, type DocumentExportProposal, type DocumentExportSource, type DocumentExportTheme, type DocumentPublication } from '@ossie/shared';
+export type DocumentExportReview = { content: { id: string; projectId: string; title: string }; draft: { source: Extract<DocumentExportSource, { kind: 'draft' }>; title: string; savedAt: string }; publication: DocumentPublication | null; publicationTheme: DocumentExportTheme; publicationFontPair: AppearanceFontPairId; canExportDraft: boolean };
 export type DocumentExportArtifact = { bytes: Uint8Array; filename: string; requestId: string; proposal: DocumentExportProposal };
 export type DocumentExportView = { review: DocumentExportReview | null; reviewLoading: boolean; phase: 'idle' | 'preparing' | 'ready' | 'error' | 'checking-download'; artifact: DocumentExportArtifact | null; error: string };
 type Transport = (input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => ReturnType<typeof fetch>;
@@ -12,16 +12,17 @@ function exact(value: unknown, keys: string[]): Record<string, unknown> {
 }
 function title(value: unknown): string { if (typeof value !== 'string' || value.length > 255 || value.includes('\0')) return invalid(); return value; }
 function validatedReview(value: unknown, contentId: string, projectId: string): DocumentExportReview {
-  const r = exact(value, ['content', 'draft', 'publication', 'publicationTheme', 'canExportDraft']);
+  const r = exact(value, ['content', 'draft', 'publication', 'publicationTheme', 'publicationFontPair', 'canExportDraft']);
   const c = exact(r.content, ['id', 'projectId', 'title']), d = exact(r.draft, ['source', 'title', 'savedAt']);
-  if (c.id !== contentId || c.projectId !== projectId || !documentExportThemes.includes(r.publicationTheme as DocumentExportTheme) || typeof r.canExportDraft !== 'boolean') return invalid();
-  const source = validateDocumentExportProposal({ source: d.source, format: 'html', publicationTheme: r.publicationTheme,
+  if (c.id !== contentId || c.projectId !== projectId || !documentExportThemes.includes(r.publicationTheme as DocumentExportTheme)
+    || !appearanceFontPairIds.includes(r.publicationFontPair as AppearanceFontPairId) || typeof r.canExportDraft !== 'boolean') return invalid();
+  const source = validateDocumentExportProposal({ source: d.source, format: 'html', publicationTheme: r.publicationTheme, publicationFontPair: r.publicationFontPair,
     options: { includeContents: true, includeSourceLinks: true, includeCaptions: true, themeColors: true } })?.source;
   if (!source || source.kind !== 'draft' || title(c.title) !== title(d.title) || typeof d.savedAt !== 'string' || !Number.isFinite(Date.parse(d.savedAt)) || new Date(d.savedAt).toISOString() !== d.savedAt) return invalid();
   const publication = r.publication === null ? null : validateDocumentPublicationOperation({ operationId: '00000000-0000-4000-8000-000000000000', publication: r.publication }).publication;
   if (publication && (publication.contentId !== contentId || publication.projectId !== projectId)) return invalid();
   return { content: { id: contentId, projectId, title: c.title as string }, draft: { source, title: d.title as string, savedAt: d.savedAt }, publication,
-    publicationTheme: r.publicationTheme as DocumentExportTheme, canExportDraft: r.canExportDraft };
+    publicationTheme: r.publicationTheme as DocumentExportTheme, publicationFontPair: r.publicationFontPair as AppearanceFontPairId, canExportDraft: r.canExportDraft };
 }
 async function hash(bytes: Uint8Array | string): Promise<string> {
   const input = typeof bytes === 'string' ? new TextEncoder().encode(bytes) : bytes;
@@ -104,9 +105,10 @@ export class DocumentExportController {
     try {
       canonical = canonicalDocumentExportProposal(proposal); frozen = JSON.parse(canonical) as DocumentExportProposal;
       const r = this.view.review;
-      if (frozen.publicationTheme !== r.publicationTheme || frozen.source.kind === 'draft' && (!r.canExportDraft || JSON.stringify(frozen.source) !== JSON.stringify(r.draft.source))) return invalid();
+      if (frozen.publicationTheme !== r.publicationTheme || frozen.publicationFontPair !== r.publicationFontPair
+        || frozen.source.kind === 'draft' && (!r.canExportDraft || JSON.stringify(frozen.source) !== JSON.stringify(r.draft.source))) return invalid();
       Object.freeze(frozen.source); Object.freeze(frozen.options); if (frozen.format === 'pdf') Object.freeze(frozen.pdf); Object.freeze(frozen);
-    } catch { this.view.error = 'Review the selected source and current publication theme before preparing this export.'; this.view.phase = 'error'; this.changed(); return null; }
+    } catch { this.view.error = 'Review the selected source and current publication appearance before preparing this export.'; this.view.phase = 'error'; this.changed(); return null; }
     // Freeze identity and acquire the local gate before any observer can reenter.
     const requestId = crypto.randomUUID(), sequence = this.begin();
     this.view.artifact = null; this.view.error = ''; this.view.phase = 'preparing'; this.changed();

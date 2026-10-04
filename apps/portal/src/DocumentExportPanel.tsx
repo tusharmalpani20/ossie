@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { documentExportFilename, type DocumentExportFormat, type DocumentExportOptions, type DocumentExportSource, type DocumentPublication } from '@ossie/shared';
 import { Button } from '@ossie/ui/components/button';
+import { appearancePresets, appearanceFontPairs } from '@ossie/ui/lib/appearance';
 import { Checkbox } from '@ossie/ui/components/checkbox';
 import { RadioGroup, RadioGroupItem } from '@ossie/ui/components/radio-group';
 import { Field } from '@ossie/ui/components/field';
@@ -83,7 +84,7 @@ export function DocumentExportPanel(props: Props) {
     const runtime = controller.current;
     if (!runtime || !source || !review) return;
     setDownloadStatus('');
-    const common = { source, publicationTheme: review.publicationTheme, options };
+    const common = { source, publicationTheme: review.publicationTheme, publicationFontPair: review.publicationFontPair, options };
     await runtime.prepare(format === 'pdf' ? { ...common, format, pdf } : { ...common, format });
   }
   async function download() {
@@ -120,14 +121,14 @@ export function DocumentExportPanel(props: Props) {
     </fieldset>
     {format === 'pdf' && <DocumentPdfOptions id={id} value={pdf} disabled={disabled} onChange={value => { changedConfiguration(); setPdf(value); }} />}
     <fieldset disabled={disabled} className="document-export-options"><legend>Include in the file</legend>{(Object.keys(labels) as (keyof DocumentExportOptions)[]).map(key => <label key={key}><Checkbox disabled={disabled} checked={options[key]} onCheckedChange={checked => { changedConfiguration(); setOptions(value => ({ ...value, [key]: checked })); }} />{key === 'themeColors' && format === 'markdown' ? 'Theme colors for annotations' : labels[key]}</label>)}</fieldset>
-    {review && <p>{format === 'markdown' ? `Annotation theme: ${review.publicationTheme}. Your Markdown reader chooses page appearance and fonts.` : `Publication theme: ${review.publicationTheme}. Fonts remain included when theme colors are disabled.`}</p>}
+    {review && <p>{format === 'markdown' ? `Annotation theme: ${appearancePresets[review.publicationTheme].label}. Your Markdown reader chooses page appearance and fonts.` : `Publication theme: ${appearancePresets[review.publicationTheme].label}. Font pair: ${appearanceFontPairs[review.publicationFontPair].label}. Fonts remain included when theme colors are disabled.`}</p>}
     {outputName && <div className="document-export-output"><strong>Output filename</strong><p className="document-export-filename">{outputName}</p>{format === 'pdf' && <p>{pdf.pageSize.toUpperCase()} · {pdf.orientation === 'portrait' ? 'Portrait' : 'Landscape'} · {pdf.imageQuality === 'original' ? 'Original resolution' : 'Compact'} · {pdf.includeCover ? 'Cover page included' : 'No cover page'}</p>}</div>}
     {!view.error && <Button variant="neutral" disabled={disabled || view.reviewLoading} onClick={() => void controller.current?.loadReview()}>Refresh source review</Button>}
     <p className="document-share-notice">Crop and Blur retain original image pixels. A downloaded copy remains available independently of later access changes.</p>
     {view.reviewLoading && <p role="status">Reviewing the saved source and current permission…</p>}
     {view.error && <div className="document-export-error" role="alert"><h3>Export could not be confirmed</h3><p>{view.error}</p><Button variant="neutral" disabled={disabled || view.reviewLoading} onClick={() => void controller.current?.loadReview()}>Refresh source review</Button></div>}
     {view.phase === 'preparing' && <div className="document-export-result" role="status" aria-busy="true"><h3>Preparing {format === 'pdf' ? 'your PDF' : `packaged ${formatLabel}`}…</h3><p>Gathering the selected content and verified media. Download becomes available after the whole file is confirmed.</p><Button variant="neutral" onClick={() => controller.current?.cancel()}>Cancel export</Button></div>}
-    {view.artifact && <div className="document-export-result"><h3>Your {formatLabel} file is ready</h3><p className="document-export-filename">{view.artifact.filename}</p><p>{(view.artifact.bytes.byteLength / 1024 / 1024).toFixed(2)} MB · {view.artifact.proposal.source.kind === 'draft' ? 'Unpublished saved Draft' : 'Immutable Publication'} · {view.artifact.proposal.publicationTheme}</p>{view.artifact.proposal.format === 'pdf' && <p>{view.artifact.proposal.pdf.pageSize.toUpperCase()} · {view.artifact.proposal.pdf.orientation === 'portrait' ? 'Portrait' : 'Landscape'} · {view.artifact.proposal.pdf.imageQuality === 'original' ? 'Original resolution' : 'Compact'}</p>}<Button disabled={disabled || view.reviewLoading} onClick={() => void download()}>{view.phase === 'checking-download' ? 'Checking download access…' : `Download ${downloadLabel}`}</Button></div>}
+    {view.artifact && <div className="document-export-result"><h3>Your {formatLabel} file is ready</h3><p className="document-export-filename">{view.artifact.filename}</p><p>{(view.artifact.bytes.byteLength / 1024 / 1024).toFixed(2)} MB · {view.artifact.proposal.source.kind === 'draft' ? 'Unpublished saved Draft' : 'Immutable Publication'} · {appearancePresets[view.artifact.proposal.publicationTheme].label}</p>{view.artifact.proposal.format !== 'markdown' && <p>Packaged font pair: {appearanceFontPairs[view.artifact.proposal.publicationFontPair].label}.</p>}{view.artifact.proposal.format === 'pdf' && <p>{view.artifact.proposal.pdf.pageSize.toUpperCase()} · {view.artifact.proposal.pdf.orientation === 'portrait' ? 'Portrait' : 'Landscape'} · {view.artifact.proposal.pdf.imageQuality === 'original' ? 'Original resolution' : 'Compact'}</p>}<Button disabled={disabled || view.reviewLoading} onClick={() => void download()}>{view.phase === 'checking-download' ? 'Checking download access…' : `Download ${downloadLabel}`}</Button></div>}
     {downloadStatus && <p role="status">{downloadStatus}</p>}
     {!view.artifact && view.phase !== 'preparing' && <Button disabled={disabled || !review || !source || !!staleDraft || view.reviewLoading || !!view.error} onClick={() => void prepare()}>Prepare {downloadLabel}</Button>}
   </section>;

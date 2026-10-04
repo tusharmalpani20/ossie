@@ -5,6 +5,16 @@ import { buildDocumentMarkdownArchive } from "./document-markdown-export";
 import type { DocumentExportInput } from "./document-export-input";
 import { documentExportLimits } from "./document-export-limits";
 import { renderRedaction } from "./media-redaction";
+test('font-pair changes leave Markdown reader typography external and packaged content unchanged', async () => {
+  const bytes = await sharp({ create: { width: 40, height: 20, channels: 4, background: '#3556be' } }).png().toBuffer();
+  const input = fixture(bytes);
+  const original = unzipSync((await buildDocumentMarkdownArchive(input)).bytes);
+  const changed = unzipSync((await buildDocumentMarkdownArchive({ ...input, fontPair: 'atelier' })).bytes);
+  expect(Object.keys(changed).sort()).toEqual(Object.keys(original).sort());
+  for (const path of Object.keys(original)) expect(changed[path]).toEqual(original[path]);
+  expect(Object.keys(changed).some(path => path.startsWith('fonts/'))).toBe(false);
+  expect(strFromU8(changed['README.txt']!)).toContain('The reader controls page typography');
+});
 function fixture(bytes: Uint8Array, mimeType = "image/png", width = 40, height = 20): DocumentExportInput {
   return {
     source: {
@@ -13,6 +23,7 @@ function fixture(bytes: Uint8Array, mimeType = "image/png", width = 40, height =
     },
     sourceLabel: "Published copy",
     theme: "ossie-pop",
+    fontPair: "ossie-pop",
     options: {
       includeContents: true,
       includeSourceLinks: true,

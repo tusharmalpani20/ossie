@@ -9,6 +9,7 @@ const input: DocumentHtmlExportInput = {
   },
   sourceLabel: "Published copy",
   theme: "atelier",
+  fontPair: "atelier",
   options: {
     includeContents: true,
     includeSourceLinks: true,
@@ -104,6 +105,20 @@ const input: DocumentHtmlExportInput = {
       }]
   }
 };
+
+test('an independently selected approved pair is packaged under neutral colors with original media', async () => {
+  const archive = unzipSync((await buildDocumentHtmlArchive({
+    ...input, theme: 'midnight-signal', fontPair: 'quiet-current',
+    options: { ...input.options, themeColors: false },
+  })).bytes);
+  expect(strFromU8(archive['index.html']!)).toContain('data-ossie-theme="midnight-signal" data-ossie-font-pair="quiet-current"');
+  const css = strFromU8(archive['styles.css']!);
+  expect(css).toContain("font-family: 'Newsreader Variable'");
+  expect(css).toContain("font-family: 'Work Sans Variable'");
+  expect(css).not.toContain("font-family: 'Sora Variable'");
+  expect(Object.keys(archive).some(path => path.startsWith('fonts/') && path.includes('newsreader') && path.endsWith('.woff2'))).toBe(true);
+  expect(archive['media/asset-1.gif']).toEqual(new Uint8Array(input.assets[0]!.bytes));
+});
 test("offline archive escapes author input, includes local animated selected media/fonts and ordered crop/annotations", async () => {
   const result = await buildDocumentHtmlArchive(input), zip = unzipSync(result.bytes), html = strFromU8(zip["index.html"]!);
   expect(html).toContain("&lt;/title&gt;&lt;script&gt;bad()&lt;/script&gt;");

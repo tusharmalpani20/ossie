@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { SQL, TransactionSQL } from 'bun';
-import { decodeDraft, documentExportThemes, documentPublicationReadiness, type DocumentDraft,
+import { decodeDraft, documentExportThemes, appearanceFontPairIds, documentPublicationReadiness, type DocumentDraft,
   type DocumentExportProposal, type DocumentExportTheme } from '@ossie/shared';
 import { ApiError, assertCurrentSession, authenticatedMutation, type Session } from './core';
 import { projectAccess } from './projects';
@@ -12,7 +12,7 @@ import { DocumentExportLimitError, type DocumentExportLimits } from './document-
 import type { DocumentExportInput } from './document-export-input';
 
 type ExportScope = { id: string; projectId: string; organizationId: string; generation: number; revision: number;
-  draftGeneration: number; draftRevision: number; schemaVersion: number; state: Uint8Array; savedAt: Date; theme: DocumentExportTheme };
+  draftGeneration: number; draftRevision: number; schemaVersion: number; state: Uint8Array; savedAt: Date; theme: DocumentExportTheme; fontPair: DocumentExportInput['fontPair'] };
 const unavailable = () => new ApiError(404, 'This Document is unavailable.');
 export function assertExportNotAborted(signal: AbortSignal) {
   if (signal.aborted) throw new ApiError(408, 'Export preparation was cancelled.');
@@ -28,9 +28,10 @@ async function authority(tx: TransactionSQL, auth: Session, id: string): Promise
     WHERE c.id=${id} AND c.project_id=${project.id} AND c.kind='document' AND c.deleted_at IS NULL FOR UPDATE OF c,d`)[0];
   if (!row || row.organizationId !== project.organizationId || row.schemaVersion !== 1
     || row.generation !== row.draftGeneration || row.revision !== row.draftRevision) throw unavailable();
-  const organization = (await tx`SELECT publication_theme FROM organizations WHERE id=${row.organizationId}`)[0];
-  if (!organization || !documentExportThemes.includes(organization.publication_theme)) throw unavailable();
-  return { ...row, theme: organization.publication_theme } as ExportScope;
+  const organization = (await tx`SELECT publication_theme,publication_font_pair FROM organizations WHERE id=${row.organizationId}`)[0];
+  if (!organization || !documentExportThemes.includes(organization.publication_theme)
+    || !appearanceFontPairIds.includes(organization.publication_font_pair)) throw unavailable();
+  return { ...row, theme: organization.publication_theme, fontPair: organization.publication_font_pair } as ExportScope;
 }
 function savedDraft(scope: ExportScope): DocumentDraft {
   try { const draft = decodeDraft(new Uint8Array(scope.state)); if (draft.kind !== 'document') throw Error(); return draft; }
@@ -48,7 +49,7 @@ export async function reviewDocumentExport(db: SQL, auth: Session, id: string, s
     await assertCurrentSession(tx, auth); assertExportNotAborted(signal);
     return { content: { id, projectId: scope.projectId, title: draft.title },
       draft: { source: draftSource(scope, draft), title: draft.title, savedAt: scope.savedAt.toISOString() },
-      publication, publicationTheme: scope.theme, canExportDraft: true as const };
+      publication, publicationTheme: scope.theme, publicationFontPair: scope.fontPair, canExportDraft: true as const };
   });
 }
 async function sourceAssets(tx: TransactionSQL, storage: MediaStorage, scope: ExportScope, auth: Session, draft: DocumentDraft,
@@ -98,7 +99,8 @@ export async function prepareDocumentExport<T>(db: SQL, storage: MediaStorage, a
   return authenticatedMutation(db, auth, async tx => {
     assertExportNotAborted(signal);
     const scope = await authority(tx, auth, id);
-    if (scope.theme !== proposal.publicationTheme) throw new ApiError(409, 'The publication theme changed. Review the export again.');
+    if (scope.theme !== proposal.publicationTheme || scope.fontPair !== proposal.publicationFontPair)
+      throw new ApiError(409, 'The publication appearance changed. Review the export again.');
     let draft: DocumentDraft, sourceLabel: string;
     if (proposal.source.kind === 'publication') {
       const copy = await readStoredDocumentPublication(tx, scope, proposal.source.publicationId);
@@ -111,7 +113,7 @@ export async function prepareDocumentExport<T>(db: SQL, storage: MediaStorage, a
     }
     const assets = await sourceAssets(tx, storage, scope, auth, draft, proposal, limits, signal);
     await assertCurrentSession(tx, auth); assertExportNotAborted(signal);
-    const result = await render({ draft, source: proposal.source, sourceLabel, theme: scope.theme, options: proposal.options, assets });
+    const result = await render({ draft, source: proposal.source, sourceLabel, theme: scope.theme, fontPair: scope.fontPair, options: proposal.options, assets });
     assertExportNotAborted(signal);
     await projectAccess(tx, auth, scope.projectId);
     if (!(await tx`SELECT id FROM contents WHERE id=${id} AND project_id=${scope.projectId} AND organization_id=${scope.organizationId}

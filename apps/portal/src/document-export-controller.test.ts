@@ -2,8 +2,8 @@ import { expect, test } from 'bun:test';
 import { canonicalDocumentExportProposal, DOCUMENT_EXPORT_MAX_RESPONSE_BYTES, type DocumentExportProposal } from '@ossie/shared';
 import { DocumentExportController, type DocumentExportReview } from './document-export-controller';
 const contentId = '01M42KX1W0NAFZ9ESV645KZS2X', projectId = '01M42KX1QWGDZ4426A3XNFS4BW';
-const review: DocumentExportReview = { content: { id: contentId, projectId, title: 'Guide' }, draft: { source: { kind: 'draft', generation: 1, revision: 1, draftDigest: 'a'.repeat(64) }, title: 'Guide', savedAt: '2026-10-04T00:00:00.000Z' }, publication: null, publicationTheme: 'ossie-pop', canExportDraft: true };
-const proposal: DocumentExportProposal = { source: review.draft.source, format: 'html', publicationTheme: 'ossie-pop', options: { includeContents: true, includeCaptions: true, includeSourceLinks: true, themeColors: true } };
+const review: DocumentExportReview = { content: { id: contentId, projectId, title: 'Guide' }, draft: { source: { kind: 'draft', generation: 1, revision: 1, draftDigest: 'a'.repeat(64) }, title: 'Guide', savedAt: '2026-10-04T00:00:00.000Z' }, publication: null, publicationTheme: 'ossie-pop', publicationFontPair: 'ossie-pop', canExportDraft: true };
+const proposal: DocumentExportProposal = { source: review.draft.source, format: 'html', publicationTheme: 'ossie-pop', publicationFontPair: 'ossie-pop', options: { includeContents: true, includeCaptions: true, includeSourceLinks: true, themeColors: true } };
 const zip = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 1, 2, 3, 4]);
 async function hash(bytes: Uint8Array | string) { return [...new Uint8Array(await crypto.subtle.digest('SHA-256', (typeof bytes === 'string' ? new TextEncoder().encode(bytes) : bytes) as BufferSource))].map(b => b.toString(16).padStart(2, '0')).join(''); }
 async function receipt(requestId: string, overrides: Record<string, string> = {}, bytes: Uint8Array = zip, selected = proposal): Promise<Response> {
@@ -53,10 +53,29 @@ test('untrusted receipt headers cancel the unread binary stream', async () => {
 });
 
 test('review rejects wrong scope, foreign fields and invalid source timestamps before preparation', async () => {
-  for (const raw of [{ ...review, content: { ...review.content, projectId: contentId } }, { ...review, extra: true }, { ...review, draft: { ...review.draft, savedAt: 'today' } }, { ...review, draft: { ...review.draft, source: { ...review.draft.source, revision: 0 } } }]) {
+  for (const raw of [{ ...review, publicationFontPair: 'uploaded' }, { ...review, publicationFontPair: undefined }, { ...review, content: { ...review.content, projectId: contentId } }, { ...review, extra: true }, { ...review, draft: { ...review.draft, savedAt: 'today' } }, { ...review, draft: { ...review.draft, source: { ...review.draft.source, revision: 0 } } }]) {
     const controller = new DocumentExportController(contentId, projectId, () => {}, () => {}, async () => Response.json(raw));
     expect(await controller.loadReview()).toBeNull(); expect(await controller.prepare(proposal)).toBeNull();
   }
+});
+
+test('font-only review changes reject mismatched Prepare but preserve authorized prepared bytes', async () => {
+  let currentReview = review, posts = 0;
+  const controller = new DocumentExportController(contentId, projectId, () => {}, () => {}, async (input, init) => {
+    if (init?.method !== 'POST') return Response.json(currentReview);
+    posts++; return receipt(pathId(input));
+  });
+  await controller.loadReview();
+  expect(await controller.prepare({ ...proposal, publicationFontPair: 'atelier' })).toBeNull();
+  expect(posts).toBe(0);
+  await controller.loadReview();
+  const artifact = await controller.prepare(proposal);
+  expect(artifact).not.toBeNull();
+  currentReview = { ...review, publicationFontPair: 'atelier' };
+  expect(await controller.authorizeDownload()).toBe(artifact);
+  expect(artifact?.bytes).toEqual(zip);
+  expect(artifact?.proposal.publicationFontPair).toBe('ossie-pop');
+  expect(controller.view.review?.publicationFontPair).toBe('atelier');
 });
 
 test('cancel and disposal ignore late responses including late denial', async () => {

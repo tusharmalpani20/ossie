@@ -53,11 +53,31 @@ async function setup(label: string, includeGif = false) {
     assetId, bytes, gifBytes, originalKey, seed, base: `/api/contents/${id}/exports` };
 }
 type Setup = Awaited<ReturnType<typeof setup>>;
-function proposal(s: Setup) { return { source: { kind: 'publication', publicationId: s.publicationId }, format: 'html', publicationTheme: 'ossie-pop',
+function proposal(s: Setup) { return { source: { kind: 'publication', publicationId: s.publicationId }, format: 'html', publicationTheme: 'ossie-pop', publicationFontPair: 'ossie-pop',
   options: { includeContents: true, includeSourceLinks: true, includeCaptions: true, themeColors: true } }; }
 function prepare(s: Setup, body: object, client = s.actor.client, requestId = crypto.randomUUID()) {
   return fetch(`${fixture.origin}${s.base}/${requestId}`, { method: 'POST', headers: { cookie: client.cookie, origin: fixture.origin, 'content-type': 'application/json' }, body: JSON.stringify(body) });
 }
+
+test('font-only publication appearance changes reject stale Prepare and package the fresh selected pair', async () => {
+  const s = await setup('export-font-pair');
+  const initial = await prepare(s, proposal(s));
+  expect(initial.status).toBe(200); await initial.arrayBuffer();
+  await fixture.db`UPDATE organizations SET publication_font_pair='atelier' WHERE id=${s.organizationId}`;
+  const stale = await prepare(s, proposal(s));
+  await stale.arrayBuffer();
+  expect(stale.status).toBe(409);
+  const review = await fixture.request(`${s.base}/review`, s.actor.client);
+  expect(review.data.publicationTheme).toBe('ossie-pop');
+  expect(review.data.publicationFontPair).toBe('atelier');
+  const fresh = await prepare(s, { ...proposal(s), publicationFontPair: review.data.publicationFontPair });
+  expect(fresh.status).toBe(200);
+  const { unzipSync, strFromU8 } = await import('fflate');
+  const archive = unzipSync(new Uint8Array(await fresh.arrayBuffer()));
+  expect(strFromU8(archive['index.html']!)).toContain('data-ossie-font-pair="atelier"');
+  expect(strFromU8(archive['styles.css']!)).toContain("font-family: 'Fraunces Variable'");
+  expect(strFromU8(archive['styles.css']!)).toContain("font-family: 'Source Sans 3 Variable'");
+});
 async function member(s: Setup, label: string) {
   const actor = await fixture.signup(label);
   await fixture.db`INSERT INTO organization_memberships(organization_id,user_id,role) VALUES(${s.organizationId},${actor.userId},'member')`;
@@ -79,7 +99,7 @@ test('authorized export review and packaged immutable Publication prepare are re
   expect((await fixture.request(`${s.base}/review`, outsider.client)).status).toBe(404);
   const review = await fixture.request(`${s.base}/review`, reader.client);
   expect(review.status).toBe(200);
-  expect(Object.keys(review.data).sort()).toEqual(['canExportDraft', 'content', 'draft', 'publication', 'publicationTheme']);
+  expect(Object.keys(review.data).sort()).toEqual(['canExportDraft', 'content', 'draft', 'publication', 'publicationFontPair', 'publicationTheme']);
   expect(review.data.content).toEqual({ id: s.id, projectId: s.projectId, title: 'Exported immutable guide' });
   expect(review.data.draft.source).toEqual({ kind: 'draft', generation: 1, revision: 1, draftDigest: sha(JSON.stringify(s.seed.canonical)) });
   expect(review.data.draft.savedAt).toMatch(/^\d{4}-/); expect(review.data.canExportDraft).toBe(true);

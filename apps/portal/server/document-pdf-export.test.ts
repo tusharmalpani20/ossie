@@ -27,6 +27,7 @@ async function fixture(): Promise<DocumentExportInput> {
     },
     sourceLabel: "Published copy",
     theme: "atelier",
+  fontPair: "atelier",
     options: {
       includeContents: true,
       includeSourceLinks: true,
@@ -152,9 +153,19 @@ async function inspect(bytes: Uint8Array) {
   }
   return {
     info: await command(["pdfinfo", "-"]),
-    text: await command(["pdftotext", "-", "-"])
+    text: await command(["pdftotext", "-", "-"]),
+    fonts: await command(["pdffonts", "-"])
   };
 }
+test('sandboxed PDF embeds the approved font pair independently of the palette', async () => {
+  const input = await fixture();
+  input.fontPair = 'midnight-signal';
+  const proof = await inspect((await buildDocumentPdf(input, options)).bytes);
+  expect(proof.fonts).toContain('Sora');
+  expect(proof.fonts).toContain('Manrope');
+  expect(proof.fonts).not.toContain('Fraunces');
+  expect(proof.text).toContain('First step');
+});
 test("real sandboxed Chromium prints A4 fonts, literal text, source links, structured blocks and page numbers", async () => {
   const input = await fixture(), before = Buffer.from(input.assets[0]!.bytes), result = await buildDocumentPdf(input, options), proof = await inspect(result.bytes);
   expect(Buffer.from(result.bytes.subarray(0, 5)).toString()).toBe("%PDF-");
