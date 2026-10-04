@@ -4,7 +4,7 @@ Implementation plans for the new Ossie live here. The initial project setup is i
 
 ## Document Embed configuration — slice073
 
-[Plan073](073-document-embed.md) starts the Document Embed tab, escaped responsive/fixed iframe code and a separate authenticated preview/test viewer. Public Link access remains authoritative; private previews remain separate from future public analytics. Implementation and browser acceptance are pending. Exports, analytics, Demo distribution and deployment verification remain required.
+[Plan073](073-document-embed.md) accepts the Document Embed tab, escaped responsive/fixed iframe code and a separate authenticated preview/test viewer. Real browser checks verify chosen Link preservation, actual private/public framing, protected media, read-only/full-access changes, expiry/revocation, Copy/Test and desktop/narrow layouts. Required checks and immutable proofs pass; scoped accessibility and theme/zoom limits are recorded. Exports, analytics, Demo distribution and deployment verification remain required; commits remain local pending push authorization.
 
 ## Public Document Links — slice072
 
