@@ -85,3 +85,5 @@ export * from './demo-guide-lifecycle';
 export * from "./demo-screen-duplication";
 
 export * from './demo-screen-replacement';
+
+export * from './demo-screen-replacement-operations';
