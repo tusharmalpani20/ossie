@@ -1,15 +1,17 @@
 import {
   defaultDocumentLinkAnalyticsDateRange, validateProjectDocumentAnalytics, validateProjectDocumentAnalyticsQuery,
-  type ProjectDocumentAnalyticsQuery, type ProjectDocumentAnalytics,
+  validateDocumentAnalyticsSummary,
+  type ProjectDocumentAnalyticsQuery, type ProjectDocumentAnalytics, type DocumentAnalyticsSummary,
 } from '@ossie/shared';
 
 type Transport = (input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => ReturnType<typeof fetch>;
 export type ProjectDocumentAnalyticsView = {
-  data: ProjectDocumentAnalytics | null; query: ProjectDocumentAnalyticsQuery;
+  data: (ProjectDocumentAnalytics & { content?: DocumentAnalyticsSummary['content'] }) | null;
+  query: ProjectDocumentAnalyticsQuery;
   loading: boolean; error: string; denied: boolean; verified: boolean;
 };
 
-/** Every receipt belongs to one authorized Project, filter and fixed-size page. */
+/** Every receipt belongs to one authorized Project or Document, filter and fixed-size page. */
 export class ProjectDocumentAnalyticsController {
   view: ProjectDocumentAnalyticsView = {
     data: null, query: { ...defaultDocumentLinkAnalyticsDateRange(), status: 'all', page: 1 },
@@ -20,7 +22,8 @@ export class ProjectDocumentAnalyticsController {
   private abort: AbortController | null = null;
 
   constructor(private readonly projectId: string, private changed: () => void, private accessLost: () => void,
-    private readonly transport: Transport = (input, init) => globalThis.fetch(input, init)) {}
+    private readonly transport: Transport = (input, init) => globalThis.fetch(input, init),
+    private readonly contentId?: string) {}
 
   async load(query: ProjectDocumentAnalyticsQuery = this.view.query): Promise<void> {
     if (!this.active || this.view.denied) return;
@@ -35,7 +38,10 @@ export class ProjectDocumentAnalyticsController {
     const timeout = setTimeout(() => this.abort?.signal === signal && this.abort.abort(), 30000);
     try {
       const params = new URLSearchParams({ from: selected.from, to: selected.to, status: selected.status, page: String(selected.page) });
-      const response = await this.transport(`/api/projects/${encodeURIComponent(this.projectId)}/document-analytics?${params}`, {
+      const endpoint = this.contentId === undefined
+        ? `/api/projects/${encodeURIComponent(this.projectId)}/document-analytics`
+        : `/api/contents/${encodeURIComponent(this.contentId)}/analytics`;
+      const response = await this.transport(`${endpoint}?${params}`, {
         credentials: 'same-origin', cache: 'no-store', signal,
       });
       if (!current()) { void response.body?.cancel().catch(() => {}); return; }
@@ -65,9 +71,13 @@ export class ProjectDocumentAnalyticsController {
         text += decoder.decode();
       } catch (error) { await reader.cancel().catch(() => {}); throw error; }
       finally { reader.releaseLock(); }
-      const data = validateProjectDocumentAnalytics(JSON.parse(text));
+      const value: unknown = JSON.parse(text);
+      const summary = this.contentId === undefined ? null : validateDocumentAnalyticsSummary(value);
+      const data = this.contentId === undefined ? validateProjectDocumentAnalytics(value) : summary;
       if (!data || data.projectId !== this.projectId || data.from !== selected.from || data.to !== selected.to
         || data.status !== selected.status || data.page !== selected.page) throw new Error('Analytics scope mismatch');
+      if (this.contentId !== undefined && (!summary || summary.content.id !== this.contentId
+        || summary.content.projectId !== this.projectId)) throw new Error('Document analytics scope mismatch');
       if (current()) this.view = { ...this.view, data, verified: true };
     } catch {
       if (current()) this.view = {

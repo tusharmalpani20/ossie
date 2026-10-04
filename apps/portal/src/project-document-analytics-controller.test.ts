@@ -1,10 +1,10 @@
 import { expect, test } from 'bun:test';
-import type { ProjectDocumentAnalyticsQuery } from '@ossie/shared';
+import type { ProjectDocumentAnalyticsQuery, ProjectDocumentAnalytics, DocumentAnalyticsSummary } from '@ossie/shared';
 import { ProjectDocumentAnalyticsController } from './project-document-analytics-controller';
 
 const projectId = '01M42KX1QWGDZ4426A3XNFS4BW';
 const query: ProjectDocumentAnalyticsQuery = { from: '2026-10-01', to: '2026-10-01', status: 'all', page: 1 };
-const receipt = {
+const receipt: ProjectDocumentAnalytics = {
   ...query, projectId, asOf: '2026-10-04T00:00:00.000Z', pageSize: 25,
   totalLinks: 1, activeLinks: 1, linkedDocuments: 1, views: 4, started: 2, completed: 1,
   completionRate: .5, previousViews: 0, dailyViews: [{ date: query.from, views: 4 }],
@@ -19,6 +19,69 @@ const receipt = {
   }],
 };
 const json = (value: unknown) => Response.json(value);
+const contentId = receipt.links[0]!.link.contentId;
+const summary: DocumentAnalyticsSummary = {
+  ...receipt,
+  content: { id: contentId, projectId, kind: 'document', title: 'Current Document title' },
+};
+
+test('Document scope uses the selected Document endpoint and rejects Project-only receipts', async () => {
+  let requested = '';
+  const controller = new ProjectDocumentAnalyticsController(projectId, () => {}, () => {}, async path => {
+    requested = String(path);
+    return json(receipt);
+  }, contentId);
+  await controller.load(query);
+  expect(new URL(requested, 'http://localhost').pathname).toBe(`/api/contents/${contentId}/analytics`);
+  expect(controller.view.data).toBeNull();
+  expect(controller.view.verified).toBe(false);
+});
+
+test('Document receipts require exact selected identity, Project, kind and current row title', async () => {
+  const values = [
+    { ...summary, content: { ...summary.content, id: projectId }, links: [] , totalLinks: 0,
+      activeLinks: 0, linkedDocuments: 0, views: 0, started: 0, completed: 0, completionRate: null,
+      dailyViews: [{ date: query.from, views: 0 }] },
+    { ...summary, content: { ...summary.content, projectId: contentId } },
+    { ...summary, content: { ...summary.content, kind: 'demo' } },
+    { ...summary, content: { ...summary.content, title: 'Foreign title' } },
+    { ...summary, links: summary.links.map(row => ({ ...row, link: { ...row.link, contentId: projectId } })) },
+  ];
+  for (const value of values) {
+    const controller = new ProjectDocumentAnalyticsController(projectId, () => {}, () => {}, async () => json(value), contentId);
+    await controller.load(query);
+    expect(controller.view.data).toBeNull();
+    expect(controller.view.error).not.toBe('');
+  }
+  const controller = new ProjectDocumentAnalyticsController(projectId, () => {}, () => {}, async () => json(summary), contentId);
+  await controller.load(query);
+  expect(controller.view.data).toEqual(summary);
+  expect(controller.view.verified).toBe(true);
+  const project = new ProjectDocumentAnalyticsController(projectId, () => {}, () => {}, async () => json(summary));
+  await project.load(query);
+  expect(project.view.data).toBeNull();
+});
+
+test('changing Document scope disposes its pending title and cannot deny the new scope', async () => {
+  let finish!: (response: Response) => void;
+  let lost = 0;
+  const old = new ProjectDocumentAnalyticsController(projectId, () => {}, () => lost++,
+    () => new Promise(resolve => { finish = resolve; }), contentId);
+  const pending = old.load(query);
+  old.dispose();
+  const nextId = receipt.links[0]!.link.id;
+  const nextSummary = {
+    ...summary, content: { ...summary.content, id: nextId, title: 'Next Document' },
+    links: summary.links.map(row => ({ ...row, documentTitle: 'Next Document', link: { ...row.link, contentId: nextId } })),
+  };
+  const next = new ProjectDocumentAnalyticsController(projectId, () => {}, () => lost++, async () => json(nextSummary), nextId);
+  await next.load(query);
+  finish(new Response(null, { status: 404 }));
+  await pending;
+  expect(old.view.data).toBeNull();
+  expect(next.view.data).toEqual(nextSummary);
+  expect(lost).toBe(0);
+});
 
 test('Project receipts bind project/date/status/page and reject malformed metrics', async () => {
   const bad = [
