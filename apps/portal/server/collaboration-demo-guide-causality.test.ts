@@ -5,6 +5,18 @@ import { collaborationScratch } from './collaboration-store';
 import { assertRawDraftRecords } from './collaboration-records';
 import { changedManagedDemoGuides } from './collaboration-demo-guide-causality';
 import { changedDemoScreens } from './collaboration-demo-screen-causality';
+test.each(['assetId', 'width', 'height', 'fit'])('equal-value Screen %s ownership fences retained Screen history', key => {
+    const f = fixture();
+    try {
+        const before = collaborationScratch(Y.encodeStateAsUpdate(f.doc));
+        const screen = (f.root.get('screens') as Y.Map<Y.Map<unknown>>).get(f.screen.id)!;
+        screen.set(key, screen.get(key));
+        const after = collaborationScratch(Y.encodeStateAsUpdate(f.doc));
+        expect(after.draft).toEqual(before.draft);
+        expect(changedDemoScreens(before, after)).toEqual([f.screen.id]);
+        expect(changedManagedDemoGuides(before, after)).toEqual([f.id]);
+    } finally { f.doc.destroy(); }
+});
 function fixture() { const doc = new Y.Doc(); Y.applyUpdate(doc, buildCaptureDraft('demo', 'Demo', '', [{ assetId: createId(), width: 9, height: 7, instruction: 'Existing', altText: 'Image', sourceUrl: null, click: { x: .5, y: .5 } }]).state); const before = collaborationScratch(Y.encodeStateAsUpdate(doc)); if (before.draft.kind !== 'demo')
     throw Error(); const chapter = before.draft.chapters[0]!, screen = chapter.screens[0]!, id = createId(), gap = { screenId: screen.id, previousGuideId: screen.overlays[0]!.id, nextGuideId: null }; createDemoGuide(doc, id, { title: 'New', accessibleText: 'Target', point: { x: .2, y: .3 }, destination: { type: 'finish' } }, gap, {}); const root = doc.getMap('draft'), guide = (root.get('overlays') as Y.Map<Y.Map<unknown>>).get(id)!; return { doc, root, guide, id, gap, chapter, screen }; }
 test.each(['owner', 'deleted', 'hiddenbody', 'point', 'body', 'parentasset'])('equal-value %s ownership remains causal and private writes reject where required', kind => { const f = fixture(); try {

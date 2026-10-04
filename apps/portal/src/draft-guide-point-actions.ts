@@ -17,6 +17,7 @@ export type DraftGuidePointReview = {
   point: DemoGuidePoint;
   items: { x: DraftPointItemId; y: DraftPointItemId };
   pointId: DraftPointItemId;
+  sourceImage: string;
 };
 type Room = DraftActionControllers & {
   content: { generation: number };
@@ -32,6 +33,18 @@ function copiedId(id: DraftPointItemId | undefined): DraftPointItemId {
 }
 function snapshot(room: Room, id: string): DraftGuidePointReview {
   const point = getDraftGuidePoint(room.doc, id);
+  const screens = room.doc.getMap('draft').get('screens') as Y.Map<Y.Map<unknown>>;
+  const owner = [...screens].find(([, screen]) =>
+    (screen.get('overlayOrder') as Y.Array<string>).toArray().includes(id));
+  if (!owner) throw Error('The Guide position needs fresh review.');
+  // Replacement/Undo can return equal values with different source ownership.
+  // Freeze that context so an older numeric proposal requires fresh review.
+  const sourceImage = JSON.stringify({
+    screenId: owner[0], map: copiedId(owner[1]._item?.id),
+    fields: ['assetId', 'width', 'height', 'fit'].map(key => ({
+      key, value: owner[1].get(key), item: copiedId(owner[1]._map.get(key)?.id),
+    })),
+  });
   return {
     guideId: id,
     generation: room.content.generation,
@@ -41,6 +54,7 @@ function snapshot(room: Room, id: string): DraftGuidePointReview {
       y: copiedId(point._map.get("y")?.id),
     },
     pointId: copiedId(point._item?.id),
+    sourceImage,
   };
 }
 function sameId(a: DraftPointItemId, b: DraftPointItemId) {
@@ -81,6 +95,7 @@ export function createDraftGuidePointActions(getRoom: () => Room | null) {
         !review ||
         review.guideId !== id ||
         review.generation !== current.generation ||
+        review.sourceImage !== current.sourceImage ||
         !sameId(review.pointId, current.pointId) ||
         !sameId(review.items?.x, current.items.x) ||
         !sameId(review.items?.y, current.items.y) ||
@@ -88,7 +103,7 @@ export function createDraftGuidePointActions(getRoom: () => Room | null) {
         review.point?.y !== current.point.y
       )
         throw Error(
-          "The Guide position changed. Review its current position before applying.",
+          "The Guide position or screenshot changed. Review its current position before applying.",
         );
       room.undo.stopCapturing();
       try {

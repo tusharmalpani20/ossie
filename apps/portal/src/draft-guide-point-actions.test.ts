@@ -62,6 +62,22 @@ function fixture() {
     },
   };
 }
+test.each(['assetId', 'width', 'height', 'fit'])('a source-image %s ownership round trip requires fresh point review', key => {
+  const f = fixture(), peer = new Y.Doc();
+  try {
+    const review = f.actions.getGuidePointReview(f.id)!;
+    Y.applyUpdate(peer, Y.encodeStateAsUpdate(f.doc));
+    const screen = (peer.getMap('draft').get('screens') as Y.Map<Y.Map<unknown>>).get(f.screen.id)!;
+    const original = screen.get(key);
+    peer.transact(() => screen.set(key, original), {});
+    Y.applyUpdate(f.doc, Y.encodeStateAsUpdate(peer), peer);
+    expect(f.draft().chapters[0]!.screens[0]).toEqual(f.screen);
+    expect(() => f.actions.applyGuidePoint(f.id, review, { x: .5, y: .5 })).toThrow('changed');
+    expect(f.point.toJSON()).toEqual({x: .25, y: .75});
+    expect(f.room.history.undo).toHaveLength(0);
+    expect(f.actions.applyGuidePoint(f.id, f.actions.getGuidePointReview(f.id)!, {x: .5, y: .5})).toBe(true);
+  } finally { peer.destroy(); f.close(); }
+});
 test("Position Apply is one actor group, copies review and writes only changed coordinates including exact edges", async () => {
   const f = fixture();
   try {
