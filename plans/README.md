@@ -2,6 +2,10 @@
 
 Implementation plans for the new Ossie live here. The initial project setup is intentionally small; feature plans will be written against the new product model.
 
+## Public Document Links — slice072
+
+[Plan072](072-document-public-links.md) starts public Link creation, immutable public Document reading, expiry and revocation. The planned frozen full public path and permanent path reservations preserve URL identity through parent slug edits and Project purge. Implementation and runtime acceptance remain pending;071 private publication is the verified prerequisite. Embed configuration, analytics, exports and remaining full-application work continue afterward.
+
 ## Immutable Document Publication — slice071
 
 [Plan071](071-document-publication.md) accepts immutable Document Publication and reusable private Scroll/Slides reading while slice070 awaits its Guide decision. Saved-source review, strict original media verification, Member read-only access, role/full-access changes, stale peer review, actor Undo preservation and GET-only recovery after actual generation retirement pass two-account browser checks. Independent proofs verify exact immutable copies, receipts, Audit/media claims and declared Draft/Restore fences. Required checks and focused tests pass; the plan records reflow/accessibility limits and inspected Doop frames. Public Links, public reader/embed, exports and analytics remain required; commits are local pending push authorization.
