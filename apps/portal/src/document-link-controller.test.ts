@@ -437,3 +437,15 @@ test("full access loss cancels pending recovery and immediately clears private p
   await Promise.resolve();
   expect(f.controller.view.operation).toBeNull();
 });
+
+// The shared state machine must retain the Document wrapper's fixed kind boundary.
+test("Demo receipts cannot confirm Document operations after extraction", async () => {
+  const f = fixture();
+  f.setHandler(async path => ({operation:{...f.receipt(path),link:{...f.receipt(path).link,kind:"demo"}}}));
+  expect(await f.controller.create(f.create)).toBeNull();
+  expect(f.controller.view.phase).toBe("unknown");
+  expect(f.controller.view.operation).toBeNull();
+  f.setHandler(async path => ({operation:f.receipt(path)}));
+  expect((await f.controller.check())?.link.kind).toBe("document");
+  expect(f.calls[1]).toEqual({path:f.calls[0]!.path,body:undefined});
+});
