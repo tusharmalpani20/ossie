@@ -68,11 +68,15 @@ function snapshot(value: unknown): DemoScreen {
         const chapter = [...(root.get('chapters') as Y.Map<Y.Map<unknown>>).values()][0]!;
         chapter.set('title', new Y.Text('x'));
         const order = new Y.Array<string>();
-        screens.set(screen.id, new Y.Map<unknown>([
+        const record = new Y.Map<unknown>([
             ['id', screen.id], ['title', new Y.Text(screen.title)], ['assetId', screen.assetId],
             ['altText', new Y.Text(screen.altText)], ['width', screen.width], ['height', screen.height],
             ['fit', screen.fit], ['overlayOrder', order],
-        ]));
+        ]);
+        // Crop is an optional literal presentation value. Preserve its absence
+        // and let the native schema validate it without input normalization.
+        if (Object.hasOwn(screen, 'crop')) record.set('crop', structuredClone(screen.crop));
+        screens.set(screen.id, record);
         for (const guide of screen.overlays) {
             if (!guide || typeof guide !== 'object' || typeof guide.title !== 'string' || typeof guide.body !== 'string' || typeof guide.accessibleText !== 'string') throw conflict();
             const map = new Y.Map<unknown>([
@@ -104,6 +108,7 @@ function originalHistory(row: Row) {
         || before.id !== row.screenId || after.id !== row.screenId || before.assetId === after.assetId
         || before.title !== after.title || extensionDigest(JSON.stringify(before)) !== row.beforeDigest
         || extensionDigest(JSON.stringify(after)) !== row.afterDigest
+        || Object.hasOwn(before, 'crop') !== Object.hasOwn(after, 'crop') || !equal(before.crop, after.crop)
         || after.overlays.length !== 0 && !equal(before.overlays, after.overlays)) throw conflict();
     return { before, after };
 }
