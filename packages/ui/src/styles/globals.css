@@ -49,6 +49,23 @@
 [data-ossie-theme="atelier"] { --background:#f5f0e7; --foreground:#332b2a; --surface:#fffcf7; --secondary-background:#ebdee5; --main:#7c4d67; --main-foreground:#ffffff; --muted-ink:#625453; --accent:#ebdee5; --ink:#332b2a; --border:#91817c; --radius:4px; --shadow:0 2px 7px #332b2a20; --focus-ring:#7c4d67; --hero-glow:#ebdee5; --hero-accent:#7c4d67; --eyebrow:#e3bf86; --highlight:#c99b56; --highlight-foreground:#332b2a; --demo-card:#e9e1d4; --error:#a62948; --error-foreground:#ffffff; --font-display:"Fraunces Variable",serif; --font-body:"Source Sans 3 Variable",sans-serif; }
 [data-ossie-theme="quiet-current"] { --background:#f8fafc; --foreground:#26384a; --surface:#ffffff; --secondary-background:#e7eff8; --main:#436b9a; --main-foreground:#ffffff; --muted-ink:#526579; --accent:#e7eff8; --ink:#26384a; --border:#a6b6c8; --radius:12px; --shadow:0 2px 8px #26384a14; --focus-ring:#436b9a; --hero-glow:#e7eff8; --hero-accent:#436b9a; --eyebrow:#dce8f3; --highlight:#c8d9eb; --highlight-foreground:#26384a; --demo-card:#e9f4f4; --error:#a6284c; --error-foreground:#ffffff; --font-display:"Newsreader Variable",serif; --font-body:"Work Sans Variable",sans-serif; }
 
+/* Compatible viewer chrome swaps only control surfaces, keeping publication content tokens. */
+:root {
+  --embed-light-surface: var(--surface);
+  --embed-light-ink: var(--foreground);
+  --embed-dark-surface: var(--foreground);
+  --embed-dark-ink: var(--surface);
+}
+:root[data-ossie-theme="midnight-signal"] {
+  --embed-light-surface: var(--foreground);
+  --embed-light-ink: var(--surface);
+  --embed-dark-surface: var(--surface);
+  --embed-dark-ink: var(--foreground);
+}
+.viewer-chrome[data-embed-chrome="light"] { --surface:var(--embed-light-surface); --background:var(--embed-light-surface); --secondary-background:var(--embed-light-surface); --foreground:var(--embed-light-ink); --border:var(--embed-light-ink); }
+.viewer-chrome[data-embed-chrome="dark"] { --surface:var(--embed-dark-surface); --background:var(--embed-dark-surface); --secondary-background:var(--embed-dark-surface); --foreground:var(--embed-dark-ink); --border:var(--embed-dark-ink); }
+.viewer-chrome { color:var(--foreground); }
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
