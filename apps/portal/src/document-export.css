@@ -3,15 +3,18 @@
 .document-export-format,.document-export-result,.document-export-error,.document-export-output{padding:1rem;border:2px solid var(--border);border-radius:var(--radius);background:var(--secondary-background)}
 .document-export-format-group{border:0;padding:0;min-width:0}
 .document-export-format-group legend{font-weight:800;margin-bottom:.5rem}
-.document-export-formats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
+.document-export-formats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem}
 .document-export-format{display:flex;align-items:center;gap:.5rem;cursor:pointer;min-width:0;background:var(--surface)}
 .document-export-format:has([data-checked]){background:var(--secondary-background);border-color:var(--main)}
-.document-export-format span{display:grid;gap:.25rem}
+.document-export-format span{display:grid;gap:.25rem;min-width:0;overflow-wrap:anywhere}
 .document-export-format small{font-size:12px}
 .document-export-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.25rem 1rem;border:0;padding:0}
 .document-export-options legend{font-weight:800;margin-bottom:.5rem}
 .document-export-options label{display:flex;align-items:center;gap:.5rem;min-height:44px}
+.document-export-pdf-options{display:grid;gap:1rem;border:0;padding:0;min-width:0}
+.document-export-pdf-options legend{font-weight:800;margin-bottom:.5rem}
+.document-export-print-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;min-width:0}
 .document-export-result,.document-export-error{display:grid;gap:.75rem}
 .document-export-error{border-color:var(--error);color:var(--error)}
 .document-export-filename{overflow-wrap:anywhere;font-weight:700}
-@media(max-width:480px){.document-export-options{grid-template-columns:1fr}.document-export-format{padding:.75rem;flex-wrap:wrap}}
+@media(max-width:480px){.document-export-options,.document-export-print-fields{grid-template-columns:1fr}.document-export-format{padding:.5rem;flex-wrap:wrap}.document-export-formats{gap:.5rem}}
