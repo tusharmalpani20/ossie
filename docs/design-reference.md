@@ -858,7 +858,13 @@ Eight new actual Ossie Pop references retain the existing selected-Document repo
 | Restore retained Content confirmation | `LH38SBWG33` | `r_ijbwAXl8` |
 | Restore outcome unknown, exact Check | `_lKHZZL1WO` | `GgOF08Ppwg` |
 | Recovery deadline ended | `_PeB7PyAgh` | `wnmf3Rxc15` |
+| Initial lifecycle loading | `W6Olc5k7RX` | `CjeJ5ih0_B` |
+| Initial review failed, Retry | `uGFbqN-8RR` | `TqFxe2Ha_m` |
+| Stale Delete, preserved typed proposal | `TvbZeNsqML` | `RK6wPSq1i4` |
+| Confirmed same-Content Restore | `L3U3kFSpXC` | `iYIRmYxYs_` |
 
 Root inspected all fourteen actual renders for fit, spacing, hierarchy, visual contrast, alignment, realistic named data and original branding. Named title confirmation, illustrative dependency counts, immediate private/public unavailability and a30-day recovery boundary remain distinct from historical whole-Draft Restore. Recovery keeps the same retained Content/source and independent Link expiry/revocation. Unknown states retain one exact operation with Check and disable dismissal/repeat mutation. The deleted library retains labeled search, counts and pagination; the ended state disables Restore without claiming physical erasure. Static timeline: deleted1October2026 at12:00UTC, deadline31October at12:00UTC; restorable review12October, ended review1November.
 
-These are design targets; runtime must freshly verify metadata/counts and retain readable shared typography and44px actions. Initial loading/read failure, empty/no-match, stale, permission, pending and confirmed-restored references remain incomplete, including additional Demo variants. Static screenshots do not prove measured contrast, accessibility, authority, source conservation or implementation. [Plan087](../plans/087-content-lifecycle.md) records the separate checked contract/private-access prerequisite and remaining API/UI work.
+Root also inspected the eight continuation renders above: loading/failure withhold unverified Content titles/counts throughout the surface; failed reads offer Retry. Stale Delete preserves the typed proposal while requiring explicit fresh review before confirmation. Confirmed Restore keeps the same retained source, offers Open/Shared Links and preserves independent expiry/revocation. The corrected narrow confirmed card and both44px actions fit within844px. All seven visual criteria pass across these twenty-two renders; numeric accessibility is unverified.
+
+These are design targets; runtime must freshly verify metadata/counts and retain readable shared typography and44px actions. Empty/no-match, permission and pending references remain incomplete, including additional Demo and Restore-specific failure/stale variants. Static screenshots do not prove measured contrast, accessibility, authority, source conservation or implementation. [Plan087](../plans/087-content-lifecycle.md) records the separate checked contract/private-access prerequisite and remaining API/UI work.
