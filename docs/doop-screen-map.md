@@ -452,3 +452,20 @@ Root inspected actual blocker/ready/pending/confirmed/failure/unknown/authority-
 All eight new actual frames were screenshot reviewed for fit, spacing, hierarchy, contrast, alignment, realistic synthetic content and brand; no existing reference frames were changed. The original purple octopus, Ossie Pop typography/tokens and separate theme-swappable chart art remain. The populated example sums independent Link A 3 started/1 completed and Link B 1 started/1 completed to 4 Views, 4 Started, 2 Completed and weighted 50% completion. Publication timestamps lead row labels; Link actions/count metadata and empty/retry controls fit their exact viewports. Loading/failure never claim unknown zeros. Generic permission references remain reusable; these frames establish no new security policy.
 
 These are static design targets, not runtime or authorization evidence. The UI intentionally uses a generic heading until current Document identity is verified and keeps Apply available to supersede an older read. Runtime reporting retains full accessible rows and bounded daily tables rather than treating the artboard as a scrolling implementation. [Plan079](../plans/079-document-analytics-summary.md) records the separate measured 1/1/1 runtime fixture, source/cleanup proofs and scoped accessibility/automation limits. Demo summaries/analytics and broader distribution work remain required.
+
+## Organization appearance recovery references — slice080
+
+| State | Desktop 1280×800 | Narrow 390×844 |
+| --- | --- | --- |
+| Initial loading | `z75c3rFjx-` | `PPMlFXU0Pp` |
+| Initial read failed | `R2jZlQcf3F` | `W9yHbVnsra` |
+| Admin role lost, preview retained | `erEj6L-TJK` | `Ceh_lg7OA6` |
+| Concurrent update, fresh review | `baLSaJcDGz` | `7u8FmyCDBQ` |
+| Exact unknown operation, Check status | `4Y7X2qZFbJ` | `NimQOpWpcs` |
+| Font unavailable, Save blocked | `-kL1oePvqz` | `teBcAxhVyl` |
+
+Loading and failed initial reads withhold Current preset/font claims; shape-matched placeholders retain the settings composition, and failure offers Retry. Role loss retains the local Midnight Signal preview, explains Member authority, disables Save and keeps Cancel/Reload saved reachable. Concurrent review shows freshly confirmed Citrus Field as Current while preserving Midnight Signal as Preview; Save requires explicit review of the fresh revision.
+
+Unknown outcome retains the exact attempted preview and offers Check status while Save and Cancel remain blocked. Its copy separates the recovered operation outcome from the fresh read needed to confirm latest appearance. Font failure explicitly labels the readable system fallback as different from the selected Sora + Manrope pair, disables Save and retains Cancel/Retry fonts. Confirmed publication context uses Ossie Pop and its default Bricolage Grotesque/DM Sans pair in these synthetic examples; an Admin publication change restyles existing Links without changing immutable content.
+
+All twelve new actual renders were screenshot reviewed for fit, spacing, hierarchy, contrast, alignment, realistic content and logos. Original octopus and established Ossie Pop/settings control anatomy remain; no existing frames were edited. Desktop footer clipping was corrected before handoff, and the narrow font-failure composition keeps all three actions visible. These static references do not prove runtime recovery, permissions, font availability, keyboard behavior or accessibility. [Plan080](../plans/080-organization-appearance.md) records separate implementation and browser acceptance evidence.

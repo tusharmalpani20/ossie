@@ -827,3 +827,18 @@ Root personally inspected all eight actual1280×800/390×844 renders before hist
 Eight new actual Ossie Pop summary references cover populated, no Links, loading and request failed at 1280×800 and 390×844. The [reviewed state table](doop-screen-map.md#per-document-analytics-summary-references--slice079) records `ohcnGWDzxU`/`-DsoPKKE2r`, `xATiMIh-Kr`/`1NSnr2VEAu`, `QQ8lLWkzr2`/`f1pnVwZlh6` and `HCe4wG-0cP`/`lLlS_lDhqg`. Original octopus, semantic cards, UTC/status controls, weighted 4/4/2/50% synthetic totals, readable Publication times and visible Link/Share/Retry paths were screenshot reviewed for all seven design checkpoints. No prior frames were edited.
 
 Static synthetic totals differ from the separate runtime fixture. Generic initial/unverified headings and enabled Apply supersession are deliberate implementation refinements. [Plan079](../plans/079-document-analytics-summary.md) records actual authorization, cohort navigation, source invariants and verification limits; these frames alone prove none of those behaviors. Document reporting now has Project, selected-Document and Link scope. Demo analytics/distribution and the broader application goal remain unfinished.
+
+## Organization appearance recovery references — slice080
+
+| State | Desktop 1280×800 | Narrow 390×844 |
+| --- | --- | --- |
+| Initial loading | `z75c3rFjx-` | `PPMlFXU0Pp` |
+| Initial read failed | `R2jZlQcf3F` | `W9yHbVnsra` |
+| Admin role lost, preview retained | `erEj6L-TJK` | `Ceh_lg7OA6` |
+| Concurrent update, fresh review | `baLSaJcDGz` | `7u8FmyCDBQ` |
+| Exact unknown operation, Check status | `4Y7X2qZFbJ` | `NimQOpWpcs` |
+| Font unavailable, Save blocked | `-kL1oePvqz` | `teBcAxhVyl` |
+
+All twelve new actual renders were screenshot reviewed for fit, spacing, hierarchy, contrast, alignment, realistic synthetic content and logos. They reuse the original octopus, Ossie Pop settings shell, Internal/Publication scopes, six preset cards, labeled whole-pair font field and distinct Current/Preview states. Desktop action-row clipping was corrected; narrow font-failure cards were compacted to keep Cancel, Retry fonts and disabled Save reachable. Existing frames were preserved.
+
+The [state notes](doop-screen-map.md#organization-appearance-recovery-references--slice080) distinguish unconfirmed reads, retained previews, fresh revision review and exact-operation recovery. Publication impact copy follows [appearance-flow](appearance-flow.md): an Organization Admin change restyles existing Links without changing immutable content. These are static design targets, not runtime, font-loading, authorization or accessibility evidence. [Plan080](../plans/080-organization-appearance.md) records separate implementation and acceptance work.
