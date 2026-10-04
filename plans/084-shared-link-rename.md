@@ -1,6 +1,6 @@
 # Shared Link internal-name editing — slice084
 
-Status: planned; not implemented or accepted. Slice083 primary native checks pass; its follow-up entry/no-Link narrow checks and cleanup are completing independently. The complete application goal remains active.
+Status: contracts and client lifecycle are implemented locally; backend and UI verification are in progress. Rename is not yet accepted. Slice083 is accepted within its recorded native limits and all owned fixtures are cleaned. The complete application goal remains active.
 
 ## Purpose and boundaries
 
@@ -20,6 +20,8 @@ Add exact GET/POST `/api/contents/:id/link-rename-operations/:actorUuid` through
 
 Historical Create/Revoke/Rename receipts retain their original name/revision and validate proposal digest, action/actor/content/Link/Audit binding before comparing only immutable facts with freshly verified current storage. Revoke after Rename uses the current overall revision and publishes a complete latest-state Audit. Extend bounded batched Project/Document/Demo rollup validation with latest-state Audits; public/private reader/media/preview/per-Link paths continue through the same stored-Link validators. Keep permanent URL reservations and existing purge ordering; scrub private operation metadata during purge.
 
+Current management authorization remains required before every POST, including an exact replay. The established tests require403 after management loss; own exact GET can still recover under current read authority. Rename preserves that split rather than granting an extra POST privilege.
+
 ## Client and UI
 
 Extend the existing fixed Document/Demo validator bundles and shared operation controller; never infer or rewrite receipt kinds. Copy the reviewed proposal before asynchronous work, bind the receipt to exact UUID/action/content/Project/Link/name/revision, block duplicate or other Link writes while pending/unknown, and use GET-only outcome checking before another POST. Keep confirmed current list data separate from the historical operation result: refresh authorized current metadata after success/recovery without replacing an old receipt with that newer value. Dispose/late-response and permission fences remain intact.
@@ -31,3 +33,9 @@ Reuse shared Dialog/Button/Field/Input/status art/tokens in the existing Share s
 Meaningful failing strict-contract/controller/actual HTTP tests precede implementation. Verify both kinds, repeated rename→revoke→rename sequencing, renamed public/private/analytics reads, old Create/Revoke/Rename outcome recovery after newer mutations, strict wrong scope/kind/UUID/action/proposal, stale/no-change/concurrent reviews, corrupted latest and historical Audit/receipt bindings, Member/outsider/extension rejection, management/full-access changes and late-session/abort rollback. A populated forward-migration fixture proves old active/expired/revoked rows and exact legacy receipts survive. Pin Draft/native/history/Publications/media/URL reservations/visitor events outside declared Link/Audit/Project mutations.
 
 Root reviews delegated bounded work and saves small contracts, migration/integrity, routes/controller and UI checkpoints as they become coherent. Run relevant focused checks and required `bun run check`. Native synthetic desktop1280×800/narrow390×844 checks cover valid/invalid/pending/definite failure/unknown GET-only recovery, stale peer label, read-only/full-access clearing, keyboard return, unchanged public rendering/analytics and exact source proofs. Compare actual layout to the inspected Doop frames. Confirm owned original terminal handles before exact fixture cleanup. Record limitations; no deployed route/migration, full theme/zoom/touch acceptance or pushed commit is implied.
+
+## Preparation evidence
+
+Shared checkpoint5b6ceaa adds strict Rename proposals/content-bound canonical digests and fixed-kind Rename receipts while retaining historical Create/Revoke orientation. Initial focused RED has2 failures from missing Rename exports/unsupported receipt; final delegated shared regressions pass24/319, shared tsc and diff checks. Root independently passes21tests/276assertions across the actual four new/legacy Link/Project contract files (`/tmp/ossie-link-rename-contract-root-084.log`); required preparation workspace check54265 exits0 (`/tmp/ossie-link-rename-preparation-workspace-084.log`). This is contract preparation, not mounted Rename acceptance.
+
+Root client tests first fail4/4 because the Rename methods do not exist. The existing shared operation controller now submits the exact Rename family, freezes caller and visible proposals before notifications, binds UUID/action/content/Project/Link/name/next revision, and retains GET-only unknown recovery through management loss. The hook invalidates current review after Rename just as after Revoke and refreshes current metadata independently of the historical receipt. New and existing fixed Document/Demo tests pass35/430 (`/tmp/ossie-link-rename-controller-green-084.log`); portal typecheck56976 exits0. Final full workspace, mounted UI, complete backend and native acceptance remain pending. Backend meaningful real HTTP RED confirms playable Publication/Link setup and then rename404 instead of200; its fixtures tear down normally before migration/API implementation.
