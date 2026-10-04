@@ -847,6 +847,18 @@ The [state notes](doop-screen-map.md#organization-appearance-recovery-references
 
 Eight new actual Ossie Pop references retain the existing selected-Document reporting composition: populated `vglsWZ7nzx`/`vU61DLBotS`, no Links `QOyB_e1_7v`/`a6ZPb_XRE9`, loading `_HQM4rNOKU`/`xdwtJwJN_h`, request failure `upanesSuwC`/`7TnBTl8o1D` (desktop1280×800/narrow390×844). Root inspected every screenshot for fit, spacing, hierarchy, contrast, alignment, realistic named data and original branding. Populated synthetic4/4/2/50% totals are weighted; only an explicit Finish completes a Demo. Publication times are UTC, loading/failure use generic unverified headings, and independent SVG art distinguishes zero from unavailable. Static screenshots do not prove runtime counts, keyboard, authorization, all-theme or zoom behavior. Slice083 records separate implementation and acceptance work.
 
-## Whole Content Delete confirmation — slice087
+## Whole Content lifecycle — slice087
 
-Desktop `yOw2r680tH` (1280×800) and narrow `eTkR_NDDMV` (390×844) show the named whole-Document confirmation, with the same Demo pattern documented in metadata. Root inspected both actual renders: grouped illustrative counts, 30-day recovery warning, independently expired/revoked Links, retained-source boundary, exact title field, Cancel and Delete Document fit with reachable44px actions and the original octopus. Fit, spacing, hierarchy, visual contrast, alignment, realistic named data and branding pass. These are static targets; counts must be freshly verified by the server. Full Demo/Delete/Restore/pending/unknown/denial references and runtime acceptance remain required in [plan087](../plans/087-content-lifecycle.md).
+| State | Desktop1280×800 | Narrow390×844 |
+| --- | --- | --- |
+| Document Delete confirmation | `yOw2r680tH` | `eTkR_NDDMV` |
+| Demo Delete confirmation | `X7_sW2uggX` | `MKqZToRSnX` |
+| Delete outcome unknown, exact Check | `4WC8dojfTT` | `aEf6HF0jkD` |
+| Deleted/restorable library | `kcO6ndGz8a` | `tdZbDvxMzN` |
+| Restore retained Content confirmation | `LH38SBWG33` | `r_ijbwAXl8` |
+| Restore outcome unknown, exact Check | `_lKHZZL1WO` | `GgOF08Ppwg` |
+| Recovery deadline ended | `_PeB7PyAgh` | `wnmf3Rxc15` |
+
+Root inspected all fourteen actual renders for fit, spacing, hierarchy, visual contrast, alignment, realistic named data and original branding. Named title confirmation, illustrative dependency counts, immediate private/public unavailability and a30-day recovery boundary remain distinct from historical whole-Draft Restore. Recovery keeps the same retained Content/source and independent Link expiry/revocation. Unknown states retain one exact operation with Check and disable dismissal/repeat mutation. The deleted library retains labeled search, counts and pagination; the ended state disables Restore without claiming physical erasure. Static timeline: deleted1October2026 at12:00UTC, deadline31October at12:00UTC; restorable review12October, ended review1November.
+
+These are design targets; runtime must freshly verify metadata/counts and retain readable shared typography and44px actions. Initial loading/read failure, empty/no-match, stale, permission, pending and confirmed-restored references remain incomplete, including additional Demo variants. Static screenshots do not prove measured contrast, accessibility, authority, source conservation or implementation. [Plan087](../plans/087-content-lifecycle.md) records the separate checked contract/private-access prerequisite and remaining API/UI work.
