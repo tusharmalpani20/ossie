@@ -13,6 +13,7 @@ import {
 import { Input } from "@ossie/ui/components/input";
 import { ProjectsLibrary, ProjectScreen } from "./Projects";
 import { OrganizationMembers } from "./OrganizationMembers";
+import { OrganizationAppearance } from "./OrganizationAppearance";
 import {
   guardNavigationAction,
   navigate,
@@ -403,6 +404,7 @@ export function App() {
                     Invitations
                   </Button>
                 )}
+                <Button variant={tab === 'appearance' && !projectId ? 'default' : 'neutral'} onClick={() => navigate('/?tab=appearance')}>Appearance</Button>
               </nav>{" "}
             </>
           )}
@@ -447,6 +449,10 @@ export function App() {
                   onBack={() => navigate(returnPath)}
                   onAccessLost={projectAccessLost}
                 />
+              ) : tab === "appearance" ? (
+                <OrganizationAppearance key={organization.id} organization={organization} actorId={session.user!.id}
+                  onBack={() => navigate('/?tab=projects')} onSessionRefresh={() => void refresh()}
+                  onAccessLost={() => forgetOrganization(organization.id)} />
               ) : tab === "members" ? (
                 <OrganizationMembers
                   key={organization.id}
