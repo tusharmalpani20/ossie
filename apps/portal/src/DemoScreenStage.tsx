@@ -8,10 +8,13 @@ import { api } from "./api";
 import { mediaError, type MediaAsset } from "./media-types";
 import { displayedImageBounds, moveGuidePoint, pointFromPointer, type GuidePoint } from "./demo-guide-position";
 import type { useDemoGuidePosition } from "./useDemoGuidePosition";
-import { publicDemoImageUrl, readPublicDemoImage } from "./public-demo-image";
+import { publicDemoImageUrl, readPublicDemoImage, privateDemoPreviewImageUrl, readPrivateDemoPreviewImage } from "./public-demo-image";
 
-type MediaScope = { projectId: string; publicMediaBase?: never } | { projectId?: never; publicMediaBase: string };
-type Props = MediaScope & {
+export type DemoScreenMediaScope =
+  | { projectId: string; publicMediaBase?: never; privatePreviewMediaBase?: never }
+  | { projectId?: never; publicMediaBase: string; privatePreviewMediaBase?: never }
+  | { projectId?: never; publicMediaBase?: never; privatePreviewMediaBase: string };
+type Props = DemoScreenMediaScope & {
   screen: DemoScreen;
   resetKey: string;
   onFailure: (reason: unknown) => Promise<boolean>;
@@ -30,11 +33,12 @@ type Props = MediaScope & {
 
 /** Selection and generation changes remove the previous protected image immediately. */
 export function DemoScreenStage(props: Props) {
-  const scope = props.publicMediaBase !== undefined ? `public:${props.publicMediaBase}` : `project:${props.projectId}`;
+  const scope = props.publicMediaBase !== undefined ? `public:${props.publicMediaBase}`
+    : props.privatePreviewMediaBase !== undefined ? `private-preview:${props.privatePreviewMediaBase}` : `project:${props.projectId}`;
   return <ScreenImage key={`${scope}:${props.screen.id}:${props.screen.assetId}:${props.resetKey}`} {...props} />;
 }
 
-function ScreenImage({ projectId, publicMediaBase, screen, onFailure, position, selectedGuideId, onSelectGuide, playback, positionDisabled, appearance, onReady, placement, editorZoom, onReplace, replaceDisabled }: Props) {
+function ScreenImage({ projectId, publicMediaBase, privatePreviewMediaBase, screen, onFailure, position, selectedGuideId, onSelectGuide, playback, positionDisabled, appearance, onReady, placement, editorZoom, onReplace, replaceDisabled }: Props) {
   const [loaded, setLoaded] = useState(false);
   const [zoom, setZoom] = useState<DemoStageZoom>("fit");
   const [availableWidth, setAvailableWidth] = useState(0);
@@ -71,6 +75,7 @@ function ScreenImage({ projectId, publicMediaBase, screen, onFailure, position, 
   ready.current = onReady;
   failure.current = onFailure;
   const base = publicMediaBase !== undefined ? `${publicMediaBase}/${encodeURIComponent(screen.assetId)}`
+    : privatePreviewMediaBase !== undefined ? `${privatePreviewMediaBase}/${encodeURIComponent(screen.assetId)}`
     : `/api/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(screen.assetId)}`;
   useEffect(() => {
     let active = true;
@@ -80,6 +85,7 @@ function ScreenImage({ projectId, publicMediaBase, screen, onFailure, position, 
     setLoaded(false);
     ready.current?.(screen.id, false);
     const metadata = publicMediaBase !== undefined ? readPublicDemoImage(publicMediaBase, screen, { signal: abort.signal })
+      : privatePreviewMediaBase !== undefined ? readPrivateDemoPreviewImage(privatePreviewMediaBase, screen, { signal: abort.signal })
       : api<{ asset: MediaAsset }>(base).then(value => {
         if (value.asset.projectId !== projectId) throw new Error("The screenshot scope could not be confirmed.");
         return value.asset;
@@ -96,7 +102,7 @@ function ScreenImage({ projectId, publicMediaBase, screen, onFailure, position, 
       if (active) setError(mediaError(reason));
     });
     return () => { active = false; abort.abort(); position?.cancel(); ready.current?.(screen.id, false); };
-  }, [base, attempt, projectId, publicMediaBase, screen.assetId, screen.width, screen.height]);
+  }, [base, attempt, projectId, publicMediaBase, privatePreviewMediaBase, screen.assetId, screen.width, screen.height]);
   return <figure className="demo-screen-stage">
     {editorZoom && <div className="demo-stage-zoom-controls">
       <label>Stage zoom<Select value={zoom} onValueChange={value => changeZoom(value as DemoStageZoom)} disabled={!loaded || !!error}>
@@ -122,8 +128,9 @@ function ScreenImage({ projectId, publicMediaBase, screen, onFailure, position, 
           proposed.current?.focus();
         }}>
         <img ref={image} src={publicMediaBase !== undefined ? publicDemoImageUrl(publicMediaBase, screen.assetId, asset.mimeType, attempt)
+          : privatePreviewMediaBase !== undefined ? privateDemoPreviewImageUrl(privatePreviewMediaBase, screen.assetId, asset.mimeType, attempt)
           : `${base}/${asset.mimeType === "image/gif" ? "thumbnail" : "original"}?v=${attempt}`} alt={screen.altText}
-          referrerPolicy={publicMediaBase !== undefined ? "no-referrer" : undefined}
+          referrerPolicy={publicMediaBase !== undefined || privatePreviewMediaBase !== undefined ? "no-referrer" : undefined}
           onLoad={() => { setLoaded(true); ready.current?.(screen.id, true); }} onError={() => {
             position?.cancel();
             setLoaded(false);

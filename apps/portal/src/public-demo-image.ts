@@ -19,6 +19,15 @@ export function publicDemoImageUrl(base: string, assetId: string, mimeType: stri
   if (!mimes.includes(mimeType) || !Number.isSafeInteger(attempt) || attempt < 0) return failure();
   return `${assetPath(base, assetId)}/${mimeType === "image/gif" ? "thumbnail" : "original"}?readerRetry=${attempt}`;
 }
+function privatePreviewAssetPath(base: string, assetId: string): string {
+  if (typeof base !== "string" || typeof assetId !== "string" || !id.test(assetId) ||
+    !/^\/api\/contents\/[0-7][0-9A-HJKMNP-TV-Z]{25}\/links\/[0-7][0-9A-HJKMNP-TV-Z]{25}\/demo-preview\/media$/.test(base)) return failure();
+  return `${base}/${assetId}`;
+}
+export function privateDemoPreviewImageUrl(base: string, assetId: string, mimeType: string, attempt: number): string {
+  if (!mimes.includes(mimeType) || !Number.isSafeInteger(attempt) || attempt < 0) return failure();
+  return `${privatePreviewAssetPath(base, assetId)}/${mimeType === "image/gif" ? "thumbnail" : "original"}?readerRetry=${attempt}`;
+}
 function exact(value: unknown, keys: string[]): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value) || Object.getPrototypeOf(value) !== Object.prototype ||
     Object.keys(value).length !== keys.length || Object.keys(value).some(key => !keys.includes(key))) return failure();
@@ -34,9 +43,19 @@ async function abortable<T>(pending: Promise<T>, signal: AbortSignal): Promise<T
 
 /** Reduced anonymous metadata is independent of the authenticated Project API. */
 export async function readPublicDemoImage(base: string, screen: { assetId: string; width: number; height: number },
+  options?: { signal?: AbortSignal }, transport?: PublicDemoImageTransport,
+  schedule?: PublicDemoImageDeadline): Promise<PublicDemoImage> {
+  return readImage(assetPath(base, screen.assetId), screen, "omit", options, transport, schedule);
+}
+/** Authenticated Link previews have a separate fixed route and credential policy. */
+export async function readPrivateDemoPreviewImage(base: string, screen: { assetId: string; width: number; height: number },
+  options?: { signal?: AbortSignal }, transport?: PublicDemoImageTransport,
+  schedule?: PublicDemoImageDeadline): Promise<PublicDemoImage> {
+  return readImage(privatePreviewAssetPath(base, screen.assetId), screen, "same-origin", options, transport, schedule);
+}
+async function readImage(path: string, screen: { assetId: string; width: number; height: number }, credentials: "omit" | "same-origin",
   options?: { signal?: AbortSignal }, transport: PublicDemoImageTransport = (input, init) => globalThis.fetch(input, init),
   schedule: PublicDemoImageDeadline = deadline): Promise<PublicDemoImage> {
-  const path = assetPath(base, screen.assetId);
   if ([screen.width, screen.height].some(value => !Number.isSafeInteger(value) || value < 1 || value > 32768)) return failure();
   const abort = new AbortController(), close = () => abort.abort();
   if (options?.signal?.aborted) return failure();
@@ -45,7 +64,7 @@ export async function readPublicDemoImage(base: string, screen: { assetId: strin
   const cancelDeadline = schedule(() => { if (!settled) close(); });
   let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
   try {
-    const pending = transport(path, { credentials: "omit", cache: "no-store", redirect: "error", signal: abort.signal });
+    const pending = transport(path, { credentials, cache: "no-store", redirect: "error", signal: abort.signal });
     pending.then(response => { if (abort.signal.aborted) void response.body?.cancel().catch(() => {}); }, () => {});
     const response = await abortable(pending, abort.signal);
     if (!response.ok) { void response.body?.cancel().catch(() => {}); throw new ApiError("The shared screenshot is unavailable.", response.status); }
