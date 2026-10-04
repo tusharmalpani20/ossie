@@ -526,6 +526,10 @@ export function ProjectLifecycle({
                   <dd>{status.dependencies.sharedLinks}</dd>
                 </div>
                 <div>
+                  <dt>Retained anonymous analytics records</dt>
+                  <dd>{status.dependencies.analyticsEvents}</dd>
+                </div>
+                <div>
                   <dt>Project Members</dt>
                   <dd>{status.dependencies.memberships}</dd>
                 </div>

@@ -11,6 +11,7 @@ export type ProjectDependencies = {
   draftHistory: number;
   publications: number;
   sharedLinks: number;
+  analyticsEvents: number;
 };
 export type ProjectLifecycleState = {
   project: Project & {
