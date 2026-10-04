@@ -1,10 +1,12 @@
 export const documentExportThemes = ['ossie-pop', 'confetti', 'midnight-signal', 'citrus-field', 'atelier', 'quiet-current'] as const;
 export type DocumentExportTheme = typeof documentExportThemes[number];
-export const documentExportFormats = ['html', 'markdown'] as const;
+export const documentExportFormats = ['html', 'markdown', 'pdf'] as const;
 export type DocumentExportFormat = typeof documentExportFormats[number];
 export type DocumentExportSource = { kind: 'publication'; publicationId: string } | { kind: 'draft'; generation: number; revision: number; draftDigest: string };
 export type DocumentExportOptions = { includeContents: boolean; includeSourceLinks: boolean; includeCaptions: boolean; themeColors: boolean };
-export type DocumentExportProposal = { source: DocumentExportSource; format: DocumentExportFormat; publicationTheme: DocumentExportTheme; options: DocumentExportOptions };
+export type DocumentExportPdfOptions = { pageSize: 'a4' | 'letter'; orientation: 'portrait' | 'landscape'; includeCover: boolean; printBackground: boolean; imageQuality: 'original' | 'compact' };
+type DocumentExportCommon = { source: DocumentExportSource; publicationTheme: DocumentExportTheme; options: DocumentExportOptions };
+export type DocumentExportProposal = DocumentExportCommon & ({ format: 'html' | 'markdown' } | { format: 'pdf'; pdf: DocumentExportPdfOptions });
 function exactObject(value: unknown, keys: readonly string[]): Record<string, unknown> | null {
   if (!value || typeof value !== 'object' || Array.isArray(value) || Object.getPrototypeOf(value) !== Object.prototype) return null;
   const v = value as Record<string, unknown>;
@@ -30,14 +32,23 @@ function source(value: unknown): DocumentExportSource | null {
 
 /** A source is a retained immutable copy or an exact saved fence, never a mutable client snapshot. */
 export function validateDocumentExportProposal(value: unknown): DocumentExportProposal | null {
-  const v = exactObject(value, ['source', 'format', 'publicationTheme', 'options']);
+  const isPdf = !!value && typeof value === 'object' && (value as { format?: unknown }).format === 'pdf';
+  const v = exactObject(value, isPdf ? ['source', 'format', 'publicationTheme', 'options', 'pdf'] : ['source', 'format', 'publicationTheme', 'options']);
   if (!v || !documentExportFormats.includes(v.format as DocumentExportFormat) || !documentExportThemes.includes(v.publicationTheme as DocumentExportTheme)) return null;
   const selected = source(v.source);
   const options = exactObject(v.options, ['includeContents', 'includeSourceLinks', 'includeCaptions', 'themeColors']);
   if (!selected || !options || Object.values(options).some(option => typeof option !== 'boolean')) return null;
-  return { source: selected, format: v.format as DocumentExportFormat, publicationTheme: v.publicationTheme as DocumentExportTheme,
+  const common = { source: selected, publicationTheme: v.publicationTheme as DocumentExportTheme,
     options: { includeContents: options.includeContents as boolean, includeSourceLinks: options.includeSourceLinks as boolean,
       includeCaptions: options.includeCaptions as boolean, themeColors: options.themeColors as boolean } };
+  if (v.format === 'pdf') {
+    const pdf = exactObject(v.pdf, ['pageSize', 'orientation', 'includeCover', 'printBackground', 'imageQuality']);
+    if (!pdf || (pdf.pageSize !== 'a4' && pdf.pageSize !== 'letter') || (pdf.orientation !== 'portrait' && pdf.orientation !== 'landscape') ||
+      typeof pdf.includeCover !== 'boolean' || typeof pdf.printBackground !== 'boolean' || (pdf.imageQuality !== 'original' && pdf.imageQuality !== 'compact')) return null;
+    return { source: common.source, format: 'pdf', publicationTheme: common.publicationTheme, options: common.options,
+      pdf: { pageSize: pdf.pageSize, orientation: pdf.orientation, includeCover: pdf.includeCover, printBackground: pdf.printBackground, imageQuality: pdf.imageQuality } };
+  }
+  return { source: common.source, format: v.format as 'html' | 'markdown', publicationTheme: common.publicationTheme, options: common.options };
 }
 
 /** Stable validated ordering binds retries to the same reviewed source, theme and options. */
@@ -51,7 +62,8 @@ export function canonicalDocumentExportProposal(proposal: DocumentExportProposal
 export function documentExportFilename(title: string, selected: DocumentExportSource, format: DocumentExportFormat = 'html'): string {
   const config = source(selected);
   if (!config || !documentExportFormats.includes(format)) throw new Error('This Document export source or format is invalid.');
-  const suffix = config.kind === 'draft' ? `-unpublished-draft-${format}.zip` : `-${format}.zip`;
+  const extension = format === 'pdf' ? 'pdf' : 'zip';
+  const suffix = config.kind === 'draft' ? `-unpublished-draft-${format}.${extension}` : `-${format}.${extension}`;
   const stem = title.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 99 - suffix.length).replace(/-+$/g, '') || 'document';
   return stem + suffix;

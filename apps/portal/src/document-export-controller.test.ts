@@ -6,8 +6,8 @@ const review: DocumentExportReview = { content: { id: contentId, projectId, titl
 const proposal: DocumentExportProposal = { source: review.draft.source, format: 'html', publicationTheme: 'ossie-pop', options: { includeContents: true, includeCaptions: true, includeSourceLinks: true, themeColors: true } };
 const zip = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 1, 2, 3, 4]);
 async function hash(bytes: Uint8Array | string) { return [...new Uint8Array(await crypto.subtle.digest('SHA-256', (typeof bytes === 'string' ? new TextEncoder().encode(bytes) : bytes) as BufferSource))].map(b => b.toString(16).padStart(2, '0')).join(''); }
-async function receipt(requestId: string, overrides: Record<string, string> = {}, bytes = zip, selected = proposal): Promise<Response> {
-  return new Response(bytes, { headers: { 'Content-Type': 'application/zip', 'Content-Length': String(bytes.byteLength), 'X-Ossie-Export-Request': requestId, 'X-Ossie-Export-Proposal': await hash(canonicalDocumentExportProposal(selected)), 'X-Ossie-Export-Sha256': await hash(bytes), 'X-Ossie-Export-Filename': `guide-unpublished-draft-${selected.format}.zip`, ...overrides } });
+async function receipt(requestId: string, overrides: Record<string, string> = {}, bytes: Uint8Array = zip, selected = proposal): Promise<Response> {
+  return new Response(new Uint8Array(bytes), { headers: { 'Content-Type': selected.format === 'pdf' ? 'application/pdf' : 'application/zip', 'Content-Length': String(bytes.byteLength), 'X-Ossie-Export-Request': requestId, 'X-Ossie-Export-Proposal': await hash(canonicalDocumentExportProposal(selected)), 'X-Ossie-Export-Sha256': await hash(bytes), 'X-Ossie-Export-Filename': `guide-unpublished-draft-${selected.format}.${selected.format === 'pdf' ? 'pdf' : 'zip'}`, ...overrides } });
 }
 function deferred<T>() { let resolve!: (value: T) => void; const promise = new Promise<T>(done => { resolve = done; }); return { promise, resolve }; }
 const pathId = (input: Parameters<typeof fetch>[0]) => String(input).split('/').at(-1)!;
@@ -149,4 +149,35 @@ test('a changed configuration after failed preparation succeeds only after a fre
   expect(await controller.loadReview()).toEqual(review);
   expect((await controller.prepare(markdown))?.proposal.format).toBe('markdown');
   expect(posts).toBe(2); expect(reviews).toBe(2);
+});
+
+const pdfProposal: DocumentExportProposal & { format: 'pdf' } = { ...proposal, format: 'pdf', pdf: { pageSize: 'a4', orientation: 'portrait', includeCover: true, printBackground: true, imageQuality: 'original' } };
+const pdfBytes = new TextEncoder().encode('%PDF-1.7\nsynthetic checked bytes');
+test('PDF print settings freeze before observers reenter and its complete receipt is available only through explicit authorization', async () => {
+  let controller!: DocumentExportController, reentered = false; const bodies: string[] = [];
+  controller = new DocumentExportController(contentId, projectId, () => {
+    if (controller.view.phase === 'preparing' && !reentered) { reentered = true; void controller.prepare(proposal); }
+  }, () => {}, async (input, init) => {
+    if (init?.method !== 'POST') return Response.json(review);
+    bodies.push(String(init.body)); return receipt(pathId(input), {}, pdfBytes, pdfProposal);
+  });
+  await controller.loadReview(); const mutable = structuredClone(pdfProposal), pending = controller.prepare(mutable);
+  mutable.pdf.orientation = 'landscape';
+  const artifact = await pending;
+  expect(artifact?.bytes).toEqual(pdfBytes); expect(artifact?.filename).toBe('guide-unpublished-draft-pdf.pdf');
+  expect(artifact?.proposal).toEqual(pdfProposal); expect(Object.isFrozen((artifact?.proposal as unknown as { pdf: object })?.pdf)).toBe(true);
+  expect(bodies).toEqual([canonicalDocumentExportProposal(pdfProposal)]); expect(await controller.authorizeDownload()).toBe(artifact);
+});
+
+test('PDF and ZIP receipts reject cross-format filenames, MIME and body signatures despite correct integrity digests', async () => {
+  const cases: [DocumentExportProposal, Record<string, string>, Uint8Array][] = [
+    [pdfProposal, { 'X-Ossie-Export-Filename': 'guide-unpublished-draft-html.zip' }, pdfBytes],
+    [pdfProposal, { 'Content-Type': 'application/zip' }, pdfBytes], [pdfProposal, {}, zip],
+    [proposal, { 'X-Ossie-Export-Filename': 'guide-unpublished-draft-pdf.pdf' }, zip], [proposal, {}, pdfBytes],
+  ];
+  for (const [selected, headers, bytes] of cases) {
+    const controller = new DocumentExportController(contentId, projectId, () => {}, () => {}, async (input, init) =>
+      init?.method === 'POST' ? receipt(pathId(input), headers, bytes, selected) : Response.json(review));
+    await controller.loadReview(); expect(await controller.prepare(selected)).toBeNull(); expect(controller.view.artifact).toBeNull();
+  }
 });

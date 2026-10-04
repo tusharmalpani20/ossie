@@ -105,7 +105,7 @@ export class DocumentExportController {
       canonical = canonicalDocumentExportProposal(proposal); frozen = JSON.parse(canonical) as DocumentExportProposal;
       const r = this.view.review;
       if (frozen.publicationTheme !== r.publicationTheme || frozen.source.kind === 'draft' && (!r.canExportDraft || JSON.stringify(frozen.source) !== JSON.stringify(r.draft.source))) return invalid();
-      Object.freeze(frozen.source); Object.freeze(frozen.options); Object.freeze(frozen);
+      Object.freeze(frozen.source); Object.freeze(frozen.options); if (frozen.format === 'pdf') Object.freeze(frozen.pdf); Object.freeze(frozen);
     } catch { this.view.error = 'Review the selected source and current publication theme before preparing this export.'; this.view.phase = 'error'; this.changed(); return null; }
     // Freeze identity and acquire the local gate before any observer can reenter.
     const requestId = crypto.randomUUID(), sequence = this.begin();
@@ -120,15 +120,17 @@ export class DocumentExportController {
       if (!this.current(sequence)) return null;
       if (!response.ok) return await this.responseError(response, sequence);
       const filename = response.headers.get('X-Ossie-Export-Filename'), declared = response.headers.get('Content-Length');
-      if (response.headers.get('Content-Type') !== 'application/zip' || response.headers.get('X-Ossie-Export-Request') !== requestId ||
+      const extension = frozen.format === 'pdf' ? 'pdf' : 'zip', mime = frozen.format === 'pdf' ? 'application/pdf' : 'application/zip';
+      if (response.headers.get('Content-Type') !== mime || response.headers.get('X-Ossie-Export-Request') !== requestId ||
         response.headers.get('X-Ossie-Export-Proposal') !== proposalDigest || !filename || filename.length >= 100 ||
-        !/^[a-z0-9]+(?:-[a-z0-9]+)*\.zip$/.test(filename) || !filename.endsWith(`-${frozen.format}.zip`) ||
-        frozen.source.kind === 'draft' && !filename.endsWith(`-unpublished-draft-${frozen.format}.zip`) ||
+        !/^[a-z0-9]+(?:-[a-z0-9]+)*\.(zip|pdf)$/.test(filename) || !filename.endsWith(`-${frozen.format}.${extension}`) ||
+        frozen.source.kind === 'draft' && !filename.endsWith(`-unpublished-draft-${frozen.format}.${extension}`) ||
         !declared || !/^[1-9][0-9]*$/.test(declared) || !Number.isSafeInteger(Number(declared)) || Number(declared) > DOCUMENT_EXPORT_MAX_RESPONSE_BYTES) return invalid();
       const expectedDigest = response.headers.get('X-Ossie-Export-Sha256');
       if (!expectedDigest || !/^[0-9a-f]{64}$/.test(expectedDigest)) return invalid();
       const bytes = await body(response, Math.min(Number(declared), DOCUMENT_EXPORT_MAX_RESPONSE_BYTES), () => this.current(sequence));
-      if (bytes.byteLength !== Number(declared) || bytes.length < 4 || bytes[0] !== 0x50 || bytes[1] !== 0x4b || bytes[2] !== 3 || bytes[3] !== 4 || await hash(bytes) !== expectedDigest) return invalid();
+      const signature = frozen.format === 'pdf' ? [0x25, 0x50, 0x44, 0x46, 0x2d] : [0x50, 0x4b, 3, 4];
+      if (bytes.byteLength !== Number(declared) || bytes.length < signature.length || signature.some((byte, index) => bytes[index] !== byte) || await hash(bytes) !== expectedDigest) return invalid();
       if (!this.current(sequence)) return null;
       const artifact = { bytes, filename, requestId, proposal: frozen }; this.view.artifact = artifact; this.view.phase = 'ready'; return artifact;
     } catch (error) {

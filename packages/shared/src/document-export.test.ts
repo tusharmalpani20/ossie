@@ -54,6 +54,22 @@ test('Markdown is a distinct validated canonical format with bounded clearly lab
   expect(documentExportFilename('Research Guide', publication.source, 'markdown')).toBe('research-guide-markdown.zip');
   expect(documentExportFilename('Research Guide', draft.source, 'markdown')).toBe('research-guide-unpublished-draft-markdown.zip');
   expect(documentExportFilename('x'.repeat(1000), draft.source, 'markdown').length).toBeLessThan(100);
-  expect(() => documentExportFilename('Guide', draft.source, 'pdf' as never)).toThrow();
+  expect(() => documentExportFilename('Guide', draft.source, 'docx' as never)).toThrow();
   expect(validateDocumentExportProposal({ ...markdown, format: 'Markdown' })).toBeNull();
+});
+
+test('PDF requires exact print settings while ZIP formats reject every print configuration', () => {
+  const pdf: DocumentExportProposal = { ...draft, format: 'pdf', pdf: { pageSize: 'a4', orientation: 'portrait', includeCover: true, printBackground: true, imageQuality: 'original' } };
+  expect(validateDocumentExportProposal(pdf)).toEqual(pdf);
+  expect(canonicalDocumentExportProposal(pdf)).toBe(JSON.stringify(pdf));
+  expect(validateDocumentExportProposal({ ...pdf, pdf: { pageSize: 'letter', orientation: 'landscape', includeCover: false, printBackground: false, imageQuality: 'compact' } })).not.toBeNull();
+  for (const print of [null, {}, { ...pdf.pdf, pageSize: 'a3' }, { ...pdf.pdf, orientation: 'auto' }, { ...pdf.pdf, includeCover: 'true' },
+    { ...pdf.pdf, printBackground: 1 }, { ...pdf.pdf, imageQuality: 'lossless' }, { ...pdf.pdf, extra: true },
+    { pageSize: 'a4', orientation: 'portrait', includeCover: true, imageQuality: 'original' }]) expect(validateDocumentExportProposal({ ...pdf, pdf: print })).toBeNull();
+  expect(validateDocumentExportProposal({ ...draft, format: 'pdf' })).toBeNull();
+  expect(validateDocumentExportProposal({ ...pdf, format: 'html' })).toBeNull();
+  expect(validateDocumentExportProposal({ ...pdf, format: 'markdown' })).toBeNull();
+  expect(documentExportFilename('Research Guide', publication.source, 'pdf')).toBe('research-guide-pdf.pdf');
+  expect(documentExportFilename('Research Guide', draft.source, 'pdf')).toBe('research-guide-unpublished-draft-pdf.pdf');
+  expect(documentExportFilename('x'.repeat(1000), draft.source, 'pdf').length).toBeLessThan(100);
 });
