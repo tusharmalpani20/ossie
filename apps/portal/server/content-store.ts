@@ -66,6 +66,10 @@ export async function createContent(tx: TransactionSQL, auth: Session, project: 
   return { content: await readContent(tx, contentId), draft };
 }
 export async function purgeProjectContents(tx: TransactionSQL, projectId: string) {
+  await tx`UPDATE document_publication_operations SET project_id=NULL,content_id=NULL,publication_id=NULL,proposal_digest=NULL WHERE project_id=${projectId}`;
+  await tx`DELETE FROM media_references WHERE project_id=${projectId} AND reference_kind='publication'`;
+  // Publications link their exact immutable source History point; remove copies first.
+  await tx`DELETE FROM document_publications WHERE project_id=${projectId}`;
   await tx`DELETE FROM demo_guide_watermarks WHERE content_id IN(SELECT id FROM contents WHERE project_id=${projectId})`;
   await tx`UPDATE demo_guide_operations SET project_id=NULL,content_id=NULL,generation=NULL,guide_id=NULL,action=NULL,placement=NULL,guide_digest=NULL,proposal_digest=NULL,revision=NULL,source_operation_id=NULL,initial_guide=NULL,causal_anchor=NULL WHERE project_id=${projectId}`;
   await tx`DELETE FROM demo_guide_destination_watermarks WHERE content_id IN(SELECT id FROM contents WHERE project_id=${projectId})`;
