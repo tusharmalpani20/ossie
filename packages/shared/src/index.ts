@@ -94,3 +94,4 @@ export * from './public-link-path';
 export * from './document-embed';
 export * from './document-export';
 export * from './document-display-geometry';
+export * from './document-link-analytics';
