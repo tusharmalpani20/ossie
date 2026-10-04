@@ -97,3 +97,4 @@ export * from './document-display-geometry';
 export * from './document-link-analytics';
 
 export * from './project-document-analytics';
+export * from './document-analytics-summary';
