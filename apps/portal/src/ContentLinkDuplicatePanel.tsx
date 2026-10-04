@@ -58,9 +58,12 @@ export function ContentLinkDuplicatePanel(props: Props) {
   ? operation.proposal.value.slug : null;
  const collision = failedSlug === slug ? 'This slug has already been used. Choose a different slug; used URLs are never reassigned.' : '';
  useLayoutEffect(() => {
-  if (phase !== 'idle') heading.current?.focus();
+  if (phase === 'failed') {
+   // Keep a server slug rejection beside its editable field and inline error.
+   if (failedSlug) slugInput.current?.focus();
+  } else if (phase !== 'idle') heading.current?.focus();
   else nameInput.current?.focus();
- }, [phase]);
+ }, [phase, failedSlug]);
  useEffect(() => { copySequence.current++; setCopy(''); setCopying(false); }, [newUrl]);
  const choose = (target: ProjectLinkTarget) => {
   if (locked || duplicate.busy) return;
@@ -111,6 +114,7 @@ export function ContentLinkDuplicatePanel(props: Props) {
   <div className="document-share-body document-share-rename-body">
    <DialogTitle ref={heading} tabIndex={-1}>{receipt ? 'New Link created' : phase === 'pending' ? 'Creating new Link' : phase === 'unknown' ? 'New Link not confirmed' : phase === 'failed' ? 'Couldn’t create new Link' : 'Duplicate shared Link'}</DialogTitle>
    <DialogDescription>Create a separate public Link to a reviewed published copy. The original Link keeps its address, access and view history.</DialogDescription>
+   {phase === 'unknown' && <p className="content-note">The new Link may already exist. Check this exact operation before another creation.</p>}
    <section className="document-share-publication"><strong>Original: {original.name}</strong><p>{original.kind === 'document' ? 'Document' : 'Demo'} · {linkStatus(original)}</p><p className="document-share-future">{props.originalUrl}</p><p>Serves “{publication.title}”, published {timestamp(publication.publishedAt)}.</p></section>
    {selected && <section className="document-share-publication"><strong>Published target: {selected.publication.title}</strong><p>{selected.kind === 'document' ? 'Document' : 'Demo'} · Published {timestamp(selected.publication.publishedAt)}</p><p>Draft edits and newer Publications will not switch this target.</p></section>}
    {view.loading && <p role="status" aria-busy="true">Verifying the selected published copy and current access…</p>}
@@ -137,7 +141,6 @@ export function ContentLinkDuplicatePanel(props: Props) {
    {operation?.error && <p className="form-error" role="alert">{operation.error}</p>}
    {readOnly && <p className="content-note">Managing Links requires an Organization Admin or Project Owner. Exact outcome checking remains available with read access.</p>}
    {!props.online && <p className="content-note">Reconnect to review, create or check this Link.</p>}
-   {phase === 'unknown' && <div className="content-note"><p>The new Link may already exist. Check this exact operation before another creation.</p><Button disabled={!props.online} onClick={() => void duplicate.check()}>Check exact status</Button></div>}
    {!duplicate.busy && ((!receipt && needsReview) || !view.verified) && <Button variant="neutral" disabled={!props.online || view.loading} onClick={() => void reviewCurrent()}>Review selected target</Button>}
    {receipt && <section className="document-share-publication"><strong>Creation confirmed: {receipt.name}</strong><p>A separate {receipt.kind === 'document' ? 'Document' : 'Demo'} Link was created. Existing view history stays with the original.</p>
     {newUrl ? <><Field id="content-link-duplicate-url" label="New Link URL"><Textarea id="content-link-duplicate-url" value={newUrl} readOnly rows={3} /></Field><Button variant="neutral" disabled={copying || view.loading} onClick={() => void copyNew()}>{copying ? 'Copying…' : 'Copy new link'}</Button>{copy && <p role="status">{copy}</p>}</> : <p>Review current access to load the confirmed URL.</p>}
@@ -145,7 +148,7 @@ export function ContentLinkDuplicatePanel(props: Props) {
   </div>
   <div className="document-share-footer">
    <Button variant="neutral" disabled={duplicate.busy} onClick={props.onBack}>{receipt ? 'Done' : 'Cancel'}</Button>
-   {!receipt && <Button type="submit" form="content-link-duplicate" disabled={locked || !props.online || !view.verified || view.loading || !view.review?.canManage || needsReview || !!collision}>
+   {phase === 'unknown' ? <Button disabled={!props.online} onClick={() => void duplicate.check()}>Check exact status</Button> : !receipt && <Button type="submit" form="content-link-duplicate" disabled={locked || !props.online || !view.verified || view.loading || !view.review?.canManage || needsReview || !!collision}>
     {phase === 'pending' ? 'Creating…' : phase === 'failed' ? 'Retry create' : 'Create new Link'}
    </Button>}
   </div>
