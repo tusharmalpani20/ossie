@@ -4,6 +4,8 @@ import { ApiError, requirePortalOrigin, type Session } from './core';
 import { finishBody, requiredDraftId } from './content-validation';
 import { ingestDocumentAnalytics } from './document-analytics-ingestion';
 import { readDocumentLinkAnalytics } from './document-analytics-aggregate';
+import { readDemoLinkAnalytics } from './demo-analytics-aggregate';
+import { linkContentKind } from './demo-link-routes';
 
 let publicAdmitted = 0, privateAdmitted = 0;
 const headers = { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff' };
@@ -50,7 +52,8 @@ export async function documentLinkAnalyticsRoutes(db: SQL, request: Request, aut
       throw new ApiError(422, 'Choose a valid UTC date range of at most 366 days.');
     if (privateAdmitted >= 128) throw new ApiError(503, 'Analytics could not be loaded. Try again.');
     privateAdmitted++; admitted = true;
-    return Response.json(await readDocumentLinkAnalytics(db, auth, id, linkId, range, request.signal), { headers });
+    const read = await linkContentKind(db, auth, id, request.signal) === 'demo' ? readDemoLinkAnalytics : readDocumentLinkAnalytics;
+    return Response.json(await read(db, auth, id, linkId, range, request.signal), { headers });
   } catch (error) {
     const known = error instanceof ApiError;
     return Response.json({ error: known ? error.message : 'Analytics could not be loaded. Try again.' }, { status: known ? error.status : 503, headers });
