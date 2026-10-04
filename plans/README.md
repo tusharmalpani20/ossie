@@ -2,6 +2,10 @@
 
 Implementation plans for the new Ossie live here. The initial project setup is intentionally small; feature plans will be written against the new product model.
 
+## Demo Screen presentation crop — slice070
+
+[Plan070](070-demo-screen-crop.md) begins the next bounded authoring slice. Actual Document crop and selected Demo Screen desktop/narrow references are inspected; Demo crop review frames and optional-schema compatibility are next. Excluded Guide behavior is awaiting the user's requested choice before dependent persistence/UI. No Demo crop is shipped by this plan; independent source-coordinate and retained-history review continues.
+
 ## Guide destinations and navigation repair — slice058
 
 [Plan058](../plans/058-demo-guide-destinations.md) implements Next, specific Screen, Chapter, external URL and Finish for existing visible Guides, with named current resolution, explicit local proposals and repairable missing targets. Serialized actor operations retain native containers, original media and peer point edits; source-linked Undo/Redo, fresh stale/offline review and exact GET-only unknown recovery are verified. Required checks and actual two-account desktop/narrow acceptance pass. Read-only revision117 proof verifies117 atomic History/Audit rows,236 retained media claims, restored routes/points/order and unchanged protected originals. New Overlays/body/style editing, Preview/playback/history/Restore and publication remain future; the full application goal continues.
