@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@ossie/ui
 import { api, ApiError } from "./api";
 import { contentError } from "./content-types";
 import { DocumentPublicationDialog } from "./DocumentPublicationDialog";
+import { DocumentShareDialog } from "./DocumentShareDialog";
 import { DocumentReader } from "./DocumentReader";
 import { publicationDraftDigest } from "./document-publication-source";
 import { useDocumentPublication } from "./useDocumentPublication";
@@ -25,6 +26,10 @@ export function useDocumentPublicationFlow(inputs: Inputs) {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [reading, setReading] = useState(false);
   const [error, setError] = useState("");
+  const [shareOpen, setShareOpen] = useState(false);
+  const [sharePublication, setSharePublication] = useState<DocumentPublication | undefined>();
+  const [shareBusy, setShareBusy] = useState(false);
+  const shareTrigger = useRef<HTMLButtonElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const readerPopup = useRef<HTMLDivElement>(null);
   const callbacks = useRef(inputs);
@@ -110,16 +115,28 @@ export function useDocumentPublicationFlow(inputs: Inputs) {
       } else setError(contentError(failure));
     } finally { if (alive.current && sequence === reads.current) setReading(false); }
   }
-  const blocked = publication.blocked || reading;
+  function share(copy?: DocumentPublication) {
+    callbacks.current.boundary();
+    setSharePublication(copy);
+    setSnapshot(null);
+    setOpen(false);
+    setShareOpen(true);
+  }
+  const blocked = publication.blocked || reading || shareBusy;
   const toolbar = <div className="document-publication-editor-actions">
     <Button variant="neutral" disabled={!inputs.draft || !inputs.savedSafe() || blocked} onClick={() => preview(false)}>Preview Document</Button>
     <Button ref={trigger} disabled={blocked || !online || !inputs.connected || !inputs.savedSafe()} onClick={() => void review()}>Review &amp; publish</Button>
+    <Button ref={shareTrigger} variant="neutral" disabled={blocked} onClick={() => share()}>Share Document</Button>
     {!open && publication.view.review && <Button variant="neutral" onClick={() => setOpen(true)}>Return to publication review · {publication.view.review.readiness.issues.length} issues</Button>}
     {!open && error && <p className="form-error" role="alert">{error}</p>}
   </div>;
-  const dialog = <DocumentPublicationDialog open={open} view={publication.view} preparing={publication.preparing || reading} online={online} readError={error}
+  const dialog = <><DocumentPublicationDialog open={open} view={publication.view} preparing={publication.preparing || reading} online={online} readError={error}
     onClose={() => setOpen(false)} onReview={() => void review()} onPublish={() => void publication.publish()} onCheck={() => void publication.check()}
-    onFix={fix} onPreview={() => preview(true)} onRead={id => void readCopy(id)} finalFocus={() => trigger.current} />;
+    onFix={fix} onPreview={() => preview(true)} onRead={id => void readCopy(id)} onShare={share} finalFocus={() => trigger.current} />
+    <DocumentShareDialog open={shareOpen} contentId={inputs.contentId} projectId={inputs.projectId} publication={sharePublication}
+      onClose={() => setShareOpen(false)} onBusyChange={setShareBusy} finalFocus={() => shareTrigger.current}
+      onAccessLost={() => { setShareOpen(false); setSharePublication(undefined); setSnapshot(null); setOpen(false); callbacks.current.onAccessLost(); }} />
+  </>;
   const reader = snapshot ? <Dialog open onOpenChange={next => { if (!next) returnFromReader(); }}>
     <DialogContent ref={readerPopup} className="document-reader-frame" showCloseButton={false}
       initialFocus={() => readerPopup.current?.querySelector<HTMLElement>(".document-reader-header h2") ?? null} finalFocus={() => trigger.current}>
