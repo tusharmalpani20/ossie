@@ -17,9 +17,10 @@ export type DocumentReaderProps = DocumentReaderMediaProps & {
     publication?: Pick<DocumentPublication, 'publishedAt' | 'publishedBy'>;
     onBack?: () => void;
     onReview?: () => void;
+    chrome?: 'current' | 'light' | 'dark';
 };
 /** One visible snapshot serves private preview and authorized immutable reading, without an editor runtime. */
-export function DocumentReader({draft,context,publication,mediaUrl,onMediaFailure,onBack,onReview}:DocumentReaderProps) {
+export function DocumentReader({draft,context,publication,mediaUrl,onMediaFailure,onBack,onReview,chrome='current'}:DocumentReaderProps) {
     const items=useMemo(()=>documentReaderItems(draft),[draft]),prefix=useId();
     const [selected,setSelected]=useState<string|null>(()=>items[0]?.id??null),[mode,setMode]=useState<'scroll'|'slides'>('scroll'),[contentsOpen,setContentsOpen]=useState(false),[completed,setCompleted]=useState(false),[zoomedItem,setZoomedItem]=useState<string|null>(null);
     const zoomChanged=useCallback((id:string,open:boolean)=>setZoomedItem(previous=>open?id:previous===id?null:previous),[]);
@@ -89,7 +90,7 @@ export function DocumentReader({draft,context,publication,mediaUrl,onMediaFailur
             {context==='publication'&&publication&&<p className="document-reader-summary">Published {new Date(publication.publishedAt).toLocaleString()} by {publication.publishedBy.name}.</p>}</div>
             <div className="document-reader-actions">{context!=='public-link'&&onBack&&<Button variant="neutral" onClick={onBack}>{context==='draft-preview'?'Back to editor':'Back'}</Button>}{context!=='public-link'&&onReview&&<Button onClick={onReview}>Review &amp; publish</Button>}</div>
         </div>
-        <div className="document-reader-toolbar"><div role="group" aria-label="Reading mode"><Button variant="neutral" aria-pressed={mode==='scroll'} onClick={()=>switchMode('scroll')}>Scroll</Button><Button variant="neutral" aria-pressed={mode==='slides'} onClick={()=>switchMode('slides')}>Slides</Button></div>
+        <div className="document-reader-toolbar viewer-chrome" data-embed-chrome={chrome}><div role="group" aria-label="Reading mode"><Button variant="neutral" aria-pressed={mode==='scroll'} onClick={()=>switchMode('scroll')}>Scroll</Button><Button variant="neutral" aria-pressed={mode==='slides'} onClick={()=>switchMode('slides')}>Slides</Button></div>
             <Button className="document-reader-contents-open" variant="neutral" onClick={openContents}>Contents · {draft.sections.length} Section{draft.sections.length===1?'':'s'}</Button>
             <p role="status">{mode==='slides'?`Item ${active?items.indexOf(active)+1:0} of ${items.length} · `:''}{progress.total?`Step ${progress.current} of ${progress.total}`:`${items.length} content ${items.length===1?'item':'items'}`}</p>
             {progress.total>0&&<progress max={progress.total} value={progress.current} aria-label="Current Step progress" />}
@@ -105,7 +106,7 @@ export function DocumentReader({draft,context,publication,mediaUrl,onMediaFailur
                     const next=event.key==='ArrowLeft'?before:event.key==='ArrowRight'?after:null;if(next){event.preventDefault();choose(next.id);}
                 }}>{completed?<div className="document-reader-completed"><EmptyStateIllustration kind="documents" /><h3 tabIndex={-1}>Reading complete</h3><p>You reached the end of this snapshot.</p><Button onClick={readAgain}>Read again</Button><Button variant="neutral" onClick={openContents}>Open Contents</Button></div>:active&&<><h2>{active.sectionTitle}</h2>{itemContent(active)}</>}</div>}
                 {mode==='scroll'&&completed&&<p role="status" className="document-reader-note">The final Step has been reached. You can continue reading or return to Contents.</p>}
-                <div className="document-reader-navigation"><Button variant="neutral" disabled={!before||completed&&mode==='slides'} onClick={()=>before&&choose(before.id)}>Previous{before?`: ${documentReaderItemName(before)}`:''}</Button>
+                <div className="document-reader-navigation viewer-chrome" data-embed-chrome={chrome}><Button variant="neutral" disabled={!before||completed&&mode==='slides'} onClick={()=>before&&choose(before.id)}>Previous{before?`: ${documentReaderItemName(before)}`:''}</Button>
                     {after?<Button variant="neutral" disabled={completed&&mode==='slides'} onClick={()=>choose(after.id)}>Next: {documentReaderItemName(after)}</Button>:<Button disabled={completed&&mode==='slides'} onClick={()=>{setCompleted(true);if(mode==='slides')requestAnimationFrame(()=>root.current?.querySelector<HTMLElement>('.document-reader-completed h3')?.focus());}}>Finish reading</Button>}</div>
             </div>
         </div>}

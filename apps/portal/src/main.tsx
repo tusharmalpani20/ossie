@@ -1,14 +1,16 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
-import { parsePublicLinkPath } from "@ossie/shared";
-import { PublicDocumentReader } from "./PublicDocumentReader";
+import { parseDocumentPreviewPath, parsePublicLinkPath } from "@ossie/shared";
+import { PrivateDocumentEmbedPreview, PublicDocumentReader } from "./PublicDocumentReader";
 import { useBrowserLocation } from "./navigation";
 import "@ossie/ui/styles.css";
 
 function Root() {
   const route = useBrowserLocation();
   const pathname = route.split("?")[0]!;
+  const preview = parseDocumentPreviewPath(pathname);
+  if (preview) return <PrivateDocumentEmbedPreview {...preview} />;
   const candidate = /^\/([^/]+)\/([^/]+)\/share\/([^/]+)$/.exec(pathname);
   const path = parsePublicLinkPath(pathname) ?? (candidate ? {
     organizationSlug: candidate[1]!, projectSlug: candidate[2]!, linkSlug: candidate[3]!,
