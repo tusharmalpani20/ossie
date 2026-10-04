@@ -1,3 +1,4 @@
+import { SavedPublicationSource, type SavedPublicationSourceDeadline } from "./saved-publication-source";
 import { expect, test } from "bun:test";
 import {
   createId,
@@ -13,7 +14,7 @@ import {
   publicationDraftDigest,
 } from "./document-publication-source";
 
-async function fixture() {
+async function fixture(deadline?: SavedPublicationSourceDeadline) {
   const contentId = createId(),
     projectId = createId(),
     organizationId = createId(),
@@ -63,7 +64,10 @@ async function fixture() {
     path.startsWith("/api/projects/") ? { project } : structuredClone(receipt);
   const calls: string[] = [];
   let hash: (canonical: string) => Promise<string> = publicationDraftDigest;
-  const source = new DocumentPublicationSource(
+  const makeSource = (...args: ConstructorParameters<typeof DocumentPublicationSource>) => deadline
+    ? new SavedPublicationSource("document", args[0], args[1], args[2], args[3], args[4], deadline)
+    : new DocumentPublicationSource(...args);
+  const source = makeSource(
     contentId,
     projectId,
     {
@@ -324,4 +328,42 @@ test("an unknown operation remains HTTP-recoverable after its collaboration gene
   expect(controller.view.phase).toBe("confirmed");
   controller.destroy();
   f.source.destroy();
+});
+
+
+test("Document saved-source deadline settles ignored reads and allows a fresh explicit retry", async () => {
+  const deadlines: (() => void)[] = []; let cancelled = 0;
+  const f = await fixture(expire => { deadlines.push(expire); return () => { cancelled++; }; });
+  let finish!: (value: unknown) => void;
+  f.setHandler(() => new Promise(resolve => { finish = resolve; }));
+  const pending = f.source.prepare();
+  try {
+    expect(deadlines).toHaveLength(1); deadlines[0]!();
+    await expect(pending).rejects.toThrow("timed out");
+    expect(f.source.source()).toBeNull(); expect(f.source.canPublish()).toBe(false);
+    expect(f.source.canRead()).toBe(true); expect(cancelled).toBe(1);
+    f.setHandler(async path => path.startsWith('/api/projects/') ? { project: f.project } : structuredClone(f.receipt));
+    const prepared = await f.source.prepare(); expect(prepared?.revision).toBe(19);
+    finish(structuredClone(f.receipt)); deadlines[0]!(); await Promise.resolve();
+    expect(f.source.source()).toEqual(prepared); expect(cancelled).toBe(2);
+  } finally { f.source.destroy(); await pending.catch(() => {}); }
+});
+
+
+test("Document deadline cancels a hanging digest; a retired deadline cannot interrupt a newer preparation", async () => {
+  const deadlines: (() => void)[] = [];
+  const f = await fixture(expire => { deadlines.push(expire); return () => {}; });
+  await f.source.prepare();
+  let start!: () => void, finish!: (digest: string) => void, settled = false;
+  const hashing = new Promise<void>(resolve => { start = resolve; });
+  f.setHash(() => { start(); return new Promise(resolve => { finish = resolve; }); });
+  const pending = f.source.prepare(); pending.then(() => { settled = true; }, () => { settled = true; });
+  await hashing; deadlines[0]!();
+  for(let i = 0; i < 4; i++) await Promise.resolve();
+  expect(settled).toBe(false);
+  deadlines[1]!(); await expect(pending).rejects.toThrow("timed out");
+  expect(f.source.source()).toBeNull(); expect(f.source.canPublish()).toBe(false);
+  f.setHash(publicationDraftDigest);
+  const next = await f.source.prepare(); finish('b'.repeat(64)); await Promise.resolve(); deadlines[1]!();
+  expect(f.source.source()).toEqual(next); expect(f.lost()).toBe(0); f.source.destroy();
 });
