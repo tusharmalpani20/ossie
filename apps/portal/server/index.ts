@@ -6,6 +6,7 @@ import { startProjectMaintenance } from "./project-maintenance";
 import { mediaStorageConfig, verifyMediaStorage } from "./media-storage";
 import { CAPTURE_TRANSPORT_ALLOWANCE } from "./capture-validation";
 import { createCollaboration } from "./collaboration";
+import { portalShellHeaders } from "./portal-shell-headers";
 
 const port = Number(Bun.env.PORT || 4000);
 const distPath = fileURLToPath(new URL("../dist/", import.meta.url));
@@ -44,7 +45,7 @@ const server = Bun.serve({
     }
     const index = Bun.file(`${distPath}/index.html`);
     if (!(await index.exists())) return new Response("Build the portal with `bun run build` first.", { status: 503 });
-    return new Response(index, { headers: { "Content-Type": "text/html; charset=utf-8", "Content-Security-Policy": "frame-ancestors 'none'", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff" } });
+    return new Response(index, { headers: portalShellHeaders(new URL(request.url).pathname) });
   },
 });
 console.log(`Ossie Bun server listening on http://localhost:${server.port}`);

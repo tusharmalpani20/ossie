@@ -1,0 +1,23 @@
+.public-document-page { min-height: 100dvh; background: var(--background); color: var(--foreground); }
+.public-document-header { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:1rem 2rem; background:var(--surface); border-bottom:2px solid var(--border); }
+.public-document-page > .document-reader,.public-document-status { padding:1rem 2rem; }
+.public-document-status:empty { padding:0; }
+.public-document-unavailable { max-width:58rem; margin:6rem auto; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.5fr); gap:2rem; padding:2rem; border:2px solid var(--border); border-radius:var(--radius); background:var(--surface); box-shadow:var(--shadow); }
+.public-document-unavailable svg { width:100%; max-width:18rem; margin:auto; }
+.public-document-unavailable h1 { font-size:clamp(1.75rem,4vw,2.75rem); font-weight:700; }
+.public-document-unavailable p { margin-block:1rem; }
+.public-document-actions { display:flex; flex-wrap:wrap; gap:1rem; align-items:center; }
+.public-document-actions a { min-height:44px; display:inline-flex; align-items:center; padding:.75rem; text-decoration:underline; }
+.public-document-page :is(p,h1,a,button) { overflow-wrap:anywhere; }
+.public-document-loading { max-width:54rem; margin:3rem auto; padding:1rem; }
+/* Keep navigation beside the reading viewport; short zoomed screens may scroll the page. */
+.public-document-page:has(> .document-reader) { height:100dvh; min-height:32rem; display:flex; flex-direction:column; }
+.public-document-header,.public-document-status { flex-shrink:0; }
+.public-document-page > .document-reader { flex:1; min-height:0; display:flex; flex-direction:column; }
+.public-document-page .document-reader-layout { flex:1; min-height:0; align-items:stretch; }
+.public-document-page .document-reader-main { min-height:0; display:flex; flex-direction:column; }
+.public-document-page :is(.document-reader-scroll,.document-reader-slide) { flex:1; min-height:6rem; max-height:none; overflow-y:auto; }
+.public-document-page .document-reader-navigation,.public-document-page .document-reader-note { flex-shrink:0; }
+.public-document-page .document-reader-contents { min-height:0; overflow-y:auto; }
+.public-document-page .document-reader-contents-list { max-height:none; }
+@media(max-width:700px) { .public-document-header,.public-document-page > .document-reader,.public-document-status { padding:1rem; } .public-document-unavailable { margin:2rem 1rem; padding:1rem; grid-template-columns:minmax(0,1fr); } .public-document-unavailable svg { max-width:13rem; } }
