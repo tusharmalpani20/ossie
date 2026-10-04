@@ -12,6 +12,13 @@ import { readStoredDocumentPublication } from './document-publications';
 
 type Scope = { id: string; projectId: string; organizationId: string; organizationSlug: string; projectSlug: string; canManage: boolean };
 type Link = ReturnType<typeof validateDocumentLink>;
+export type StoredDocumentLinkRow = {
+  id: string; projectId: string; contentId: string; publicationId: string; name: string; slug: string;
+  organizationSlug: string; projectSlug: string; creatorId: string; creatorName: string;
+  created_at: Date; expires_at: Date | null; revoked_at: Date | null; revision: number; create_audit_id: string;
+};
+export type DocumentLinkCreationAudit = { actor_id: string; operation: string; target_id: string; summary: Record<string, unknown> };
+export type DocumentLinkRevocationAudit = { summary: Record<string, unknown> };
 type Action = 'create' | 'revoke';
 const unavailable = () => new ApiError(404, 'This Document is unavailable.');
 const conflict = () => new ApiError(409, 'This Link operation changed. Check its exact outcome.');
@@ -37,21 +44,27 @@ export async function storedDocumentLink(tx: TransactionSQL, scope: { id: string
   const row = (await tx`SELECT id::text,project_id::text AS "projectId",content_id::text AS "contentId",publication_id::text AS "publicationId",
     name,slug,organization_slug AS "organizationSlug",project_slug AS "projectSlug",created_by::text AS "creatorId",creator_name AS "creatorName",
     created_at,expires_at,revoked_at,revision,create_audit_id::text FROM document_links
-    WHERE id=${id} AND content_id=${scope.id} AND project_id=${scope.projectId} FOR UPDATE`)[0];
+    WHERE id=${id} AND content_id=${scope.id} AND project_id=${scope.projectId} FOR UPDATE`)[0] as StoredDocumentLinkRow | undefined;
   if (!row) throw unavailable();
+  const event = (await tx`SELECT actor_id::text,operation,summary,target_id::text FROM audit_events
+    WHERE id=${row.create_audit_id} AND project_id=${scope.projectId}`)[0] as DocumentLinkCreationAudit | undefined;
+  const revocation = (await tx`SELECT summary FROM audit_events WHERE target_id=${id}
+    AND project_id=${scope.projectId} AND operation='content.document.link_revoked'`)[0] as DocumentLinkRevocationAudit | undefined;
+  return validateStoredDocumentLinkRow(scope, row, event, revocation);
+}
+// Pure integrity validation also supports a bounded page of Links with batched Audits.
+export function validateStoredDocumentLinkRow(scope: { id: string; projectId: string }, row: StoredDocumentLinkRow,
+  event: DocumentLinkCreationAudit | undefined, revocation: DocumentLinkRevocationAudit | undefined): Link {
   try {
+    if (row.contentId !== scope.id || row.projectId !== scope.projectId) throw Error();
     const link = validateDocumentLink({ id: row.id, projectId: row.projectId, contentId: row.contentId, publicationId: row.publicationId,
       kind: 'document', name: row.name, slug: row.slug, path: { organizationSlug: row.organizationSlug, projectSlug: row.projectSlug, linkSlug: row.slug },
       createdAt: row.created_at.toISOString(), createdBy: { id: row.creatorId, name: row.creatorName },
       expiresAt: row.expires_at?.toISOString() ?? null, revokedAt: row.revoked_at?.toISOString() ?? null, revision: row.revision });
-    const event = (await tx`SELECT actor_id::text,operation,summary,target_id::text FROM audit_events
-      WHERE id=${row.create_audit_id} AND project_id=${scope.projectId}`)[0];
     if (!event || event.actor_id !== link.createdBy.id || event.operation !== 'content.document.link_created'
       || event.target_id !== link.id || event.summary.contentId !== scope.id || event.summary.publicationId !== link.publicationId || event.summary.slug !== link.slug
       || event.summary.name !== link.name || event.summary.createdAt !== link.createdAt
       || event.summary.expiresAt !== link.expiresAt || !isDeepStrictEqual(event.summary.path, link.path)) throw Error();
-    const revocation = (await tx`SELECT summary FROM audit_events WHERE target_id=${link.id}
-      AND project_id=${scope.projectId} AND operation='content.document.link_revoked'`)[0];
     if (link.revokedAt === null ? !!revocation : !revocation
       || revocation.summary.revokedAt !== link.revokedAt || revocation.summary.revision !== link.revision
       || revocation.summary.contentId !== scope.id || revocation.summary.publicationId !== link.publicationId) throw Error();
