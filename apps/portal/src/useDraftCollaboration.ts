@@ -245,6 +245,8 @@ export function useDraftCollaboration(
     };
     const deny = () => {
       if (!active || runtime.current?.denied) return;
+      // Retire already-started reads before they can publish a generation change.
+      authoritySequence++;
       if (runtime.current) runtime.current.denied = true;
       redactions?.destroy();
       attachments?.destroy();
@@ -272,6 +274,7 @@ export function useDraftCollaboration(
       access.current();
     };
     const check = async () => {
+      if (!active || runtime.current?.denied) return;
       const sequence = ++authoritySequence;
       authorityConfirmed = false;
       try {
