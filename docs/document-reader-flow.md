@@ -1,6 +1,6 @@
 # Document reader navigation
 
-This is a **design target**, not shipped behavior. A public or Organization-authorized reader displays one immutable Document Publication through a valid Shared Link. A Project editor's Draft preview uses the same content composition with an unmistakable **Draft preview** status, no public view event, and no public Share URL. Existing links remain on their referenced Publication when a Working Draft changes.
+Public Shared Link reading remains a **design target**. [Slice071](../plans/071-document-publication.md) implements this reusable composition for saved Project-authorized Draft preview and immutable private Document copies, without public access, Share URL or analytics. A public reader will display the exact Publication of a valid Shared Link. Existing links must remain on their referenced Publication when a Working Draft changes.
 
 ## Reader entry and structure
 

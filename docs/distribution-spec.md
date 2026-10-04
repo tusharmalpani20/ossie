@@ -1,6 +1,6 @@
 # Publication, links, embeds, exports, and analytics
 
-Status: design target. The [2026-10-01 accepted decisions](accepted-decisions-2026-10-01.md) settle the initial public-link, analytics, appearance, and export scope. This page does not claim shipped behavior.
+Status: distribution target with immutable Document Publication/private reading implemented locally in [slice071](../plans/071-document-publication.md). Public Links, public reader/player/embed, exports and analytics remain targets. The [2026-10-01 accepted decisions](accepted-decisions-2026-10-01.md) settle their initial scope; this page does not claim deployed behavior.
 
 The [distribution interaction contract](distribution-flows.md) details the publish, Link, Embed, export, public-unavailable, and per-link analytics controls and states.
 

@@ -1,6 +1,6 @@
 # Implemented behavior
 
-Updated 2026-10-03. Specifications and Doop frames remain targets unless listed here with runtime evidence.
+Updated 2026-10-04. Specifications and Doop frames remain targets unless listed here with runtime evidence.
 
 ## Foundation and entry
 
@@ -40,7 +40,7 @@ Implemented: Owner/Admin-only dependency review, exact typed-name and stale revi
 
 Evidence: all four HTTP/PostgreSQL suites pass, 55 tests / 1,046 assertions; the lifecycle suite contributes 11 tests / 271 assertions. `bun run check` passes. Two-account browser deletion/restore, true successful lost responses, stale review, ordinary Member clearing, Owner recovery after Organization demotion and restored Member access were exercised. With 31 synthetic deleted Projects, full search, page two, windowed End navigation and owned-Project recovery links work. Desktop/narrow confirmations and reflow were inspected; audit limits are recorded in [slice 007](../plans/007-project-lifecycle.md).
 
-Publications, public Links and embeds remain unimplemented; public-Link dependency counts remain zero. Current lifecycle review includes actual media, capture, Document/Demo and retained Draft history counts. Future persistence/access/purge paths must extend this boundary. No runtime public-Link resumption claim is made.
+Document Publications now contribute real dependency counts and retain their claims through soft deletion; Project purge removes immutable copies/claims and scrubs actor receipts before source History/media. Public Links and embeds remain unimplemented, so their dependency counts remain zero. No runtime public-Link resumption claim is made. See slice071 below for isolated publication/lifecycle verification.
 
 ## Project Media Library
 
@@ -495,3 +495,11 @@ No fresh access-loss/offline browser test, new accessibility audit, physical tou
 ## Demo Screen crop preparation — slice070, not accepted
 
 [Plan070](../plans/070-demo-screen-crop.md) records verified internal optional crop validation, native collaborative guards, source/viewport coordinate helpers and crop-preserving image replacement/inverses. Legacy crop-free bytes and receipt envelopes remain unchanged; isolated HTTP tests verify cropped retained snapshots, Undo/Redo, exact media claims and a populated legacy receipt-table upgrade. Required workspace checks pass. No user-facing crop control, semantic crop-save endpoint or cropped player presentation ships. Excluded Guide handling awaits the user decision; Doop adaptations, shared stage integration and actual desktop/narrow acceptance remain required.
+
+## Immutable Document Publication and private reader — slice071
+
+[Plan071](../plans/071-document-publication.md) accepts Owner/Admin review and explicit publication of the exact saved visible Document. The transaction freezes canonical content, publisher/time and source generation/revision/digest; verified same-Project originals, immutable media claims, Audit and actor UUID receipt commit together. Publishing changes no Draft or actor Undo. Member review/read remains authorized and read-only. Exact GET recovery works after newer edits, loss of Publish authority and whole-Draft Restore; full access loss clears private content. Public Link creation remains separate.
+
+Saved Draft preview and immutable private copies share Scroll/Slides, ordered supporting blocks, grouped Contents/focus, local progress, safe source links, crop/annotation rendering, protected-image Retry, keyboard/pointer zoom and explicitly controlled GIF playback. Actual desktop/narrow Owner/Member checks cover successful/lost-response publication, exact issue repair, unavailable-media retry, stale peer edits, Undo preservation, offline preparation/reconnect, real role/full-access transitions and unknown outcome after generation retirement. Independent declared proofs verify3 exact Publications/receipts/publish Audit/claims, unchanged older copies/original and the explicitly restored generation2/revision4/History4 source.
+
+Affected isolated server/lifecycle checks pass20 tests/364 assertions; final shared/controller/source/navigation checks pass42/294. Required workspace check passes with the existing chunk-size warning. Reader-scoped axe reports zero violations; desktop has one incomplete contrast check, narrow none.200%-equivalent CSS viewport reflow passes after wrapping/growing controls; native browser zoom, all-theme and mobile-touch coverage remain limitations. The plan names Doop references, runtime artifacts and automation corrections. No application database migration, deployed endpoint or pushed commit is claimed; public Links/embed, Demo publication/player, exports, analytics, appearance settings and verified self-host deployment remain required for the full goal.
