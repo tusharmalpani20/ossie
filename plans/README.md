@@ -2,6 +2,10 @@
 
 Implementation plans for the new Ossie live here. The initial project setup is intentionally small; feature plans will be written against the new product model.
 
+## Packaged Markdown Document export — slice075
+
+[Plan075](075-document-markdown-export.md) accepts safe Markdown/local media packaging through the shared reviewed export boundary and explicit Download. Actual desktop/narrow keyboard/format/download/reader checks, failure/cancel/retry, Member loss and unchanged-source proofs pass. Required checks and focused renderer/controller/HTTP tests pass; peak render bounds, native cancellation behavior, reader limitations and cleanup are recorded. PDF, analytics, Demo distribution and deployment remain required. Commits remain local pending push authorization.
+
 ## Packaged HTML Document export — slice074
 
 [Plan074](074-document-html-export.md) accepts the authorized HTML ZIP preparation and explicit Download path, defaulting to an immutable Publication with a separate fenced Unpublished saved Draft option. Actual browser downloads, extracted local files, crop/ordered annotations, original PNG/animated GIF bytes, all six bundled theme/font pairs, Member access loss, cancellation/retry and unchanged-source proofs pass. Required checks and scoped accessibility pass; limitations and cleanup are recorded. Packaged Markdown and PDF remain required, alongside analytics, Demo distribution and deployment. Commits remain local pending push authorization.
