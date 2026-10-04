@@ -28,7 +28,7 @@ import { documentRedactionRoutes } from "./document-redaction-routes";
 import { documentAnnotationRoutes } from "./document-annotation-routes";
 import { documentRestoreRoutes } from "./document-restore-routes";
 import { documentHistoryRoutes } from "./document-history";
-import { documentPublicationRoutes } from "./document-publication-routes";
+import { publicationRoutes } from "./publication-routes";
 import { documentMoveRoutes, type DocumentMoveService } from "./document-move-routes";
 import { contentRoutes } from "./contents";
 import type { SQL, TransactionSQL } from "bun";
@@ -147,7 +147,7 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
       if (restoreResponse) return restoreResponse;
       const historyResponse = await documentHistoryRoutes(db, request, auth);
       if (historyResponse) return historyResponse;
-      const publicationResponse = await documentPublicationRoutes(db, storage, request, auth, configuredOrigin);
+      const publicationResponse = await publicationRoutes(db, storage, request, auth, configuredOrigin);
       if (publicationResponse) return publicationResponse;
       const contentResponse = await contentRoutes(db, request, auth, configuredOrigin);
       if (contentResponse) return contentResponse;
