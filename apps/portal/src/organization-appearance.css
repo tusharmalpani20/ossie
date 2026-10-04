@@ -33,6 +33,7 @@
 .appearance-font-field [data-slot="select-trigger"] { width: 100%; }
 .appearance-font-option { display: block; white-space: normal; }
 .appearance-font-option > small { display: block; font-family: var(--font-body); color: var(--muted-ink); }
+[data-slot="select-item"]:is([data-highlighted], :hover, :focus) .appearance-font-option > small { color: inherit; }
 .appearance-preview { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: .75rem; box-shadow: var(--shadow); min-width: 0; }
 .appearance-preview-title { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .3rem; margin-bottom: .7rem; }
 .appearance-preview-title h3 { font-family: var(--font-display); font-size: 1rem; margin: 0; }
