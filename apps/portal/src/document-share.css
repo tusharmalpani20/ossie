@@ -156,3 +156,22 @@
     font-size: 24px;
   }
 }
+/* Row actions wrap as whole readable controls rather than squeezing four labels. */
+.document-share-row-actions > * {
+  flex: 1 1 140px;
+  min-width: 140px;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.document-share-rename-body {
+  border-top: 8px solid var(--highlight);
+}
+
+.document-share-default {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 0;
+  flex: 1;
+}
+.document-share-default[hidden] { display: none; }

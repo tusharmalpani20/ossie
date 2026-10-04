@@ -27,6 +27,7 @@ import {
   utcExpiry,
 } from "./link-review-validation";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@ossie/ui/components/tabs";
+import { ContentLinkRenamePanel } from "./ContentLinkRenamePanel";
 import { DemoEmbedPanel } from "./DemoEmbedPanel";
 import { DocumentEmbedPanel } from "./DocumentEmbedPanel";
 import { DocumentExportPanel } from "./DocumentExportPanel";
@@ -79,6 +80,18 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
   const [errors, setErrors] = useState<Record<string, string>>({}),
     [revoke, setRevoke] = useState<DocumentLink | DemoLink | null>(null),
     [showForm, setShowForm] = useState(true);
+  const [rename, setRename] = useState<DocumentLink | DemoLink | null>(null);
+  const renameInvoker = useRef<HTMLElement | null>(null);
+  const backFromRename = () => {
+    if (links.busy) return;
+    setRename(null);
+    links.dismiss();
+    const invokerId = renameInvoker.current?.id;
+    requestAnimationFrame(() => {
+      const target = invokerId ? document.getElementById(invokerId) : null;
+      if (target && popup.current?.contains(target)) target.focus();
+    });
+  };
   const [selected, setSelected] = useState<DocumentLink | DemoLink | null>(null),
     [copy, setCopy] = useState(""),
     [copying, setCopying] = useState(false);
@@ -91,6 +104,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
     setPublicationId("");
     setErrors({});
     setRevoke(null);
+    setRename(null);
     setShowForm(true);
     setSelected(null);
     setCopy("");
@@ -105,6 +119,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
       setPublicationId("");
       setErrors({});
       setRevoke(null);
+      setRename(null);
       setSelected(null);
       setCopy("");
       setCopying(false);
@@ -128,7 +143,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
     }
   }, [review, props.publication, props.contentId, props.projectId, props.contentKind]);
   useEffect(() => {
-    if (!props.open || links.busy || !props.publication || selection.error)
+    if (!props.open || links.busy || rename || !props.publication || selection.error)
       return;
     setTab("link");
     setPublicationId(props.publication.id);
@@ -148,7 +163,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
     }
   }, [review, publicationId, selection, props.publication]);
   useEffect(() => {
-    if (view.phase === "confirmed" && view.operation) {
+    if (view.phase === "confirmed" && view.operation && view.operation.action !== "rename") {
       setSelected(view.operation.link);
       setShowForm(false);
       setRevoke(null);
@@ -198,7 +213,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
     : view.phase === "pending"
       ? view.proposal?.action === "revoke"
         ? "Revoking this Link"
-        : "Creating this Link"
+        : view.proposal?.action === "rename" ? "Saving Link name" : "Creating this Link"
       : view.phase === "unknown"
         ? "Link status not confirmed"
         : revoke
@@ -206,7 +221,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
           : view.phase === "confirmed" && !showForm
             ? view.operation?.action === "revoke"
               ? "Link revocation confirmed"
-              : "Link creation confirmed"
+              : view.operation?.action === "rename" ? "Link name update confirmed" : "Link creation confirmed"
             : `Share ${contentLabel.toLowerCase()}`;
   useLayoutEffect(() => {
     if (!props.open || !popup.current) return;
@@ -298,7 +313,10 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
     <Dialog
       open={props.open}
       onOpenChange={(next) => {
-        if (!next && !links.busy) props.onClose();
+        if (!next && !links.busy) {
+          if (rename) backFromRename();
+          else props.onClose();
+        }
       }}
     >
       <DialogContent
@@ -306,18 +324,22 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
         className="document-share-dialog"
         initialFocus={heading}
         finalFocus={props.finalFocus}
-        showCloseButton={!links.busy}
+        showCloseButton={!links.busy && !rename}
       >
+        {rename && rename.contentId === props.contentId && rename.projectId === props.projectId && rename.kind === props.contentKind && !view.accessDenied ? <ContentLinkRenamePanel key={rename.id} link={rename} links={links}
+          publication={review?.publications.find(p => p.id === rename.publicationId)}
+          url={review ? linkUrl(review.publicBaseUrl, rename) : ""} onBack={backFromRename} /> : null}
+        <div className="document-share-default" hidden={!!rename && !view.accessDenied}>
         <div className="document-share-body">
-          <DialogTitle ref={heading} tabIndex={-1}>
+          {(!rename || view.accessDenied) && <DialogTitle ref={heading} tabIndex={-1}>
             {title}
-          </DialogTitle>
-          <DialogDescription>
+          </DialogTitle>}
+          {(!rename || view.accessDenied) && <DialogDescription>
             {revoke
               ? "After confirmation, readers and embeds using this Link become unavailable. Other Links and the published copy remain."
               : tab === "export" ? "Download an immutable Publication or an explicitly reviewed saved Draft. Prepare the file, then choose Download."
               : "Share one immutable published copy. Draft edits and later publications do not change existing Links."}
-          </DialogDescription>
+          </DialogDescription>}
           {!revoke && <Button variant="neutral" disabled={links.busy || !links.currentVerified}
             onClick={() => {
               props.onClose();
@@ -336,7 +358,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
           )}
           {!links.online && (
             <p className="content-note" role="status">
-              Reconnect to create, revoke or check a Link.
+              Reconnect to create, rename, revoke or check a Link.
             </p>
           )}
           {links.loading && (
@@ -357,7 +379,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
                   <p>
                     {view.proposal?.action === "revoke"
                       ? "The Link may still be accessible. Its current status is unverified until this exact operation is reconciled."
-                      : "The Link may already have been created. Check this exact operation before trying again."}
+                      : view.proposal?.action === "rename" ? "The name may already have changed. Check this exact operation before trying again." : "The Link may already have been created. Check this exact operation before trying again."}
                   </p>
                 </section>
               )}
@@ -503,7 +525,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
                           ? `Expires ${timestamp(link.expiresAt)}`
                           : "No expiry"}
                       </p>
-                      <div className="document-share-actions">
+                      <div className="document-share-actions document-share-row-actions">
                         <Button variant="neutral" disabled={links.busy || !links.currentVerified}
                           onClick={() => {
                             props.onClose();
@@ -518,6 +540,12 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
                         >
                           View / Copy Link
                         </Button>
+                        <Button id={`content-link-rename-${link.id}`} variant="neutral" disabled={!links.canManage || links.busy || !links.online}
+                          onClick={event => {
+                            renameInvoker.current = event.currentTarget;
+                            setRename(structuredClone(link));
+                            links.dismiss();
+                          }}>Rename…</Button>
                         {!link.revokedAt && (
                           <Button
                             variant="neutral"
@@ -539,8 +567,8 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
               )}
               {review && !review.canManage && (
                 <p className="content-note">
-                  Read-only. A Project Owner or Organization Admin can create
-                  and revoke Links.
+                  Read-only. A Project Owner or Organization Admin can create,
+                  rename and revoke Links.
                 </p>
               )}
               {showForm && !revoke && review && (
@@ -644,16 +672,16 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
               ? <DocumentEmbedPanel contentId={props.contentId} links={props.links.review?.links ?? []}
                   publications={documentCandidates} publicBaseUrl={review?.publicBaseUrl ?? null}
                   verified={links.currentVerified} readOnly={!links.canManage} busy={links.busy}
-                  active={props.open && tab === "embed"} onRefresh={() => void links.refresh()} />
+                  active={props.open && !rename && tab === "embed"} onRefresh={() => void links.refresh()} />
               : <DemoEmbedPanel contentId={props.contentId} links={props.links.review?.links ?? []}
                   publications={demoCandidates} publicBaseUrl={review?.publicBaseUrl ?? null}
                   verified={links.currentVerified} readOnly={!links.canManage} busy={links.busy}
-                  active={props.open && tab === "embed"} onRefresh={() => void links.refresh()} />)}
+                  active={props.open && !rename && tab === "embed"} onRefresh={() => void links.refresh()} />)}
           </TabsContent>
           {props.contentKind === "document" && <TabsContent value="export" keepMounted>
             {!view.accessDenied && <DocumentExportPanel key={`${props.projectId}:${props.contentId}`} contentId={props.contentId} projectId={props.projectId}
               publications={documentCandidates} initialPublicationId={props.publication?.id}
-              active={props.open && tab === "export"} busy={links.busy} onAccessLost={props.onAccessLost} />}
+              active={props.open && !rename && tab === "export"} busy={links.busy} onAccessLost={props.onAccessLost} />}
           </TabsContent>}
           </Tabs>
         </div>
@@ -671,7 +699,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
             </Button>
           ) : view.phase === "pending" ? (
             <Button disabled>
-              {view.proposal?.action === "revoke" ? "Revoking…" : "Creating…"}
+              {view.proposal?.action === "revoke" ? "Revoking…" : view.proposal?.action === "rename" ? "Saving…" : "Creating…"}
             </Button>
           ) : revoke ? (
             <>
@@ -724,6 +752,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
             </Button>
           )}
         </footer>
+        </div>
       </DialogContent>
     </Dialog>
   );
