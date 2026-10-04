@@ -19,6 +19,7 @@ type Props = {
   onConfirm(): void;
   onCheck(): void;
   onClose(): void;
+  finalFocus?: () => HTMLElement | null;
 };
 const date = (value: string) => `${new Date(value).toLocaleString('en-GB', {
   timeZone: 'UTC', dateStyle: 'medium', timeStyle: 'medium',
@@ -35,7 +36,7 @@ function Dependencies({ review }: { review: ContentLifecycleReview }) {
 
 /** The dialog displays frozen request facts; only the controller adopts a fresh review. */
 export function ContentLifecycleDialog({ open, kind, action, view, online,
-  onTitle, onReview, onConfirm, onCheck, onClose }: Props) {
+  onTitle, onReview, onConfirm, onCheck, onClose, finalFocus }: Props) {
   const fieldId = useId(), heading = useRef<HTMLHeadingElement>(null), input = useRef<HTMLInputElement>(null);
   const [titleError, setTitleError] = useState('');
   const singular = kind === 'document' ? 'Document' : 'Demo', deleting = action === 'delete';
@@ -71,7 +72,7 @@ export function ContentLifecycleDialog({ open, kind, action, view, online,
     onConfirm();
   }
   return <Dialog open={open} onOpenChange={next => { if (!next && !locked) onClose(); }}>
-    <DialogContent className="content-lifecycle-dialog" showCloseButton={false}>
+    <DialogContent className="content-lifecycle-dialog" showCloseButton={false} finalFocus={finalFocus}>
       <DialogTitle ref={heading} tabIndex={-1}>{title}</DialogTitle>
       <DialogDescription>
         {view.accessDenied ? 'A Project Owner or Organization Admin can manage Content deletion and recovery.'
@@ -80,6 +81,7 @@ export function ContentLifecycleDialog({ open, kind, action, view, online,
           : stale ? 'Your proposal is preserved. Review the current Content before confirming again.'
           : loading ? `Loading the current ${singular} and your access…`
           : !reviewed ? 'Retry to confirm the current Content and your access before continuing.'
+          : deleting && reviewed.content.deletedAt ? `This ${singular} is already deleted. Its private editing, public Links and embeds remain unavailable.`
           : deleting ? `This ${singular}’s private editing, public Links and embeds become unavailable immediately.`
           : `Restore the retained ${singular} and make private editing available again.`}
       </DialogDescription>
@@ -102,6 +104,9 @@ export function ContentLifecycleDialog({ open, kind, action, view, online,
         {!deleting && !reviewed.canRestore && <p role="status">{reviewed.content.deletedAt
           ? 'The recovery window has ended. Restore is unavailable; this does not claim that retained records have been erased.'
           : 'The latest Content is already active.'}</p>}
+        {deleting && reviewed.content.deletedAt && <p role="status">
+          The latest {singular} is already deleted. Delete is unavailable; its recovery deadline is shown above.
+        </p>}
       </>}
       {locked && view.reviewed && <section className="content-lifecycle-result">
         <strong>Reviewed {singular}: {view.reviewed.content.title}</strong>
@@ -115,7 +120,7 @@ export function ContentLifecycleDialog({ open, kind, action, view, online,
         <strong>{pending ? 'Waiting for the server.' : checking ? 'Checking the exact operation.' : 'The request may have succeeded.'}</strong>
         <p>Checking its result sends no new {deleting ? 'deletion' : 'restoration'} request.</p>
       </section>}
-      {deleting && reviewed && !locked && !confirmed && <Field id={fieldId}
+      {deleting && reviewed && !locked && !confirmed && (stale || reviewed.content.deletedAt === null) && <Field id={fieldId}
         label={stale ? 'Your preserved confirmation' : `Type ${reviewed.content.title} to confirm`}
         error={titleError}>
         <Input id={fieldId} ref={input} value={view.confirmationTitle} maxLength={255}
