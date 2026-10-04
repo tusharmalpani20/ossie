@@ -6,6 +6,7 @@ import { finishBody, requiredDraftId } from './content-validation';
 import { moveOperationId } from './document-moves';
 import { reviewDocumentExport, prepareDocumentExport, assertExportNotAborted } from './document-export-source';
 import { buildDocumentHtmlArchive } from './document-html-export';
+import { buildDocumentMarkdownArchive } from './document-markdown-export';
 import { documentExportLimits, DocumentExportLimitError } from './document-export-limits';
 import { extensionDigest } from './extension-protocol';
 import type { MediaStorage } from './media-storage';
@@ -31,12 +32,14 @@ export async function documentExportRoutes(db: SQL, storage: MediaStorage, reque
     const requestId = moveOperationId(route[2]);
     requirePortalOrigin(request, origin);
     const proposal = validateDocumentExportProposal(await finishBody(request, 16384));
-    if (!proposal) throw new ApiError(422, 'Review the exact Document source, theme and HTML export options.');
+    if (!proposal) throw new ApiError(422, 'Review the exact Document source, theme and export options.');
     const proposalDigest = extensionDigest(canonicalDocumentExportProposal(proposal));
     const result = await prepareDocumentExport(db, storage, auth, id, proposal, limits, request.signal,
       async input => {
-        const output = await buildDocumentHtmlArchive(input, limits, request.signal);
-        if (output.filename !== documentExportFilename(input.draft.title, proposal.source)
+        const output = proposal.format === 'markdown'
+          ? await buildDocumentMarkdownArchive(input, limits, request.signal)
+          : await buildDocumentHtmlArchive(input, limits, request.signal);
+        if (output.filename !== documentExportFilename(input.draft.title, proposal.source, proposal.format)
           || !/^[a-z0-9-]+\.zip$/.test(output.filename) || output.filename.length >= 100) throw Error('Invalid archive filename');
         if (!(output.bytes instanceof Uint8Array) || !(output.bytes.buffer instanceof ArrayBuffer) || !output.bytes.length || output.bytes.length > limits.maxOutputBytes) throw new DocumentExportLimitError();
         return { ...output, archiveDigest: createHash('sha256').update(output.bytes).digest('hex') };

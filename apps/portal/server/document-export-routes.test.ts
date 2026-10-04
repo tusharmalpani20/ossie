@@ -4,7 +4,8 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
-import { buildCaptureDraft, createId, decodeDraft } from '@ossie/shared';
+import * as Y from 'yjs';
+import { buildCaptureDraft, createDocumentGif, createId, decodeDraft, type DocumentDraft } from '@ossie/shared';
 import type { Session } from './core';
 import { createContent } from './content-store';
 import { createHttpFixture } from './http-test-fixture';
@@ -14,7 +15,7 @@ const storage = { storageRoot: '', maxFileBytes: 1024 * 1024 }, fixture = create
 const sha = (value: string | Uint8Array) => createHash('sha256').update(value).digest('hex');
 beforeAll(async () => { storage.storageRoot = await mkdtemp(join(tmpdir(), 'ossie-export-074-')); await fixture.setup(); });
 afterAll(async () => { await fixture.teardown(); if (storage.storageRoot) await rm(storage.storageRoot, { recursive: true, force: true }); });
-async function setup(label: string) {
+async function setup(label: string, includeGif = false) {
   const actor = await fixture.signup(label), organizationId = await fixture.organization(actor.client, label);
   const project = await fixture.request(`/api/organizations/${organizationId}/projects`, actor.client, { name: label, slug: label });
   expect(project.status).toBe(201);
@@ -28,13 +29,28 @@ async function setup(label: string) {
     VALUES(${assetId},${projectId},${actor.userId},'private-name.png','Private label','image/png',9,7,${bytes.length},${sha(bytes)},${originalKey},${thumbnailKey})`;
   const seed = buildCaptureDraft('document', 'Exported immutable guide', '', [{ assetId, width: 9, height: 7,
     instruction: 'Inspect the picture', altText: 'A blue square', sourceUrl: null, click: { x: .2, y: .4 } }]);
-  const created = await fixture.db.begin(tx => createContent(tx, auth, { id: projectId, organizationId }, seed, 'capture', [assetId]));
+  let gifId: string | undefined, gifBytes: Buffer | undefined;
+  if (includeGif) {
+    gifId = createId(); gifBytes = await sharp(bytes).gif().toBuffer();
+    const key = newStorageKey(), preview = newStorageKey();
+    await writeMediaFile(storage, key, gifBytes); await writeMediaFile(storage, preview, await sharp(bytes).webp().toBuffer());
+    await fixture.db`INSERT INTO media_assets(id,project_id,creator_id,filename,title,mime_type,width,height,byte_size,sha256,original_key,thumbnail_key)
+      VALUES(${gifId},${projectId},${actor.userId},'private.gif','Private GIF label','image/gif',9,7,${gifBytes.length},${sha(gifBytes)},${key},${preview})`;
+    const doc = new Y.Doc();
+    try {
+      Y.applyUpdate(doc, seed.state); const draft = decodeDraft(seed.state) as DocumentDraft;
+      createDocumentGif(doc, createId(), { assetId: gifId, altText: 'A local GIF' },
+        { sectionId: draft.sections[0]!.id, previousBlockId: draft.sections[0]!.blocks[0]!.id, nextBlockId: null }, {});
+      seed.state = Y.encodeStateAsUpdate(doc); seed.canonical = decodeDraft(seed.state);
+    } finally { doc.destroy(); }
+  }
+  const created = await fixture.db.begin(tx => createContent(tx, auth, { id: projectId, organizationId }, seed, 'capture', [assetId, ...(gifId ? [gifId] : [])]));
   const id = created.content.id as string;
   const published = await fixture.request(`/api/contents/${id}/publication-operations/${crypto.randomUUID()}`, actor.client,
     { generation: 1, revision: 1, draftDigest: sha(JSON.stringify(decodeDraft(seed.state))) });
   expect(published.status).toBe(200);
   return { actor, auth, organizationId, projectId, id, publicationId: published.data.operation.publication.id as string,
-    assetId, bytes, originalKey, seed, base: `/api/contents/${id}/exports` };
+    assetId, bytes, gifBytes, originalKey, seed, base: `/api/contents/${id}/exports` };
 }
 type Setup = Awaited<ReturnType<typeof setup>>;
 function proposal(s: Setup) { return { source: { kind: 'publication', publicationId: s.publicationId }, format: 'html', publicationTheme: 'ossie-pop',
@@ -132,23 +148,25 @@ test('export fails the complete preparation for corrupt or missing-source media 
 });
 
 test('export denies a session expiring during a real retained-media lock wait', async () => {
-  const s = await setup('export-late-session');
-  let acquired!: () => void, release!: () => void, blockerPid = 0;
-  const held = new Promise<void>(resolve => { acquired = resolve; }), resume = new Promise<void>(resolve => { release = resolve; });
-  const blocker = fixture.db.begin(async tx => { blockerPid = (await tx`SELECT pg_backend_pid() AS pid`)[0].pid; await tx`SELECT id FROM media_assets WHERE id=${s.assetId} FOR UPDATE`; acquired(); await resume; });
-  await held;
-  try {
-    await fixture.db`UPDATE sessions SET expires_at=clock_timestamp()+interval '2 seconds' WHERE id=${s.auth.id}`;
-    const response = prepare(s, proposal(s));
-    let waiting = false;
-    for (let attempt = 0; attempt < 40; attempt++) {
-      if ((await fixture.db`SELECT count(*)::int AS count FROM pg_stat_activity WHERE ${blockerPid}=ANY(pg_blocking_pids(pid))`)[0].count) { waiting = true; break; }
-      await Bun.sleep(25);
-    }
-    expect(waiting).toBe(true); await Bun.sleep(2100); release(); await blocker;
-    expect((await response).status).toBe(401);
-  } finally { release(); await blocker; }
-});
+  for (const format of ['html', 'markdown']) {
+    const s = await setup(`export-late-${format}`);
+    let acquired!: () => void, release!: () => void, blockerPid = 0;
+    const held = new Promise<void>(resolve => { acquired = resolve; }), resume = new Promise<void>(resolve => { release = resolve; });
+    const blocker = fixture.db.begin(async tx => { blockerPid = (await tx`SELECT pg_backend_pid() AS pid`)[0].pid; await tx`SELECT id FROM media_assets WHERE id=${s.assetId} FOR UPDATE`; acquired(); await resume; });
+    await held;
+    try {
+      await fixture.db`UPDATE sessions SET expires_at=clock_timestamp()+interval '2 seconds' WHERE id=${s.auth.id}`;
+      const response = prepare(s, { ...proposal(s), format });
+      let waiting = false;
+      for (let attempt = 0; attempt < 40; attempt++) {
+        if ((await fixture.db`SELECT count(*)::int AS count FROM pg_stat_activity WHERE ${blockerPid}=ANY(pg_blocking_pids(pid))`)[0].count) { waiting = true; break; }
+        await Bun.sleep(25);
+      }
+      expect(waiting).toBe(true); await Bun.sleep(2100); release(); await blocker;
+      expect((await response).status).toBe(401);
+    } finally { release(); await blocker; }
+  }
+}, 10000);
 
 
 test('configured input/output and concurrent preparation budgets fail without partial downloads and release admission', async () => {
@@ -188,4 +206,40 @@ test('configured input/output and concurrent preparation budgets fail without pa
     names.forEach((name, i) => { if (prior[i] === undefined) delete process.env[name]; else process.env[name] = prior[i]; });
     await writeFile(join(storage.storageRoot, s.originalKey), s.bytes);
   }
+});
+
+
+test('Markdown prepare uses the same private source boundary and packages local PNG/GIF without mutating immutable records', async () => {
+  const s = await setup('export-markdown', true), reader = await member(s, 'markdown-member');
+  const before = { draft: (await fixture.db`SELECT encoded_state,generation,revision FROM content_drafts WHERE content_id=${s.id}`)[0],
+    refs: await fixture.db`SELECT asset_id::text,reference_kind,reference_id::text FROM media_references WHERE project_id=${s.projectId} ORDER BY asset_id,reference_kind,reference_id`,
+    events: (await fixture.db`SELECT count(*)::int AS count FROM audit_events WHERE project_id=${s.projectId}`)[0].count };
+  const selected = { ...proposal(s), format: 'markdown' }, requestId = crypto.randomUUID();
+  const response = await prepare(s, selected, reader.client, requestId);
+  expect(response.status).toBe(200);
+  const bytes = new Uint8Array(await response.arrayBuffer()), { unzipSync } = await import('fflate'), entries = unzipSync(bytes);
+  expect(entries['guide.md']).toBeDefined(); expect(entries['index.html']).toBeUndefined();
+  const markdown = new TextDecoder().decode(entries['guide.md']);
+  expect(markdown).toContain('Exported immutable guide'); expect(markdown).toContain('Inspect the picture'); expect(markdown).toContain('A local GIF');
+  expect(Object.values(entries).some(value => sha(value) === sha(s.bytes))).toBe(true);
+  expect(Object.values(entries).some(value => sha(value) === sha(s.gifBytes!))).toBe(true);
+  expect(response.headers.get('x-ossie-export-request')).toBe(requestId);
+  expect(response.headers.get('x-ossie-export-proposal')).toBe(sha(JSON.stringify(selected)));
+  expect(response.headers.get('x-ossie-export-sha256')).toBe(sha(bytes));
+  expect(response.headers.get('x-ossie-export-filename')).toBe('exported-immutable-guide-markdown.zip');
+  expect(response.headers.get('content-length')).toBe(String(bytes.length)); expect(response.headers.get('cache-control')).toBe('no-store');
+  expect((await prepare(s, { ...selected, format: 'pdf' })).status).toBe(422);
+  const review = await fixture.request(`${s.base}/review`, reader.client);
+  await fixture.db`UPDATE contents SET revision=2 WHERE id=${s.id}`; await fixture.db`UPDATE content_drafts SET revision=2 WHERE content_id=${s.id}`;
+  expect((await prepare(s, { ...selected, source: review.data.draft.source }, reader.client)).status).toBe(409);
+  await fixture.db`UPDATE contents SET revision=1 WHERE id=${s.id}`; await fixture.db`UPDATE content_drafts SET revision=1 WHERE content_id=${s.id}`;
+  await fixture.db`UPDATE organizations SET publication_theme='atelier' WHERE id=${s.organizationId}`;
+  expect((await prepare(s, selected, reader.client)).status).toBe(409);
+  await fixture.db`UPDATE organizations SET publication_theme='ossie-pop' WHERE id=${s.organizationId}`;
+  expect((await fixture.db`SELECT encoded_state,generation,revision FROM content_drafts WHERE content_id=${s.id}`)[0]).toEqual(before.draft);
+  expect(await fixture.db`SELECT asset_id::text,reference_kind,reference_id::text FROM media_references WHERE project_id=${s.projectId} ORDER BY asset_id,reference_kind,reference_id`).toEqual(before.refs);
+  expect((await fixture.db`SELECT count(*)::int AS count FROM audit_events WHERE project_id=${s.projectId}`)[0].count).toBe(before.events);
+  expect((await fixture.db`SELECT count(*)::int AS count FROM content_history WHERE content_id=${s.id}`)[0].count).toBe(1);
+  expect((await fixture.db`SELECT count(*)::int AS count FROM document_publications WHERE content_id=${s.id}`)[0].count).toBe(1);
+  expect(sha(await Bun.file(join(storage.storageRoot, s.originalKey)).bytes())).toBe(sha(s.bytes));
 });

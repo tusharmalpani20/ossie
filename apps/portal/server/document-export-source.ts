@@ -9,7 +9,7 @@ import { verifiedLibraryScreenshot } from './document-screenshot';
 import { readMediaFile, type MediaStorage } from './media-storage';
 import { extensionDigest } from './extension-protocol';
 import { DocumentExportLimitError, type DocumentExportLimits } from './document-export-limits';
-import type { DocumentHtmlExportInput } from './document-html-export';
+import type { DocumentExportInput } from './document-export-input';
 
 type ExportScope = { id: string; projectId: string; organizationId: string; generation: number; revision: number;
   draftGeneration: number; draftRevision: number; schemaVersion: number; state: Uint8Array; savedAt: Date; theme: DocumentExportTheme };
@@ -52,7 +52,7 @@ export async function reviewDocumentExport(db: SQL, auth: Session, id: string, s
   });
 }
 async function sourceAssets(tx: TransactionSQL, storage: MediaStorage, scope: ExportScope, auth: Session, draft: DocumentDraft,
-  proposal: DocumentExportProposal, limits: DocumentExportLimits, signal: AbortSignal): Promise<DocumentHtmlExportInput['assets']> {
+  proposal: DocumentExportProposal, limits: DocumentExportLimits, signal: AbortSignal): Promise<DocumentExportInput['assets']> {
   const ids = documentPublicationReadiness(draft).assetIds;
   if (ids.length > limits.maxAssets) throw new DocumentExportLimitError();
   const referenceKind = proposal.source.kind === 'publication' ? 'publication' : 'draft';
@@ -69,7 +69,7 @@ async function sourceAssets(tx: TransactionSQL, storage: MediaStorage, scope: Ex
     total += row.size;
     if (!Number.isSafeInteger(total) || total > limits.maxInputBytes) throw new DocumentExportLimitError();
   }
-  const assets: DocumentHtmlExportInput['assets'] = [];
+  const assets: DocumentExportInput['assets'] = [];
   for (const assetId of ids) {
     assertExportNotAborted(signal);
     try {
@@ -94,7 +94,7 @@ async function sourceAssets(tx: TransactionSQL, storage: MediaStorage, scope: Ex
 // and its media. Preparation never persists an output or authoring mutation.
 export async function prepareDocumentExport<T>(db: SQL, storage: MediaStorage, auth: Session, id: string,
   proposal: DocumentExportProposal, limits: DocumentExportLimits, signal: AbortSignal,
-  render: (input: DocumentHtmlExportInput) => Promise<T>): Promise<T> {
+  render: (input: DocumentExportInput) => Promise<T>): Promise<T> {
   return authenticatedMutation(db, auth, async tx => {
     assertExportNotAborted(signal);
     const scope = await authority(tx, auth, id);
