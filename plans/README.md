@@ -4,7 +4,7 @@ Implementation plans for the new Ossie live here. The initial project setup is i
 
 ## Shared Link internal-name editing — slice084
 
-[Plan084](084-shared-link-rename.md) plans one both-kind Rename path in existing Share. The overall Link revision fences stale reviews; a bounded latest-state Audit binding preserves immutable creation/revocation records and old exact outcomes. Root inspected all12 actual Rename Doop states. Implementation and failing contract/backend checks are starting; no Rename control or route is accepted yet. Duplicate and the mixed Project Links collection remain required afterward, alongside the remaining full application work.
+[Plan084](084-shared-link-rename.md) implements one local both-kind Rename path in existing Share; native acceptance is in progress. The overall Link revision fences stale reviews; bounded latest/immediate-previous Audit bindings preserve immutable creation/revocation records and old exact outcomes. Root inspected all12 actual Rename Doop states. Required workspace checks, independent actual HTTP/migration26/597 and client35/430 checks pass. Backend and UI checkpoints are a121bd4 and9807f18. No production migration or native acceptance is claimed. Duplicate and the mixed Project Links collection remain required afterward, alongside the remaining full application work.
 
 ## Demo summaries and complete Project analytics — slice083
 
