@@ -65,10 +65,12 @@ test('private Link preview requires current Project read access and returns only
     const response = await fetch(`${fixture.origin}${s.path}`, { headers: { cookie: actor.client.cookie } });
     expect(response.status).toBe(200); expect(response.headers.get('cache-control')).toBe('no-store');
     expect(response.headers.get('referrer-policy')).toBe('no-referrer');
-    expect(await response.json()).toEqual({ draft: s.draft, publicationTheme: 'ossie-pop' });
+    expect(await response.json()).toEqual({ draft: s.draft, publicationTheme: 'ossie-pop', publicationFontPair: 'ossie-pop' });
   }
   await fixture.db`UPDATE organizations SET publication_theme='atelier' WHERE id=${s.organizationId}`;
   expect((await fixture.request(s.path, reader.client)).data.publicationTheme).toBe('atelier');
+  await fixture.db`UPDATE organizations SET publication_font_pair='midnight-signal' WHERE id=${s.organizationId}`;
+  expect((await fixture.request(s.path, reader.client)).data).toEqual({ draft: s.draft, publicationTheme: 'atelier', publicationFontPair: 'midnight-signal' });
   await fixture.db`DELETE FROM project_memberships WHERE project_id=${s.projectId} AND user_id=${reader.userId}`;
   expect((await fixture.request(s.path, reader.client)).status).toBe(404);
   expect((await fixture.request(`/api/contents/${createId()}/links/${s.linkId}/preview`, s.actor.client)).status).toBe(404);

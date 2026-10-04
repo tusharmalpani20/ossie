@@ -3,7 +3,8 @@ import { ApiError } from './core';
 import { readStoredDocumentPublication } from './document-publications';
 import { storedDocumentLink } from './document-links';
 import type { MediaStorage } from './media-storage';
-import { assertDocumentLinkActive, documentLinkViewerMedia, documentLinkViewerHeaders as headers, documentLinkViewerThemes as themes, type DocumentLinkViewerScope as PublicScope } from './document-link-viewer';
+import { validateAppearanceChoice } from '@ossie/shared';
+import { assertDocumentLinkActive, documentLinkViewerMedia, documentLinkViewerHeaders as headers, type DocumentLinkViewerScope as PublicScope } from './document-link-viewer';
 
 let admitted = 0;
 const unavailable = () => new ApiError(404, 'This Link is unavailable.');
@@ -14,14 +15,15 @@ export async function publicScope(tx: TransactionSQL, organizationSlug: string, 
     FROM document_links l JOIN contents c ON c.id=l.content_id AND c.project_id=l.project_id
     WHERE l.organization_slug=${organizationSlug} AND l.project_slug=${projectSlug} AND l.slug=${linkSlug}`)[0];
   if (!found) throw unavailable();
-  const organization = (await tx`SELECT publication_theme FROM organizations WHERE id=${found.organizationId} FOR UPDATE`)[0];
-  if (!organization || !themes.includes(organization.publication_theme)) throw unavailable();
+  const organization = (await tx`SELECT publication_theme,publication_font_pair FROM organizations WHERE id=${found.organizationId} FOR UPDATE`)[0];
+  const appearance = organization && validateAppearanceChoice({ preset: organization.publication_theme, fontPair: organization.publication_font_pair });
+  if (!appearance) throw unavailable();
   await tx`SELECT id FROM projects WHERE id=${found.projectId} FOR UPDATE`;
   await tx`SELECT id FROM contents WHERE id=${found.id} FOR UPDATE`;
   const locked = (await tx`SELECT id FROM document_links WHERE id=${found.linkId} AND organization_slug=${organizationSlug}
     AND project_slug=${projectSlug} AND slug=${linkSlug} FOR UPDATE`)[0];
   if (!locked) throw unavailable();
-  const scope = { ...found, theme: organization.publication_theme } as PublicScope;
+  const scope = { ...found, theme: appearance.preset, fontPair: appearance.fontPair } as PublicScope;
   await assertDocumentLinkActive(tx, scope);
   return scope;
 }
@@ -43,7 +45,7 @@ export async function publicDocumentLinkRoutes(db: SQL, storage: MediaStorage, r
       if (route[4]) return documentLinkViewerMedia(tx, storage, scope, route[4], route[5]!);
       const copy = await readStoredDocumentPublication(tx, scope, scope.publicationId);
       await assertDocumentLinkActive(tx, scope);
-      return Response.json({ draft: copy.draft, publicationTheme: scope.theme }, { headers });
+      return Response.json({ draft: copy.draft, publicationTheme: scope.theme, publicationFontPair: scope.fontPair }, { headers });
     });
   } catch (error) {
     // Never return private Publication/asset errors or differing lifecycle reasons.

@@ -178,7 +178,7 @@ test('anonymous reader retains frozen URL and copy, then revoke denies without p
   const link = created.data.operation.link;
   const initial = await fixture.request(publicPath(s));
   expect(initial.status).toBe(200);
-  expect(initial.data).toEqual({ draft: s.draft, publicationTheme: 'ossie-pop' });
+  expect(initial.data).toEqual({ draft: s.draft, publicationTheme: 'ossie-pop', publicationFontPair: 'ossie-pop' });
   expect(JSON.stringify(initial.data)).not.toContain('Private reporting label');
   expect(initial.data).not.toHaveProperty('publishedBy');
   expect(initial.data).not.toHaveProperty('operation');
@@ -211,7 +211,9 @@ test('anonymous reader retains frozen URL and copy, then revoke denies without p
   expect(review.data.links[0].publicationId).toBe(s.publicationId);
   // Appearance is live Organization state; content remains the original publication.
   await fixture.db`UPDATE organizations SET publication_theme='confetti' WHERE id=${s.organizationId}`;
-  expect((await fixture.request(publicPath(s))).data).toEqual({ draft: s.draft, publicationTheme: 'confetti' });
+  expect((await fixture.request(publicPath(s))).data).toEqual({ draft: s.draft, publicationTheme: 'confetti', publicationFontPair: 'ossie-pop' });
+  await fixture.db`UPDATE organizations SET publication_font_pair='atelier' WHERE id=${s.organizationId}`;
+  expect((await fixture.request(publicPath(s))).data).toEqual({ draft: s.draft, publicationTheme: 'confetti', publicationFontPair: 'atelier' });
   // These are authorized settings changes, not changes to the immutable Link target.
   const project = await fixture.request(`/api/projects/${s.projectId}`, s.actor.client);
   expect((await fixture.request(`/api/projects/${s.projectId}/slug`, s.actor.client, {

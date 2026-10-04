@@ -32,11 +32,12 @@ function DocumentLinkViewer({path,address,preview}:{path:string;address:string;p
     const compact=!!preview||window.parent!==window||query.get('embed')==='1';
     const chrome=query.get('chrome')==='light'?'light':query.get('chrome')==='dark'?'dark':'current';
     useLayoutEffect(()=>{
-        const root=document.documentElement,previous=root.getAttribute('data-ossie-theme');
+        const root=document.documentElement,previous=root.getAttribute('data-ossie-theme'),previousPair=root.getAttribute('data-ossie-font-pair');
         root.setAttribute('data-ossie-theme','ossie-pop');
-        return()=>{if(previous===null)root.removeAttribute('data-ossie-theme');else root.setAttribute('data-ossie-theme',previous);};
+        root.setAttribute('data-ossie-font-pair','ossie-pop');
+        return()=>{if(previous===null)root.removeAttribute('data-ossie-theme');else root.setAttribute('data-ossie-theme',previous);if(previousPair===null)root.removeAttribute('data-ossie-font-pair');else root.setAttribute('data-ossie-font-pair',previousPair);};
     },[]);
-    useLayoutEffect(()=>{document.documentElement.setAttribute('data-ossie-theme',view.payload?.publicationTheme??'ossie-pop');},[view.payload?.publicationTheme]);
+    useLayoutEffect(()=>{const root=document.documentElement;root.setAttribute('data-ossie-theme',view.payload?.publicationTheme??'ossie-pop');root.setAttribute('data-ossie-font-pair',view.payload?.publicationFontPair??'ossie-pop');},[view.payload?.publicationTheme,view.payload?.publicationFontPair]);
     useEffect(()=>{
         const current=new PublicDocumentReaderController(path,()=>{
             setView({...current.view});

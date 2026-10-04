@@ -1,5 +1,6 @@
 .document-reader { --reader-gap: 1rem; color: var(--foreground); min-width: 0; }
 .document-reader :is(p,h2,h3,a,button) { overflow-wrap: anywhere; }
+.document-reader :is(h2,h3) { font-family: var(--font-display); }
 .document-reader-header { display: flex; align-items: start; justify-content: space-between; gap: var(--reader-gap); margin-bottom: 1rem; }
 .document-reader-header h2 { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 700; }
 .document-reader-summary { white-space: pre-wrap; }

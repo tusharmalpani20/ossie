@@ -5,12 +5,13 @@ import { verifiedLibraryScreenshot } from './document-screenshot';
 import { readMediaFile, type MediaStorage } from './media-storage';
 import { decodeMediaImage } from './media-image';
 import { createHash } from 'node:crypto';
+import { appearancePresetIds, type AppearanceFontPairId } from '@ossie/shared';
 
 const PUBLIC_PREVIEW_MAX_BYTES = 1024 * 1024; // Static 480×360 WebP previews fit below raw RGBA size.
-export const documentLinkViewerThemes = ['ossie-pop', 'confetti', 'midnight-signal', 'citrus-field', 'atelier', 'quiet-current'];
+export const documentLinkViewerThemes = appearancePresetIds;
 const unavailable = () => new ApiError(404, 'This Link is unavailable.');
 export const documentLinkViewerHeaders = { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff' };
-export type DocumentLinkViewerScope = { id: string; projectId: string; organizationId: string; linkId: string; publicationId: string; theme: string };
+export type DocumentLinkViewerScope = { id: string; projectId: string; organizationId: string; linkId: string; publicationId: string; theme: string; fontPair: AppearanceFontPairId };
 // Callers hold the Organization, Project, Content and Link locks, and establish
 // either anonymous active-Link access or fresh authenticated Project read access.
 export async function assertDocumentLinkActive(tx: TransactionSQL, scope: DocumentLinkViewerScope) {

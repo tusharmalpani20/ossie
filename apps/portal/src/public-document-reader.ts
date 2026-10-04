@@ -1,6 +1,7 @@
 import { DRAFT_MAX_ACTIONS, DRAFT_MAX_CANONICAL_BYTES, DRAFT_BODY_MAX_CHARACTERS, DRAFT_BODY_MAX_NODES, DRAFT_BODY_MAX_DEPTH, draftBodyLink, documentPublicationReadiness, validateDocumentAnnotations, validateDocumentCrop, type DocumentDraft } from '@ossie/shared';
-export const publicDocumentThemes = ['ossie-pop','confetti','midnight-signal','citrus-field','atelier','quiet-current'] as const;
-export type PublicDocumentPayload={draft:DocumentDraft;publicationTheme:typeof publicDocumentThemes[number]};
+import { appearancePresetIds, validateAppearanceChoice, type AppearanceFontPairId } from '@ossie/shared';
+export const publicDocumentThemes = appearancePresetIds;
+export type PublicDocumentPayload={draft:DocumentDraft;publicationTheme:typeof publicDocumentThemes[number];publicationFontPair:AppearanceFontPairId};
 export type PublicDocumentView={payload:PublicDocumentPayload|null;loading:boolean;unavailable:boolean;error:string};
 function draftId(value:unknown):string { if(typeof value!=='string'||! /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/.test(value))return failure();return value; }
 function draftSource(value:unknown) { if(value!==null){draftBodyLink(value);const url=new URL(value as string);if(url.search||url.hash)return failure();} }
@@ -10,7 +11,7 @@ function text(value:unknown,max:number,min=0):string {if(typeof value!=='string'
 function list(value:unknown,max:number):unknown[]{if(!Array.isArray(value)||value.length>max)return failure();return value;}
 /** This transport check protects the renderer's bounded JSON shape; server materialization remains authoritative. */
 export function validatePublicDocumentPayload(value:unknown):PublicDocumentPayload {
-    const p=object(value,['draft','publicationTheme']);if(!publicDocumentThemes.includes(p.publicationTheme as never))return failure();
+    const p=object(value,['draft','publicationTheme','publicationFontPair']);const appearance=validateAppearanceChoice({preset:p.publicationTheme,fontPair:p.publicationFontPair});if(!appearance)return failure();
     if(new TextEncoder().encode(JSON.stringify(p.draft)).byteLength>DRAFT_MAX_CANONICAL_BYTES)return failure();
     const d=object(p.draft,['schemaVersion','kind','title','summary','locale','cover','icon','tags','sections']);
     if(d.schemaVersion!==1||d.kind!=='document'||d.locale!=='en'||d.cover!==null||d.icon!==null||list(d.tags,0).length)return failure();
@@ -37,7 +38,7 @@ export function validatePublicDocumentPayload(value:unknown):PublicDocumentPaylo
         }
     }
     const draft=structuredClone(p.draft) as DocumentDraft;if(!documentPublicationReadiness(draft).ready)return failure();
-    return {draft,publicationTheme:p.publicationTheme as PublicDocumentPayload['publicationTheme']};
+    return {draft,publicationTheme:appearance.preset,publicationFontPair:appearance.fontPair};
 }
 
 /** One mounted path owns one read at a time. Disposal aborts and ignores late responses. */

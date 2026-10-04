@@ -4,8 +4,9 @@ import { projectAccess } from './projects';
 import { storedDocumentLink } from './document-links';
 import { readStoredDocumentPublication } from './document-publications';
 import type { MediaStorage } from './media-storage';
+import { validateAppearanceChoice } from '@ossie/shared';
 import { assertDocumentLinkActive, documentLinkViewerMedia, documentLinkViewerHeaders as headers,
-  documentLinkViewerThemes, type DocumentLinkViewerScope } from './document-link-viewer';
+  type DocumentLinkViewerScope } from './document-link-viewer';
 
 let admitted = 0;
 const unavailable = () => new ApiError(404, 'This Link is unavailable.');
@@ -18,10 +19,11 @@ async function previewScope(tx: TransactionSQL, auth: Session, id: string, linkI
   const content = (await tx`SELECT id::text,project_id::text AS "projectId",organization_id::text AS "organizationId"
     FROM contents WHERE id=${id} AND project_id=${project.id} AND kind='document' AND deleted_at IS NULL FOR UPDATE`)[0];
   if (!content || content.organizationId !== project.organizationId) throw unavailable();
-  const organization = (await tx`SELECT publication_theme FROM organizations WHERE id=${content.organizationId}`)[0];
-  if (!organization || !documentLinkViewerThemes.includes(organization.publication_theme)) throw unavailable();
+  const organization = (await tx`SELECT publication_theme,publication_font_pair FROM organizations WHERE id=${content.organizationId}`)[0];
+  const appearance = organization && validateAppearanceChoice({ preset: organization.publication_theme, fontPair: organization.publication_font_pair });
+  if (!appearance) throw unavailable();
   const link = await storedDocumentLink(tx, { id, projectId: content.projectId }, linkId);
-  const scope = { ...content, linkId, publicationId: link.publicationId, theme: organization.publication_theme } as DocumentLinkViewerScope;
+  const scope = { ...content, linkId, publicationId: link.publicationId, theme: appearance.preset, fontPair: appearance.fontPair } as DocumentLinkViewerScope;
   await assertDocumentLinkActive(tx, scope);
   return scope;
 }
@@ -45,7 +47,7 @@ export async function documentLinkPreviewRoutes(db: SQL, storage: MediaStorage, 
       else {
         const copy = await readStoredDocumentPublication(tx, scope, scope.publicationId);
         await assertDocumentLinkActive(tx, scope);
-        response = Response.json({ draft: copy.draft, publicationTheme: scope.theme }, { headers });
+        response = Response.json({ draft: copy.draft, publicationTheme: scope.theme, publicationFontPair: scope.fontPair }, { headers });
       }
       // File reads/decoding and dependent lock waits can outlast session expiry.
       await assertCurrentSession(tx, auth);

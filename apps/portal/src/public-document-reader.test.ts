@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { buildBlankDraft, createId, type DocumentDraft } from '@ossie/shared';
 import { PublicDocumentReaderController, validatePublicDocumentPayload } from './public-document-reader';
-function payload(theme='ossie-pop'){const draft=buildBlankDraft('document','Shared','').canonical as DocumentDraft;draft.sections[0]!.blocks=[{id:createId(),type:'header',title:'Start here'}];return {draft,publicationTheme:theme};}
+function payload(theme='ossie-pop'){const draft=buildBlankDraft('document','Shared','').canonical as DocumentDraft;draft.sections[0]!.blocks=[{id:createId(),type:'header',title:'Start here'}];return {draft,publicationTheme:theme,publicationFontPair:'ossie-pop'};}
 const ok=(value:unknown)=>new Response(JSON.stringify(value),{headers:{'Content-Type':'application/json'}});
 test('authenticated preview sends same-origin credentials and clears a confirmed copy on read-authority loss',async()=>{
  let calls=0,credentials:RequestCredentials|undefined;
@@ -13,6 +13,14 @@ test('public readers keep credentials omitted and do not interpret an unexpected
  await controller.refresh();await controller.refresh();expect(controller.view.payload).not.toBeNull();expect(controller.view.unavailable).toBe(false);expect(controller.view.error).toBeTruthy();controller.dispose();
 });
 function deferred<T>(){let resolve!:(value:T)=>void;const promise=new Promise<T>(done=>{resolve=done;});return {promise,resolve};}
+test('font-only refresh applies approved current pair and retains the exact immutable draft',async()=>{
+ const value=payload();let calls=0;
+ const controller=new PublicDocumentReaderController('/public',()=>{},(async()=>ok(++calls===1?value:{...value,publicationFontPair:'atelier'})) as unknown as typeof fetch);
+ await controller.refresh();const original=controller.view.payload!.draft;await controller.refresh();
+ expect(controller.view.payload!.publicationTheme).toBe('ossie-pop');expect(controller.view.payload!.publicationFontPair).toBe('atelier');expect(controller.view.payload!.draft).toBe(original);
+ expect(()=>validatePublicDocumentPayload({...value,publicationFontPair:'uploaded'})).toThrow();
+ const {publicationFontPair,...missing}=value;expect(()=>validatePublicDocumentPayload(missing)).toThrow();controller.dispose();
+});
 test('public read omits credentials/no-store, keeps exact immutable draft on theme refresh and uses no parallel requests',async()=>{
  const first=deferred<Response>(),value=payload();let calls=0,options:RequestInit|undefined;
  const transport=(async(_url:RequestInfo|URL,init?:RequestInit)=>{calls++;options=init;return calls===1?first.promise:ok({...value,publicationTheme:'midnight-signal'});}) as unknown as typeof fetch;
