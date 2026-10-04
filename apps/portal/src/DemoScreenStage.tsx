@@ -8,9 +8,10 @@ import { api } from "./api";
 import { mediaError, type MediaAsset } from "./media-types";
 import { displayedImageBounds, moveGuidePoint, pointFromPointer, type GuidePoint } from "./demo-guide-position";
 import type { useDemoGuidePosition } from "./useDemoGuidePosition";
+import { publicDemoImageUrl, readPublicDemoImage } from "./public-demo-image";
 
-type Props = {
-  projectId: string;
+type MediaScope = { projectId: string; publicMediaBase?: never } | { projectId?: never; publicMediaBase: string };
+type Props = MediaScope & {
   screen: DemoScreen;
   resetKey: string;
   onFailure: (reason: unknown) => Promise<boolean>;
@@ -29,10 +30,11 @@ type Props = {
 
 /** Selection and generation changes remove the previous protected image immediately. */
 export function DemoScreenStage(props: Props) {
-  return <ScreenImage key={`${props.projectId}:${props.screen.id}:${props.screen.assetId}:${props.resetKey}`} {...props} />;
+  const scope = props.publicMediaBase !== undefined ? `public:${props.publicMediaBase}` : `project:${props.projectId}`;
+  return <ScreenImage key={`${scope}:${props.screen.id}:${props.screen.assetId}:${props.resetKey}`} {...props} />;
 }
 
-function ScreenImage({ projectId, screen, onFailure, position, selectedGuideId, onSelectGuide, playback, positionDisabled, appearance, onReady, placement, editorZoom, onReplace, replaceDisabled }: Props) {
+function ScreenImage({ projectId, publicMediaBase, screen, onFailure, position, selectedGuideId, onSelectGuide, playback, positionDisabled, appearance, onReady, placement, editorZoom, onReplace, replaceDisabled }: Props) {
   const [loaded, setLoaded] = useState(false);
   const [zoom, setZoom] = useState<DemoStageZoom>("fit");
   const [availableWidth, setAvailableWidth] = useState(0);
@@ -54,7 +56,7 @@ function ScreenImage({ projectId, screen, onFailure, position, selectedGuideId, 
     setZoom(value);
     if (value === "fit") viewport.current?.scrollTo({left: 0, top: 0});
   }
-  const [asset, setAsset] = useState<MediaAsset | null>(null);
+  const [asset, setAsset] = useState<Pick<MediaAsset, "id" | "mimeType" | "width" | "height"> | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [bubbleFit, setBubbleFit] = useState({ adjusted: false, overlapsTarget: false, clipped: false });
@@ -68,27 +70,33 @@ function ScreenImage({ projectId, screen, onFailure, position, selectedGuideId, 
   const ready = useRef(onReady);
   ready.current = onReady;
   failure.current = onFailure;
-  const base = `/api/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(screen.assetId)}`;
+  const base = publicMediaBase !== undefined ? `${publicMediaBase}/${encodeURIComponent(screen.assetId)}`
+    : `/api/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(screen.assetId)}`;
   useEffect(() => {
     let active = true;
+    const abort = new AbortController();
     setAsset(null);
     setError("");
     setLoaded(false);
     ready.current?.(screen.id, false);
-    void api<{ asset: MediaAsset }>(base).then(value => {
+    const metadata = publicMediaBase !== undefined ? readPublicDemoImage(publicMediaBase, screen, { signal: abort.signal })
+      : api<{ asset: MediaAsset }>(base).then(value => {
+        if (value.asset.projectId !== projectId) throw new Error("The screenshot scope could not be confirmed.");
+        return value.asset;
+      });
+    void metadata.then(asset => {
       if (!active) return;
-      if (value.asset.id !== screen.assetId || value.asset.projectId !== projectId ||
-        value.asset.width !== screen.width || value.asset.height !== screen.height)
+      if (asset.id !== screen.assetId || asset.width !== screen.width || asset.height !== screen.height)
         throw new Error("The screenshot dimensions could not be confirmed.");
-      setAsset(value.asset);
+      setAsset(asset);
     }).catch(async reason => {
       if (!active) return;
       try { if (await failure.current(reason)) return; }
       catch (authority) { reason = authority; }
       if (active) setError(mediaError(reason));
     });
-    return () => { active = false; position?.cancel(); ready.current?.(screen.id, false); };
-  }, [base, attempt, projectId, screen.assetId, screen.width, screen.height]);
+    return () => { active = false; abort.abort(); position?.cancel(); ready.current?.(screen.id, false); };
+  }, [base, attempt, projectId, publicMediaBase, screen.assetId, screen.width, screen.height]);
   return <figure className="demo-screen-stage">
     {editorZoom && <div className="demo-stage-zoom-controls">
       <label>Stage zoom<Select value={zoom} onValueChange={value => changeZoom(value as DemoStageZoom)} disabled={!loaded || !!error}>
@@ -113,7 +121,9 @@ function ScreenImage({ projectId, screen, onFailure, position, selectedGuideId, 
           placement.onPoint(pointFromPointer(displayedImageBounds(image.current.getBoundingClientRect(), screen.width, screen.height), event.clientX, event.clientY));
           proposed.current?.focus();
         }}>
-        <img ref={image} src={`${base}/${asset.mimeType === "image/gif" ? "thumbnail" : "original"}?v=${attempt}`} alt={screen.altText}
+        <img ref={image} src={publicMediaBase !== undefined ? publicDemoImageUrl(publicMediaBase, screen.assetId, asset.mimeType, attempt)
+          : `${base}/${asset.mimeType === "image/gif" ? "thumbnail" : "original"}?v=${attempt}`} alt={screen.altText}
+          referrerPolicy={publicMediaBase !== undefined ? "no-referrer" : undefined}
           onLoad={() => { setLoaded(true); ready.current?.(screen.id, true); }} onError={() => {
             position?.cancel();
             setLoaded(false);
