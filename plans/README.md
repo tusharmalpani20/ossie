@@ -2,6 +2,10 @@
 
 Implementation plans for the new Ossie live here. The initial project setup is intentionally small; feature plans will be written against the new product model.
 
+## Packaged HTML Document export — slice074
+
+[Plan074](074-document-html-export.md) starts the first complete authorized Document export/download path, defaulting to an immutable Publication with a separate fenced Unpublished saved Draft option. Offline HTML/media/theme fidelity and actual downloads require verification. Packaged Markdown and PDF remain required subsequent formats, alongside analytics, Demo distribution and deployment.
+
 ## Document Embed configuration — slice073
 
 [Plan073](073-document-embed.md) accepts the Document Embed tab, escaped responsive/fixed iframe code and a separate authenticated preview/test viewer. Real browser checks verify chosen Link preservation, actual private/public framing, protected media, read-only/full-access changes, expiry/revocation, Copy/Test and desktop/narrow layouts. Required checks and immutable proofs pass; scoped accessibility and theme/zoom limits are recorded. Exports, analytics, Demo distribution and deployment verification remain required; commits remain local pending push authorization.
