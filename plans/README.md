@@ -2,6 +2,10 @@
 
 Implementation plans for the new Ossie live here. The initial project setup is intentionally small; feature plans will be written against the new product model.
 
+## Minimal per-Link Document analytics — slice077
+
+[Plan077](077-document-link-analytics.md) accepts anonymous visible-load views, qualified Step progress/completion and authorized per-Link UTC cohort reporting. Memory-only visit keys, strict ingress, fixed expiry, scoped durable events, historical revoke behavior and Project purge are verified. Required checks, focused client25/145, real analytics HTTP9/143 and lifecycle11/271 tests pass. Actual direct/iframe, private-preview exclusion, Member entry/loss, date/zero/retry, revoked history and desktop/narrow checks pass; source invariants and owned fixture cleanup are verified. Design/accessibility/automation limits are recorded. Project/content summaries, Demo analytics/distribution and deployment remain required. Commits are local pending push authorization.
+
 ## Reviewed Document PDF export — slice076
 
 [Plan076](076-document-pdf-export.md) accepts direct PDF preparation and explicit Download through the frozen source and fresh authority boundary. Shared print controls, sandboxed Chromium, bounded native output, first-frame/compact images, paper backgrounds and process/profile cleanup are verified. Required workspace checks, focused27/220, native12/70 and real HTTP10/201 checks pass. Actual desktop/narrow controls, keyboard, cancellation/retry, Member loss, immutable-source proofs and Poppler page/theme inspection pass; limitations and owned fixture cleanup are recorded. Analytics, Demo distribution and verified deployment remain required. Commits remain local pending push authorization.
