@@ -11,6 +11,7 @@ import { ContentLibrary } from "./ContentLibrary";
 import { ProjectLifecycle } from "./ProjectLifecycle";
 import type { ProjectLifecycleState } from "./project-lifecycle-types";
 import { DocumentLinkAnalytics } from "./DocumentLinkAnalytics";
+import { DemoLinkAnalytics } from "./DemoLinkAnalytics";
 import { ProjectDocumentAnalytics } from "./ProjectDocumentAnalytics";
 import { validateProjectDocumentAnalyticsQuery, type ProjectDocumentAnalyticsQuery } from "@ossie/shared";
 
@@ -40,7 +41,7 @@ export function ProjectScreen({
     if (view !== "documents" && view !== "demos" && view !== "analytics") next.delete("contentId");
     if (view !== "analytics") next.delete("linkId");
     if (view !== "analytics") {
-      for (const key of ["from", "to", "status", "page", "analyticsSource", "summarySource", "projectFrom", "projectTo", "projectStatus", "projectPage"]) next.delete(key);
+      for (const key of ["from", "to", "status", "page", "analyticsKind", "analyticsSource", "summarySource", "projectFrom", "projectTo", "projectStatus", "projectPage"]) next.delete(key);
     }
     if (transfer) next.set("memberAction", "transfer");
     else next.delete("memberAction");
@@ -262,7 +263,7 @@ export function ProjectScreen({
     function overviewRoute(query?: ProjectDocumentAnalyticsQuery, replace = false) {
       const next = new URLSearchParams(detailParams);
       next.set("view", "analytics");
-      for (const key of ["contentId", "linkId", "analyticsSource", "contentEdit", "memberAction", "summarySource", "projectFrom", "projectTo", "projectStatus", "projectPage"]) next.delete(key);
+      for (const key of ["contentId", "linkId", "analyticsKind", "analyticsSource", "contentEdit", "memberAction", "summarySource", "projectFrom", "projectTo", "projectStatus", "projectPage"]) next.delete(key);
       if (query) for (const [key, value] of Object.entries(query)) next.set(key, String(value));
       navigate(`/projects/${id}?${next}`, replace);
     }
@@ -273,19 +274,24 @@ export function ProjectScreen({
     }) ?? undefined;
     function summaryRoute(query?: ProjectDocumentAnalyticsQuery, replace = false) {
       const next = new URLSearchParams(detailParams);
-      next.delete("linkId"); next.delete("analyticsSource");
+      next.delete("linkId"); next.delete("analyticsKind"); next.delete("analyticsSource");
       if (query) for (const [key, value] of Object.entries(query)) next.set(key, String(value));
       navigate(`/projects/${id}?${next}`, replace);
     }
     const accessLost = () => { detailRoute(null, false, true); lifecycleAccessLost(); };
     const source = detailParams.get("analyticsSource");
-    if (detailParams.has("linkId"))
-      return <DocumentLinkAnalytics key={`${id}:${contentId}:${detailParams.get("linkId")}:${selectedQuery?.from}:${selectedQuery?.to}`}
+    if (detailParams.has("linkId")) {
+      // This route hint chooses a strict reader; it grants no authority and
+      // cannot turn a wrong-kind response into an accepted analytics receipt.
+      const isDemo = detailParams.get("analyticsKind") === "demo";
+      const LinkAnalytics = isDemo ? DemoLinkAnalytics : DocumentLinkAnalytics;
+      return <LinkAnalytics key={`${isDemo}:${id}:${contentId}:${detailParams.get("linkId")}:${selectedQuery?.from}:${selectedQuery?.to}`}
         projectId={id} contentId={contentId ?? ""} linkId={detailParams.get("linkId") ?? ""}
         initialRange={selectedQuery && { from: selectedQuery.from, to: selectedQuery.to }}
         backLabel={source === "project" ? "← Back to Project analytics" : source === "document" ? "← Back to Document analytics" : undefined}
-        onBack={() => source === "project" ? overviewRoute(selectedQuery) : source === "document" ? summaryRoute(selectedQuery) : detailRoute("documents")}
+        onBack={() => !isDemo && source === "project" ? overviewRoute(selectedQuery) : !isDemo && source === "document" ? summaryRoute(selectedQuery) : detailRoute(isDemo ? "demos" : "documents")}
         onAccessLost={accessLost} />;
+    }
     return <ProjectDocumentAnalytics key={`${id}:${contentId ?? "project"}`} projectId={id} contentId={contentId} initialQuery={selectedQuery}
       backLabel={contentId ? detailParams.get("summarySource") === "project" ? "Back to Project analytics" : "Back to Document" : undefined}
       onBack={() => contentId ? detailParams.get("summarySource") === "project" ? overviewRoute(returnQuery) : detailRoute("documents") : detailRoute(null)}
@@ -302,6 +308,7 @@ export function ProjectScreen({
       onLink={(selectedId, linkId, query) => {
         const next = new URLSearchParams(detailParams);
         next.set("view", "analytics"); next.set("contentId", selectedId); next.set("linkId", linkId);
+        next.delete("analyticsKind");
         next.set("analyticsSource", contentId ? "document" : "project");
         for (const [key, value] of Object.entries(query)) next.set(key, String(value));
         navigate(`/projects/${id}?${next}`);

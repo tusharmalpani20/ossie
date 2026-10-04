@@ -504,12 +504,13 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
                           : "No expiry"}
                       </p>
                       <div className="document-share-actions">
-                        {props.contentKind === "document" && <Button variant="neutral" disabled={links.busy || !links.currentVerified}
+                        <Button variant="neutral" disabled={links.busy || !links.currentVerified}
                           onClick={() => {
                             props.onClose();
                             const params=new URLSearchParams({view:'analytics',contentId:props.contentId,linkId:link.id});
+                            if (props.contentKind === 'demo') params.set('analyticsKind', 'demo');
                             navigate(`/projects/${props.projectId}?${params}`);
-                          }}>View analytics</Button>}
+                          }}>View analytics</Button>
                         <Button
                           variant="neutral"
                           disabled={links.busy}
