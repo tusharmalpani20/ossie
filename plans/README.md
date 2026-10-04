@@ -4,6 +4,8 @@ Implementation plans for the new Ossie live here. The initial project setup is i
 
 ## Project Shared Links collection — slice086
 
+Next independent preparation: [whole Content lifecycle, plan087](087-content-lifecycle.md), records the active-private-authority gap and inspected initial Doop confirmation pair. No lifecycle API/UI is implemented by that plan; the remaining state references and runtime boundaries are required.
+
 [Plan086](086-project-shared-links.md) implements the local mixed authorized collection read, strict receipt, bounded stale-fenced client, namespaced analytics return, searchable/windowed presentation and exact Share/Create entry. Root focused33/381, actual isolated HTTP8/173 and required workspace checks pass. Initial owned native desktop/narrow pagination/windowing checks pass; complete acceptance remains pending. Three HTTP fixtures remain retained awaiting cleanup authorization; a fixed-lifetime native service now reuses the final schema after verified original-source/media preservation. No deployment, push or full-goal completion is claimed.
 
 ## Shared Link duplication — slice085
