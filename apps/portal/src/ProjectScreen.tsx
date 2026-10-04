@@ -13,7 +13,10 @@ import type { ProjectLifecycleState } from "./project-lifecycle-types";
 import { DocumentLinkAnalytics } from "./DocumentLinkAnalytics";
 import { DemoLinkAnalytics } from "./DemoLinkAnalytics";
 import { ProjectDocumentAnalytics } from "./ProjectDocumentAnalytics";
-import { validateProjectDocumentAnalyticsQuery, type ProjectDocumentAnalyticsQuery } from "@ossie/shared";
+import type { ProjectAnalyticsQuery, ProjectDocumentAnalyticsQuery } from "@ossie/shared";
+import { ProjectAnalyticsOverview } from "./ProjectAnalyticsOverview";
+import { DemoAnalyticsSummary } from "./DemoAnalyticsSummary";
+import { contentAnalyticsQuery, projectAnalyticsQuery, projectAnalyticsParams, contentAnalyticsParams, linkAnalyticsParams } from "./analytics-navigation";
 
 export function ProjectScreen({
   onContext,
@@ -41,7 +44,7 @@ export function ProjectScreen({
     if (view !== "documents" && view !== "demos" && view !== "analytics") next.delete("contentId");
     if (view !== "analytics") next.delete("linkId");
     if (view !== "analytics") {
-      for (const key of ["from", "to", "status", "page", "analyticsKind", "analyticsSource", "summarySource", "projectFrom", "projectTo", "projectStatus", "projectPage"]) next.delete(key);
+      for (const key of ["from", "to", "status", "page", "kind", "analyticsKind", "analyticsSource", "summarySource", "projectFrom", "projectTo", "projectStatus", "projectPage", "projectKind"]) next.delete(key);
     }
     if (transfer) next.set("memberAction", "transfer");
     else next.delete("memberAction");
@@ -256,63 +259,50 @@ export function ProjectScreen({
       </CollectionState>
     );
   if (analytics) {
-    const selectedQuery = validateProjectDocumentAnalyticsQuery({
-      from: detailParams.get("from"), to: detailParams.get("to"),
-      status: detailParams.get("status"), page: Number(detailParams.get("page")),
-    }) ?? undefined;
-    function overviewRoute(query?: ProjectDocumentAnalyticsQuery, replace = false) {
-      const next = new URLSearchParams(detailParams);
-      next.set("view", "analytics");
-      for (const key of ["contentId", "linkId", "analyticsKind", "analyticsSource", "contentEdit", "memberAction", "summarySource", "projectFrom", "projectTo", "projectStatus", "projectPage"]) next.delete(key);
-      if (query) for (const [key, value] of Object.entries(query)) next.set(key, String(value));
-      navigate(`/projects/${id}?${next}`, replace);
-    }
+    const selectedQuery = contentAnalyticsQuery(detailParams);
+    const selectedProjectQuery = projectAnalyticsQuery(detailParams);
     const contentId = detailParams.get("contentId") ?? undefined;
-    const returnQuery = validateProjectDocumentAnalyticsQuery({
-      from: detailParams.get("projectFrom"), to: detailParams.get("projectTo"),
-      status: detailParams.get("projectStatus"), page: Number(detailParams.get("projectPage")),
-    }) ?? undefined;
+    const isDemo = detailParams.get("analyticsKind") === "demo";
+    const kind = isDemo ? "demo" : "document";
+    const returnQuery = projectAnalyticsQuery(detailParams, "project");
+    function go(params: URLSearchParams, replace = false) { navigate(`/projects/${id}?${params}`, replace); }
+    function overviewRoute(query?: ProjectAnalyticsQuery, replace = false) { go(projectAnalyticsParams(detailParams, query), replace); }
     function summaryRoute(query?: ProjectDocumentAnalyticsQuery, replace = false) {
-      const next = new URLSearchParams(detailParams);
-      next.delete("linkId"); next.delete("analyticsKind"); next.delete("analyticsSource");
-      if (query) for (const [key, value] of Object.entries(query)) next.set(key, String(value));
-      navigate(`/projects/${id}?${next}`, replace);
+      go(contentAnalyticsParams(detailParams, contentId ?? "", kind, query), replace);
     }
     const accessLost = () => { detailRoute(null, false, true); lifecycleAccessLost(); };
     const source = detailParams.get("analyticsSource");
     if (detailParams.has("linkId")) {
-      // This route hint chooses a strict reader; it grants no authority and
-      // cannot turn a wrong-kind response into an accepted analytics receipt.
-      const isDemo = detailParams.get("analyticsKind") === "demo";
+      // A route hint selects a fixed receipt validator; it never grants access.
       const LinkAnalytics = isDemo ? DemoLinkAnalytics : DocumentLinkAnalytics;
-      return <LinkAnalytics key={`${isDemo}:${id}:${contentId}:${detailParams.get("linkId")}:${selectedQuery?.from}:${selectedQuery?.to}`}
+      const summarySource = source === "summary" || source === "document" || source === "demo";
+      return <LinkAnalytics key={`${kind}:${id}:${contentId}:${detailParams.get("linkId")}:${selectedQuery?.from}:${selectedQuery?.to}`}
         projectId={id} contentId={contentId ?? ""} linkId={detailParams.get("linkId") ?? ""}
         initialRange={selectedQuery && { from: selectedQuery.from, to: selectedQuery.to }}
-        backLabel={source === "project" ? "← Back to Project analytics" : source === "document" ? "← Back to Document analytics" : undefined}
-        onBack={() => !isDemo && source === "project" ? overviewRoute(selectedQuery) : !isDemo && source === "document" ? summaryRoute(selectedQuery) : detailRoute(isDemo ? "demos" : "documents")}
+        backLabel={source === "project" ? "← Back to Project analytics" : summarySource ? `← Back to ${isDemo ? "Demo" : "Document"} analytics` : undefined}
+        onBack={() => source === "project" ? overviewRoute(selectedProjectQuery) : summarySource ? summaryRoute(selectedQuery) : detailRoute(isDemo ? "demos" : "documents")}
         onAccessLost={accessLost} />;
     }
-    return <ProjectDocumentAnalytics key={`${id}:${contentId ?? "project"}`} projectId={id} contentId={contentId} initialQuery={selectedQuery}
-      backLabel={contentId ? detailParams.get("summarySource") === "project" ? "Back to Project analytics" : "Back to Document" : undefined}
-      onBack={() => contentId ? detailParams.get("summarySource") === "project" ? overviewRoute(returnQuery) : detailRoute("documents") : detailRoute(null)}
-      onDocuments={() => detailRoute("documents")}
-      onAccessLost={accessLost} onQueryChange={query => contentId ? summaryRoute(query, true) : overviewRoute(query, true)}
-      onDocument={(selectedId, query) => {
-        const next = new URLSearchParams({ view: "analytics", contentId: selectedId, summarySource: "project" });
-        for (const [key, value] of Object.entries(query)) {
-          next.set(key, String(value));
-          next.set(`project${key[0]!.toUpperCase()}${key.slice(1)}`, String(value));
-        }
-        navigate(`/projects/${id}?${next}`);
+    if (!contentId) return <ProjectAnalyticsOverview key={id} projectId={id} initialQuery={selectedProjectQuery}
+      onBack={() => detailRoute(null)} onContents={() => detailRoute(null)} onAccessLost={accessLost}
+      onQueryChange={query => overviewRoute(query, true)}
+      onContent={(selectedId, selectedKind, query) => {
+        const { kind: _filter, ...contentQuery } = query;
+        go(contentAnalyticsParams(detailParams, selectedId, selectedKind, { ...contentQuery, page: 1 }, query));
       }}
-      onLink={(selectedId, linkId, query) => {
-        const next = new URLSearchParams(detailParams);
-        next.set("view", "analytics"); next.set("contentId", selectedId); next.set("linkId", linkId);
-        next.delete("analyticsKind");
-        next.set("analyticsSource", contentId ? "document" : "project");
-        for (const [key, value] of Object.entries(query)) next.set(key, String(value));
-        navigate(`/projects/${id}?${next}`);
-      }} />;
+      onLink={(selectedId, linkId, selectedKind, query) => go(linkAnalyticsParams(detailParams, selectedId, linkId, selectedKind, query, "project"))} />;
+    const backLabel = detailParams.get("summarySource") === "project" ? "Back to Project analytics" : `Back to ${isDemo ? "Demo" : "Document"}`;
+    const onBack = () => detailParams.get("summarySource") === "project" ? overviewRoute(returnQuery) : detailRoute(isDemo ? "demos" : "documents");
+    const onLink = (selectedId: string, linkId: string, query: ProjectDocumentAnalyticsQuery) =>
+      go(linkAnalyticsParams(detailParams, selectedId, linkId, kind, query, "summary"));
+    if (isDemo) return <DemoAnalyticsSummary key={`${id}:${contentId}`} projectId={id} contentId={contentId}
+      initialQuery={selectedQuery} backLabel={backLabel} onBack={onBack} onDemo={() => detailRoute("demos")}
+      onProjectAnalytics={() => overviewRoute(returnQuery ?? (selectedQuery && { ...selectedQuery, kind: "all" }))}
+      onAccessLost={accessLost} onQueryChange={query => summaryRoute(query, true)} onLink={onLink} />;
+    return <ProjectDocumentAnalytics key={`${id}:${contentId}`} projectId={id} contentId={contentId}
+      initialQuery={selectedQuery} backLabel={backLabel} onBack={onBack} onDocuments={() => detailRoute("documents")}
+      onProjectAnalytics={() => overviewRoute(returnQuery ?? (selectedQuery && { ...selectedQuery, kind: "all" }))}
+      onAccessLost={accessLost} onQueryChange={query => summaryRoute(query, true)} onLink={onLink} />;
   }
   if (content)
     return (
@@ -413,8 +403,8 @@ export function ProjectScreen({
         </div>
       </div>
       <div className="workspace-card">
-        <h2>Document analytics</h2>
-        <p>Compare public Document Link views and completions, including historical Links.</p>
+        <h2>Project analytics</h2>
+        <p>Compare public Document and Demo Link views and completions, including historical Links.</p>
         <Button variant="neutral" onClick={() => detailRoute("analytics")}>View Project analytics</Button>
       </div>
     </section>

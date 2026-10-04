@@ -244,7 +244,7 @@ export function ContentDraft({
           <p>{content.summary || "Private saved Draft"}</p>
         </div>
         <div className="document-history-actions">
-          {draft.kind === "document" && onAnalytics && <Button variant="neutral" onClick={onAnalytics}>Document analytics</Button>}
+          {onAnalytics && <Button variant="neutral" onClick={onAnalytics}>{draft.kind === "demo" ? "Demo" : "Document"} analytics</Button>}
           <Button variant="neutral" onClick={onHistory}>
             {draft.kind === "document" ? "Document history" : "Demo history"}
           </Button>

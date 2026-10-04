@@ -347,7 +347,7 @@ export function ContentLibrary({
         initialEditing={params.get("contentEdit") === "1" || (kind === "demo" && params.get("demoPreview") === "1")}
         checkAuthority={checkAuthority}
         onAccessLost={loseAccess}
-        onAnalytics={kind === "document" ? () => navigate(`/projects/${project.id}?${new URLSearchParams({ view: "analytics", contentId: selected })}`) : undefined}
+        onAnalytics={() => navigate(`/projects/${project.id}?${new URLSearchParams({ view: "analytics", contentId: selected, analyticsKind: kind })}`)}
         onHistory={() => update({ history: 1, contentEdit: null, demoPreview: null })}
         onBack={() => update({ contentId: null })}
       />
