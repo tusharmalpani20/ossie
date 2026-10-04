@@ -109,3 +109,4 @@ export * from './demo-embed';
 
 export * from './project-analytics';
 export * from './demo-analytics-summary';
+export * from './project-link-targets';
