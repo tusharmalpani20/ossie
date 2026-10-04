@@ -13,8 +13,34 @@ function documentPayload() {
   return { kind: "document" as const, draft, publicationTheme: "ossie-pop" as const, publicationFontPair: "ossie-pop" as const };
 }
 const ok = (value: unknown) => new Response(JSON.stringify(value), { headers: { "Content-Type": "application/json" } });
+const privatePath = "/api/contents/01K6M000000000000000000001/links/01K6M000000000000000000002/demo-preview";
 function deferred<T>() { let resolve!: (value: T) => void; const promise = new Promise<T>(done => { resolve = done; }); return { promise, resolve }; }
 function scheduler() { let expire = () => {}; let cancelled = 0; return { factory: (callback: () => void) => { expire = callback; return () => { cancelled++; }; }, expire: () => expire(), cancelled: () => cancelled }; }
+
+test("private Demo preview policy requires the exact fixed route before issuing any request", () => {
+  for (const path of ["/public", `${privatePath}?embed=1`, `${privatePath}/media`, `${privatePath}/`, `https://other.invalid${privatePath}`,
+    privatePath.replace("01K6M", "01k6m"), privatePath.replace("01K6M", "81K6M"), privatePath.replace("demo-preview", "preview")])
+    expect(() => new PublicLinkReaderController(path, () => {}, undefined, undefined, "private-demo-preview")).toThrow();
+  const controller = new PublicLinkReaderController(privatePath, () => {}, undefined, undefined, "private-demo-preview"); controller.dispose();
+});
+
+test("private preview sends only same-origin credentials and cannot install a valid Document copy", async () => {
+  let options: RequestInit | undefined, calls = 0;
+  const controller = new PublicLinkReaderController(privatePath, () => {}, async (_url, init) => { options = init; return ok(++calls === 1 ? documentPayload() : demo()); }, undefined, "private-demo-preview");
+  await controller.refresh(); expect(options?.credentials).toBe("same-origin"); expect(options?.redirect).toBe("error");
+  expect(controller.view.payload).toBeNull(); expect(controller.view.verified).toBe(false); expect(controller.view.error).toBeTruthy();
+  await controller.refresh(); expect(controller.view.payload?.kind).toBe("demo"); expect(controller.view.verified).toBe(true); controller.dispose();
+});
+
+test("private authority headers clear confirmed Demo context before stalled or malformed bodies", async () => {
+  for (const status of [401, 403, 404, 410]) {
+    let calls = 0, cancelled = 0;
+    const body = new ReadableStream({ start(controller) { controller.enqueue(new TextEncoder().encode("private detail")); }, cancel() { cancelled++; } });
+    const controller = new PublicLinkReaderController(privatePath, () => {}, async () => ++calls === 1 ? ok(demo()) : new Response(body, { status }), undefined, "private-demo-preview");
+    await controller.refresh(); expect(controller.view.payload?.kind).toBe("demo"); await controller.refresh();
+    expect(controller.view.payload).toBeNull(); expect(controller.view.unavailable).toBe(true); expect(controller.view.verified).toBe(false); expect(controller.view.error).toBe(""); expect(cancelled).toBe(1); controller.dispose();
+  }
+});
 
 test("neutral payload accepts both exact content kinds but rejects private fields, broken Demo navigation and unsupported crops", () => {
   for (const value of [demo(), documentPayload()]) expect(validatePublicLinkPayload(value)).toEqual(value);

@@ -8,6 +8,8 @@ export type PublicLinkPayload =
 export type PublicLinkView = { payload: PublicLinkPayload | null; loading: boolean; unavailable: boolean; error: string; verified: boolean };
 export type PublicLinkTransport = (input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => ReturnType<typeof fetch>;
 export type PublicLinkDeadline = (expire: () => void) => () => void;
+export type PublicLinkReadPolicy = "public" | "private-demo-preview";
+const privateDemoPreviewPath = /^\/api\/contents\/[0-7][0-9A-HJKMNP-TV-Z]{25}\/links\/[0-7][0-9A-HJKMNP-TV-Z]{25}\/demo-preview$/;
 const failure = () => { throw new Error("The shared page response could not be confirmed."); };
 const MAX_RESPONSE_BYTES = 4 * 1024 * 1024;
 const defaultDeadline: PublicLinkDeadline = expire => { const timer = setTimeout(expire, 30_000); return () => clearTimeout(timer); };
@@ -41,13 +43,15 @@ async function abortable<T>(pending: Promise<T>, signal: AbortSignal): Promise<T
   finally { signal.removeEventListener("abort", cancel); }
 }
 
-async function receive(path: string, transport: PublicLinkTransport, signal: AbortSignal): Promise<PublicLinkPayload | null> {
+async function receive(path: string, transport: PublicLinkTransport, signal: AbortSignal, policy: PublicLinkReadPolicy): Promise<PublicLinkPayload | null> {
   if (signal.aborted) return failure();
-  const pending = transport(path, { credentials: "omit", cache: "no-store", redirect: "error", signal });
+  const pending = transport(path, { credentials: policy === "private-demo-preview" ? "same-origin" : "omit", cache: "no-store", redirect: "error", signal });
   pending.then(response => { if (signal.aborted) void response.body?.cancel().catch(() => {}); }, () => {});
   const response = await abortable(pending, signal);
   // An unavailable header is authoritative even when the error body stalls.
-  if (response.status === 404) { void response.body?.cancel().catch(() => {}); return null; }
+  if (response.status === 404 || policy === "private-demo-preview" && [401, 403, 410].includes(response.status)) {
+    void response.body?.cancel().catch(() => {}); return null;
+  }
   const reader = response.body?.getReader();
   try {
     if (!response.ok || response.redirected || response.headers.get("Content-Type")?.split(";")[0]?.trim().toLowerCase() !== "application/json") return failure();
@@ -64,7 +68,9 @@ async function receive(path: string, transport: PublicLinkTransport, signal: Abo
     }
     const bytes = new Uint8Array(size); let offset = 0;
     for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
-    return validatePublicLinkPayload(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)));
+    const payload = validatePublicLinkPayload(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)));
+    if (policy === "private-demo-preview" && payload.kind !== "demo") return failure();
+    return payload;
   } catch (error) {
     // Do not await cleanup: a broken stream can also ignore cancellation.
     void reader?.cancel().catch(() => {});
@@ -72,7 +78,8 @@ async function receive(path: string, transport: PublicLinkTransport, signal: Abo
   } finally { reader?.releaseLock(); }
 }
 
-/** One fixed public route owns one read; private credentials are never sent. */
+/** One fixed route owns one read. Production defaults omit credentials;
+ * authenticated Demo previews require an explicit policy and exact route. */
 export class PublicLinkReaderController {
   view: PublicLinkView = { payload: null, loading: false, unavailable: false, error: "", verified: false };
   private active = true;
@@ -82,7 +89,11 @@ export class PublicLinkReaderController {
   private fingerprint: string | null = null;
   constructor(private path: string, private changed: () => void,
     private transport: PublicLinkTransport = (input, init) => globalThis.fetch(input, init),
-    private deadline: PublicLinkDeadline = defaultDeadline) {}
+    private deadline: PublicLinkDeadline = defaultDeadline,
+    private policy: PublicLinkReadPolicy = "public") {
+    if (!["public", "private-demo-preview"].includes(policy) ||
+      policy === "private-demo-preview" && (typeof path !== "string" || !privateDemoPreviewPath.test(path))) failure();
+  }
 
   refresh(required = false): Promise<void> {
     if (!this.active) return Promise.resolve();
@@ -107,7 +118,7 @@ export class PublicLinkReaderController {
     let settled = false;
     const cancelDeadline = this.deadline(() => { if (!settled) abort.abort(); });
     try {
-      const payload = await receive(this.path, this.transport, abort.signal);
+      const payload = await receive(this.path, this.transport, abort.signal, this.policy);
       if (!this.active || this.abort !== abort || abort.signal.aborted) return;
       if (!payload) this.view = { payload: null, loading: false, unavailable: true, error: "", verified: false };
       else {
