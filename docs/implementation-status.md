@@ -2,6 +2,10 @@
 
 Updated 2026-10-05. Specifications and Doop frames remain targets unless listed here with runtime evidence.
 
+## Project Shared Links collection — slice086
+
+[Plan086](../plans/086-project-shared-links.md) records local mixed Project Links metadata/search/filter/sort/pagination, independent lifetime views, bounded private reads and typed analytics return context. The presentation and exact Share/Create entry are implemented, with required workspace checks, root focused33/381 and actual HTTP8/173 passing. Existing source/Audit records remain unchanged during reads; direct deletion/time/title markers are synthetic setup. Mounted desktop/narrow acceptance and cleanup remain pending. The owned test schemas/media are retained; no production migration, deployment, push or complete-application claim is made.
+
 ## Shared Link duplication — slice085
 
 [Plan085](../plans/085-shared-link-duplicate.md) records local scoped retained-Publication discovery and mounted both-kind Duplicate review. The immutable chosen copy is verified before an independent Create; bounded requests retain exact UUID recovery and Share/Export/Embed state. Root focused43/332, final required workspace check and bounded native desktop/narrow recovery, real management/full-read loss and original/source/media/zero-visitor proofs pass. Prepared HTML bytes match the emitted Download Blob after fresh authority review. The plan qualifies filesystem-download, native Back, selected-target404, shorter collision screenshot and broader theme/accessibility limits. Owned browser/server are stopped; schema/media/private fixture cleanup remains awaiting explicit user authorization after automatic approval review rejected deletion. Closeout is pending; checkpoints are local.

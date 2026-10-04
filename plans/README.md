@@ -2,6 +2,10 @@
 
 Implementation plans for the new Ossie live here. The initial project setup is intentionally small; feature plans will be written against the new product model.
 
+## Project Shared Links collection — slice086
+
+[Plan086](086-project-shared-links.md) implements the local mixed authorized collection read, strict receipt, bounded stale-fenced client, namespaced analytics return, searchable/windowed presentation and exact Share/Create entry. Root focused33/381, actual isolated HTTP8/173 and required workspace checks pass. Mounted desktop/narrow acceptance remains pending. Three stopped HTTP fixtures remain retained awaiting cleanup authorization; the final schema is reserved for a separately guarded native fixture. No deployment, push or full-goal completion is claimed.
+
 ## Shared Link duplication — slice085
 
 [Plan085](085-shared-link-duplicate.md) implements local same-Project retained Publication discovery, exact selected-copy verification and independent both-kind Duplicate operations. Root focused43/332, final required workspace check and bounded desktop/narrow recovery/permission/source proofs pass. Confirmed-result review9ac5cfa and reachable actions200b6d5 are verified. The owned browser/server are stopped; automatic approval review rejected fixture deletion and explicit user approval is pending, so final cleanup/closeout remain unfinished. Existing Create persists a separate Link and permanent path; the plan records exact export-byte and native coverage limits. No deployment/push is claimed.
