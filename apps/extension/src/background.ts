@@ -5,7 +5,8 @@ import { CaptureTransport, CaptureError } from "./capture-transport";
 import type { CaptureScope } from "./capture-types";
 import type { ConnectionState, Organization, Project, CollectionPage } from "./extension-types";
 import { instanceHostPermission, normalizeInstanceOrigin } from "./instance-origin";
-import { validateCaptureDestinationCollection, type CaptureDestinationCollectionQuery } from "@ossie/shared";
+import { validateCaptureDestination, validateCaptureDestinationCollection, validateCaptureDestinationReview,
+  type CaptureDestination, type CaptureDestinationCollectionQuery } from "@ossie/shared";
 
 type Handoff = { verifier: string; credential: string; challenge: string; credentialDigest: string; exchangeUnknown: boolean };
 type StoredConnection = { version: 1; instance: ConnectionState["instance"]; user: ConnectionState["user"]; credential: string | null; sessionExpiresAt: string | null; organization: Organization | null; project: Project | null; handoff: Handoff | null; signoutUnknown: boolean };
@@ -137,6 +138,44 @@ async function captureDestinations(args: Record<string, unknown>) {
     current.project.organizationId !== value.organization.id) throw new BrokerError("The selected capture destination scope changed. Review it again.", 403);
   return page;
 }
+async function captureDestinationReview(args: Record<string, unknown>) {
+  const keys = Reflect.ownKeys(args);
+  if ((Object.getPrototypeOf(args) !== Object.prototype && Object.getPrototypeOf(args) !== null) ||
+    keys.length !== 2 || !keys.every(key => key === "action" || key === "destination")) {
+    throw new BrokerError("Choose a valid existing capture destination.", 422);
+  }
+  let destination: CaptureDestination;
+  try { destination = validateCaptureDestination(args.destination); }
+  catch { throw new BrokerError("Choose a valid existing capture destination.", 422); }
+  if (destination.type !== "existing") throw new BrokerError("Choose an existing capture destination.", 422);
+  // The validator owns the proposal before any await; caller mutation cannot retarget this read.
+  const value = await read(), auth = requireSignedIn(value);
+  const validId = (id: unknown): id is string => typeof id === "string" && /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/.test(id);
+  if (!value.organization || !value.project || !validId(value.organization.id) || !validId(value.project.id) ||
+    value.project.organizationId !== value.organization.id) throw new BrokerError("Choose an authorized Project before reviewing destinations.", 403);
+  const placement = destination.placement;
+  const params = new URLSearchParams({
+    kind: destination.kind, generation: String(destination.expectedGeneration), revision: String(destination.expectedRevision),
+    parentId: "sectionId" in placement ? placement.sectionId : placement.chapterId,
+    previousId: ("previousBlockId" in placement ? placement.previousBlockId : placement.previousScreenId) ?? "",
+    nextId: ("nextBlockId" in placement ? placement.nextBlockId : placement.nextScreenId) ?? "",
+  });
+  let raw: unknown;
+  try {
+    raw = await api(auth.origin, `/api/extension/projects/${value.project.id}/capture-destinations/${destination.contentId}/review?${params}`, auth.credential);
+  } catch (failure) {
+    // Never forward native/server diagnostics or change connection/capture state during a review read.
+    throw new BrokerError("The capture destination could not be confirmed. Check this selected Project again.", failure instanceof BrokerError ? failure.status : 0);
+  }
+  const review = validateCaptureDestinationReview(raw, { projectId: value.project.id, destination });
+  if (!review) throw new BrokerError("The capture destination could not be confirmed. Check this selected Project again.");
+  const current = await read();
+  if (current.instance?.origin !== auth.origin || current.instance.id !== value.instance!.id ||
+    current.credential !== auth.credential || current.user?.id !== value.user!.id || current.signoutUnknown ||
+    current.organization?.id !== value.organization.id || current.project?.id !== value.project.id ||
+    current.project.organizationId !== value.organization.id) throw new BrokerError("The selected capture destination scope changed. Review it again.", 403);
+  return review;
+}
 const capture = new CaptureController(new CaptureStorage(chrome.storage.local), new CaptureTransport(async (scope) => {
   const value = await read(), auth = requireSignedIn(value);
   if (value.instance!.id !== scope.instanceId || auth.origin !== scope.origin || value.user!.id !== scope.actorId) throw new CaptureError("Sign in as the original capture author at the original instance to recover this capture.", 401);
@@ -159,6 +198,7 @@ async function refreshCaptureShortcut() {
 async function captureAction(args: Record<string, unknown>, sender: chrome.runtime.MessageSender) {
   switch (args.action) {
     case "captureDestinations": return captureDestinations(args);
+    case "captureDestinationReview": return captureDestinationReview(args);
     case "captureState": await refreshCaptureShortcut(); return capture.state();
     case "captureStart": return capture.start(args.kind);
     case "capturePause": return capture.pause();
