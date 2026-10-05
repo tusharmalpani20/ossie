@@ -668,3 +668,13 @@ harness heading failure and one transition contrast result are retained with
 qualifications. The owned browser/service are closed/terminal. SQL, live provider
 ACK, full-editor placement and native zoom/touch acceptance remain required; see
 [plan095](../plans/095-document-step-source-url.md). The full goal remains active.
+
+
+Slice095 now also has separately authorized actual PostgreSQL source-store
+acceptance:3 tests/88 assertions pass under the exact001–056+059 migration list,
+with no057/058 or previous denied resource. Owner Apply/Member Clear, replay,
+revision/History/Audit/native preservation and reached-final-guard rollback are
+verified. Its independently created schema/API teardown completes with suite
+exit0. Real Hocuspocus socket ACK and full-editor chronology/placement remain
+unverified; screenshotless acceptance makes no media-pixel claim. See plan095
+for the precise logs and boundaries.

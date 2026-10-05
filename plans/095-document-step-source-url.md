@@ -166,3 +166,40 @@ long-link320 measurements. No media pixels, real provider/socket ACK, full
 DraftEditor, native zoom/touch or SQL acceptance is established. Durable store
 source/history/Audit/revision acceptance is being prepared as a separate exact
 migration001–056+059 fixture; no057/058 or prior denied resource is included.
+
+
+## Durable PostgreSQL source-store checkpoint
+
+A separately reviewed and authorized run executes only
+`collaboration-step-source-persistence.test.ts` against its fresh random
+`ossie_step_source_095` schema. The explicit migration list is001–056 plus059;
+its exact schema_migrations and absent lifecycle fields are asserted before
+source actions. No057/058, prior denied fixture, public Link or media file is used.
+The existing fixture teardown stops its loopback API, closes connections and
+awaits DROP of only its independently created schema; suite exits0.
+
+Three actual PostgreSQL tests pass88 assertions. Real semantic creation supplies
+one managed screenshotless Step. Owner Apply and Member Clear advance Content,
+Draft and Project revisions exactly once, preserve generation/other fields/native
+containers/creation receipt/unrelated Content, persist encoded/projection and
+actor-linked History/Audit source counts, and retain the earlier source values.
+Exact replay conserves bytes, rows, causal metadata and revisions. Source effects
+advance actual Step watermarks. Foreign, expired-session, stale-revision and
+mixed source/media payloads reject. An asserted reached final ownership guard
+rejects after SQL writes, and all pinned Draft/history/Audit/references/receipts/
+Step-and-Section watermarks and Project metadata roll back.
+
+Source review caught and corrected a test setup error before execution: Section
+title editing is supported native work and cannot represent an unsupported mixed
+payload. The final test uses a valid-shaped source plus unauthorized asset change.
+Logs: `/tmp/ossie-step-source-persistence-tests-095.log` and
+`/tmp/ossie-step-source-persistence-typecheck-095.log`. This establishes source
+store durability/current authorization, not Hocuspocus socket ACK, full mounted
+editor chronology, real screenshot pixels or production release acceptance.
+
+
+Local `842a2d4` commits the durable acceptance suite. Final required
+`bun run check` exits0 (existing Vite chunk-size warning), with evidence in
+`/tmp/ossie-step-source-persistence-check-095.log`. The unrelated retained capture
+choice test edit is preserved and excluded from095 commits. All commits remain
+local under the earlier push restriction. The whole-application goal is active.

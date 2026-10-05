@@ -480,3 +480,19 @@ The destination chooser now checks its original sign-in deadline on exposed view
 
 
 Document Start review now mounts read-only existing destination selection: server-scoped literal search, shared windowed Content results, bounded Section and exact-gap pages and an explicit checked review. No parent/gap defaults are invented. Page boundaries retain the preceding block and show the end only on the final page. Original actor/connection context replacements mask previous labels; expiry withholds results. New/existing mode and the dialog's connection binding are checked synchronously before any legacy new Start call. Existing Start remains disabled pending atomic existing Finish; no checked DTO grants admission. IME composition waits until completion before search. Shared pagination supports optional distinct accessible labels while preserving its default. The dialog title/footer stay fixed around a scrollable body; capture controls wrap at narrow widths. Native synthetic component evidence and remaining production/SQL requirements are recorded in plan088.
+
+
+## Document Step source-link editing
+
+[Slice095](../plans/095-document-step-source-url.md) retains schema-version1
+`sourceUrl` as a validated native scalar string/null. A scratch command validates
+visible Step state and retained bytes before an isolated actor capture group.
+Native admission permits source edits while preserving structural/media/hidden
+ownership checks; source winning Item identity advances Step and parent Section
+causality even for equal-value or away/back writes. URL-free change counts reuse
+atomic Draft/revision/History/Audit persistence. The live-ready adapter rechecks
+Content/generation/Step and native map/source identity before Apply/Clear.
+Typing remains a local proposal; peer source changes require explicit review.
+Current source state does not imply a durable ACK. Composed controls and bounded
+PostgreSQL store acceptance are verified; socket/full-editor acceptance remains
+separate. No endpoint, migration, URL fetch, privacy or media-copy policy is added.

@@ -169,3 +169,14 @@ Local `d4957bb` adds shared direct Project image upload to empty-Step attachment
 ## Retained Document block duplication — slice094
 
 [Plan094](094-document-block-duplication.md) locally implements exact reviewed copies of all seven block kinds, independent native content/mark identities, strict recovery and retained actor history. Focused152/1,612 checks, separately authorized PostgreSQL13/452 acceptance and required workspace checks pass. Composed native checks cover all kinds, empty/changed gaps, uncertainty/rejection/retirement, focus and six themed review audits. Local `094445a` fixes tinted-panel link contrast; `273f210` retains annotation labels in failed previews. Actual Retry recovery, full editor/live browser, native zoom/touch, real failed-media authority and migration057-dependent purge remain unverified. Commits remain local and the whole application goal continues.
+
+
+## Step source-link editing — slice095
+
+[Plan095](095-document-step-source-url.md) records validated scalar editing,
+source-aware native admission/causality, actor history and the shared selected-Step
+control. Composed desktop/narrow keyboard/conflict/recovery checks and scoped
+theme audits pass with documented qualifications. Separate actual PostgreSQL
+source-store acceptance passes3/88 under explicit001–056+059 migrations; no057/058
+or denied fixture is used. Full-editor/live socket, touch/zoom and deployment
+acceptance remain subsequent work. The complete application goal stays active.
