@@ -31,6 +31,9 @@ export function ProjectMediaPicker({
   onChoose,
   onFailure,
   targetName = "Step",
+  disabled = false,
+  refreshKey,
+  onMetadata,
 }: {
   projectId: string;
   mode?: "image" | "gif";
@@ -39,6 +42,9 @@ export function ProjectMediaPicker({
   onChoose: (asset: MediaAsset) => void;
   onFailure: (reason: unknown) => Promise<boolean>;
   targetName?: "Step" | "Screen";
+  disabled?: boolean;
+  refreshKey?: number;
+  onMetadata?: (metadata: { projectId: string; maxFileBytes: number } | null) => void;
 }) {
   const [q, setQ] = useState(""),
     [applied, setApplied] = useState(""),
@@ -55,6 +61,8 @@ export function ProjectMediaPicker({
     heading = useRef<HTMLHeadingElement>(null),
     pageFocus = useRef(false),
     failure = useRef(onFailure);
+  const metadata = useRef(onMetadata);
+  metadata.current = onMetadata;
   failure.current = onFailure;
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -68,12 +76,17 @@ export function ProjectMediaPicker({
     const sequence = ++reads.current;
     setLoading(true);
     setError("");
+    metadata.current?.(null);
     void api<MediaPage>(
       `/api/projects/${encodeURIComponent(projectId)}/media?${new URLSearchParams({ q: applied, filter, sort, page: String(page), pageSize: String(pageSize), ...(mode === "gif" ? { mime: "image/gif" } : {}) })}`,
     )
       .then((value) => {
         if (!alive.current || sequence !== reads.current) return;
         setResult(value);
+        metadata.current?.(Number.isSafeInteger(value.maxFileBytes) && value.maxFileBytes > 0
+          ? { projectId, maxFileBytes: value.maxFileBytes }
+          : null);
+        if (!alive.current || sequence !== reads.current) return;
         if (pageFocus.current) {
           pageFocus.current = false;
           heading.current?.focus();
@@ -97,7 +110,7 @@ export function ProjectMediaPicker({
       alive.current = false;
       reads.current++;
     };
-  }, [projectId, mode, applied, filter, sort, page, pageSize, retry]);
+  }, [projectId, mode, applied, filter, sort, page, pageSize, retry, refreshKey]);
   const updating = loading || q.trim() !== applied;
   const options = [
     { value: "all", label: "All media" },
@@ -245,7 +258,7 @@ export function ProjectMediaPicker({
                 <Button
                   className="replacement-media-row"
                   variant="neutral"
-                  disabled={updating || asset.id === currentAssetId}
+                  disabled={disabled || updating || asset.id === currentAssetId}
                   aria-pressed={selected?.id === asset.id}
                   onClick={() => onChoose(asset)}
                 >

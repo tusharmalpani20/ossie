@@ -5,7 +5,8 @@ import { Field } from "@ossie/ui/components/field";
 import { Input } from "@ossie/ui/components/input";
 import { Textarea } from "@ossie/ui/components/textarea";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@ossie/ui/components/dialog";
-import { ProjectMediaPicker } from "./ProjectMediaPicker";
+import { ProjectImageSourcePicker } from "./ProjectImageSourcePicker";
+import { beforeNavigateEvent } from "./navigation";
 import type { MediaAsset } from "./media-types";
 import type { StructureView } from "./draft-structure-controller";
 
@@ -15,9 +16,10 @@ function snapshot(draft: DemoDraft, chapterId: string) {
 }
 
 /** The chosen Library record and named gap stay frozen until an explicit review. */
-export function DemoScreenInsertDialog({ draft, projectId, placement, state, stale, onPrepare, onCreate, onCheck, onReview, onClose, onFailure }: {
+export function DemoScreenInsertDialog({ draft, projectId, uploadScopeKey, placement, state, stale, onPrepare, onCreate, onCheck, onReview, onClose, onFailure }: {
   draft: DemoDraft;
   projectId: string;
+  uploadScopeKey: string;
   placement: DemoScreenPlacement;
   state: StructureView;
   stale: boolean;
@@ -34,6 +36,8 @@ export function DemoScreenInsertDialog({ draft, projectId, placement, state, sta
   const [selected, setSelected] = useState<MediaAsset | null>(null);
   const [reviewing, setReviewing] = useState(false);
   const [working, setWorking] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const uploadOpen = useRef(false);
   const [preparing, setPreparing] = useState(false);
   const [screenTitle, setScreenTitle] = useState("");
   const [alt, setAlt] = useState("");
@@ -49,8 +53,26 @@ export function DemoScreenInsertDialog({ draft, projectId, placement, state, sta
   const current = snapshot(draft, reviewed.chapterId);
   const changed = JSON.stringify(chapter?.screens.map(screen => screen.id)) !== JSON.stringify(current?.screens.map(screen => screen.id));
   const anchorMissing = !current || (placement.previousScreenId !== null && !current.screens.some(screen => screen.id === placement.previousScreenId));
-  const locked = state.pending || state.unknown || working;
+  const locked = state.pending || state.unknown || working || uploading;
   useEffect(() => {
+    const guard = (event: Event) => {
+      if (!uploadOpen.current) return;
+      event.preventDefault();
+      setError("Close or confirm the upload review before leaving this Screen position.");
+    };
+    const unload = (event: BeforeUnloadEvent) => {
+      if (!uploadOpen.current) return;
+      event.preventDefault(); event.returnValue = "";
+    };
+    window.addEventListener(beforeNavigateEvent, guard);
+    window.addEventListener("beforeunload", unload);
+    return () => {
+      window.removeEventListener(beforeNavigateEvent, guard);
+      window.removeEventListener("beforeunload", unload);
+    };
+  }, []);
+  useEffect(() => {
+    if (uploadOpen.current) return;
     const focused = document.activeElement;
     if (!popup.current?.contains(focused) || (focused instanceof HTMLButtonElement && focused.disabled)) heading.current?.focus();
   }, [locked, reviewing]);
@@ -59,7 +81,7 @@ export function DemoScreenInsertDialog({ draft, projectId, placement, state, sta
   const currentIndex = placement.previousScreenId === null ? 0 : (current?.screens.findIndex(screen => screen.id === placement.previousScreenId) ?? -1) + 1;
   const currentPrevious = current?.screens[currentIndex - 1], currentNext = current?.screens[currentIndex];
   async function prepare(refresh: boolean) {
-    if (!selected || stale || busy.current || locked || anchorMissing || !current) return;
+    if (!selected || stale || uploadOpen.current || busy.current || locked || anchorMissing || !current) return;
     busy.current = true; setWorking(true); setPreparing(true); setError("");
     const index = placement.previousScreenId === null ? 0 : current.screens.findIndex(screen => screen.id === placement.previousScreenId) + 1;
     const candidate = refresh ? { chapterId: current.id, previousScreenId: current.screens[index - 1]?.id ?? null, nextScreenId: current.screens[index]?.id ?? null } : { ...reviewed };
@@ -72,7 +94,7 @@ export function DemoScreenInsertDialog({ draft, projectId, placement, state, sta
     finally { busy.current = false; if (alive.current) { setWorking(false); setPreparing(false); } }
   }
   function choose(asset: MediaAsset) {
-    if (stale || locked || busy.current) return;
+    if (stale || uploadOpen.current || locked || busy.current) return;
     if (asset.projectId !== projectId || !asset.mimeType.startsWith("image/") || !Number.isSafeInteger(asset.width) || !Number.isSafeInteger(asset.height) || asset.width < 1 || asset.height < 1) {
       setError("Choose an existing image from this Project."); return;
     }
@@ -81,7 +103,7 @@ export function DemoScreenInsertDialog({ draft, projectId, placement, state, sta
     setRevision(null); setFieldErrors({ title: "", alt: "" }); setError("");
   }
   function submit() {
-    if (!selected || stale || locked || busy.current || changed || state.conflict || anchorMissing || preview !== "ready" || revision === null) return;
+    if (!selected || stale || uploadOpen.current || locked || busy.current || changed || state.conflict || anchorMissing || preview !== "ready" || revision === null) return;
     const errors = { title: screenTitle.trim() ? "" : "Give this Screen a title.", alt: alt.trim() ? "" : "Describe the information shown in the screenshot." };
     let input: DemoScreenInput;
     try { input = validateDemoScreenInput({ assetId: selected.id, title: screenTitle, altText: alt }); }
@@ -96,25 +118,26 @@ export function DemoScreenInsertDialog({ draft, projectId, placement, state, sta
     }).catch(reason => { if (alive.current) setError(reason instanceof Error ? reason.message : "The Screen could not be added."); })
       .finally(() => { busy.current = false; if (alive.current) setWorking(false); });
   }
-  return <Dialog open onOpenChange={open => { if (!open && !locked && !busy.current) onClose(); }}>
+  return <Dialog open onOpenChange={open => { if (!open && !uploadOpen.current && !locked && !busy.current) onClose(); }}>
     <DialogContent ref={popup} className="demo-screen-insert-dialog" initialFocus={heading} showCloseButton={!locked}
       finalFocus={() => confirmed.current ? false : trigger.current?.isConnected && trigger.current.getClientRects().length
         ? trigger.current : document.getElementById("demo-selected-heading")}>
       <DialogTitle ref={heading} tabIndex={-1}>{state.unknown ? "Screen insertion not confirmed" : preparing ? "Review Screen position" : reviewing ? "Add Screen from Library" : "Choose a Project image"}</DialogTitle>
       <DialogDescription>{state.unknown ? "Check this exact attempt before adding another Screen." : "Review the screenshot, description and exact position."}</DialogDescription>
       {stale && <p className="content-note" role="status">This proposal belongs to an earlier Draft. Check any unconfirmed outcome before closing this review and reopening the current Draft.</p>}
-      {!reviewing && !locked ? <>
-        <ProjectMediaPicker projectId={projectId} currentAssetId={null} selected={selected} onChoose={choose} onFailure={onFailure} targetName="Screen" />
+      {!reviewing && !state.pending && !state.unknown && !working ? <>
+        <ProjectImageSourcePicker key={`${projectId}:${uploadScopeKey}:${placement.chapterId}`} projectId={projectId} currentAssetId={null} selected={selected} onChoose={choose} onFailure={onFailure} targetName="Screen" disabled={stale || uploading}
+          onUploadOpenChange={open => { uploadOpen.current = open; setUploading(open); }} />
         {(changed || anchorMissing || state.conflict) && <div className="form-error" role="alert">
           <p>{anchorMissing ? "The reviewed position is unavailable. Cancel and choose a new position." : "The Chapter order changed. Your chosen image is retained; explicitly review its current position."}</p>
           <div className="demo-insertion-review"><div className="demo-reviewed-gap"><strong>Reviewed position · {chapter?.title}</strong>
             <p>{previous ? `After “${previous.title}”` : "At the start"}</p><p>{next ? `Before “${next.title}”` : "At the end"}</p></div>
             {!anchorMissing && <div className="demo-reviewed-gap"><strong>Current position for review · {current?.title}</strong>
               <p>{currentPrevious ? `After “${currentPrevious.title}”` : "At the start"}</p><p>{currentNext ? `Before “${currentNext.title}”` : "At the end"}</p></div>}</div>
-          {!anchorMissing && <Button variant="neutral" disabled={stale || !selected} onClick={() => void prepare(true)}>Review current position</Button>}
+          {!anchorMissing && <Button variant="neutral" disabled={stale || locked || !selected} onClick={() => void prepare(true)}>Review current position</Button>}
         </div>}
-        <div className="demo-dialog-actions"><Button variant="neutral" onClick={onClose}>Cancel</Button>
-          <Button disabled={stale || !selected || changed || anchorMissing} onClick={() => void prepare(false)}>Review selected image</Button></div>
+        <div className="demo-dialog-actions"><Button variant="neutral" disabled={locked} onClick={() => { if (!uploadOpen.current) onClose(); }}>Cancel</Button>
+          <Button disabled={stale || locked || !selected || changed || anchorMissing} onClick={() => void prepare(false)}>Review selected image</Button></div>
       </> : <>
         <div className="demo-insertion-review">
           {selected && <figure className="demo-candidate-preview" aria-busy={preview === "loading"}>

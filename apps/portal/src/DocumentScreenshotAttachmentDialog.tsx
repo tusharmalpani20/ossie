@@ -19,7 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@ossie/ui/components/select";
-import { ProjectMediaPicker } from "./ProjectMediaPicker";
+import { ProjectImageSourcePicker } from "./ProjectImageSourcePicker";
 import { AttachmentSaveController } from "./attachment-save-controller";
 import { api, ApiError } from "./api";
 import type { ContentReceipt } from "./content-types";
@@ -68,6 +68,8 @@ export function DocumentScreenshotAttachmentDialog({
     [fieldError, setFieldError] = useState(""),
     [authorityError, setAuthorityError] = useState("");
   const scope = useRef(0);
+  const uploadOpen = useRef(false);
+  const [uploading, setUploading] = useState(false);
   const alive = useRef(false),
     controller = useRef<AttachmentSaveController | null>(null),
     frozen = useRef<DocumentAttachmentReview | null>(null),
@@ -189,10 +191,10 @@ export function DocumentScreenshotAttachmentDialog({
     const timer = window.setInterval(focus, 30000);
     window.addEventListener("focus", focus);
     const guard = (event: Event) => {
-      if (instance.blocked) event.preventDefault();
+      if (instance.blocked || uploadOpen.current) event.preventDefault();
     };
     const unload = (event: BeforeUnloadEvent) => {
-      if (instance.blocked) {
+      if (instance.blocked || uploadOpen.current) {
         event.preventDefault();
         event.returnValue = "";
       }
@@ -215,7 +217,7 @@ export function DocumentScreenshotAttachmentDialog({
   }, [contentId, generation, stepId]);
   const view = controller.current?.view,
     review = frozen.current,
-    locked = !!controller.current?.blocked,
+    locked = !!controller.current?.blocked || uploading,
     saved = view?.phase === "saved";
   const disabled =
     locked ||
@@ -226,6 +228,7 @@ export function DocumentScreenshotAttachmentDialog({
     imageFailed ||
     view?.phase !== "ready";
   useLayoutEffect(() => {
+    if (uploadOpen.current) return;
     const focused = document.activeElement;
     if (
       popup.current &&
@@ -235,7 +238,7 @@ export function DocumentScreenshotAttachmentDialog({
       heading.current?.focus({ preventScroll: true });
   }, [confirmation, view?.phase, view?.checking]);
   function close() {
-    if (controller.current?.blocked) return;
+    if (controller.current?.blocked || uploadOpen.current) return;
     if (controller.current?.view.phase === "saved") {
       if (controller.current.view.outcome?.content.generation !== generation)
         callbacks.current.onReconnect();
@@ -243,7 +246,7 @@ export function DocumentScreenshotAttachmentDialog({
     } else callbacks.current.onClose();
   }
   function choose(value: MediaAsset) {
-    if (locked) return;
+    if (locked || uploadOpen.current) return;
     setCandidate(value);
     frozen.current = null;
     setConflict(false);
@@ -252,14 +255,14 @@ export function DocumentScreenshotAttachmentDialog({
     setFieldError("");
   }
   function reviewChoice() {
-    if (!candidate || locked) return;
+    if (!candidate || locked || uploadOpen.current) return;
     setConfirmation(true);
     void controller.current?.review(candidate.id);
   }
   async function attach() {
     const value = { ...proposal.current },
       latest = controller.current?.view.review;
-    if (disabled || !latest || !review) return;
+    if (disabled || uploadOpen.current || !latest || !review) return;
     if (
       latest.baselineDigest !== review.baselineDigest ||
       latest.step.assetId !== review.step.assetId ||
@@ -308,16 +311,17 @@ export function DocumentScreenshotAttachmentDialog({
             ? "Screenshot attachment confirmed"
             : confirmation
               ? "Attach a screenshot to this Step?"
-              : "Choose a screenshot from the Project Library"}
+              : "Choose or upload a Project screenshot"}
         </DialogTitle>
         <DialogDescription>
-          {stepTitle} · Choose an existing image in this Project for this screenshot-less Step.
+          {stepTitle} · Choose or upload a Project image, then review it for this screenshot-less Step.
         </DialogDescription>
         {authorityError && (
           <div role="alert">
             <p>{authorityError}</p>
             <Button
               variant="neutral"
+              disabled={locked}
               onClick={() => {
                 void refresh.current();
               }}
@@ -379,11 +383,15 @@ export function DocumentScreenshotAttachmentDialog({
           </>
         ) : !confirmation ? (
           <>
-            <ProjectMediaPicker
+            <ProjectImageSourcePicker
+              key={`${projectId}:${contentId}:${generation}:${stepId}`}
               projectId={projectId}
               currentAssetId={currentAssetId}
               selected={candidate}
               onChoose={choose}
+              targetName="Step"
+              disabled={!connected || !!authorityError || uploading}
+              onUploadOpenChange={open => { uploadOpen.current = open; setUploading(open); }}
               onFailure={async (reason) => {
                 if (reason instanceof ApiError && reason.status === 401) {
                   clear();
@@ -399,6 +407,7 @@ export function DocumentScreenshotAttachmentDialog({
             />
             <Button
               variant="neutral"
+              disabled={locked}
               onClick={() => {
                 const query = new URLSearchParams(window.location.search);
                 query.set("view", "media");
@@ -409,15 +418,15 @@ export function DocumentScreenshotAttachmentDialog({
                 navigate(`/projects/${encodeURIComponent(projectId)}?${query}`);
               }}
             >
-              Open Project Media Library to upload first
+              Open Project Media Library
             </Button>
             {candidate && <p role="status">Selected: {candidate.title}</p>}
             <div className="attachment-actions">
-              <Button variant="neutral" onClick={close}>
+              <Button variant="neutral" disabled={locked} onClick={close}>
                 Cancel
               </Button>
               <Button
-                disabled={!candidate || !!authorityError || !connected}
+                disabled={locked || !candidate || !!authorityError || !connected}
                 onClick={reviewChoice}
               >
                 Review selected image

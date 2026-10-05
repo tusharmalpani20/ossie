@@ -423,7 +423,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
         ownGuides.current.set(id, anchor.screenId); setSelected(id); focusInserted.current = { id, type: "guide" }; setNotice("Guide added at the reviewed point and position.");
       }} onCheck={() => void collaboration.checkDemoGuide()} onReview={collaboration.dismissDemoGuide}
       onClose={() => { collaboration.dismissDemoGuide(); setGuideReview(false); setGuidePlacement(null); }} />}
-    {placement && draft && <DemoScreenInsertDialog projectId={receipt.content.projectId} draft={draft} placement={placement} state={collaboration.demoScreen} stale={collaboration.stale}
+    {placement && draft && <DemoScreenInsertDialog projectId={receipt.content.projectId} uploadScopeKey={`${receipt.content.id}:${receipt.content.generation}`} draft={draft} placement={placement} state={collaboration.demoScreen} stale={collaboration.stale}
       onFailure={mediaFailure} onPrepare={collaboration.reviewDemoScreenInsertion} onCreate={async (input, anchor, revision, dimensions) => {
         const id = await collaboration.createDemoScreen(input, anchor, revision, dimensions); focusInserted.current = { id, type: "screen" }; setSelected(id); setNotice("Screen added at the reviewed position.");
       }} onCheck={() => void collaboration.checkDemoScreen()} onReview={collaboration.dismissDemoScreen} onClose={() => { collaboration.dismissDemoScreen(); setPlacement(null); }} />}
