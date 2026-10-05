@@ -25,7 +25,7 @@ function fixture(kind:DraftKind){
 // This does not execute PostgreSQL locks, constraints or transactions.
 function adapter(kind:DraftKind){
  const f=fixture(kind),project={id:scope.projectId,organizationId:id(6)};
- const state={source:f.source as typeof f.source|null,prior:null as {session_id:string|null;proposal_digest:string}|null,
+ const state={source:f.source as typeof f.source|null,prior:null as {project_id:string;session_id:string|null;proposal_digest:string}|null,
   receipt:null as Record<string,unknown>|null,member:true,live:true,sourceReads:0,writes:[] as {sql:string;values:unknown[]}[],
   afterSource:()=>{},afterWrite:()=>{}};
  const raw=async(strings:TemplateStringsArray,...values:unknown[])=>{
@@ -38,7 +38,7 @@ function adapter(kind:DraftKind){
      destinationType,frozenDestination:payload===null?null:JSON.parse(String(payload)),revision:1,confirmedCount:0};
     return [{id:id(7)}];
    }
-   if(sql.includes('INSERT INTO capture_create_operations'))state.prior={session_id:String(values[3]),proposal_digest:String(values[4])};
+   if(sql.includes('INSERT INTO capture_create_operations'))state.prior={project_id:String(values[2]),session_id:String(values[3]),proposal_digest:String(values[4])};
    return [];
   }
   if(sql.includes('pg_advisory_xact_lock'))return [];
@@ -111,7 +111,7 @@ test('exact prior recovery precedes fresh source checks but refuses changed prop
  for(const kind of ['document','demo'] as const){
   const a=adapter(kind),input=proposal(a.f.destination),signal=new AbortController().signal;
   await authenticatedMutation(a.db,auth,tx=>startCaptureInTransaction(tx,auth,scope,input,signal));
-  a.state.prior={session_id:id(7),proposal_digest:captureStartDigest(scope,input)};a.state.source=null;a.state.writes=[];a.state.sourceReads=0;
+  a.state.prior={project_id:scope.projectId,session_id:id(7),proposal_digest:captureStartDigest(scope,input)};a.state.source=null;a.state.writes=[];a.state.sourceReads=0;
   const result=await authenticatedMutation(a.db,auth,tx=>startCaptureInTransaction(tx,auth,scope,input,signal));
   expect(result.recovered).toBe(true);expect(result.captureSession.destination).toEqual(a.f.destination);expect(a.state.sourceReads).toBe(0);expect(a.state.writes).toEqual([]);
   await rejects(()=>startCaptureInTransaction(a.tx,auth,scope,proposal({type:'new',kind}),signal),409);
@@ -160,6 +160,22 @@ test('permission loss, cancellation, mutable caller input and final session expi
     await rejects(()=>authenticatedMutation(a.db,auth,tx=>startCaptureInTransaction(tx,auth,scope,input,controller.signal)),failure==='member'?404:failure==='finalSession'?401:408);
     expect(a.state.writes).toEqual([]);expect(a.state.receipt).toBeNull();expect(a.state.prior).toBeNull();
    }
+  }
+ }
+});
+
+
+test('a matching digest cannot recover an operation or session pointer from another saved Project or Organization',async()=>{
+ for(const kind of ['document','demo'] as const){
+  for(const failure of ['operationProject','sessionProject','sessionOrganization']){
+   const a=adapter(kind),input=proposal({type:'new',kind}),signal=new AbortController().signal;
+   await authenticatedMutation(a.db,auth,tx=>startCaptureInTransaction(tx,auth,scope,input,signal));
+   a.state.writes=[];a.state.sourceReads=0;
+   if(failure==='operationProject')a.state.prior!.project_id=id(99);
+   if(failure==='sessionProject')a.state.receipt!.projectId=id(99);
+   if(failure==='sessionOrganization')a.state.receipt!.organizationId=id(99);
+   await rejects(()=>authenticatedMutation(a.db,auth,tx=>startCaptureInTransaction(tx,auth,scope,input,signal)),503);
+   expect(a.state.writes).toEqual([]);expect(a.state.sourceReads).toBe(0);
   }
  }
 });

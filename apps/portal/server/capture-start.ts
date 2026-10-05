@@ -18,13 +18,16 @@ export async function startCaptureInTransaction(tx:TransactionSQL,auth:Session,r
  await assertCurrentSession(tx,auth);
  const project=await projectAccess(tx,auth,scope.projectId);
  captureReadNotAborted(signal);
- const prior=await tx`SELECT session_id::text,proposal_digest FROM capture_create_operations WHERE actor_id=${auth.user_id} AND operation_id=${operationId}`;
+ const prior=await tx`SELECT project_id::text,session_id::text,proposal_digest FROM capture_create_operations WHERE actor_id=${auth.user_id} AND operation_id=${operationId}`;
  if(prior[0]){
   if(!prior[0].session_id)throw expiredCapture();
   if(prior[0].proposal_digest!==proposalDigest)throw new ApiError(409,'This capture operation already has another destination. Check its saved outcome.');
+  if(prior[0].project_id!==scope.projectId)throw new ApiError(503,'The original Capture Session destination could not be confirmed.');
   // Original recovery does not depend on today's authoring fences or gap still existing.
   const {captureSession}=await captureAccess(tx,auth,prior[0].session_id,scope.instanceId,scope.origin);
   if(captureSession.state==='expired')throw expiredCapture();
+  if(captureSession.projectId!==scope.projectId||captureSession.organizationId!==project.organizationId)
+   throw new ApiError(503,'The original Capture Session destination could not be confirmed.');
   const stored=captureSession.destination??{type:'new',kind:captureSession.kind};
   if(captureStartDigest(scope,{operationId,destination:stored})!==proposalDigest)
    throw new ApiError(503,'The original Capture Session destination could not be confirmed.');
