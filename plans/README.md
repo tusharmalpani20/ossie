@@ -2,6 +2,10 @@
 
 Implementation plans for the new Ossie live here. The initial project setup is intentionally small; feature plans will be written against the new product model.
 
+## Document Step source URL — slice095
+
+[Plan095](095-document-step-source-url.md) begins the remaining selected-Step source field. A shared unmounted scalar command preserves existing containers, validates literal URLs and Clear, and separates actor Undo groups. Focused shared checks pass22/161. Native admission, causal guards, readable history, mounted Doop-aligned UI and runtime acceptance remain pending; this is preparation, not an enabled editor feature.
+
 ## Startup configuration — slice089
 
 [Plan089](089-startup-configuration.md) validates production database/public-origin requirements and existing media configuration before database construction/migration. Canonical HTTPS root origins and optional loopback development remain distinct. Pure and actual-entry tests pass19/154; required workspace checks pass. Tests use a synthetic unsupported SQL constructor sentinel and an owned no-database development health/readiness listener, with no PostgreSQL or migration execution. Supported deployment, database/media/proxy acceptance and pending capture choices remain separate.

@@ -1,6 +1,7 @@
 import { DRAFT_BODY_MAX_CHARACTERS } from "./draft-body-validation";
 import * as Y from "yjs";
 import { draftId, draftString, invalidDraft } from "./draft-validation";
+import { editDocumentStepSource } from "./document-step-source";
 
 export type DraftLabelPath =
   | { type: "draft"; field: "title" | "summary" }
@@ -115,6 +116,11 @@ export class ActorDraftUndo {
     return changed;
   }
   stopCapturing() { this.manager.stopCapturing(); this.field = null; }
+  editStepSource(id: string, value: string | null) {
+    this.stopCapturing();
+    try { return editDocumentStepSource(this.doc, id, value, this.origin); }
+    finally { this.stopCapturing(); }
+  }
   undo() { this.stopCapturing(); return this.manager.undo(); }
   redo() { this.stopCapturing(); return this.manager.redo(); }
   destroy() { this.manager.clear(); this.manager.destroy(); }
