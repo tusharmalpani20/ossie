@@ -10,6 +10,8 @@ export { ActorDraftUndo, createDraftUndoDeleteFilter, editDraftLabel, getDraftLa
 export { getDraftGuideAppearanceMap, getDraftGuideAppearance, editDraftGuideAppearance } from './demo-guide-appearance';
 export { buildBlankDraft, buildCaptureDraft, decodeDraft, DraftValidationError, DRAFT_MAX_ACTIONS, DRAFT_MAX_STATE_BYTES, DRAFT_MAX_CANONICAL_BYTES } from "./draft";
 
+export { prepareDocumentCaptureInsertion, type DocumentCaptureInsertion } from './capture-draft-insertion';
+
 export type OssieId = string;
 
 /** IDs can be created before a captured item is persisted. */
