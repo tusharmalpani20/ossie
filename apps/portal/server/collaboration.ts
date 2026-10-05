@@ -1,5 +1,7 @@
 import { readDemoScreenReplacementOperation, commitDemoScreenReplacementOperation } from './demo-screen-replacements';
 import { readContentRecoveryCollection } from './content-recovery-store';
+import { reviewContentDuplicate, readContentDuplicateOperation, commitContentDuplicate } from './content-duplication-store';
+import { contentDuplicateProposal, type ContentDuplicateProposal } from './content-duplication-validation';
 import type { ContentRecoveryQuery } from '@ossie/shared';
 import type { DemoScreenReplacementProposal } from '@ossie/shared';
 import type {DemoGuideProposal} from '@ossie/shared';
@@ -183,6 +185,23 @@ export async function createCollaboration(db: SQL, origin?: string, storageOptio
         }
         return outcome;
       } finally {
+        if (document) {
+          document.removeDirectConnection();
+          if (hocuspocus.shouldUnloadDocument(document)) await hocuspocus.unloadDocument(document);
+        }
+      }
+    });
+  }
+  /** Copies read saved SQL state after the source room tail, with no source mutation/fanout. */
+  async function savedSourceRoom<T>(contentId: string, generation: number, work: (revision: number | null) => Promise<T>) {
+    const name = `draft:${contentId}:${generation}`;
+    return inRoom(name, async entry => {
+      await hocuspocus.loadingDocuments.get(name)?.catch(() => undefined);
+      await hocuspocus.unloadingDocuments.get(name)?.catch(() => undefined);
+      const document = hocuspocus.documents.get(name);
+      document?.addDirectConnection();
+      try { return await work(document && !document.isLoading ? entry.revision : null); }
+      finally {
         if (document) {
           document.removeDirectConnection();
           if (hocuspocus.shouldUnloadDocument(document)) await hocuspocus.unloadDocument(document);
@@ -398,6 +417,19 @@ export async function createCollaboration(db: SQL, origin?: string, storageOptio
   sweep.unref();
   return {
     adapter,
+    async reviewDuplicate(auth: Session, contentId: string, signal?: AbortSignal) {
+      const current = (await db`SELECT generation FROM contents WHERE id=${contentId}`)[0];
+      const generation = current?.generation ?? 1;
+      return savedSourceRoom(contentId, generation, revision => reviewContentDuplicate(db, auth, contentId, generation, revision, () => lease!.check(), signal));
+    },
+    readDuplicateOperation(auth: Session, projectId: string, operationId: string, signal?: AbortSignal) {
+      return readContentDuplicateOperation(db, auth, projectId, operationId, () => lease!.check(), signal);
+    },
+    duplicateContent(auth: Session, projectId: string, operationId: string, value: ContentDuplicateProposal, signal?: AbortSignal) {
+      const proposal = contentDuplicateProposal(value);
+      return savedSourceRoom(proposal.sourceContentId, proposal.generation, revision =>
+        commitContentDuplicate(db, auth, projectId, operationId, proposal, revision, () => lease!.check(), storage, signal));
+    },
     readRecovery(auth: Session, projectId: string, query: ContentRecoveryQuery, signal?: AbortSignal) {
       return readContentRecoveryCollection(db, auth, projectId, query, signal);
     },

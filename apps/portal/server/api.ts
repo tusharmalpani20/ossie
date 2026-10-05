@@ -1,3 +1,4 @@
+import { contentDuplicationRoutes, type ContentDuplicateService } from './content-duplication-routes';
 import { contentLifecycleRoutes, type ContentLifecycleService } from './content-lifecycle-routes';
 import { contentRecoveryRoutes, type ContentRecoveryService } from './content-recovery-routes';
 import { documentExportRoutes } from './document-export-routes';
@@ -62,7 +63,7 @@ function cookie(request: Request, credential: string, clear = false, publicOrigi
   const secure = new URL(publicOrigin || request.url).protocol === "https:";
   return `${cookieName}=${credential}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${clear ? 0 : 2592000}${secure ? "; Secure" : ""}`;
 }
-export function createApi(db: SQL, publicOrigin?: string, storageOptions?: MediaStorageOptions, documentMoves?: (DocumentMoveService & Partial<ContentLifecycleService> & Partial<ContentRecoveryService>) | null) {
+export function createApi(db: SQL, publicOrigin?: string, storageOptions?: MediaStorageOptions, documentMoves?: (DocumentMoveService & Partial<ContentLifecycleService> & Partial<ContentRecoveryService> & Partial<ContentDuplicateService>) | null) {
   const configuredOrigin = publicOrigin ? new URL(publicOrigin).origin : undefined;
   const storage = mediaStorageConfig(storageOptions);
   async function state(auth: Session | null, queryDb: SQL | TransactionSQL = db) {
@@ -118,6 +119,8 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
       if (linkResponse) return linkResponse;
       const extensionResponse = await extensionRoutes(db, storage, request, auth, configuredOrigin);
       if (extensionResponse) return extensionResponse;
+      const contentDuplicationResponse = await contentDuplicationRoutes(request,auth,documentMoves,configuredOrigin);
+      if(contentDuplicationResponse)return contentDuplicationResponse;
       const contentLifecycleResponse = await contentLifecycleRoutes(request,auth,documentMoves,configuredOrigin);
       if(contentLifecycleResponse)return contentLifecycleResponse;
       const contentRecoveryResponse = await contentRecoveryRoutes(request,auth,documentMoves);
