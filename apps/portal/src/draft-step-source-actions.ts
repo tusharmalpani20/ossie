@@ -22,6 +22,7 @@ type Room = DraftActionControllers & {
   stale: boolean;
 };
 const conflict = () => new Error("The Step source changed. Review its current source before applying.");
+export const STEP_SOURCE_URL_ERROR = "Use an http:// or https:// link with at most 2,048 characters, without sign-in details, query parameters or fragments. You can also clear the link.";
 function copiedId(id: ItemId | undefined): ItemId {
   if (!id) throw conflict();
   return { client: id.client, clock: id.clock };
@@ -58,7 +59,7 @@ export function createDraftStepSourceActions(getRoom: () => Room | null) {
           review.value !== current.value || !sameId(review.identity?.map, current.identity.map) ||
           !sameId(review.identity?.source, current.identity.source)) throw conflict();
       try { validateDraftSourceUrl(value); }
-      catch { throw new Error("Use an HTTP(S) source URL of up to 2,048 characters without credentials, query or fragment, or clear the source."); }
+      catch { throw new Error(STEP_SOURCE_URL_ERROR); }
       // The shared actor command validates literal URL grammar and retained byte
       // budgets before mutation, and isolates the Apply from adjacent prose edits.
       room.undo.editStepSource(current.stepId, value);

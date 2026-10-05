@@ -1,0 +1,9 @@
+.step-source-editor { display: grid; gap: 16px; min-width: 0; border-top: 1px solid var(--border); padding-top: 16px; }
+.step-source-editor h3 { font-size: 1.125rem; font-weight: 700; }
+.step-source-editor p { overflow-wrap: anywhere; }
+.step-source-current, .step-source-conflict { display: grid; gap: 8px; border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; background: var(--secondary-background); overflow-wrap: anywhere; }
+.step-source-current strong { font-size: .875rem; }
+.step-source-conflict { border-width: 2px; }
+.step-source-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+.step-source-editor button { white-space: normal; height: auto; min-height: 44px; }
+.step-source-actions button { flex: 1 1 140px; }

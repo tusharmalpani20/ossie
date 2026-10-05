@@ -1,4 +1,5 @@
 import { useDraftBlockDuplication } from "./useDraftBlockDuplication";
+import { useDraftStepSource } from "./useDraftStepSource";
 import { documentBlockKindName } from "./document-block-duplication-review";
 import { ContentDeleteButton } from "./ContentDeleteButton";
 import { useDraftBlockDeletions } from "./useDraftBlockDeletions";
@@ -27,8 +28,8 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@ossie/ui/components/dialog";
-import { Input } from "@ossie/ui/components/input";
-import { Textarea } from "@ossie/ui/components/textarea";
+import { DraftLabelFields } from "./DraftLabelFields";
+import { StepSourceLinkEditor } from "./StepSourceLinkEditor";
 import { VirtualList } from "@ossie/ui/components/virtual-list";
 import { beforeNavigateEvent } from "./navigation";
 import type { ContentReceipt } from "./content-types";
@@ -60,6 +61,7 @@ function DocumentDraftEditor({
   onHistory, onDelete, lifecycleOpen = false,
 }: DraftEditorProps) {
   const collaboration = useDraftCollaboration(receipt, onAccessLost);
+  const source = useDraftStepSource(collaboration);
   const lifecycleOpenRef = useRef(lifecycleOpen); lifecycleOpenRef.current = lifecycleOpen;
   const [moveSection, setMoveSection] = useState<string | null>(null);
   const [sectionNotice, setSectionNotice] = useState("");
@@ -111,6 +113,7 @@ function DocumentDraftEditor({
   } = screenshotFlow;
   const unresolved =
     moving ||
+    source.pending ||
     Object.keys(proposals).length > 0 ||
     collaboration.pending > 0 ||
     collaboration.stale ||
@@ -122,7 +125,7 @@ function DocumentDraftEditor({
     const guard = (event: Event) => {
       if (lifecycleOpenRef.current) return;
       collaboration.boundary();
-      if (guarded.current || collaboration.hasUnconfirmedChanges()) {
+      if (guarded.current || source.hasProposals() || collaboration.hasUnconfirmedChanges()) {
         event.preventDefault();
         setNotice(
           "Your changes are not confirmed. Correct incomplete content and reconnect before leaving.",
@@ -131,7 +134,7 @@ function DocumentDraftEditor({
     };
     const unload = (event: BeforeUnloadEvent) => {
       if (lifecycleOpenRef.current) return;
-      if (guarded.current || collaboration.hasUnconfirmedChanges()) {
+      if (guarded.current || source.hasProposals() || collaboration.hasUnconfirmedChanges()) {
         event.preventDefault();
         event.returnValue = "";
       }
@@ -155,7 +158,7 @@ function DocumentDraftEditor({
     contentId: receipt.content.id, projectId: receipt.content.projectId,
     generation: receipt.content.generation, draft: documentDraft,
     connected: collaboration.connected, currentDraft: collaboration.currentDraft,
-    savedSafe: () => !unresolved && collaboration.synced && !collaboration.error &&
+    savedSafe: () => !source.hasProposals() && !unresolved && collaboration.synced && !collaboration.error &&
       !collaboration.hasUnconfirmedChanges(),
     onAccessLost, onSelect: setSelected, boundary: collaboration.boundary,
   });
@@ -230,6 +233,10 @@ function DocumentDraftEditor({
     screenshotFlow.preparing || !collaboration.connected || !collaboration.synced || !!collaboration.error;
   const deleteReady = useRef(false); deleteReady.current = !deleteDisabled;
   const insertionDisabled = unresolved || !collaboration.connected || !collaboration.synced;
+  const selectedStep = documentDraft?.sections.flatMap(section => section.blocks).find(block => block.id === active?.id && block.type === "step");
+  const sourceDisabled = moving || collaboration.stale || collaboration.invalidLabels || collaboration.pending > 0 ||
+    Object.keys(proposals).length > 0 || !collaboration.connected || !collaboration.synced || !!collaboration.error ||
+    stagedDialog || publication.overlayOpen || publication.blocked || screenshotFlow.preparing;
   const openStep = (anchor: DocumentBlockPlacement) => { collaboration.boundary(); stepCreation.open(anchor); };
   const openGif = (anchor: DocumentBlockPlacement) => { collaboration.boundary(); gifCreation.open(anchor); };
   const openDivider = (anchor: DocumentBlockPlacement) => { collaboration.boundary(); dividerCreation.open(anchor); };
@@ -341,6 +348,7 @@ function DocumentDraftEditor({
         collaboration.text.error ||
         collaboration.historyUnavailable
         ? "Draft action not applied · Review before retrying"
+        : source.pending ? "Unapplied source link · Not saved"
         : Object.keys(proposals).length
           ? "Incomplete labels · Not saved"
           : collaboration.error
@@ -394,7 +402,7 @@ function DocumentDraftEditor({
             Back to saved Draft
           </Button>
           {onDelete && <ContentDeleteButton kind="document" disabled={deleteDisabled}
-            boundary={collaboration.boundary} ready={() => deleteReady.current && !screenshotFlow.isPreparing() && !collaboration.hasUnconfirmedChanges()}
+            boundary={collaboration.boundary} ready={() => deleteReady.current && !source.hasProposals() && !screenshotFlow.isPreparing() && !collaboration.hasUnconfirmedChanges()}
             onDelete={onDelete} />}
           <h1 ref={heading} tabIndex={-1}>
             {receipt.content.kind === "document"
@@ -636,9 +644,10 @@ function DocumentDraftEditor({
               !ready ||
               collaboration.stale ||
               !collaboration.undo ||
-              Object.keys(proposals).length > 0
+              Object.keys(proposals).length > 0 || source.pending
             }
             onClick={() => {
+              if (source.hasProposals()) return;
               setHistoryDirection("undo");
               void collaboration.runHistory("undo");
             }}
@@ -652,9 +661,10 @@ function DocumentDraftEditor({
               !ready ||
               collaboration.stale ||
               !collaboration.redo ||
-              Object.keys(proposals).length > 0
+              Object.keys(proposals).length > 0 || source.pending
             }
             onClick={() => {
+              if (source.hasProposals()) return;
               setHistoryDirection("redo");
               void collaboration.runHistory("redo");
             }}
@@ -667,6 +677,10 @@ function DocumentDraftEditor({
           held in this browser's memory.
         </small>
       </div>
+      {source.pending && <div className="draft-editor-status" role="status">
+        <p>You have unapplied source links. Apply them in their Step, or discard them before leaving or starting another action.</p>
+        <Button variant="neutral" onClick={source.discard}>Discard unapplied source links</Button>
+      </div>}
       {!ready ? (
         <div className="workspace-card" aria-busy="true">
           <p>Waiting for the authorized shared Draft…</p>
@@ -694,12 +708,13 @@ function DocumentDraftEditor({
                   moving ||
                   collaboration.stale ||
                   collaboration.invalidLabels ||
-                  Object.keys(proposals).length > 0 ||
+                  Object.keys(proposals).length > 0 || source.pending ||
                   !collaboration.connected ||
                   !collaboration.synced
                 }
                 onClick={() => {
                   collaboration.boundary();
+                  if (source.hasProposals()) return;
                   collaboration.reviewMove();
                   setMoveBlock(active.blockId!);
                 }}
@@ -744,10 +759,12 @@ function DocumentDraftEditor({
               disabled={collaboration.stale || moving} focusInitially={focusInserted === active!.blockId}
               onBoundary={collaboration.boundary}
               onUndo={() => {
+                if (source.hasProposals()) return;
                 setHistoryDirection("undo");
                 if (!Object.keys(proposals).length) void collaboration.runHistory("undo");
               }}
               onRedo={() => {
+                if (source.hasProposals()) return;
                 setHistoryDirection("redo");
                 if (!Object.keys(proposals).length) void collaboration.runHistory("redo");
               }}
@@ -802,13 +819,14 @@ function DocumentDraftEditor({
                       collaboration.stale ||
                       collaboration.invalidLabels ||
                       collaboration.pending > 0 ||
-                      Object.keys(proposals).length > 0 ||
+                      Object.keys(proposals).length > 0 || source.pending ||
                       !collaboration.connected ||
                       !collaboration.synced ||
                       documentDraft.sections.length === 1
                     }
                     onClick={() => {
                       setSectionNotice("");
+                      if (source.hasProposals()) return;
                       setMoveSection(active!.id);
                     }}
                   >
@@ -836,11 +854,12 @@ function DocumentDraftEditor({
                     collaboration.stale ||
                     collaboration.invalidLabels ||
                     collaboration.pending > 0 ||
-                    Object.keys(proposals).length > 0 ||
+                    Object.keys(proposals).length > 0 || source.pending ||
                     !collaboration.connected ||
                     !collaboration.synced
                   }
                   onClick={() => {
+                    if (source.hasProposals()) return;
                     sectionCreation.open(active?.id === "draft" ? null : active!.id);
                   }}
                 >
@@ -849,54 +868,16 @@ function DocumentDraftEditor({
                     : "Add Section after this Section"}
                 </Button>
               )}
-            {active?.fields.map((field) => {
-              const key = labelKey(field.path),
-                id = `draft-label-${key.replaceAll(":", "-")}`;
-              const value =
-                proposals[key] ??
-                collaboration.getLabelValue(field.path) ??
-                field.value;
-              const attributes = {
-                disabled: collaboration.stale || moving,
-                id,
-                value,
-                maxLength: field.maximum,
-                "aria-invalid":
-                  !!errors[key] ||
-                  value.length > field.maximum ||
-                  (!field.optional && !value.trim()),
-                "aria-describedby": `${id}-help${errors[key] ? ` ${id}-error` : ""}`,
-                onFocus: () => collaboration.focus(field.path),
-                onBlur: () => collaboration.focus(null),
-                onChange: (
-                  event: React.ChangeEvent<
-                    HTMLInputElement | HTMLTextAreaElement
-                  >,
-                ) => edit(field, event.target.value),
-              };
-              return (
-                <div className="draft-label-field" key={key}>
-                  <label htmlFor={id}>
-                    {field.label}
-                    {field.optional ? " (optional)" : ""}
-                  </label>
-                  {field.path.field === "title" ? (
-                    <Input {...attributes} />
-                  ) : (
-                    <Textarea {...attributes} />
-                  )}
-                  <small id={`${id}-help`}>
-                    {value.length}/{field.maximum} characters. Changes save
-                    automatically.
-                  </small>
-                  {errors[key] && (
-                    <p id={`${id}-error`} className="field-error" role="alert">
-                      {errors[key]}
-                    </p>
-                  )}
-                </div>
-              );
-            })}
+            {active && <DraftLabelFields fields={active.fields.filter(field => !selectedStep || field.path.field === "title")} proposals={proposals} errors={errors}
+              disabled={collaboration.stale || moving} getValue={collaboration.getLabelValue} focus={collaboration.focus} edit={edit} />}
+            {selectedStep?.type === "step" && <StepSourceLinkEditor key={selectedStep.id} stepId={selectedStep.id}
+              current={collaboration.getStepSource(selectedStep.id)} savedValue={selectedStep.sourceUrl}
+              proposal={source.proposals[selectedStep.id]} disabled={sourceDisabled}
+              unavailableReason="Finish the current action and reconnect until the Draft is saved before editing its source link."
+              onChange={value => source.change(selectedStep.id, value)} onBlur={() => source.validate(selectedStep.id)}
+              onApply={clear => !sourceDisabled && source.apply(selectedStep.id, clear)} onReset={() => source.reset(selectedStep.id)} />}
+            {active && selectedStep && <DraftLabelFields fields={active.fields.filter(field => field.path.field !== "title")} proposals={proposals} errors={errors}
+              disabled={collaboration.stale || moving} getValue={collaboration.getLabelValue} focus={collaboration.focus} edit={edit} />}
           </div>
         </div>
       )}
