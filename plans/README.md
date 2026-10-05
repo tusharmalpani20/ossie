@@ -200,3 +200,16 @@ edits. Local `d5d526b` corrects cleared-title preservation and explicit retry
 review; controller10/67 and required workspace checks pass. Owned runtime and
 browsers are closed. Six-theme/native zoom/touch and broader failure acceptance
 remain limited as recorded; commits remain local and the complete goal continues.
+
+
+## Real inline upload acceptance — slice097
+
+Local `0d9ae81` records [Plan097](097-inline-upload-live-acceptance.md): actual
+PNG/JPEG/WebP/GIF uploads, duplicate reuse and invalid/size/decode rejection
+through production HTTP; Cancel conservation; explicit PNG Step attachment and
+WebP Screen insertion with actor Undo/Redo; aborted-upload GET/UUID Retry.
+Four originals retain matching hashes; final two Contents/four assets/seven upload
+receipts and Project revision13 reconcile with declared mutations. Root inspected
+desktop/narrow UI; scoped accessibility qualifications and remaining live-boundary
+coverage are recorded. Owned runtime62758 exited0 and browsers closed. No code,
+schema or dependency changed; commits remain local and the full goal continues.
