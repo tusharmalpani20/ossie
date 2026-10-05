@@ -5,9 +5,17 @@ import { migrate } from "./database";
 
 export type Client = { cookie: string };
 
-export function createHttpFixture(storage?: { storageRoot: string; maxFileBytes?: number }) {
+type FixtureOptions = { schemaPrefix?: string; migrationFiles?: readonly string[] };
+
+export function createHttpFixture(storage?: { storageRoot: string; maxFileBytes?: number }, options: FixtureOptions = {}) {
   // Each suite owns only its independently named schema, never the application schema.
-  const schema = `ossie_test_${crypto.randomUUID().replaceAll("-", "")}`;
+  const prefix = options.schemaPrefix ?? "ossie_test";
+  if (!/^ossie_[a-z0-9_]+$/.test(prefix)) throw new Error("Invalid test schema prefix.");
+  const selectedMigrations = options.migrationFiles ? [...options.migrationFiles] : null;
+  if (selectedMigrations && (!selectedMigrations.length || selectedMigrations.some(name => !/^\d{3}-[a-z0-9-]+\.sql$/.test(name)) ||
+    new Set(selectedMigrations).size !== selectedMigrations.length || selectedMigrations.join() !== [...selectedMigrations].sort().join()))
+    throw new Error("Select exact ordered test migration filenames.");
+  const schema = `${prefix}_${crypto.randomUUID().replaceAll("-", "")}`;
   let admin: SQL;
   let db: SQL;
   let server: ReturnType<typeof Bun.serve>;
@@ -45,8 +53,17 @@ export function createHttpFixture(storage?: { storageRoot: string; maxFileBytes?
     const testUrl = new URL(Bun.env.DATABASE_URL);
     testUrl.searchParams.set("options", `-c search_path=${schema},public`);
     db = new SQL({ url: testUrl.toString(), max: 4 });
-    await migrate(db);
-    server = Bun.serve({ port: 0, fetch: createApi(db, undefined, storage) });
+    if (selectedMigrations) {
+      // Explicit acceptance suites must not incidentally execute unrelated migrations.
+      await db.begin(async tx => {
+        await tx`CREATE TABLE schema_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())`;
+        for (const name of selectedMigrations) {
+          await tx.unsafe(await Bun.file(new URL(`./migrations/${name}`, import.meta.url)).text());
+          await tx`INSERT INTO schema_migrations(name) VALUES (${name})`;
+        }
+      });
+    } else await migrate(db);
+    server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: createApi(db, undefined, storage) });
     origin = server.url.origin;
   }
   async function teardown() {
