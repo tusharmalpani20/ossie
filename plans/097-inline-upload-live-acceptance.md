@@ -86,7 +86,8 @@ Evidence is retained under `/tmp/ossie-inline-upload-live-097/artifacts/`:
 bind exact live PID/schema/health/expiry and check native projection decoding,
 original hashes, receipts, History/Audit, media claims and Project revision.
 Final counts are two Contents, four media assets, seven upload receipts, one
-initial attachment receipt, three Screen operation receipts and Project revision13.
+initial attachment receipt, three Screen operation receipts, eight History rows,
+twelve Audit Events, seven exact media claims and Project revision13.
 Initial revision3 advanced by four new assets and six declared authoring commits;
 duplicates, rejected uploads and Cancel caused no extra revision.
 
@@ -101,6 +102,15 @@ proof. Existing shared styling is retained; native touch/zoom, all six themes,
 permission changes during real upload, pending-after-commit/reload recovery and
 deployed limits remain outside this runtime evidence. Earlier modeled component
 and server tests cover some of these boundaries, without proving live acceptance.
+
+Independent final offline reconciliation passed with no mismatches in
+`offline-verification-final.json`: the same Screen ID/payload/placement survives
+Undo/Redo, prior receipts remain immutable, and final cancelled review plus
+duplicate retry leave Contents/history/audit/media claims/Project unchanged from
+`authoring-redone.json`. Full encoded native bytes and a separate attachment
+inverse receipt table are not exported by this observer; projection decoding,
+state hashes, inverse history/audit and root browser behavior provide the stated
+proof, without claiming those absent artifacts.
 
 No application code, dependencies or schema changed, so the final slice096
 workspace check remains current for application code; no redundant build was run.
