@@ -213,3 +213,15 @@ receipts and Project revision13 reconcile with declared mutations. Root inspecte
 desktop/narrow UI; scoped accessibility qualifications and remaining live-boundary
 coverage are recorded. Owned runtime62758 exited0 and browsers closed. No code,
 schema or dependency changed; commits remain local and the full goal continues.
+
+
+## Direct Document ordering — slice098 (acceptance pending)
+
+[Plan098](098-document-direct-ordering.md) records dedicated block/Section drag
+handles choosing local exact-gap previews, existing explicit Move confirmation,
+synchronous editor readiness and cancellation guards. Actual composed desktop/
+narrow mouse, focus, Escape, modeled offline/stale/unknown checks pass; root
+focused9/100 and required workspace checks pass. Local `ea951a1` supplies the
+shared product interaction. Full-editor persistence, native touch, long-list and
+broader responsive/accessibility acceptance remain pending; no full-slice or
+complete-application claim is made. Owned browser/runtime are terminal.

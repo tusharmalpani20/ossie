@@ -1,6 +1,7 @@
 # Slice098: direct Document ordering
 
-Status: inspected and planned; not implemented or accepted yet.
+Status: implemented locally; bounded composed browser checks pass, broader
+acceptance remains pending below.
 
 ## Purpose and contract
 
@@ -17,7 +18,7 @@ semantic moves, themes, atlas, screen inventory and design index. Root inspected
 actual Doop `5WxbLSdmEG`1280×800 and `NIwajs19Qx`390×844: selected item/handle,
 Section choice, visible named gap, Move up/down and explicit Move confirmation.
 Drag chooses a local reviewed gap; the existing confirmation commits it, following
-these frames. Saved states `DpMVqKfsTC`/`8_OU-4fyqo` remain to inspect.
+these frames. Root also inspected actual saved states `DpMVqKfsTC`/`8_OU-4fyqo`.
 
 ## Implementation boundaries
 
@@ -56,3 +57,55 @@ composed component evidence from any separately authorized real runtime/SQL proo
 Preserve unrelated capture test changes, old terminal fixtures, denied057/058,
 push and public mutation boundaries. Make small local commits and record exact
 coverage/deviations; the complete application goal stays active.
+
+
+## First implementation checkpoint
+
+Local `ea951a1` adds one product ordering list reused by both dialogs, independent
+visible-row-to-gap mapping and13 expected-result assertions. The dedicated44px
+handle uses captured pointer/touch events, a6px movement threshold, copied row
+identities, named non-color gap preview, edge scrolling, cancellation and selected
+focus retention. Hover never mutates list order; pointer release chooses only a
+reviewed local position. Local `aeb255a` integrates that proposal with the existing explicit
+Move confirmation and actor history. Fresh native readiness, source-link proposals,
+current connection, unresolved actions and publication/lifecycle boundaries gate
+entry and gesture start. No Yjs order mutation, API/schema or dependency was added.
+
+Root reviewed and built the fresh `/tmp/ossie-document-ordering-098` harness,
+using real production dialogs/primitives/styles, synthetic three-Section/mixed-
+block data and explicitly modeled callbacks/lifecycle flags. A harness Tailwind
+resolver error was corrected to the installed workspace CSS path; the first
+sandbox bind failed before listening. Only the successful separately reviewed
+loopback runtime PID69434/handle74458 ran, with its unchanged17:28:15–17:38:15 UTC
+expiry and fresh runtime identity. No SQL, credentials, environment or API writes.
+
+Actual mounted baseline has zero dedicated handles (`artifacts/baseline-drag.json`),
+which demonstrates the intended UI gap before integration. Missing helper-module
+import was a setup failure, not behavioral RED. Actual mouse events then moved the
+Step to the first position at1280×800 and a Section to second at390×844. Before
+confirmation, callback logs contain only review; explicit confirmation emits the
+exact source and destination neighbor IDs once. Selected handle focus is retained.
+Escape cancels an active gesture without changing the chosen Section position or
+closing its review. Modeled offline props disable handle, position, move buttons
+and submit; peer topology requires explicit fresh review. Modeled unknown retains
+its check control and dialog after Escape/Close, with drag and submission locked.
+
+Root inspected `drag-preview-1280.png`, `section-chosen-390.png` and reachable
+scroll actions in `section-actions-390.png`. Narrow document width is390px. Existing
+shared Dialog scroll behavior keeps footer actions reachable, but it differs from
+the fully visible compact Doop footer; compact/fixed action layout remains a
+review item. Scoped Section review axe4.12.1 has22 passes, zero violations and one
+incomplete result; this includes a collapsed harness-controls panel and is not
+full production accessibility acceptance. Native touch, long-list edge scrolling,
+peer changes *during* pointer capture, generation retirement, all themes/native
+zoom/reduced motion and full-editor/two-account persistence remain to verify.
+No composed callback result is claimed as SQL, collaboration or durable history.
+
+Root affected controller/history/gap checks pass9/100. Independent delegated
+focused checks report14/113; portal typecheck passes. Required `bun run check`
+handle93016 exits0 (`workspace-check.log`), with the existing bundle-size warning.
+Root reviewed the source and diff. Both code checkpoints are local. Task browser
+closed; identity-checked explicit runtime close completed; same handle74458 returns
+terminal exit0. Retained fixture must never restart. Source/evidence stay retained;
+older denied scopes and the unrelated capture test edit are untouched. Continue
+remaining acceptance before declaring this whole slice complete.
