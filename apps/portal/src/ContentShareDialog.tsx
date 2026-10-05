@@ -318,9 +318,9 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
     if (Object.keys(next).length) {
       (next.name
         ? nameInput
-        : next.slug
-          ? slugInput
-          : expiryInput
+        : next.expiry
+          ? expiryInput
+          : slugInput
       ).current?.focus();
       return;
     }
@@ -367,6 +367,11 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
     setShowForm(false);
     setRevoke(null);
   };
+  const invalidFields = [
+    { id: "document-share-name", label: "Link name", error: errors.name, input: nameInput },
+    { id: "document-share-expiry", label: "Expiry", error: errors.expiry, input: expiryInput },
+    { id: "document-share-slug", label: "Public Link slug", error: errors.slug, input: slugInput },
+  ].filter(field => field.error);
   return (
     <Dialog
       open={props.open}
@@ -662,6 +667,25 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
                     <p>Publish this {contentLabel} before creating a Link.</p>
                   ) : (
                     <>
+                      {invalidFields.length > 1 && (
+                        <div className="ossie-alert" role="alert">
+                          <strong>Check {invalidFields.length} fields before creating this Link.</strong>
+                          <ul className="list-disc pl-5">
+                            {invalidFields.map(field => (
+                              <li key={field.id}>
+                                <a href={`#${field.id}`} className="inline-flex min-h-11 items-center underline"
+                                  onClick={event => {
+                                    // Focus the exact control without changing the workspace URL.
+                                    event.preventDefault();
+                                    field.input.current?.focus();
+                                  }}>
+                                  {field.label}: {field.error}
+                                </a>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
                       <Field
                         id="document-share-name"
                         label="Link name"
