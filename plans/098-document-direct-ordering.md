@@ -231,3 +231,31 @@ then actual Owner browser connects and explicitly selects/attaches that Library
 asset. Observe an authoring baseline after attachment, before seven declared move
 changes. No cold-room bypass, modeled room, or relaxed guard is introduced. Old100
 and100b remain terminal; new100c requires separately reviewed same bounded scope.
+
+## Resumed checkpoint: retained real-editor evidence
+
+100c ran actual portal/API/Hocuspocus with fresh Owner/Member sessions and the
+reviewed fixed15-minute lease. Owner attached the genuine uploaded screenshot
+through the mounted Library review after both editors connected. Member then
+dragged that Step from position2 to position1 and explicitly confirmed Move.
+Root inspected `artifacts/member-drag-chosen-desktop.png`: named selected Step,
+reviewed first position and visible confirmation footer. The runtime reached its
+fixed expiry during the pause; identity is terminal without a cleanup-incomplete
+reason, and process handle12128 is now missing. Never restart or extend100c.
+
+Independent offline review deep-compared all ten authoritative observation fields
+before/after drag selection: Content, History, Audit, references, uploads,
+attachments, both receipt families, media and Project are exactly unchanged.
+`offline-member-forward-review-20261006.json` passes declared block1/Section0/peer0:
+Draft2→3, Project4→5, one Member receipt, one History/Audit pair and one added
+History media claim. Only the selected block changes position; native rich payload,
+source URL, original/thumbnail hashes, earlier receipts/history and Draft media
+claims are retained. This proves selection versus confirmation and one durable
+move; it does not prove the unfinished Undo/Redo, cross-Section or Section sequence.
+
+Continue with fresh source-only100d using the same bounded scope and new exclusive
+identity/schema/private sessions. No copied credentials, old fixture restart,
+lease displacement/extension,057/058, public or lifecycle writes. Review before
+separately approved launch. Genuine browser attachment precedes the baseline;
+complete block forward/Undo/Redo/cross-Section and Section forward/Undo/Redo,
+then verify precise receipts/history/media accounting and close owned resources.
