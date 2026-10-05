@@ -23,7 +23,7 @@ import {
 import { ContentCreate } from "./ContentCreate";
 import { DocumentHistory } from "./DocumentHistory";
 import { DemoHistory } from "./DemoHistory";
-import { ContentDraft } from "./ContentDraft";
+import { ContentEditorLifecycle } from "./ContentEditorLifecycle";
 import { ContentLifecycle } from "./ContentLifecycle";
 import { ContentRecovery } from "./ContentRecovery";
 import { readRestoreIdentity } from "./document-restore-recovery";
@@ -370,18 +370,19 @@ export function ContentLibrary({
     );
   if (selected && !createOpen)
     return (
-      <ContentDraft
-        key={selected}
+      <ContentEditorLifecycle
+        key={`${actorUserId}:${project.organizationId}:${project.id}:${selected}:${kind}`}
         id={selected}
         actorUserId={actorUserId}
-        projectId={project.id}
+        project={project}
         kind={kind}
         initialEditing={params.get("contentEdit") === "1" || (kind === "demo" && params.get("demoPreview") === "1")}
         checkAuthority={checkAuthority}
         onAccessLost={loseAccess}
         onAnalytics={() => navigate(`/projects/${project.id}?${new URLSearchParams({ view: "analytics", contentId: selected, analyticsKind: kind })}`)}
         onHistory={() => update({ history: 1, contentEdit: null, demoPreview: null })}
-        onBack={() => update({ contentId: null })}
+        onBack={() => { focusPage.current = true; update({ contentId: null }); }}
+        onBusy={value => { blocked.current = value; setBusy(value); }}
       />
     );
   const underlyingEmpty =

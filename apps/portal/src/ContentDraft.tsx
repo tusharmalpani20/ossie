@@ -76,6 +76,8 @@ export function ContentDraft({
   initialEditing = false,
   checkAuthority,
   onAccessLost,
+  onDelete,
+  lifecycleOpen = false,
 }: {
   id: string;
   projectId: string;
@@ -87,6 +89,8 @@ export function ContentDraft({
   initialEditing?: boolean;
   checkAuthority: () => Promise<boolean>;
   onAccessLost: () => void;
+  onDelete?: (invoker: HTMLButtonElement) => void;
+  lifecycleOpen?: boolean;
 }) {
   const [editing, setEditing] = useState(initialEditing);
   const [result, setResult] = useState<ContentReceipt | null>(null),
@@ -213,6 +217,8 @@ export function ContentDraft({
         receipt={result}
         actorUserId={actorUserId}
         onHistory={onHistory}
+        onDelete={onDelete}
+        lifecycleOpen={lifecycleOpen}
         onAccessLost={() => {
           setResult(null);
           setEditing(false);
