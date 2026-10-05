@@ -1,8 +1,9 @@
-import { describeCaptureGap, DocumentMoveConflict, DraftValidationError, validateCaptureDestination, validateCaptureDestinationReview,
+import { DraftValidationError, validateCaptureDestination,
   type CaptureDestination } from '@ossie/shared';
 import { ApiError, type Session } from './core';
 import { requiredDraftId } from './content-validation';
-import { checkedCaptureSource, captureReadNotAborted, unavailableCaptureDestination, type CaptureReviewSource } from './capture-destination-source';
+import { captureReadNotAborted, type CaptureReviewSource } from './capture-destination-source';
+import { prepareCaptureDestinationFreeze } from './capture-destination-freeze';
 export { readCaptureDestinationSource as readCaptureReviewSource, type CaptureReviewSource } from './capture-destination-source';
 
 export type ExistingCaptureDestination = Extract<CaptureDestination, { type: 'existing' }>;
@@ -34,16 +35,7 @@ export async function captureDestinationReviewRoutes(request: Request, auth: Ses
   captureReadNotAborted(request.signal);
   const source = await read(auth, projectId, destination, request.signal);
   captureReadNotAborted(request.signal);
-  const { content, state } = checkedCaptureSource(source, projectId, destination);
-  try {
-    const gap = describeCaptureGap(state, destination.kind, destination.placement);
-    const result = validateCaptureDestinationReview({ content, gap }, { projectId, destination });
-    if (!result) throw unavailableCaptureDestination();
-    captureReadNotAborted(request.signal);
-    return Response.json(result, { headers: { 'Cache-Control': 'no-store, private' } });
-  } catch (error) {
-    if (error instanceof DocumentMoveConflict) throw new ApiError(409, 'The insertion position changed. Review the current destination again.');
-    if (error instanceof ApiError) throw error;
-    throw unavailableCaptureDestination();
-  }
+  const { review } = prepareCaptureDestinationFreeze(source, projectId, destination);
+  captureReadNotAborted(request.signal);
+  return Response.json(review, { headers: { 'Cache-Control': 'no-store, private' } });
 }
