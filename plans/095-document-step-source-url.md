@@ -1,6 +1,6 @@
 # Document Step source URL editing
 
-Status: implementation in progress; no mounted source URL editor is claimed.
+Status: local native source command, admission, actor history and mounted UI implemented; browser and durable persistence acceptance remain pending.
 
 ## Purpose and boundaries
 
@@ -90,3 +90,79 @@ field. Dedicated source empty/invalid/peer states and narrow control placement
 still need review before UI implementation. Mounted UI, real persistence,
 native browser/coediting and full acceptance remain pending. No SQL, migration,
 service or new public write was performed for this checkpoint.
+
+
+## Mounted source-link control checkpoint
+
+Local `0330edf` binds source actions to the actual collaboration runtime's live
+connection, sync and authority readiness. The adapter rechecks native map/source
+Item identity, semantic pending/unknown actions and unconfirmed native writes;
+Apply and Clear use the shared actor command and existing provider flush.
+Focused shared/action/session checks pass 13 tests and 141 assertions.
+
+The selected-Step control now uses shared Field, Input and Button primitives.
+Typing keeps a local proposal across outline selection without broadcasting;
+Apply/Clear are explicit. Format errors remain inline, other apply errors use a
+banner, and peer equal-value or away/back changes require explicit current-source
+review. Current Draft source is labeled without claiming a durable save. A
+reachable global discard handles nonselected or peer-deleted Step proposals.
+Navigation, publication, deletion, move, insertion and actor history readiness
+include unapplied proposals. Label rendering was extracted along its existing
+responsibility to keep DraftEditor below 1,000 lines.
+
+Root inspected all eight actual dedicated Doop states (populated, empty, invalid,
+peer change at desktop/narrow) before writing the control. Final design artifacts
+and hashes are in `/tmp/ossie-step-source-design-095/manifest.json`; these static
+references do not establish runtime visual or accessibility acceptance.
+Independent source review found no remaining concrete defect after correcting
+orphan discard and structural/history guards. Required `bun run check` exits 0,
+with the existing Vite chunk warning; final portal typecheck also exits 0.
+Logs: `/tmp/ossie-step-source-mounted-check-095.log`,
+`/tmp/ossie-step-source-mounted-tests-095.log`, and
+`/tmp/ossie-step-source-final-ui-typecheck-095.log`.
+
+The bounded native browser harness has the actual control/hook/Yjs/actor history
+wired, with modeled provider and parent controls. Its build failed in sandbox
+when esbuild stopped. Build-only host execution and local Git staging were not
+executed: automatic approval review failed because its selected model was at
+capacity, explicitly a review failure rather than an unsafe-action finding.
+No bypass/retry, service, browser, SQL or migration was performed. That temporary error was resolved through fresh required review in the next
+checkpoint; the UI is committed locally as `fbe04ad`. Runtime focus,
+keyboard, narrow/theme checks, real collaboration and durable persistence remain
+required. Existing denied fixtures, migration057/058 and push boundaries persist.
+
+
+## Composed native browser checkpoint
+
+Required approval review subsequently accepted staging, local commit and build.
+`fbe04ad` commits the source control and local proposal integration. The actual
+control/hook/action/native Yjs/actor-session history harness built with installed
+Vite. One owned loopback service and named browser ran within a fixed30-minute
+expiry; browser closed and exact verified service PID972176 stopped with exit0.
+This service is terminal and must not be restarted or extended.
+
+Native controls verified typing without flush/history, explicit Apply/Clear and
+Undo/Redo, rejected candidate retention, keyboard Enter/focus, peer changed/equal/
+away-back review, outline proposal retention, offline/unconfirmed/external busy
+guards, peer-deleted orphan discard, and stale/access/retirement masking. Empty
+screenshotless states behave separately.390px controls fit with44px action targets;
+320px accepts a literal2048-character link without source overflow and preserves
+a rejected2049-character proposal. Populated/empty/invalid/peer renders were
+personally inspected at desktop/narrow against the dedicated Doop control anatomy.
+This is control-level composition evidence; full editor placement remains pending.
+
+An initial harness h1→h3 heading jump was corrected by adding its missing h2;
+production already places the control beneath a selected-Step h2. All six themed
+populated scoped audits pass16 checks, zero violations and zero incomplete checks.
+Default/Midnight peer audits pass20/0/0. A Midnight invalid audit during a control
+transition reported4.17 contrast; the settled native Clear button has opacity1,
+and the settled scoped audit passes16/0/0. Both outputs are retained; no shared
+styling change was inferred from the transient result. Initial heading-failure
+files are likewise retained.
+
+Evidence: `/tmp/ossie-step-source-browser-095/artifacts/acceptance-summary.json`,
+actual PNGs, per-theme/peer/invalid axe output, away/back/stale diagnostics and
+long-link320 measurements. No media pixels, real provider/socket ACK, full
+DraftEditor, native zoom/touch or SQL acceptance is established. Durable store
+source/history/Audit/revision acceptance is being prepared as a separate exact
+migration001–056+059 fixture; no057/058 or prior denied resource is included.

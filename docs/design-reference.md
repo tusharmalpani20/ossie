@@ -966,3 +966,23 @@ These dedicated Step examples extend the established editor, exact-gap chooser a
 | Definite rejection; retained review and explicit Retry | `5KRuEDDa7u` | `eOv9Pfob1H` |
 
 Root inspected all twelve actual Doop renders for fit, spacing, hierarchy, visual contrast, alignment and original octopus branding. HTML/PNG hashes and exact dimensions are recorded in `/tmp/ossie-document-block-duplicate-design-094/manifest.json`. Runtime must use readable shared typography and scrolling for full source metadata; compact static captions and shortened Select labels do not justify hidden details. These renders establish no runtime, theme, accessibility or SQL acceptance. Public image export was rejected by automatic approval review; local PNGs use the authorized screenshot response, with no public-export retry.
+
+
+## Step source-link editor — slice095
+
+| State | Desktop | Narrow |
+| --- | --- | --- |
+| Populated | `gASbZph2hj` | `nGvP4uiRcz` |
+| Empty | `YP_twSblGl` | `yTIcw9mUtl` |
+| Invalid proposal | `Kd_ENQ5HeA` | `-o7qMx_rjV` |
+| Peer source changed | `A9vmIOjlkn` | `BOod_8Ywuc` |
+
+Root inspected all eight actual renders before implementation. They preserve the
+original selected-Step frames and specify Current Draft source, retained local
+input, explicit Apply/Clear, inline invalid treatment and explicit peer review.
+Final HTML/PNG hashes and dimensions:
+`/tmp/ossie-step-source-design-095/manifest.json`. The local selected-Step control
+now uses shared primitives. Composed native control desktop/narrow, keyboard
+and six-theme checks pass with limitations recorded in plan095; full-editor
+placement, actual live provider and durable save acceptance remain pending. [Plan095](../plans/095-document-step-source-url.md) records the exact
+implementation evidence and temporary approval-review capacity failure.

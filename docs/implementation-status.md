@@ -650,3 +650,21 @@ Local `62e82da` rechecks uploader lifetime immediately after a pending Project p
 ## Retained Document block duplication — slice094
 
 [Plan094](../plans/094-document-block-duplication.md) locally implements exact reviewed copies of all seven block kinds, independent native content/mark identities, strict recovery and retained actor history. Focused152/1,612 checks, separately authorized PostgreSQL13/452 acceptance and required workspace checks pass. Composed native checks cover all kinds, empty/changed gaps, uncertainty/rejection/retirement, focus and six themed review audits. Tinted-panel link contrast and failed-preview annotation text were corrected in separate local commits. Actual Retry recovery, full editor/live browser, native zoom/touch, real failed-media authority and migration057-dependent purge remain unverified. This is a bounded implementation checkpoint, not deployment or full-project completion.
+
+
+## Step source-link editing — slice095
+
+The local source command/admission/history checkpoints and live-ready adapter
+are committed (`8362bc6`, `4ac9ae5`, `0330edf`). The selected-Step shared control
+and proposal/navigation/history guards are committed locally as `fbe04ad`.
+Focused action/shared/session checks pass13/141; required workspace check exits0
+with the existing chunk warning. Eight actual desktop/narrow Doop renders were
+inspected before UI implementation, and independent source review found no
+remaining concrete defect. A temporary approval-review model-capacity failure was resolved through fresh
+required review. Composed native checks now cover Apply/Clear/Undo/Redo, peer
+review, proposals/guards, keyboard/focus and desktop/narrow source anatomy. Six
+themed scoped populated audits and settled peer/invalid audits pass; initial
+harness heading failure and one transition contrast result are retained with
+qualifications. The owned browser/service are closed/terminal. SQL, live provider
+ACK, full-editor placement and native zoom/touch acceptance remain required; see
+[plan095](../plans/095-document-step-source-url.md). The full goal remains active.

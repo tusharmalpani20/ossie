@@ -221,3 +221,23 @@ Root personally inspected all eight actual corrected renders. Both widths pass f
 ### Document block duplication
 
 Reviewed source, exact destination gap, confirmed independent copy, pending, unknown/status recovery, changed-source/gap and definite-rejection states have dedicated desktop/narrow references in [the design index](design-reference.md#document-block-duplication-references). All twelve actual renders were inspected. [Plan094](../plans/094-document-block-duplication.md) records local Duplicate controls, bounded actual PostgreSQL acceptance and composed browser source/gap/recovery/focus/theme checks. Image failure retains annotation text; Retry success, real failed-media authority, full editor/live browser, zoom/touch and purge coverage remain explicit limitations.
+
+
+## Step source-link editor — slice095
+
+| State | Desktop | Narrow |
+| --- | --- | --- |
+| Populated | `gASbZph2hj` | `nGvP4uiRcz` |
+| Empty | `YP_twSblGl` | `yTIcw9mUtl` |
+| Invalid proposal | `Kd_ENQ5HeA` | `-o7qMx_rjV` |
+| Peer source changed | `A9vmIOjlkn` | `BOod_8Ywuc` |
+
+Root inspected all eight actual renders before implementation. They preserve the
+original selected-Step frames and specify Current Draft source, retained local
+input, explicit Apply/Clear, inline invalid treatment and explicit peer review.
+Final HTML/PNG hashes and dimensions:
+`/tmp/ossie-step-source-design-095/manifest.json`. The local selected-Step control
+now uses shared primitives. Composed native control desktop/narrow, keyboard
+and six-theme checks pass with limitations recorded in plan095; full-editor
+placement, actual live provider and durable save acceptance remain pending. [Plan095](../plans/095-document-step-source-url.md) records the exact
+implementation evidence and temporary approval-review capacity failure.
