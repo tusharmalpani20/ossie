@@ -601,3 +601,8 @@ The lifecycle schema/stores/room service preparation is now saved locally in `2a
 
 
 Fresh populated editor client guard evidence closes narrow Document header, native title/summary and screenshot preparation timing gaps. Local `2b919c3` explains the preparation wait while Delete remains disabled. Actual held Section pending/unknown also disables lifecycle entry and blocks navigation; required workspace check and retained offline assertions pass. This fixture intentionally performs one in-memory native authoring group and models semantic503, without SQL or lifecycle POSTs. Missing synthetic screenshot bytes and stale copied font URLs exclude media/font acceptance. Plan087 records terminal fixture identity, causal captured evidence and remaining full runtime/a11y gaps.
+
+
+## Existing-Draft capture preparation — slice088
+
+Local `d9b4841` implements only shared Document batch preparation at an exact visible Section gap. It uses scratch encoded state, preserves existing native containers and payloads, counts retained hidden records and rejects final size overflow as a whole batch. Focused insertion/original Draft tests17/122 and required typecheck/build pass; independent source review finds no concrete defect. No extension/server Finish or database mutation is wired, and generated identities must be frozen by the eventual operation receipt. Demo continuation and active-editor batch Undo questions remain pending. Both-kind capture delivery, matching design states, live collaboration/extension acceptance and source/media proofs remain required; see [plan088](../plans/088-existing-draft-capture.md).
