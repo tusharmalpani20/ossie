@@ -31,7 +31,7 @@ function context(connection: ConnectionState, kind: DraftKind) {
   && !connection.pendingSignIn && !connection.exchangeUnknown && !connection.signoutUnknown;
  try { available &&= !!instance && normalizeInstanceOrigin(instance.origin).origin === instance.origin; }
  catch { available = false; }
- return { key, projectId: available ? project!.id : null };
+ return { key, projectId: available ? project!.id : null, expires: Date.parse(sessionExpiresAt ?? '') };
 }
 function empty(kind: DraftKind, available: boolean): CaptureChooserView {
  return { kind, available, query: { q: '', page: 1, pageSize: 25 }, denied: false, stale: false,
@@ -89,9 +89,13 @@ export class CaptureDestinationChooser {
   this.scope = context(connection,kind); this.state = empty(kind,!!this.scope.projectId);
  }
  // Never expose the mutable checked rows or a pending request's binding to consumers.
- get view(): CaptureChooserView { return structuredClone(this.state); }
+ get view(): CaptureChooserView {
+  // Expiry can occur without another connection snapshot or render context change.
+  return this.active && this.scope.expires > Date.now()
+   ? structuredClone(this.state) : { ...empty(this.state.kind,false), denied: this.state.denied };
+ }
  private retire() { this.sequence++; this.abort?.abort(); this.abort = null; }
- private usable() { return this.active && this.state.available && !this.state.denied && !!this.scope.projectId; }
+ private usable() { return this.active && this.scope.expires > Date.now() && this.state.available && !this.state.denied && !!this.scope.projectId; }
  private clearSelection() {
   this.state = { ...this.state, content: null, parents: null, parent: null, entries: null,
    gaps: [], gap: null, review: null, destination: null };
@@ -118,17 +122,18 @@ export class CaptureDestinationChooser {
   const retireDeadline = this.startDeadline(() => { if (current()) abort.abort(); });
   try {
    this.changed(); if (!current()) return;
-   if (abort.signal.aborted) throw new Error('Interrupted capture destination read');
+   if (abort.signal.aborted || !this.usable()) throw new Error('Interrupted capture destination read');
    const raw = await interrupted(this.read(action,structuredClone(args)),abort.signal);
    if (!current()) return;
-   if (abort.signal.aborted) throw new Error('Interrupted capture destination read');
+   if (abort.signal.aborted || !this.usable()) throw new Error('Interrupted capture destination read');
    accept(raw);
   } catch (error) {
    if (!current()) return;
+   if (!(this.scope.expires > Date.now())) { this.state = empty(this.state.kind,false); return; }
    const status = connectionStatus(error);
    if ([401,403,404].includes(status ?? 0)) {
     this.state = { ...empty(this.state.kind,false), denied: true }; this.changed();
-    if (current()) this.accessLost();
+    if (current() && this.scope.expires > Date.now()) this.accessLost();
     return;
    }
    if (status === 409) {
@@ -138,7 +143,11 @@ export class CaptureDestinationChooser {
     error: 'Destination details could not be loaded or confirmed. Try again.' };
   } finally {
    retireDeadline();
-   if (current()) { this.abort = null; this.state = { ...this.state, loading: null }; this.changed(); }
+   if (current()) {
+    this.abort = null;
+    this.state = this.scope.expires > Date.now() ? { ...this.state, loading: null } : empty(this.state.kind,false);
+    this.changed();
+   }
   }
  }
  async loadContents(query: CaptureChooserQuery = this.state.query): Promise<void> {

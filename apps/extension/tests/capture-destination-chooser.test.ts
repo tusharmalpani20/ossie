@@ -233,3 +233,62 @@ test('missing, expired, uncertain and foreign-Organization connection scopes wit
   expect(controller.view.contents?.items[0]?.id).toBe(f.content.id); controller.clear(); expect(controller.view.contents).toBeNull();
  }
 });
+
+test('sign-in expiry without context replacement hides checked choices and prevents further reads for both kinds', async () => {
+ const originalNow=Date.now;let now=Date.parse('2030-01-01T00:00:00Z');Date.now=()=>now;
+ try {
+  for (const kind of ['document','demo'] as const) {
+   now=Date.parse('2030-01-01T00:00:00Z');
+   const c=connection();c.sessionExpiresAt=new Date(now+1000).toISOString();
+   const f=fixtures(kind),controller=new CaptureDestinationChooser(c,kind,()=>{},()=>{},f.read);
+   await selected(controller,f);controller.selectGap(2);await controller.review();
+   expect(controller.view.destination?.contentId).toBe(f.content.id);
+   now+=1001;
+   expect(controller.view.available).toBe(false);expect(controller.view.contents).toBeNull();
+   expect(controller.view.content).toBeNull();expect(controller.view.parents).toBeNull();
+   expect(controller.view.entries).toBeNull();expect(controller.view.gaps).toEqual([]);
+   expect(controller.view.review).toBeNull();expect(controller.view.destination).toBeNull();
+   const before=f.calls.length;await controller.loadContents();await controller.loadParents();
+   await controller.loadEntries();controller.selectGap(2);await controller.review();expect(f.calls.length).toBe(before);
+   c.sessionExpiresAt=new Date(now+1000).toISOString();controller.setContext(c,kind);
+   expect(controller.view.available).toBe(true);expect(controller.view.content).toBeNull();
+   await controller.loadContents();expect(controller.view.contents?.items[0]?.id).toBe(f.content.id);
+   controller.dispose();
+  }
+ } finally {Date.now=originalNow;}
+});
+
+test('responses across sign-in expiry cannot repopulate private choices or report obsolete access loss', async () => {
+ const originalNow=Date.now;let now=Date.parse('2030-01-01T00:00:00Z');Date.now=()=>now;
+ try {
+  for (const kind of ['document','demo'] as const) for (const denied of [false,true]) {
+   now=Date.parse('2030-01-01T00:00:00Z');const c=connection();c.sessionExpiresAt=new Date(now+1000).toISOString();
+   const f=fixtures(kind),pending=deferred();let held=false,lost=0;
+   const controller=new CaptureDestinationChooser(c,kind,()=>{},()=>{lost++;},(action,args)=>held?pending.promise:f.read(action,args));
+   await selected(controller,f);controller.selectGap(2);held=true;const old=controller.review();
+   expect(controller.view.loading).toBe('review');now+=1001;
+   if(denied)pending.reject({status:403,message:'private obsolete denial'});
+   else pending.resolve(await f.read('captureDestinationReview',{destination:{kind,placement:kind==='document'
+    ?{sectionId:f.parent.id,previousBlockId:id(100),nextBlockId:id(101)}
+    :{chapterId:f.parent.id,previousScreenId:id(100),nextScreenId:id(101)}}}));
+   await old;expect(controller.view.available).toBe(false);expect(controller.view.content).toBeNull();
+   expect(controller.view.review).toBeNull();expect(controller.view.destination).toBeNull();expect(lost).toBe(0);
+   controller.dispose();
+  }
+  now=Date.parse('2030-01-01T00:00:00Z');const c=connection();c.sessionExpiresAt=new Date(now+1000).toISOString();
+  const f=fixtures(),controller=new CaptureDestinationChooser(c,'document',()=>{now+=1001;},()=>{},f.read);
+  await controller.loadContents();expect(f.calls.length).toBe(0);expect(controller.view.contents).toBeNull();controller.dispose();
+ } finally {Date.now=originalNow;}
+});
+
+test('expiry during a denial notification suppresses the obsolete access-loss callback', async () => {
+ const originalNow=Date.now;let now=Date.parse('2030-01-01T00:00:00Z');Date.now=()=>now;
+ try {
+  const c=connection();c.sessionExpiresAt=new Date(now+1000).toISOString();let lost=0;
+  const controller=new CaptureDestinationChooser(c,'document',()=>{
+   if(controller.view.denied)now+=1001;
+  },()=>{lost++;},async()=>{throw {status:403};});
+  await controller.loadContents();expect(controller.view.available).toBe(false);
+  expect(controller.view.contents).toBeNull();expect(lost).toBe(0);controller.dispose();
+ } finally {Date.now=originalNow;}
+});
