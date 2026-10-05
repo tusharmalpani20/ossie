@@ -1,4 +1,5 @@
 import { DraftDemoScreenReplacementController } from "./draft-demo-screen-replacement-controller";
+import { createDraftStepSourceActions } from "./draft-step-source-actions";
 import { createDraftDemoScreenReplacementActions } from "./draft-demo-screen-replacement-actions";
 import { createDraftDemoGuideActions } from "./draft-demo-guide-actions";
 import { DraftDemoGuideController } from "./draft-demo-guide-controller";
@@ -102,6 +103,7 @@ export function useDraftCollaboration(
     denied: boolean;
     stale: boolean;
     check: () => Promise<void>;
+    nativeSourceReady: () => boolean;
   } | null>(null);
   const access = useRef(onAccessLost);
   access.current = onAccessLost;
@@ -502,6 +504,7 @@ export function useDraftCollaboration(
       () => active && runtime.current?.doc === doc && !runtime.current.denied && !runtime.current.stale, olderGeneration,
     );
     runtime.current = {
+      nativeSourceReady: () => active && connected && synced && authorityConfirmed && !invalidLabels && !error,
       content: receipt.content,
       doc,
       provider,
@@ -693,6 +696,7 @@ export function useDraftCollaboration(
       }
     },
     ...createDraftCreationActions(() => runtime.current),
+    ...createDraftStepSourceActions(() => runtime.current),
     ...createDraftDemoScreenActions(() => runtime.current),
     ...createDraftDemoScreenReplacementActions(() => runtime.current),
     ...createDraftDemoChapterActions(() => runtime.current),
