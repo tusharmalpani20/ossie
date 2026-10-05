@@ -126,3 +126,5 @@ export { describeCaptureGap, type CaptureGapReview, type CaptureGapNeighbor } fr
 
 export * from './capture-destination-review';
 export * from './capture-destination-choices';
+
+export * from './capture-finish-review';
