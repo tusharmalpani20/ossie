@@ -951,3 +951,18 @@ Root inspected all six actual Doop renders and corrected retained PNGs at origin
 | Confirmed literal no-match | `JIGEM8UNRx` | `aCJwvGbt0D` | Retained literal query, zero matches among three eligible Demos, Clear search and no invented destination. |
 
 Root personally inspected all eight actual corrected renders. Both widths pass fit, spacing, hierarchy, visual contrast, alignment, realistic names and original octopus branding. These complete fourteen static Demo Start references; measured runtime acceptance is separate. The mounted shared chooser uses the same distinctions with shared server-scoped search/windowing and a scrolling dialog. Existing Start remains disabled pending atomic insertion; final-target enabled Start in the ready frame is not shipped admission. [Plan088](../plans/088-existing-draft-capture.md) records exact synthetic native evidence, scoped accessibility and production/database limits.
+
+### Document block duplication references
+
+These dedicated Step examples extend the established editor, exact-gap chooser and duplicate recovery anatomy. They are static targets for all seven block kinds; the mounted action and persistence acceptance remain in progress in [plan094](../plans/094-document-block-duplication.md).
+
+| State | Desktop1280×800 | Narrow390×844 |
+| --- | --- | --- |
+| Reviewed source and named destination gap | `34MY3f-isH` | `MuqiWHIYn0` |
+| Independent copy confirmed | `Zq9gzTZHY9` | `YoLFqfp2fn` |
+| Outcome unknown; explicit status check | `Aev5xjPU2j` | `yAWrXDfUmj` |
+| Source and gap changed; explicit fresh review | `gCPbdP8rTI` | `zOL9IP9ULo` |
+| Pending; choices and dismissal locked | `7sCtawpi9K` | `sEUkdDRUcz` |
+| Definite rejection; retained review and explicit Retry | `5KRuEDDa7u` | `eOv9Pfob1H` |
+
+Root inspected all twelve actual Doop renders for fit, spacing, hierarchy, visual contrast, alignment and original octopus branding. HTML/PNG hashes and exact dimensions are recorded in `/tmp/ossie-document-block-duplicate-design-094/manifest.json`. Runtime must use readable shared typography and scrolling for full source metadata; compact static captions and shortened Select labels do not justify hidden details. These renders establish no runtime, theme, accessibility or SQL acceptance. Public image export was rejected by automatic approval review; local PNGs use the authorized screenshot response, with no public-export retry.

@@ -547,3 +547,7 @@ Root inspected all six actual Doop renders and corrected retained PNGs at origin
 | Confirmed literal no-match | `JIGEM8UNRx` | `aCJwvGbt0D` | Retained literal query, zero matches among three eligible Demos, Clear search and no invented destination. |
 
 Root personally inspected all eight actual corrected renders. Both widths pass fit, spacing, hierarchy, visual contrast, alignment, realistic names and original octopus branding. These complete fourteen static Demo Start references; measured runtime acceptance is separate. The mounted shared chooser uses the same distinctions with shared server-scoped search/windowing and a scrolling dialog. Existing Start remains disabled pending atomic insertion; final-target enabled Start in the ready frame is not shipped admission. [Plan088](../plans/088-existing-draft-capture.md) records exact synthetic native evidence, scoped accessibility and production/database limits.
+
+### Document block duplication
+
+The twelve desktop/narrow review, confirmed, unknown, stale, pending and definite-rejection frames are indexed in [Document block duplication references](design-reference.md#document-block-duplication-references). Root inspected the actual Doop renders. They are design targets; runtime and database acceptance remain in [plan094](../plans/094-document-block-duplication.md).
