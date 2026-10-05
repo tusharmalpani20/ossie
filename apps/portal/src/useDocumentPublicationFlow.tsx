@@ -140,5 +140,5 @@ export function useDocumentPublicationFlow(inputs: Inputs) {
     mediaUrl={mediaUrl} onMediaFailure={checkMediaAccess} onClose={returnFromReader} finalFocus={() => trigger.current}
     onAccessLost={() => { setSnapshot(null); setOpen(false); callbacks.current.onAccessLost(); }}
     onReview={snapshot.context === "draft-preview" ? () => { setSnapshot(null); void review(); } : undefined} /> : null;
-  return { toolbar, dialog, reader, blocked };
+  return { toolbar, dialog, reader, blocked, overlayOpen: open || shareOpen || !!snapshot };
 }

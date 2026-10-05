@@ -77,6 +77,7 @@ export function useDraftScreenshotFlow({
       (attachmentTrigger.current ?? screenshotHeading.current)?.focus();
     }
   }, [attachment]);
+  const [isPreparing, setPreparing] = useState(false);
   const alive = useRef(false),
     preparing = useRef(false);
   useEffect(() => {
@@ -98,7 +99,7 @@ export function useDraftScreenshotFlow({
       title: active.fields[0]?.value ?? active.title,
       assetId: active.assetId,
     };
-    preparing.current = true;
+    preparing.current = true; setPreparing(true);
     void collaboration.prepareAnnotations()
       .then(() => {
         if (!alive.current) return;
@@ -115,7 +116,7 @@ export function useDraftScreenshotFlow({
           reason instanceof Error ? reason.message : "Reconnect before changing this screenshot.",
         );
       })
-      .finally(() => { preparing.current = false; });
+      .finally(() => { preparing.current = false; if (alive.current) setPreparing(false); });
   }
   let view: ReactNode = null;
   if (removal)
@@ -250,7 +251,7 @@ export function useDraftScreenshotFlow({
       />
     );
   return {
-    view, open, annotationTrigger, replacementTrigger,
+    view, open, preparing: isPreparing, isPreparing: () => preparing.current, annotationTrigger, replacementTrigger,
     removalTrigger, attachmentTrigger, screenshotHeading,
   };
 }

@@ -163,5 +163,6 @@ export function useDemoPublicationFlow(inputs: Inputs) {
     draft={currentSnapshot.draft} context={currentSnapshot.context} publication={currentSnapshot.publication}
     onClose={() => { setSnapshot(null); setOpened(identity); }} onAccessLost={() => loseAccess(identity)}
     onFailure={mediaFailure} finalFocus={() => trigger.current} /> : null;
-  return { toolbar, dialog, reader, blocked };
+  return { toolbar, dialog, reader, blocked,
+    overlayOpen: open || sharing?.identity === identity || !!currentSnapshot };
 }
