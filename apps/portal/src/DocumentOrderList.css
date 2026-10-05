@@ -1,0 +1,13 @@
+.document-order-list { min-width: 0; }
+.document-order-row { display: flex; align-items: center; gap: 8px; padding: 8px; min-height: 60px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--foreground); }
+.document-order-selected { border: 2px solid var(--ring); background: color-mix(in srgb, var(--main) 15%, var(--surface)); color: var(--foreground); }
+.document-order-handle { width: 44px; min-width: 44px; height: 44px; padding: 0; touch-action: none; cursor: grab; }
+.document-order-handle:active { cursor: grabbing; }
+.document-order-handle-space { width: 44px; min-width: 44px; }
+.document-order-number { display: grid; place-items: center; width: 28px; min-width: 28px; height: 28px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--foreground); font-weight: 700; }
+.document-order-label { min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.document-order-label small { display: block; font-size: 12px; font-weight: 400; }
+.document-order-row-wrap { position: relative; padding-top: 12px; }
+.document-order-gap { position: absolute; z-index: 1; inset-inline: 6px; margin: 0; padding: 1px 4px; border: 2px dashed var(--ring); color: var(--foreground); background: var(--surface); font-size: 12px; line-height: 16px; font-weight: 700; pointer-events: none; }
+.document-order-gap-before { top: 0; }
+.document-order-gap-after { bottom: -8px; }
