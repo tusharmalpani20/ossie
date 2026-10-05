@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@ossie/ui
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ossie/ui/components/select";
 import { DemoNavigationIssues } from "./DemoNavigationIssues";
 import { previewDemoScreenMove } from "@ossie/shared";
+import { DocumentOrderList } from "./DocumentOrderList";
 import type { StructureView } from "./draft-structure-controller";
 
 // Only information used in the review participates; an unrelated Summary edit is harmless.
@@ -14,11 +15,12 @@ const reviewKey = (draft: DemoDraft, screenId: string) => JSON.stringify(draft.c
   }),
 })));
 
-export function DemoScreenMoveDialog({ draft, screenId, state, stale, onPrepare, onMove, onCheck, onReview, onClose }: {
+export function DemoScreenMoveDialog({ draft, screenId, state, stale, onPrepare, onMove, onCheck, onReview, onClose, disabled = false, scopeKey = "", onGestureStart }: {
   draft: DemoDraft; screenId: string; state: StructureView; stale: boolean;
   onPrepare: (screenId: string, to: DemoScreenPlacement) => Promise<{ draft: DemoDraft; screen: DemoScreen; from: DemoScreenPlacement; to: DemoScreenPlacement; revision: number }>;
   onMove: (screen: DemoScreen, from: DemoScreenPlacement, to: DemoScreenPlacement, revision: number) => Promise<void>;
   onCheck: () => void; onReview: () => void; onClose: () => void;
+  disabled?: boolean; scopeKey?: string; onGestureStart?: () => boolean;
 }) {
   const [snapshot, setSnapshot] = useState(draft);
   const [from, setFrom] = useState(() => demoScreenPlacement(draft, screenId));
@@ -46,6 +48,12 @@ export function DemoScreenMoveDialog({ draft, screenId, state, stale, onPrepare,
   const anchorMissing = !currentChapter || !targetVisible || (to.previousScreenId !== null && !currentScreens.some(screen => screen.id === to.previousScreenId));
   const currentIndex = to.previousScreenId === null ? 0 : currentScreens.findIndex(screen => screen.id === to.previousScreenId) + 1;
   const candidate = { chapterId: to.chapterId, previousScreenId: currentScreens[currentIndex - 1]?.id ?? null, nextScreenId: currentScreens[currentIndex]?.id ?? null };
+  const unavailable = disabled || locked || stale || changed || state.conflict || revision === null || anchorMissing;
+  const proposed = [...screens.slice(0, index), selected, ...screens.slice(index)];
+  function choose(chapterId: string, at: number) {
+    if (unavailable || busy.current) return;
+    setTo(position(chapterId, at)); setError(""); onReview();
+  }
   const consequences = unchanged ? null : demoScreenMoveConsequences(snapshot, { screenId, from, to });
   const name = (value: DemoDraft, id: string | null) => id === null ? "No Screen" : value.chapters.flatMap(chapter => chapter.screens).find(screen => screen.id === id)?.title ?? "Unavailable Screen";
   function describe(value: DemoDraft, placement: DemoScreenPlacement, label: string) {
@@ -58,7 +66,7 @@ export function DemoScreenMoveDialog({ draft, screenId, state, stale, onPrepare,
       <p>{placement.nextScreenId ? `Before “${name(value, placement.nextScreenId)}”` : "At the end"}</p></div>;
   }
   async function prepare(refresh: boolean) {
-    if (busy.current || state.pending || state.unknown || stale || (refresh && anchorMissing)) return;
+    if (busy.current || state.pending || state.unknown || stale || (refresh && (disabled || anchorMissing))) return;
     busy.current = true; setWorking(true); setPreparing(true); setError("");
     try {
       const result = await onPrepare(screenId, { ...(refresh ? candidate : to) });
@@ -70,7 +78,7 @@ export function DemoScreenMoveDialog({ draft, screenId, state, stale, onPrepare,
   useEffect(() => { alive.current = true; void prepare(false); return () => { alive.current = false; }; }, []);
   useEffect(() => { if (locked) heading.current?.focus(); }, [locked]);
   function submit() {
-    if (busy.current || locked || stale || changed || state.conflict || revision === null || unchanged || anchorMissing) return;
+    if (busy.current || unavailable || unchanged) return;
     busy.current = true; setWorking(true); setError("");
     void onMove(structuredClone(selected), { ...from }, { ...to }, revision).then(() => {
       if (alive.current) { confirmed.current = true; onClose(); }
@@ -78,33 +86,47 @@ export function DemoScreenMoveDialog({ draft, screenId, state, stale, onPrepare,
       .finally(() => { busy.current = false; if (alive.current) setWorking(false); });
   }
   return <Dialog open onOpenChange={open => { if (!open && !locked && !busy.current) onClose(); }}>
-    <DialogContent className="demo-screen-move-dialog" initialFocus={heading} showCloseButton={!locked}
+    <DialogContent className="demo-screen-move-dialog demo-ordering-dialog" initialFocus={heading} showCloseButton={!locked}
       finalFocus={() => confirmed.current ? false : trigger.current?.isConnected && trigger.current.getClientRects().length ? trigger.current : document.getElementById("demo-selected-heading")}>
+      <div className="demo-ordering-heading">
       <DialogTitle ref={heading} tabIndex={-1}>{state.unknown ? "Check the Screen order" : "Move Screen"}</DialogTitle>
       <DialogDescription>{state.unknown ? "The outcome is unknown. The order behind this dialog is unverified; check this exact attempt before moving again." : `Choose a Chapter and position for “${selected.title}”.`}</DialogDescription>
+      </div>
+      <div className="demo-ordering-review">
       <div className="demo-move-positions">{describe(snapshot, from, state.unknown ? "Last confirmed before request" : "Current reviewed position")}{describe(snapshot, to, "Requested position")}</div>
       <div className="demo-move-controls"><label>Destination Chapter<Select items={snapshot.chapters.map(chapter => ({ value: chapter.id, label: chapter.title }))} value={to.chapterId}
-        disabled={locked || stale || changed || state.conflict} onValueChange={id => { if (id) { setTo(position(id, 0)); setError(""); onReview(); } }}>
+        disabled={unavailable} onValueChange={id => { if (id) choose(id, 0); }}>
         <SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{snapshot.chapters.map(chapter => <SelectItem key={chapter.id} value={chapter.id}>{chapter.title}</SelectItem>)}</SelectContent>
       </Select></label>
-      <label>Insert position<Select items={options} value={String(index)} disabled={locked || stale || changed || state.conflict}
-        onValueChange={value => { if (value !== null) { setTo(position(to.chapterId, Number(value))); setError(""); onReview(); } }}>
+      <label>Insert position<Select items={options} value={String(index)} disabled={unavailable}
+        onValueChange={value => { if (value !== null) choose(to.chapterId, Number(value)); }}>
         <SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{options.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectContent>
       </Select></label></div>
+      <div className="demo-ordering-buttons">
+        <Button variant="neutral" disabled={unavailable || index <= 0} onClick={() => choose(to.chapterId, index - 1)}>Move up</Button>
+        <Button variant="neutral" disabled={unavailable || index >= screens.length} onClick={() => choose(to.chapterId, index + 1)}>Move down</Button>
+      </div>
+      {(index === 0 || index === screens.length) && <small>{screens.length === 0 ? "This Chapter has no other Screens; there is only one insertion position." : index === 0 ? "First position: Move up is unavailable." : "Last position: Move down is unavailable."}</small>}
+      <p className="content-note" role="status">Proposed Screen position {index + 1} of {screens.length + 1} in “{destination.title}”.</p>
+      <DocumentOrderList rows={proposed.map(screen => ({ id: screen.id, label: screen.title }))}
+        movingId={screenId} disabled={unavailable}
+        contextKey={`${scopeKey}:${to.chapterId}:${reviewKey(draft, screenId)}`}
+        onGestureStart={onGestureStart} onChoose={at => choose(to.chapterId, at)} />
       {consequences && <div className="demo-reviewed-gap"><strong>Navigation after this move</strong>
         {consequences.nextChanges.length ? <ul>{consequences.nextChanges.map(change => <li key={change.overlayId}>“{name(snapshot, change.screenId)}” · Guide “{snapshot.chapters.flatMap(chapter => chapter.screens).flatMap(screen => screen.overlays).find(guide => guide.id === change.overlayId)?.title}”: Next changes from “{name(snapshot, change.beforeScreenId)}” to “{name(snapshot, change.afterScreenId)}”.</li>)}</ul> : <p>Resolved Next Screen targets stay the same.</p>}
         {<p>{consequences.start.beforeScreenId !== consequences.start.afterScreenId ? `Demo start changes from “${name(snapshot, consequences.start.beforeScreenId)}” to “${name(snapshot, consequences.start.afterScreenId)}”.` : `Demo start stays “${name(snapshot, consequences.start.beforeScreenId)}”.`}</p>}
         <DemoNavigationIssues draft={previewDemoScreenMove(snapshot, { screenId, from, to })} issues={consequences.after.issues} />
       </div>}
       {!locked && (changed || state.conflict || (revision === null && error)) && <div className="form-error" role="alert"><p>Your requested position is retained. {anchorMissing ? "Its Chapter, anchor or Screen is unavailable. Cancel and choose again." : "Review the current position before submitting."}</p>
-        {!anchorMissing && <>{describe(draft, candidate, "Current position for review")}<Button variant="neutral" disabled={stale} onClick={() => void prepare(true)}>Review current position</Button></>}
+        {!anchorMissing && <>{describe(draft, candidate, "Current position for review")}<Button variant="neutral" disabled={disabled || stale} onClick={() => void prepare(true)}>Review current position</Button></>}
       </div>}
       {stale && <p className="content-note" role="status">This proposal belongs to an earlier Draft. Reconcile any unknown outcome before reopening the current Draft.</p>}
       <p>The screenshot and Guides stay attached to this Screen.</p>
       {state.unknown && <Button disabled={state.pending} variant="neutral" onClick={onCheck}>Check Screen move outcome</Button>}
       {(error || state.error) && <p className="form-error" role="alert">{error || state.error}</p>}
-      <div className="demo-dialog-actions"><Button variant="neutral" disabled={locked} onClick={onClose}>Cancel</Button>
-        <Button disabled={locked || stale || changed || state.conflict || revision === null || unchanged || anchorMissing} onClick={submit}>{state.unknown ? "Move Screen" : preparing ? "Reviewing position…" : state.pending || working ? "Saving move…" : "Move Screen"}</Button></div>
+      </div>
+      <div className="demo-dialog-actions demo-ordering-actions"><Button variant="neutral" disabled={locked} onClick={onClose}>Cancel</Button>
+        <Button disabled={unavailable || unchanged} onClick={submit}>{state.unknown ? "Move Screen" : preparing ? "Reviewing position…" : state.pending || working ? "Saving move…" : "Move Screen"}</Button></div>
     </DialogContent>
   </Dialog>;
 }

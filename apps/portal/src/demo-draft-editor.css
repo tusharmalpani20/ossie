@@ -127,3 +127,19 @@
 .demo-stage-zoom-controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
 .demo-stage-zoom-controls label { display: grid; gap: 8px; min-width: 150px; font-weight: 600; }
 .demo-stage-zoom-controls small { flex-basis: 100%; color: var(--muted-ink); }
+
+/* Only ordering reviews pin their heading/actions; deletion keeps its own layout. */
+.demo-ordering-dialog[data-slot="dialog-content"] { --virtual-list-max-height: min(240px, 28dvh); grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; }
+.demo-ordering-heading { display: grid; gap: 8px; padding-right: 28px; }
+.demo-ordering-review { display: grid; gap: 12px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px 4px 6px 2px; }
+.demo-ordering-buttons { display: flex; flex-wrap: wrap; gap: 12px; }
+.demo-ordering-buttons > button { min-height: 44px; height: auto; white-space: normal; }
+.demo-ordering-actions { padding-top: 12px; border-top: 1px solid var(--border); }
+.demo-ordering-actions > button { flex: 1; min-height: 44px; height: auto; white-space: normal; }
+@media (max-width: 639px) {
+  .demo-ordering-dialog[data-slot="dialog-content"] { top: auto; bottom: 0; left: 0; width: 100%; max-width: 100%; max-height: calc(100dvh - 48px); transform: none; translate: none; padding: 20px 16px max(16px, env(safe-area-inset-bottom)); border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+}
+@media (max-width: 700px) {
+  .demo-ordering-actions { flex-direction: row; align-items: stretch; flex-wrap: nowrap; }
+  .demo-ordering-actions > button { min-width: 0; }
+}

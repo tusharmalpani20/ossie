@@ -22,6 +22,7 @@ import {
   SelectValue,
 } from "@ossie/ui/components/select";
 import { DemoNavigationIssues } from "./DemoNavigationIssues";
+import { DocumentOrderList } from "./DocumentOrderList";
 import type { StructureView } from "./draft-structure-controller";
 
 // Freeze the whole target, but only sibling metadata used to review navigation.
@@ -43,11 +44,15 @@ const reviewKey = (draft: DemoDraft, chapterId: string) =>
 
 export function DemoChapterMoveDialog({
   draft, chapterId, state, stale, onPrepare, onMove, onCheck, onReview, onClose,
+  disabled = false, scopeKey = "", onGestureStart,
 }: {
   draft: DemoDraft;
   chapterId: string;
   state: StructureView;
   stale: boolean;
+  disabled?: boolean;
+  scopeKey?: string;
+  onGestureStart?: () => boolean;
   onPrepare: (chapterId: string, to: DemoChapterPlacement) => Promise<{
     draft: DemoDraft;
     chapter: DemoChapter;
@@ -98,6 +103,12 @@ export function DemoChapterMoveDialog({
   const targetVisible = draft.chapters.some(chapter => chapter.id === chapterId);
   const anchorMissing = !targetVisible || (to.previousChapterId !== null &&
     !currentChapters.some(chapter => chapter.id === to.previousChapterId));
+  const unavailable = disabled || locked || stale || changed || state.conflict || revision === null || anchorMissing;
+  const proposed = [...chapters.slice(0, index), selected, ...chapters.slice(index)];
+  function choose(at: number) {
+    if (unavailable || busy.current) return;
+    setTo(position(at)); setError(""); onReview();
+  }
   const currentIndex = to.previousChapterId === null ? 0 :
     currentChapters.findIndex(chapter => chapter.id === to.previousChapterId) + 1;
   // Fresh review preserves the requested preceding anchor; only its successor changes.
@@ -135,7 +146,7 @@ export function DemoChapterMoveDialog({
 
   async function prepare(refresh: boolean) {
     if (busy.current || state.pending || state.unknown || stale ||
-      (refresh && anchorMissing)) return;
+      (refresh && (disabled || anchorMissing))) return;
     busy.current = true;
     setWorking(true);
     setPreparing(true);
@@ -167,8 +178,7 @@ export function DemoChapterMoveDialog({
   useEffect(() => { if (locked) heading.current?.focus(); }, [locked]);
 
   function submit() {
-    if (busy.current || locked || stale || changed || state.conflict ||
-      revision === null || unchanged || anchorMissing) return;
+    if (busy.current || unavailable || unchanged) return;
     busy.current = true;
     setWorking(true);
     setError("");
@@ -187,10 +197,11 @@ export function DemoChapterMoveDialog({
   return <Dialog open onOpenChange={open => {
     if (!open && !locked && !busy.current) onClose();
   }}>
-    <DialogContent className="demo-screen-move-dialog" initialFocus={heading}
+    <DialogContent className="demo-screen-move-dialog demo-ordering-dialog" initialFocus={heading}
       showCloseButton={!locked}
       finalFocus={() => trigger.current?.isConnected && trigger.current.getClientRects().length
         ? trigger.current : document.getElementById("demo-selected-heading")}>
+      <div className="demo-ordering-heading">
       <DialogTitle ref={heading} tabIndex={-1}>
         {state.unknown ? "Check the Chapter order" : "Move Chapter"}
       </DialogTitle>
@@ -198,6 +209,8 @@ export function DemoChapterMoveDialog({
         ? "Editing is paused. The order behind this dialog is unverified; check this exact attempt before moving again."
         : `Choose a position for “${selected.title}”. Its Screens stay attached.`}
       </DialogDescription>
+      </div>
+      <div className="demo-ordering-review">
       <div className="demo-move-positions">
         {describe(snapshot, from, state.unknown ? "Last confirmed before request" : "Current reviewed position")}
         {describe(snapshot, to, "Requested position")}
@@ -205,12 +218,10 @@ export function DemoChapterMoveDialog({
       <div className="demo-move-controls demo-chapter-move-controls">
         <label>Insert Chapter position
           <Select items={options} value={String(index)}
-            disabled={locked || stale || changed || state.conflict}
+            disabled={unavailable}
             onValueChange={value => {
               if (value !== null) {
-                setTo(position(Number(value)));
-                setError("");
-                onReview();
+                choose(Number(value));
               }
             }}>
             <SelectTrigger><SelectValue /></SelectTrigger>
@@ -219,6 +230,16 @@ export function DemoChapterMoveDialog({
           </Select>
         </label>
       </div>
+      <div className="demo-ordering-buttons">
+        <Button variant="neutral" disabled={unavailable || index <= 0} onClick={() => choose(index - 1)}>Move up</Button>
+        <Button variant="neutral" disabled={unavailable || index >= chapters.length} onClick={() => choose(index + 1)}>Move down</Button>
+      </div>
+      {(index === 0 || index === chapters.length) && <small>{chapters.length === 0 ? "This Demo has one Chapter; there is no other position." : index === 0 ? "First position: Move up is unavailable." : "Last position: Move down is unavailable."}</small>}
+      <p className="content-note" role="status">Proposed Chapter position {index + 1} of {chapters.length + 1}.</p>
+      <DocumentOrderList rows={proposed.map(chapter => ({ id: chapter.id, label: chapter.title }))}
+        movingId={chapterId} disabled={unavailable}
+        contextKey={`${scopeKey}:${reviewKey(draft, chapterId)}`}
+        onGestureStart={onGestureStart} onChoose={choose} />
       <div className="demo-reviewed-gap">
         <strong>{selected.screens.length} {selected.screens.length === 1 ? "Screen" : "Screens"} stay attached</strong>
         <p>{selected.screens[0] ? `First Screen: “${selected.screens[0].title}”` : "No first Screen. This Chapter is empty."}</p>
@@ -248,7 +269,7 @@ export function DemoChapterMoveDialog({
             <p>Current order: {draft.chapters.map(chapter => chapter.title).join(" → ")}</p>
             {describe(draft, demoChapterPlacement(draft, chapterId), "Current Chapter position")}
             {describe(draft, candidate, "Requested position in current order")}
-            <Button variant="neutral" disabled={stale} onClick={() => void prepare(true)}>
+            <Button variant="neutral" disabled={disabled || stale} onClick={() => void prepare(true)}>
               Review current position
             </Button>
           </>}
@@ -262,9 +283,10 @@ export function DemoChapterMoveDialog({
         Check Chapter move outcome
       </Button>}
       {(error || state.error) && <p className="form-error" role="alert">{error || state.error}</p>}
-      <div className="demo-dialog-actions">
+      </div>
+      <div className="demo-dialog-actions demo-ordering-actions">
         <Button variant="neutral" disabled={locked} onClick={onClose}>Cancel</Button>
-        <Button disabled={locked || stale || changed || state.conflict || revision === null || unchanged || anchorMissing}
+        <Button disabled={unavailable || unchanged}
           onClick={submit}>
           {state.unknown ? "Move Chapter" : preparing ? "Reviewing position…" :
             state.pending || working ? "Saving move…" : "Move Chapter"}
