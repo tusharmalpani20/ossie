@@ -72,7 +72,7 @@ export class CaptureFinishReviewClient{
   const cancelDeadline=this.startDeadline(()=>{if(current())abort.abort();});
   try{
    this.changed();if(!current())return;
-   if(abort.signal.aborted)throw new Error('Interrupted Finish review');
+   if(abort.signal.aborted||!this.usable())throw new Error('Interrupted Finish review');
    const raw=await interrupted(this.read('captureFinishDestinationReview',{}),abort.signal);
    if(!current())return;
    if(abort.signal.aborted||!this.usable())throw new Error('Interrupted Finish review');
@@ -92,7 +92,7 @@ export class CaptureFinishReviewClient{
    cancelDeadline();
    if(current()){
     this.abort=null;if(!this.usable())this.state=empty(false);this.changed();
-    if(lost&&current())this.accessLost();
+    if(lost&&current()&&this.usable())this.accessLost();
    }
   }
  }

@@ -117,3 +117,21 @@ test('expired sign-in withholds already checked details and rejects a response a
  try{clock.mockReturnValue(Date.parse('2100-01-01T00:00:00Z'));late.resolve(f.receipt);await check;expect(waiting.view.status).toBe('unavailable');expect(waiting.view.review).toBeNull();}
  finally{clock.mockRestore();waiting.dispose();client.dispose();}
 });
+
+test('sign-in expiry during notification prevents obsolete dispatch and access loss',async()=>{
+ const originalNow=Date.now;let time=Date.parse('2030-01-01T00:00:00Z');Date.now=()=>time;
+ try{
+  for(const kind of ['document','demo'] as const){
+   time=Date.parse('2030-01-01T00:00:00Z');const f=fixture(kind);f.connection.sessionExpiresAt=new Date(time+1000).toISOString();let reads=0;
+   const beforeDispatch=new CaptureFinishReviewClient(f.connection,f.capture,()=>{time+=1001;},()=>{},async()=>{reads++;return f.receipt;});
+   await beforeDispatch.check();expect(reads).toBe(0);expect(beforeDispatch.view.status).toBe('unavailable');beforeDispatch.dispose();
+   for(const status of [403,410]){
+    time=Date.parse('2030-01-01T00:00:00Z');let lost=0;
+    const beforeCallback=new CaptureFinishReviewClient(f.connection,f.capture,()=>{
+     if(['denied','expired'].includes(beforeCallback.view.status))time+=1001;
+    },()=>{lost++;},async()=>{throw failure(status);});
+    await beforeCallback.check();expect(beforeCallback.view.status).toBe('unavailable');expect(lost).toBe(0);beforeCallback.dispose();
+   }
+  }
+ }finally{Date.now=originalNow;}
+});
