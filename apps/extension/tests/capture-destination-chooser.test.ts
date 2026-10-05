@@ -155,6 +155,34 @@ test('context identity, session, role, kind and disposal clear private data and 
  controller.dispose();await controller.loadContents();expect(controller.view.contents).toBeNull();
 });
 
+test('kind replacement retires every pending read before new-kind choices arrive', async () => {
+ for (const kind of ['document','demo'] as const) for (const action of ['captureDestinations','captureParents','captureEntries','captureDestinationReview']) for (const denied of [false,true]) {
+  const f=fixtures(kind), nextKind=kind==='document'?'demo':'document', next=fixtures(nextKind), pending=deferred();
+  let held=false, lost=0, oldArgs: Record<string,unknown>={};
+  const controller=new CaptureDestinationChooser(connection(),kind,()=>{},()=>{lost++;},(name,args)=>{
+   if (held && name===action) { oldArgs=args; return pending.promise; }
+   return (controller.view.kind===kind?f:next).read(name,args);
+  });
+  if (action!=='captureDestinations') await controller.loadContents();
+  if (['captureEntries','captureDestinationReview'].includes(action)) await controller.selectContent(f.content.id);
+  if (action==='captureDestinationReview') {await controller.selectParent(f.parent.id);controller.selectGap(2);}
+  held=true;
+  const old=action==='captureDestinations'?controller.loadContents():action==='captureParents'?controller.selectContent(f.content.id)
+   :action==='captureEntries'?controller.selectParent(f.parent.id):controller.review();
+  controller.setContext(connection(),nextKind);
+  expect(controller.view.contents).toBeNull(); expect(controller.view.review).toBeNull();
+  held=false; await controller.loadContents(); await old;
+  if (denied) pending.reject({status:403,message:'obsolete private failure'});
+  else pending.resolve(await f.read(action,oldArgs));
+  await Promise.resolve();
+  expect(controller.view.kind).toBe(nextKind); expect(controller.view.contents?.items[0]?.kind).toBe(nextKind);
+  expect(controller.view.content).toBeNull(); expect(controller.view.parents).toBeNull(); expect(controller.view.entries).toBeNull();
+  expect(controller.view.review).toBeNull(); expect(controller.view.destination).toBeNull();
+  expect(controller.view.denied).toBe(false); expect(controller.view.error).toBe(''); expect(lost).toBe(0);
+  controller.dispose();
+ }
+});
+
 test('current denial clears every fact and is terminal; stale review discards target without inventing an insertion', async () => {
  for (const status of [401,403,404,409]) {
   const f=fixtures();let fail=false,lost=0;
