@@ -1,7 +1,8 @@
 import * as Y from 'yjs';
 import { buildCaptureDraft, decodeDraft } from './draft';
 import type { CaptureDraftInput, DraftBootstrap } from './draft-types';
-import { DocumentMoveConflict, validateDocumentBlockPlacement, type DocumentBlockPlacement } from './document-ordering';
+import type { DocumentBlockPlacement } from './document-ordering';
+import { documentCaptureGap } from './capture-gap-review';
 import { DRAFT_MAX_ACTIONS, invalidDraft } from './draft-validation';
 
 export type DocumentCaptureInsertion = DraftBootstrap & { insertedIds: string[] };
@@ -12,13 +13,7 @@ export function prepareDocumentCaptureInsertion(
 ): DocumentCaptureInsertion {
   const before = decodeDraft(state);
   if (before.kind !== 'document') return invalidDraft();
-  const placement = validateDocumentBlockPlacement(raw);
-  const section = before.sections.find(value => value.id === placement.sectionId);
-  if (!section) throw new DocumentMoveConflict('The destination Section is no longer available. Review the current Document.');
-  const ids = section.blocks.map(value => value.id);
-  const index = placement.nextBlockId === null ? ids.length : ids.indexOf(placement.nextBlockId);
-  if (index < 0 || (ids[index - 1] ?? null) !== placement.previousBlockId || (ids[index] ?? null) !== placement.nextBlockId)
-    throw new DocumentMoveConflict();
+  const { section, index } = documentCaptureGap(before, raw);
 
   // Reuse the exact capture payload grammar, without transplanting its root or Workflow Section.
   const captured = buildCaptureDraft('document', before.title, before.summary, actions);

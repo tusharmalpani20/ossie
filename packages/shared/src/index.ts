@@ -122,3 +122,4 @@ export * from './content-recovery';
 
 export { validateCaptureDestination, type CaptureDestination } from './capture-destination';
 export * from './capture-destination-collection';
+export { describeCaptureGap, type CaptureGapReview, type CaptureGapNeighbor } from './capture-gap-review';
