@@ -1,7 +1,7 @@
 # Slice096: whole Document and Demo duplication
 
-Status: shared clone and server paths implemented; database acceptance and UI pending.
-No whole-content duplicate action ships yet. This follows
+Status: shared clone, server and review UI implemented locally; scoped database
+acceptance passes. Full live browser/room acceptance remains pending. This follows
 slice095's verified source-link work and does not narrow the application goal.
 
 ## Purpose and contract
@@ -112,7 +112,8 @@ Migration060 defines dedicated actor/UUID receipts, same-Project source/copy
 foreign keys, initial History/Audit references, bounded immutable receipt JSON
 and fully stripped tombstones. Creation records explicit duplicate provenance;
 Project dependency review and purge include only the new receipts. This schema
-has not been executed or accepted against PostgreSQL yet.
+was initially pending PostgreSQL acceptance; the scoped096b results below now
+verify it in an owned synthetic schema.
 
 The portal exposes saved-source review and Project-scoped GET/POST duplicate
 operations. Request admission precedes bounded body reading. Source room tails
@@ -127,8 +128,9 @@ later source deletion or edits. UUID case variants use one canonical identity.
 Read-only review caught and corrected two integration risks: foreign source
 scope must reject before acquiring another Project's locks; recovered operations
 must also require a current portal session. No additional actionable issue was
-found by that review. Real room/concurrency, rollback, receipt independence and
-media authority proofs remain pending.
+found by that review. At this checkpoint database rollback, concurrency,
+receipt independence and media authority were pending; the scoped acceptance
+below verifies those store boundaries. Real room integration remains pending.
 
 Combined native/History/Request/proposal/source verification passes70tests and
 607assertions (`/tmp/ossie-duplicate-combined-tests-096.log`). Injected Request
@@ -141,4 +143,66 @@ resources. UI implementation and desktop/narrow live acceptance remain required.
 Required `bun run check` passes after the final server edits
 (`/tmp/ossie-duplicate-server-complete-check-096.log`), retaining the existing
 chunk-size warning. Local foundation commit `1de2f26` is separate from server
-integration; no migration, deployment or push is claimed.
+integration; no production migration, deployment or push is claimed.
+
+## Scoped database acceptance and client checkpoint
+
+The first `/tmp/ossie-content-duplicate-store-096` attempt stopped at module
+compilation before creating ownership metadata or executing SQL. Root's progress
+helper collided with a receipt variable; its failed source/log are preserved.
+The new096b fixture passed offline native identity and module checks before its
+separately authorized run. It used a fresh private schema with literal
+001–056+059+060, excluding057/058 and all earlier denied resources.
+
+Actual PostgreSQL acceptance passes10 groups: both-kind blank creation; all seven
+Document payloads, rich content, Crop, marks and fresh identities; Demo global
+Screen/Chapter remapping and empty Chapter; full saved-source row/encoded byte,
+History/Audit/reference conservation; exact immutable recovery after copy edits
+and source deletion; same-actor concurrent UUID deduplication across separate
+portal sessions and other-actor independence; stale/scope/session/permission and
+extension denial; original MIME/dimension/file validation; reached-final-guard
+lease/cancellation rollback; real060 receipt FK/JSON/tombstone constraints.
+This is direct-store verification, not Hocuspocus, lifecycle-policy, broad purge
+or browser proof. `/tmp/ossie-content-duplicate-store-096b/acceptance.json` records
+the cases. Handle33425 exited0; awaited cleanup left identity `passed-terminal`,
+with only its own schema and registered synthetic originals removed.
+
+Strict shared review/receipt validators and frozen-proposal matching are committed
+in `0efaf1a`; one-attempt client recovery in `161d97c`. The client saves the exact
+proposal/UUID before POST and restores uncertainty after refresh using GET only.
+Definite absence/rejection requires explicit new review. Wrong/current-state
+receipts, unavailable storage, expired requests and lost actors cannot confirm or
+start another copy. Transient authority failure retains local title/source while
+pausing confirmation. Malformed recovery blocks creation without trapping the
+person in an undismissable review. Focused client/shared checks pass14tests and
+143assertions (`/tmp/ossie-duplicate-client-final-tests-096.log`); a synchronous
+deadline first reproduced a real unwanted transport call before correction.
+
+The shared themed dialog and library/saved/editor entry points use the same
+controller for Documents and Demos, including Project Members. Editor entry
+requires settled saves and no local proposals; opening pauses original editing.
+The source remains a separately reviewed saved Draft. Confirmed Open copy is an
+explicit action. Full browser validation of navigation, focus, actual layouts,
+media pixels and reconnect remains required; no UI acceptance is inferred from
+models or typechecks. A new bounded live fixture is being prepared separately.
+
+Eighteen matching Doop references cover Document review/empty/invalid/stale/
+pending/unknown/confirmed pairs and Demo populated/empty pairs. Root inspected
+actual selected populated, empty, failure, recovery, confirmed and narrow PNGs,
+and required correction of a clipped stale narrow frame before implementation.
+The final long states use a scrolling review middle with fixed header/footer.
+`/tmp/ossie-content-duplicate-design-096/manifest.json` records IDs, hashes and
+dimensions; these static references do not prove runtime behavior.
+
+Final focused client/shared/server checks pass27tests with353assertions
+(`/tmp/ossie-duplicate-client-server-final-tests-096.log`). Required
+`bun run check` passes after the final UI integration changes
+(`/tmp/ossie-duplicate-ui-final-check-096.log`), with the existing chunk warning.
+
+The dialog/wrapper is committed locally as `0f59b82`; settled library/editor
+entry points separately as `be62e8d`. The first live fixture exited1 during
+artifact setup before browser acceptance. Its baseline and terminal identity
+are retained under `/tmp/ossie-content-duplicate-live-096`; teardown reported no
+incomplete cleanup. It is not restarted. A fresh fixture will correct the
+ArrayBuffer hashing call after offline verification; live acceptance remains
+pending.

@@ -188,6 +188,9 @@ The complete application goal stays active.
 copy contract. Shared native cloning is committed locally as `975dd54`;
 creation History identifies duplicates in `9668a47`. Focused native/source
 checks preserve rich content and media identities while assigning fresh
-authoring IDs and remapping Demo destinations. Whole-content server/UI and
-transactional/browser acceptance remain pending; no end-to-end Duplicate
-action is claimed.
+authoring IDs and remapping Demo destinations. Server operations and the shared
+review UI now implement both kinds, including Member entry, paused original
+editing and exact GET-only recovery. Scoped PostgreSQL acceptance passes10groups;
+final focused client/shared/server checks pass27/353 and required workspace
+checks pass. Eighteen matching Doop references are screenshot reviewed. Actual
+live room/browser acceptance remains pending; commits remain local.

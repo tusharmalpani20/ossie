@@ -986,3 +986,25 @@ now uses shared primitives. Composed native control desktop/narrow, keyboard
 and six-theme checks pass with limitations recorded in plan095; full-editor
 placement, actual live provider and durable save acceptance remain pending. [Plan095](../plans/095-document-step-source-url.md) records the exact
 implementation evidence and temporary approval-review capacity failure.
+
+## Whole-content duplication references — slice096
+
+These separately added adaptations preserve the existing canvas frames. Static
+renders describe the review target; runtime acceptance is tracked in
+[Plan096](../plans/096-whole-content-duplication.md). Root inspected selected
+actual desktop/narrow populated, empty, validation, stale, unknown and confirmed
+renders. The initially clipped stale390 render was corrected before UI work.
+All final pairs were screenshot-reviewed by the design agent; long narrow states
+keep the heading and actions fixed while the review middle scrolls.
+
+| State | Desktop1280×800 / narrow390×844 frame IDs |
+| --- | --- |
+| Document saved-source review | `nY-ZZUmb30` / `L9nzc8uypm` |
+| Document empty source | `jthMNUeHDS` / `69VV3ZP1b1` |
+| Document invalid new title | `oSr_48AD7g` / `9FpxbwHfxb` |
+| Document changed source | `dFwg-F_3dL` / `shYqx2P9aG` |
+| Document pending | `z7h-SCj4v5` / `xpTWvFoYkV` |
+| Document exact unknown recovery | `MlLDdtzwSZ` / `g98vdzifXj` |
+| Document confirmed private copy | `bG6EPV8AsM` / `YJLEYB3-qz` |
+| Demo saved-source review | `tzPZMQxBXz` / `ezsaC-mPvi` |
+| Demo empty source | `mZVB4L-pwK` / `xEm19bXj8Q` |
