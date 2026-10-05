@@ -20,6 +20,8 @@ Each suite creates a randomly named schema in the configured database, uses four
 
 Password reset and email delivery remain deferred. This runtime reference is not a production deployment guide.
 
+With `NODE_ENV=production`, startup requires `DATABASE_URL`, an explicit HTTPS `PUBLIC_BASE_URL`, and `MEDIA_ROOT`. Public base configuration is a root origin with no credentials, path, query or fragment; a trailing root slash is accepted and canonicalized. Development may omit the database/public origin, and explicit HTTP is limited to localhost, 127.0.0.1 or ::1. Configuration is checked before database connection/migrations; existing media-directory writability verification still follows migration. Missing-database development health remains available, while readiness returns 503. These checks do not establish a supported deployment or proxy recipe.
+
 ## Projects
 
 Projects use native ULID IDs and one authoritative Owner, enforced against Organization membership and a matching direct owner row by deferred PostgreSQL constraints. Name uniqueness ignores case within an Organization; slugs are unique in that Organization. Ordinary Organization members see their direct Projects; Admins inherit all Project access. Only Owner/Admin may update identity. Revision conflicts return HTTP 409 plus the current authorized Project; name changes preserve the slug, and slug changes require explicit confirmation.

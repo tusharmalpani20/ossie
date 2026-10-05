@@ -1,5 +1,7 @@
 # Architecture
 
+Startup configuration in [slice089](../plans/089-startup-configuration.md) validates production database/public-origin requirements and existing media configuration before connecting/migrating. Canonical root origin is shared by API/collaboration; development retains optional database and explicit loopback HTTP. Database-dependent media verification remains after migration. Synthetic actual-entry tests prove invalid configuration fails before SQL construction and no-database development stays unready; successful migrations, media writability and deployed proxy/TLS remain unverified.
+
 Ossie is one Git repository and one Bun workspace. The portal and browser extension are React applications built with Vite. The portal's production assets and its secure HTTP routes are served by `Bun.serve`, without a separate Fastify service.
 
 | Folder | Responsibility |

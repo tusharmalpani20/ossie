@@ -2,6 +2,10 @@
 
 Implementation plans for the new Ossie live here. The initial project setup is intentionally small; feature plans will be written against the new product model.
 
+## Startup configuration — slice089
+
+[Plan089](089-startup-configuration.md) validates production database/public-origin requirements and existing media configuration before database construction/migration. Canonical HTTPS root origins and optional loopback development remain distinct. Pure and actual-entry tests pass19/154; required workspace checks pass. Tests use a synthetic unsupported SQL constructor sentinel and an owned no-database development health/readiness listener, with no PostgreSQL or migration execution. Supported deployment, database/media/proxy acceptance and pending capture choices remain separate.
+
 ## Existing-Draft capture — slice088
 
 [Plan088](088-existing-draft-capture.md) starts the remaining full-application capture path. The shared Document scratch preparation kernel preserves native data and inserts reviewed batches at exact visible Section gaps. Shared destination grammar and a separate unmounted server review parser bind the original Content/kind/parent/neighbors without rename or media overrides; combined actual parser/shared tests26/330 and required workspace checks pass. Four root-inspected Doop ready/review references cover regular/narrow existing-Document context. No existing-Draft Finish or target persistence is wired. Demo last-Guide navigation and batch editor-Undo questions are pending; server receipts/room/media atomicity, extension controls, remaining Doop state review and native acceptance remain required. The lifecycle database/public/push approval boundaries recorded in087/086 remain unchanged.
