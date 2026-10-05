@@ -128,3 +128,68 @@ with new identity and a fixed ten-minute loopback lease. Old098 remains terminal
 No SQL, API, environment, media or credential access. Native controls model long
 lists, gesture veto and scope/topology changes; no modeled result proves durable
 full-editor behavior. Build/review before separately requesting runtime launch.
+
+## Responsive and visible-gap checkpoint
+
+Local `e3bebad` resolves the natural whitespace between rows using continuous
+visible-row midpoints, retaining original global IDs and exact typed gap mapping.
+Partially visible/pinned rows do not invent collection edges. A named dashed marker
+anchors to the intersecting row and is clamped into the effective visible viewport;
+hit testing and edge scrolling intersect clipping ancestors and the browser window.
+Captured pointers over the fixed confirmation footer cannot choose hidden rows.
+Handle blur/disconnection cancels rather than relying on virtualized capture.
+Root caught the earlier nonexistent `--ring` CSS variable in the real render and
+corrected selection/marker borders to shared `--focus-ring`; no new theme token.
+Independent expected-result checks cover whitespace, clipped rows, outside pointers,
+ambiguous IDs and selected/singleton no-ops. The extracted former proximity rule
+fails the relevant regression cases; this is not a missing-import RED claim.
+
+Local `0216e4d` keeps a scrolling review body between a stable heading and actions,
+with a narrow bottom sheet and full-size side-by-side Cancel/Move controls. Shorter
+consequence/help/action copy retains full accessible gesture instructions and live
+announcements. Shared controls remain centralized. Root re-inspected actual Doop
+`NIwajs19Qx` and `5WxbLSdmEG`, and actual rendered desktop/narrow/small viewports.
+The production review retains more explicit source/position controls than the
+compact static frame; this increment closes the offscreen-action deviation, without
+claiming pixel-for-pixel or full-editor acceptance.
+
+New composed fixture `/tmp/ossie-document-ordering-layout-099` used reviewed real
+production dialogs and existing bundled CSS/fonts with synthetic modeled props.
+Only approved loopback PID78207/handle53914 ran, UUID
+`1e11567d-f386-48ce-873d-3bcfd666ae9b`, fixed17:46:40–17:56:40 UTC. Old098 was
+not restarted or changed. No SQL/API/media/credentials/environment access.
+Native QA controls were portalled into the scroll body so they did not add a fourth
+production grid row. Initial automated captures immediately after resizing include
+transitional bounds; `block-1280-settled.png` records settled512px width and visible
+footer. Root personally inspected that capture, final390px sheet,320×422 viewport,
+real gap preview and long-list edge screenshot. At320×422 there is no horizontal
+overflow and both actions fit inside the viewport; this is a viewport stress check,
+not native200% browser zoom proof.
+
+Native drag into the24px whitespace before Divider chooses position3 of4 without
+submission, retains selected handle focus and names exact adjacent units. Native
+80-block edge scrolling reaches scrollTop6488/max6488, with seven mounted rows,
+connected pinned selected handle and visible position80 marker; release chooses
+At the end/Move to80 without an authoring callback. Scroll the outer review body
+to expose the complete list viewport when needed; body/list scrolling stay separate.
+A modeled700ms peer block-order update during capture cancels the gesture, removes
+the marker, retains position2 and exposes explicit fresh review; callback log has
+no review or submission. Synchronous gesture veto records allowed:false and no
+chosen position. Tab during capture cancels before virtualization loses the handle.
+Dragging over the footer chooses no hidden gap and retains the chosen position.
+Evidence is under `artifacts/`; none establishes durable SQL or collaborative writes.
+
+Root affected gap/controller/history checks pass13 tests/116 assertions. Independent
+geometry/gap checks pass6/29; portal typecheck passes. Required `bun run check`
+handle44367 exits0 after all behavior/CSS edits, log `workspace-check.log`, with the
+existing bundle-size warning. Scoped native axe4.12.1 finds22 passes/zero violations
+and one incomplete contrast result on the current-position paragraph clipped by
+scroll; manual/full-production accessibility remains incomplete. Root reviewed code
+and diff. Browser closed; identity-checked explicit runtime close returns terminal
+exit0 on the same handle53914. This fixture is terminal and must not restart.
+
+Remaining: real full-editor/two-account durable command/history/media/Undo evidence,
+native touch, generation retirement during capture, all-theme/native zoom/reduced
+motion and complete accessibility. Earlier unknown/offline composed checks remain
+bounded evidence. Full application goal stays active; no push/deployment or denied
+resource cleanup was attempted. The unrelated capture-choice test remains untouched.
