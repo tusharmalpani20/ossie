@@ -109,3 +109,22 @@ closed; identity-checked explicit runtime close completed; same handle74458 retu
 terminal exit0. Retained fixture must never restart. Source/evidence stay retained;
 older denied scopes and the unrelated capture test edit are untouched. Continue
 remaining acceptance before declaring this whole slice complete.
+
+## Responsive follow-up and gap geometry
+
+Continue the same slice: compare the actual narrow reference again, then keep a
+scrolling review body between a stable heading and confirmation actions. At narrow
+widths the product panel anchors as an outline sheet; shared Dialog, Button and
+Select implementations and semantic tokens remain unchanged. Long text/error and
+200% equivalent viewport checks must retain every control without horizontal loss.
+
+Independent source review found that row padding plus virtual-row spacing leaves
+an unrecognized strip at the natural gap between rows. Specify expected boundary
+examples before changing hit testing; accept gaps within the list viewport while
+retaining outside-viewport cancellation and exact typed neighbor mapping.
+
+Prepare a fresh composed-only `/tmp/ossie-document-ordering-layout-099` fixture
+with new identity and a fixed ten-minute loopback lease. Old098 remains terminal.
+No SQL, API, environment, media or credential access. Native controls model long
+lists, gesture veto and scope/topology changes; no modeled result proves durable
+full-editor behavior. Build/review before separately requesting runtime launch.
