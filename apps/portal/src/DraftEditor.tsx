@@ -1,3 +1,4 @@
+import { ContentDeleteButton } from "./ContentDeleteButton";
 import { useDraftBlockDeletions } from "./useDraftBlockDeletions";
 import { DraftSelectedBodyEditor } from "./DraftSelectedBodyEditor";
 import { DraftSelectedBlockPreview } from "./DraftSelectedBlockPreview";
@@ -43,6 +44,8 @@ type DraftEditorProps = {
   onBack: () => void;
   onAccessLost: () => void;
   onHistory?: () => void;
+  onDelete?: (invoker: HTMLButtonElement) => void;
+  lifecycleOpen?: boolean;
 };
 export function DraftEditor(props: DraftEditorProps) {
   return props.receipt.content.kind === "demo" ? <DemoDraftEditor {...props} /> : <DocumentDraftEditor {...props} />;
@@ -52,9 +55,10 @@ function DocumentDraftEditor({
   receipt,
   onBack,
   onAccessLost,
-  onHistory,
+  onHistory, onDelete, lifecycleOpen = false,
 }: DraftEditorProps) {
   const collaboration = useDraftCollaboration(receipt, onAccessLost);
+  const lifecycleOpenRef = useRef(lifecycleOpen); lifecycleOpenRef.current = lifecycleOpen;
   const [moveSection, setMoveSection] = useState<string | null>(null);
   const [sectionNotice, setSectionNotice] = useState("");
   const [moveBlock, setMoveBlock] = useState<string | null>(null);
@@ -62,7 +66,7 @@ function DocumentDraftEditor({
     "undo",
   );
   const moving =
-    collaboration.redaction.pending || collaboration.redaction.unknown ||
+    lifecycleOpen || collaboration.redaction.pending || collaboration.redaction.unknown ||
     collaboration.attachment.pending || collaboration.attachment.unknown ||
     collaboration.removal.pending || collaboration.removal.unknown ||
     collaboration.replacement.pending ||
@@ -114,6 +118,7 @@ function DocumentDraftEditor({
   useEffect(() => {
     heading.current?.focus();
     const guard = (event: Event) => {
+      if (lifecycleOpenRef.current) return;
       collaboration.boundary();
       if (guarded.current || collaboration.hasUnconfirmedChanges()) {
         event.preventDefault();
@@ -123,6 +128,7 @@ function DocumentDraftEditor({
       }
     };
     const unload = (event: BeforeUnloadEvent) => {
+      if (lifecycleOpenRef.current) return;
       if (guarded.current || collaboration.hasUnconfirmedChanges()) {
         event.preventDefault();
         event.returnValue = "";
@@ -209,6 +215,14 @@ function DocumentDraftEditor({
     draft: documentDraft, activeId: active?.id, projectId: receipt.content.projectId,
     collaboration, onSelect: setSelected, onNotice: setSectionNotice,
   });
+  const stagedDialog = !!moveSection || !!moveBlock || discard || outlineOpen ||
+    sectionCreation.isOpen || stepCreation.isOpen || headerCreation.isOpen ||
+    dividerCreation.isOpen || gifCreation.isOpen || calloutCreation.isOpen ||
+    [sectionDeletion, stepDeletion, textDeletion, calloutDeletion, headerDeletion, gifDeletion, dividerDeletion]
+      .some(flow => flow.isOpen || flow.preparing);
+  const deleteDisabled = !ready || unresolved || publication.blocked || publication.overlayOpen || stagedDialog ||
+    screenshotFlow.preparing || !collaboration.connected || !collaboration.synced || !!collaboration.error;
+  const deleteReady = useRef(false); deleteReady.current = !deleteDisabled;
   const insertionDisabled = unresolved || !collaboration.connected || !collaboration.synced;
   const openStep = (anchor: DocumentBlockPlacement) => { collaboration.boundary(); stepCreation.open(anchor); };
   const openGif = (anchor: DocumentBlockPlacement) => { collaboration.boundary(); gifCreation.open(anchor); };
@@ -281,7 +295,7 @@ function DocumentDraftEditor({
       )}
     />
   );
-  const status = collaboration.stale
+  const status = lifecycleOpen ? "Document deletion review open · Editing paused" : collaboration.stale
     ? "Draft generation changed · Local proposals retained"
     : moving
       ? collaboration.gif.pending || collaboration.gif.unknown
@@ -371,6 +385,9 @@ function DocumentDraftEditor({
           <Button variant="neutral" disabled={unresolved || publication.blocked} onClick={onBack}>
             Back to saved Draft
           </Button>
+          {onDelete && <ContentDeleteButton kind="document" disabled={deleteDisabled}
+            boundary={collaboration.boundary} ready={() => deleteReady.current && !screenshotFlow.isPreparing() && !collaboration.hasUnconfirmedChanges()}
+            onDelete={onDelete} />}
           <h1 ref={heading} tabIndex={-1}>
             {receipt.content.kind === "document"
               ? "Edit Document"

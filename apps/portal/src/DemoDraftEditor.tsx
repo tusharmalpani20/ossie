@@ -39,20 +39,25 @@ import { useDemoPreview } from "./useDemoPreview";
 import { isDemoPreviewTransition } from "./demo-preview-route";
 import { DemoChapterInsertDialog } from "./DemoChapterInsertDialog";
 import { useDemoPublicationFlow } from "./useDemoPublicationFlow";
+import { ContentDeleteButton } from "./ContentDeleteButton";
 import "./draft-editor.css";
 import "./demo-draft-editor.css";
 
-export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, onHistory }: {
+export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, onHistory, onDelete, lifecycleOpen = false }: {
   receipt: ContentReceipt;
   actorUserId: string;
   onBack: () => void;
   onAccessLost: () => void;
   onHistory?: () => void;
+  onDelete?: (invoker: HTMLButtonElement) => void;
+  lifecycleOpen?: boolean;
 }) {
   const collaboration = useDraftCollaboration(receipt, onAccessLost);
   const acceptedRoute = useBrowserLocation();
   const acceptedRouteRef = useRef(acceptedRoute);
   acceptedRouteRef.current = acceptedRoute;
+  const lifecycleOpenRef = useRef(lifecycleOpen);
+  lifecycleOpenRef.current = lifecycleOpen;
   const [previewGenerationChanged, setPreviewGenerationChanged] = useState(false);
   const [guidePlacement, setGuidePlacement] = useState<{ screenId: string; point: GuidePoint } | null>(null);
   const [guideReview, setGuideReview] = useState(false);
@@ -81,13 +86,14 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
   const [historyDirection, setHistoryDirection] = useState<"undo" | "redo">("undo");
   const heading = useRef<HTMLHeadingElement>(null);
   const focusInserted = useRef<{ id: string; type: "screen" | "chapter" | "guide" } | null>(null);
-  const moving = collaboration.demoScreenReplacement.pending || collaboration.demoScreenReplacement.unknown || collaboration.demoGuide.pending || collaboration.demoGuide.unknown || collaboration.demoGuideDestination.pending || collaboration.demoGuideDestination.unknown || collaboration.demoScreen.pending || collaboration.demoScreen.unknown || collaboration.demoChapter.pending || collaboration.demoChapter.unknown || collaboration.demoScreenMove.pending || collaboration.demoScreenMove.unknown || collaboration.demoChapterMove.pending || collaboration.demoChapterMove.unknown || collaboration.historyBusy;
+  const moving = lifecycleOpen || collaboration.demoScreenReplacement.pending || collaboration.demoScreenReplacement.unknown || collaboration.demoGuide.pending || collaboration.demoGuide.unknown || collaboration.demoGuideDestination.pending || collaboration.demoGuideDestination.unknown || collaboration.demoScreen.pending || collaboration.demoScreen.unknown || collaboration.demoChapter.pending || collaboration.demoChapter.unknown || collaboration.demoScreenMove.pending || collaboration.demoScreenMove.unknown || collaboration.demoChapterMove.pending || collaboration.demoChapterMove.unknown || collaboration.historyBusy;
   const unresolved = moving || collaboration.stale || collaboration.pending > 0 || collaboration.invalidLabels || Object.keys(proposals).length > 0;
   const guarded = useRef(unresolved);
   guarded.current = unresolved;
   useEffect(() => {
     heading.current?.focus();
     const guard = (event: Event) => {
+      if (lifecycleOpenRef.current) return;
       collaboration.boundary();
       if (isDemoPreviewTransition(acceptedRouteRef.current, (event as NavigationRequest).detail.destination, receipt.content.id)) return;
       if (guarded.current || collaboration.hasUnconfirmedChanges()) {
@@ -96,6 +102,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
       }
     };
     const unload = (event: BeforeUnloadEvent) => {
+      if (lifecycleOpenRef.current) return;
       if (guarded.current || collaboration.hasUnconfirmedChanges()) { event.preventDefault(); event.returnValue = ""; }
     };
     window.addEventListener(beforeNavigateEvent, guard);
@@ -140,6 +147,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     return false;
   }
   function edit(field: Field, value: string) {
+    if (lifecycleOpen) return;
     setNotice("");
     const key = labelKey(field.path);
     setProposals(previous => ({ ...previous, [key]: value }));
@@ -167,6 +175,19 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     savedSafe: () => !guarded.current && !collaboration.hasUnconfirmedChanges() && collaboration.synced && !collaboration.error,
     currentDraft: collaboration.currentDraft, onAccessLost, onSelect: setSelected,
     boundary: collaboration.boundary, onNotice: setNotice });
+  const stagedDialogOpen = outlineOpen || discard || guideReview || !!placement || !!chapterPlacement
+    || !!movingScreen || !!movingChapter || !!replacingScreen || !!duplicatingScreen
+    || !!deletingScreen || !!deletingChapter || !!deletingGuide;
+  const guideBodyPreparing = () => active?.fields.some(field => field.path.type === "guide"
+    && field.path.field === "body" && collaboration.getLabelValue(field.path) === null) ?? false;
+  const deleteDisabled = !draft || insertionDisabled || guideBodyPreparing() || !!collaboration.error || publication.blocked
+    || publication.overlayOpen || preview.requested || previewGenerationChanged || stagedDialogOpen;
+  function readyToDelete() {
+    // Flushing collaboration must not discard any direct Guide or staged proposal.
+    return !deleteDisabled && !lifecycleOpen && !guidePosition.dirty && !guideAppearance.dirty
+      && !destinationDirty && !guidePlacement && collaboration.connected && collaboration.synced
+      && !guideBodyPreparing() && !collaboration.hasUnconfirmedChanges();
+  }
   const previewWasOpen = useRef(preview.requested);
   useEffect(() => {
     if (previewWasOpen.current && !preview.requested) {
@@ -192,6 +213,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     collaboration.boundary(); collaboration.dismissDemoGuide(); setNotice(""); setDeletingGuide(guide.id);
   }
   async function runHistory(direction: "undo" | "redo") {
+    if (lifecycleOpen) return;
     const before = collaboration.currentDraft();
     await collaboration.runHistory(direction);
     const after = collaboration.currentDraft();
@@ -250,7 +272,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
   const outline = <VirtualList items={all} getKey={group => group.id} label="Demo Chapters, Screens and Guides" resetKey={`${receipt.content.generation}:${all.map(group => group.id).join(":")}`}
     renderItem={group => <Button variant="neutral" disabled={destinationDirty || guideAppearance.dirty || moving} className="demo-outline-item" aria-current={active?.id === group.id ? "true" : undefined}
       onClick={() => { collaboration.boundary(); setSelected(group.id); setOutlineOpen(false); }}>{group.title}</Button>} />;
-  const status = collaboration.stale ? "Draft generation changed · Local proposals retained"
+  const status = lifecycleOpen ? "Demo deletion review open · Editing paused" : collaboration.stale ? "Draft generation changed · Local proposals retained"
     : collaboration.demoScreenReplacement.unknown ? "Screenshot replacement unverified · Check outcome"
     : collaboration.demoGuide.unknown ? "Guide action unverified · Check outcome"
     : collaboration.demoGuideDestination.unknown ? "Guide destination unverified · Check outcome"
@@ -278,6 +300,8 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
       {onHistory && <Button variant="neutral" disabled={moving || publication.blocked} onClick={onHistory}>Demo history</Button>}
       <Button disabled={publication.blocked || insertionDisabled || !!collaboration.error || !orderedScreens.length} onClick={preview.open}>Preview Demo</Button>
       {publication.toolbar}
+      {onDelete && <ContentDeleteButton kind="demo" disabled={deleteDisabled}
+        boundary={collaboration.boundary} ready={readyToDelete} onDelete={onDelete} />}
     </div></div>
     {onHistory && <p className="content-meta">Opening saved history ends this editor’s in-memory Undo session. Saved changes remain available in history.</p>}
     <div className="draft-editor-status" role="status"><strong>{status}</strong>
