@@ -678,3 +678,24 @@ verified. Its independently created schema/API teardown completes with suite
 exit0. Real Hocuspocus socket ACK and full-editor chronology/placement remain
 unverified; screenshotless acceptance makes no media-pixel claim. See plan095
 for the precise logs and boundaries.
+
+## Direct Document drag ordering — slice098
+
+[Plan098](../plans/098-document-direct-ordering.md) implements dedicated block and
+Section handles selecting reviewed exact gaps before explicit Move confirmation.
+Stable heading/footer, narrow outline sheet, visible clipped-gap markers and
+virtualized edge scrolling reuse the existing shared controls and semantic move
+controllers. No schema, server command or dependency changed. Required workspace
+check passes; focused geometry/controller/history checks pass13/116.
+
+Actual two-account desktop/narrow checks verify block and populated Section drag,
+actor Undo/Redo, empty-Section destination, derived Step numbering, independent
+peer Summary preservation, peer placement cancellation during pointer capture and
+Escape without submission. Independent proof verifies nine move receipts and one
+peer commit, exact inverse guards, atomic History/Audit accounting, unchanged rich
+payloads/source URLs and original/thumbnail bytes, and retained media claims.
+Scoped Section-review axe reports22 passes/zero violations/zero incomplete. Owned
+test browsers closed and registered runtime/cleanup ended successfully. Native
+touch, drag-specific actual offline/unknown/generation retirement, all themes/
+native zoom and full accessibility remain unverified. The full goal continues;
+commits are local and no deployment or GitHub push is claimed.

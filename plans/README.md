@@ -215,13 +215,17 @@ coverage are recorded. Owned runtime62758 exited0 and browsers closed. No code,
 schema or dependency changed; commits remain local and the full goal continues.
 
 
-## Direct Document ordering — slice098 (acceptance pending)
+## Direct Document ordering — slice098 (broader acceptance pending)
 
 [Plan098](098-document-direct-ordering.md) records dedicated block/Section drag
 handles choosing local exact-gap previews, existing explicit Move confirmation,
 synchronous editor readiness and cancellation guards. Actual composed desktop/
-narrow mouse, focus, Escape, modeled offline/stale/unknown checks pass; root
-focused9/100 and required workspace checks pass. Local `ea951a1` supplies the
-shared product interaction. Full-editor persistence, native touch, long-list and
-broader responsive/accessibility acceptance remain pending; no full-slice or
-complete-application claim is made. Owned browser/runtime are terminal.
+narrow mouse, focus, Escape, long-list edge scrolling and modeled offline/stale/
+unknown checks pass; root focused13/116 and required workspace checks pass.
+Actual two-account desktop/narrow drag, block/Section Undo/Redo, empty destination,
+peer Summary preservation and captured-gesture cancellation now pass. Independent
+receipt/history/media proof accounts for nine move actions and one peer edit;
+scoped Section review axe has22 passes/zero violations/zero incomplete. Native
+touch, drag-specific retirement/offline recovery and broader theme/zoom/accessibility
+remain pending; no complete-application claim is made. Owned100d browsers closed,
+same runtime handle exits0 and registered private media cleanup completes.

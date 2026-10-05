@@ -1,7 +1,7 @@
 # Slice098: direct Document ordering
 
-Status: implemented locally; bounded composed browser checks pass, broader
-acceptance remains pending below.
+Status: implemented locally; composed and actual two-account ordering checks pass.
+Native touch, retirement/recovery and broader accessibility remain pending below.
 
 ## Purpose and contract
 
@@ -259,3 +259,65 @@ lease displacement/extension,057/058, public or lifecycle writes. Review before
 separately approved launch. Genuine browser attachment precedes the baseline;
 complete block forward/Undo/Redo/cross-Section and Section forward/Undo/Redo,
 then verify precise receipts/history/media accounting and close owned resources.
+
+## Actual two-account ordering checkpoint100d
+
+Root reviewed the fresh source diff and offline preflight before separately approved
+launch. Actual built portal/API/Hocuspocus PID98301/handle56047 used only schema
+`ossie_document_ordering_100d_6e46ccc525804dc88b18d156e77de722`, unchanged real lease
+backend98333 and fixed18:49:57–19:04:57 UTC on2026-10-05. Only literal001–056+059+060
+ran;057/058 and earlier denied scopes were excluded. Owner genuinely attached the
+uploaded64×48 PNG through the editor after both sessions connected. Baseline after
+attachment is Draft2/Project4, History2/Audit3, zero ordering receipts and two media
+claims. Private cookies remain outside Git and were never printed.
+
+At1280×800 Member native handle drag chooses Step position1 from2. Independent
+baseline/selection deep comparison and root repeat prove all ten authoring fields
+unchanged before explicit Move. Member confirms, Undo restores2, Redo restores1,
+and Section choice moves the same Step into the empty destination. Owner's separate
+native Summary edit between forward and Undo survives every later saved snapshot.
+At390×844 Owner drags the populated Workflow Section1→2, explicitly confirms,
+then Undo/Redo restores the respective orders without detaching any child or media.
+Both real collaborators show the confirmed order and derived Step2 numbering.
+
+Independent review reconstructs all seven initial proposal SHA256 digests and
+prior-own inverse UUID guards. Seven-move verification passes exact topology,
+native payloads, encoded/projection agreement, original/thumbnail bytes, previous
+receipts/history/claims and declared revisions. Root inspected actual desktop Step
+and narrow selected Section/footer captures. Scoped actual Section-review axe4.12.1
+reports22 passes, zero violations and zero incomplete (66 inapplicable); this is
+not whole-editor or all-theme accessibility acceptance.
+
+Additional actual peer check: Owner captures the moved Step's handle; Member undoes
+its cross-Section move. Owner gesture cancels, chosen destination remains retained,
+handle/position/Move disable and explicit fresh review appears. Pointer release
+submits nothing. A wait for guessed “Review current order” text times out; actual
+snapshot confirms “Review current position and choose again”, cancellation status
+and the stale alert. This is a test-wait mismatch, not a product failure. After
+explicit refresh, native Escape cancels another active gesture while keeping the
+panel open and original position unchanged. Owner cancels review; Member Redo
+restores the cross-Section destination.
+
+`artifacts/final-verification.json` passes90 checks for six Member block receipts,
+three Owner Section receipts and one Owner Summary commit. Final Draft revision12,
+Project14, History12/Audit13 and twelve media claims account exactly for baseline
+plus ten meaningful changes. Rich bodies, titles, source URL, alt role/text,
+stable IDs, native payloads and original/thumbnail hashes are conserved except
+declared order/membership/Summary. No Publication was seeded; immutable Publication
+conservation is not established by this fixture. Root inspected final narrow rich
+Step/screenshot capture and the cancelled review.
+
+Only owned100d browsers were closed. Root matched exact live identity/health and
+process command before SIGTERM; registered shutdown completed on the same handle
+56047 with terminal exit0. Identity is terminal without cleanup-incomplete and
+private/media is empty. Source/input/evidence/cookies remain retained; never restart
+or extend this fixture. Older resources and unrelated capture test remain untouched.
+No app code changed in this checkpoint, so the prior required check44367 still
+covers the current implementation; documentation diff checks pass. Commits stay
+local under the prior push denial.
+
+Remaining ordering coverage: native touch, generation retirement during capture,
+drag-specific actual offline/unknown outcomes, all themes/native browser zoom/
+reduced motion and complete accessibility. Composed long-list/viewport tests remain
+valid bounded evidence. Broader full application authoring, capture and release
+work is still required; the goal remains active.
