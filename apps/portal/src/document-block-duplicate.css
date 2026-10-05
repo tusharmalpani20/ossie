@@ -4,6 +4,8 @@
 .document-block-duplicate-snapshot { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--secondary-background); min-width: 0; }
 .document-block-duplicate-snapshot h3, .document-block-duplicate-snapshot .document-header-preview, .document-block-duplicate-literal { white-space: pre-wrap; }
 .document-block-duplicate-snapshot .content-meta { font-size: .875rem; }
+/* Use body ink so links remain readable on tinted review panels. */
+.document-block-duplicate-snapshot a, .document-block-duplicate-snapshot .document-saved-body a { color: var(--foreground); text-decoration: underline; }
 .document-block-duplicate-snapshot .document-annotated-image { width: 100%; }
 .document-block-duplicate-gap { display: grid; gap: 8px; padding: 12px; border-left: 3px solid var(--main); background: var(--secondary-background); }
 @media (max-width: 560px) {
