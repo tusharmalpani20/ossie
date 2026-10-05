@@ -3,6 +3,7 @@ import type { DraftKind, DocumentDraft, DocumentBlock } from './draft-types';
 import { invalidDraft } from './draft-validation';
 import { DocumentMoveConflict, validateDocumentBlockPlacement, type DocumentBlockPlacement } from './document-ordering';
 import { validateDemoScreenPlacement } from './demo-screen-operations';
+import { captureGapGeometry } from './capture-gap-geometry';
 
 export type CaptureGapNeighbor = { id: string; type: DocumentBlock['type'] | 'screen'; title: string | null; position: number; ordinal: number | null };
 export type CaptureGapReview = { kind: DraftKind; parent: { id: string; title: string; position: number }; position: number; previous: CaptureGapNeighbor | null; next: CaptureGapNeighbor | null };
@@ -23,23 +24,14 @@ export function documentCaptureGap(draft: DocumentDraft, raw: DocumentBlockPlace
 export function describeCaptureGap(state: Uint8Array, kind: DraftKind, raw: unknown): CaptureGapReview {
   const draft = decodeDraft(state);
   if (draft.kind !== kind) return invalidDraft();
+  const geometry = captureGapGeometry(draft);
   if (draft.kind === 'document') {
-    const { section, parentIndex, index } = documentCaptureGap(draft, raw as DocumentBlockPlacement);
-    const steps = draft.sections.flatMap(s => s.blocks).filter(b => b.type === 'step').map(b => b.id);
-    const neighbor = (at: number): CaptureGapNeighbor | null => {
-      const block = section.blocks[at];
-      return block ? { id: block.id, type: block.type, title: 'title' in block ? block.title : null,
-        position: at+1, ordinal: block.type === 'step' ? steps.indexOf(block.id)+1 : null } : null;
-    };
-    return { kind, parent: { id: section.id, title: section.title, position: parentIndex+1 }, position: index+1, previous: neighbor(index-1), next: neighbor(index) };
+    const { parentIndex, index } = documentCaptureGap(draft, raw as DocumentBlockPlacement), selected = geometry[parentIndex]!;
+    return { kind, parent: selected.parent, position: index + 1, previous: selected.entries[index - 1] ?? null, next: selected.entries[index] ?? null };
   }
   const placement = validateDemoScreenPlacement(raw), parentIndex = draft.chapters.findIndex(c => c.id === placement.chapterId);
   if (parentIndex < 0) throw new DocumentMoveConflict('The destination Chapter is no longer available. Review the current Demo.');
   const chapter = draft.chapters[parentIndex]!, index = gapIndex(chapter.screens.map(s => s.id), placement.previousScreenId, placement.nextScreenId);
-  const screens = draft.chapters.flatMap(c => c.screens).map(s => s.id);
-  const neighbor = (at: number): CaptureGapNeighbor | null => {
-    const screen = chapter.screens[at];
-    return screen ? { id: screen.id, type: 'screen', title: screen.title, position: at+1, ordinal: screens.indexOf(screen.id)+1 } : null;
-  };
-  return { kind, parent: { id: chapter.id, title: chapter.title, position: parentIndex+1 }, position: index+1, previous: neighbor(index-1), next: neighbor(index) };
+  const selected = geometry[parentIndex]!;
+  return { kind, parent: selected.parent, position: index + 1, previous: selected.entries[index - 1] ?? null, next: selected.entries[index] ?? null };
 }
