@@ -2,10 +2,6 @@
 
 Implementation plans for the new Ossie live here. The initial project setup is intentionally small; feature plans will be written against the new product model.
 
-## Document Step source URL — slice095
-
-[Plan095](095-document-step-source-url.md) begins the remaining selected-Step source field. The shared scalar command preserves existing containers, validates literal URLs and Clear, and separates actor Undo groups. Native admission, private count-only history and Step/Section scalar ownership guards are implemented; combined checks pass90/511 and required workspace checks pass. Actual desktop/narrow selected-Step references are inspected. Mounted Doop-aligned UI and runtime persistence/browser acceptance remain pending; this is preparation, not an enabled editor field.
-
 ## Startup configuration — slice089
 
 [Plan089](089-startup-configuration.md) validates production database/public-origin requirements and existing media configuration before database construction/migration. Canonical HTTPS root origins and optional loopback development remain distinct. Pure and actual-entry tests pass19/154; required workspace checks pass. Tests use a synthetic unsupported SQL constructor sentinel and an owned no-database development health/readiness listener, with no PostgreSQL or migration execution. Supported deployment, database/media/proxy acceptance and pending capture choices remain separate.
@@ -178,5 +174,10 @@ source-aware native admission/causality, actor history and the shared selected-S
 control. Composed desktop/narrow keyboard/conflict/recovery checks and scoped
 theme audits pass with documented qualifications. Separate actual PostgreSQL
 source-store acceptance passes3/88 under explicit001–056+059 migrations; no057/058
-or denied fixture is used. Full-editor/live socket, touch/zoom and deployment
-acceptance remain subsequent work. The complete application goal stays active.
+or denied fixture is used. Actual full-editor two-account socket acceptance now
+verifies local-only proposals, Apply/Clear/Undo/Redo, peer review and reconnect
+against stored History/Audit. Local `63c4cf1` aligns write readiness with access
+confirmation; `8450e6a` preserves failed-Apply notices on blur. Required checks,
+desktop/390/320 inspection and scoped accessibility pass; owned services are
+terminal. Media pixels, native touch/zoom and deployment remain unverified.
+The complete application goal stays active.

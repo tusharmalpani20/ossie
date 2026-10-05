@@ -235,3 +235,63 @@ exit1); retained identity is terminal. No browser was opened and no full-editor
 acceptance is claimed. Preserve this fixture and do not restart it. Prepare a
 separate095b fixture with canonical package-export resolution and an offline
 native-command import preflight before any new separately reviewed launch.
+
+## Full portal live source checkpoint and recovery correction
+
+The separate095b fixture resolves the canonical ESM package exports; its offline
+native Step Apply/Clear preflight passes without duplicate Yjs warnings. Its
+separately reviewed live launch uses real portal/API/Hocuspocus and fixed expiry
+13:55:15.811Z (PID1054582, process session73868). Setup verifies provider ACK plus
+independent durable revision3→4 before admitting browser sessions. The original
+095 fixture stays terminal. Setup/socket-close authorization warnings are retained;
+they do not replace actual browser/store observations.
+
+Actual Owner Apply, Clear, actor Undo and Redo each acknowledge and append one
+linked History/Audit pair (revisions5–8). Member Apply/Clear reach9–10, update the
+Owner's current source, retain its local candidate and require explicit review
+even after returning to the earlier null value. Local typing, rejected query
+syntax and offline typing conserve stored revision/history/Audit/hashes. History
+navigation stays in the editor with the proposal retained; narrow outline changes
+retain it per Step. Pending proposals disable structural/publication/Undo controls.
+No deletion, publication, public Link, media or capture mutation was invoked.
+
+Reconnect exposed a real UI readiness mismatch: Apply could appear enabled while
+the synchronous adapter still awaited access confirmation. Initial attempts were
+safely refused, retained and made no store change (revision10); a later retry
+saved once at11. The UI now publishes the same native source readiness, including
+when an authority check starts, and gates source writes separately from typing.
+Reconnect requests access confirmation immediately rather than awaiting the
+30-second visible-page poll. Syntax blur preserves nonvalidation Apply notices,
+preventing their removal from moving the retry button during a pointer click.
+The synchronous adapter guard remains authoritative. The first corrected ready
+click saves once at12. Independent review found no additional concrete defect.
+
+Required workspace checks pass (existing chunk-size warning); the five focused
+source-action tests pass69 assertions. Actual screenshots were inspected at1280,
+390 and320 widths. At320, document width and scroll width both equal320; source
+Input/Apply/Clear have44px heights. The actual corrected source-form scoped axe
+audit passes16 checks with zero violations/incomplete checks. Evidence is retained
+under `/tmp/ossie-step-source-live-095b/artifacts/`; check logs are
+`/tmp/ossie-step-source-ready-check-095.log` and
+`/tmp/ossie-step-source-ready-final-check-095.log`.
+
+Offline evidence review passes231 assertions across13 retained snapshots through
+revision11: seven append-only actor-linked History/Audit changes, URL-free Audit
+summaries and conserved observed Step2/order/creation metadata. The observer's
+reduced native facts omit full body/alt/annotation containers, so that review
+cannot independently prove omitted-field conservation; the earlier native/store
+suites cover those fields. Screenshotless Steps do not prove actual image pixels,
+full screenshot-layout acceptance or native touch/zoom. Final reconnect timing
+and owned fixture/browser closeout remain to be recorded.
+
+Final checked build reconnects and confirms source readiness before its first
+Apply; that click acknowledges and stores revision13 with exactly one new linked
+History/Audit pair. Updated offline evidence review passes271 assertions across15
+snapshots (nine linked changes from4→13: Owner7, Member2), including both corrected
+recovery edits. Local commits `63c4cf1` (write readiness) and `8450e6a` (blur notice)
+keep the fixes separate. Both owned browser sessions were closed. Verified host
+PID1054582 was sent SIGTERM; the original process handle73868 exits0 after awaited
+own-resource cleanup, and its retained identity is terminal/SIGTERM. No fixture
+is live or may restart. No push was attempted. The broader application goal
+remains active;095 establishes the documented source-link scope, with the above
+media/touch/zoom and release limitations retained.

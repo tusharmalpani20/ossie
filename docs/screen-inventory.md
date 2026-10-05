@@ -238,6 +238,10 @@ input, explicit Apply/Clear, inline invalid treatment and explicit peer review.
 Final HTML/PNG hashes and dimensions:
 `/tmp/ossie-step-source-design-095/manifest.json`. The local selected-Step control
 now uses shared primitives. Composed native control desktop/narrow, keyboard
-and six-theme checks pass with limitations recorded in plan095; full-editor
-placement, actual live provider and durable save acceptance remain pending. [Plan095](../plans/095-document-step-source-url.md) records the exact
-implementation evidence and temporary approval-review capacity failure.
+and six-theme checks pass with limitations recorded in plan095. Actual full-editor
+desktop/390/320 inspection and two-account live provider/durable source save checks
+now pass, including peer review and corrected reconnect write readiness. Actual
+screenshot pixels, native touch/zoom and deployment remain unverified.
+[Plan095](../plans/095-document-step-source-url.md) records exact evidence,
+the retained failed fixture, temporary approval-review capacity failure and
+completed owned-resource teardown.
