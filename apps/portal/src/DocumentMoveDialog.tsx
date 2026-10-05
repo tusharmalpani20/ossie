@@ -19,7 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@ossie/ui/components/select";
-import { VirtualList } from "@ossie/ui/components/virtual-list";
+import { DocumentOrderList } from "./DocumentOrderList";
 import type { MoveView } from "./draft-move-controller";
 
 export function DocumentMoveDialog({
@@ -31,6 +31,9 @@ export function DocumentMoveDialog({
   onCheck,
   onReview,
   onClose,
+  disabled = false,
+  onGestureStart,
+  scopeKey = "",
 }: {
   draft: DocumentDraft;
   blockId: string;
@@ -40,6 +43,9 @@ export function DocumentMoveDialog({
   onCheck: () => void;
   onReview: () => void;
   onClose: () => void;
+  disabled?: boolean;
+  onGestureStart?: () => boolean;
+  scopeKey?: string;
 }) {
   const [snapshot, setSnapshot] = useState(draft);
   const source = documentBlockPlacement(snapshot, blockId);
@@ -79,6 +85,7 @@ export function DocumentMoveDialog({
   };
   const unchanged = JSON.stringify(destination) === JSON.stringify(reviewed);
   const locked = state.pending || state.unknown;
+  const unavailable = disabled || locked;
   const change = () => {
     onReview();
     setError("");
@@ -117,7 +124,7 @@ export function DocumentMoveDialog({
               label: section.title,
             }))}
             value={sectionId}
-            disabled={locked || orderChanged || state.conflict}
+            disabled={unavailable || orderChanged || state.conflict}
             onValueChange={(id) => {
               if (!id) return;
               change();
@@ -142,7 +149,7 @@ export function DocumentMoveDialog({
           <Select
             items={positions}
             value={String(index)}
-            disabled={locked || orderChanged || state.conflict}
+            disabled={unavailable || orderChanged || state.conflict}
             onValueChange={(value) => {
               change();
               setPosition(Number(value));
@@ -163,7 +170,7 @@ export function DocumentMoveDialog({
         <div className="document-move-buttons">
           <Button
             variant="neutral"
-            disabled={locked || orderChanged || state.conflict || index === 0}
+            disabled={unavailable || orderChanged || state.conflict || index === 0}
             onClick={() => {
               change();
               setPosition(index - 1);
@@ -174,7 +181,7 @@ export function DocumentMoveDialog({
           <Button
             variant="neutral"
             disabled={
-              locked ||
+              unavailable ||
               orderChanged ||
               state.conflict ||
               index === blocks.length
@@ -200,26 +207,14 @@ export function DocumentMoveDialog({
           Proposed position {index + 1} of {blocks.length + 1} in{" "}
           {section?.title ?? "unavailable Section"}.
         </p>
-        <VirtualList
-          items={Array.from({ length: blocks.length + 1 }, (_, i) => i)}
-          resetKey={`${sectionId}:${index}`}
-          label="Proposed block order"
-          total={blocks.length + 1}
-          getKey={(i) => String(i)}
-          renderItem={(i) => (
-            <div
-              className={
-                i === index ? "document-move-position" : "document-move-row"
-              }
-            >
-              {i === index
-                ? `${i + 1}. ${name} · proposed`
-                : (() => {
-                  const block = blocks[i < index ? i : i - 1]!;
-                  return `${i + 1}. ${documentBlockName(block)}`;
-                })()}
-            </div>
-          )}
+        <DocumentOrderList
+          rows={[...blocks.slice(0, index), { id: blockId, label: name }, ...blocks.slice(index)]
+            .map(block => ({ id: block.id, label: "label" in block ? block.label : documentBlockName(block) }))}
+          movingId={blockId}
+          disabled={unavailable || orderChanged || state.conflict}
+          contextKey={`${scopeKey}:${sectionId}:${orderKey(draft)}`}
+          onGestureStart={onGestureStart}
+          onChoose={(next) => { change(); setPosition(next); }}
         />
         {orderChanged && (
           <p className="form-error" role="alert">
@@ -264,7 +259,7 @@ export function DocumentMoveDialog({
           </Button>
           <Button
             disabled={
-              locked || orderChanged || state.conflict || unchanged || !section
+              unavailable || orderChanged || state.conflict || unchanged || !section
             }
             onClick={() => {
               setError("");

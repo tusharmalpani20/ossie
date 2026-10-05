@@ -234,6 +234,13 @@ function DocumentDraftEditor({
     screenshotFlow.preparing || !collaboration.connected || !collaboration.synced || !!collaboration.error;
   const deleteReady = useRef(false); deleteReady.current = !deleteDisabled;
   const insertionDisabled = unresolved || !collaboration.connected || !collaboration.synced;
+  const orderingUnavailable = unresolved || !ready || !collaboration.connected || !collaboration.synced ||
+    !!collaboration.error || publication.blocked || publication.overlayOpen || screenshotFlow.preparing || source.hasProposals();
+  const orderingReady = useRef(false); orderingReady.current = !orderingUnavailable;
+  const beginOrdering = () => {
+    collaboration.boundary();
+    return orderingReady.current && !source.hasProposals() && !collaboration.hasUnconfirmedChanges();
+  };
   const selectedStep = documentDraft?.sections.flatMap(section => section.blocks).find(block => block.id === active?.id && block.type === "step");
   const sourceDisabled = moving || collaboration.stale || collaboration.invalidLabels || collaboration.pending > 0 ||
     Object.keys(proposals).length > 0 || !collaboration.connected || !collaboration.synced || !!collaboration.error ||
@@ -709,17 +716,9 @@ function DocumentDraftEditor({
             {documentDraft && active?.blockId && (
               <Button
                 variant="neutral"
-                disabled={
-                  moving ||
-                  collaboration.stale ||
-                  collaboration.invalidLabels ||
-                  Object.keys(proposals).length > 0 || source.pending ||
-                  !collaboration.connected ||
-                  !collaboration.synced
-                }
+                disabled={orderingUnavailable || stagedDialog}
                 onClick={() => {
-                  collaboration.boundary();
-                  if (source.hasProposals()) return;
+                  if (!beginOrdering()) return;
                   collaboration.reviewMove();
                   setMoveBlock(active.blockId!);
                 }}
@@ -819,19 +818,10 @@ function DocumentDraftEditor({
                 <>
                   <Button
                     variant="neutral"
-                    disabled={
-                      moving ||
-                      collaboration.stale ||
-                      collaboration.invalidLabels ||
-                      collaboration.pending > 0 ||
-                      Object.keys(proposals).length > 0 || source.pending ||
-                      !collaboration.connected ||
-                      !collaboration.synced ||
-                      documentDraft.sections.length === 1
-                    }
+                    disabled={orderingUnavailable || stagedDialog || documentDraft.sections.length === 1}
                     onClick={() => {
+                      if (!beginOrdering()) return;
                       setSectionNotice("");
-                      if (source.hasProposals()) return;
                       setMoveSection(active!.id);
                     }}
                   >
@@ -910,6 +900,8 @@ function DocumentDraftEditor({
             draft={documentDraft}
             sectionId={moveSection}
             state={collaboration.sectionMove}
+            disabled={orderingUnavailable} onGestureStart={beginOrdering}
+            scopeKey={`${receipt.content.id}:${receipt.content.generation}`}
             onMove={async (proposal) => {
               const result = await collaboration.moveSection(proposal);
               setSectionNotice(
@@ -936,6 +928,8 @@ function DocumentDraftEditor({
               all.find((group) => group.blockId === moveBlock)?.title ?? "block"
             }
             state={collaboration.move}
+            disabled={orderingUnavailable} onGestureStart={beginOrdering}
+            scopeKey={`${receipt.content.id}:${receipt.content.generation}`}
             onMove={collaboration.moveBlock}
             onCheck={() => void collaboration.checkMove()}
             onReview={collaboration.reviewMove}
