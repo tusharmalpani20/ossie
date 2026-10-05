@@ -181,6 +181,16 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     || !!deletingScreen || !!deletingChapter || !!deletingGuide;
   const guideBodyPreparing = () => active?.fields.some(field => field.path.type === "guide"
     && field.path.field === "body" && collaboration.getLabelValue(field.path) === null) ?? false;
+  // An ordering review stays usable while open; other staged work still fences it.
+  const orderingUnavailable = !draft || insertionDisabled || guideBodyPreparing() || !!collaboration.error
+    || publication.blocked || publication.overlayOpen || preview.requested || previewGenerationChanged
+    || outlineOpen || discard || guideReview || !!placement || !!chapterPlacement
+    || !!replacingScreen || !!duplicatingScreen || !!deletingScreen || !!deletingChapter || !!deletingGuide;
+  const orderingReady = useRef(false); orderingReady.current = !orderingUnavailable;
+  function beginOrdering() {
+    collaboration.boundary();
+    return orderingReady.current && !collaboration.hasUnconfirmedChanges();
+  }
   const deleteDisabled = !draft || insertionDisabled || guideBodyPreparing() || !!collaboration.error || publication.blocked
     || publication.overlayOpen || preview.requested || previewGenerationChanged || stagedDialogOpen;
   function readyToDelete() {
@@ -255,12 +265,12 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     setNotice(""); collaboration.boundary(); collaboration.dismissDemoScreen(); setDuplicatingScreen(screen.id);
   }
   function openMove() {
-    if (!screen || insertionDisabled) return;
-    setNotice(""); collaboration.boundary(); collaboration.dismissDemoScreenMove(); setMovingScreen(screen.id);
+    if (!screen || !beginOrdering()) return;
+    setNotice(""); collaboration.dismissDemoScreenMove(); setMovingScreen(screen.id);
   }
   function openChapterMove() {
-    if (!chapter || insertionDisabled) return;
-    setNotice(""); collaboration.boundary(); collaboration.dismissDemoChapterMove(); setMovingChapter(chapter.id);
+    if (!chapter || !beginOrdering()) return;
+    setNotice(""); collaboration.dismissDemoChapterMove(); setMovingChapter(chapter.id);
   }
   function openScreenDeletion() {
     if (!screen || insertionDisabled) return;
@@ -355,9 +365,9 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
           {screen && <Button ref={addGuideTrigger} disabled={insertionDisabled || loadedScreen !== screen.id} onClick={openGuidePlacement}>Add Guide</Button>}
           {screen && <Button variant="neutral" disabled={insertionDisabled} onClick={openReplacement}>Replace screenshot</Button>}
           {screen && <Button variant="neutral" disabled={insertionDisabled} onClick={openDuplication}>Duplicate Screen</Button>}
-          {screen && <Button variant="neutral" disabled={insertionDisabled} onClick={openMove}>Move Screen</Button>}
+          {screen && <Button variant="neutral" disabled={orderingUnavailable} onClick={openMove}>Move Screen</Button>}
           {screen && <Button variant="danger" disabled={insertionDisabled} onClick={openScreenDeletion}>Delete Screen</Button>}
-          {chapter && active?.id !== "draft" && <Button variant="neutral" disabled={insertionDisabled} onClick={openChapterMove}>Move Chapter</Button>}
+          {chapter && active?.id !== "draft" && <Button variant="neutral" disabled={orderingUnavailable} onClick={openChapterMove}>Move Chapter</Button>}
           {chapter && active?.id !== "draft" && <Button variant="danger" disabled={insertionDisabled} onClick={openChapterDeletion}>Delete Chapter</Button>}
           <Button className="demo-outline-toggle" variant="neutral" disabled={destinationDirty || guideAppearance.dirty || moving} onClick={() => setOutlineOpen(true)}>Choose Chapter &amp; Screen</Button>
           </div>
@@ -437,11 +447,13 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
         const id = await collaboration.createDemoChapter(input, anchor, revision); focusInserted.current = { id, type: "chapter" }; setSelected(id); setNotice("Chapter added at the reviewed position.");
       }} onCheck={() => void collaboration.checkDemoChapter()} onReview={collaboration.dismissDemoChapter} onClose={() => { collaboration.dismissDemoChapter(); setChapterPlacement(null); }} />}
     {movingScreen && draft && <DemoScreenMoveDialog draft={draft} screenId={movingScreen} state={collaboration.demoScreenMove} stale={collaboration.stale}
+      disabled={orderingUnavailable} onGestureStart={beginOrdering} scopeKey={`${receipt.content.id}:${receipt.content.generation}`}
       onPrepare={collaboration.reviewDemoScreenMove} onMove={async (value, from, to, revision) => {
         const id = await collaboration.moveDemoScreen(value, from, to, revision); focusInserted.current = { id, type: "screen" }; setSelected(id); setNotice("Screen moved to the reviewed position.");
       }} onCheck={() => void collaboration.checkDemoScreenMove()} onReview={collaboration.dismissDemoScreenMove}
       onClose={() => { collaboration.dismissDemoScreenMove(); setMovingScreen(null); }} />}
     {movingChapter && draft && <DemoChapterMoveDialog draft={draft} chapterId={movingChapter} state={collaboration.demoChapterMove} stale={collaboration.stale}
+      disabled={orderingUnavailable} onGestureStart={beginOrdering} scopeKey={`${receipt.content.id}:${receipt.content.generation}`}
       onPrepare={collaboration.reviewDemoChapterMove} onMove={async (value, from, to, revision) => {
         await collaboration.moveDemoChapter(value, from, to, revision); setNotice("Chapter moved to the reviewed position.");
       }} onCheck={() => void collaboration.checkDemoChapterMove()} onReview={collaboration.dismissDemoChapterMove}
