@@ -193,4 +193,10 @@ review UI now implement both kinds, including Member entry, paused original
 editing and exact GET-only recovery. Scoped PostgreSQL acceptance passes10groups;
 final focused client/shared/server checks pass27/353 and required workspace
 checks pass. Eighteen matching Doop references are screenshot reviewed. Actual
-live room/browser acceptance remains pending; commits remain local.
+real portal/API/Hocuspocus acceptance covers both kinds, Member creation,
+independent editing, peer-stale review and GET-only refresh recovery. Final
+9Contents/5receipts/12History-Audit pairs/21media claims reconcile with declared
+edits. Local `d5d526b` corrects cleared-title preservation and explicit retry
+review; controller10/67 and required workspace checks pass. Owned runtime and
+browsers are closed. Six-theme/native zoom/touch and broader failure acceptance
+remain limited as recorded; commits remain local and the complete goal continues.

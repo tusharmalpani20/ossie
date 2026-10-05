@@ -1,7 +1,8 @@
 # Slice096: whole Document and Demo duplication
 
 Status: shared clone, server and review UI implemented locally; scoped database
-acceptance passes. Full live browser/room acceptance remains pending. This follows
+acceptance passes. Real portal/collaboration browser paths pass within the limits
+below. This follows
 slice095's verified source-link work and does not narrow the application goal.
 
 ## Purpose and contract
@@ -206,3 +207,72 @@ are retained under `/tmp/ossie-content-duplicate-live-096`; teardown reported no
 incomplete cleanup. It is not restarted. A fresh fixture will correct the
 ArrayBuffer hashing call after offline verification; live acceptance remains
 pending.
+
+## Real portal and collaboration acceptance
+
+The fresh096b fixture corrected the original setup hash TypeError using
+`Buffer.from(ArrayBuffer)`; its offline preflight reproduced that failure and
+verified the correction before the separate authorized launch. It used real
+built portal/API/Hocuspocus, its own new schema and literal001–056+059+060,
+loopback-only port33783, private synthetic Owner/Member browser sessions and a
+fixed15minute expiry. No lifecycle, public Link, capture or denied fixture work
+was performed. Original096 remained terminal.
+
+Actual browser paths cover saved and library entry, settled Document editor
+entry, populated and empty both-kind creation, Member Demo creation, explicit
+Open copy and independent Document-title/Demo-Screen-title saves. A Document
+source-link proposal disabled whole-content duplication; discarding it restored
+entry without saving that proposal. Editor review made the source inert. A peer
+saved source-title edit caused the frozen older POST to reject as stale; explicit
+fresh review retained the proposed copy title and displayed revision2.
+
+Offline review preserves input and requires reconnect/review. Network-aborted
+creation locks source/title, Cancel and Escape. Reload and reopening the same
+source restores the original UUID and title, then checks by GET only. This
+exercise verifies confirmed absence, not a lost response after durable commit;
+the latter remains covered by controller/store tests rather than this browser
+run. Filtered method/URL/status evidence is retained without headers or cookies.
+
+Live checks led to two minimal controller corrections in local `d5d526b`:
+suggest the title only on the first review, preserving a deliberately cleared
+field across refresh; require explicit fresh review after failure/confirmed
+absence, preventing passive authority refresh from enabling another attempt.
+Both regressions failed before correction. Focused controller checks pass10/67;
+required `bun run check` passes after the final changes. Logs are
+`/tmp/ossie-duplicate-{blank-title,explicit-review}-{red,green,check}-096.log`.
+Native keyboard clearing shows the invalid field/error and submits no copy;
+CLI empty-fill observations are not treated as proof of native input delivery.
+Before/after periodic-refresh snapshots show creation remains disabled after
+confirmed absence until Retry review is clicked.
+
+Root inspected actual desktop1280×800, narrow390×844 and recovery320×568
+screenshots against the matching Doop references. Source panels, literal titles,
+counts, empty illustrations, invalid/recovery treatment and actions retain the
+shared theme/control anatomy. Production follows the shared narrow bottom-sheet
+placement; long review content scrolls between a reachable header/footer.
+Read-only DOM bounds confirm no page horizontal overflow and44px-or-larger
+actions; saved/library dismissal returns focus to its invoker after settling.
+Scoped actual review/recovery axe audits have0violations and1incomplete check
+each. This is default-theme/browser-width evidence, not six-theme, native zoom,
+touch, full-page accessibility or every media/permission failure acceptance.
+
+Offline independent inspection of actual observer artifacts verifies final
+9Contents,5receipt-backed copies,12linked History/Audit pairs,21exact media
+claims and Project revision5→13, matching5creations+3declared native edits.
+The original Document was intentionally renamed by Member; the first Document
+copy title and Member Demo copy's first Screen title were edited independently.
+All other content and both original PNG/GIF hashes remain unchanged. Fresh
+authoring IDs, all seven Document canonical payloads/rich marks/Crop/source,
+Demo destination remapping and empty containers match initial source records.
+Immutable initial receipts retain their original titles/revision1, with exact
+receipt/proposal digests. No additional durable copies resulted from aborted or
+stale attempts. Canonical rich structures and encoded hashes do not independently
+prove every copied native container identity; shared native tests cover that
+boundary. Reports are in
+`/tmp/ossie-content-duplicate-live-096b/artifacts/offline-verification-{first-three,final}.json`.
+
+Both owned browsers closed. The matching owned PID40912 received SIGTERM;
+handle39897 exited0 after its cleanup. Retained identity is terminal with no
+cleanup-incomplete reason; its own schema and registered media were removed.
+No restart/extension is authorized for096/096b. Broader application features,
+remaining acceptance and deployment/push boundaries remain required.
