@@ -504,6 +504,7 @@ export function CaptureControls({
                   <CaptureReview
                     key={capture.session?.id}
                     capture={capture}
+                    connection={connection}
                     disabled={reviewDisabled}
                     onFinish={finish}
                     onBack={() => setReview(false)}

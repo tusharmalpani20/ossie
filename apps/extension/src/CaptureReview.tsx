@@ -13,7 +13,8 @@ import {
   DialogFooter,
 } from "@ossie/ui/components/dialog";
 import { request } from "./runtime-client";
-import { connectionError } from "./extension-types";
+import { CaptureFinishDestination } from "./CaptureFinishDestination";
+import { connectionError, type ConnectionState } from "./extension-types";
 import type {
   CaptureAction,
   CaptureActionPage,
@@ -25,12 +26,14 @@ import type {
 type Reviewed = CaptureSelection & { source: CaptureAction };
 export function CaptureReview({
   capture,
+  connection,
   disabled,
   onFinish,
   onBack,
   onError,
 }: {
   capture: CaptureSnapshot;
+  connection: ConnectionState | null;
   disabled: boolean;
   onFinish: (proposal: CaptureFinishProposal) => void;
   onBack: () => void;
@@ -50,6 +53,7 @@ export function CaptureReview({
     [retry, setRetry] = useState(0),
     [previewRetry, setPreviewRetry] = useState(0);
   const [proposal, setProposal] = useState<CaptureFinishProposal | null>(null);
+  const [proposalContext, setProposalContext] = useState<string | null>(null);
   const alive = useRef(false),
     epoch = useRef(0),
     previewReads = useRef(0),
@@ -58,6 +62,11 @@ export function CaptureReview({
   const onErrorRef = useRef(onError);
   onErrorRef.current = onError;
   const sessionId = capture.session?.id;
+  const existing = capture.scope.destination?.type === "existing";
+  const finishContext = JSON.stringify([capture.scope, capture.session,
+    connection?.instance?.id, connection?.instance?.origin, connection?.user?.id,
+    connection?.sessionExpiresAt, connection?.pendingSignIn, connection?.exchangeUnknown, connection?.signoutUnknown]);
+  useEffect(() => { setProposal(null); setProposalContext(null); }, [finishContext]);
   useEffect(() => {
     alive.current = true;
     const version = ++epoch.current;
@@ -182,7 +191,7 @@ export function CaptureReview({
     setSelected(next[Math.min(index, next.length - 1)]?.actionId ?? null);
   }
   function finish() {
-    if (disabled || loading || error) return;
+    if (disabled || loading || error || existing) return;
     const invalid: Record<string, string> = {};
     if (!title.trim() || title.trim().length > 255)
       invalid.title = "Enter a title from 1 to 255 characters.";
@@ -214,6 +223,7 @@ export function CaptureReview({
       );
       return;
     }
+    setProposalContext(finishContext);
     setProposal({
       title: title.trim(),
       summary: summary.trim(),
@@ -231,10 +241,12 @@ export function CaptureReview({
         {capture.scope.kind === "document" ? "Steps" : "Screens"}
       </h2>
       <p>
-        Confirm the order, instructions and screenshot descriptions before
-        creating a new private Draft. Original images are already in the Project
-        Media Library.
+        Confirm the order, instructions and screenshot descriptions before{" "}
+        {existing ? "adding to the original private Draft" : "creating a new private Draft"}.
+        Original images are already in the Project Media Library.
       </p>
+      {existing && <CaptureFinishDestination connection={connection} capture={capture} disabled={disabled}
+        onAccessLost={() => onErrorRef.current("Check access to the original capture destination.")} />}
       {loading ? (
         <p role="status">Loading all confirmed actions in pages of 25…</p>
       ) : error ? (
@@ -250,7 +262,7 @@ export function CaptureReview({
         </div>
       ) : (
         <>
-          <Field
+          {!existing && <><Field
             id="capture-review-title"
             label={`New ${capture.scope.kind === "document" ? "Document" : "Demo"} title`}
             error={fields.title}
@@ -291,6 +303,7 @@ export function CaptureReview({
               onChange={(event) => setSummary(event.target.value)}
             />
           </Field>
+          </>}
           <div className="capture-review-outline">
             <h3>
               {items.length} selected of{" "}
@@ -450,8 +463,8 @@ export function CaptureReview({
             </p>
           )}
           <p>
-            Annotations, redaction, retake and adding to an existing Draft are
-            not available here.
+            {existing ? "Adding to this existing Draft is unavailable. Keep this capture for recovery."
+              : "Annotations, redaction, retake and adding to an existing Draft are not available here."}
           </p>
         </>
       )}
@@ -461,13 +474,13 @@ export function CaptureReview({
         </Button>
         <Button
           ref={finishButton}
-          disabled={disabled || loading || !!error || !items.length}
+          disabled={disabled || loading || !!error || !items.length || existing}
           onClick={finish}
         >
-          Finish new Draft
+          {existing ? `Add ${items.length} ${capture.scope.kind === "document" ? "Steps" : "Screens"}` : "Finish new Draft"}
         </Button>
       </div>
-      {proposal && (
+      {proposal && !existing && proposalContext === finishContext && (
         <Dialog
           open
           onOpenChange={(open) => {
@@ -505,6 +518,7 @@ export function CaptureReview({
               <Button
                 disabled={disabled}
                 onClick={() => {
+                  if (disabled || existing || proposalContext !== finishContext) return;
                   const reviewed = proposal;
                   setProposal(null);
                   onFinish(reviewed);
