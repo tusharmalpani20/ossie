@@ -6,7 +6,8 @@ import type { CaptureScope } from "./capture-types";
 import type { ConnectionState, Organization, Project, CollectionPage } from "./extension-types";
 import { instanceHostPermission, normalizeInstanceOrigin } from "./instance-origin";
 import { validateCaptureDestination, validateCaptureDestinationCollection, validateCaptureDestinationReview,
-  type CaptureDestination, type CaptureDestinationCollectionQuery } from "@ossie/shared";
+  validateCaptureTarget, validateCaptureParentPage, validateCaptureEntryPage,
+  type CaptureTarget, type CaptureDestination, type CaptureDestinationCollectionQuery } from "@ossie/shared";
 
 type Handoff = { verifier: string; credential: string; challenge: string; credentialDigest: string; exchangeUnknown: boolean };
 type StoredConnection = { version: 1; instance: ConnectionState["instance"]; user: ConnectionState["user"]; credential: string | null; sessionExpiresAt: string | null; organization: Organization | null; project: Project | null; handoff: Handoff | null; signoutUnknown: boolean };
@@ -176,6 +177,45 @@ async function captureDestinationReview(args: Record<string, unknown>) {
     current.project.organizationId !== value.organization.id) throw new BrokerError("The selected capture destination scope changed. Review it again.", 403);
   return review;
 }
+async function captureChoices(args: Record<string, unknown>, operation: "parents" | "entries") {
+  const required = operation === "parents" ? ["action", "target"] : ["action", "target", "parentId"];
+  const keys = Reflect.ownKeys(args);
+  if ((Object.getPrototypeOf(args) !== Object.prototype && Object.getPrototypeOf(args) !== null) ||
+    !required.every(key => keys.includes(key)) || keys.some(key => typeof key !== "string" || ![...required, "page"].includes(key)) ||
+    (args.page !== undefined && (typeof args.page !== "number" || !Number.isSafeInteger(args.page) || args.page < 1 || args.page > 1000000))) {
+    throw new BrokerError("Choose a valid capture destination page.", 422);
+  }
+  let target: CaptureTarget;
+  try { target = validateCaptureTarget(args.target); }
+  catch { throw new BrokerError("Choose a valid capture destination target.", 422); }
+  const validId = (id: unknown): id is string => typeof id === "string" && /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/.test(id);
+  const parentId = operation === "entries" ? args.parentId : null;
+  if (operation === "entries" && !validId(parentId)) throw new BrokerError("Choose a valid destination Section or Chapter.", 422);
+  const pageNumber = args.page === undefined ? 1 : args.page as number;
+  // Own the target and primitive query before awaiting protected storage or HTTP.
+  const value = await read(), auth = requireSignedIn(value);
+  if (!value.organization || !value.project || !validId(value.organization.id) || !validId(value.project.id) ||
+    value.project.organizationId !== value.organization.id) throw new BrokerError("Choose an authorized Project before reviewing destinations.", 403);
+  const params = new URLSearchParams({ kind: target.kind, generation: String(target.expectedGeneration),
+    revision: String(target.expectedRevision), page: String(pageNumber) });
+  if (parentId !== null) params.set("parentId", parentId as string);
+  let raw: unknown;
+  try {
+    raw = await api(auth.origin, `/api/extension/projects/${value.project.id}/capture-destinations/${target.contentId}/${operation}?${params}`, auth.credential);
+  } catch (failure) {
+    throw new BrokerError("Capture destination choices could not be confirmed. Check this selected Project again.", failure instanceof BrokerError ? failure.status : 0);
+  }
+  const scope = { projectId: value.project.id, target, page: pageNumber };
+  const result = operation === "parents" ? validateCaptureParentPage(raw, scope)
+    : validateCaptureEntryPage(raw, { ...scope, parentId: parentId as string });
+  if (!result) throw new BrokerError("Capture destination choices could not be confirmed. Check this selected Project again.");
+  const current = await read();
+  if (current.instance?.origin !== auth.origin || current.instance.id !== value.instance!.id ||
+    current.credential !== auth.credential || current.user?.id !== value.user!.id || current.signoutUnknown ||
+    current.organization?.id !== value.organization.id || current.project?.id !== value.project.id ||
+    current.project.organizationId !== value.organization.id) throw new BrokerError("The selected capture destination scope changed. Review it again.", 403);
+  return result;
+}
 const capture = new CaptureController(new CaptureStorage(chrome.storage.local), new CaptureTransport(async (scope) => {
   const value = await read(), auth = requireSignedIn(value);
   if (value.instance!.id !== scope.instanceId || auth.origin !== scope.origin || value.user!.id !== scope.actorId) throw new CaptureError("Sign in as the original capture author at the original instance to recover this capture.", 401);
@@ -199,6 +239,8 @@ async function captureAction(args: Record<string, unknown>, sender: chrome.runti
   switch (args.action) {
     case "captureDestinations": return captureDestinations(args);
     case "captureDestinationReview": return captureDestinationReview(args);
+    case "captureParents": return captureChoices(args, "parents");
+    case "captureEntries": return captureChoices(args, "entries");
     case "captureState": await refreshCaptureShortcut(); return capture.state();
     case "captureStart": return capture.start(args.kind);
     case "capturePause": return capture.pause();
