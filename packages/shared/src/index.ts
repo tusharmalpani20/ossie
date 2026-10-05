@@ -128,3 +128,4 @@ export * from './capture-destination-review';
 export * from './capture-destination-choices';
 
 export * from './capture-finish-review';
+export * from './document-block-duplication';
