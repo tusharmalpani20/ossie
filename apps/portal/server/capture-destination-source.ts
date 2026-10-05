@@ -1,4 +1,4 @@
-import type { SQL } from 'bun';
+import type { SQL, TransactionSQL } from 'bun';
 import { decodeDraft, validateCaptureDestinationCollection, type CaptureDestinationContent, type CaptureTarget } from '@ossie/shared';
 import { ApiError, assertCurrentSession, authenticatedMutation, type Session } from './core';
 import { unavailableContent } from './content-validation';
@@ -23,23 +23,27 @@ export function checkedCaptureSource(source: CaptureReviewSource, projectId: str
     return { content, state: source.state };
   } catch { throw unavailableCaptureDestination(); }
 }
+/** Caller must already hold an authenticated transaction; Project/Content/session checks stay here. */
+export async function readCaptureDestinationSourceInTransaction(tx: TransactionSQL, auth: Session, projectId: string,
+  target: CaptureTarget, signal: AbortSignal): Promise<CaptureReviewSource> {
+  captureReadNotAborted(signal);
+  const project = await projectAccess(tx, auth, projectId);
+  captureReadNotAborted(signal);
+  const row = (await tx`SELECT c.id::text,c.project_id::text AS "projectId",c.organization_id::text AS "organizationId",
+    c.kind,c.title,c.generation,c.revision,d.schema_version AS "schemaVersion",d.generation AS "draftGeneration",
+    d.revision AS "draftRevision",d.project_id::text AS "draftProjectId",d.encoded_state AS state
+    FROM contents c JOIN content_drafts d ON d.content_id=c.id
+    WHERE c.id=${target.contentId} AND c.project_id=${projectId} AND c.deleted_at IS NULL FOR UPDATE OF c,d`)[0];
+  if (!row || row.kind !== target.kind) throw unavailableContent();
+  if (row.organizationId !== project.organizationId || row.draftProjectId !== projectId
+    || row.generation !== row.draftGeneration || row.revision !== row.draftRevision) throw unavailableCaptureDestination();
+  await assertCurrentSession(tx, auth);
+  captureReadNotAborted(signal);
+  return { content: { id: row.id, projectId: row.projectId, kind: row.kind, title: row.title, generation: row.generation, revision: row.revision },
+    state: new Uint8Array(row.state), schemaVersion: row.schemaVersion };
+}
 /** Active same-Project encoded snapshot. Does not prepare Guide bodies or write any authoring state. */
 export async function readCaptureDestinationSource(db: SQL, auth: Session, projectId: string, target: CaptureTarget, signal: AbortSignal): Promise<CaptureReviewSource> {
   captureReadNotAborted(signal);
-  return authenticatedMutation(db, auth, async tx => {
-    const project = await projectAccess(tx, auth, projectId);
-    captureReadNotAborted(signal);
-    const row = (await tx`SELECT c.id::text,c.project_id::text AS "projectId",c.organization_id::text AS "organizationId",
-      c.kind,c.title,c.generation,c.revision,d.schema_version AS "schemaVersion",d.generation AS "draftGeneration",
-      d.revision AS "draftRevision",d.project_id::text AS "draftProjectId",d.encoded_state AS state
-      FROM contents c JOIN content_drafts d ON d.content_id=c.id
-      WHERE c.id=${target.contentId} AND c.project_id=${projectId} AND c.deleted_at IS NULL FOR UPDATE OF c,d`)[0];
-    if (!row || row.kind !== target.kind) throw unavailableContent();
-    if (row.organizationId !== project.organizationId || row.draftProjectId !== projectId
-      || row.generation !== row.draftGeneration || row.revision !== row.draftRevision) throw unavailableCaptureDestination();
-    await assertCurrentSession(tx, auth);
-    captureReadNotAborted(signal);
-    return { content: { id: row.id, projectId: row.projectId, kind: row.kind, title: row.title, generation: row.generation, revision: row.revision },
-      state: new Uint8Array(row.state), schemaVersion: row.schemaVersion };
-  });
+  return authenticatedMutation(db, auth, tx => readCaptureDestinationSourceInTransaction(tx, auth, projectId, target, signal));
 }
