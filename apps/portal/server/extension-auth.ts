@@ -1,6 +1,7 @@
 import { captureFinishRoutes } from "./capture-finish";
 import { capturePreviewRoutes } from "./capture-preview";
 import { captureDestinationCollectionRoutes } from "./capture-destinations";
+import { captureDestinationReviewRoutes, readCaptureReviewSource } from "./capture-destination-review";
 import { contentRoutes } from "./contents";
 import type { SQL, TransactionSQL } from "bun";
 import { ApiError, assertCurrentSession, audit, authenticatedMutation, requiredId, type Session } from "./core";
@@ -126,6 +127,9 @@ export async function extensionRoutes(db: SQL, storage: MediaStorage, request: R
     if (capture) { for (const [key, value] of headers) capture.headers.set(key, value); return capture; }
     const destinations = await captureDestinationCollectionRoutes(request, auth, (target, actor) => contentRoutes(db, target, actor, origin));
     if (destinations) { for (const [key, value] of headers) destinations.headers.set(key, value); return destinations; }
+    const destinationReview = await captureDestinationReviewRoutes(request, auth,
+      (actor, projectId, destination, signal) => readCaptureReviewSource(db, actor, projectId, destination, signal));
+    if (destinationReview) { for (const [key, value] of headers) destinationReview.headers.set(key, value); return destinationReview; }
     if (url.pathname === "/api/extension/organizations" && request.method === "GET") return respond(await organizations(db, auth, url));
     const organization = /^\/api\/extension\/organizations\/([^/]+)$/.exec(url.pathname);
     if (organization && request.method === "GET") {
