@@ -1,4 +1,5 @@
 import * as Y from 'yjs';
+import { cloneNativeValue } from './native-value-clone';
 import type { DocumentBlock, DocumentStep } from './draft-types';
 import { DRAFT_MAX_ACTIONS, DRAFT_MAX_STATE_BYTES, draftId, invalidDraft, materializeDraft } from './draft-validation';
 import { DocumentMoveConflict, validateDocumentBlockPlacement, type DocumentBlockPlacement } from './document-ordering';
@@ -23,38 +24,11 @@ export function copiedDocumentBlock(source: DocumentBlock, newBlockId: string, n
   return copy;
 }
 
-/** Clone visible native content, including formatting objects, without transplanting Yjs history. */
-function freshValue(value: unknown): unknown {
-  if (value instanceof Y.XmlText) {
-    const copy = new Y.XmlText();
-    copy.applyDelta(structuredClone(value.toDelta()));
-    return copy;
-  }
-  if (value instanceof Y.XmlElement) {
-    const copy = new Y.XmlElement(value.nodeName);
-    for (const [key, attribute] of Object.entries(value.getAttributes())) copy.setAttribute(key, structuredClone(attribute));
-    copy.insert(0, value.toArray().map(child => freshValue(child) as Y.XmlElement | Y.XmlText));
-    return copy;
-  }
-  if (value instanceof Y.XmlFragment) {
-    const copy = new Y.XmlFragment();
-    copy.insert(0, value.toArray().map(child => freshValue(child) as Y.XmlElement | Y.XmlText));
-    return copy;
-  }
-  if (value instanceof Y.Text) return new Y.Text(value.toString());
-  if (value instanceof Y.Array) {
-    const copy = new Y.Array<unknown>();
-    copy.insert(0, value.toArray().map(freshValue));
-    return copy;
-  }
-  if (value instanceof Y.Map) return new Y.Map([...value.entries()].map(([key, entry]) => [key, freshValue(entry)]));
-  return structuredClone(value);
-}
 
 function insertCopy(doc: Y.Doc, sourceId: string, block: DocumentBlock, placement: DocumentBlockPlacement, index: number, origin: object) {
   const root = doc.getMap('draft'), blocks = root.get('blocks') as Y.Map<Y.Map<unknown>>;
   const sections = root.get('sections') as Y.Map<Y.Map<unknown>>;
-  const copy = freshValue(blocks.get(sourceId)!) as Y.Map<unknown>;
+  const copy = cloneNativeValue(blocks.get(sourceId)!) as Y.Map<unknown>;
   copy.set('id', block.id);
   copy.set('deleted', false);
   if (block.type === 'step') {
