@@ -3,6 +3,7 @@ import type { DocumentBlock } from '@ossie/shared';
 import { Button } from '@ossie/ui/components/button';
 import { DocumentBodyRenderer } from './DocumentBodyRenderer';
 import { DocumentAnnotatedImage } from './DocumentAnnotatedImage';
+import { DocumentAnnotationLabels } from './DocumentAnnotationLabels';
 import { DocumentHeader } from './DocumentHeader';
 import { DocumentDivider } from './DocumentDivider';
 
@@ -27,6 +28,7 @@ export function DocumentBlockDuplicationSnapshot({ block, projectId, onReady, on
         : block.type === 'step' ? <DocumentAnnotatedImage key={src} src={src} altText={block.altText} decorative={block.decorative} annotations={block.annotations} crop={block.crop}
           onLoad={() => onReady?.(true)} onError={imageFailed} />
           : block.type === 'gif' ? <img className="content-image" src={src} alt={block.decorative ? '' : block.altText} onLoad={() => onReady?.(true)} onError={imageFailed} /> : null}
+      {failed && block.type === 'step' && !!block.annotations.length && <div className="document-highlight-labels"><DocumentAnnotationLabels annotations={block.annotations} /></div>}
       {(block.type === 'step' || block.type === 'gif') && <p className="content-meta"><strong>{block.decorative ? 'Decorative image' : 'Informative image'}</strong>{!block.decorative && <>: <span className="document-block-duplicate-literal">{block.altText}</span></>}</p>}
     </>}
     {block.type === 'step' && <>

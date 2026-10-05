@@ -1,4 +1,5 @@
-import { AnnotationOverlay, annotationKind } from "./AnnotationOverlay";
+import { AnnotationOverlay } from "./AnnotationOverlay";
+import { DocumentAnnotationLabels } from "./DocumentAnnotationLabels";
 import { useState, type SyntheticEvent } from "react";
 import { cropProjection } from "./document-crop";
 import type { DocumentAnnotation, DocumentCrop } from "@ossie/shared";
@@ -89,20 +90,7 @@ export function DocumentAnnotatedImage({
       )}
       {!!annotations.length && (
         <figcaption className="document-highlight-labels">
-          <strong>Annotations:</strong>
-          {annotations.some((mark) => mark.type === "blur") && (
-            <p>
-              Blur changes appearance only. The original screenshot still
-              contains these pixels.
-            </p>
-          )}
-          <ol>
-            {annotations.map((mark, index) => (
-              <li key={mark.id}>
-                {annotationKind(mark.type)} {index + 1}: {mark.label}
-              </li>
-            ))}
-          </ol>
+          <DocumentAnnotationLabels annotations={annotations} />
         </figcaption>
       )}
     </figure>
