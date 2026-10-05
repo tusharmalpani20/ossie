@@ -1,3 +1,5 @@
+import { useDraftBlockDuplication } from "./useDraftBlockDuplication";
+import { documentBlockKindName } from "./document-block-duplication-review";
 import { ContentDeleteButton } from "./ContentDeleteButton";
 import { useDraftBlockDeletions } from "./useDraftBlockDeletions";
 import { DraftSelectedBodyEditor } from "./DraftSelectedBodyEditor";
@@ -215,7 +217,11 @@ function DocumentDraftEditor({
     draft: documentDraft, activeId: active?.id, projectId: receipt.content.projectId,
     collaboration, onSelect: setSelected, onNotice: setSectionNotice,
   });
-  const stagedDialog = !!moveSection || !!moveBlock || discard || outlineOpen ||
+  const blockDuplication = useDraftBlockDuplication({
+    draft: documentDraft, activeId: active?.id, projectId: receipt.content.projectId, contentId: receipt.content.id, collaboration,
+    onSelect: id => { setSelected(id); setFocusInserted(id); }, onNotice: setSectionNotice, onAccessLost,
+  });
+  const stagedDialog = blockDuplication.isOpen || !!moveSection || !!moveBlock || discard || outlineOpen ||
     sectionCreation.isOpen || stepCreation.isOpen || headerCreation.isOpen ||
     dividerCreation.isOpen || gifCreation.isOpen || calloutCreation.isOpen ||
     [sectionDeletion, stepDeletion, textDeletion, calloutDeletion, headerDeletion, gifDeletion, dividerDeletion]
@@ -428,33 +434,33 @@ function DocumentDraftEditor({
           Reconnect &amp; check
         </Button>
       </div>
-      {collaboration.gif.unknown && ((!gifCreation.isOpen && !gifDeletion.isOpen) || collaboration.stale) && (
+      {collaboration.gif.unknown && ((!gifCreation.isOpen && !gifDeletion.isOpen && !(blockDuplication.isOpen && blockDuplication.kind === "gif")) || collaboration.stale) && (
         <Button variant="neutral" disabled={collaboration.gif.pending} onClick={() => void collaboration.checkGif()}>Check GIF change status</Button>
       )}
-      {collaboration.gif.error && ((!gifCreation.isOpen && !gifDeletion.isOpen) || collaboration.stale) && !collaboration.gif.unknown && !collaboration.historyUnavailable && (
+      {collaboration.gif.error && ((!gifCreation.isOpen && !gifDeletion.isOpen && !(blockDuplication.isOpen && blockDuplication.kind === "gif")) || collaboration.stale) && !collaboration.gif.unknown && !collaboration.historyUnavailable && (
         <p className="form-error" role="alert">{collaboration.gif.error}</p>
       )}
-      {collaboration.divider.unknown && ((!dividerCreation.isOpen && !dividerDeletion.isOpen) || collaboration.stale) && (
+      {collaboration.divider.unknown && ((!dividerCreation.isOpen && !dividerDeletion.isOpen && !(blockDuplication.isOpen && blockDuplication.kind === "divider")) || collaboration.stale) && (
         <Button variant="neutral" disabled={collaboration.divider.pending} onClick={() => void collaboration.checkDivider()}>Check Divider change status</Button>
       )}
-      {collaboration.divider.error && ((!dividerCreation.isOpen && !dividerDeletion.isOpen) || collaboration.stale) && !collaboration.divider.unknown && !collaboration.historyUnavailable && (
+      {collaboration.divider.error && ((!dividerCreation.isOpen && !dividerDeletion.isOpen && !(blockDuplication.isOpen && blockDuplication.kind === "divider")) || collaboration.stale) && !collaboration.divider.unknown && !collaboration.historyUnavailable && (
         <p className="form-error" role="alert">{collaboration.divider.error}</p>
       )}
-      {collaboration.header.unknown && ((!headerCreation.isOpen && !headerDeletion.isOpen) || collaboration.stale) && (
+      {collaboration.header.unknown && ((!headerCreation.isOpen && !headerDeletion.isOpen && !(blockDuplication.isOpen && blockDuplication.kind === "header")) || collaboration.stale) && (
         <Button variant="neutral" disabled={collaboration.header.pending} onClick={() => void collaboration.checkHeader()}>Check Header change status</Button>
       )}
-      {collaboration.header.error && ((!headerCreation.isOpen && !headerDeletion.isOpen) || collaboration.stale) && !collaboration.header.unknown && !collaboration.historyUnavailable && (
+      {collaboration.header.error && ((!headerCreation.isOpen && !headerDeletion.isOpen && !(blockDuplication.isOpen && blockDuplication.kind === "header")) || collaboration.stale) && !collaboration.header.unknown && !collaboration.historyUnavailable && (
         <p className="form-error" role="alert">{collaboration.header.error}</p>
       )}
-      {collaboration.callout.unknown && ((!calloutCreation.isOpen && !calloutDeletion.isOpen) || collaboration.stale) && (
+      {collaboration.callout.unknown && ((!calloutCreation.isOpen && !calloutDeletion.isOpen && !(blockDuplication.isOpen && blockDuplication.kind === "tip" || blockDuplication.isOpen && blockDuplication.kind === "alert")) || collaboration.stale) && (
         <Button variant="neutral" disabled={collaboration.callout.pending}
           onClick={() => void collaboration.checkCallout()}>Check callout insertion status</Button>
       )}
-      {collaboration.callout.error && ((!calloutCreation.isOpen && !calloutDeletion.isOpen) || collaboration.stale) &&
+      {collaboration.callout.error && ((!calloutCreation.isOpen && !calloutDeletion.isOpen && !(blockDuplication.isOpen && blockDuplication.kind === "tip" || blockDuplication.isOpen && blockDuplication.kind === "alert")) || collaboration.stale) &&
         !collaboration.callout.unknown && !collaboration.historyUnavailable && (
           <p className="form-error" role="alert">{collaboration.callout.error}</p>
         )}
-      {collaboration.step.unknown && ((!stepCreation.isOpen && !stepDeletion.isOpen) || collaboration.stale) && (
+      {collaboration.step.unknown && ((!stepCreation.isOpen && !stepDeletion.isOpen && !(blockDuplication.isOpen && blockDuplication.kind === "step")) || collaboration.stale) && (
         <Button variant="neutral" disabled={collaboration.step.pending}
           onClick={() => void collaboration.checkStep()}>Check Step change status</Button>
       )}
@@ -511,7 +517,7 @@ function DocumentDraftEditor({
       {collaboration.redaction.unknown && (
         <Button disabled={collaboration.redaction.pending} onClick={() => void collaboration.checkRedaction()}>Check True Redaction status</Button>
       )}
-      {collaboration.step.error && ((!stepCreation.isOpen && !stepDeletion.isOpen) || collaboration.stale) &&
+      {collaboration.step.error && ((!stepCreation.isOpen && !stepDeletion.isOpen && !(blockDuplication.isOpen && blockDuplication.kind === "step")) || collaboration.stale) &&
         !collaboration.step.unknown && !collaboration.historyUnavailable && (
           <p className="form-error" role="alert">{collaboration.step.error}</p>
         )}
@@ -568,7 +574,7 @@ function DocumentDraftEditor({
           Check move status
         </Button>
       )}
-      {collaboration.text.unknown && (!textDeletion.isOpen || collaboration.stale) && (
+      {collaboration.text.unknown && ((!textDeletion.isOpen && !(blockDuplication.isOpen && blockDuplication.kind === "text")) || collaboration.stale) && (
         <Button
           disabled={collaboration.text.pending}
           onClick={() => void collaboration.checkText()}
@@ -576,7 +582,7 @@ function DocumentDraftEditor({
           Check Text change status
         </Button>
       )}
-      {collaboration.text.error && (!textDeletion.isOpen || collaboration.stale) && !collaboration.historyUnavailable && (
+      {collaboration.text.error && ((!textDeletion.isOpen && !(blockDuplication.isOpen && blockDuplication.kind === "text")) || collaboration.stale) && !collaboration.historyUnavailable && (
         <div className="form-error" role="alert">
           <p>{collaboration.text.error}</p>
           {!moving && (
@@ -701,6 +707,11 @@ function DocumentDraftEditor({
                 Move this block
               </Button>
             )}
+            {active?.blockId && documentDraft && (() => {
+              const block = documentDraft.sections.flatMap(section => section.blocks).find(block => block.id === active.blockId);
+              return block && <Button variant="neutral" disabled={insertionDisabled || stagedDialog || publication.overlayOpen || publication.blocked}
+                onClick={() => blockDuplication.open(block)}>Duplicate {documentBlockKindName(block.type)}</Button>;
+            })()}
             {documentDraft &&
               !documentDraft.sections.some(
                 (section) => section.blocks.length,
@@ -892,6 +903,7 @@ function DocumentDraftEditor({
       {calloutCreation.dialog}
       {calloutDeletion.dialog}
       {textDeletion.dialog}
+      {blockDuplication.dialog}
       {stepDeletion.dialog}
       {stepCreation.dialog}
       {headerCreation.dialog}

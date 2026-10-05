@@ -1,7 +1,8 @@
+import { documentBlockDuplicationGap, type DocumentBlockDuplicationReview } from "./document-block-duplication-review";
 import { draftActionsUnresolved } from "./draft-actions-state";
 import type { DraftDemoScreenController } from "./draft-demo-screen-controller";
 import type { DraftGifController } from "./draft-gif-controller";
-import type { ActorDraftUndo, DocumentGifInput, DocumentStep, DocumentText, DocumentCallout, DocumentBlockPlacement, DocumentSectionPlacement } from "@ossie/shared";
+import type { ActorDraftUndo, DocumentBlock, DocumentGifInput, DocumentStep, DocumentText, DocumentCallout, DocumentBlockPlacement, DocumentSectionPlacement } from "@ossie/shared";
 import type { DraftSessionHistory } from "./draft-session-history";
 import type { DraftTextController } from "./draft-text-controller";
 import type { DraftCalloutController } from "./draft-callout-controller";
@@ -48,6 +49,30 @@ export function createDraftCreationActions(getRoom: () => CreationRoom | null) {
       throw new Error("The Draft changed. Reopen its current generation before continuing.");
   }
   return {
+    async reviewDocumentBlockDuplication(blockId: string, kind: DocumentBlock["type"], placement: DocumentBlockPlacement): Promise<DocumentBlockDuplicationReview> {
+      const room = prepare();
+      const controller = kind === "step" ? room.steps : kind === "header" ? room.headers : kind === "divider" ? room.dividers : kind === "gif" ? room.gifs : kind === "text" ? room.texts : room.callouts;
+      const result = await controller.reviewDeletion(blockId);
+      confirmed(room);
+      const block = result.draft.sections.flatMap(section => section.blocks).find(block => block.id === blockId);
+      const section = result.draft.sections.find(section => section.id === placement.sectionId);
+      if (!block || block.type !== kind || !section) throw new Error("The source or destination Section changed. Review the current Document.");
+      const index = placement.nextBlockId === null ? section.blocks.length : section.blocks.findIndex(block => block.id === placement.nextBlockId);
+      if (index < 0 || JSON.stringify(documentBlockDuplicationGap(result.draft, section.id, index)) !== JSON.stringify(placement))
+        throw new Error("The destination gap changed. Review the current source and position.");
+      return structuredClone({ draft: result.draft, block, placement, revision: result.revision });
+    },
+    async duplicateDocumentBlock(review: DocumentBlockDuplicationReview): Promise<string> {
+      const room = prepare(), { block, placement, revision } = structuredClone(review);
+      switch (block.type) {
+        case "step": { const result = await room.steps.duplicate(block, placement, revision); confirmed(room); room.history.confirmStep(result); return result.stepId; }
+        case "text": { const result = await room.texts.duplicate(block, placement, revision); confirmed(room); room.history.confirmText(result); return result.blockId; }
+        case "tip": case "alert": { const result = await room.callouts.duplicate(block, placement, revision); confirmed(room); room.history.confirmCallout(result); return result.blockId; }
+        case "header": { const result = await room.headers.duplicate(block, placement, revision); confirmed(room); room.history.confirmHeader(result); return result.headerId; }
+        case "divider": { const result = await room.dividers.duplicate(block, placement, revision); confirmed(room); room.history.confirmDivider(result); return result.dividerId; }
+        case "gif": { const result = await room.gifs.duplicate(block, placement, revision); confirmed(room); room.history.confirmGif(result); return result.gifId; }
+      }
+    },
     async insertText(placement: DocumentBlockPlacement) {
       const room = prepare();
       const result = await room.texts.create(placement);

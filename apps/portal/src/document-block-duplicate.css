@@ -1,0 +1,12 @@
+.document-block-duplicate-dialog { width: calc(100% - 2rem); max-width: 780px; overflow-wrap: anywhere; }
+.document-block-duplicate-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.document-block-duplicate-columns > section, .document-block-duplicate-controls, .document-block-duplicate-controls > label { display: grid; align-content: start; gap: 12px; min-width: 0; }
+.document-block-duplicate-snapshot { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--secondary-background); min-width: 0; }
+.document-block-duplicate-snapshot h3, .document-block-duplicate-snapshot .document-header-preview, .document-block-duplicate-literal { white-space: pre-wrap; }
+.document-block-duplicate-snapshot .content-meta { font-size: .875rem; }
+.document-block-duplicate-snapshot .document-annotated-image { width: 100%; }
+.document-block-duplicate-gap { display: grid; gap: 8px; padding: 12px; border-left: 3px solid var(--main); background: var(--secondary-background); }
+@media (max-width: 560px) {
+  .document-block-duplicate-columns { grid-template-columns: minmax(0, 1fr); }
+  .document-block-duplicate-dialog .document-dialog-actions > button { flex: 1 1 140px; }
+}
