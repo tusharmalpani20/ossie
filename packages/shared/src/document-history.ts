@@ -1,5 +1,5 @@
 import type { DocumentDraft } from "./draft-types";
-export type DocumentHistoryType = "demo-screen-replacement" | "demo-guide-destination" | "demo-chapter-deletion" | "demo-screen-deletion" | "demo-chapter-order" | "demo-screen-order" | "demo-chapter-insertion" | "demo-screen-insertion" | "creation" | "editing" | "block-order" | "text-insertion" | "text-deletion" | "step-insertion" | "step-deletion" | "callout-insertion" | "callout-deletion" | "header-insertion" | "header-deletion" | "divider-insertion" | "divider-deletion" | "gif-insertion" | "gif-deletion" | "section-order" | "section-insertion" | "section-deletion" | "restoration" | "annotations" | "redaction" | "screenshot-replacement" | "screenshot-removal" | "screenshot-attachment" | "other";
+export type DocumentHistoryType = "demo-screen-replacement" | "demo-guide-destination" | "demo-chapter-deletion" | "demo-screen-deletion" | "demo-chapter-order" | "demo-screen-order" | "demo-chapter-insertion" | "demo-screen-insertion" | "creation" | "editing" | "block-order" | "text-insertion" | "text-deletion" | "step-insertion" | "step-deletion" | "callout-insertion" | "callout-deletion" | "header-insertion" | "header-deletion" | "divider-insertion" | "divider-deletion" | "gif-insertion" | "gif-deletion" | "section-order" | "section-insertion" | "section-deletion" | "restoration" | "annotations" | "redaction" | "screenshot-replacement" | "screenshot-removal" | "screenshot-attachment" | "block-duplication" | "other";
 export type DocumentHistoryContext = {
   id: string;
   projectId: string;
@@ -54,7 +54,7 @@ export const DOCUMENT_HISTORY_FILTERS: ReadonlyArray<{
   label: string;
 }> = [
   { value: "all", label: "All changes" }, { value: "annotations", label: "Screenshot annotations" }, { value: "redaction", label: "True Redaction" }, { value: "screenshot-replacement", label: "Screenshot replacement" }, { value: "screenshot-removal", label: "Screenshot removal" }, { value: "screenshot-attachment", label: "Screenshot attachment" }, { value: "creation", label: "Creation" },
-  { value: "editing", label: "Editing" }, { value: "block-order", label: "Block order" },
+  { value: "editing", label: "Editing" }, { value: "block-duplication", label: "Block duplication" }, { value: "block-order", label: "Block order" },
   { value: "text-insertion", label: "Text insertion" }, { value: "text-deletion", label: "Text deletion" }, { value: "step-insertion", label: "Step insertion" }, { value: "step-deletion", label: "Step deletion" }, { value: "section-order", label: "Section order" },
   { value: "callout-insertion", label: "Tip and Alert insertion" }, { value: "callout-deletion", label: "Tip and Alert deletion" }, { value: "header-insertion", label: "Header insertion" }, { value: "header-deletion", label: "Header deletion" }, { value: "divider-insertion", label: "Divider insertion" }, { value: "divider-deletion", label: "Divider deletion" }, { value: "gif-insertion", label: "GIF insertion" }, { value: "gif-deletion", label: "GIF deletion" }, { value: "section-insertion", label: "Section insertion" }, {value:"section-deletion",label:"Section deletion"}, { value: "restoration", label: "Restoration" }, { value: "other", label: "Other changes" },
 ];
@@ -63,6 +63,27 @@ export const DOCUMENT_HISTORY_OPERATIONS: ReadonlyArray<{
   type: DocumentHistoryType;
   label: string;
 }> = [
+  { operation: "content.draft.step_duplicated", type: "block-duplication", label: "Step duplicated" },
+  { operation: "content.draft.step_duplication_undone", type: "block-duplication", label: "Step duplication undone" },
+  { operation: "content.draft.step_duplication_redone", type: "block-duplication", label: "Step duplication redone" },
+  { operation: "content.draft.text_duplicated", type: "block-duplication", label: "Text duplicated" },
+  { operation: "content.draft.text_duplication_undone", type: "block-duplication", label: "Text duplication undone" },
+  { operation: "content.draft.text_duplication_redone", type: "block-duplication", label: "Text duplication redone" },
+  { operation: "content.draft.tip_duplicated", type: "block-duplication", label: "Tip duplicated" },
+  { operation: "content.draft.tip_duplication_undone", type: "block-duplication", label: "Tip duplication undone" },
+  { operation: "content.draft.tip_duplication_redone", type: "block-duplication", label: "Tip duplication redone" },
+  { operation: "content.draft.alert_duplicated", type: "block-duplication", label: "Alert duplicated" },
+  { operation: "content.draft.alert_duplication_undone", type: "block-duplication", label: "Alert duplication undone" },
+  { operation: "content.draft.alert_duplication_redone", type: "block-duplication", label: "Alert duplication redone" },
+  { operation: "content.draft.header_duplicated", type: "block-duplication", label: "Header duplicated" },
+  { operation: "content.draft.header_duplication_undone", type: "block-duplication", label: "Header duplication undone" },
+  { operation: "content.draft.header_duplication_redone", type: "block-duplication", label: "Header duplication redone" },
+  { operation: "content.draft.divider_duplicated", type: "block-duplication", label: "Divider duplicated" },
+  { operation: "content.draft.divider_duplication_undone", type: "block-duplication", label: "Divider duplication undone" },
+  { operation: "content.draft.divider_duplication_redone", type: "block-duplication", label: "Divider duplication redone" },
+  { operation: "content.draft.gif_duplicated", type: "block-duplication", label: "GIF duplicated" },
+  { operation: "content.draft.gif_duplication_undone", type: "block-duplication", label: "GIF duplication undone" },
+  { operation: "content.draft.gif_duplication_redone", type: "block-duplication", label: "GIF duplication redone" },
   {operation:'content.draft.demo_guide_destination_changed',type:'demo-guide-destination',label:'Guide destination changed'},
   {operation:'content.draft.demo_guide_destination_undone',type:'demo-guide-destination',label:'Guide destination change undone'},
   {operation:'content.draft.demo_guide_destination_redone',type:'demo-guide-destination',label:'Guide destination change redone'},

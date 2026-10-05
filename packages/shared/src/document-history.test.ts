@@ -262,3 +262,14 @@ test('Demo screenshot replacement fallback labels do not expose private metadata
   ]) expect(historyOperationInfo(operation!, summary)).toEqual({ type: 'demo-screen-replacement', label, summary: `${label}.` });
   expect(DOCUMENT_HISTORY_FILTERS.some(item => (item.value as string) === 'demo-screen-replacement')).toBe(false);
 });
+
+test('Document copy history names every kind and its inverses without exposing source content', () => {
+  const privateMetadata = { changes: { sourceId: 'PRIVATE SOURCE', title: 'PRIVATE TITLE', altText: 'PRIVATE ALT', body: 'PRIVATE BODY' } };
+  for (const [kind, name] of [['step', 'Step'], ['text', 'Text'], ['tip', 'Tip'], ['alert', 'Alert'], ['header', 'Header'], ['divider', 'Divider'], ['gif', 'GIF']]) {
+    for (const [suffix, outcome] of [['duplicated', 'duplicated'], ['duplication_undone', 'duplication undone'], ['duplication_redone', 'duplication redone']]) {
+      const label = `${name} ${outcome}`;
+      expect(historyOperationInfo(`content.draft.${kind}_${suffix}`, privateMetadata)).toEqual({ type: 'block-duplication', label, summary: `${label}.` });
+    }
+  }
+  expect(DOCUMENT_HISTORY_FILTERS.filter(item => (item.value as string) === 'block-duplication')).toEqual([{ value: 'block-duplication', label: 'Block duplication' }]);
+});
