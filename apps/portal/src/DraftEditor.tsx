@@ -297,6 +297,8 @@ function DocumentDraftEditor({
   );
   const status = lifecycleOpen ? "Document deletion review open · Editing paused" : collaboration.stale
     ? "Draft generation changed · Local proposals retained"
+    : screenshotFlow.preparing
+      ? "Preparing screenshot review · Wait before deleting this Document"
     : moving
       ? collaboration.gif.pending || collaboration.gif.unknown
         ? gifDeletion.preparing ? "Reviewing GIF position" : "GIF change awaiting confirmation"
