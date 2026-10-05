@@ -26,11 +26,14 @@ export function ContentRecovery(props: Props) {
   const allowed = useRef(canManage); allowed.current = canManage;
   const live = useRef(false), sequence = useRef(0), request = useRef<AbortController | null>(null);
   const locked = useRef(false), trigger = useRef<HTMLButtonElement | null>(null), heading = useRef<HTMLHeadingElement>(null);
+  const focusPage = useRef<string | null>(null);
   const [result, setResult] = useState<ContentRecoveryPage | null>(null), [error, setError] = useState('');
   const [loading, setLoading] = useState(true), [denied, setDenied] = useState(false), [retry, setRetry] = useState(0);
   const [draft, setDraft] = useState(query.q), [target, setTarget] = useState<string | null>(null);
   const [busy, setBusy] = useState(false), [online, setOnline] = useState(navigator.onLine);
   const searchId = useId(), sortId = useId(), queryKey = JSON.stringify(query);
+  const paginationKey = JSON.stringify([actorId, project.organizationId, project.id, query]);
+  const lastPagination = useRef<{ key: string; total: number; page: number; pageSize: number } | null>(null);
   const plural = query.kind === 'document' ? 'Documents' : 'Demos', singular = query.kind === 'document' ? 'Document' : 'Demo';
   useEffect(() => {
     live.current = true;
@@ -59,7 +62,17 @@ export function ContentRecovery(props: Props) {
       try {
         if (!await latest.current.checkAuthority() || !valid()) return;
         const value = await readContentRecovery({ organizationId: project.organizationId, projectId: project.id }, query, controller.signal);
-        if (valid()) setResult(value);
+        if (valid()) {
+          setResult(value);
+          if (focusPage.current === queryKey) {
+            focusPage.current = null;
+            requestAnimationFrame(() => {
+              if (!valid()) return;
+              heading.current?.scrollIntoView({ block: 'start' });
+              heading.current?.focus({ preventScroll: true });
+            });
+          }
+        }
       } catch (failure) {
         if (!valid()) return;
         if (contentDenied(failure)) { setDenied(true); setResult(null); void latest.current.checkAuthority().catch(() => {}); }
@@ -79,7 +92,13 @@ export function ContentRecovery(props: Props) {
     return () => { clearInterval(timer); window.removeEventListener('focus', fresh); document.removeEventListener('visibilitychange', fresh); };
   }, [target]);
   const visible = canManage && !denied && result && JSON.stringify(result.query) === queryKey ? result : null;
+  // A same-query refresh withholds recovery rows but keeps an open size chooser mounted.
+  // Scope changes, failures and lost authority must also clear the remembered range.
+  if (lastPagination.current?.key !== paginationKey || !canManage || denied || error) lastPagination.current = null;
+  if (visible) lastPagination.current = { key: paginationKey, total: visible.total, page: visible.page, pageSize: query.pageSize };
+  const pagination = visible ? lastPagination.current : loading ? lastPagination.current : null;
   const disabled = busy || loading || !online || !!error || !!target;
+  const paginationDisabled = busy || !online || !!error || !!target || !canManage || denied || draft !== query.q;
   const finalFocus = () => trigger.current?.isConnected && !trigger.current.disabled ? trigger.current : heading.current;
   function close() {
     setTarget(null); setRetry(value => value + 1);
@@ -87,6 +106,13 @@ export function ContentRecovery(props: Props) {
   }
   function change(next: Partial<ContentRecoveryQuery>) {
     if (!disabled) props.onQuery({ ...query, ...next });
+  }
+  function pageChange(next: Partial<ContentRecoveryQuery>) {
+    if (paginationDisabled) return;
+    const value = { ...query, ...next };
+    if (JSON.stringify(value) === queryKey) return;
+    focusPage.current = JSON.stringify(value);
+    props.onQuery(value);
   }
   return <section className="content-library content-recovery">
     <div className="collection-heading"><div>
@@ -135,14 +161,15 @@ export function ContentRecovery(props: Props) {
           <p>{visible.totalAll ? `No titles match this search. There ${visible.totalAll === 1 ? 'is' : 'are'} ${visible.totalAll} deleted ${visible.totalAll === 1 ? singular : plural} in this recovery view; each recovery deadline still applies.` : `No deleted ${plural} are available in this recovery view. Your active ${plural} are available in the Active view.`}</p>
           <Button onClick={() => visible.totalAll ? props.onQuery({ ...query, q: '', page: 1 }) : props.onActive()}>{visible.totalAll ? 'Clear search' : 'Back to active'}</Button>
         </div> : null}
-      {visible && <CollectionPagination total={visible.total} page={visible.page} pageSize={query.pageSize} disabled={disabled}
-        onPage={page => change({ page })} onPageSize={pageSize => change({ page: 1, pageSize: pageSize as 25 | 50 | 100 })} />}
+      {pagination && <CollectionPagination total={pagination.total} page={pagination.page} pageSize={pagination.pageSize} disabled={paginationDisabled}
+        onPage={page => pageChange({ page })} onPageSize={pageSize => pageChange({ page: 1, pageSize: pageSize as 25 | 50 | 100 })} />}
+      {pagination && !visible && loading && <p role="status">Refreshing deleted {plural}; pagination shows the last confirmed range for these filters.</p>}
       </div>
     </>}
     {target && <ContentLifecycle key={target} scope={{ organizationId: project.organizationId, projectId: project.id, contentId: target, kind: query.kind }}
       actorId={actorId} action="restore" canManage={canManage && !denied} checkAuthority={props.checkAuthority} finalFocus={finalFocus}
       onBusy={value => { locked.current = value; setBusy(value); latest.current.onBusy(value); }} onClose={close}
-      onUnavailable={() => { setResult(null); void latest.current.checkAuthority().catch(() => {}); setRetry(value => value + 1); }}
-      onConfirmed={() => { setResult(null); setRetry(value => value + 1); }} />}
+      onUnavailable={() => { lastPagination.current = null; setResult(null); void latest.current.checkAuthority().catch(() => {}); setRetry(value => value + 1); }}
+      onConfirmed={() => { lastPagination.current = null; setResult(null); setRetry(value => value + 1); }} />}
   </section>;
 }
