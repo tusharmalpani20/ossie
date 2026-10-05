@@ -3,8 +3,8 @@ import * as Y from "yjs";
 import type { HocuspocusProvider } from "@hocuspocus/provider";
 import {
   buildBlankDraft, createId, createDocumentGif, removeDocumentGif,
-  canonicalInitialDocumentGif, decodeDraft,
-  type DocumentGifProposal, type DocumentGifStatus,
+  canonicalInitialDocumentGif, decodeDraft, duplicateDocumentBlock,
+  type DocumentBlockPlacement, type DocumentGifProposal, type DocumentGifStatus,
 } from "@ossie/shared";
 import { api, ApiError } from "./api";
 import { DraftGifController } from "./draft-gif-controller";
@@ -19,7 +19,7 @@ function fixture() {
   Y.applyUpdate(doc, buildBlankDraft("document", "Guide", "").state);
   const draft = decodeDraft(Y.encodeStateAsUpdate(doc));
   if (draft.kind !== "document") throw new Error();
-  const placement = { sectionId: draft.sections[0]!.id, previousBlockId: null, nextBlockId: null };
+  const placement: DocumentBlockPlacement = { sectionId: draft.sections[0]!.id, previousBlockId: null, nextBlockId: null };
   const content = { id: createId(), projectId: createId(), kind: "document" as const, title: "Guide", generation: 1, revision: 1 };
   const gifId = createId();
   const current = () => ({ content, draft, stateBase64: Buffer.from(Y.encodeStateAsUpdate(doc)).toString("base64"), operation: null });
@@ -438,4 +438,114 @@ test("GIF deletion review refuses an older room and a missing target without exp
       expect(c.view.pending).toBe(false);
     } finally { c.destroy(); f.doc.destroy(); }
   }
+});
+
+async function duplicateGifFixture() {
+  const f = fixture();
+  createDocumentGif(f.doc, f.gifId, { ...input, altText: " Padded alt ", decorative: true }, f.placement, {});
+  const draft = decodeDraft(Y.encodeStateAsUpdate(f.doc));
+  if (draft.kind !== "document") throw new Error();
+  const rawSource = draft.sections[0]!.blocks[0]!;
+  if (rawSource.type !== "gif") throw new Error();
+  const source = rawSource;
+  const placement: DocumentBlockPlacement = { ...f.placement, previousBlockId: source.id };
+  const copiedId = createId();
+  async function response(uuid: string) {
+    const saved = new Y.Doc();
+    try {
+      Y.applyUpdate(saved, Y.encodeStateAsUpdate(f.doc));
+      duplicateDocumentBlock(saved, copiedId, source.id, [], placement, {});
+      const copy = { ...structuredClone(source), id: copiedId };
+      const hash = async (value: unknown) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(value))))].map(byte => byte.toString(16).padStart(2, "0")).join("");
+      return { content: { ...f.content, revision: 2 }, draft: decodeDraft(Y.encodeStateAsUpdate(saved)), stateBase64: Buffer.from(Y.encodeStateAsUpdate(saved)).toString("base64"),
+        operation: { operationId: uuid, action: "duplicate" as const, gifId: copiedId, placement, gifDigest: await hash(copy), sourceOperationId: null, generation: 1, revision: 2,
+          duplicateSource: { blockId: source.id, blockDigest: await hash(source), annotationIds: [] as string[] } } };
+    } finally { saved.destroy(); }
+  }
+  return { ...f, source, placement, copiedId, draft, response };
+}
+
+test("gif duplication freezes literal source and recovers exact UUID using GET only", async () => {
+  const f = await duplicateGifFixture();
+  let uuid = "", posts = 0, checks = 0;
+  const request = (async (path: string, body?: unknown) => {
+    if (path.endsWith(f.content.id)) return { content: f.content, draft: f.draft };
+    if (body) { posts++; uuid = path.split("/").at(-1)!; throw new ApiError("Lost response"); }
+    checks++; return f.response(uuid);
+  }) as typeof api;
+  const c = controller(f, request);
+  try {
+    const source = structuredClone(f.source);
+    const pending = c.duplicate(source, f.placement, 1);
+    source.altText = "caller mutation";
+    await until(() => c.view.unknown);
+    await c.check();
+    const outcome = await pending;
+    expect(outcome.gifId).toBe(f.copiedId);
+    expect(outcome.gifId).not.toBe(f.source.id);
+    expect(posts).toBe(1); expect(checks).toBe(1);
+    expect(decodeDraft(Y.encodeStateAsUpdate(f.doc))).toHaveProperty("sections.0.blocks.1.altText", " Padded alt ");
+  } finally { c.destroy(); f.doc.destroy(); }
+});
+
+test("gif duplication rejects forged provenance/copy and stale authoritative source without merging", async () => {
+  for (const malformed of ["extra", "source", "sourceDigest", "identity", "invalidId", "annotations", "copyDigest", "nativeCopy", "nativeSource", "changedSource", "stale", "changedGap"] as const) {
+    const f = await duplicateGifFixture();
+    const before = Y.encodeStateAsUpdate(f.doc);
+    let posts = 0;
+    const request = (async (path: string, body?: unknown) => {
+      if (path.endsWith(f.content.id)) {
+        const draft = structuredClone(f.draft);
+        if (malformed === "changedSource") Object.assign(draft.sections[0]!.blocks[0]!, { altText: "peer change" });
+        if (malformed === "changedGap") draft.sections[0]!.blocks.push({ id: createId(), type: "divider" });
+        return { content: { ...f.content, revision: malformed === "stale" ? 2 : 1 }, draft };
+      }
+      posts++;
+      const value = await f.response(path.split("/").at(-1)!);
+      if (malformed === "extra") Object.assign(value.operation.duplicateSource, { private: true });
+      if (malformed === "source") value.operation.duplicateSource.blockId = createId();
+      if (malformed === "sourceDigest") value.operation.duplicateSource.blockDigest = "0".repeat(64);
+      if (malformed === "identity") value.operation.gifId = f.source.id;
+      if (malformed === "invalidId") value.operation.gifId = "invalid";
+      if (malformed === "annotations") value.operation.duplicateSource.annotationIds.push(createId());
+      if (malformed === "copyDigest") value.operation.gifDigest = "0".repeat(64);
+      if (malformed === "nativeCopy" || malformed === "nativeSource") {
+        const native = new Y.Doc();
+        try { Y.applyUpdate(native, Uint8Array.from(atob(value.stateBase64), char => char.charCodeAt(0)));
+          const block = (native.getMap("draft").get("blocks") as Y.Map<Y.Map<unknown>>).get(malformed === "nativeSource" ? f.source.id : f.copiedId)!;
+          block.set("altText", "forged");
+          value.stateBase64 = Buffer.from(Y.encodeStateAsUpdate(native)).toString("base64");
+        } finally { native.destroy(); }
+      }
+      return value;
+    }) as typeof api;
+    const c = controller(f, request);
+    try {
+      const pending = c.duplicate(f.source, f.placement, 1).catch(reason => reason);
+      if (malformed === "stale" || malformed === "changedSource" || malformed === "changedGap") { expect(await pending).toBeInstanceOf(Error); expect(posts).toBe(0); }
+      else { await until(() => c.view.unknown); c.destroy(); expect(await pending).toBeInstanceOf(Error); expect(posts).toBe(1); }
+      expect(Y.encodeStateAsUpdate(f.doc)).toEqual(before);
+    } finally { c.destroy(); f.doc.destroy(); }
+  }
+});
+
+
+test("gif duplicate old-generation receipt confirms only historical outcome without merging", async () => {
+  const f = await duplicateGifFixture();
+  const before = Y.encodeStateAsUpdate(f.doc);
+  let uuid = "", posts = 0, checks = 0;
+  const request = (async (path: string, body?: unknown) => {
+    if (path.endsWith(f.content.id)) return { content: f.content, draft: f.draft };
+    if (body) { posts++; uuid = path.split("/").at(-1)!; throw new ApiError("Lost acknowledgement"); }
+    checks++;
+    const value = await f.response(uuid); value.content.generation = 2; return value;
+  }) as typeof api;
+  const c = controller(f, request);
+  try {
+    const pending = c.duplicate(f.source, f.placement, 1).catch(reason => reason);
+    await until(() => c.view.unknown); await c.check();
+    expect((await pending).message).toContain("confirmed in an earlier Draft");
+    expect(posts).toBe(1); expect(checks).toBe(1);
+    expect(Y.encodeStateAsUpdate(f.doc)).toEqual(before);
+  } finally { c.destroy(); f.doc.destroy(); }
 });

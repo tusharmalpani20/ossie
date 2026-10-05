@@ -68,8 +68,9 @@ export type HeaderHistory = Omit<DocumentHeaderOperation, "sourceOperationId"> &
 export type StepHistory = Omit<DocumentStepOperation, "sourceOperationId"> & { sourceOperationId: string };
 export type TextHistory = {
   operationId: string;
-  action: "create" | "delete" | "remove" | "restore";
+  action: "create" | "duplicate" | "delete" | "remove" | "restore";
   sourceOperationId?: string | null;
+  duplicateSource?: import("@ossie/shared").DocumentBlockDuplicateSource;
   blockId: string;
   placement: DocumentBlockPlacement;
   bodyDigest: string;
@@ -296,8 +297,8 @@ export class DraftSessionHistory {
   }
   confirmCallout(operation: DocumentCalloutOperation) {
     if (this.calloutReceipts.has(operation.operationId) || operation.revision <= this.calloutRevision) return;
-    if (!["create", "delete"].includes(operation.action) || operation.sourceOperationId !== null)
-      throw new Error("Only an original callout creation or deletion can enter history.");
+    if (!["create", "delete", "duplicate"].includes(operation.action) || operation.sourceOperationId !== null)
+      throw new Error("Only an original callout creation, deletion or duplication can enter history.");
     this.actor.stopCapturing();
     this.drop(this.redo.splice(0));
     this.undo.push({ type: "callout", callout: { ...structuredClone(operation), sourceOperationId: operation.operationId } });
@@ -399,8 +400,8 @@ export class DraftSessionHistory {
   }
   confirmStep(operation: DocumentStepOperation) {
     if (this.stepReceipts.has(operation.operationId) || operation.revision <= this.stepRevision) return;
-    if (!["create", "delete"].includes(operation.action) || operation.sourceOperationId !== null)
-      throw new Error("Only an original Step creation or deletion can enter history.");
+    if (!["create", "delete", "duplicate"].includes(operation.action) || operation.sourceOperationId !== null)
+      throw new Error("Only an original Step creation, deletion or duplication can enter history.");
     this.actor.stopCapturing();
     this.drop(this.redo.splice(0));
     this.undo.push({ type: "step", step: { ...structuredClone(operation), sourceOperationId: operation.operationId } });
@@ -413,8 +414,8 @@ export class DraftSessionHistory {
   }
   confirmHeader(operation: DocumentHeaderOperation) {
     if (this.headerReceipts.has(operation.operationId) || operation.revision <= this.headerRevision) return;
-    if (!["create", "delete"].includes(operation.action) || operation.sourceOperationId !== null)
-      throw new Error("Only an original Header creation or deletion can enter history.");
+    if (!["create", "delete", "duplicate"].includes(operation.action) || operation.sourceOperationId !== null)
+      throw new Error("Only an original Header creation, deletion or duplication can enter history.");
     this.actor.stopCapturing();
     this.drop(this.redo.splice(0));
     this.undo.push({ type: "header", header: { ...structuredClone(operation), sourceOperationId: operation.operationId } });
@@ -427,8 +428,8 @@ export class DraftSessionHistory {
   }
   confirmGif(operation: DocumentGifOperation) {
     if (this.gifReceipts.has(operation.operationId) || operation.revision <= this.gifRevision) return;
-    if (!["create", "delete"].includes(operation.action) || operation.sourceOperationId !== null)
-      throw new Error("Only an original GIF creation or deletion can enter history.");
+    if (!["create", "delete", "duplicate"].includes(operation.action) || operation.sourceOperationId !== null)
+      throw new Error("Only an original GIF creation, deletion or duplication can enter history.");
     this.actor.stopCapturing();
     this.drop(this.redo.splice(0));
     this.undo.push({ type: "gif", gif: { ...structuredClone(operation), sourceOperationId: operation.operationId } });
@@ -441,8 +442,8 @@ export class DraftSessionHistory {
   }
   confirmDivider(operation: DocumentDividerOperation) {
     if (this.dividerReceipts.has(operation.operationId) || operation.revision <= this.dividerRevision) return;
-    if (!["create", "delete"].includes(operation.action) || operation.sourceOperationId !== null)
-      throw new Error("Only an original Divider insertion or deletion can enter history.");
+    if (!["create", "delete", "duplicate"].includes(operation.action) || operation.sourceOperationId !== null)
+      throw new Error("Only an original Divider insertion, deletion or duplication can enter history.");
     this.actor.stopCapturing();
     this.drop(this.redo.splice(0));
     this.undo.push({ type: "divider", divider: { ...structuredClone(operation), sourceOperationId: operation.operationId } });
@@ -454,7 +455,7 @@ export class DraftSessionHistory {
     this.changed();
   }
   confirmText(text: TextHistory) {
-    if (!["create", "delete"].includes(text.action)) throw new Error("Only an original Text action can enter history.");
+    if (!["create", "delete", "duplicate"].includes(text.action) || text.action === "duplicate" && text.sourceOperationId !== null) throw new Error("Only an original Text action can enter history.");
     this.actor.stopCapturing();
     this.drop(this.redo.splice(0));
     this.undo.push({ type: "text", text: { ...structuredClone(text), sourceOperationId: text.sourceOperationId ?? text.operationId } });

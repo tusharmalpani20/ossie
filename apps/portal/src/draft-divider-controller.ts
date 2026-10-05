@@ -2,6 +2,7 @@ import * as Y from "yjs";
 import type { HocuspocusProvider } from "@hocuspocus/provider";
 import {
   canonicalInitialDocumentDivider, canonicalDocumentDividerProposal, initialDocumentDivider,
+  copiedDocumentBlock, decodeDraft, type DocumentDivider,
   documentDividerRecords, documentBlockPlacement, type DocumentBlockPlacement, type DocumentDividerProposal,
   type DocumentDividerOperation, type DocumentDividerStatus,
 } from "@ossie/shared";
@@ -29,6 +30,7 @@ export class DraftDividerController {
     projectId: string;
     proposal: DocumentDividerProposal;
     expectedDigest: string | null;
+    reviewedDivider: DocumentDivider | null;
     resolve: (operation: DocumentDividerOperation) => void;
     reject: (reason: Error) => void;
   } | null = null;
@@ -68,14 +70,36 @@ export class DraftDividerController {
       return;
     }
     const proposal = attempt.proposal;
+    if (proposal.action === "duplicate") {
+      const keys = ["operationId", "action", "dividerId", "placement", "dividerDigest", "sourceOperationId", "duplicateSource", "generation", "revision"];
+      const placementKeys = ["sectionId", "previousBlockId", "nextBlockId"];
+      if (Object.getPrototypeOf(operation) !== Object.prototype || Object.keys(operation).length !== keys.length ||
+        keys.some(key => !Object.hasOwn(operation, key)) || !operation.placement ||
+        Object.getPrototypeOf(operation.placement) !== Object.prototype || Object.keys(operation.placement).length !== placementKeys.length ||
+        placementKeys.some(key => !Object.hasOwn(operation.placement, key)))
+        throw new Error("The duplicate Divider receipt shape could not be confirmed.");
+    }
     if (operation.operationId !== attempt.id || operation.generation !== this.generation ||
       operation.action !== proposal.action || operation.sourceOperationId !== proposal.sourceOperationId ||
-      (proposal.dividerId !== null && operation.dividerId !== proposal.dividerId) ||
+      (proposal.action !== "duplicate" && proposal.dividerId !== null && operation.dividerId !== proposal.dividerId) ||
       !samePlacement(operation.placement, proposal.placement) ||
       !Number.isSafeInteger(operation.revision) || operation.revision < 1 ||
       (proposal.expectedRevision !== null && operation.revision !== proposal.expectedRevision + 1) ||
       !/^[0-9a-f]{64}$/.test(operation.dividerDigest))
       throw new Error("The Divider change receipt could not be confirmed.");
+    if (proposal.action === "duplicate") {
+      const source = attempt.reviewedDivider, provenance = operation.duplicateSource;
+      const keys = ["blockId", "blockDigest", "annotationIds"];
+      if (!source || !provenance || Object.getPrototypeOf(provenance) !== Object.prototype ||
+        Object.keys(provenance).length !== keys.length || keys.some(key => !Object.hasOwn(provenance, key)) ||
+        provenance.blockId !== source.id || !/^[0-9a-f]{64}$/.test(provenance.blockDigest) ||
+        !Array.isArray(provenance.annotationIds) || provenance.annotationIds.length !== 0)
+        throw new Error("The Divider duplicate source could not be confirmed.");
+      // Derive from our own frozen source to validate the canonical, independent copy ID.
+      copiedDocumentBlock(source, operation.dividerId, provenance.annotationIds);
+      if (provenance.blockDigest !== await digest(JSON.stringify(source)))
+        throw new Error("The reviewed Divider source could not be confirmed.");
+    }
     const expectedDigest = attempt.expectedDigest ?? await digest(canonicalInitialDocumentDivider(operation.dividerId));
     if (!this.active || this.attempt !== attempt) return;
     if (operation.dividerDigest !== expectedDigest ||
@@ -89,6 +113,14 @@ export class DraftDividerController {
         const record = documentDividerRecords(scratch).find(record => record.id === operation.dividerId);
         if (!record || !record.managed || record.deleted !== (proposal.action === "remove" || proposal.action === "delete"))
           throw new Error("The saved Divider lifecycle could not be confirmed.");
+        if (proposal.action === "duplicate") {
+          const actual = decodeDraft(bytes);
+          if (actual.kind !== "document" || !samePlacement(documentBlockPlacement(actual, operation.dividerId), proposal.placement))
+            throw new Error("The saved Divider copy position could not be confirmed.");
+          const source = actual.sections.flatMap(section => section.blocks).find(block => block.id === attempt.reviewedDivider!.id);
+          if (JSON.stringify(source) !== JSON.stringify(attempt.reviewedDivider))
+            throw new Error("The saved Divider duplication source could not be confirmed.");
+        }
         // Every lifecycle result retains the exact initial payload, including hidden Dividers.
         if (await digest(JSON.stringify(record.divider)) !== expectedDigest ||
           (proposal.action === "create" && JSON.stringify(record.divider) !== JSON.stringify(initialDocumentDivider(operation.dividerId))))
@@ -143,7 +175,7 @@ export class DraftDividerController {
       await this.accept(value, attempt);
     } catch (reason) { await this.failure(reason, attempt, false); }
   }
-  private async submit(build: (current: ContentReceipt) => DocumentDividerProposal, expectedDigest: string | null) {
+  private async submit(build: (current: ContentReceipt) => DocumentDividerProposal, expectedDigest: string | null, reviewedDivider: DocumentDivider | null = null) {
     if (!this.active || this.attempt || this.view.pending) throw new Error("Resolve the current Divider change first.");
     const sequence = ++this.sequence;
     this.view = { ...initial, pending: true };
@@ -161,7 +193,7 @@ export class DraftDividerController {
       const proposal = build(current);
       canonicalDocumentDividerProposal({ contentId: this.contentId, ...proposal });
       return await new Promise<DocumentDividerOperation>((resolve, reject) => {
-        this.attempt = { id: crypto.randomUUID(), projectId: current.content.projectId, proposal: structuredClone(proposal), expectedDigest, resolve, reject };
+        this.attempt = { id: crypto.randomUUID(), projectId: current.content.projectId, proposal: structuredClone(proposal), expectedDigest, reviewedDivider, resolve, reject };
         void this.send(this.attempt);
       });
     } catch (reason) {
@@ -182,6 +214,24 @@ export class DraftDividerController {
       generation: this.generation, action: "create", dividerId: null, placement,
       expectedRevision: current.content.revision, sourceOperationId: null, expectedOperationId: null,
     }), null);
+  }
+  /** Freeze the reviewed source and exact Section gap before native flush or authority reads. */
+  duplicate(source: DocumentDivider, placement: DocumentBlockPlacement, revision: number) {
+    const snapshot = structuredClone(source), destination = structuredClone(placement);
+    if (snapshot.type !== "divider") throw new Error("Review the exact Divider before duplicating it.");
+    return this.submit(current => {
+      const draft = current.draft;
+      const visible = draft.kind === "document" ? draft.sections.flatMap(section => section.blocks).find(block => block.id === snapshot.id) : null;
+      if (current.content.revision !== revision || JSON.stringify(visible) !== JSON.stringify(snapshot))
+        throw new Error("The reviewed Divider changed. Review it before duplicating.");
+      const section = draft.kind === "document" ? draft.sections.find(section => section.id === destination.sectionId) : null;
+      const order = section?.blocks.map(block => block.id) ?? [];
+      const index = destination.nextBlockId === null ? order.length : order.indexOf(destination.nextBlockId);
+      if (!section || index < 0 || (order[index - 1] ?? null) !== destination.previousBlockId || (order[index] ?? null) !== destination.nextBlockId)
+        throw new Error("Review the current Divider destination before duplicating.");
+      return { generation: this.generation, action: "duplicate", dividerId: snapshot.id,
+        placement: destination, expectedRevision: revision, sourceOperationId: null, expectedOperationId: null };
+    }, null, snapshot);
   }
   /** Review reads after native persistence; submit keeps this exact revision. */
   async reviewDeletion(dividerId: string) {

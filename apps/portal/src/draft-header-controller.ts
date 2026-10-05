@@ -2,6 +2,7 @@ import * as Y from "yjs";
 import type { HocuspocusProvider } from "@hocuspocus/provider";
 import {
   canonicalInitialDocumentHeader, canonicalDocumentHeaderProposal, initialDocumentHeader,
+  copiedDocumentBlock, decodeDraft, type DocumentHeader,
   documentHeaderRecords, documentBlockPlacement, type DocumentBlockPlacement, type DocumentHeaderProposal,
   type DocumentHeaderOperation, type DocumentHeaderStatus,
 } from "@ossie/shared";
@@ -30,6 +31,7 @@ export class DraftHeaderController {
     proposal: DocumentHeaderProposal;
     expectedDigest: string | null;
     reviewedTitle: string | null;
+    reviewedHeader: DocumentHeader | null;
     resolve: (operation: DocumentHeaderOperation) => void;
     reject: (reason: Error) => void;
   } | null = null;
@@ -68,6 +70,11 @@ export class DraftHeaderController {
       return;
     }
     const receiptKeys = ["operationId", "action", "headerId", "placement", "headerDigest", "sourceOperationId", "generation", "revision"];
+    if (attempt.proposal.action === "duplicate") {
+      if (Object.getPrototypeOf(operation) !== Object.prototype || Object.getPrototypeOf(operation.placement) !== Object.prototype)
+        throw new Error("The duplicate Header receipt shape could not be confirmed.");
+      receiptKeys.push("duplicateSource");
+    }
     const placementKeys = ["sectionId", "previousBlockId", "nextBlockId"];
     if (Object.keys(operation).length !== receiptKeys.length || receiptKeys.some(key => !Object.hasOwn(operation, key)) ||
       !operation.placement || Object.keys(operation.placement).length !== placementKeys.length ||
@@ -76,13 +83,27 @@ export class DraftHeaderController {
     const proposal = attempt.proposal;
     if (operation.operationId !== attempt.id || operation.generation !== this.generation ||
       operation.action !== proposal.action || operation.sourceOperationId !== proposal.sourceOperationId ||
-      (proposal.headerId !== null && operation.headerId !== proposal.headerId) ||
+      (proposal.action !== "duplicate" && proposal.headerId !== null && operation.headerId !== proposal.headerId) ||
       !samePlacement(operation.placement, proposal.placement) ||
       !Number.isSafeInteger(operation.revision) || operation.revision < 1 ||
       (proposal.expectedRevision !== null && operation.revision !== proposal.expectedRevision + 1) ||
       !/^[0-9a-f]{64}$/.test(operation.headerDigest))
       throw new Error("The Header change receipt could not be confirmed.");
-    const expectedDigest = attempt.expectedDigest ?? await digest(proposal.action === "delete"
+    let expectedDigest: string;
+    if (proposal.action === "duplicate") {
+      const source = attempt.reviewedHeader, provenance = operation.duplicateSource;
+      const keys = ["blockId", "blockDigest", "annotationIds"];
+      if (!source || !provenance || Object.getPrototypeOf(provenance) !== Object.prototype ||
+        Object.keys(provenance).length !== keys.length || keys.some(key => !Object.hasOwn(provenance, key)) ||
+        provenance.blockId !== source.id || !/^[0-9a-f]{64}$/.test(provenance.blockDigest) ||
+        !Array.isArray(provenance.annotationIds) || provenance.annotationIds.length !== 0)
+        throw new Error("The Header duplicate source could not be confirmed.");
+      const copy = copiedDocumentBlock(source, operation.headerId, provenance.annotationIds);
+      if (provenance.blockDigest !== await digest(JSON.stringify(source)))
+        throw new Error("The reviewed Header source could not be confirmed.");
+      // Native Header edits can retain padding; creation normalization is not a copy proof.
+      expectedDigest = await digest(JSON.stringify(copy));
+    } else expectedDigest = attempt.expectedDigest ?? await digest(proposal.action === "delete"
       ? JSON.stringify({ id: operation.headerId, type: "header", title: attempt.reviewedTitle })
       : canonicalInitialDocumentHeader(operation.headerId, proposal.title!));
     if (!this.active || this.attempt !== attempt) return;
@@ -97,6 +118,14 @@ export class DraftHeaderController {
         const record = documentHeaderRecords(scratch).find(record => record.id === operation.headerId);
         if (!record || !record.managed || record.deleted !== (proposal.action === "remove" || proposal.action === "delete"))
           throw new Error("The saved Header lifecycle could not be confirmed.");
+        if (proposal.action === "duplicate") {
+          const actual = decodeDraft(bytes);
+          if (actual.kind !== "document" || !samePlacement(documentBlockPlacement(actual, operation.headerId), proposal.placement))
+            throw new Error("The saved Header copy position could not be confirmed.");
+          const source = actual.sections.flatMap(section => section.blocks).find(block => block.id === attempt.reviewedHeader!.id);
+          if (JSON.stringify(source) !== JSON.stringify(attempt.reviewedHeader))
+            throw new Error("The saved Header duplication source could not be confirmed.");
+        }
         // Every lifecycle result retains the exact initial payload, including hidden Headers.
         if (await digest(JSON.stringify(record.header)) !== expectedDigest ||
           (proposal.action === "create" && JSON.stringify(record.header) !== JSON.stringify(initialDocumentHeader(operation.headerId, proposal.title!))))
@@ -152,7 +181,7 @@ export class DraftHeaderController {
       await this.accept(value, attempt);
     } catch (reason) { await this.failure(reason, attempt, false); }
   }
-  private async submit(build: (current: ContentReceipt) => DocumentHeaderProposal, expectedDigest: string | null, reviewedTitle: string | null = null) {
+  private async submit(build: (current: ContentReceipt) => DocumentHeaderProposal, expectedDigest: string | null, reviewedTitle: string | null = null, reviewedHeader: DocumentHeader | null = null) {
     if (!this.active || this.attempt || this.view.pending) throw new Error("Resolve the current Header change first.");
     const sequence = ++this.sequence;
     this.view = { ...initial, pending: true };
@@ -170,7 +199,7 @@ export class DraftHeaderController {
       const proposal = build(current);
       canonicalDocumentHeaderProposal({ contentId: this.contentId, ...proposal });
       return await new Promise<DocumentHeaderOperation>((resolve, reject) => {
-        this.attempt = { id: crypto.randomUUID(), projectId: current.content.projectId, proposal: structuredClone(proposal), expectedDigest, reviewedTitle, resolve, reject };
+        this.attempt = { id: crypto.randomUUID(), projectId: current.content.projectId, proposal: structuredClone(proposal), expectedDigest, reviewedTitle, reviewedHeader, resolve, reject };
         void this.send(this.attempt);
       });
     } catch (reason) {
@@ -191,6 +220,24 @@ export class DraftHeaderController {
       generation: this.generation, action: "create", headerId: null, title: title.trim(), placement,
       expectedRevision: current.content.revision, sourceOperationId: null, expectedOperationId: null,
     }), null);
+  }
+  /** Freeze the reviewed payload and gap before flushing any pending native edits. */
+  duplicate(source: DocumentHeader, placement: DocumentBlockPlacement, revision: number) {
+    const snapshot = structuredClone(source), destination = structuredClone(placement);
+    if (snapshot.type !== "header") throw new Error("Review the exact Header before duplicating it.");
+    return this.submit(current => {
+      const draft = current.draft;
+      const visible = draft.kind === "document" ? draft.sections.flatMap(section => section.blocks).find(block => block.id === snapshot.id) : null;
+      if (current.content.revision !== revision || JSON.stringify(visible) !== JSON.stringify(snapshot))
+        throw new Error("The reviewed Header changed. Review it before duplicating.");
+      const section = draft.kind === "document" ? draft.sections.find(section => section.id === destination.sectionId) : null;
+      const order = section?.blocks.map(block => block.id) ?? [];
+      const index = destination.nextBlockId === null ? order.length : order.indexOf(destination.nextBlockId);
+      if (!section || index < 0 || (order[index - 1] ?? null) !== destination.previousBlockId || (order[index] ?? null) !== destination.nextBlockId)
+        throw new Error("Review the current Header destination before duplicating.");
+      return { generation: this.generation, action: "duplicate", headerId: snapshot.id, title: null,
+        placement: destination, expectedRevision: revision, sourceOperationId: null, expectedOperationId: null };
+    }, null, null, snapshot);
   }
   /** Review reads after native persistence; submit keeps this exact revision. */
   async reviewDeletion(headerId: string) {

@@ -1,7 +1,7 @@
 import * as Y from "yjs";
 import type { HocuspocusProvider } from "@hocuspocus/provider";
 import {
-  canonicalInitialDocumentStep, canonicalDocumentStepProposal, initialDocumentStep,
+  copiedDocumentBlock, canonicalInitialDocumentStep, canonicalDocumentStepProposal, initialDocumentStep,
   documentStepRecords, documentBlockPlacement, decodeDraft, type DocumentStep, type DocumentBlockPlacement, type DocumentStepProposal,
   type DocumentStepOperation, type DocumentStepStatus,
 } from "@ossie/shared";
@@ -68,6 +68,10 @@ export class DraftStepController {
       return;
     }
     const receiptKeys = ["operationId", "action", "stepId", "placement", "stepDigest", "sourceOperationId", "generation", "revision"];
+    if (attempt.proposal.action === "duplicate") {
+      if (Object.getPrototypeOf(operation) !== Object.prototype) throw new Error("The duplicate receipt shape could not be confirmed.");
+      receiptKeys.push("duplicateSource");
+    }
     const placementKeys = ["sectionId", "previousBlockId", "nextBlockId"];
     if (Object.keys(operation).length !== receiptKeys.length || receiptKeys.some(key => !Object.hasOwn(operation, key)) ||
       !operation.placement || Object.keys(operation.placement).length !== placementKeys.length ||
@@ -76,13 +80,27 @@ export class DraftStepController {
     const proposal = attempt.proposal;
     if (operation.operationId !== attempt.id || operation.generation !== this.generation ||
       operation.action !== proposal.action || operation.sourceOperationId !== proposal.sourceOperationId ||
-      (proposal.stepId !== null && operation.stepId !== proposal.stepId) ||
+      (proposal.action !== "duplicate" && proposal.stepId !== null && operation.stepId !== proposal.stepId) ||
       !samePlacement(operation.placement, proposal.placement) ||
       !Number.isSafeInteger(operation.revision) || operation.revision < 1 ||
       (proposal.expectedRevision !== null && operation.revision !== proposal.expectedRevision + 1) ||
       !/^[0-9a-f]{64}$/.test(operation.stepDigest))
       throw new Error("The Step change receipt could not be confirmed.");
-    const expectedDigest = attempt.expectedDigest ?? await digest(proposal.action === "delete" ? JSON.stringify(attempt.reviewedStep) : canonicalInitialDocumentStep(operation.stepId, proposal.title!));
+    let expectedDigest: string;
+    if (proposal.action === "duplicate") {
+      const source = attempt.reviewedStep, provenance = operation.duplicateSource;
+      const keys = ["blockId", "blockDigest", "annotationIds"];
+      if (!source || !provenance || Object.getPrototypeOf(provenance) !== Object.prototype ||
+        Object.keys(provenance).length !== keys.length || keys.some(key => !Object.hasOwn(provenance, key)) ||
+        provenance.blockId !== source.id || !/^[0-9a-f]{64}$/.test(provenance.blockDigest) ||
+        !Array.isArray(provenance.annotationIds) || provenance.annotationIds.length > 200 ||
+        operation.stepId === source.id)
+        throw new Error("The Step duplicate provenance could not be confirmed.");
+      const copy = copiedDocumentBlock(source, operation.stepId, provenance.annotationIds);
+      if (provenance.blockDigest !== await digest(JSON.stringify(source)))
+        throw new Error("The reviewed Step source could not be confirmed.");
+      expectedDigest = await digest(JSON.stringify(copy));
+    } else expectedDigest = attempt.expectedDigest ?? await digest(proposal.action === "delete" ? JSON.stringify(attempt.reviewedStep) : canonicalInitialDocumentStep(operation.stepId, proposal.title!));
     if (!this.active || this.attempt !== attempt) return;
     if (operation.stepDigest !== expectedDigest ||
       (value.content.generation === this.generation && value.content.revision < operation.revision))
@@ -99,6 +117,14 @@ export class DraftStepController {
           const actualDraft = decodeDraft(bytes);
           if (actualDraft.kind !== "document" || !samePlacement(documentBlockPlacement(actualDraft, operation.stepId), operation.placement))
             throw new Error("The saved Step position could not be confirmed.");
+        }
+        if (proposal.action === "duplicate") {
+          const actual = decodeDraft(bytes);
+          if (actual.kind !== "document" || !samePlacement(documentBlockPlacement(actual, operation.stepId), operation.placement))
+            throw new Error("The saved Step copy position could not be confirmed.");
+          const source = actual.sections.flatMap(section => section.blocks).find(block => block.id === attempt.reviewedStep!.id);
+          if (JSON.stringify(source) !== JSON.stringify(attempt.reviewedStep))
+            throw new Error("The saved Step duplication source could not be confirmed.");
         }
         // Every lifecycle result retains the exact initial payload, including hidden Steps.
         if (await digest(JSON.stringify(record.step)) !== expectedDigest ||
@@ -232,6 +258,22 @@ export class DraftStepController {
       generation: this.generation, action: "delete", stepId, title: null, placement,
       expectedRevision, sourceOperationId: null, expectedOperationId: null,
     }), null, snapshot);
+  }
+  /** Copy literal reviewed content; fresh authority must retain the exact source and revision. */
+  duplicate(source: DocumentStep, placement: DocumentBlockPlacement, revision: number) {
+    const snapshot = structuredClone(source), destination = structuredClone(placement);
+    if (snapshot.type !== "step") throw new Error("Review the exact Step before duplicating it.");
+    return this.submit(current => {
+      const visible = current.draft.kind === "document" ? current.draft.sections.flatMap(section => section.blocks).find(block => block.id === snapshot.id) : null;
+      if (current.content.revision !== revision || JSON.stringify(visible) !== JSON.stringify(snapshot))
+        throw new Error("The reviewed Step changed. Review it before duplicating.");
+      const section = current.draft.kind === "document" ? current.draft.sections.find(section => section.id === destination.sectionId) : null;
+      const order = section?.blocks.map(block => block.id) ?? [], index = destination.nextBlockId === null ? order.length : order.indexOf(destination.nextBlockId);
+      if (!section || index < 0 || (order[index - 1] ?? null) !== destination.previousBlockId || (order[index] ?? null) !== destination.nextBlockId)
+        throw new Error("Review the current Step destination before duplicating.");
+      return { generation: this.generation, action: "duplicate", stepId: snapshot.id, title: null,
+        placement: destination, expectedRevision: revision, sourceOperationId: null, expectedOperationId: null };
+    }, null, snapshot);
   }
   inverse(entry: StepHistory, direction: "undo" | "redo", latest: string) {
     return this.submit(() => ({

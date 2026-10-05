@@ -1,9 +1,9 @@
 import * as Y from "yjs";
 import type { HocuspocusProvider } from "@hocuspocus/provider";
 import {
-  canonicalInitialDocumentGif, canonicalDocumentGifProposal, initialDocumentGif,
+  copiedDocumentBlock, canonicalInitialDocumentGif, canonicalDocumentGifProposal, initialDocumentGif,
   documentGifRecords, documentBlockPlacement, type DocumentBlockPlacement, type DocumentGifProposal,
-  type DocumentGifOperation, type DocumentGifStatus, type DocumentGifInput,
+  type DocumentGifOperation, type DocumentGifStatus, type DocumentGifInput, type DocumentGif, decodeDraft,
 } from "@ossie/shared";
 import { api, ApiError } from "./api";
 import type { ContentReceipt } from "./content-types";
@@ -30,6 +30,7 @@ export class DraftGifController {
     proposal: DocumentGifProposal;
     expectedDigest: string | null;
     initialGif: DocumentGifInput | null;
+    reviewedGif: DocumentGif | null;
     resolve: (operation: DocumentGifOperation) => void;
     reject: (reason: Error) => void;
   } | null = null;
@@ -69,6 +70,10 @@ export class DraftGifController {
       return;
     }
     const receiptKeys = ["operationId", "action", "gifId", "placement", "gifDigest", "sourceOperationId", "generation", "revision"];
+    if (attempt.proposal.action === "duplicate") {
+      if (Object.getPrototypeOf(operation) !== Object.prototype) throw new Error("The duplicate receipt shape could not be confirmed.");
+      receiptKeys.push("duplicateSource");
+    }
     const placementKeys = ["sectionId", "previousBlockId", "nextBlockId"];
     if (Object.keys(operation).length !== receiptKeys.length || receiptKeys.some(key => !Object.hasOwn(operation, key)) ||
       !operation.placement || Object.keys(operation.placement).length !== placementKeys.length ||
@@ -77,13 +82,27 @@ export class DraftGifController {
     const proposal = attempt.proposal;
     if (operation.operationId !== attempt.id || operation.generation !== this.generation ||
       operation.action !== proposal.action || operation.sourceOperationId !== proposal.sourceOperationId ||
-      (proposal.gifId !== null && operation.gifId !== proposal.gifId) ||
+      (proposal.action !== "duplicate" && proposal.gifId !== null && operation.gifId !== proposal.gifId) ||
       !samePlacement(operation.placement, proposal.placement) ||
       !Number.isSafeInteger(operation.revision) || operation.revision < 1 ||
       (proposal.expectedRevision !== null && operation.revision !== proposal.expectedRevision + 1) ||
       !/^[0-9a-f]{64}$/.test(operation.gifDigest))
       throw new Error("The GIF change receipt could not be confirmed.");
-    const expectedDigest = attempt.expectedDigest ?? await digest(canonicalInitialDocumentGif(operation.gifId, attempt.initialGif!));
+    let expectedDigest: string;
+    if (proposal.action === "duplicate") {
+      const source = attempt.reviewedGif, provenance = operation.duplicateSource;
+      const keys = ["blockId", "blockDigest", "annotationIds"];
+      if (!source || !provenance || Object.getPrototypeOf(provenance) !== Object.prototype ||
+        Object.keys(provenance).length !== keys.length || keys.some(key => !Object.hasOwn(provenance, key)) ||
+        provenance.blockId !== source.id || !/^[0-9a-f]{64}$/.test(provenance.blockDigest) ||
+        !Array.isArray(provenance.annotationIds) || provenance.annotationIds.length > 200 ||
+        operation.gifId === source.id)
+        throw new Error("The GIF duplicate provenance could not be confirmed.");
+      const copy = copiedDocumentBlock(source, operation.gifId, provenance.annotationIds);
+      if (provenance.blockDigest !== await digest(JSON.stringify(source)))
+        throw new Error("The reviewed GIF source could not be confirmed.");
+      expectedDigest = await digest(JSON.stringify(copy));
+    } else expectedDigest = attempt.expectedDigest ?? await digest(canonicalInitialDocumentGif(operation.gifId, attempt.initialGif!));
     if (!this.active || this.attempt !== attempt) return;
     if (operation.gifDigest !== expectedDigest ||
       (value.content.generation === this.generation && value.content.revision < operation.revision))
@@ -96,6 +115,14 @@ export class DraftGifController {
         const record = documentGifRecords(scratch).find(record => record.id === operation.gifId);
         if (!record || !record.managed || record.deleted !== (proposal.action === "remove" || proposal.action === "delete"))
           throw new Error("The saved GIF lifecycle could not be confirmed.");
+        if (proposal.action === "duplicate") {
+          const actual = decodeDraft(bytes);
+          if (actual.kind !== "document" || !samePlacement(documentBlockPlacement(actual, operation.gifId), operation.placement))
+            throw new Error("The saved GIF copy position could not be confirmed.");
+          const source = actual.sections.flatMap(section => section.blocks).find(block => block.id === attempt.reviewedGif!.id);
+          if (JSON.stringify(source) !== JSON.stringify(attempt.reviewedGif))
+            throw new Error("The saved GIF duplication source could not be confirmed.");
+        }
         // Every lifecycle result retains the exact initial payload, including hidden Gifs.
         if (await digest(JSON.stringify(record.gif)) !== expectedDigest ||
           (proposal.action === "create" && JSON.stringify(record.gif) !== JSON.stringify(initialDocumentGif(operation.gifId, attempt.initialGif!))))
@@ -150,7 +177,7 @@ export class DraftGifController {
       await this.accept(value, attempt);
     } catch (reason) { await this.failure(reason, attempt, false); }
   }
-  private async submit(build: (current: ContentReceipt) => DocumentGifProposal, expectedDigest: string | null, initialGif: DocumentGifInput | null) {
+  private async submit(build: (current: ContentReceipt) => DocumentGifProposal, expectedDigest: string | null, initialGif: DocumentGifInput | null, reviewedGif: DocumentGif | null = null) {
     if (!this.active || this.attempt || this.view.pending) throw new Error("Resolve the current GIF change first.");
     // Freeze reviewed media identity before flushing or reading current authority.
     const snapshot = initialGif ? structuredClone(initialGif) : null;
@@ -170,7 +197,7 @@ export class DraftGifController {
       const proposal = build(current);
       canonicalDocumentGifProposal({ contentId: this.contentId, ...proposal });
       return await new Promise<DocumentGifOperation>((resolve, reject) => {
-        this.attempt = { id: crypto.randomUUID(), projectId: current.content.projectId, proposal: structuredClone(proposal), expectedDigest, initialGif: snapshot, resolve, reject };
+        this.attempt = { id: crypto.randomUUID(), projectId: current.content.projectId, proposal: structuredClone(proposal), expectedDigest, initialGif: snapshot, reviewedGif, resolve, reject };
         void this.send(this.attempt);
       });
     } catch (reason) {
@@ -226,6 +253,22 @@ export class DraftGifController {
       generation: this.generation, action: "delete", gifId, gif: null, placement,
       expectedRevision, sourceOperationId: null, expectedOperationId: null,
     }), null, reviewedGif);
+  }
+  /** Copy literal reviewed content; fresh authority must retain the exact source and revision. */
+  duplicate(source: DocumentGif, placement: DocumentBlockPlacement, revision: number) {
+    const snapshot = structuredClone(source), destination = structuredClone(placement);
+    if (snapshot.type !== "gif") throw new Error("Review the exact GIF before duplicating it.");
+    return this.submit(current => {
+      const visible = current.draft.kind === "document" ? current.draft.sections.flatMap(section => section.blocks).find(block => block.id === snapshot.id) : null;
+      if (current.content.revision !== revision || JSON.stringify(visible) !== JSON.stringify(snapshot))
+        throw new Error("The reviewed GIF changed. Review it before duplicating.");
+      const section = current.draft.kind === "document" ? current.draft.sections.find(section => section.id === destination.sectionId) : null;
+      const order = section?.blocks.map(block => block.id) ?? [], index = destination.nextBlockId === null ? order.length : order.indexOf(destination.nextBlockId);
+      if (!section || index < 0 || (order[index - 1] ?? null) !== destination.previousBlockId || (order[index] ?? null) !== destination.nextBlockId)
+        throw new Error("Review the current GIF destination before duplicating.");
+      return { generation: this.generation, action: "duplicate", gifId: snapshot.id, gif: null,
+        placement: destination, expectedRevision: revision, sourceOperationId: null, expectedOperationId: null };
+    }, null, null, snapshot);
   }
   inverse(entry: GifHistory, direction: "undo" | "redo", latest: string) {
     return this.submit(() => ({

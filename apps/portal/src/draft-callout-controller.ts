@@ -1,6 +1,7 @@
 import * as Y from "yjs";
 import type { HocuspocusProvider } from "@hocuspocus/provider";
 import {
+  copiedDocumentBlock, decodeDraft,
   canonicalInitialDocumentCallout, canonicalDocumentCalloutProposal, initialDocumentCallout,
   documentCalloutRecords, documentBlockPlacement, type DocumentCallout, type DocumentBlockPlacement, type DocumentCalloutProposal,
   type DocumentCalloutOperation, type DocumentCalloutStatus,
@@ -29,6 +30,7 @@ export class DraftCalloutController {
     projectId: string;
     proposal: DocumentCalloutProposal;
     expectedDigest: string | null;
+    reviewedSource: DocumentCallout | null;
     reviewedBody: DocumentCallout["body"] | null;
     resolve: (operation: DocumentCalloutOperation) => void;
     reject: (reason: Error) => void;
@@ -67,22 +69,33 @@ export class DraftCalloutController {
       this.publish();
       return;
     }
+    const proposal = attempt.proposal;
     const receiptKeys = ["operationId", "action", "blockId", "calloutType", "placement", "blockDigest", "sourceOperationId", "generation", "revision"];
+    if (proposal.action === "duplicate") receiptKeys.push("duplicateSource");
     const placementKeys = ["sectionId", "previousBlockId", "nextBlockId"];
     if (Object.keys(operation).length !== receiptKeys.length || receiptKeys.some(key => !Object.hasOwn(operation, key)) ||
       !operation.placement || Object.keys(operation.placement).length !== placementKeys.length ||
       placementKeys.some(key => !Object.hasOwn(operation.placement, key)))
       throw new Error("The Callout change receipt shape could not be confirmed.");
-    const proposal = attempt.proposal;
     if (operation.operationId !== attempt.id || operation.generation !== this.generation ||
       operation.action !== proposal.action || operation.calloutType !== proposal.calloutType || operation.sourceOperationId !== proposal.sourceOperationId ||
-      (proposal.blockId !== null && operation.blockId !== proposal.blockId) ||
+      (proposal.action !== "duplicate" && proposal.blockId !== null && operation.blockId !== proposal.blockId) ||
       !samePlacement(operation.placement, proposal.placement) ||
       !Number.isSafeInteger(operation.revision) || operation.revision < 1 ||
       (proposal.expectedRevision !== null && operation.revision !== proposal.expectedRevision + 1) ||
       !/^[0-9a-f]{64}$/.test(operation.blockDigest))
       throw new Error("The Callout change receipt could not be confirmed.");
-    const expectedDigest = attempt.expectedDigest ?? await digest(proposal.action === "delete"
+    let copied: DocumentCallout | null = null;
+    if (proposal.action === "duplicate") {
+      const source = attempt.reviewedSource, metadata = operation.duplicateSource;
+      if (!source || !metadata || Array.isArray(metadata) || Object.keys(metadata).length !== 3 ||
+        !["blockId", "blockDigest", "annotationIds"].every(key => Object.hasOwn(metadata, key)) ||
+        metadata.blockId !== source.id || metadata.blockDigest !== await digest(JSON.stringify(source)) ||
+        !Array.isArray(metadata.annotationIds) || metadata.annotationIds.length !== 0)
+        throw new Error("The reviewed duplication source could not be confirmed.");
+      copied = copiedDocumentBlock(source, operation.blockId, []) as DocumentCallout;
+    }
+    const expectedDigest = attempt.expectedDigest ?? await digest(copied ? JSON.stringify(copied) : proposal.action === "delete"
       ? JSON.stringify({ id: operation.blockId, type: proposal.calloutType, body: attempt.reviewedBody })
       : canonicalInitialDocumentCallout(operation.blockId, proposal.calloutType));
     if (!this.active || this.attempt !== attempt) return;
@@ -101,6 +114,15 @@ export class DraftCalloutController {
         if (await digest(JSON.stringify(record.block)) !== expectedDigest ||
           (proposal.action === "create" && JSON.stringify(record.block) !== JSON.stringify(initialDocumentCallout(operation.blockId, proposal.calloutType))))
           throw new Error("The saved Callout payload could not be confirmed.");
+        if (copied) {
+          const saved = decodeDraft(Y.encodeStateAsUpdate(scratch));
+          if (saved.kind !== "document") throw new Error("The saved copy is unavailable.");
+          const all = saved.sections.flatMap(section => section.blocks);
+          if (JSON.stringify(all.find(block => block.id === attempt.reviewedSource!.id)) !== JSON.stringify(attempt.reviewedSource) ||
+            JSON.stringify(all.find(block => block.id === copied!.id)) !== JSON.stringify(copied) ||
+            !samePlacement(documentBlockPlacement(saved, copied.id), proposal.placement))
+            throw new Error("The saved source, copy or destination could not be confirmed.");
+        }
       } finally { scratch.destroy(); }
     }
     if (!this.active || this.attempt !== attempt) return;
@@ -152,7 +174,7 @@ export class DraftCalloutController {
       await this.accept(value, attempt);
     } catch (reason) { await this.failure(reason, attempt, false); }
   }
-  private async submit(build: (current: ContentReceipt) => DocumentCalloutProposal, expectedDigest: string | null, reviewedBody: DocumentCallout["body"] | null = null) {
+  private async submit(build: (current: ContentReceipt) => DocumentCalloutProposal, expectedDigest: string | null, reviewedBody: DocumentCallout["body"] | null = null, reviewedSource: DocumentCallout | null = null) {
     if (!this.active || this.attempt || this.view.pending) throw new Error("Resolve the current Callout change first.");
     const sequence = ++this.sequence;
     this.view = { ...initial, pending: true };
@@ -170,7 +192,7 @@ export class DraftCalloutController {
       const proposal = build(current);
       canonicalDocumentCalloutProposal({ contentId: this.contentId, ...proposal });
       return await new Promise<DocumentCalloutOperation>((resolve, reject) => {
-        this.attempt = { id: crypto.randomUUID(), projectId: current.content.projectId, proposal: structuredClone(proposal), expectedDigest, reviewedBody, resolve, reject };
+        this.attempt = { id: crypto.randomUUID(), projectId: current.content.projectId, proposal: structuredClone(proposal), expectedDigest, reviewedBody, reviewedSource, resolve, reject };
         void this.send(this.attempt);
       });
     } catch (reason) {
@@ -191,6 +213,21 @@ export class DraftCalloutController {
       generation: this.generation, action: "create", blockId: null, calloutType, placement,
       expectedRevision: current.content.revision, sourceOperationId: null, expectedOperationId: null,
     }), null);
+  }
+  duplicate(source: DocumentCallout, placement: DocumentBlockPlacement, revision: number) {
+    // Freeze the full review before any asynchronous native flush or authority read.
+    const frozen = structuredClone(source), destination = structuredClone(placement);
+    return this.submit(current => {
+      if (current.draft.kind !== "document" || current.content.revision !== revision ||
+        JSON.stringify(current.draft.sections.flatMap(section => section.blocks).find(block => block.id === frozen.id)) !== JSON.stringify(frozen))
+        throw new Error("The duplication source changed. Review it again.");
+      const section = current.draft.sections.find(section => section.id === destination.sectionId);
+      const ids = section?.blocks.map(block => block.id) ?? [], index = destination.nextBlockId === null ? ids.length : ids.indexOf(destination.nextBlockId);
+      if (!section || index < 0 || (ids[index - 1] ?? null) !== destination.previousBlockId || (ids[index] ?? null) !== destination.nextBlockId)
+        throw new Error("The duplication destination changed. Review it again.");
+      return { generation: this.generation, action: "duplicate", blockId: frozen.id, calloutType: frozen.type, placement: destination,
+        expectedRevision: revision, sourceOperationId: null, expectedOperationId: null };
+    }, null, null, frozen);
   }
   /** Review reads after native persistence; submit keeps this exact revision. */
   async reviewDeletion(blockId: string) {

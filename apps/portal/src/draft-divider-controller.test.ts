@@ -4,6 +4,7 @@ import type { HocuspocusProvider } from "@hocuspocus/provider";
 import {
   buildBlankDraft, createId, createDocumentDivider, removeDocumentDivider,
   canonicalInitialDocumentDivider, decodeDraft,
+  duplicateDocumentBlock, type DocumentDivider,
   type DocumentDividerProposal, type DocumentDividerStatus,
 } from "@ossie/shared";
 import { api, ApiError } from "./api";
@@ -42,7 +43,7 @@ async function until(predicate: () => boolean) {
   for (let i = 0; i < 100 && !predicate(); i++) await new Promise(resolve => setTimeout(resolve, 1));
   expect(predicate()).toBe(true);
 }
-function controller(f: ReturnType<typeof fixture>, request: typeof api, allowed = () => true, authority = async () => { }, olderGeneration = () => { }) {
+function controller(f: Pick<ReturnType<typeof fixture>, "doc" | "content">, request: typeof api, allowed = () => true, authority = async () => { }, olderGeneration = () => { }) {
   return new DraftDividerController(f.content.id, 1, f.doc, {} as HocuspocusProvider, () => { }, authority, allowed, async () => { }, request, () => { }, allowed, olderGeneration);
 }
 
@@ -72,6 +73,133 @@ test("lost Divider insertion response checks the exact UUID without another POST
       if (generation === 2) expect(Y.encodeStateAsUpdate(f.doc)).toEqual(before);
       else expect(decodeDraft(Y.encodeStateAsUpdate(f.doc))).toHaveProperty("sections.0.blocks.0.type", "divider");
     } finally { c.destroy(); f.doc.destroy(); }
+  }
+});
+
+async function literalDigest(value: unknown) {
+  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(value)));
+  return [...new Uint8Array(bytes)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+}
+function duplicateFixture() {
+  const f = fixture();
+  createDocumentDivider(f.doc, f.dividerId, f.placement, {});
+  const source: DocumentDivider = { id: f.dividerId, type: "divider" };
+  const placement = { ...f.placement, previousBlockId: source.id }, copyId = createId();
+  const current = () => ({ content: { ...f.content, revision: 3 }, draft: decodeDraft(Y.encodeStateAsUpdate(f.doc)) });
+  async function duplicated(operationId: string, generation = 1): Promise<DocumentDividerStatus> {
+    const doc = new Y.Doc();
+    try {
+      Y.applyUpdate(doc, Y.encodeStateAsUpdate(f.doc));
+      duplicateDocumentBlock(doc, copyId, source.id, [], placement, {});
+      const draft = decodeDraft(Y.encodeStateAsUpdate(doc));
+      if (draft.kind !== "document") throw new Error();
+      return { content: { ...f.content, generation, revision: 4 }, draft,
+        stateBase64: Buffer.from(Y.encodeStateAsUpdate(doc)).toString("base64"),
+        operation: { operationId, action: "duplicate", dividerId: copyId, placement,
+          dividerDigest: await dividerDigest(copyId), sourceOperationId: null, generation: 1, revision: 4,
+          duplicateSource: { blockId: source.id, blockDigest: await literalDigest(source), annotationIds: [] } } };
+    } finally { doc.destroy(); }
+  }
+  return { ...f, source, placement, copyId, current, duplicated };
+}
+
+test("Divider duplication freezes source and destination before flush and retains an independent fresh Divider", async () => {
+  const f = duplicateFixture(), source = structuredClone(f.source), placement = structuredClone(f.placement);
+  let body: DocumentDividerProposal | undefined, release = () => {};
+  const request = (async (path: string, proposal?: DocumentDividerProposal) => {
+    if (path.endsWith(f.content.id)) return f.current();
+    body = proposal; return f.duplicated(path.split("/").at(-1)!);
+  }) as typeof api;
+  const c = new DraftDividerController(f.content.id, 1, f.doc, {} as HocuspocusProvider, () => {}, async () => {}, () => true,
+    () => new Promise<void>(resolve => { release = resolve; }), request);
+  try {
+    const pending = c.duplicate(source, placement, 3);
+    source.id = createId(); placement.sectionId = createId(); release();
+    expect((await pending).dividerId).toBe(f.copyId);
+    expect(body).toEqual({ generation: 1, action: "duplicate", dividerId: f.source.id,
+      placement: f.placement, expectedRevision: 3, sourceOperationId: null, expectedOperationId: null });
+    expect(decodeDraft(Y.encodeStateAsUpdate(f.doc))).toHaveProperty("sections.0.blocks", [f.source, { id: f.copyId, type: "divider" }]);
+    const blocks = f.doc.getMap("draft").get("blocks") as Y.Map<Y.Map<unknown>>;
+    expect(blocks.get(f.source.id)).not.toBe(blocks.get(f.copyId));
+  } finally { release(); c.destroy(); f.doc.destroy(); }
+});
+
+test("Divider duplication refuses stale revision, absent source and changed destination before posting", async () => {
+  for (const stale of ["revision", "source", "gap", "section"] as const) {
+    const f = duplicateFixture(), before = Y.encodeStateAsUpdate(f.doc); let posts = 0;
+    const request = (async (_path: string, body?: unknown) => {
+      if (body) { posts++; throw new Error("Must not post stale review"); }
+      const current = f.current();
+      if (stale === "revision") current.content.revision++;
+      if (stale === "source" && current.draft.kind === "document") current.draft.sections[0]!.blocks = [];
+      return current;
+    }) as typeof api;
+    const c = controller(f, request);
+    const destination = stale === "gap" ? { ...f.placement, previousBlockId: null }
+      : stale === "section" ? { ...f.placement, sectionId: createId() } : f.placement;
+    try {
+      await expect(c.duplicate(f.source, destination, 3)).rejects.toThrow("Review");
+      expect(posts).toBe(0); expect(c.view.pending).toBe(false); expect(Y.encodeStateAsUpdate(f.doc)).toEqual(before);
+    } finally { c.destroy(); f.doc.destroy(); }
+  }
+});
+
+test("Divider duplicate receipt shape, source metadata, copy identity and native gap are checked before merge", async () => {
+  for (const malformed of ["extra", "missing", "metadataExtra", "metadataMissing", "sourceId", "sourceDigest", "annotations", "sameId", "badId", "digest", "nativeCopy", "nativeSource", "nativeGap"] as const) {
+    const f = duplicateFixture(), before = Y.encodeStateAsUpdate(f.doc);
+    const request = (async (path: string) => {
+      if (path.endsWith(f.content.id)) return f.current();
+      const value = await f.duplicated(path.split("/").at(-1)!), operation = value.operation!;
+      if (malformed === "extra") Object.assign(operation, { extra: true });
+      if (malformed === "missing") delete operation.duplicateSource;
+      if (malformed === "metadataExtra") Object.assign(operation.duplicateSource!, { extra: true });
+      if (malformed === "metadataMissing") delete (operation.duplicateSource! as Partial<NonNullable<typeof operation.duplicateSource>>).annotationIds;
+      if (malformed === "sourceId") operation.duplicateSource!.blockId = createId();
+      if (malformed === "sourceDigest") operation.duplicateSource!.blockDigest = "0".repeat(64);
+      if (malformed === "annotations") operation.duplicateSource!.annotationIds = [createId()];
+      if (malformed === "sameId") operation.dividerId = f.source.id;
+      if (malformed === "badId") operation.dividerId = f.copyId.toLowerCase();
+      if (malformed === "digest") operation.dividerDigest = "0".repeat(64);
+      if (malformed.startsWith("native")) {
+        const copy = new Y.Doc();
+        try {
+          Y.applyUpdate(copy, Uint8Array.from(Buffer.from(value.stateBase64, "base64")));
+          const blocks = copy.getMap("draft").get("blocks") as Y.Map<Y.Map<unknown>>;
+          const sections = copy.getMap("draft").get("sections") as Y.Map<Y.Map<unknown>>;
+          const order = sections.get(f.placement.sectionId)!.get("blockOrder") as Y.Array<string>;
+          if (malformed === "nativeCopy" || malformed === "nativeSource") {
+            const target = malformed === "nativeCopy" ? f.copyId : f.source.id;
+            blocks.get(target)!.set("deleted", true); order.delete(order.toArray().indexOf(target), 1);
+          } else { order.delete(0, order.length); order.insert(0, [f.copyId, f.source.id]); }
+          value.stateBase64 = Buffer.from(Y.encodeStateAsUpdate(copy)).toString("base64");
+        } finally { copy.destroy(); }
+      }
+      return value;
+    }) as typeof api;
+    const c = controller(f, request), pending = c.duplicate(f.source, f.placement, 3).catch(reason => reason);
+    try { await until(() => c.view.unknown); expect(Y.encodeStateAsUpdate(f.doc)).toEqual(before); }
+    finally { c.destroy(); await pending; f.doc.destroy(); }
+  }
+});
+
+test("Divider duplicate unknown outcome checks one exact UUID without reposting across generations", async () => {
+  for (const generation of [1, 2]) {
+    const f = duplicateFixture(), before = Y.encodeStateAsUpdate(f.doc); let id = "", posts = 0, checks = 0;
+    const request = (async (path: string, body?: unknown) => {
+      if (path.endsWith(f.content.id)) return f.current();
+      if (body) { posts++; id = path.split("/").at(-1)!; throw new ApiError("Lost response"); }
+      expect(path).toBe(`/api/contents/${f.content.id}/divider-operations/${id}?generation=1`);
+      checks++; return f.duplicated(id, generation);
+    }) as typeof api;
+    const c = controller(f, request), pending = c.duplicate(f.source, f.placement, 3).catch(reason => reason);
+    try {
+      await until(() => c.view.unknown); c.dismissError(); expect(c.view.unknown).toBe(true);
+      await expect(c.duplicate(f.source, f.placement, 3)).rejects.toThrow("Resolve");
+      await c.check(); const result = await pending;
+      expect(posts).toBe(1); expect(checks).toBe(1); expect(c.view.unknown).toBe(false);
+      if (generation === 2) { expect(result.message).toContain("confirmed in an earlier Draft"); expect(Y.encodeStateAsUpdate(f.doc)).toEqual(before); }
+      else expect(result.dividerId).toBe(f.copyId);
+    } finally { c.destroy(); await pending; f.doc.destroy(); }
   }
 });
 

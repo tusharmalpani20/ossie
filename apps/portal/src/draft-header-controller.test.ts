@@ -4,6 +4,7 @@ import type { HocuspocusProvider } from "@hocuspocus/provider";
 import {
   buildBlankDraft, createId, createDocumentHeader, removeDocumentHeader,
   canonicalInitialDocumentHeader, decodeDraft,
+  duplicateDocumentBlock, type DocumentHeader,
   type DocumentHeaderProposal, type DocumentHeaderStatus,
 } from "@ossie/shared";
 import { api, ApiError } from "./api";
@@ -42,7 +43,7 @@ async function until(predicate: () => boolean) {
   for (let i = 0; i < 100 && !predicate(); i++) await new Promise(resolve => setTimeout(resolve, 1));
   expect(predicate()).toBe(true);
 }
-function controller(f: ReturnType<typeof fixture>, request: typeof api, allowed = () => true, authority = async () => { }, olderGeneration = () => { }) {
+function controller(f: Pick<ReturnType<typeof fixture>, "doc" | "content">, request: typeof api, allowed = () => true, authority = async () => { }, olderGeneration = () => { }) {
   return new DraftHeaderController(f.content.id, 1, f.doc, {} as HocuspocusProvider, () => { }, authority, allowed, async () => { }, request, () => { }, allowed, olderGeneration);
 }
 
@@ -72,6 +73,145 @@ test("lost Header insertion response checks the exact UUID without another POST,
       if (generation === 2) expect(Y.encodeStateAsUpdate(f.doc)).toEqual(before);
       else expect(decodeDraft(Y.encodeStateAsUpdate(f.doc))).toHaveProperty("sections.0.blocks.0.title", "Open settings");
     } finally { c.destroy(); f.doc.destroy(); }
+  }
+});
+
+async function literalDigest(value: unknown) {
+  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(value)));
+  return [...new Uint8Array(bytes)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+}
+function duplicateFixture() {
+  const f = fixture();
+  retainReviewedHeader(f);
+  const source: DocumentHeader = { id: f.headerId, type: "header", title: retainedTitle };
+  const placement = { ...f.placement, previousBlockId: source.id };
+  const copyId = createId();
+  const current = () => ({ content: { ...f.content, revision: 3 }, draft: decodeDraft(Y.encodeStateAsUpdate(f.doc)) });
+  async function duplicated(operationId: string, generation = 1): Promise<DocumentHeaderStatus> {
+    const doc = new Y.Doc();
+    try {
+      Y.applyUpdate(doc, Y.encodeStateAsUpdate(f.doc));
+      duplicateDocumentBlock(doc, copyId, source.id, [], placement, {});
+      const draft = decodeDraft(Y.encodeStateAsUpdate(doc));
+      if (draft.kind !== "document") throw new Error();
+      return { content: { ...f.content, generation, revision: 4 }, draft,
+        stateBase64: Buffer.from(Y.encodeStateAsUpdate(doc)).toString("base64"),
+        operation: { operationId, action: "duplicate", headerId: copyId, placement,
+          headerDigest: await literalDigest({ id: copyId, type: "header", title: retainedTitle }),
+          sourceOperationId: null, generation: 1, revision: 4,
+          duplicateSource: { blockId: source.id, blockDigest: await literalDigest(source), annotationIds: [] } } };
+    } finally { doc.destroy(); }
+  }
+  return { ...f, source, placement, copyId, current, duplicated };
+}
+
+test("Header duplication freezes exact padded source and destination before flush and derives a fresh copy", async () => {
+  const f = duplicateFixture();
+  const source = structuredClone(f.source), placement = structuredClone(f.placement);
+  let body: DocumentHeaderProposal | undefined, release = () => {};
+  const request = (async (path: string, proposal?: DocumentHeaderProposal) => {
+    if (path.endsWith(f.content.id)) return f.current();
+    body = proposal;
+    return f.duplicated(path.split("/").at(-1)!);
+  }) as typeof api;
+  const c = new DraftHeaderController(f.content.id, 1, f.doc, {} as HocuspocusProvider, () => {}, async () => {}, () => true,
+    () => new Promise<void>(resolve => { release = resolve; }), request);
+  try {
+    const result = c.duplicate(source, placement, 3);
+    source.title = "Caller changed the reviewed title"; placement.sectionId = createId();
+    release();
+    expect((await result).headerId).toBe(f.copyId);
+    expect(body).toEqual({ generation: 1, action: "duplicate", headerId: f.source.id, title: null,
+      placement: f.placement, expectedRevision: 3, sourceOperationId: null, expectedOperationId: null });
+    const draft = decodeDraft(Y.encodeStateAsUpdate(f.doc));
+    expect(draft).toHaveProperty("sections.0.blocks", [f.source, { id: f.copyId, type: "header", title: retainedTitle }]);
+    const blocks = f.doc.getMap("draft").get("blocks") as Y.Map<Y.Map<unknown>>;
+    expect(blocks.get(f.source.id)).not.toBe(blocks.get(f.copyId));
+    expect(blocks.get(f.source.id)!.get("title")).not.toBe(blocks.get(f.copyId)!.get("title"));
+  } finally { release(); c.destroy(); f.doc.destroy(); }
+});
+
+test("Header duplication refuses stale revision, source, or destination before posting", async () => {
+  for (const stale of ["revision", "source", "gap", "section"] as const) {
+    const f = duplicateFixture(); let posts = 0;
+    const before = Y.encodeStateAsUpdate(f.doc);
+    const request = (async (_path: string, body?: unknown) => {
+      if (body) { posts++; throw new Error("Must not post stale review"); }
+      const current = f.current();
+      if (stale === "revision") current.content.revision++;
+      if (stale === "source" && current.draft.kind === "document") (current.draft.sections[0]!.blocks[0] as DocumentHeader).title = "Peer changed source";
+      return current;
+    }) as typeof api;
+    const c = controller(f, request);
+    const destination = stale === "gap" ? { ...f.placement, previousBlockId: null }
+      : stale === "section" ? { ...f.placement, sectionId: createId() } : f.placement;
+    try {
+      await expect(c.duplicate(f.source, destination, 3)).rejects.toThrow("Review");
+      expect(posts).toBe(0); expect(c.view.pending).toBe(false);
+      expect(Y.encodeStateAsUpdate(f.doc)).toEqual(before);
+    } finally { c.destroy(); f.doc.destroy(); }
+  }
+});
+
+test("Header duplicate provenance and same-revision native source, copy and gap are verified before merge", async () => {
+  for (const malformed of ["extra", "missing", "metadataExtra", "metadataMissing", "sourceId", "sourceDigest", "annotations", "sameId", "badId", "trimmedDigest", "nativeCopy", "nativeSource", "nativeGap"] as const) {
+    const f = duplicateFixture(), before = Y.encodeStateAsUpdate(f.doc);
+    const request = (async (path: string) => {
+      if (path.endsWith(f.content.id)) return f.current();
+      const value = await f.duplicated(path.split("/").at(-1)!);
+      const operation = value.operation!;
+      if (malformed === "extra") Object.assign(operation, { extra: true });
+      if (malformed === "missing") delete operation.duplicateSource;
+      if (malformed === "metadataExtra") Object.assign(operation.duplicateSource!, { extra: true });
+      if (malformed === "metadataMissing") delete (operation.duplicateSource! as Partial<NonNullable<typeof operation.duplicateSource>>).annotationIds;
+      if (malformed === "sourceId") operation.duplicateSource!.blockId = createId();
+      if (malformed === "sourceDigest") operation.duplicateSource!.blockDigest = "0".repeat(64);
+      if (malformed === "annotations") operation.duplicateSource!.annotationIds = [createId()];
+      if (malformed === "sameId") operation.headerId = f.source.id;
+      if (malformed === "badId") operation.headerId = f.copyId.toLowerCase();
+      if (malformed === "trimmedDigest") operation.headerDigest = await headerDigest(f.copyId, retainedTitle);
+      if (malformed.startsWith("native")) {
+        const copy = new Y.Doc();
+        try {
+          Y.applyUpdate(copy, Uint8Array.from(Buffer.from(value.stateBase64, "base64")));
+          const blocks = copy.getMap("draft").get("blocks") as Y.Map<Y.Map<unknown>>;
+          if (malformed === "nativeCopy" || malformed === "nativeSource") {
+            const title = blocks.get(malformed === "nativeCopy" ? f.copyId : f.source.id)!.get("title") as Y.Text;
+            title.delete(0, title.length); title.insert(0, malformed === "nativeCopy" ? retainedTitle.trim() : "Peer changed source");
+          } else {
+            const sections = copy.getMap("draft").get("sections") as Y.Map<Y.Map<unknown>>;
+            const order = sections.get(f.placement.sectionId)!.get("blockOrder") as Y.Array<string>;
+            order.delete(0, order.length); order.insert(0, [f.copyId, f.source.id]);
+          }
+          value.stateBase64 = Buffer.from(Y.encodeStateAsUpdate(copy)).toString("base64");
+        } finally { copy.destroy(); }
+      }
+      return value;
+    }) as typeof api;
+    const c = controller(f, request), pending = c.duplicate(f.source, f.placement, 3).catch(reason => reason);
+    try { await until(() => c.view.unknown); expect(Y.encodeStateAsUpdate(f.doc)).toEqual(before); }
+    finally { c.destroy(); await pending; f.doc.destroy(); }
+  }
+});
+
+test("Header duplicate unknown outcome uses one exact GET and cannot merge an earlier-generation copy", async () => {
+  for (const generation of [1, 2]) {
+    const f = duplicateFixture(), before = Y.encodeStateAsUpdate(f.doc); let id = "", posts = 0, checks = 0;
+    const request = (async (path: string, body?: unknown) => {
+      if (path.endsWith(f.content.id)) return f.current();
+      if (body) { posts++; id = path.split("/").at(-1)!; throw new ApiError("Lost response"); }
+      expect(path).toBe(`/api/contents/${f.content.id}/header-operations/${id}?generation=1`);
+      checks++; return f.duplicated(id, generation);
+    }) as typeof api;
+    const c = controller(f, request), pending = c.duplicate(f.source, f.placement, 3).catch(reason => reason);
+    try {
+      await until(() => c.view.unknown); c.dismissError(); expect(c.view.unknown).toBe(true);
+      await expect(c.duplicate(f.source, f.placement, 3)).rejects.toThrow("Resolve");
+      await c.check(); const result = await pending;
+      expect(posts).toBe(1); expect(checks).toBe(1); expect(c.view.unknown).toBe(false);
+      if (generation === 2) { expect(result.message).toContain("confirmed in an earlier Draft"); expect(Y.encodeStateAsUpdate(f.doc)).toEqual(before); }
+      else expect(result.headerId).toBe(f.copyId);
+    } finally { c.destroy(); await pending; f.doc.destroy(); }
   }
 });
 

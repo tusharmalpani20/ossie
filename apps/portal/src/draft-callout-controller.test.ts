@@ -1,7 +1,9 @@
+import type { ContentReceipt } from "./content-types";
 import { expect, test } from "bun:test";
 import * as Y from "yjs";
 import type { HocuspocusProvider } from "@hocuspocus/provider";
 import {
+  duplicateDocumentBlock, copiedDocumentBlock, type DocumentCallout, type DocumentBlockPlacement,
   buildBlankDraft, createId, createDocumentCallout, removeDocumentCallout,
   canonicalInitialDocumentCallout, decodeDraft,
   type DocumentCalloutProposal, type DocumentCalloutStatus,
@@ -390,4 +392,104 @@ test("a known newer generation locks the editor before receipt hashing finishes"
     release(hash);
     expect((await pending).message).toContain("confirmed in an earlier Draft");
   } finally { digest.mockRestore(); release(hash); c.destroy(); await pending; f.doc.destroy(); }
+});
+
+// Duplication uses actual native source/copy state; the transport supplies receipts only.
+
+async function settleDuplicate(controller: DraftCalloutController) {
+  const deadline = Date.now() + 1000;
+  while (controller.view.pending && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 1));
+  expect(controller.view.pending).toBe(false);
+}
+async function duplicateFixture(kind: "tip" | "alert", mode = "valid") {
+  const doc = new Y.Doc(), server = new Y.Doc();
+  Y.applyUpdate(server, buildBlankDraft("document", "Guide", "").state);
+  const initial = decodeDraft(Y.encodeStateAsUpdate(server)); if (initial.kind !== "document") throw Error();
+  const sourceId = createId(), newId = createId(), contentId = createId();
+  const empty = { sectionId: initial.sections[0]!.id, previousBlockId: null, nextBlockId: null };
+  createDocumentCallout(server, sourceId, kind, empty, {});
+  const sourceMap = (server.getMap("draft").get("blocks") as Y.Map<Y.Map<unknown>>).get(sourceId)!;
+  const body = sourceMap.get("body") as Y.XmlFragment, paragraph = new Y.XmlElement("paragraph"), text = new Y.XmlText();
+  text.insert(0, "  Rich 🐙 source  ", { bold: {} }); paragraph.insert(0, [text]);
+  body.delete(0, body.length); body.insert(0, [paragraph]);
+  Y.applyUpdate(doc, Y.encodeStateAsUpdate(server));
+  const reviewed = decodeDraft(Y.encodeStateAsUpdate(server)); if (reviewed.kind !== "document") throw Error();
+  const source = reviewed.sections[0]!.blocks[0] as DocumentCallout;
+  const sourceSnapshot = structuredClone(source);
+  const placement: DocumentBlockPlacement = { ...empty, previousBlockId: sourceId };
+  const content = { id: contentId, projectId: createId(), kind: "document", generation: 1, revision: 4 } as ContentReceipt["content"];
+  const calls: { path: string; body?: unknown }[] = [];
+  let receipt: unknown;
+  const sha = async (value: unknown) => Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(value)))).toString("hex");
+  const request = async (path: string, proposal?: DocumentCalloutProposal) => {
+    calls.push({ path, body: proposal });
+    if (path === `/api/contents/${contentId}`) return { content, draft: decodeDraft(Y.encodeStateAsUpdate(server)) };
+    if (!proposal) return receipt;
+    expect(proposal).toEqual({ generation: 1, action: "duplicate", blockId: sourceId, calloutType: kind, placement: { ...empty, previousBlockId: sourceId }, expectedRevision: 4, sourceOperationId: null, expectedOperationId: null });
+    const result = duplicateDocumentBlock(server, newId, sourceId, [], proposal.placement, {});
+    const operation = { operationId: path.split("/").at(-1)!, action: "duplicate", blockId: newId, calloutType: kind, placement: proposal.placement,
+      blockDigest: await sha(result.block), sourceOperationId: null, generation: 1, revision: 5,
+      duplicateSource: { blockId: sourceId, blockDigest: await sha(sourceSnapshot), annotationIds: [] } };
+    if (mode === "metadata") (operation.duplicateSource as unknown as Record<string, unknown>).extra = true;
+    if (mode === "sourceDigest") operation.duplicateSource.blockDigest = "0".repeat(64);
+    if (mode === "marks") operation.duplicateSource.annotationIds = [createId()] as never;
+    if (mode === "copyDigest") operation.blockDigest = "0".repeat(64);
+    if (mode === "sourceId") operation.blockId = sourceId;
+    if (mode === "nativeSource") text.insert(0, "changed");
+    if (mode === "nativeCopy") {
+      const copiedBody = (server.getMap("draft").get("blocks") as Y.Map<Y.Map<unknown>>).get(newId)!.get("body") as Y.XmlFragment;
+      (copiedBody.get(0) as Y.XmlElement).insert(0, [new Y.XmlText("changed")]);
+    }
+    if (mode === "nativeGap") {
+      const section = (server.getMap("draft").get("sections") as Y.Map<Y.Map<unknown>>).get(empty.sectionId)!;
+      const order = section.get("blockOrder") as Y.Array<string>; order.delete(0, 2); order.insert(0, [newId, sourceId]);
+    }
+    receipt = { content: { ...content, revision: 5 }, operation, draft: decodeDraft(Y.encodeStateAsUpdate(server)), stateBase64: Buffer.from(Y.encodeStateAsUpdate(server)).toString("base64") };
+    if (mode === "lost") throw new ApiError("Lost response", 0);
+    return receipt;
+  };
+  const provider = { unsyncedChanges: 0, flushPendingUpdates() {} } as HocuspocusProvider;
+  const controller = new DraftCalloutController(contentId, 1, doc, provider, () => {}, async () => {}, () => true, async () => {}, request as typeof api);
+  return { doc, server, controller, source, placement, newId, calls, text, close() { controller.destroy(); doc.destroy(); server.destroy(); } };
+}
+
+test("duplicate freezes rich full source and destination and recovers a lost response using GET only", async () => {
+  for (const kind of ["tip", "alert"] as const) {
+    const f = await duplicateFixture(kind, "lost");
+    const original = structuredClone(f.source), destination = structuredClone(f.placement);
+    const outcome = f.controller.duplicate(f.source, f.placement, 4); outcome.catch(() => {});
+    try {
+      f.source.body.content = []; f.placement.previousBlockId = null;
+      await settleDuplicate(f.controller); expect(f.controller.view).toMatchObject({ unknown: true });
+      await f.controller.check(); const operation = await outcome;
+      expect(operation.blockId).toBe(f.newId); expect(operation.placement).toEqual(destination);
+      const saved = decodeDraft(Y.encodeStateAsUpdate(f.doc)); if (saved.kind !== "document") throw Error();
+      expect(saved.sections[0]!.blocks[1]).toEqual(copiedDocumentBlock(original, f.newId, []));
+      expect(f.calls.filter(call => call.body)).toHaveLength(1);
+      expect(f.calls.at(-1)!.path).toContain("?generation=1");
+    } finally { f.close(); }
+  }
+});
+test("duplicate rejects malformed provenance, copied payload and same-revision native source/copy/gap without merge", async () => {
+  for (const mode of ["metadata", "sourceDigest", "marks", "copyDigest", "sourceId", "nativeSource", "nativeCopy", "nativeGap"]) {
+    const f = await duplicateFixture("tip", mode), before = Y.encodeStateAsUpdate(f.doc);
+    const outcome = f.controller.duplicate(f.source, f.placement, 4); outcome.catch(() => {});
+    try {
+      await settleDuplicate(f.controller); expect(f.controller.view).toMatchObject({ unknown: true });
+      expect(Y.encodeStateAsUpdate(f.doc)).toEqual(before);
+      await f.controller.check(); expect(f.controller.view.unknown).toBe(true);
+      expect(f.calls.filter(call => call.body)).toHaveLength(1); expect(Y.encodeStateAsUpdate(f.doc)).toEqual(before);
+    } finally { f.close(); }
+  }
+});
+test("duplicate requires unchanged full authority source, reviewed revision and exact gap before POST", async () => {
+  for (const mode of ["source", "revision", "gap"]) {
+    const f = await duplicateFixture("alert");
+    try {
+      if (mode === "source") f.text.insert(0, "Foreign edit");
+      if (mode === "gap") f.placement.previousBlockId = null;
+      await expect(f.controller.duplicate(f.source, f.placement, mode === "revision" ? 3 : 4)).rejects.toThrow("Review it again");
+      expect(f.calls.filter(call => call.body)).toHaveLength(0);
+    } finally { f.close(); }
+  }
 });

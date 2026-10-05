@@ -3,8 +3,8 @@ import * as Y from "yjs";
 import type { HocuspocusProvider } from "@hocuspocus/provider";
 import {
   buildBlankDraft, createId, createDocumentStep, removeDocumentStep,
-  canonicalInitialDocumentStep, decodeDraft,
-  type DocumentStepProposal, type DocumentStepStatus,
+  canonicalInitialDocumentStep, decodeDraft, duplicateDocumentBlock,
+  type DocumentBlockPlacement, type DocumentStepProposal, type DocumentStepStatus,
 } from "@ossie/shared";
 import { api, ApiError } from "./api";
 import { DraftStepController } from "./draft-step-controller";
@@ -18,7 +18,7 @@ function fixture() {
   Y.applyUpdate(doc, buildBlankDraft("document", "Guide", "").state);
   const draft = decodeDraft(Y.encodeStateAsUpdate(doc));
   if (draft.kind !== "document") throw new Error();
-  const placement = { sectionId: draft.sections[0]!.id, previousBlockId: null, nextBlockId: null };
+  const placement: DocumentBlockPlacement = { sectionId: draft.sections[0]!.id, previousBlockId: null, nextBlockId: null };
   const content = { id: createId(), projectId: createId(), kind: "document" as const, title: "Guide", generation: 1, revision: 1 };
   const stepId = createId();
   const current = () => ({ content, draft, stateBase64: Buffer.from(Y.encodeStateAsUpdate(doc)).toString("base64"), operation: null });
@@ -245,5 +245,131 @@ test("definitive session denial clears the unresolved Step attempt before any au
     expect(denials).toBeGreaterThan(0);
     expect(c.view.pending).toBe(false);
     expect(c.view.unknown).toBe(false);
+  } finally { c.destroy(); f.doc.destroy(); }
+});
+
+async function duplicateStepFixture() {
+  const f = fixture();
+  createDocumentStep(f.doc, f.stepId, "Step", f.placement, {});
+  const nativeSource = (f.doc.getMap("draft").get("blocks") as Y.Map<Y.Map<unknown>>).get(f.stepId)!;
+  const title = nativeSource.get("title") as Y.Text;
+  title.delete(0, title.length); title.insert(0, " Padded Step ");
+  nativeSource.set("assetId", createId());
+  nativeSource.set("altText", new Y.Text(" Padded alt "));
+  nativeSource.set("crop", { x: 0.1, y: 0.1, width: 0.8, height: 0.8 });
+  const annotations = nativeSource.get("annotations") as Y.Array<unknown>;
+  annotations.insert(0, [
+    { id: createId(), type: "blur", x: 0.1, y: 0.1, width: 0.2, height: 0.2, label: "Private" },
+    { id: createId(), type: "highlight", x: 0.2, y: 0.2, width: 0.2, height: 0.2, label: "Focus" },
+  ]);
+  const draft = decodeDraft(Y.encodeStateAsUpdate(f.doc));
+  if (draft.kind !== "document") throw new Error();
+  const rawSource = draft.sections[0]!.blocks[0]!;
+  if (rawSource.type !== "step") throw new Error();
+  const source = rawSource;
+  const placement: DocumentBlockPlacement = { ...f.placement, previousBlockId: source.id };
+  const copiedId = createId();
+  async function response(uuid: string) {
+    const saved = new Y.Doc();
+    try {
+      Y.applyUpdate(saved, Y.encodeStateAsUpdate(f.doc));
+      const annotationIds = source.annotations.map(() => createId());
+      duplicateDocumentBlock(saved, copiedId, source.id, annotationIds, placement, {});
+      const copy = { ...structuredClone(source), id: copiedId, annotations: source.annotations.map((mark, index) => ({ ...mark, id: annotationIds[index]! })) };
+      const hash = async (value: unknown) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(value))))].map(byte => byte.toString(16).padStart(2, "0")).join("");
+      return { content: { ...f.content, revision: 2 }, draft: decodeDraft(Y.encodeStateAsUpdate(saved)), stateBase64: Buffer.from(Y.encodeStateAsUpdate(saved)).toString("base64"),
+        operation: { operationId: uuid, action: "duplicate" as const, stepId: copiedId, placement, stepDigest: await hash(copy), sourceOperationId: null, generation: 1, revision: 2,
+          duplicateSource: { blockId: source.id, blockDigest: await hash(source), annotationIds } } };
+    } finally { saved.destroy(); }
+  }
+  return { ...f, source, placement, copiedId, draft, response };
+}
+
+test("step duplication freezes literal source and recovers exact UUID using GET only", async () => {
+  const f = await duplicateStepFixture();
+  let uuid = "", posts = 0, checks = 0;
+  const request = (async (path: string, body?: unknown) => {
+    if (path.endsWith(f.content.id)) return { content: f.content, draft: f.draft };
+    if (body) { posts++; uuid = path.split("/").at(-1)!; throw new ApiError("Lost response"); }
+    checks++; return f.response(uuid);
+  }) as typeof api;
+  const c = controller(f, request);
+  try {
+    const source = structuredClone(f.source);
+    const pending = c.duplicate(source, f.placement, 1);
+    source.title = "caller mutation";
+    await until(() => c.view.unknown);
+    await c.check();
+    const outcome = await pending;
+    expect(outcome.stepId).toBe(f.copiedId);
+    expect(outcome.stepId).not.toBe(f.source.id);
+    expect(posts).toBe(1); expect(checks).toBe(1);
+    expect(outcome.duplicateSource!.annotationIds).toHaveLength(2);
+    expect(outcome.duplicateSource!.annotationIds.some(id => f.source.annotations.some(mark => mark.id === id))).toBe(false);
+    expect(decodeDraft(Y.encodeStateAsUpdate(f.doc))).toHaveProperty("sections.0.blocks.1.title", " Padded Step ");
+  } finally { c.destroy(); f.doc.destroy(); }
+});
+
+test("step duplication rejects forged provenance/copy and stale authoritative source without merging", async () => {
+  for (const malformed of ["extra", "source", "sourceDigest", "identity", "invalidId", "annotations", "reusedAnnotation", "repeatedAnnotation", "copyDigest", "nativeCopy", "nativeSource", "changedSource", "stale", "changedGap"] as const) {
+    const f = await duplicateStepFixture();
+    const before = Y.encodeStateAsUpdate(f.doc);
+    let posts = 0;
+    const request = (async (path: string, body?: unknown) => {
+      if (path.endsWith(f.content.id)) {
+        const draft = structuredClone(f.draft);
+        if (malformed === "changedSource") Object.assign(draft.sections[0]!.blocks[0]!, { title: "peer change" });
+        if (malformed === "changedGap") draft.sections[0]!.blocks.push({ id: createId(), type: "divider" });
+        return { content: { ...f.content, revision: malformed === "stale" ? 2 : 1 }, draft };
+      }
+      posts++;
+      const value = await f.response(path.split("/").at(-1)!);
+      if (malformed === "extra") Object.assign(value.operation.duplicateSource, { private: true });
+      if (malformed === "source") value.operation.duplicateSource.blockId = createId();
+      if (malformed === "sourceDigest") value.operation.duplicateSource.blockDigest = "0".repeat(64);
+      if (malformed === "identity") value.operation.stepId = f.source.id;
+      if (malformed === "invalidId") value.operation.stepId = "invalid";
+      if (malformed === "annotations") value.operation.duplicateSource.annotationIds.push(createId());
+      if (malformed === "reusedAnnotation") value.operation.duplicateSource.annotationIds[0] = f.source.annotations[0]!.id;
+      if (malformed === "repeatedAnnotation") value.operation.duplicateSource.annotationIds[1] = value.operation.duplicateSource.annotationIds[0]!;
+      if (malformed === "copyDigest") value.operation.stepDigest = "0".repeat(64);
+      if (malformed === "nativeCopy" || malformed === "nativeSource") {
+        const native = new Y.Doc();
+        try { Y.applyUpdate(native, Uint8Array.from(atob(value.stateBase64), char => char.charCodeAt(0)));
+          const block = (native.getMap("draft").get("blocks") as Y.Map<Y.Map<unknown>>).get(malformed === "nativeSource" ? f.source.id : f.copiedId)!;
+          const title = block.get("title") as Y.Text; title.delete(0, title.length); title.insert(0, "forged");
+          value.stateBase64 = Buffer.from(Y.encodeStateAsUpdate(native)).toString("base64");
+        } finally { native.destroy(); }
+      }
+      return value;
+    }) as typeof api;
+    const c = controller(f, request);
+    try {
+      const pending = c.duplicate(f.source, f.placement, 1).catch(reason => reason);
+      if (malformed === "stale" || malformed === "changedSource" || malformed === "changedGap") { expect(await pending).toBeInstanceOf(Error); expect(posts).toBe(0); }
+      else { await until(() => c.view.unknown); c.destroy(); expect(await pending).toBeInstanceOf(Error); expect(posts).toBe(1); }
+      expect(Y.encodeStateAsUpdate(f.doc)).toEqual(before);
+    } finally { c.destroy(); f.doc.destroy(); }
+  }
+});
+
+
+test("step duplicate old-generation receipt confirms only historical outcome without merging", async () => {
+  const f = await duplicateStepFixture();
+  const before = Y.encodeStateAsUpdate(f.doc);
+  let uuid = "", posts = 0, checks = 0;
+  const request = (async (path: string, body?: unknown) => {
+    if (path.endsWith(f.content.id)) return { content: f.content, draft: f.draft };
+    if (body) { posts++; uuid = path.split("/").at(-1)!; throw new ApiError("Lost acknowledgement"); }
+    checks++;
+    const value = await f.response(uuid); value.content.generation = 2; return value;
+  }) as typeof api;
+  const c = controller(f, request);
+  try {
+    const pending = c.duplicate(f.source, f.placement, 1).catch(reason => reason);
+    await until(() => c.view.unknown); await c.check();
+    expect((await pending).message).toContain("confirmed in an earlier Draft");
+    expect(posts).toBe(1); expect(checks).toBe(1);
+    expect(Y.encodeStateAsUpdate(f.doc)).toEqual(before);
   } finally { c.destroy(); f.doc.destroy(); }
 });
