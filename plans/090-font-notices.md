@@ -1,0 +1,7 @@
+# Font notices in portal and extension distributions
+
+Status: implementation in progress; no deployment claim.
+
+The themes contract requires installed font license notices in distributed builds. Both application builds currently bundle the ten shared font families without their notices; Document packaged exports already include them. Add one build-only helper alongside the shared UI package that discovers the actual Fontsource imports in shared CSS and copies each installed package's LICENSE unchanged. Both Vite configurations use the same build hook. Emit a small notice index identifying font package and corresponding license file. Missing notices fail the build rather than produce an incomplete distribution.
+
+No schema, server/API, media, permissions, retained history, themes, font selection or UI behavior changes. Reuse installed packages and build tools, with no new dependency. No Doop adaptation or browser-visible change is needed. Test exact package coverage, unchanged installed license bytes, distinct safe output paths and build-hook assets; then inspect both real build outputs and run required `bun run check`. Keep generic code below1000 lines. Independent review, small local commits and precise evidence distinguish build acceptance from deployment or a general legal review. No database, migration, fixture, public write, denied cleanup or push executes; pending capture/crop decisions remain unchanged.
