@@ -121,6 +121,7 @@ export const DEMO_HISTORY_EDIT_FIELDS = [
 ] as const;
 export const DEMO_HISTORY_CAPTURE_SUMMARY = "Created from captured Screens.";
 export const DEMO_HISTORY_BLANK_SUMMARY = "Created a blank Demo.";
+export const DEMO_HISTORY_DUPLICATE_SUMMARY = "Created by duplicating a saved Demo.";
 export const DEMO_HISTORY_RESTORE_SUMMARY = "Working Draft restored from saved history.";
 export const DEMO_HISTORY_OTHER_LABEL = "Saved Demo change";
 export const DEMO_HISTORY_OTHER_SUMMARY = "Saved a Demo change.";
@@ -144,7 +145,7 @@ export function demoHistoryOperationInfo(operation: string, summary: unknown): {
         : DEMO_HISTORY_RESTORE_SUMMARY };
   }
   if (info.type === "creation")
-    return { type: info.type, label: info.label, summary: data.source === "capture" ? DEMO_HISTORY_CAPTURE_SUMMARY : DEMO_HISTORY_BLANK_SUMMARY };
+    return { type: info.type, label: info.label, summary: data.source === "capture" ? DEMO_HISTORY_CAPTURE_SUMMARY : data.source === "duplicate" ? DEMO_HISTORY_DUPLICATE_SUMMARY : DEMO_HISTORY_BLANK_SUMMARY };
   const parts: string[] = [];
   if (info.type === "editing") {
     const changes = record(data.changes);

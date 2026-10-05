@@ -273,7 +273,7 @@ export function historyOperationInfo(operation: string, summary: unknown): {
   if (parts.length)
     return { ...readable, summary: `${parts.join("; ")}.` };
   if (info.type === "creation")
-    return { ...readable, summary: data.source === "capture" ? "Created from captured Steps." : "Created a blank Document." };
+    return { ...readable, summary: data.source === "capture" ? "Created from captured Steps." : data.source === "duplicate" ? "Created by duplicating a saved Document." : "Created a blank Document." };
   if (info.type === "block-order" || info.type === "section-order") {
     const from = changes.fromPosition, to = changes.toPosition;
     if (typeof from === "number" && Number.isSafeInteger(from) && from > 0 && typeof to === "number" && Number.isSafeInteger(to) && to > 0) {

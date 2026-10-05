@@ -19,6 +19,6 @@ export const demoHistorySummarySql = `CASE
  WHEN a.operation='content.draft.restored' THEN CASE WHEN (${sourceRevision})>0 AND (${sourceRevision})<=9007199254740991
  THEN 'Working Draft restored from saved revision ' || (a.summary->>'sourceRevision') || '.' ELSE ${literal(DEMO_HISTORY_RESTORE_SUMMARY)} END
  WHEN a.operation='content.draft.edited' AND ${edits}<>'' THEN ${edits} || '.'
- WHEN a.operation='content.draft.created' THEN CASE WHEN a.summary->>'source'='capture' THEN 'Created from captured Screens.' ELSE 'Created a blank Demo.' END
+ WHEN a.operation='content.draft.created' THEN CASE WHEN a.summary->>'source'='capture' THEN 'Created from captured Screens.' WHEN a.summary->>'source'='duplicate' THEN 'Created by duplicating a saved Demo.' ELSE 'Created a blank Demo.' END
  WHEN ${demoHistoryTypeSql}='other' THEN 'Saved a Demo change.'
  ELSE ${demoHistoryLabelSql} || '.' END`;

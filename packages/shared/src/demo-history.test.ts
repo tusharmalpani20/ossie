@@ -1,9 +1,10 @@
 import { expect, test } from "bun:test";
 import { DEMO_HISTORY_FILTERS, DEMO_HISTORY_OPERATIONS, DEMO_HISTORY_EDIT_FIELDS, demoHistoryOperationInfo } from "./demo-history";
 
-test("Demo creation identifies captured Screens and blank Demos, with a Demo-only unknown fallback", () => {
+test("Demo creation identifies captured, duplicated and blank Demos, with a Demo-only unknown fallback", () => {
   expect(demoHistoryOperationInfo("content.draft.created", { source: "capture" })).toEqual({ type: "creation", label: "Demo created", summary: "Created from captured Screens." });
   expect(demoHistoryOperationInfo("content.draft.created", {})).toEqual({ type: "creation", label: "Demo created", summary: "Created a blank Demo." });
+  expect(demoHistoryOperationInfo("content.draft.created", { source: "duplicate", sourceContentId: "private", sourceTitle: "private prose" })).toEqual({ type: "creation", label: "Demo created", summary: "Created by duplicating a saved Demo." });
   expect(demoHistoryOperationInfo("unrecognized.operation", { private: "private prose" })).toEqual({ type: "other", label: "Saved Demo change", summary: "Saved a Demo change." });
 });
 test("Native Demo summaries cover current positive fields in stable order without private prose or Document blocks", () => {

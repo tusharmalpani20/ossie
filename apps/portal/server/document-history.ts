@@ -50,7 +50,7 @@ const summarySql = `CASE WHEN a.operation IN ('content.draft.annotations_saved',
  WHEN a.operation='content.draft.screenshot-attachment-undone' THEN ${literal(DOCUMENT_HISTORY_ATTACHMENT_UNDO_SUMMARY)}
  WHEN a.operation='content.draft.screenshot-attachment-redone' THEN ${literal(DOCUMENT_HISTORY_ATTACHMENT_REDO_SUMMARY)}
  WHEN a.operation='content.draft.edited' AND ${editsSql}<>'' THEN ${editsSql} || '.'
- WHEN a.operation='content.draft.created' THEN CASE WHEN a.summary->>'source'='capture' THEN 'Created from captured Steps.' ELSE 'Created a blank Document.' END
+ WHEN a.operation='content.draft.created' THEN CASE WHEN a.summary->>'source'='capture' THEN 'Created from captured Steps.' WHEN a.summary->>'source'='duplicate' THEN 'Created by duplicating a saved Document.' ELSE 'Created a blank Document.' END
  WHEN a.operation IN ('content.draft.block_moved','content.draft.section_moved') AND a.summary->'changes'->>'fromPosition' ~ '^[1-9][0-9]*$' AND a.summary->'changes'->>'toPosition' ~ '^[1-9][0-9]*$'
  THEN CASE WHEN a.operation='content.draft.block_moved' THEN 'Block' ELSE 'Section' END || ' moved from position ' || (a.summary->'changes'->>'fromPosition') || ' to ' || (a.summary->'changes'->>'toPosition') || '.'
  WHEN a.operation='content.draft.restored' AND a.summary->>'sourceCreatedAt' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[.][0-9]{3}Z$' THEN 'Restored the Draft saved at ' || (a.summary->>'sourceCreatedAt') || '.'
