@@ -12,6 +12,9 @@ export function buildDuplicateDraft(source: Uint8Array, newTitle: string, alloca
   const original = new Y.Doc(), copy = new Y.Doc();
   try {
     try { Y.applyUpdate(original, source); } catch { return invalidDraft(); }
+    // A visible valid projection is not a complete source if Yjs is retaining
+    // unresolved structures/delete dependencies outside its materialized fields.
+    if (original.store.pendingStructs || original.store.pendingDs) return invalidDraft();
     // Includes every retained hidden record, not just the visible projection.
     const draft = materializeDraft(original), root = original.getMap('draft'), target = copy.getMap('draft');
     const records = (key: string) => root.get(key) as Y.Map<Y.Map<unknown>>;

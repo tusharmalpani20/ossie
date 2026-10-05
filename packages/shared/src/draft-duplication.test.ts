@@ -137,3 +137,23 @@ test('hidden populated Sections and their annotation IDs are validated/reserved 
     expect(()=>buildDuplicateDraft(state(f.doc),'Copy')).toThrow(DraftValidationError);
   }finally{f.doc.destroy();}
 });
+
+test.each(['structs','delete-set'] as const)('otherwise valid Draft bytes with unresolved Yjs %s dependencies cannot clone',(kind)=>{
+  const base=buildBlankDraft('document','Original','').state;
+    const writer=new Y.Doc(),probe=new Y.Doc();
+    try{
+      Y.applyUpdate(writer,base);
+      const title=writer.getMap('draft').get('title') as Y.Text;
+      title.insert(0,'First dependency ');
+      const vector=Y.encodeStateVector(writer);
+      if(kind==='structs')title.insert(0,'Later dependent ');
+      else title.delete(0,'First dependency '.length);
+      // The inserted writer struct is deliberately absent. This is a real Yjs
+      // dependent delta, not malformed bytes or a mock of the decoder/store.
+      const incomplete=Y.mergeUpdates([base,Y.encodeStateAsUpdate(writer,vector)]);
+      Y.applyUpdate(probe,incomplete);
+      expect(kind==='structs'?probe.store.pendingStructs:probe.store.pendingDs).not.toBeNull();
+      expect(decodeDraft(incomplete)).toEqual(decodeDraft(base));
+      expect(()=>buildDuplicateDraft(incomplete,'Copy')).toThrow(DraftValidationError);
+    }finally{writer.destroy();probe.destroy();}
+});
