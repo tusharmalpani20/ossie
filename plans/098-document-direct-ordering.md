@@ -193,3 +193,18 @@ native touch, generation retirement during capture, all-theme/native zoom/reduce
 motion and complete accessibility. Earlier unknown/offline composed checks remain
 bounded evidence. Full application goal stays active; no push/deployment or denied
 resource cleanup was attempted. The unrelated capture-choice test remains untouched.
+
+## Full-editor acceptance preparation
+
+Next proof uses fresh `/tmp/ossie-document-ordering-live-100`, never restarting any
+terminal fixture. Review source/build/preflight before separately approved launch:
+actual portal/API/Hocuspocus and a new owned synthetic schema, fixed15-minute lease,
+loopback port0, unchanged collaboration lease and literal001–056+059+060 migrations.
+Explicit057/058 and earlier denied public/lifecycle/push scopes remain excluded.
+Private independent Owner/Member cookies stay outside Git/output; own browser
+sessions only. Test ordinary block and whole-Section moves through the mounted
+editor, retained source payload/media, exact receipts, peer visibility and actor
+Undo/Redo. Observe only this new live schema under read-only repeatable-read checks.
+Registered shutdown may remove only this fixture's owned schema/private media after
+service/server closure, retaining source/evidence. No unrelated upload/capture,
+Project purge, public Link mutations or whole-Draft lifecycle workflows are needed.
