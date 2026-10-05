@@ -463,3 +463,6 @@ Lifecycle migration, atomic state/Audit/receipt stores, recovery collection SQL 
 
 
 Confirmed-action Finish preparation in plan088 now shares immutable original verification with the mounted new path. Copied reviewed labels/order combine only with same-Project original capture action/source/click/asset metadata and its capture media claim. Distinct originals are locked/verified in sorted order using retained size/SHA/full-image/oriented dimensions, independent of today's upload cap. Exact saved-result recovery precedes these reads. Final cancellation guards surround authoring work and transaction return. Real private-file and actual Request tests cover missing/corrupt originals, unchanged recovery and modeled late-cancellation rollback; PostgreSQL and native acceptance remain unverified.
+
+
+Original-session Finish destination review in plan088 mounts a fixed Bearer GET with no caller destination override. Current capture/Project/source authority reads the saved active Draft and refreshes only generation/revision; the strict copied response retains original capture/Project/Content/kind/parent/neighbors. New/ended/unavailable captures and broken gaps cannot become an alternate target. Request/encoded-source and production-reader raw-row tests pass; actual SQL races, protected broker/UI consumption and existing-Draft Finish remain incomplete.
