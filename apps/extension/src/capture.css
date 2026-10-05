@@ -1,8 +1,28 @@
 .capture-controls {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   min-width: 0;
 }
+.capture-start, .capture-start .extension-actions { min-width: 0; }
+.capture-start button, .capture-open-panel, .capture-destination-dialog [data-slot="dialog-footer"] button { min-width: 0; white-space: normal; overflow-wrap: anywhere; height: auto; min-height: 44px; }
+.capture-destination-mode { padding: 0; border: 0; min-width: 0; }
+.capture-destination-mode legend { font-weight: 700; margin-bottom: 6px; }
+.capture-destination-mode [data-slot="radio-group"] { display: flex; flex-wrap: wrap; gap: 8px; }
+.capture-destination-mode label { display: flex; flex: 1; align-items: center; min-width: 120px; border: 2px solid var(--border); border-radius: var(--radius); background: var(--surface); padding-right: 8px; font-weight: 700; }
+.capture-destination-mode label:has([data-checked]) { background: var(--secondary-background); outline: 2px solid var(--main); outline-offset: -2px; }
+.capture-destination-chooser { display: grid; gap: 12px; min-width: 0; --virtual-list-max-height: min(240px, 40dvh); }
+.capture-destination-search-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.capture-destination-chooser button { height: auto; min-height: 44px; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.capture-destination-chooser .extension-choice { width: 100%; justify-content: space-between; gap: 12px; }
+.capture-destination-chooser .extension-choice > span { min-width: 0; overflow-wrap: anywhere; }
+.capture-destination-chooser nav > div { flex-wrap: wrap; }
+.capture-existing-unavailable { padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--secondary-background); }
+.capture-destination-dialog { display: flex; flex-direction: column; overflow: hidden; max-height: 95dvh; }
+.capture-destination-dialog > [data-slot="dialog-title"], .capture-destination-dialog > [data-slot="dialog-footer"] { flex-shrink: 0; }
+.capture-destination-dialog-body { min-height: 0; overflow: auto; display: grid; gap: 12px; }
+.capture-destination-dialog-body > * { min-width: 0; }
+@media (max-width: 280px) { .capture-destination-mode label { min-width: 0; flex-basis: 100%; } }
 .capture-controls h2,
 .capture-controls h3 {
   overflow-wrap: anywhere;

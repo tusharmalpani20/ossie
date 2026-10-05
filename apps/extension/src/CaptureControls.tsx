@@ -11,6 +11,8 @@ import {
 import { request } from "./runtime-client";
 import { connectionError, type ConnectionState } from "./extension-types";
 import { CaptureReview } from "./CaptureReview";
+import { RadioGroup, RadioGroupItem } from "@ossie/ui/components/radio-group";
+import { CaptureExistingDocumentChooser } from "./CaptureExistingDocumentChooser";
 import type {
   CaptureKind,
   CaptureState,
@@ -43,6 +45,10 @@ export function CaptureControls({
     [pausing, setPausing] = useState(false),
     [uncertain, setUncertain] = useState(false);
   const [panelWindowId, setPanelWindowId] = useState<number | null>(null);
+  const [destinationMode, setDestinationMode] = useState<"new" | "existing">("new");
+  const [startBinding, setStartBinding] = useState("");
+  const startContext = JSON.stringify(connection);
+  const startGuard = useRef({ binding: "", context: "", mode: "new" as "new" | "existing", dialog: null as typeof dialog, ready: false, expiresAt: 0 });
   const alive = useRef(false),
     epoch = useRef(0),
     reads = useRef(0),
@@ -170,6 +176,10 @@ export function CaptureControls({
     capture?.scope.actorId,
   ]);
   async function act(action: string, args: Record<string, unknown> = {}) {
+    if (action === "captureStart") {
+      const guard = startGuard.current;
+      if (!guard.ready || guard.expiresAt <= Date.now() || guard.binding !== guard.context || guard.mode !== "new" || (guard.dialog !== "document" && guard.dialog !== "demo") || args.kind !== guard.dialog) return;
+    }
     if (locked.current) return;
     locked.current = true;
     const version = ++epoch.current;
@@ -283,6 +293,11 @@ export function CaptureControls({
     !!capture?.finishUnknown ||
     !!readError ||
     uncertain;
+  const startDialogCurrent = dialog === "discard" || (startBinding === startContext && canStart);
+  startGuard.current = { binding: startBinding, context: startContext, mode: destinationMode, dialog, ready: canStart && !busy && !readError && !uncertain && !loading, expiresAt: Date.parse(connection?.sessionExpiresAt ?? "") || 0 };
+  function openCaptureDialog(kind: CaptureKind) {
+    setDestinationMode("new"); setStartBinding(startContext); setDialog(kind);
+  }
   if (loading && !capture)
     return (
       <div className="extension-status" role="status">
@@ -322,7 +337,7 @@ export function CaptureControls({
                   disabled={busy || !!readError || uncertain}
                   onClick={(event) => {
                     trigger.current = event.currentTarget;
-                    setDialog("document");
+                    openCaptureDialog("document");
                   }}
                 >
                   Start Document capture
@@ -332,7 +347,7 @@ export function CaptureControls({
                   disabled={busy || !!readError || uncertain}
                   onClick={(event) => {
                     trigger.current = event.currentTarget;
-                    setDialog("demo");
+                    openCaptureDialog("demo");
                   }}
                 >
                   Start Demo capture
@@ -599,7 +614,7 @@ export function CaptureControls({
         <PanelRightOpen aria-hidden="true" />
         Open side panel
       </Button>
-      {dialog && (
+      {dialog && startDialogCurrent && (
         <Dialog
           open
           onOpenChange={(open) => {
@@ -607,7 +622,7 @@ export function CaptureControls({
           }}
         >
           <DialogContent
-            className="extension-dialog"
+            className={`extension-dialog${dialog !== "discard" ? " capture-destination-dialog" : ""}`}
             showCloseButton={!busy && !uncertain}
             finalFocus={finalFocus}
           >
@@ -616,6 +631,7 @@ export function CaptureControls({
                 ? "Discard this capture?"
                 : "Before you capture"}
             </DialogTitle>
+            <div className={dialog !== "discard" ? "capture-destination-dialog-body" : undefined}>
             <DialogDescription>
               {dialog === "discard"
                 ? "Discard clears unconfirmed local recovery, including any pending screenshot. Already confirmed screenshots remain in the Project Media Library. If the original instance cannot be reached or access is lost, server staging may remain until its original recovery deadline. No Draft is created by discarding."
@@ -655,11 +671,26 @@ export function CaptureControls({
                 grant tab access.
               </p>
             )}
+            {dialog === "document" && <>
+              <fieldset className="capture-destination-mode" disabled={busy || uncertain}>
+                <legend>Document destination</legend>
+                <RadioGroup value={destinationMode} onValueChange={value => {
+                  if (value !== "new" && value !== "existing") return;
+                  startGuard.current.mode = value;
+                  setDestinationMode(value);
+                }}>
+                  <label><RadioGroupItem value="new" />New Document</label>
+                  <label><RadioGroupItem value="existing" />Existing Document</label>
+                </RadioGroup>
+              </fieldset>
+              {destinationMode === "existing" && connection && <CaptureExistingDocumentChooser connection={connection} disabled={busy || uncertain} onAuthorityLost={() => callbacks.current.onRefreshConnection()} onChooseNew={() => { startGuard.current.mode = "new"; setDestinationMode("new"); }} />}
+            </>}
             {error && (
               <p role="alert" className="field-error">
                 {error}
               </p>
             )}
+            </div>
             <DialogFooter>
               <Button
                 variant="neutral"
@@ -671,7 +702,7 @@ export function CaptureControls({
               <Button
                 variant={dialog === "discard" ? "danger" : "default"}
                 disabled={
-                  busy || uncertain || (dialog !== "discard" && !canStart)
+                  busy || uncertain || (dialog !== "discard" && (!canStart || !!readError || destinationMode !== "new"))
                 }
                 onClick={() =>
                   void act(
