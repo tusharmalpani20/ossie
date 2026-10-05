@@ -1,11 +1,11 @@
 import { CaptureController } from "./capture-controller";
-import { CaptureStorage, CaptureStorageError } from "./capture-storage";
+import { CaptureStorage, CaptureStorageError, CAPTURE_STORAGE_KEY, validateCaptureRecord } from "./capture-storage";
 import { CapturePageError } from "./capture-page";
 import { CaptureTransport, CaptureError } from "./capture-transport";
 import type { CaptureScope } from "./capture-types";
 import type { ConnectionState, Organization, Project, CollectionPage } from "./extension-types";
 import { instanceHostPermission, normalizeInstanceOrigin } from "./instance-origin";
-import { validateCaptureDestination, validateCaptureDestinationCollection, validateCaptureDestinationReview,
+import { validateCaptureDestination, validateCaptureDestinationCollection, validateCaptureDestinationReview, validateCaptureFinishDestinationReview,
   validateCaptureTarget, validateCaptureParentPage, validateCaptureEntryPage,
   type CaptureTarget, type CaptureDestination, type CaptureDestinationCollectionQuery } from "@ossie/shared";
 
@@ -22,7 +22,9 @@ let serial: Promise<unknown> = ready;
 let authorityOverlay: StoredConnection | null = null;
 async function read(): Promise<StoredConnection> {
   if (authorityOverlay) return structuredClone(authorityOverlay);
-  const raw = (await chrome.storage.local.get(storageKey))[storageKey];
+  return storedConnection((await chrome.storage.local.get(storageKey))[storageKey]);
+}
+function storedConnection(raw: unknown): StoredConnection {
   if (!raw) return empty();
   const value = raw as StoredConnection;
   if (value.version !== 1 || (value.instance && normalizeInstanceOrigin(value.instance.origin).origin !== value.instance.origin) || (value.credential && !credentialPattern.test(value.credential))) {
@@ -177,6 +179,51 @@ async function captureDestinationReview(args: Record<string, unknown>) {
     current.project.organizationId !== value.organization.id) throw new BrokerError("The selected capture destination scope changed. Review it again.", 403);
   return review;
 }
+async function captureFinishDestinationReview(args: Record<string, unknown>) {
+  if ((Object.getPrototypeOf(args) !== Object.prototype && Object.getPrototypeOf(args) !== null) ||
+    Reflect.ownKeys(args).length !== 1 || !Object.hasOwn(args, "action")) {
+    throw new BrokerError("Check the original capture destination without changing its scope.", 422);
+  }
+  const record = await captureStorage.read();
+  const receipt = record?.serverReceipt, destination = record?.scope.destination;
+  if (!record || !receipt || destination?.type !== "existing" || record.pendingAction || record.finish || record.saved ||
+    !["paused", "interrupted", "reviewing"].includes(record.localState) || !["active", "paused"].includes(receipt.state) ||
+    receipt.confirmedCount < 1 || receipt.confirmedCount > 200 || Date.parse(receipt.recoveryDeadline) <= Date.now()) {
+    throw new BrokerError("Recover and review the original confirmed capture before checking its destination.", 409);
+  }
+  const value = await read(), auth = requireSignedIn(value);
+  if (value.instance!.id !== record.scope.instanceId || auth.origin !== record.scope.origin || value.user!.id !== record.scope.actorId) {
+    throw new BrokerError("Sign in as the original capture author at the original instance.", 401);
+  }
+  let raw: unknown;
+  try {
+    // Current selected Project never replaces the original capture's server-owned scope.
+    raw = await api(auth.origin, `/api/extension/capture-sessions/${receipt.id}/destination-review`, auth.credential);
+  } catch (failure) {
+    throw new BrokerError("The original capture destination could not be confirmed. Check this capture again.", failure instanceof BrokerError ? failure.status : 0);
+  }
+  const result = validateCaptureFinishDestinationReview(raw, {
+    captureSessionId: receipt.id, projectId: record.scope.projectId, destination,
+  });
+  if (!result) throw new BrokerError("The original capture destination could not be confirmed. Check this capture again.");
+  // A fresh authoring version is reviewable; a changed action receipt needs capture recovery first.
+  if (result.captureRevision !== receipt.revision || result.confirmedCount !== receipt.confirmedCount) {
+    throw new BrokerError("The confirmed capture changed. Check its original recovery item before reviewing the destination.", 409);
+  }
+  // One trusted device read fences both facts together. Separate awaited reads
+  // could disclose private labels after signout during the final capture read.
+  const snapshot = await chrome.storage.local.get([storageKey, CAPTURE_STORAGE_KEY]);
+  const current = authorityOverlay ? structuredClone(authorityOverlay) : storedConnection(snapshot[storageKey]);
+  const currentRecord = snapshot[CAPTURE_STORAGE_KEY] === undefined ? null : validateCaptureRecord(snapshot[CAPTURE_STORAGE_KEY]);
+  if (current.instance?.origin !== auth.origin || current.instance.id !== record.scope.instanceId ||
+    current.credential !== auth.credential || current.user?.id !== record.scope.actorId || current.signoutUnknown) {
+    throw new BrokerError("The original capture connection changed. Check it again.", 403);
+  }
+  if (JSON.stringify(currentRecord) !== JSON.stringify(record) || Date.parse(receipt.recoveryDeadline) <= Date.now()) {
+    throw new BrokerError("The original capture changed. Check its recovery item again.", 409);
+  }
+  return result;
+}
 async function captureChoices(args: Record<string, unknown>, operation: "parents" | "entries") {
   const required = operation === "parents" ? ["action", "target"] : ["action", "target", "parentId"];
   const keys = Reflect.ownKeys(args);
@@ -216,7 +263,8 @@ async function captureChoices(args: Record<string, unknown>, operation: "parents
     current.project.organizationId !== value.organization.id) throw new BrokerError("The selected capture destination scope changed. Review it again.", 403);
   return result;
 }
-const capture = new CaptureController(new CaptureStorage(chrome.storage.local), new CaptureTransport(async (scope) => {
+const captureStorage = new CaptureStorage(chrome.storage.local);
+const capture = new CaptureController(captureStorage, new CaptureTransport(async (scope) => {
   const value = await read(), auth = requireSignedIn(value);
   if (value.instance!.id !== scope.instanceId || auth.origin !== scope.origin || value.user!.id !== scope.actorId) throw new CaptureError("Sign in as the original capture author at the original instance to recover this capture.", 401);
   return { scope, credential: auth.credential };
@@ -239,6 +287,7 @@ async function captureAction(args: Record<string, unknown>, sender: chrome.runti
   switch (args.action) {
     case "captureDestinations": return captureDestinations(args);
     case "captureDestinationReview": return captureDestinationReview(args);
+    case "captureFinishDestinationReview": return captureFinishDestinationReview(args);
     case "captureParents": return captureChoices(args, "parents");
     case "captureEntries": return captureChoices(args, "entries");
     case "captureState": await refreshCaptureShortcut(); return capture.state();
