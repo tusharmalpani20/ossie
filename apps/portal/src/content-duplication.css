@@ -1,0 +1,90 @@
+.content-duplicate-dialog {
+  display: flex;
+  flex-direction: column;
+  width: calc(100% - 2rem);
+  max-width: 680px;
+  max-height: calc(100dvh - 2rem);
+  overflow: hidden;
+  min-width: 0;
+  gap: 16px;
+  overflow-wrap: anywhere;
+}
+.content-duplicate-header {
+  display: grid;
+  flex: none;
+  gap: 12px;
+  min-width: 0;
+}
+.content-duplicate-header [data-slot="dialog-title"] {
+  padding-right: 44px;
+  line-height: 1.2;
+  font-size: 1.75rem;
+}
+.content-duplicate-form {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  gap: 16px;
+}
+/* Only the review scrolls: heading, close and actions remain reachable. */
+.content-duplicate-body {
+  display: grid;
+  flex: 1 1 auto;
+  align-content: start;
+  gap: 16px;
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+  padding: 2px 6px 4px 2px;
+}
+.content-duplicate-source, .content-duplicate-copy {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--secondary-background);
+}
+.content-duplicate-copy {
+  background: var(--demo-card);
+  border-color: var(--main);
+}
+.content-duplicate-source h3, .content-duplicate-copy h3 {
+  font-size: 1rem;
+  line-height: 1.4;
+}
+.content-duplicate-literal { white-space: pre-wrap; }
+.content-duplicate-meta { color: var(--muted-ink); font-size: .875rem; }
+.content-duplicate-empty { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.content-duplicate-empty svg { flex: none; width: 56px; height: 44px; }
+.content-duplicate-consequence { display: grid; gap: 8px; font-size: .875rem; }
+.content-duplicate-actions {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-width: 0;
+}
+.content-duplicate-actions button {
+  min-width: 0;
+  min-height: 44px;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  /* Follow the shared narrow bottom-sheet placement without an offset width. */
+  .content-duplicate-dialog { width: 100%; max-width: 100%; max-height: 95dvh; }
+}
+@media (max-width: 560px) {
+  .content-duplicate-dialog { padding: 20px 16px; gap: 12px; }
+  .content-duplicate-header [data-slot="dialog-title"] { font-size: 1.5rem; }
+  .content-duplicate-header, .content-duplicate-form, .content-duplicate-body { gap: 12px; }
+  .content-duplicate-source, .content-duplicate-copy { padding: 12px; }
+  .content-duplicate-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .content-duplicate-actions .content-duplicate-recovery { grid-column: 1 / -1; }
+}
