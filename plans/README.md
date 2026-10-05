@@ -229,3 +229,11 @@ scoped Section review axe has22 passes/zero violations/zero incomplete. Native
 touch, drag-specific retirement/offline recovery and broader theme/zoom/accessibility
 remain pending; no complete-application claim is made. Owned100d browsers closed,
 same runtime handle exits0 and registered private media cleanup completes.
+
+## Direct Demo ordering — slice099 (preparation only)
+
+[Plan099](099-demo-direct-ordering.md) records inspected actual desktop/narrow
+Screen/Chapter, empty and failure/recovery references and reuse of the existing
+local-gap interaction. Existing exact moves, consequences, actor history and
+unknown recovery remain authoritative. No Demo drag code or acceptance is claimed
+by this plan; implementation and appropriate checks are next.
