@@ -472,3 +472,6 @@ The Finish review client in plan088 consumes only the action-only protected brok
 
 
 The mounted `CaptureFinishDestination` card masks a prior context synchronously before effects, disposes replaced clients and shows only freshly checked original Content/parent/gap labels. It never replaces the immutable destination or grants submission authority. Existing review hides new-Draft fields and cannot call the legacy confirmation. Confirmation proposals additionally bind scope/session and current authentication context, with both render and callback guards. Native synthetic React/Chrome acceptance exercises actual components with modeled runtime messages; it proves neither production extension admission nor PostgreSQL insertion. See plan088 for evidence and remaining work.
+
+
+The destination chooser now checks its original sign-in deadline on exposed view and public reads, before dispatch and after responses. Expiry without context replacement masks all checked Content/parent/gap facts. Obsolete success/denial and expiry during notification cannot restore facts or trigger access loss. Renewed context starts empty. Controlled-clock public-method checks cover both kinds; production extension and SQL acceptance remain separate.
