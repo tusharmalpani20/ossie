@@ -1,6 +1,7 @@
 # Slice096: whole Document and Demo duplication
 
-Status: preparation. No whole-content duplicate action ships yet. This follows
+Status: shared clone and server paths implemented; database acceptance and UI pending.
+No whole-content duplicate action ships yet. This follows
 slice095's verified source-link work and does not narrow the application goal.
 
 ## Purpose and contract
@@ -72,3 +73,72 @@ conservation. Run bun run check for code changes. Any PostgreSQL/browser accepta
 gets a new exact bounded scope, never earlier denied resources or incidental
 057/058 acceptance. Preserve original evidence and close only owned resources.
 Small local commits; do not retry the rejected GitHub push.
+
+## Shared foundation verification
+
+`buildDuplicateDraft` validates the complete retained native source and creates
+an independent visible initial Draft. It preserves all seven Document block
+payloads, rich XML formatting, empty containers and immutable media references;
+Demo destinations remap only to copied targets of the correct kind. Hidden and
+missing identities stay reserved. New copies have no retained lifecycle flags,
+old Yjs history or managed Guide ownership pair. Existing block duplication uses
+the extracted native clone helper without a behavior change.
+
+Focused shared verification passes35tests/495assertions, including the original
+block/Screen/Draft regressions; shared typecheck passes. The wrong-kind Demo
+destination test first reproduced an actual remapping error before the typed
+target-set correction. Logs: `/tmp/ossie-draft-duplication-shared-green-096.log`
+and `/tmp/ossie-draft-duplication-wrong-target-red-096.log`.
+Root review additionally found that incomplete Yjs dependency updates could be
+silently discarded despite a valid visible projection. Genuine pending structs
+and delete-set fixtures failed before the fix; the builder now rejects both
+before allocating any copy IDs. Final logs:
+`/tmp/ossie-draft-duplication-pending-red-096.log` and
+`/tmp/ossie-draft-duplication-pending-green-096.log`.
+
+Creation History now recognizes explicit duplicate provenance in both shared
+readers and both server search summaries, without displaying private source
+metadata. The existing observable tests first failed because duplicates were
+called blank;47tests/250assertions pass after correction. Logs:
+`/tmp/ossie-duplicate-history-red-096.log` and
+`/tmp/ossie-duplicate-history-green-096.log`. Required `bun run check` passes
+(`/tmp/ossie-duplicate-foundation-check-096.log`), with the existing build chunk
+warning. SQL search execution and full duplicate creation remain unverified;
+these checks do not establish a shipped end-to-end Duplicate action.
+
+## Server implementation checkpoint
+
+Migration060 defines dedicated actor/UUID receipts, same-Project source/copy
+foreign keys, initial History/Audit references, bounded immutable receipt JSON
+and fully stripped tombstones. Creation records explicit duplicate provenance;
+Project dependency review and purge include only the new receipts. This schema
+has not been executed or accepted against PostgreSQL yet.
+
+The portal exposes saved-source review and Project-scoped GET/POST duplicate
+operations. Request admission precedes bounded body reading. Source room tails
+and loaded-document lifecycle pins precede SQL locks; cold saved sources are
+supported. New operations compare kind/generation/revision/title/canonical digest,
+build an independent initial Draft and verify its distinct originals, GIF MIME
+and every Demo Screen's recorded dimensions before atomic creation. Session,
+lease and cancellation are rechecked before commit. Exact recovery authorizes
+the accessible copy and returns its immutable initial receipt, independently of
+later source deletion or edits. UUID case variants use one canonical identity.
+
+Read-only review caught and corrected two integration risks: foreign source
+scope must reject before acquiring another Project's locks; recovered operations
+must also require a current portal session. No additional actionable issue was
+found by that review. Real room/concurrency, rollback, receipt independence and
+media authority proofs remain pending.
+
+Combined native/History/Request/proposal/source verification passes70tests and
+607assertions (`/tmp/ossie-duplicate-combined-tests-096.log`). Injected Request
+tests prove transport/admission only, not database persistence or authorization.
+The ordinary `contents.test.ts` fixture could not initialize without its
+PostgreSQL environment; no SQL ran and it was not retried using its unrestricted
+migration set. Its companion capture-review tests passed5/213. A fresh explicitly
+bounded fixture must use001–056+059+060, excluding057/058 and previously denied
+resources. UI implementation and desktop/narrow live acceptance remain required.
+Required `bun run check` passes after the final server edits
+(`/tmp/ossie-duplicate-server-complete-check-096.log`), retaining the existing
+chunk-size warning. Local foundation commit `1de2f26` is separate from server
+integration; no migration, deployment or push is claimed.

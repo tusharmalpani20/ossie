@@ -181,3 +181,13 @@ confirmation; `8450e6a` preserves failed-Apply notices on blur. Required checks,
 desktop/390/320 inspection and scoped accessibility pass; owned services are
 terminal. Media pixels, native touch/zoom and deployment remain unverified.
 The complete application goal stays active.
+
+## Whole-content duplication — slice096
+
+[Plan096](096-whole-content-duplication.md) records the same-Project saved-Draft
+copy contract. Shared native cloning is committed locally as `975dd54`;
+creation History identifies duplicates in `9668a47`. Focused native/source
+checks preserve rich content and media identities while assigning fresh
+authoring IDs and remapping Demo destinations. Whole-content server/UI and
+transactional/browser acceptance remain pending; no end-to-end Duplicate
+action is claimed.
