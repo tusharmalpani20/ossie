@@ -2,6 +2,10 @@
 
 Updated 2026-10-05. Specifications and Doop frames remain targets unless listed here with runtime evidence.
 
+## Document Step source URL preparation — slice095
+
+[Plan095](../plans/095-document-step-source-url.md) adds a shared validated scalar command, visible-Step native admission, optional count-only history and source Item ownership in Step/Section causal and hidden-history boundaries. Combined shared/native/session checks pass90/511 and `bun run check` exits0. Existing containers and URL grammar remain compatible; production session chronology keeps superseded source Undo unavailable without crossing earlier title actions. Desktop/narrow selected-Step Doop references are inspected, but the mounted source field, dedicated states and real SQL/browser acceptance remain pending. This is local preparation, not a completed editor feature.
+
 ## Project Shared Links collection — slice086
 
 [Plan086](../plans/086-project-shared-links.md) records local mixed Project Links metadata/search/filter/sort/pagination, independent lifetime views, bounded private reads and typed analytics return context. The presentation and exact Share/Create entry are implemented, with required workspace checks, root focused33/381 and actual HTTP8/173 passing. Existing source/Audit records remain unchanged during reads; direct deletion/time/title markers are synthetic setup. Mounted desktop/narrow acceptance and cleanup remain pending. The owned test schemas/media are retained; no production migration, deployment, push or complete-application claim is made.

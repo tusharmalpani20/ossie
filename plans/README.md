@@ -4,7 +4,7 @@ Implementation plans for the new Ossie live here. The initial project setup is i
 
 ## Document Step source URL — slice095
 
-[Plan095](095-document-step-source-url.md) begins the remaining selected-Step source field. A shared unmounted scalar command preserves existing containers, validates literal URLs and Clear, and separates actor Undo groups. Focused shared checks pass22/161. Native admission, causal guards, readable history, mounted Doop-aligned UI and runtime acceptance remain pending; this is preparation, not an enabled editor feature.
+[Plan095](095-document-step-source-url.md) begins the remaining selected-Step source field. The shared scalar command preserves existing containers, validates literal URLs and Clear, and separates actor Undo groups. Native admission, private count-only history and Step/Section scalar ownership guards are implemented; combined checks pass90/511 and required workspace checks pass. Actual desktop/narrow selected-Step references are inspected. Mounted Doop-aligned UI and runtime persistence/browser acceptance remain pending; this is preparation, not an enabled editor field.
 
 ## Startup configuration — slice089
 

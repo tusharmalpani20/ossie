@@ -41,9 +41,8 @@ small and local under the existing push restriction.
 ## Evidence
 
 Read-only shared and server audits agree scalar storage avoids a migration and
-preserves old Drafts. Source editing is currently frozen by canonical native
-admission. Existing label-only Undo tests do not prove scalar peer behavior.
-Implementation and runtime acceptance remain pending.
+preserves old Drafts. At the initial audit, canonical native admission froze
+source editing. Existing label-only Undo tests did not prove scalar peer behavior.
 
 The first shared checkpoint adds a separate visible-Step scalar command and
 isolated actor capture boundaries. Focused shared tests pass 22/161, covering
@@ -56,11 +55,38 @@ This conservative preflight counts retained bytes before touching caller state.
 
 Raw Yjs Undo can skip superseded source groups and reach an earlier title group;
 the focused test records that behavior rather than claiming production session
-chronology acceptance. Server admission, causal-item ownership, readable history,
-mounted UI, real persistence and browser verification remain pending.
+chronology acceptance. The later session-boundary checks below separately verify
+that the production chronology isolates one action rather than skipping it.
 
 Required `bun run check` exits 0 after the final shared/test edits, with the
 existing Vite chunk-size warning. Evidence logs are
 `/tmp/ossie-step-source-shared-tests-095.log` and
 `/tmp/ossie-step-source-shared-check-095.log`. No database, migration, browser or
 external write was performed for this checkpoint.
+
+## Native admission and history checkpoint
+
+Visible Step source edits now pass the existing canonical and raw native checks.
+Mixed asset, mark, Crop, role, identity, order and Section changes still reject.
+Optional source-link counts produce readable history without URL values and leave
+unchanged summary bytes compatible. Source map Item ownership now advances full
+Step and containing-Section causality on equal-value or away/back writes. Hidden
+Step and hidden-parent native inverse checks preserve that ownership. Screenshot
+history remains independent of the source field.
+
+Root reproduced three pre-fix failures in native causality/hidden Undo, then ran
+combined shared, native admission, history and session tests: 90 pass, 511
+assertions, no failures. Actual DraftSessionHistory checks preserve an unavailable
+superseded source action without undoing an earlier title; Apply/Clear Undo/Redo
+is verified one group at a time. Independent read-only review found no actionable
+defect. Final `bun run check` exits 0 with the existing Vite chunk warning.
+Logs: `/tmp/ossie-step-source-causality-red-095.log`,
+`/tmp/ossie-step-source-combined-tests-095.log` and
+`/tmp/ossie-step-source-server-check-095.log`.
+
+Actual Doop desktop `HGF9FFFsKF` and narrow `7U4aSl2lFF` selected-Step references
+were inspected. The desktop includes Source link; the narrow reference omits the
+field. Dedicated source empty/invalid/peer states and narrow control placement
+still need review before UI implementation. Mounted UI, real persistence,
+native browser/coediting and full acceptance remain pending. No SQL, migration,
+service or new public write was performed for this checkpoint.
