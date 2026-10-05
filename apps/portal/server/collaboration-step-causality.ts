@@ -27,7 +27,10 @@ function ownership(type: Y.Text | Y.XmlFragment | Y.XmlElement | Y.XmlText): unk
 }
 function native(doc: Y.Doc, id: string) {
     const block = (doc.getMap('draft').get('blocks') as Y.Map<Y.Map<unknown>>).get(id)!;
-    return JSON.stringify(['title', 'altText', 'body'].map(field => ownership(block.get(field) as Y.Text | Y.XmlFragment | Y.XmlElement | Y.XmlText)));
+    // A scalar rewrite retains different winning map ownership even when its
+    // URL projection is equal, including a peer's edit away and back.
+    return JSON.stringify({ source: block._map.get('sourceUrl')?.id,
+        fields: ['title', 'altText', 'body'].map(field => ownership(block.get(field) as Y.Text | Y.XmlFragment | Y.XmlElement | Y.XmlText)) });
 }
 export function changedManagedSteps(previous: Saved, current: Saved) {
     const a = new Y.Doc(), b = new Y.Doc();

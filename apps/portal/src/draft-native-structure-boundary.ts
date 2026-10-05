@@ -69,6 +69,7 @@ export function nativeStepBoundary(doc: Y.Doc) {
       // surviving native ownership run must stay fixed even after equal rewrites.
       payload: deleted ? JSON.stringify(block.toJSON()) : undefined,
       ownership: deleted ? {
+        source: block._map.get("sourceUrl")?.id,
         title: survivingRuns(title), alt: survivingRuns(alt), body: textBodyOwnership(body),
         annotations: survivingRuns(annotations),
       } : undefined,
@@ -167,7 +168,8 @@ function hiddenSectionChildren(doc: Y.Doc, order: Y.Array<string>) {
       if (value instanceof Y.Text || value instanceof Y.Array) return [{ key, identity: nativeIdentity(value), ownership: survivingRuns(value) }];
       return [];
     }).sort((a, b) => a.key.localeCompare(b.key));
-    return { id, identity: nativeIdentity(block), payload: block.toJSON(), native };
+    return { id, identity: nativeIdentity(block), payload: block.toJSON(), native,
+      source: block.get("type") === "step" ? block._map.get("sourceUrl")?.id : undefined };
   });
 }
 
@@ -221,4 +223,3 @@ export function nativeGifBoundary(doc: Y.Doc) {
     }];
   }).sort((a, b) => a.id.localeCompare(b.id));
 }
-

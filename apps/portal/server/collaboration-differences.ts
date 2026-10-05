@@ -15,7 +15,7 @@ function structure(draft: Draft, excludedTextIds: Set<string>) {
     for (const block of section.blocks) {
       if (block.type !== "header" && block.type !== "divider" && block.type !== "gif") block.body = { type: "doc", content: [] };
       else if (block.type === "header") block.title = "";
-      if (block.type === "step") { block.title = ""; block.altText = ""; }
+      if (block.type === "step") { block.title = ""; block.altText = ""; block.sourceUrl = null; }
     }
   } else for (const chapter of copy.chapters) {
     chapter.title = "";
@@ -41,7 +41,7 @@ export function supportedCollaborationChange(before: Draft, after: Draft) {
 }
 
 export function collaborationChanges(before: Draft, after: Draft) {
-  let guideAppearances = 0;
+  let guideAppearances = 0, sourceLinks = 0;
   const result = { title: before.title !== after.title, summary: before.summary !== after.summary,
     sectionLabels: 0, headerLabels: 0, stepLabels: 0, chapterLabels: 0, screenLabels: 0, guideLabels: 0, guidePositions: 0,
     bodies: 0, addedText: [] as { id: string; sectionId: string; position: number }[],
@@ -62,6 +62,8 @@ export function collaborationChanges(before: Draft, after: Draft) {
         if (block.type === "header" && next.type === "header" && block.title !== next.title) result.headerLabels++;
         if (block.type === "step" && next.type === "step" && (block.title !== next.title || block.altText !== next.altText))
           result.stepLabels++;
+        if (block.type === "step" && next.type === "step" && block.sourceUrl !== next.sourceUrl)
+          sourceLinks++;
       }
     });
   }
@@ -80,6 +82,6 @@ export function collaborationChanges(before: Draft, after: Draft) {
       });
     });
   });
-  // Older summaries stay byte-compatible; absent means no appearance changes.
-  return { ...result, ...(guideAppearances ? { guideAppearances } : {}) };
+  // Optional counts preserve older summary bytes; never retain private URL values.
+  return { ...result, ...(guideAppearances ? { guideAppearances } : {}), ...(sourceLinks ? { sourceLinks } : {}) };
 }

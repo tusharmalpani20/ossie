@@ -61,3 +61,17 @@ test("equal-value hidden Step annotation reinsertion cannot enter native history
     expect(history.unavailable).toContain("cannot be applied"); expect(Y.encodeStateAsUpdate(f.doc)).toEqual(before);
   } finally { history.destroy(); actor.destroy(); f.doc.destroy(); }
 });
+
+test("equal-value source ownership cannot be undone inside a retained hidden Step", async () => {
+  const f = fixture(), actor = new ActorDraftUndo(f.doc), history = new DraftSessionHistory(actor, () => {});
+  try {
+    f.doc.transact(() => f.block.set("sourceUrl", null), actor.origin);
+    actor.stopCapturing();
+    removeDocumentStep(f.doc, f.id, f.placement, {});
+    const before = Y.encodeStateAsUpdate(f.doc);
+    await history.run("undo", async () => { throw new Error("Unexpected semantic move"); });
+    expect(history.unavailable).toContain("cannot be applied");
+    expect(history.undo).toHaveLength(1);
+    expect(Y.encodeStateAsUpdate(f.doc)).toEqual(before);
+  } finally { history.destroy(); actor.destroy(); f.doc.destroy(); }
+});

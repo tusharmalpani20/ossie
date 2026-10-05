@@ -184,6 +184,7 @@ export const DOCUMENT_HISTORY_EDIT_FIELDS = [
   { key: "summary", kind: "boolean", singular: "Summary edited", plural: "Summary edited" },
   { key: "sectionLabels", kind: "count", singular: "Section title edited", plural: "Section titles edited" },
   { key: "stepLabels", kind: "count", singular: "Step label edited", plural: "Step labels edited" },
+  { key: "sourceLinks", kind: "count", singular: "Step source link edited", plural: "Step source links edited" },
   { key: "headerLabels", kind: "count", singular: "Header text edited", plural: "Header texts edited" },
   { key: "bodies", kind: "count", singular: "explanatory body edited", plural: "explanatory bodies edited" },
   { key: "addedText", kind: "array", singular: "Text block added", plural: "Text blocks added" },

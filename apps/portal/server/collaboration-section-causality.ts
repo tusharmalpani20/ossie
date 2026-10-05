@@ -34,7 +34,8 @@ function native(doc: Y.Doc, id: string) {
     const order = section.get('blockOrder') as Y.Array<string>;
     return JSON.stringify({ map: section._item?.id, title: ownership(section.get('title') as Y.Text), order: ownership(order), children: order.toArray().map(id => {
             const block = blocks.get(id)!;
-            return { map: block._item?.id, fields: [...block].filter(([, value]) => value instanceof Y.AbstractType).map(([field, value]) => [field, ownership(value as {
+            return { map: block._item?.id, source: block.get('type') === 'step' ? block._map.get('sourceUrl')?.id : undefined,
+                fields: [...block].filter(([, value]) => value instanceof Y.AbstractType).map(([field, value]) => [field, ownership(value as {
                         _start: Y.Item | null;
                         _item: Y.Item | null;
                     })]) };
