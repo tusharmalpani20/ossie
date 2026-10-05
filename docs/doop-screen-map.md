@@ -485,6 +485,8 @@ Root personally screenshot-reviewed all eight. Existing frames remain untouched.
 
 Destination ready: `Z-i5G2tDQV` (380×600), `XwYWqsQuhm` (320×568). Fresh Finish review: `aPjh-7X8Xw` (420×800), `ZfAXfMrfsJ` (320×844). Root inspected all four actual screenshots with the original octopus, shared control anatomy, readable named Content/Section/gap and reachable primary actions. Ready freezes the selected target before Start; review explicitly checks that same destination before adding four confirmed Steps. These are static adaptations, not shipped Finish or authorization evidence. Remaining failure/recovery/empty/loading states and Demo variants are separate work; [plan088](../plans/088-existing-draft-capture.md) records scope.
 
+Initial loading: `9WBJdL1jfw`/`ZpbhT9f125`; initial read failure: `3461h8VOaJ`/`B5jhoDagfB`, at380×600/320×568. Root visually inspected both pairs. Known connected scope remains separate from unverified Content/Section/gap; Start stays disabled, and failure offers explicit Retry without empty-collection or fallback claims. These are four additional static targets; they do not establish API authority, current eligible results or actual recovery.
+
 ## Whole Content lifecycle references — slice087
 
 Document Delete `yOw2r680tH`/`eTkR_NDDMV`; Demo Delete `X7_sW2uggX`/`MKqZToRSnX`; Delete unknown `4WC8dojfTT`/`aEf6HF0jkD`; deleted/restorable library `kcO6ndGz8a`/`tdZbDvxMzN`; Restore confirmation `LH38SBWG33`/`r_ijbwAXl8`; Restore unknown `_lKHZZL1WO`/`GgOF08Ppwg`; deadline ended `_PeB7PyAgh`/`wnmf3Rxc15`. Root personally inspected all fourteen actual desktop1280×800/narrow390×844 screenshots. Original confirmation frames remain unchanged.
