@@ -915,3 +915,13 @@ Four further root-inspected Demo Delete renders cover initial read failure `NvI7
 
 
 Four further root-inspected Demo Restore renders cover initial read failure `9RaTda9qOl`/`4-IF7w7w2A` and stale review `dOgSuEpGPo`/`ucT5LomxBk`. Failure withholds unverified private facts and offers Retry. Stale labels “Invite a teammate” and the31October2026 UTC deadline as previously reviewed facts, requires explicit current review and sends no automatic restoration. Fit, spacing, hierarchy, visual contrast, alignment, realistic named data and original branding pass at both widths. Current total: forty-four static lifecycle references. These complete the specified Demo failure/stale pairs; measured accessibility and runtime acceptance remain separate. Manifest: `/tmp/ossie-content-lifecycle-demo-restore-failure-stale-manifest.json`.
+
+
+## Existing Demo capture Finish references — slice088
+
+| State | Wide | Narrow | Reference behavior |
+| --- | --- | --- | --- |
+| Fresh original destination | `fvc6fBNwQy` ·420×800 | `Nfz54PwA4v` ·320×844 | Named Content and Chapter; exact gap after Screen2 and before Screen3; four confirmed captured Screens remain separate from insertion. |
+| Stale original destination | `gLngPc4IBC` ·420×800 | `k07zBBm7Z7` ·320×844 | Previous snapshot explicitly labeled; current availability unknown; explicit recheck with no Add action. |
+
+Root inspected all four actual Doop renders and settled retained PNGs. Fit, spacing, hierarchy, visual contrast, alignment, realistic names and original octopus branding pass. Transient serif screenshot exports are excluded. Static references establish no server authority, insertion, Guide navigation or Undo behavior. Retained HTML/PNG hashes: `/tmp/ossie-existing-demo-capture-finish-088/manifest.json`. Demo chooser, empty, failed-read and unknown-outcome references remain separate work. The mounted read card follows the named destination/gap and recheck anatomy; it clears unavailable private details and keeps Add disabled until existing insertion is implemented. Native synthetic component checks are recorded in [plan088](../plans/088-existing-draft-capture.md).
