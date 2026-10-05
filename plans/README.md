@@ -4,7 +4,7 @@ Implementation plans for the new Ossie live here. The initial project setup is i
 
 ## Existing-Draft capture — slice088
 
-[Plan088](088-existing-draft-capture.md) starts the remaining full-application capture path. The shared Document scratch preparation kernel preserves native data and inserts reviewed batches at exact visible Section gaps; focused17/122 and required workspace checks pass. It is not wired to Finish or persisted. Demo last-Guide navigation and batch editor-Undo questions are pending; server receipts/room/media atomicity, extension controls, Doop state review and native acceptance remain required. The lifecycle database/public/push approval boundaries recorded in087/086 remain unchanged.
+[Plan088](088-existing-draft-capture.md) starts the remaining full-application capture path. The shared Document scratch preparation kernel preserves native data and inserts reviewed batches at exact visible Section gaps. Shared destination grammar and a separate unmounted server review parser bind the original Content/kind/parent/neighbors without rename or media overrides; combined actual parser/shared tests26/330 and required workspace checks pass. Four root-inspected Doop ready/review references cover regular/narrow existing-Document context. No existing-Draft Finish or target persistence is wired. Demo last-Guide navigation and batch editor-Undo questions are pending; server receipts/room/media atomicity, extension controls, remaining Doop state review and native acceptance remain required. The lifecycle database/public/push approval boundaries recorded in087/086 remain unchanged.
 
 ## Project Shared Links collection — slice086
 
