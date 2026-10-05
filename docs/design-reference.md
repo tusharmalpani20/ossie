@@ -855,10 +855,14 @@ Eight new actual Ossie Pop references retain the existing selected-Document repo
 | Fresh Finish review | `aPjh-7X8Xw` ·420×800 | `ZfAXfMrfsJ` ·320×844 | Four confirmed Steps, current destination availability, original named gap and Add4Steps action; existing labels and published copies stay unchanged. |
 | Initial destination loading | `9WBJdL1jfw` ·380×600 | `ZpbhT9f125` ·320×568 | Known connected instance/Organization/Project only, no unverified Content/Section/gap/count and disabled Start while checking. |
 | Initial destination read failure | `3461h8VOaJ` ·380×600 | `B5jhoDagfB` ·320×568 | Explicit Retry, unchecked destination, disabled Start; failure never claims an empty eligible collection or changes target automatically. |
+| Confirmed eligible collection empty | `BjPBheMFRv` ·380×600 | `UjleIWpqFq` ·320×568 | Successful check with zero eligible Documents, separate theme-swappable empty art, explicit New Document choice and disabled Start. |
+| Confirmed literal-search no-match | `glX8hH8WwJ` ·380×600 | `6qjSWtljz_` ·320×568 | Retained literal query, zero matches among three eligible Documents, explicit Clear search and no invented target/gap. |
 
 Root personally inspected all four ready/review renders. Fit, spacing, hierarchy, visual contrast, alignment, realistic named data and original octopus branding pass. The unchanged generic ready/review frames remain new-Draft references; these new adaptations add the missing existing-Document context. Static targets establish neither authorization nor actual insertion/Undo. Eligible-content empty, stale, unavailable and unknown outcomes, both-kind runtime, measured accessibility and further Demo references remain required. See [plan088](../plans/088-existing-draft-capture.md).
 
 The further loading/read-failure pairs retain known connected scope while withholding all unverified target facts. Root visually inspected both widths, with a targeted error-copy simplification. These four additional static references cover initial checking and failed read, separately from access loss or stale selected-destination recovery. Eligible empty/no-match, open option panels, stale/unavailable/unknown outcomes and measured accessibility remain required.
+
+Root personally inspected all four further empty/no-match renders. Fit, spacing, hierarchy, visual contrast, alignment, realistic named data and original branding pass. Empty is a confirmed successful zero-result collection; no-match preserves literal search while the eligible collection remains nonempty. Neither state selects a fallback or enables Start. The current total is twelve static existing-Document references; open populated option panels, stale/unavailable/unknown, Demo references and runtime/accessibility acceptance remain required. Local HTML/PNG/hash evidence: `/tmp/ossie-existing-document-capture-empty-states-088/manifest.json`.
 
 ## Whole Content lifecycle — slice087
 
