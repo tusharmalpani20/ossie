@@ -481,6 +481,10 @@ All twelve new actual renders were screenshot reviewed for fit, spacing, hierarc
 
 Root personally screenshot-reviewed all eight. Existing frames remain untouched. The new references use the approved Document summary composition, original octopus/separate SVG state art, real UTC labels, independent Link rows and weighted explicit-Finish completion. Unverified loading/failure headings expose no Demo title or totals. Runtime keeps Apply available to supersede an older request, refining the disabled loading mockup. These static4views/4started/2completed figures are separate from later native fixtures; see [plan083](../plans/083-demo-summary-project-analytics.md).
 
+## Existing Document capture destination references — slice088
+
+Destination ready: `Z-i5G2tDQV` (380×600), `XwYWqsQuhm` (320×568). Fresh Finish review: `aPjh-7X8Xw` (420×800), `ZfAXfMrfsJ` (320×844). Root inspected all four actual screenshots with the original octopus, shared control anatomy, readable named Content/Section/gap and reachable primary actions. Ready freezes the selected target before Start; review explicitly checks that same destination before adding four confirmed Steps. These are static adaptations, not shipped Finish or authorization evidence. Remaining failure/recovery/empty/loading states and Demo variants are separate work; [plan088](../plans/088-existing-draft-capture.md) records scope.
+
 ## Whole Content lifecycle references — slice087
 
 Document Delete `yOw2r680tH`/`eTkR_NDDMV`; Demo Delete `X7_sW2uggX`/`MKqZToRSnX`; Delete unknown `4WC8dojfTT`/`aEf6HF0jkD`; deleted/restorable library `kcO6ndGz8a`/`tdZbDvxMzN`; Restore confirmation `LH38SBWG33`/`r_ijbwAXl8`; Restore unknown `_lKHZZL1WO`/`GgOF08Ppwg`; deadline ended `_PeB7PyAgh`/`wnmf3Rxc15`. Root personally inspected all fourteen actual desktop1280×800/narrow390×844 screenshots. Original confirmation frames remain unchanged.

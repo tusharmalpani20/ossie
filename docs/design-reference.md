@@ -847,6 +847,15 @@ The [state notes](doop-screen-map.md#organization-appearance-recovery-references
 
 Eight new actual Ossie Pop references retain the existing selected-Document reporting composition: populated `vglsWZ7nzx`/`vU61DLBotS`, no Links `QOyB_e1_7v`/`a6ZPb_XRE9`, loading `_HQM4rNOKU`/`xdwtJwJN_h`, request failure `upanesSuwC`/`7TnBTl8o1D` (desktop1280×800/narrow390×844). Root inspected every screenshot for fit, spacing, hierarchy, contrast, alignment, realistic named data and original branding. Populated synthetic4/4/2/50% totals are weighted; only an explicit Finish completes a Demo. Publication times are UTC, loading/failure use generic unverified headings, and independent SVG art distinguishes zero from unavailable. Static screenshots do not prove runtime counts, keyboard, authorization, all-theme or zoom behavior. Slice083 records separate implementation and acceptance work.
 
+## Existing Document capture destination — slice088
+
+| State | Regular frame | Narrow frame | Target |
+| --- | --- | --- | --- |
+| Destination ready | `Z-i5G2tDQV` ·380×600 | `XwYWqsQuhm` ·320×568 | Existing Document choice, authorized same-Project Content, Section and named exact neighbor gap frozen before Start. |
+| Fresh Finish review | `aPjh-7X8Xw` ·420×800 | `ZfAXfMrfsJ` ·320×844 | Four confirmed Steps, current destination availability, original named gap and Add4Steps action; existing labels and published copies stay unchanged. |
+
+Root personally inspected all four actual renders. Fit, spacing, hierarchy, visual contrast, alignment, realistic named data and original octopus branding pass. The unchanged generic ready/review frames remain new-Draft references; these new adaptations add the missing existing-Document context. Static targets establish neither authorization nor actual insertion/Undo. Loading, eligible-content empty, read failure, stale, unavailable and unknown outcomes, both-kind runtime, measured accessibility and further Demo references remain required. See [plan088](../plans/088-existing-draft-capture.md).
+
 ## Whole Content lifecycle — slice087
 
 | State | Desktop1280×800 | Narrow390×844 |
