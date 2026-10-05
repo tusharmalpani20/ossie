@@ -637,3 +637,8 @@ Startup configuration in [plan089](../plans/089-startup-configuration.md) now re
 ## Share validation summary — slice091
 
 Local `15611f8` adds linked multi-field validation to the shared Document/Demo Share form and focuses the first invalid field in visible order. [Plan091](../plans/091-share-validation-summary.md) records actual Doop inspection, reproduced pre-fix behavior,40 native desktop/narrow checks, four unavailable-target states, six scoped theme audits and required workspace check exit0. Values and inline errors remain; no API/schema/public write changes. Synthetic memory verification does not establish SQL or complete distribution acceptance; the full goal remains active.
+
+
+## Upload recovery lifecycle — slice092
+
+Local `62e82da` rechecks uploader lifetime immediately after a pending Project permission check, preventing status dispatch after unmount. [Plan092](../plans/092-upload-recovery-lifecycle.md) records actual pre-fix reproduction,14 native checks across seven component scenarios, required workspace check exit0 and precise modeled-transport limits. Direct image upload in Step attachment and Screen insertion remains required; this prerequisite does not claim that integration.
