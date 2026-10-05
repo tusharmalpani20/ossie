@@ -48,6 +48,7 @@ type DraftEditorProps = {
   onAccessLost: () => void;
   onHistory?: () => void;
   onDelete?: (invoker: HTMLButtonElement) => void;
+  onDuplicate?: (invoker: HTMLButtonElement) => void;
   lifecycleOpen?: boolean;
 };
 export function DraftEditor(props: DraftEditorProps) {
@@ -58,7 +59,7 @@ function DocumentDraftEditor({
   receipt,
   onBack,
   onAccessLost,
-  onHistory, onDelete, lifecycleOpen = false,
+  onHistory, onDelete, onDuplicate, lifecycleOpen = false,
 }: DraftEditorProps) {
   const collaboration = useDraftCollaboration(receipt, onAccessLost);
   const source = useDraftStepSource(collaboration);
@@ -308,7 +309,7 @@ function DocumentDraftEditor({
       )}
     />
   );
-  const status = lifecycleOpen ? "Document deletion review open · Editing paused" : collaboration.stale
+  const status = lifecycleOpen ? "Saved Document review open · Editing paused" : collaboration.stale
     ? "Draft generation changed · Local proposals retained"
     : screenshotFlow.preparing
       ? "Preparing screenshot review · Wait before deleting this Document"
@@ -404,6 +405,10 @@ function DocumentDraftEditor({
           {onDelete && <ContentDeleteButton kind="document" disabled={deleteDisabled}
             boundary={collaboration.boundary} ready={() => deleteReady.current && !source.hasProposals() && !screenshotFlow.isPreparing() && !collaboration.hasUnconfirmedChanges()}
             onDelete={onDelete} />}
+          {onDuplicate && <Button variant="neutral" disabled={deleteDisabled || source.hasProposals()} onClick={event => {
+            collaboration.boundary();
+            if (deleteReady.current && !source.hasProposals() && !screenshotFlow.isPreparing() && !collaboration.hasUnconfirmedChanges()) onDuplicate(event.currentTarget);
+          }}>Duplicate saved Document</Button>}
           <h1 ref={heading} tabIndex={-1}>
             {receipt.content.kind === "document"
               ? "Edit Document"

@@ -25,6 +25,7 @@ import { DocumentHistory } from "./DocumentHistory";
 import { DemoHistory } from "./DemoHistory";
 import { ContentEditorLifecycle } from "./ContentEditorLifecycle";
 import { ContentLifecycle } from "./ContentLifecycle";
+import { ContentDuplicate } from './ContentDuplicate';
 import { ContentRecovery } from "./ContentRecovery";
 import { readRestoreIdentity } from "./document-restore-recovery";
 import {
@@ -107,7 +108,8 @@ export function ContentLibrary({
     [createOpen, setCreateOpen] = useState(
       () => !!storedContentOperation(storageKey),
     ),
-    [lifecycleTarget, setLifecycleTarget] = useState<string | null>(null);
+    [lifecycleTarget, setLifecycleTarget] = useState<string | null>(null),
+    [duplicateTarget, setDuplicateTarget] = useState<string | null>(null);
   const alive = useRef(false),
     epoch = useRef(0),
     reads = useRef(0),
@@ -135,6 +137,7 @@ export function ContentLibrary({
     setBusy(false);
     setCreateOpen(false);
     setLifecycleTarget(null);
+    setDuplicateTarget(null);
     setResult(null);
     setDraft("");
     setError("");
@@ -298,12 +301,12 @@ export function ContentLibrary({
     setRetry((value) => value + 1);
   }
   function openCreate(event: React.MouseEvent<HTMLButtonElement>) {
-    if (blocked.current || lifecycleTarget) return;
+    if (blocked.current || lifecycleTarget || duplicateTarget) return;
     trigger.current = event.currentTarget;
     setCreateOpen(true);
   }
   function reviewDelete(contentId: string, event: React.MouseEvent<HTMLButtonElement>) {
-    if (blocked.current || createOpen || lifecycleTarget || loading || error || authorityError
+    if (blocked.current || createOpen || lifecycleTarget || duplicateTarget || loading || error || authorityError
       || !authorized.current || project.role === 'member') return;
     trigger.current = event.currentTarget;
     // Retire a foreground/background list read before opening the named review.
@@ -383,6 +386,7 @@ export function ContentLibrary({
         onHistory={() => update({ history: 1, contentEdit: null, demoPreview: null })}
         onBack={() => { focusPage.current = true; update({ contentId: null }); }}
         onBusy={value => { blocked.current = value; setBusy(value); }}
+        onOpenCopy={operation => update({ contentId: operation.copy.id, contentEdit: 1, history: null, historyPreview: null })}
       />
     );
   const underlyingEmpty =
@@ -565,6 +569,13 @@ export function ContentLibrary({
                       disabled={busy || loading || !!error || !!authorityError}
                       aria-label={`Delete ${singular} “${item.title}”`}
                       onClick={event => reviewDelete(item.id, event)}>Delete {singular}</Button>}
+                    <Button variant="neutral" disabled={busy || loading || !!error || !!authorityError}
+                      aria-label={`Duplicate ${singular} “${item.title}”`}
+                      onClick={event => {
+                        if (blocked.current || createOpen || lifecycleTarget || duplicateTarget) return;
+                        trigger.current = event.currentTarget;
+                        setDuplicateTarget(item.id);
+                      }}>Duplicate {singular}</Button>
                     </div>
                   )}
                 />
@@ -647,6 +658,20 @@ export function ContentLibrary({
           }}
         />
       )}
+      {duplicateTarget && <ContentDuplicate
+        key={`${actorUserId}:${project.organizationId}:${project.id}:${duplicateTarget}:${kind}`}
+        scope={{ actorId: actorUserId, organizationId: project.organizationId, projectId: project.id, contentId: duplicateTarget, kind }}
+        projectName={project.name} canRead={!denied && authorized.current}
+        checkAuthority={checkAuthority} finalFocus={() => trigger.current?.isConnected ? trigger.current : heading.current}
+        onBusy={value => { blocked.current = value; setBusy(value); }}
+        onUnavailable={() => { setRetry(value => value + 1); void checkAuthority(); }}
+        onConfirmed={() => setRetry(value => value + 1)}
+        onClose={() => { if (!blocked.current) setDuplicateTarget(null); }}
+        onOpenCopy={operation => {
+          if (blocked.current) return;
+          setDuplicateTarget(null);
+          update({ contentId: operation.copy.id, contentEdit: 1, history: null, historyPreview: null });
+        }} />}
       {lifecycleTarget && <ContentLifecycle
         key={`${actorUserId}:${project.id}:${lifecycleTarget}:${kind}`}
         scope={{ contentId: lifecycleTarget, projectId: project.id, organizationId: project.organizationId, kind }}

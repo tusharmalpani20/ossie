@@ -43,13 +43,14 @@ import { ContentDeleteButton } from "./ContentDeleteButton";
 import "./draft-editor.css";
 import "./demo-draft-editor.css";
 
-export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, onHistory, onDelete, lifecycleOpen = false }: {
+export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, onHistory, onDelete, onDuplicate, lifecycleOpen = false }: {
   receipt: ContentReceipt;
   actorUserId: string;
   onBack: () => void;
   onAccessLost: () => void;
   onHistory?: () => void;
   onDelete?: (invoker: HTMLButtonElement) => void;
+  onDuplicate?: (invoker: HTMLButtonElement) => void;
   lifecycleOpen?: boolean;
 }) {
   const collaboration = useDraftCollaboration(receipt, onAccessLost);
@@ -272,7 +273,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
   const outline = <VirtualList items={all} getKey={group => group.id} label="Demo Chapters, Screens and Guides" resetKey={`${receipt.content.generation}:${all.map(group => group.id).join(":")}`}
     renderItem={group => <Button variant="neutral" disabled={destinationDirty || guideAppearance.dirty || moving} className="demo-outline-item" aria-current={active?.id === group.id ? "true" : undefined}
       onClick={() => { collaboration.boundary(); setSelected(group.id); setOutlineOpen(false); }}>{group.title}</Button>} />;
-  const status = lifecycleOpen ? "Demo deletion review open · Editing paused" : collaboration.stale ? "Draft generation changed · Local proposals retained"
+  const status = lifecycleOpen ? "Saved Demo review open · Editing paused" : collaboration.stale ? "Draft generation changed · Local proposals retained"
     : collaboration.demoScreenReplacement.unknown ? "Screenshot replacement unverified · Check outcome"
     : collaboration.demoGuide.unknown ? "Guide action unverified · Check outcome"
     : collaboration.demoGuideDestination.unknown ? "Guide destination unverified · Check outcome"
@@ -302,6 +303,10 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
       {publication.toolbar}
       {onDelete && <ContentDeleteButton kind="demo" disabled={deleteDisabled}
         boundary={collaboration.boundary} ready={readyToDelete} onDelete={onDelete} />}
+      {onDuplicate && <Button variant="neutral" disabled={deleteDisabled || guidePosition.dirty || guideAppearance.dirty || destinationDirty || !!guidePlacement} onClick={event => {
+        collaboration.boundary();
+        if (readyToDelete()) onDuplicate(event.currentTarget);
+      }}>Duplicate saved Demo</Button>}
     </div></div>
     {onHistory && <p className="content-meta">Opening saved history ends this editor’s in-memory Undo session. Saved changes remain available in history.</p>}
     <div className="draft-editor-status" role="status"><strong>{status}</strong>

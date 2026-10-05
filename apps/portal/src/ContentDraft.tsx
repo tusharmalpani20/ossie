@@ -77,6 +77,7 @@ export function ContentDraft({
   checkAuthority,
   onAccessLost,
   onDelete,
+  onDuplicate,
   lifecycleOpen = false,
 }: {
   id: string;
@@ -90,6 +91,7 @@ export function ContentDraft({
   checkAuthority: () => Promise<boolean>;
   onAccessLost: () => void;
   onDelete?: (invoker: HTMLButtonElement) => void;
+  onDuplicate?: (invoker: HTMLButtonElement) => void;
   lifecycleOpen?: boolean;
 }) {
   const [editing, setEditing] = useState(initialEditing);
@@ -218,6 +220,7 @@ export function ContentDraft({
         actorUserId={actorUserId}
         onHistory={onHistory}
         onDelete={onDelete}
+        onDuplicate={onDuplicate}
         lifecycleOpen={lifecycleOpen}
         onAccessLost={() => {
           setResult(null);
@@ -250,6 +253,9 @@ export function ContentDraft({
           <p>{content.summary || "Private saved Draft"}</p>
         </div>
         <div className="document-history-actions">
+          {onDuplicate && <Button variant="neutral" onClick={event => onDuplicate(event.currentTarget)}>
+            Duplicate saved {draft.kind === 'document' ? 'Document' : 'Demo'}
+          </Button>}
           {onAnalytics && <Button variant="neutral" onClick={onAnalytics}>{draft.kind === "demo" ? "Demo" : "Document"} analytics</Button>}
           <Button variant="neutral" onClick={onHistory}>
             {draft.kind === "document" ? "Document history" : "Demo history"}
