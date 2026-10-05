@@ -122,7 +122,7 @@ export async function extensionRoutes(db: SQL, storage: MediaStorage, request: R
     const auth = await db.begin(tx => sessionByDigest(tx, credentialDigest, origin));
     const preview = await capturePreviewRoutes(db, storage, request, auth, identity, origin);
     if (preview) { for (const [key, value] of headers) preview.headers.set(key, value); return preview; }
-    const finish = await captureFinishRoutes(db, request, auth, identity, origin);
+    const finish = await captureFinishRoutes(db, storage, request, auth, identity, origin);
     if (finish) { for (const [key, value] of headers) finish.headers.set(key, value); return finish; }
     const capture = await captureRoutes(db, storage, request, auth, identity, origin);
     if (capture) { for (const [key, value] of headers) capture.headers.set(key, value); return capture; }

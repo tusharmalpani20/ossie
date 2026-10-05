@@ -1,8 +1,11 @@
 import type { SQL } from "bun";
-import { buildCaptureDraft, DraftValidationError, type CaptureDraftInput } from "@ossie/shared";
+import { buildCaptureDraft, DraftValidationError } from "@ossie/shared";
 import { ApiError, assertCurrentSession, authenticatedMutation, type Session } from "./core";
 import { projectAudit, readProject } from "./projects";
 import { extensionDigest } from "./extension-protocol";
+import { readCaptureFinishInputs } from "./capture-finish-inputs";
+import { captureReadNotAborted } from "./capture-destination-source";
+import type { MediaStorage } from "./media-storage";
 import { requireNewCaptureDestination } from "./capture-session-destination";
 import { captureOperationPattern } from "./capture-validation";
 import { captureAccess, captureReceipt, expiredCapture, requireLiveCapture, unavailableCapture } from "./capture-store";
@@ -10,7 +13,7 @@ import { releaseCaptureReferences } from "./capture-maintenance";
 import { contentOperationLock, createContent, readContent } from "./content-store";
 import { finishBody, finishProposal, goneContentOperation, draftIdPattern } from "./content-validation";
 
-export async function captureFinishRoutes(db: SQL, request: Request, auth: Session, instanceId: string, origin: string): Promise<Response | null> {
+export async function captureFinishRoutes(db: SQL, storage: MediaStorage, request: Request, auth: Session, instanceId: string, origin: string): Promise<Response | null> {
   const route = /^\/api\/extension\/capture-sessions\/([^/]+)\/(finish|finish-operations\/([^/]+))$/.exec(new URL(request.url).pathname);
   if (!route) return null;
   const sessionId = route[1]!;
@@ -70,16 +73,7 @@ export async function captureFinishRoutes(db: SQL, request: Request, auth: Sessi
     }
     await requireLiveCapture(tx, sessionId);
     if (!["active", "paused"].includes(captureSession.state) || captureSession.revision !== proposal.revision || captureSession.kind !== proposal.destination.kind) throw new ApiError(409, "This Capture Session changed. Review its current state.", undefined, { captureSession });
-    const inputs: CaptureDraftInput[] = [];
-    for (const reviewed of proposal.actions) {
-      const rows = await tx`SELECT a.sequence,a.asset_id::text,a.source_url,a.click_x,a.click_y,m.width,m.height
-        FROM capture_actions a JOIN media_assets m ON m.id=a.asset_id AND m.project_id=a.project_id
-        WHERE a.id=${reviewed.actionId} AND a.session_id=${sessionId} AND a.project_id=${project.id}`;
-      if (!rows[0]) throw new ApiError(422, "Review existing confirmed actions from this capture.");
-      const action = rows[0];
-      inputs.push({ assetId: action.asset_id, width: action.width, height: action.height, sourceUrl: action.source_url,
-        click: { x: action.click_x, y: action.click_y }, instruction: reviewed.instruction, altText: reviewed.altText });
-    }
+    const inputs = await readCaptureFinishInputs(tx, storage, project.id, sessionId, proposal.actions, request.signal);
     await assertCurrentSession(tx, auth); await requireLiveCapture(tx, sessionId);
     let bootstrap;
     try { bootstrap = buildCaptureDraft(proposal.destination.kind, proposal.title, proposal.summary, inputs); }
@@ -87,6 +81,7 @@ export async function captureFinishRoutes(db: SQL, request: Request, auth: Sessi
       if (error instanceof DraftValidationError) throw new ApiError(422, "The reviewed Draft exceeds supported structure or size bounds.");
       throw error;
     }
+    captureReadNotAborted(request.signal);
     const { content } = await createContent(tx, auth, project, bootstrap, "capture", inputs.map(input => input.assetId));
     // References exist before temporary protection is released. Check the actual
     // database clock in the state transition after Yjs/history/reference work.
@@ -99,6 +94,7 @@ export async function captureFinishRoutes(db: SQL, request: Request, auth: Sessi
     await projectAudit(tx, auth, project, "capture.session.finished", { captureSessionId: sessionId, contentId: content.id, kind: proposal.destination.kind });
     const finishedReceipt = await captureReceipt(tx, sessionId);
     await assertCurrentSession(tx, auth);
+    captureReadNotAborted(request.signal);
     return { content, captureSession: finishedReceipt };
   });
   return respond(result, "recovered" in result ? 200 : 201);
