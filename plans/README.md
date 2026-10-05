@@ -141,3 +141,8 @@ Local `87576f9` extracts the active source reader for reuse inside authenticated
 [Plan080](080-organization-appearance.md) records locally implemented independent current choices, shared typography, reviewed settings and actual browser verification with precise remaining coverage limits. [Plan081](081-demo-publication.md) records verified saved-Demo readiness, immutable persistence and actor-bound client recovery/source preparation; mounted review/private playback additionally verifies exact repairs, peer invalidation and recovery after real generation retirement with pinned invariants. Visibility/theme/crop coverage and subsequent Demo sharing remain unfinished. The whole-application goal remains active.
 
 [Plan082](082-demo-public-links.md) implements local public Demo Links, protected direct/iframe playback, shared Share/Embed controls and minimal per-Link analytics/reporting. Bounded native checks, strict source/media proofs and required checks pass; final timeout browser recovery passes and owned cleanup is verified. Demo summaries/Project rollups, remaining authoring/UI and deployment remain required. All commits remain local; no push or production migration is claimed.
+
+
+## Font notices — slice090
+
+[Plan090](090-font-notices.md) adds one shared build hook that retains all ten installed font notices unchanged in both app distributions. Focused tests pass2/25, required `bun run check` exits0, and both output indexes and all twenty license copies match the installed packages. No runtime UI, schema or deployment changes are claimed; the complete application goal remains active.

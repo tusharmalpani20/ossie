@@ -1,7 +1,11 @@
 # Font notices in portal and extension distributions
 
-Status: implementation in progress; no deployment claim.
+Status: implemented and locally verified; no deployment claim.
+
+Local implementation commit: `363f7ea`. Final independent source review found no further concrete defect after fixing unsupported-import omission. The review did not run builds or mutate fixtures; root performed the acceptance checks below.
 
 The themes contract requires installed font license notices in distributed builds. Both application builds currently bundle the ten shared font families without their notices; Document packaged exports already include them. Add one build-only helper alongside the shared UI package that discovers the actual Fontsource imports in shared CSS and copies each installed package's LICENSE unchanged. Both Vite configurations use the same build hook. Emit a small notice index identifying font package and corresponding license file. Missing notices fail the build rather than produce an incomplete distribution.
 
 No schema, server/API, media, permissions, retained history, themes, font selection or UI behavior changes. Reuse installed packages and build tools, with no new dependency. No Doop adaptation or browser-visible change is needed. Test exact package coverage, unchanged installed license bytes, distinct safe output paths and build-hook assets; then inspect both real build outputs and run required `bun run check`. Keep generic code below1000 lines. Independent review, small local commits and precise evidence distinguish build acceptance from deployment or a general legal review. No database, migration, fixture, public write, denied cleanup or push executes; pending capture/crop decisions remain unchanged.
+
+Acceptance: the shared build hook reads actual Fontsource imports and emits `font-licenses/NOTICE.txt` plus ten unchanged package notices in each app's distribution. Missing/empty licenses and unsupported Fontsource import syntax fail clearly. Focused tests pass2/25 (`/tmp/ossie-font-notices-final-090.log`); the initial empty collector failed the coverage test before implementation. Final `bun run check` exits0 (`/tmp/ossie-font-notices-confirmed-workspace-090.log`), with existing bundle-size advisories. Independent byte comparisons confirm all twenty emitted license copies and both ten-family indexes; SHA256 evidence is retained at `/tmp/ossie-font-notices-artifact-proof-090.json`. This verifies the built distribution files, not deployment, HTTP notice routes or a complete distribution legal audit.

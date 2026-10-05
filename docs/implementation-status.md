@@ -627,3 +627,8 @@ Local `87576f9` prepares reuse of the active destination reader inside an alread
 ## Startup configuration — slice089
 
 Startup configuration in [plan089](../plans/089-startup-configuration.md) now rejects missing production requirements and invalid public root origins before database construction/migration. Pure and actual-entry tests pass19/154, and `bun run check` passes. Verification uses synthetic configuration/unsupported SQL constructor and an owned no-database development listener; no PostgreSQL, migration or release/proxy/media readiness is claimed. Existing-Draft capture and its pending decisions remain incomplete.
+
+
+## Font notices — slice090
+
+[Plan090](../plans/090-font-notices.md) adds one shared build hook that retains all ten installed font notices unchanged in both app distributions. Focused tests pass2/25, required `bun run check` exits0, and both output indexes and all twenty license copies match the installed packages. No runtime UI, schema or deployment changes are claimed; the complete application goal remains active.
