@@ -642,3 +642,7 @@ Local `15611f8` adds linked multi-field validation to the shared Document/Demo S
 ## Upload recovery lifecycle — slice092
 
 Local `62e82da` rechecks uploader lifetime immediately after a pending Project permission check, preventing status dispatch after unmount. [Plan092](../plans/092-upload-recovery-lifecycle.md) records actual pre-fix reproduction,14 native checks across seven component scenarios, required workspace check exit0 and precise modeled-transport limits. Direct image upload in Step attachment and Screen insertion remains required; this prerequisite does not claim that integration.
+
+## Retained Document block duplication — slice094
+
+[Plan094](../plans/094-document-block-duplication.md) locally implements exact reviewed copies of all seven block kinds, independent native content/mark identities, strict recovery and retained actor history. Focused152/1,612 checks, separately authorized PostgreSQL13/452 acceptance and required workspace checks pass. Composed native checks cover all kinds, empty/changed gaps, uncertainty/rejection/retirement, focus and six themed review audits. Tinted-panel link contrast and failed-preview annotation text were corrected in separate local commits. Actual Retry recovery, full editor/live browser, native zoom/touch, real failed-media authority and migration057-dependent purge remain unverified. This is a bounded implementation checkpoint, not deployment or full-project completion.

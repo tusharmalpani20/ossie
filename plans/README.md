@@ -161,3 +161,7 @@ Local `62e82da` rechecks uploader lifetime immediately after a pending Project p
 ## Direct authoring image upload — slice093
 
 Local `d4957bb` adds shared direct Project image upload to empty-Step attachment and Demo Screen insertion. [Plan093](093-inline-project-image-upload.md) records actual Doop references, desktop/narrow composed-client checks, exact recovery and scope/focus boundaries, required workspace check exit0 and modeled-transport limitations. Uploads remain independent assets; choosing and target review stay explicit. No API/schema, capture admission or deployed acceptance is claimed.
+
+## Retained Document block duplication — slice094
+
+[Plan094](094-document-block-duplication.md) locally implements exact reviewed copies of all seven block kinds, independent native content/mark identities, strict recovery and retained actor history. Focused152/1,612 checks, separately authorized PostgreSQL13/452 acceptance and required workspace checks pass. Composed native checks cover all kinds, empty/changed gaps, uncertainty/rejection/retirement, focus and six themed review audits. Local `094445a` fixes tinted-panel link contrast; `273f210` retains annotation labels in failed previews. Actual Retry recovery, full editor/live browser, native zoom/touch, real failed-media authority and migration057-dependent purge remain unverified. Commits remain local and the whole application goal continues.
