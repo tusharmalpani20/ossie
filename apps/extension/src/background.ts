@@ -5,6 +5,7 @@ import { CaptureTransport, CaptureError } from "./capture-transport";
 import type { CaptureScope } from "./capture-types";
 import type { ConnectionState, Organization, Project, CollectionPage } from "./extension-types";
 import { instanceHostPermission, normalizeInstanceOrigin } from "./instance-origin";
+import { validateCaptureDestinationCollection, type CaptureDestinationCollectionQuery } from "@ossie/shared";
 
 type Handoff = { verifier: string; credential: string; challenge: string; credentialDigest: string; exchangeUnknown: boolean };
 type StoredConnection = { version: 1; instance: ConnectionState["instance"]; user: ConnectionState["user"]; credential: string | null; sessionExpiresAt: string | null; organization: Organization | null; project: Project | null; handoff: Handoff | null; signoutUnknown: boolean };
@@ -102,6 +103,40 @@ function query(args: Record<string, unknown>) {
   if (!Number.isSafeInteger(page) || page < 1 || ![25, 50, 100].includes(pageSize)) throw new BrokerError("Choose a valid result page.");
   return new URLSearchParams({ q: String(args.q || ""), page: String(page), pageSize: String(pageSize) }).toString();
 }
+async function captureDestinations(args: Record<string, unknown>) {
+  const allowed = ["action", "kind", "q", "page", "pageSize"];
+  if (Object.keys(args).some(key => !allowed.includes(key)) ||
+    (args.kind !== "document" && args.kind !== "demo") ||
+    (args.q !== undefined && (typeof args.q !== "string" || args.q.length > 2000 || args.q.includes("\0"))) ||
+    (args.page !== undefined && (typeof args.page !== "number" || !Number.isSafeInteger(args.page) || args.page < 1 || args.page > 1000000)) ||
+    (args.pageSize !== undefined && (typeof args.pageSize !== "number" || ![25, 50, 100].includes(args.pageSize)))) {
+    throw new BrokerError("Choose a valid capture destination query.", 422);
+  }
+  const value = await read(), auth = requireSignedIn(value);
+  const validId = (id: unknown): id is string => typeof id === "string" && /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/.test(id);
+  if (!value.organization || !value.project || !validId(value.organization.id) || !validId(value.project.id) ||
+    value.project.organizationId !== value.organization.id) throw new BrokerError("Choose an authorized Project before reviewing destinations.", 403);
+  const requestQuery: CaptureDestinationCollectionQuery = {
+    projectId: value.project.id, kind: args.kind as "document" | "demo",
+    q: args.q === undefined ? "" : (args.q as string).trim(), page: args.page === undefined ? 1 : args.page as number,
+    pageSize: args.pageSize === undefined ? 25 : args.pageSize as 25 | 50 | 100,
+  };
+  let raw: unknown;
+  try {
+    raw = await api(auth.origin, `/api/extension/projects/${value.project.id}/capture-destinations?${query(requestQuery)}&kind=${requestQuery.kind}`, auth.credential);
+  } catch (failure) {
+    // This read never forwards server diagnostics or mutates a paused capture's scope.
+    throw new BrokerError("Capture destinations could not be confirmed. Retry this selected Project.", failure instanceof BrokerError ? failure.status : 0);
+  }
+  const page = validateCaptureDestinationCollection(raw, requestQuery);
+  if (!page) throw new BrokerError("Capture destinations could not be confirmed. Retry this selected Project.");
+  const current = await read();
+  if (current.instance?.origin !== auth.origin || current.instance.id !== value.instance!.id ||
+    current.credential !== auth.credential || current.user?.id !== value.user!.id || current.signoutUnknown ||
+    current.organization?.id !== value.organization.id || current.project?.id !== value.project.id ||
+    current.project.organizationId !== value.organization.id) throw new BrokerError("The selected capture destination scope changed. Review it again.", 403);
+  return page;
+}
 const capture = new CaptureController(new CaptureStorage(chrome.storage.local), new CaptureTransport(async (scope) => {
   const value = await read(), auth = requireSignedIn(value);
   if (value.instance!.id !== scope.instanceId || auth.origin !== scope.origin || value.user!.id !== scope.actorId) throw new CaptureError("Sign in as the original capture author at the original instance to recover this capture.", 401);
@@ -123,6 +158,7 @@ async function refreshCaptureShortcut() {
 }
 async function captureAction(args: Record<string, unknown>, sender: chrome.runtime.MessageSender) {
   switch (args.action) {
+    case "captureDestinations": return captureDestinations(args);
     case "captureState": await refreshCaptureShortcut(); return capture.state();
     case "captureStart": return capture.start(args.kind);
     case "capturePause": return capture.pause();
