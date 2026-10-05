@@ -47,4 +47,3 @@ export async function captureDestinationReviewRoutes(request: Request, auth: Ses
     throw unavailableCaptureDestination();
   }
 }
-

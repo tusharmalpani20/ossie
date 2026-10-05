@@ -1,17 +1,16 @@
 import type { SQL } from 'bun';
-import { decodeDraft, validateCaptureDestinationCollection, type CaptureDestinationContent } from '@ossie/shared';
+import { decodeDraft, validateCaptureDestinationCollection, type CaptureDestinationContent, type CaptureTarget } from '@ossie/shared';
 import { ApiError, assertCurrentSession, authenticatedMutation, type Session } from './core';
 import { unavailableContent } from './content-validation';
 import { projectAccess } from './projects';
 
-export type CaptureSourceTarget = { contentId: string; kind: 'document' | 'demo'; expectedGeneration: number; expectedRevision: number };
 export type CaptureReviewSource = { content: CaptureDestinationContent; state: Uint8Array; schemaVersion: number };
 export const unavailableCaptureDestination = () => new ApiError(503, 'The capture destination could not be checked. Try again.');
 export function captureReadNotAborted(signal: AbortSignal) {
   if (signal.aborted) throw new ApiError(408, 'The capture destination check was interrupted.');
 }
 /** Binds saved source identity and versions; geometry helpers still validate the exact requested parent/gap. */
-export function checkedCaptureSource(source: CaptureReviewSource, projectId: string, target: CaptureSourceTarget) {
+export function checkedCaptureSource(source: CaptureReviewSource, projectId: string, target: CaptureTarget) {
   const page = validateCaptureDestinationCollection({ items: [source.content], total: 1, totalAll: 1, page: 1, pageSize: 25 },
     { projectId, kind: target.kind, q: '', page: 1, pageSize: 25 });
   const content = page?.items[0];
@@ -25,7 +24,7 @@ export function checkedCaptureSource(source: CaptureReviewSource, projectId: str
   } catch { throw unavailableCaptureDestination(); }
 }
 /** Active same-Project encoded snapshot. Does not prepare Guide bodies or write any authoring state. */
-export async function readCaptureDestinationSource(db: SQL, auth: Session, projectId: string, target: CaptureSourceTarget, signal: AbortSignal): Promise<CaptureReviewSource> {
+export async function readCaptureDestinationSource(db: SQL, auth: Session, projectId: string, target: CaptureTarget, signal: AbortSignal): Promise<CaptureReviewSource> {
   captureReadNotAborted(signal);
   return authenticatedMutation(db, auth, async tx => {
     const project = await projectAccess(tx, auth, projectId);
