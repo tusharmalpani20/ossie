@@ -203,3 +203,35 @@ Local `842a2d4` commits the durable acceptance suite. Final required
 `/tmp/ossie-step-source-persistence-check-095.log`. The unrelated retained capture
 choice test edit is preserved and excluded from095 commits. All commits remain
 local under the earlier push restriction. The whole-application goal is active.
+
+
+## Next acceptance scope: full live portal
+
+Prepare a new independently named `/tmp/ossie-step-source-live-095` fixture; the
+previous composed browser service remains terminal. This scope uses a fresh
+random schema and the same explicit001–056+059 migrations. Load the actual built
+portal with production API/collaboration modules, two screenshotless managed
+Steps and independent Owner/Member sessions. Credentials/browser state stay in
+private0700/0600 files outside served artifacts and transcripts. Keep a fixed
+30-minute lifetime; final cleanup affects only this fixture's own service/schema.
+Check the existing database-wide collaboration lease first and refuse to evict or
+modify another owner. No deletion/restoration, publishing/public Link, capture,
+media files,057/058 or previously denied resource is in this scope.
+
+Verify initial synchronization, local-only proposals, native Apply/Clear and
+actor Undo/Redo ACK against independent SQL source/revision/History/Audit reads.
+Use the actual outline, navigation/history/publication gates and current-source
+peer review at desktop/narrow widths. Independent browser sessions provide real
+co-editing; read-only observations must not mutate app state. Record any remaining
+placement, socket recovery, screenshot, touch/zoom or theme limitations without
+substituting the prior modeled harness for this acceptance.
+
+The first full-live fixture launch was separately autoapproved, but failed during
+setup source seeding after reporting duplicate Yjs imports. The absolute package
+directory import can select the CJS entry while application package imports select
+the ESM export, so this is fixture module-identity evidence, not a production
+source-control failure. Its awaited cleanup completed (process session82471
+exit1); retained identity is terminal. No browser was opened and no full-editor
+acceptance is claimed. Preserve this fixture and do not restart it. Prepare a
+separate095b fixture with canonical package-export resolution and an offline
+native-command import preflight before any new separately reviewed launch.
