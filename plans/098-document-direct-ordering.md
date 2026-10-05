@@ -208,3 +208,26 @@ Undo/Redo. Observe only this new live schema under read-only repeatable-read che
 Registered shutdown may remove only this fixture's owned schema/private media after
 service/server closure, retaining source/evidence. No unrelated upload/capture,
 Project purge, public Link mutations or whole-Draft lifecycle workflows are needed.
+
+Fixture100 launched once with approved scope and stopped at combined media seed
+setup before becoming live or opening browsers. Handle exits1; identity is terminal,
+with no cleanup-incomplete marker. Its combined stage does not identify the failing
+subphase, so no product bug or ordering acceptance is inferred. Never restart100.
+Fresh source-only100b preserves the same owned scope with a new schema/path/identity,
+fixed15-minute lease and granular sanitized upload/hash/review/attachment stage
+artifacts. Offline native/image/parse checks pass. It requires separate root review
+and launch approval. Independent offline receipt verifier was corrected to separate
+payload equality from exact topology: cross-Section membership can change, while
+only the selected unit may relocate. Five synthetic classifications prove that
+bounded verifier regression, not real acceptance. No denied scope is reattempted.
+
+100b diagnostic runtime also exits1 and is terminal with owned cleanup completed.
+Its sanitized artifacts locate the cause: genuine upload201 and attachment review200
+succeed; attachment POST503 hits the existing cold-room guard in
+`collaboration.ts`149–160. The fixture attempted a semantic screenshot change before
+any authenticated editor loaded the Hocuspocus room. This is a setup mistake, not a
+product ordering failure. Fresh100c changes setup sequence: genuine upload only,
+then actual Owner browser connects and explicitly selects/attaches that Library
+asset. Observe an authoring baseline after attachment, before seven declared move
+changes. No cold-room bypass, modeled room, or relaxed guard is introduced. Old100
+and100b remain terminal; new100c requires separately reviewed same bounded scope.
