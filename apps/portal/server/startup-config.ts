@@ -1,0 +1,23 @@
+export type StartupEnvironment = { NODE_ENV?: string; DATABASE_URL?: string; PUBLIC_BASE_URL?: string };
+
+export function startupConfiguration(env: StartupEnvironment) {
+  const production = env.NODE_ENV === 'production';
+  const databaseUrl = env.DATABASE_URL?.trim() ? env.DATABASE_URL : undefined;
+  if (production && !databaseUrl) throw new Error('Set DATABASE_URL for production startup.');
+  const configured = env.PUBLIC_BASE_URL?.trim();
+  if (!configured) {
+    if (production) throw new Error('Set PUBLIC_BASE_URL to an HTTPS origin for production startup.');
+    return { databaseUrl, publicOrigin: undefined };
+  }
+  const invalid = () => new Error('PUBLIC_BASE_URL must be an HTTP(S) origin without credentials, path, query or fragment.');
+  let url: URL;
+  try { url = new URL(configured); } catch { throw invalid(); }
+  // Configuration is an origin, not a URL whose private suffix can be discarded.
+  if (!/^https?:\/\/[^\\/?#@]+\/?$/i.test(configured) || !['http:', 'https:'].includes(url.protocol)
+    || url.username || url.password || url.href !== `${url.origin}/`) throw invalid();
+  const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+  if (url.protocol !== 'https:' && (production || !loopback)) {
+    throw new Error('Use HTTPS for PUBLIC_BASE_URL outside local development.');
+  }
+  return { databaseUrl, publicOrigin: url.origin };
+}

@@ -7,15 +7,18 @@ import { mediaStorageConfig, verifyMediaStorage } from "./media-storage";
 import { CAPTURE_TRANSPORT_ALLOWANCE } from "./capture-validation";
 import { createCollaboration } from "./collaboration";
 import { portalShellHeaders } from "./portal-shell-headers";
+import { startupConfiguration } from "./startup-config";
 
 const port = Number(Bun.env.PORT || 4000);
 const distPath = fileURLToPath(new URL("../dist/", import.meta.url));
-const db = Bun.env.DATABASE_URL ? connectDatabase() : null;
+// Reject unusable deployment configuration before connecting or applying migrations.
+const config = startupConfiguration(Bun.env);
+const storage = config.databaseUrl ? mediaStorageConfig() : null;
+const db = config.databaseUrl ? connectDatabase(config.databaseUrl) : null;
 if (db) await migrate(db);
-const storage = db ? mediaStorageConfig() : null;
 if (db && storage) { await verifyMediaStorage(db, storage); startProjectMaintenance(db, storage); }
-const collaboration = db ? await createCollaboration(db, Bun.env.PUBLIC_BASE_URL, storage || undefined) : null;
-const api = db ? createApi(db, Bun.env.PUBLIC_BASE_URL, storage || undefined, collaboration) : null;
+const collaboration = db ? await createCollaboration(db, config.publicOrigin, storage || undefined) : null;
+const api = db ? createApi(db, config.publicOrigin, storage || undefined, collaboration) : null;
 const server = Bun.serve({
   port,
   maxRequestBodySize: Math.max(storage ? storage.maxFileBytes + CAPTURE_TRANSPORT_ALLOWANCE : 0, FINISH_BODY_BYTES),
