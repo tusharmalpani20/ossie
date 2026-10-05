@@ -1,12 +1,13 @@
 import type { SQL } from "bun";
-import { ApiError, assertCurrentSession, authenticatedMutation, requiredId, value, type Session } from "./core";
+import { ApiError, assertCurrentSession, authenticatedMutation, requiredId, type Session } from "./core";
 import { projectAccess, projectAudit } from "./projects";
-import { extensionBody, extensionDigest } from "./extension-protocol";
+import { extensionBody } from "./extension-protocol";
 import { CAPTURE_RETENTION_DAYS, captureOperationPattern, exactFields } from "./capture-validation";
 import { actionReceipt, captureAccess, captureOperationLock, captureReceipt, expiredCapture, requireLiveCapture, unavailableCapture } from "./capture-store";
 import { releaseCaptureReferences } from "./capture-maintenance";
 import { saveCaptureAction } from "./capture-actions";
 import type { MediaStorage } from "./media-storage";
+import { newCaptureStartProposal, captureStartDigest } from "./capture-start-validation";
 
 export async function captureRoutes(db: SQL, storage: MediaStorage, request: Request, auth: Session, instanceId: string, origin: string): Promise<Response | null> {
   const url = new URL(request.url);
@@ -32,10 +33,9 @@ export async function captureRoutes(db: SQL, storage: MediaStorage, request: Req
       }));
     }
     if (request.method !== "POST" || creation[2] !== "capture-sessions") throw unavailableCapture();
-    const body = await extensionBody(request); exactFields(body, ["operationId", "kind"]);
-    const operationId = value(body, "operationId");
-    if (!captureOperationPattern.test(operationId) || !["document", "demo"].includes(value(body, "kind"))) throw new ApiError(422, "Choose a valid capture kind and operation.");
-    const proposalDigest = extensionDigest(JSON.stringify({ projectId, instanceId, origin, kind: body.kind }));
+    const proposal = newCaptureStartProposal(await extensionBody(request));
+    const operationId = proposal.operationId, kind = proposal.destination.kind;
+    const proposalDigest = captureStartDigest({ projectId, instanceId, origin }, proposal);
     const result = await authenticatedMutation(db, auth, async tx => {
       await captureOperationLock(tx, auth.user_id, operationId, "create");
       await assertCurrentSession(tx, auth);
@@ -50,9 +50,9 @@ export async function captureRoutes(db: SQL, storage: MediaStorage, request: Req
       }
       const rows = await tx`WITH started AS (SELECT clock_timestamp() AS at)
         INSERT INTO capture_sessions(actor_id,instance_id,origin,organization_id,project_id,kind,started_at,updated_at,recovery_deadline)
-        SELECT ${auth.user_id},${instanceId},${origin},${project.organizationId},${projectId},${body.kind},at,at,at+${CAPTURE_RETENTION_DAYS}*interval '1 day' FROM started RETURNING id::text`;
+        SELECT ${auth.user_id},${instanceId},${origin},${project.organizationId},${projectId},${kind},at,at,at+${CAPTURE_RETENTION_DAYS}*interval '1 day' FROM started RETURNING id::text`;
       await tx`INSERT INTO capture_create_operations(actor_id,operation_id,project_id,session_id,proposal_digest) VALUES (${auth.user_id},${operationId},${projectId},${rows[0].id},${proposalDigest})`;
-      await projectAudit(tx, auth, project, "capture.session.started", { captureSessionId: rows[0].id, kind: body.kind });
+      await projectAudit(tx, auth, project, "capture.session.started", { captureSessionId: rows[0].id, kind });
       await tx`UPDATE projects SET revision=revision+1,updated_at=clock_timestamp() WHERE id=${projectId}`;
       await assertCurrentSession(tx, auth);
       return { captureSession: await captureReceipt(tx, rows[0].id) };
