@@ -30,6 +30,7 @@ export function ContentRecovery(props: Props) {
   const [result, setResult] = useState<ContentRecoveryPage | null>(null), [error, setError] = useState('');
   const [loading, setLoading] = useState(true), [denied, setDenied] = useState(false), [retry, setRetry] = useState(0);
   const [draft, setDraft] = useState(query.q), [target, setTarget] = useState<string | null>(null);
+  const composing = useRef(false), [isComposing, setComposing] = useState(false);
   const [busy, setBusy] = useState(false), [online, setOnline] = useState(navigator.onLine);
   const searchId = useId(), sortId = useId(), queryKey = JSON.stringify(query);
   const paginationKey = JSON.stringify([actorId, project.organizationId, project.id, query]);
@@ -41,10 +42,13 @@ export function ContentRecovery(props: Props) {
   }, []);
   useEffect(() => { setDraft(query.q); }, [query.q]);
   useEffect(() => {
-    if (draft === query.q || busy || target) return;
-    const timer = setTimeout(() => latest.current.onQuery({ ...latest.current.query, q: draft, page: 1 }), 300);
+    if (draft === query.q || busy || target || isComposing) return;
+    const timer = setTimeout(() => {
+      // compositionstart can precede the effect cleanup for an already scheduled search.
+      if (!composing.current) latest.current.onQuery({ ...latest.current.query, q: draft, page: 1 });
+    }, 300);
     return () => clearTimeout(timer);
-  }, [draft, query.q, busy, target]);
+  }, [draft, query.q, busy, target, isComposing]);
   useEffect(() => {
     const changed = () => setOnline(navigator.onLine);
     window.addEventListener('online', changed); window.addEventListener('offline', changed);
@@ -98,7 +102,7 @@ export function ContentRecovery(props: Props) {
   if (visible) lastPagination.current = { key: paginationKey, total: visible.total, page: visible.page, pageSize: query.pageSize };
   const pagination = visible ? lastPagination.current : loading ? lastPagination.current : null;
   const disabled = busy || loading || !online || !!error || !!target;
-  const paginationDisabled = busy || !online || !!error || !!target || !canManage || denied || draft !== query.q;
+  const paginationDisabled = busy || !online || !!error || !!target || !canManage || denied || isComposing || draft !== query.q;
   const finalFocus = () => trigger.current?.isConnected && !trigger.current.disabled ? trigger.current : heading.current;
   function close() {
     setTarget(null); setRetry(value => value + 1);
@@ -131,8 +135,10 @@ export function ContentRecovery(props: Props) {
       <div className="collection-card"><div className="content-filters">
         <div><label htmlFor={searchId}>Search deleted {plural}</label><Input id={searchId} value={draft} maxLength={2000}
           disabled={busy || !!target} placeholder="Search by title" onChange={event => setDraft(event.target.value)}
+          onCompositionStart={() => { composing.current = true; setComposing(true); }}
+          onCompositionEnd={event => { composing.current = false; setDraft(event.currentTarget.value); setComposing(false); }}
           onKeyDown={event => {
-            if (event.key === 'Enter' && !event.nativeEvent.isComposing && !busy && !target) {
+            if (event.key === 'Enter' && !event.nativeEvent.isComposing && !composing.current && !busy && !target) {
               event.preventDefault(); props.onQuery({ ...query, q: draft, page: 1 });
             }
           }} /></div>
