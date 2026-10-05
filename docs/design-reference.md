@@ -939,3 +939,15 @@ Document destination selection now has mounted read-only component evidence: nat
 | Exact position options open | `TCeI-CL0-y` | `RvflihIXEg` | All five gaps around four Screens in a bounded scroll panel, native Screen ordinals/titles, no default selection. |
 
 Root inspected all six actual Doop renders and corrected retained PNGs at original detail. Fit, spacing, hierarchy, visual contrast, alignment, realistic names and original octopus branding pass. Earlier serif exports are excluded; named fonts retain explicit sans fallbacks without a computed-font assertion. HTML/PNG hashes and dimensions match `/tmp/ossie-existing-demo-capture-start-088/manifest.json`. These are static targets: mounted existing Start remains disabled pending atomic insertion, and no server authority, Guide navigation or Undo behavior is established. Loading, failed-read, confirmed-empty and literal no-match pairs and native acceptance remain underway. See [plan088](../plans/088-existing-draft-capture.md).
+
+
+### Demo destination loading, failure and empty references
+
+| State | Regular380×600 | Narrow320×568 | Target |
+| --- | --- | --- | --- |
+| Initial destination loading | `VYVesOfmW1` | `S_7FwXqfgi` | Known connection only, bounded loading placeholder, no checked Content/Chapter/gap or invented counts. |
+| Failed destination read | `sgzzM-lBGt` | `lHt19jYtJE` | Persistent Retry, unchecked choices and disabled Start; failure never becomes confirmed empty. |
+| Confirmed eligible-empty | `0TWXOeXKL-` | `EpYP2CSa-o` | Checked zero eligible Demos, separate Demo screen SVG, explicit Choose New Demo and disabled Start. |
+| Confirmed literal no-match | `JIGEM8UNRx` | `aCJwvGbt0D` | Retained literal query, zero matches among three eligible Demos, Clear search and no invented destination. |
+
+Root personally inspected all eight actual corrected renders. Both widths pass fit, spacing, hierarchy, visual contrast, alignment, realistic names and original octopus branding. These complete fourteen static Demo Start references; measured runtime acceptance is separate. The mounted shared chooser uses the same distinctions with shared server-scoped search/windowing and a scrolling dialog. Existing Start remains disabled pending atomic insertion; final-target enabled Start in the ready frame is not shipped admission. [Plan088](../plans/088-existing-draft-capture.md) records exact synthetic native evidence, scoped accessibility and production/database limits.
