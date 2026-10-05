@@ -91,6 +91,8 @@ export class ContentDuplicateController {
   }
   async load(adopt = false): Promise<void> {
     if (!this.readable() || this.journalBroken || this.blocked || this.view.phase === 'confirmed') return;
+    // Passive authority refresh cannot adopt a new attempt after failure or absence.
+    if (!adopt && this.view.phase === 'failed') return;
     if (!this.context.online()) { this.publish({ verified: false, phase: 'failed', error: 'Reconnect to review the saved Draft.' }); return; }
     const sequence = ++this.sequence, abort = new AbortController(); this.abort?.abort(); this.abort = abort;
     this.publish({ phase: 'loading', verified: false, error: '' });
@@ -100,7 +102,11 @@ export class ContentDuplicateController {
       const review = validateContentDuplicateReview(raw?.review);
       if (!raw || Object.keys(raw).join() !== 'review' || !review || !this.matches(review)) throw Error('Unconfirmed source review.');
       if (!adopt && this.view.review && !sameSource(this.view.review, review)) this.publish({ currentReview: review, phase: 'stale', verified: false, error: 'The saved source changed. Review the current source before copying.' });
-      else this.publish({ review, currentReview: null, phase: 'review', verified: true, title: this.view.title || `${review.sourceTitle.trim()} copy`.slice(0, 255), error: '' });
+      else {
+        // Suggest only on the first review; an empty edited title is still a proposal.
+        const title = this.view.review ? this.view.title : `${review.sourceTitle.trim()} copy`.slice(0, 255);
+        this.publish({ review, currentReview: null, phase: 'review', verified: true, title, error: '' });
+      }
     } catch (error) { if (!this.current(sequence)) return; this.failure(error, false); }
     finally { if (this.abort === abort) this.abort = null; }
   }

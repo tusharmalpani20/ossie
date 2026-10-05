@@ -48,6 +48,21 @@ test('changed source needs explicit fresh review and preserves the proposed new 
   await controller.confirm(); await controller.load(true); expect(controller.view.phase).toBe('review'); expect(controller.view.review?.revision).toBe(8); expect(controller.view.title).toBe('My copy');
 });
 
+test('refresh and explicit stale review retain a deliberately cleared title without submitting a copy', async () => {
+  let current = review, writes = 0;
+  const { controller } = setup(async (_path, init) => {
+    if (init.method === 'POST') writes++;
+    return Response.json({ review: current });
+  });
+  await controller.load(); controller.stageTitle(''); await controller.load();
+  expect(controller.view.title).toBe(''); await controller.confirm();
+  expect(writes).toBe(0); expect(controller.view.titleError).toContain('1–255');
+  current = { ...review, revision: 8, sourceDigest: 'b'.repeat(64) };
+  await controller.load(); expect(controller.view.phase).toBe('stale');
+  await controller.load(true); expect(controller.view.title).toBe('');
+  await controller.confirm(); expect(writes).toBe(0);
+});
+
 test('wrong or latest-state receipts never confirm a copy; confirmed GET absence requires a new review', async () => {
   let attempt!: ContentDuplicateProposal, operationId = ''; let status: 'bad' | 'absent' = 'bad';
   const { controller } = setup(async (path, init) => {
@@ -58,13 +73,15 @@ test('wrong or latest-state receipts never confirm a copy; confirmed GET absence
   });
   await controller.load(); await controller.confirm(); await controller.check(); expect(controller.view.phase).toBe('unknown'); expect(controller.view.operation).toBeNull();
   status = 'absent'; await controller.check(); expect(controller.view.phase).toBe('failed'); expect(controller.blocked).toBe(false); expect(controller.view.verified).toBe(false);
+  await controller.load(); expect(controller.view.phase).toBe('failed'); expect(controller.view.verified).toBe(false);
+  await controller.load(true); expect(controller.view.phase).toBe('review'); expect(controller.view.verified).toBe(true);
 });
 
 test('offline, unavailable storage, invalid title and lost actor cannot submit private proposals', async () => {
   let writes = 0; const storage = journal(); const { controller, state } = setup(async (_path, init) => { if (init.method === 'POST') writes++; return Response.json({ review }); }, storage);
   await controller.load(); controller.stageTitle(' '); await controller.confirm(); expect(controller.view.titleError).toContain('1–255');
   controller.stageTitle('Copy'); state.online = false; controller.contextChanged(); await controller.confirm(); expect(writes).toBe(0);
-  state.online = true; await controller.load(); storage.setItem = () => { throw Error('storage full'); }; await controller.confirm(); expect(writes).toBe(0); expect(controller.view.error).toContain('No copy was submitted');
+  state.online = true; await controller.load(true); storage.setItem = () => { throw Error('storage full'); }; await controller.confirm(); expect(writes).toBe(0); expect(controller.view.error).toContain('No copy was submitted');
   state.actor = null; controller.contextChanged(); expect(controller.view.accessDenied).toBe(true); expect(controller.view.title).toBe(''); expect(controller.view.review).toBeNull(); expect(state.lost).toBe(1);
 });
 
