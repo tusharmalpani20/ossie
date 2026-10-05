@@ -121,3 +121,4 @@ export * from './content-lifecycle-result';
 export * from './content-recovery';
 
 export { validateCaptureDestination, type CaptureDestination } from './capture-destination';
+export * from './capture-destination-collection';
