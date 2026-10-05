@@ -94,13 +94,15 @@ export function DocumentSectionMoveDialog({
       }}
     >
       <DialogContent className="document-move-dialog">
+        <div className="document-move-heading">
         <DialogTitle>Move Section “{reviewed.title}”</DialogTitle>
         <DialogDescription>
-          All blocks stay attached to this Section. Choose its exact position in
-          the Document.
+          Move this Section with all its blocks attached.
         </DialogDescription>
-        <p className="content-note">
-          Reviewed current position{" "}
+        </div>
+        <div className="document-move-review">
+        <p className="content-note document-move-origin">
+          Current position{" "}
           {snapshot.findIndex((section) => section.id === sectionId) + 1} of{" "}
           {snapshot.length} Sections. {current?.blocks.length ?? 0} attached
           block{current?.blocks.length === 1 ? "" : "s"} in the latest Draft.
@@ -215,7 +217,8 @@ export function DocumentSectionMoveDialog({
             Check Section move status
           </Button>
         )}
-        <div className="document-move-buttons">
+        </div>
+        <div className="document-move-buttons document-move-actions">
           <Button variant="neutral" disabled={locked} onClick={onClose}>
             Cancel
           </Button>
@@ -238,7 +241,7 @@ export function DocumentSectionMoveDialog({
           >
             {state.pending
               ? "Saving Section move…"
-              : `Move Section to position ${position + 1}`}
+              : `Move to ${position + 1}`}
           </Button>
         </div>
       </DialogContent>

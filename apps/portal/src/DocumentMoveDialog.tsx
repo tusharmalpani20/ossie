@@ -98,13 +98,15 @@ export function DocumentMoveDialog({
       }}
     >
       <DialogContent className="document-move-dialog">
+        <div className="document-move-heading">
         <DialogTitle>Move {name}</DialogTitle>
         <DialogDescription>
-          Choose an exact position in an existing Section. The block's content
-          and screenshot stay attached.
+          Move this block; its content and screenshot stay attached.
         </DialogDescription>
-        <p className="content-note">
-          Reviewed current position{" "}
+        </div>
+        <div className="document-move-review">
+        <p className="content-note document-move-origin">
+          Current position{" "}
           {snapshot.sections
             .find((section) => section.id === reviewed.sectionId)!
             .blocks.findIndex((block) => block.id === blockId) + 1}{" "}
@@ -253,7 +255,8 @@ export function DocumentMoveDialog({
             Check move status
           </Button>
         )}
-        <div className="document-move-buttons">
+        </div>
+        <div className="document-move-buttons document-move-actions">
           <Button variant="neutral" disabled={locked} onClick={onClose}>
             Cancel
           </Button>
@@ -274,7 +277,7 @@ export function DocumentMoveDialog({
                 );
             }}
           >
-            {state.pending ? "Saving move…" : `Move to position ${index + 1}`}
+            {state.pending ? "Saving move…" : `Move to ${index + 1}`}
           </Button>
         </div>
       </DialogContent>
