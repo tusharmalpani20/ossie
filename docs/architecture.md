@@ -166,7 +166,7 @@ Migration 018 actor/UUID receipts guard removal against the current generation, 
 
 [Slice 031](../plans/031-document-screenshot-attachment.md) and migration 019 attach one existing same-Project Library asset to an existing null-asset Document Step. A separate strict proposal requires `assetId:null`; its baseline binds the exact hidden alt and screenshot-less state, including blank text. Destination verification shares replacement's locked same-Project retained-size/SHA/all-frame decode/oriented-dimension checks and permits unused assets. Raw collaboration cannot reattach; only the guarded command switches the asset and reviews alt/Decorative through the existing Y.Text. Step/body/order/annotation containers and native text history remain intact.
 
-Actor/content admission, loaded-room pins, room serialization, tenant authorization and final lease/session guards surround atomic Draft/projection/revision, `content.draft.screenshot-attached` audit/readable history, exact current and retained references, Project revision and actor/UUID receipt. Prior exact receipt lookup precedes source/generation/room/destination checks; no-receipt status validates Step identity independently of its current image. Purge scrubs private receipt fields into tombstones. The client preserves exact unknown proposals, accepts only matching destination/result state at the receipt revision, and never merges old-generation bytes. Native Undo preflight blocks invalid blank informative alt after attachment without dropping the action; explicit skip or valid Undo/Redo preserves the image. Recovery remains page memory; new-Step insertion, inline upload and saved screenshot/annotation Undo are deferred.
+Actor/content admission, loaded-room pins, room serialization, tenant authorization and final lease/session guards surround atomic Draft/projection/revision, `content.draft.screenshot-attached` audit/readable history, exact current and retained references, Project revision and actor/UUID receipt. Prior exact receipt lookup precedes source/generation/room/destination checks; no-receipt status validates Step identity independently of its current image. Purge scrubs private receipt fields into tombstones. The client preserves exact unknown proposals, accepts only matching destination/result state at the receipt revision, and never merges old-generation bytes. Native Undo preflight blocks invalid blank informative alt after attachment without dropping the action; explicit skip or valid Undo/Redo preserves the image. This original slice uses page-memory attachment recovery. Later slices add managed Step insertion and saved screenshot/annotation Undo. Slice093 also integrates shared inline Project upload controls; its composed client checks use modeled transport, with real upload-byte/SQL/editor acceptance tracked separately in slice097.
 
 ## Saved annotation actor history
 
@@ -496,3 +496,23 @@ Typing remains a local proposal; peer source changes require explicit review.
 Current source state does not imply a durable ACK. Composed controls and bounded
 PostgreSQL store acceptance are verified; socket/full-editor acceptance remains
 separate. No endpoint, migration, URL fetch, privacy or media-copy policy is added.
+
+## Saved whole-content duplication
+
+[Slice096](../plans/096-whole-content-duplication.md) reads the authoritative
+saved Working Draft through source-room serialization/lifecycle pins before SQL
+locking. A reviewed kind/generation/revision/title/canonical digest binds a
+strict proposal to actor/UUID. Native cloning assigns independent content,
+container and authoring identities, preserving visible payloads and immutable
+same-Project media; Demo jumps remap only to copied targets of the right kind.
+Original media are reverified before atomic Content/Draft, initial History/Audit,
+claims, Project revision and migration060 receipt creation. Prior source history,
+actor Undo, Publications, Links and analytics are not transplanted.
+
+Exact GET recovery authorizes the copy and returns its immutable initial receipt
+independently of later source/copy edits. The scoped client journals one frozen
+attempt before POST, restores uncertainty without resubmission, retains cleared
+title proposals and requires explicit fresh review after failure/absence. Saved
+editor entry requires settled native changes and no local proposals; original
+editing pauses during review. Local store and real portal/collaboration acceptance
+are recorded in the plan with precise media, theme and browser coverage limits.
