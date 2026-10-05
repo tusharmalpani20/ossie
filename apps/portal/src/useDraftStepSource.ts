@@ -38,7 +38,9 @@ export function useDraftStepSource(actions: Actions) {
       let error = "";
       try { validateDraftSourceUrl(proposal.value === "" ? null : proposal.value); }
       catch { error = STEP_SOURCE_URL_ERROR; }
-      write({ ...current.current, [id]: { ...proposal, error, invalid: !!error } });
+      // A syntax-only blur must not erase a failed Apply notice or move its button
+      // between pointer-down and pointer-up when the user retries.
+      write({ ...current.current, [id]: { ...proposal, error: error || (!proposal.invalid ? proposal.error : ""), invalid: !!error } });
     },
     change(id: string, value: string) {
       if (!live.current) return;
