@@ -1,6 +1,7 @@
 # Slice099: direct Demo ordering
 
-Status: reference/source review and plan only; no Demo drag implementation yet.
+Status: implemented locally; bounded composed browser checks pass. Actual full-
+editor persistence and broader acceptance remain pending below.
 
 ## Purpose and references
 
@@ -76,3 +77,74 @@ and small local commits. Never reattempt denied push/public/lifecycle057/capture
 or older cleanup; do not resolve pending capture/Guide/Crop decisions implicitly.
 No publication, capture admission, whole-Draft restore or retention changes belong
 to this slice. Record coverage/deviations and continue the full application goal.
+
+## Local implementation and composed checkpoint101
+
+`aa5aa4e` reuses the existing ordering list in both Demo dialogs, adds guarded
+Move up/down with boundary explanations and exact local position choice, and
+keeps fixed heading/actions around a scrolling ordering-only review. Existing
+deletion dialog styles remain unchanged. `bf58d76` flushes the editor boundary
+and synchronously rechecks current readiness/unconfirmed changes before opening
+or starting a gesture. Content/generation and current reviewed payload/navigation
+keys cancel stale capture; unrelated Summary remains outside review invalidation.
+Independent source review finds no concrete defect. Neither commit changes
+schema, server commands, native array mutation or dependencies.
+
+Root focused controller/action/history/geometry checks pass33/324. Delegated
+affected shared/controller/action/history checks pass36/388 and portal typecheck
+exits0; these overlapping counts are not additive. Required `bun run check`
+handle86183 exits0 after all code edits, log
+`/tmp/ossie-demo-direct-ordering-101/workspace-check.log`, with the existing
+bundle-size warning. Whitespace checks pass; unrelated capture-choice test is
+preserved and excluded from commits.
+
+Root reviewed and separately launched composed fixture101, UUID
+`2ff0bec6-17c4-4be9-a1af-a8979199d609`, PID110063/handle49435, fixed19:08:17–19:18:17
+UTC on2026-10-05. It mounts actual production dialogs/shared primitives/styles
+with synthetic modeled Drafts, preparation/revisions/callbacks and lifecycle
+props. No API/SQL/Hocuspocus/environment/credentials or real media is accessed.
+Retained pre-change Screen mount has zero dedicated handles, while current mount
+has one. Native drag chooses Screen2→1 at1280×800, populated Chapter1→2 and empty
+Chapter3→1 at390×844. Each chosen observation has zero modeled submissions; each
+explicit confirmation emits exactly one revision1 callback with target-excluded
+exact neighbor IDs. This is not server receipt/history/media conservation proof.
+
+Initial fixture controls were React-portalled into the review but BaseUI treated
+their clicks as outside presses, closing the model twice without submission.
+A fixture-only capture marker suppresses modeled outside closure during marked
+QA events; default QA details are collapsed. Production Cancel/Escape/Move are
+unmodified. Root verified corrected native QA interaction after reloading the
+same live runtime; no restart/extension. A later blind details toggle hid the
+next test control and its wait timed out; a fresh snapshot corrected orchestration.
+Neither setup issue is claimed as a production failure or behavioral RED.
+
+Modeled700ms peer order change during native capture cancels the gesture, retains
+chosen position, disables stale submission and exposes fresh review; no callback
+submits. Failed preparation records no reviewed revision and disables handle,
+position and Move, retaining a review recovery action; successful recovery was
+not exercised. Unknown Chapter review survives Escape, disables conflicting
+choices/dismissal and logs only the modeled Check callback. These are component
+guards under modeled props, not actual provider loss or generation retirement.
+
+Root inspected actual desktop chosen Screen, narrow populated/empty Chapter and
+unknown short-viewport captures. At320×422 document width is320 and both footer
+actions fit inside the viewport,136×68px, bottom404; this is viewport stress,
+not native200% zoom. Initial resize/selection captures include transitions, so
+settled geometry is separately observed. Scoped Chapter-review axe4.12.1 reports
+24 passes, zero violations and one incomplete clipped current-position contrast
+check (63 inapplicable); full/manual accessibility remains incomplete. Independent
+offline artifact review confirms the exact modeled gaps and callback accounting.
+
+Owned browser closed. Root matched exact runtime identity before guarded close;
+the same handle49435 returns terminal exit0 and terminal.json records guarded-close.
+Retain source/evidence and never restart101. No older resource or denied action
+was attempted; commits remain local under the existing push denial.
+
+Remaining: actual two-account/full-editor readiness, receipts/history/Undo/media,
+cross-Chapter/empty-Screen destination browser proof, long-list edge/focus,
+navigation-only/Summary peer behavior, synchronous veto, offline/pending/scope
+change, native touch/zoom/reduced motion/themes and complete accessibility.
+Fresh102 actual Demo source preparation may proceed under the existing separately
+reviewed bounded-fixture pattern; launch requires its concrete source review and
+approval. No prepared fixture result establishes runtime acceptance. The full
+application goal stays active.

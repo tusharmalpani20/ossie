@@ -230,10 +230,15 @@ touch, drag-specific retirement/offline recovery and broader theme/zoom/accessib
 remain pending; no complete-application claim is made. Owned100d browsers closed,
 same runtime handle exits0 and registered private media cleanup completes.
 
-## Direct Demo ordering — slice099 (preparation only)
+## Direct Demo ordering — slice099 (broader acceptance pending)
 
 [Plan099](099-demo-direct-ordering.md) records inspected actual desktop/narrow
 Screen/Chapter, empty and failure/recovery references and reuse of the existing
-local-gap interaction. Existing exact moves, consequences, actor history and
-unknown recovery remain authoritative. No Demo drag code or acceptance is claimed
-by this plan; implementation and appropriate checks are next.
+local-gap interaction. Dedicated Screen/Chapter handles, keyboard alternatives,
+editor readiness and fixed responsive actions are implemented locally in
+`aa5aa4e`/`bf58d76`. Affected and required checks pass. Actual composed desktop/
+narrow Screen, populated/empty Chapter drag, confirmation-only callbacks, peer
+cancellation, failed preparation and unknown review checks pass within modeled
+limits. Scoped axe has24 passes/zero violations/one incomplete; owned101 browser
+and runtime are closed/terminal. Full-editor persistence and broader coverage
+remain pending; existing semantic moves/history stay authoritative.

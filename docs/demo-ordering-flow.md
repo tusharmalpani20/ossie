@@ -1,6 +1,6 @@
 # Demo Chapter and Screen ordering
 
-Status: Screen moves are implemented by [slice053](../plans/053-demo-screen-moves.md), and Chapter moves by [slice054](../plans/054-demo-chapter-moves.md). Broader playback/publication relationships below remain design targets. This expands [demo-authoring-spec.md](demo-authoring-spec.md). Screens in the [Doop reference](design-reference.md) illustrate the flow; they do not prove persistence, authorization, or keyboard behavior.
+Status: Screen moves are implemented by [slice053](../plans/053-demo-screen-moves.md), and Chapter moves by [slice054](../plans/054-demo-chapter-moves.md). [Slice099](../plans/099-demo-direct-ordering.md) adds dedicated drag handles choosing reviewed gaps before explicit confirmation, keyboard alternatives and fixed narrow actions. Bounded composed browser checks pass; actual full-editor drag persistence/history and broader coverage remain incomplete. This expands [demo-authoring-spec.md](demo-authoring-spec.md). Screens in the [Doop reference](design-reference.md) illustrate the flow; they do not prove persistence, authorization, or keyboard behavior.
 
 ## User goal and starting point
 

@@ -699,3 +699,24 @@ test browsers closed and registered runtime/cleanup ended successfully. Native
 touch, drag-specific actual offline/unknown/generation retirement, all themes/
 native zoom and full accessibility remain unverified. The full goal continues;
 commits are local and no deployment or GitHub push is claimed.
+
+## Direct Demo drag ordering — slice099
+
+[Plan099](../plans/099-demo-direct-ordering.md) adds Screen/Chapter drag handles
+that choose exact reviewed gaps before explicit confirmation, Move up/down
+alternatives, editor readiness checks and an ordering-only fixed heading/footer.
+Existing authoritative preparation, viewer consequences, actor history and exact
+unknown recovery remain in their semantic controllers. No server/schema or
+dependency changed. Focused checks and required `bun run check` pass.
+
+Actual composed desktop/narrow production dialogs verify Screen, populated and
+empty Chapter drag, zero modeled dispatch before confirmation, exact callback
+neighbors, peer-order cancellation, failed preparation and unknown review.
+Short320×422 bounds retain both full-size footer actions without horizontal
+overflow. Scoped Chapter-review axe has24 passes/zero violations/one incomplete
+clipped contrast check. Fixture QA event isolation and modeled authority/revision/
+callbacks are documented; this does not establish full-editor readiness, SQL
+receipts/history/media, actual provider recovery or actor Undo. Cross-Chapter and
+broader long-list/theme/touch/zoom/accessibility coverage remains required. Owned
+101 browser closed and the original runtime handle ended with exit0. All commits
+remain local; the full application goal continues.
