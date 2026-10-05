@@ -1,4 +1,6 @@
 import { readDemoScreenReplacementOperation, commitDemoScreenReplacementOperation } from './demo-screen-replacements';
+import { readContentRecoveryCollection } from './content-recovery-store';
+import type { ContentRecoveryQuery } from '@ossie/shared';
 import type { DemoScreenReplacementProposal } from '@ossie/shared';
 import type {DemoGuideProposal} from '@ossie/shared';
 import {readDemoGuideOperation,commitDemoGuideOperation} from './demo-guide-operations';
@@ -61,6 +63,10 @@ import { commitDocumentMove, readDocumentMove, type MoveProposal } from "./docum
 import { commitDocumentSectionMove, readDocumentSectionMove, type SectionMoveProposal } from "./document-section-moves";
 import { commitDocumentSectionOperation, readDocumentSectionOperation, type SectionProposal } from "./document-section-operations";
 import { stampDraftPresence } from "./collaboration-presence";
+import { CONTENT_DELETED_CLOSE_CODE, validateContentDeleteProposal, validateContentRestoreProposal,
+  type ContentLifecycleKind, type ContentDeleteProposal, type ContentRestoreProposal } from '@ossie/shared';
+import { reviewContentLifecycle } from './content-lifecycle-review';
+import { readContentLifecycleOperation, commitContentLifecycle } from './content-lifecycle-mutations';
 
 const MAX_FRAME = 2 * 1024 * 1024 + 8192;
 const MAX_QUEUE = 4 * 1024 * 1024;
@@ -89,6 +95,15 @@ export async function createCollaboration(db: SQL, origin?: string, storageOptio
   const lease = await acquireCollaborationLease(db, () => {
     for (const gate of gates) closeGate(gate, 1013, "Draft collaboration is temporarily unavailable. Retry later.");
   });
+  function assertOpenGate(scope: Scope) {
+    if (closing || ![...gates].some(gate => gate.scope.connectionId === scope.connectionId && !gate.closed)) throw denied();
+  }
+  async function liveConnectionOwner(scope: Scope) {
+    assertOpenGate(scope);
+    if (!lease) throw denied();
+    await lease.check();
+    assertOpenGate(scope);
+  }
   async function authorize(scope: Scope, send?: () => void) {
     if (!lease) throw new ApiError(503, "Draft collaboration is temporarily unavailable.");
     await lease.check();
@@ -182,21 +197,31 @@ export async function createCollaboration(db: SQL, origin?: string, storageOptio
     async onAuthenticate({ context, documentName, token }) {
       if (token || context.name !== documentName) throw denied();
       try { await authorize(context); } catch { throw denied(); }
+      assertOpenGate(context);
       room(documentName);
       return context;
     },
     async onTokenSync({ context, token }) {
       if (token) throw denied();
       try { await authorize(context); } catch { throw denied(); }
+      assertOpenGate(context);
       return context;
     },
     async onLoadDocument({ context, documentName, document }) {
       try {
         await authorize(context);
-        const loaded = await loadCollaborationDraft(db, context.auth, context.contentId, context.generation, () => lease!.check(), true);
+        assertOpenGate(context);
+        const loaded = await loadCollaborationDraft(db, context.auth, context.contentId, context.generation,
+          () => liveConnectionOwner(context), true);
+        assertOpenGate(context);
         room(documentName).revision = loaded.revision;
         Y.applyUpdate(document, loaded.state);
-      } catch { rooms.delete(documentName); throw denied(); }
+      } catch {
+        // A lifecycle operation may already own this tail while awaiting loading.
+        // Removing its entry would let a later operation bypass that reservation.
+        if (!rooms.get(documentName)?.pending) rooms.delete(documentName);
+        throw denied();
+      }
     },
     async beforeHandleMessage({ context, documentName, document, connection, update }) {
       const queue = reserveRoom(documentName);
@@ -204,8 +229,10 @@ export async function createCollaboration(db: SQL, origin?: string, storageOptio
       const release = queue.release;
       releaseMessage.set(connection, release);
       try {
-        if (closing || update.byteLength > MAX_FRAME || ![...gates].some(gate => gate.scope.connectionId === context.connectionId && !gate.closed)) throw denied();
+        assertOpenGate(context);
+        if (update.byteLength > MAX_FRAME) throw denied();
         await authorize(context);
+        assertOpenGate(context);
         const parsed = new IncomingMessage(update);
         parsed.readVarString();
         if (parsed.readVarUint() === 1) {
@@ -241,13 +268,15 @@ export async function createCollaboration(db: SQL, origin?: string, storageOptio
       if (gate) { gate.incomingBytes = Math.max(0, gate.incomingBytes - update.byteLength); gate.incomingCount = Math.max(0, gate.incomingCount - 1); }
     },
     async beforeSync({ context, documentName, type, payload }) {
+      assertOpenGate(context);
       if (type === 0) return;
       if (![1, 2].includes(type) || payload.byteLength > MAX_FRAME) throw denied();
       const entry = room(documentName);
       if (entry.revision === null) throw denied();
       try {
         await lease!.check();
-        const receipt = await commitCollaborationUpdate(db, context.auth, context.contentId, context.generation, payload, entry.revision, () => lease!.check());
+        const receipt = await commitCollaborationUpdate(db, context.auth, context.contentId, context.generation, payload,
+          entry.revision, () => liveConnectionOwner(context));
         entry.revision = receipt.revision;
       } catch { throw denied(); }
     },
@@ -369,6 +398,53 @@ export async function createCollaboration(db: SQL, origin?: string, storageOptio
   sweep.unref();
   return {
     adapter,
+    readRecovery(auth: Session, projectId: string, query: ContentRecoveryQuery, signal?: AbortSignal) {
+      return readContentRecoveryCollection(db, auth, projectId, query, signal);
+    },
+    async reviewLifecycle(auth: Session, contentId: string, kind: ContentLifecycleKind, signal?: AbortSignal) {
+      const current = (await db`SELECT generation FROM contents WHERE id=${contentId}`)[0];
+      return inRoom(`draft:${contentId}:${current?.generation ?? 1}`, () =>
+        reviewContentLifecycle(db, auth, contentId, kind, () => lease!.check(), signal));
+    },
+    async readLifecycleOperation(auth: Session, contentId: string, kind: ContentLifecycleKind,
+      operationId: string, action: 'delete' | 'restore', signal?: AbortSignal) {
+      const current = (await db`SELECT generation FROM contents WHERE id=${contentId}`)[0];
+      return inRoom(`draft:${contentId}:${current?.generation ?? 1}`, () =>
+        readContentLifecycleOperation(db, auth, contentId, kind, operationId, action, () => lease!.check(), signal));
+    },
+    async changeLifecycle(auth: Session, contentId: string, operationId: string, action: 'delete' | 'restore',
+      proposal: ContentDeleteProposal | ContentRestoreProposal, signal?: AbortSignal) {
+      const frozen = action === 'delete' ? validateContentDeleteProposal(proposal)
+        : action === 'restore' ? validateContentRestoreProposal(proposal) : null;
+      if (!frozen) throw new ApiError(422, 'Review the current Content before continuing.');
+      const name = `draft:${contentId}:${frozen.expectedGeneration}`;
+      // Reserve the authoring tail before tenant locks, and pin a loaded room until
+      // commit and connection retirement finish. No Yjs merge or generation change.
+      return inRoom(name, async () => {
+        // A failed peer load leaves a cold room. It cannot grant authority or
+        // prevent a management action: the store freshly checks SQL and the lease.
+        await hocuspocus.loadingDocuments.get(name)?.catch(() => undefined);
+        await hocuspocus.unloadingDocuments.get(name)?.catch(() => undefined);
+        const document = hocuspocus.documents.get(name);
+        document?.addDirectConnection();
+        try {
+          const result = await commitContentLifecycle(db, auth, contentId, operationId, action, frozen,
+            () => lease!.check(), signal);
+          // Recovered historical Deletes do not retire a fresh restored entry.
+          // A currently deleted Content retires every generation, including gates
+          // queued before the commit, before another room operation can Restore it.
+          if (result.review.content.deletedAt !== null) for (const gate of gates)
+            if (gate.scope.contentId === contentId) closeGate(gate, CONTENT_DELETED_CLOSE_CODE,
+              'This Content was deleted. Reopen its saved state after restoration.');
+          return result;
+        } finally {
+          if (document) {
+            document.removeDirectConnection();
+            if (hocuspocus.shouldUnloadDocument(document)) await hocuspocus.unloadDocument(document);
+          }
+        }
+      });
+    },
     async readCalloutOperation(auth: Session, contentId: string, generation: number, operationId: string) {
       return inRoom(`draft:${contentId}:${generation}`, () => readDocumentCalloutOperation(db, auth, contentId, generation, operationId, () => lease!.check()));
     },
