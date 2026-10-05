@@ -240,7 +240,10 @@ export function MediaUploads({
     const generation = epoch.current;
     update(row.id, { state: "checking", error: undefined });
     try {
-      if (!(await callbacks.current.checkAuthority())) {
+      const allowed = await callbacks.current.checkAuthority();
+      // A containing review can retire while its permission read is pending.
+      if (!alive.current || epoch.current !== generation) return;
+      if (!allowed) {
         update(row.id, {
           state: "unknown",
           error:
