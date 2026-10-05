@@ -146,3 +146,8 @@ Local `87576f9` extracts the active source reader for reuse inside authenticated
 ## Font notices — slice090
 
 [Plan090](090-font-notices.md) adds one shared build hook that retains all ten installed font notices unchanged in both app distributions. Focused tests pass2/25, required `bun run check` exits0, and both output indexes and all twenty license copies match the installed packages. No runtime UI, schema or deployment changes are claimed; the complete application goal remains active.
+
+
+## Share validation summary — slice091
+
+Local `15611f8` adds linked multi-field validation to the shared Document/Demo Share form and focuses the first invalid field in visible order. [Plan091](091-share-validation-summary.md) records actual Doop inspection, reproduced pre-fix behavior,40 native desktop/narrow checks, four unavailable-target states, six scoped theme audits and required workspace check exit0. Values and inline errors remain; no API/schema/public write changes. Synthetic memory verification does not establish SQL or complete distribution acceptance; the full goal remains active.
