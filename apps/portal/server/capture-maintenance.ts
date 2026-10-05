@@ -47,7 +47,8 @@ export async function cleanupExpiredCaptures(db: SQL, limit = 25) {
         if (!current[0]) return null;
         const finished = current[0].state === "finished";
         await tx`UPDATE capture_sessions SET state=CASE WHEN state='finished' THEN state ELSE 'expired' END,
-          revision=revision+CASE WHEN state IN ('expired','finished') THEN 0 ELSE 1 END,cleanup_attempted_at=clock_timestamp() WHERE id=${session.id}`;
+          revision=revision+CASE WHEN state IN ('expired','finished') THEN 0 ELSE 1 END,
+          frozen_destination=CASE WHEN state='finished' THEN frozen_destination ELSE NULL END,cleanup_attempted_at=clock_timestamp() WHERE id=${session.id}`;
         await releaseCaptureReferences(tx, session.id);
         if (finished) {
           // Keep the minimal finished/create receipt while content lives. Only

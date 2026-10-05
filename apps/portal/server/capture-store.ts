@@ -1,6 +1,7 @@
 import type { TransactionSQL } from "bun";
 import { ApiError, assertCurrentSession, type Session } from "./core";
 import { projectAccess } from "./projects";
+import { readStoredCaptureDestination } from "./capture-session-destination";
 import { readAsset } from "./media-assets";
 
 export const unavailableCapture = () => new ApiError(404, "This Capture Session is unavailable.");
@@ -12,10 +13,13 @@ export async function captureReceipt(tx: TransactionSQL, id: string) {
   const rows = await tx`SELECT id::text,instance_id::text AS "instanceId",origin,organization_id::text AS "organizationId",project_id::text AS "projectId",kind,
     CASE WHEN state<>'finished' AND recovery_deadline<=clock_timestamp() THEN 'expired' ELSE state END AS state,
     finished_content_id::text AS "contentId",finished_at AS "finishedAt",
+    destination_type AS "destinationType",frozen_destination AS "frozenDestination",
     revision,confirmed_count AS "confirmedCount",started_at AS "startedAt",updated_at AS "updatedAt",recovery_deadline AS "recoveryDeadline"
     FROM capture_sessions WHERE id=${id}`;
   if (!rows[0]) throw unavailableCapture();
-  return rows[0];
+  const {destinationType,frozenDestination,...receipt}=rows[0];
+  const destination=readStoredCaptureDestination({...receipt,destinationType,frozenDestination});
+  return destination ? {...receipt,destination} : receipt;
 }
 export async function captureAccess(tx: TransactionSQL, auth: Session, id: string, instanceId: string, origin: string) {
   const scope = await tx`SELECT project_id::text,actor_id::text,instance_id::text,origin FROM capture_sessions WHERE id=${id}`;

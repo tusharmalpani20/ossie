@@ -3,6 +3,7 @@ import { buildCaptureDraft, DraftValidationError, type CaptureDraftInput } from 
 import { ApiError, assertCurrentSession, authenticatedMutation, type Session } from "./core";
 import { projectAudit, readProject } from "./projects";
 import { extensionDigest } from "./extension-protocol";
+import { requireNewCaptureDestination } from "./capture-session-destination";
 import { captureOperationPattern } from "./capture-validation";
 import { captureAccess, captureReceipt, expiredCapture, requireLiveCapture, unavailableCapture } from "./capture-store";
 import { releaseCaptureReferences } from "./capture-maintenance";
@@ -54,6 +55,7 @@ export async function captureFinishRoutes(db: SQL, request: Request, auth: Sessi
     const prior = await tx`SELECT session_id::text,content_id::text,proposal_digest FROM capture_finish_operations WHERE actor_id=${auth.user_id} AND operation_id=${proposal.operationId}`;
     if (prior[0] && !prior[0].content_id) throw goneContentOperation();
     const { project, captureSession } = await captureAccess(tx, auth, sessionId, instanceId, origin);
+    requireNewCaptureDestination(captureSession);
     if (prior[0]) {
       if (prior[0].session_id !== sessionId || prior[0].proposal_digest !== proposalDigest) throw new ApiError(409, "This Finish operation already has another proposal. Check its saved outcome.");
       const content = await readContent(tx, prior[0].content_id);
