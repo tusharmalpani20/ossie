@@ -46,17 +46,23 @@ export async function readDraft(tx: TransactionSQL, id: string): Promise<Draft> 
   // Encoded Yjs is authoritative. Never serve separately editable projection JSON.
   return decodeDraft(new Uint8Array(rows[0].encoded_state));
 }
-export async function createContent(tx: TransactionSQL, auth: Session, project: { id: string; organizationId: string }, bootstrap: DraftBootstrap, source: "blank" | "capture", assetIds: readonly string[] = []) {
+export type ContentCreationSource = "blank" | "capture" | {
+  type: "duplicate"; contentId: string; generation: number; revision: number;
+};
+export async function createContent(tx: TransactionSQL, auth: Session, project: { id: string; organizationId: string }, bootstrap: DraftBootstrap, source: ContentCreationSource, assetIds: readonly string[] = []) {
   const draft = decodeDraft(bootstrap.state);
   const projection = JSON.stringify(draft);
   const state = Buffer.from(bootstrap.state);
   const rows = await tx`INSERT INTO contents(organization_id,project_id,kind,title,summary,creator_id,editor_id)
     VALUES (${project.organizationId},${project.id},${draft.kind},${draft.title},${draft.summary},${auth.user_id},${auth.user_id}) RETURNING id::text`;
   const contentId = rows[0].id;
+  const provenance = typeof source === "string" ? { source } : {
+    source: source.type, sourceContentId: source.contentId, sourceGeneration: source.generation, sourceRevision: source.revision,
+  };
   await tx`INSERT INTO content_drafts(content_id,project_id,schema_version,generation,revision,encoded_state,projection)
     VALUES (${contentId},${project.id},1,1,1,${state},${projection}::text::jsonb)`;
   const audits = await tx`INSERT INTO audit_events(actor_id,organization_id,project_id,target_id,operation,summary)
-    VALUES (${auth.user_id},${project.organizationId},${project.id},${contentId},'content.draft.created',${JSON.stringify({ kind: draft.kind, source, generation: 1, revision: 1 })}::text::jsonb) RETURNING id::text`;
+    VALUES (${auth.user_id},${project.organizationId},${project.id},${contentId},'content.draft.created',${JSON.stringify({ kind: draft.kind, ...provenance, generation: 1, revision: 1 })}::text::jsonb) RETURNING id::text`;
   const history = await tx`INSERT INTO content_history(content_id,project_id,actor_id,audit_event_id,schema_version,generation,revision,encoded_state,projection)
     VALUES (${contentId},${project.id},${auth.user_id},${audits[0].id},1,1,1,${state},${projection}::text::jsonb) RETURNING id::text`;
   for (const assetId of [...new Set(assetIds)].sort()) {
@@ -65,9 +71,13 @@ export async function createContent(tx: TransactionSQL, auth: Session, project: 
   }
   await tx`UPDATE projects SET revision=revision+1,updated_at=clock_timestamp() WHERE id=${project.id}`;
   await assertCurrentSession(tx, auth);
-  return { content: await readContent(tx, contentId), draft };
+  return { content: await readContent(tx, contentId), draft, historyId: history[0].id as string, auditEventId: audits[0].id as string };
 }
 export async function purgeProjectContents(tx: TransactionSQL, projectId: string) {
+  // Retain only actor/UUID tombstones before removing their source/copy/history dependencies.
+  await tx`UPDATE content_duplicate_operations SET project_id=NULL,source_content_id=NULL,content_id=NULL,kind=NULL,
+    source_generation=NULL,source_revision=NULL,source_digest=NULL,source_title=NULL,title=NULL,proposal_digest=NULL,
+    history_id=NULL,audit_event_id=NULL,receipt_text=NULL,receipt_digest=NULL WHERE project_id=${projectId}`;
   await tx`UPDATE content_lifecycle_operations SET project_id=NULL,content_id=NULL,kind=NULL,action=NULL,proposal_digest=NULL,
     receipt_text=NULL,receipt_digest=NULL,audit_event_id=NULL WHERE project_id=${projectId}`;
   await tx`DELETE FROM demo_link_events WHERE project_id=${projectId}`;

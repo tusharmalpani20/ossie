@@ -14,6 +14,7 @@ async function lifecycle(tx: TransactionSQL, auth: Session, id: string) {
     ((SELECT count(*)::int FROM project_create_operations WHERE project_id=${id})+(SELECT count(*)::int FROM media_upload_operations WHERE project_id=${id})
       +(SELECT count(*)::int FROM capture_create_operations WHERE project_id=${id})+(SELECT count(*)::int FROM capture_action_operations WHERE project_id=${id})
       +(SELECT count(*)::int FROM content_create_operations WHERE project_id=${id})+(SELECT count(*)::int FROM capture_finish_operations WHERE project_id=${id})
+      +(SELECT count(*)::int FROM content_duplicate_operations WHERE project_id=${id})
       +(SELECT count(*)::int FROM document_publication_operations WHERE project_id=${id})
       +(SELECT count(*)::int FROM demo_publication_operations WHERE project_id=${id})
       +(SELECT count(*)::int FROM document_link_operations WHERE project_id=${id})
