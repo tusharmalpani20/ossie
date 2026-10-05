@@ -1,13 +1,18 @@
+import type { CaptureDestination } from '@ossie/shared';
 export type CaptureKind = "document" | "demo";
 export type CaptureScope = {
   instanceId: string; origin: string; actorId: string; organizationId: string; projectId: string; kind: CaptureKind;
   instanceLabel: string; organizationName: string; projectName: string;
+  /** Missing means legacy new Content; an existing descriptor stays frozen for this create operation. */
+  destination?: CaptureDestination;
 };
 export type ServerCaptureReceipt = {
   id: string; instanceId: string; origin: string; organizationId: string; projectId: string; kind: CaptureKind;
   state: "active" | "paused" | "discarded" | "expired" | "finished";
   revision: number; confirmedCount: number; startedAt: string; updatedAt: string; recoveryDeadline: string;
   contentId: string | null; finishedAt: string | null;
+  /** Existing capture requires a matching original descriptor; legacy new receipts may omit it. */
+  destination?: CaptureDestination;
 };
 export type CaptureMetadata = {
   instruction: string; pageTitle: string; sourceUrl: string | null;

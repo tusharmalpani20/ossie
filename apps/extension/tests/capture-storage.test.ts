@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
-import { CaptureStorage, CAPTURE_STORAGE_KEY, CAPTURE_MAX_PNG_BYTES, type CaptureStorageAdapter } from "../src/capture-storage";
-import type { CaptureRecord } from "../src/capture-types";
+import { CaptureStorage, CAPTURE_STORAGE_KEY, CAPTURE_MAX_PNG_BYTES, sameCaptureScope, validateCaptureRecord, type CaptureStorageAdapter } from "../src/capture-storage";
+import type { CaptureRecord, ServerCaptureReceipt } from "../src/capture-types";
+import type { CaptureDestination } from '@ossie/shared';
 const id = "01K6DECKBR89TE8WT9PS38EVKN";
 const uuid = "3b749df4-2b8a-45b1-89e4-a11f9ce4e612";
 function record(): CaptureRecord {
@@ -62,4 +63,119 @@ test("parallel writes serialize and freeze pending proposals without leaking a r
   await store.save({ ...value, createOperationId: nextId }, null);
   await expect(store.clear(uuid)).rejects.toThrow();
   expect((await store.read())?.createOperationId).toBe(nextId);
+});
+
+const targetId = (n: number) => id.slice(0,20) + String(n).padStart(6,'0');
+function destination(kind: 'document' | 'demo'): Extract<CaptureDestination,{type:'existing'}> {
+ const common = { type: 'existing' as const, contentId: targetId(1), expectedGeneration: 2, expectedRevision: 17 };
+ return kind === 'document' ? { ...common,kind,placement:{sectionId:targetId(2),previousBlockId:targetId(3),nextBlockId:targetId(4)} }
+  : { ...common,kind,placement:{chapterId:targetId(2),previousScreenId:targetId(3),nextScreenId:targetId(4)} };
+}
+function bound(kind: 'document' | 'demo' = 'document') {
+ const value = record();
+ return { ...value,scope: { ...value.scope,kind,destination: destination(kind) } };
+}
+function serverReceipt(value: CaptureRecord, destination?: CaptureDestination): ServerCaptureReceipt & { destination?: CaptureDestination } {
+ return { id: targetId(5),instanceId: value.scope.instanceId,origin: value.scope.origin,
+  organizationId: value.scope.organizationId,projectId: value.scope.projectId,kind: value.scope.kind,
+  state: 'paused',revision: 1,confirmedCount: 0,startedAt: '2026-10-05T00:00:00Z',updatedAt: '2026-10-05T00:00:00Z',
+  recoveryDeadline: '2026-11-04T00:00:00Z',contentId: null,finishedAt: null,...(destination ? {destination} : {}) };
+}
+
+test('both-kind existing destinations survive actual device saves, copied reads and recording restart without tab authority', async () => {
+ for (const kind of ['document','demo'] as const) {
+  const f = fake(),store = new CaptureStorage(f.adapter),value = bound(kind);
+  value.localState = 'recording';
+  value.pendingAction = { operationId: uuid,metadata: {instruction:'Open references',pageTitle:'References',sourceUrl:'https://example.test/',
+   viewport:{width:800,height:600},click:{x:.5,y:.5},target:{tag:'button',role:null},capturedAt:'2026-10-05T00:00:00Z'},
+   pngDataUrl:'data:image/png;base64,iVBORw0KGgo=' };
+  await store.save(value,null);
+  const original = structuredClone(value.scope.destination); value.scope.destination.contentId = targetId(99);
+  const restarted = await store.read({restart:true});
+  expect(restarted?.localState).toBe('paused');
+  expect((restarted?.scope as typeof value.scope).destination).toEqual(original);
+  (restarted!.scope as typeof value.scope).destination.expectedRevision = 99;
+  expect(((await store.read())?.scope as typeof value.scope).destination).toEqual(original);
+  expect(restarted?.pendingAction).toEqual(value.pendingAction);
+  f.fail(); const retained = (await store.read())!;
+  await expect(store.save({...retained,error:'Retry needed'},uuid)).rejects.toThrow();
+  expect((await store.read())?.pendingAction).toEqual(value.pendingAction);
+  expect(((await store.read())?.scope as typeof value.scope).destination).toEqual(original);
+  expect(JSON.stringify(f.writes)).not.toMatch(/tabId|windowId|credential/);
+ }
+});
+
+test('one create operation cannot replace existing Content, parent, gap, kind or initial fences, including serialized saves', async () => {
+ for (const kind of ['document','demo'] as const) {
+  const f = fake(),store = new CaptureStorage(f.adapter),value = bound(kind); await store.save(value,null);
+  const original = JSON.stringify(await store.read()),writes = f.writes.length;
+  const parentKey = kind === 'document' ? 'sectionId' : 'chapterId';
+  const previousKey = kind === 'document' ? 'previousBlockId' : 'previousScreenId';
+  const nextKey = kind === 'document' ? 'nextBlockId' : 'nextScreenId';
+  const altered = [
+   {...value.scope.destination,contentId:targetId(99)}, {...value.scope.destination,expectedGeneration:3},
+   {...value.scope.destination,expectedRevision:18}, {type:'new',kind},
+   {...value.scope.destination,placement:{...value.scope.destination.placement,[parentKey]:targetId(99)}},
+   {...value.scope.destination,placement:{...value.scope.destination.placement,[previousKey]:null}},
+   {...value.scope.destination,placement:{...value.scope.destination.placement,[nextKey]:targetId(99)}},
+  ];
+  await Promise.all(altered.map(async replacement => {
+   await expect(store.save({...value,scope:{...value.scope,destination:replacement}} as CaptureRecord,uuid)).rejects.toThrow();
+  }));
+  await expect(store.save({...value,scope:{...value.scope,kind:kind==='document'?'demo':'document'}} as CaptureRecord,uuid)).rejects.toThrow();
+  expect(JSON.stringify(await store.read())).toBe(original);expect(f.writes.length).toBe(writes);
+  const reordered = JSON.parse(JSON.stringify(value.scope.destination));
+  const equivalent = {placement:reordered.placement,expectedRevision:17,expectedGeneration:2,contentId:targetId(1),kind,type:'existing'};
+  await store.save({...value,scope:{...value.scope,destination:equivalent}} as CaptureRecord,uuid);
+  expect(sameCaptureScope(value.scope,(await store.read())!.scope)).toBe(true);
+ }
+});
+
+test('an existing local binding requires the same exact server descriptor instead of accepting an omitted/new/foreign receipt', async () => {
+ for (const kind of ['document','demo'] as const) {
+  const f = fake(),store = new CaptureStorage(f.adapter),value = bound(kind);await store.save(value,null);
+  for (const choice of [undefined,{type:'new',kind},{...value.scope.destination,contentId:targetId(99)},
+   {...value.scope.destination,expectedRevision:18},{...value.scope.destination,title:'foreign private title'}]) {
+   await expect(store.save({...value,serverReceipt:serverReceipt(value,choice as CaptureDestination)},uuid)).rejects.toThrow();
+   expect((await store.read())?.serverReceipt).toBeNull();
+  }
+  await store.save({...value,serverReceipt:serverReceipt(value,value.scope.destination)},uuid);
+  expect((await store.read())?.serverReceipt).toEqual(serverReceipt(value,value.scope.destination));
+ }
+});
+
+test('existing scope cannot submit the live new-Draft Finish fallback or confirm another saved Content', async () => {
+ const f = fake(),store = new CaptureStorage(f.adapter),value = bound();
+ value.serverReceipt = serverReceipt(value,value.scope.destination);await store.save(value,null);
+ const fallback: CaptureRecord = {...value,localState:'finalizing',finish:{operationId:uuid,proposal:{operationId:uuid,revision:1,
+  destination:{type:'new',kind:'document'},title:'Fallback Document',summary:'',actions:[{actionId:targetId(6),instruction:'Open references',altText:'References page'}]}}};
+ await expect(store.save(fallback,uuid)).rejects.toThrow();expect((await store.read())?.finish).toBeNull();
+ const complete: CaptureRecord = {...value,localState:'saved',serverReceipt:{...value.serverReceipt!,state:'finished',contentId:targetId(1),finishedAt:'2026-10-05T00:01:00Z'},
+  saved:{id:targetId(1),kind:'document',title:'Check references',portalPath:'/projects/test'}};
+ await expect(store.save({...complete,saved:{...complete.saved!,id:targetId(99)}},uuid)).rejects.toThrow();
+ await expect(store.save({...complete,serverReceipt:{...complete.serverReceipt!,contentId:targetId(99)}},uuid)).rejects.toThrow();
+ await store.save(complete,uuid);expect((await store.read())?.saved?.id).toBe(targetId(1));
+});
+
+test('legacy missing destination keeps its original bytes and is equivalent only to an explicit new destination', async () => {
+ const value = record(),before = JSON.stringify(value);
+ expect(JSON.stringify(validateCaptureRecord(value))).toBe(before);
+ const explicit = {...value,scope:{...value.scope,destination:{type:'new' as const,kind:'document' as const}}};
+ expect(sameCaptureScope(value.scope,explicit.scope)).toBe(true);
+ expect(sameCaptureScope(value.scope,bound().scope)).toBe(false);
+ const f = fake(),store = new CaptureStorage(f.adapter);await store.save(value,null);await store.save(explicit,uuid);
+ await store.save({...explicit,serverReceipt:serverReceipt(value)},uuid);
+ expect((await store.read())?.serverReceipt?.id).toBe(targetId(5));
+ await expect(store.save({...value,scope:bound().scope},uuid)).rejects.toThrow();
+ expect((await store.read())?.scope).toEqual(explicit.scope);
+});
+
+test('malformed destinations and wrong-kind/scope overrides never enter the protected recovery record', async () => {
+ const f = fake(),store = new CaptureStorage(f.adapter),value = bound();
+ for (const candidate of [null,{},[],{...value.scope.destination,projectId:targetId(99)},
+  {...value.scope.destination,kind:'demo'}, {...value.scope.destination,expectedGeneration:0},
+  {...value.scope.destination,placement:{sectionId:targetId(2),previousBlockId:targetId(3),nextBlockId:targetId(3)}}]) {
+  await expect(store.save({...value,scope:{...value.scope,destination:candidate}} as CaptureRecord,null)).rejects.toThrow();
+ }
+ expect(f.writes).toEqual([]);expect(await store.read()).toBeNull();
 });

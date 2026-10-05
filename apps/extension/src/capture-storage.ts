@@ -1,3 +1,4 @@
+import { validateCaptureDestination, type CaptureDestination } from '@ossie/shared';
 import type { CaptureRecord, CaptureMetadata } from "./capture-types";
 import { normalizeInstanceOrigin } from "./instance-origin";
 
@@ -16,8 +17,19 @@ const uuid = (value: unknown) => typeof value === "string" && /^[0-9a-f]{8}-[0-9
 const text = (value: unknown, max: number, required = false) => typeof value === "string" && value.length <= max && !value.includes("\0") && (!required || value.trim().length > 0);
 const integer = (value: unknown, min = 1, max = Number.MAX_SAFE_INTEGER) => typeof value === "number" && Number.isSafeInteger(value) && value >= min && value <= max;
 const date = (value: unknown) => typeof value === "string" && value.length <= 40 && Number.isFinite(Date.parse(value));
-function object(value: unknown, fields: string[]): asserts value is Record<string, unknown> {
-  if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).some(key => !fields.includes(key)) || fields.some(key => !Object.hasOwn(value, key))) throw invalid();
+function object(value: unknown, fields: string[], optional: string[] = []): asserts value is Record<string, unknown> {
+  if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).some(key => !fields.includes(key) && !optional.includes(key)) || fields.some(key => !Object.hasOwn(value, key))) throw invalid();
+}
+function destination(value: { kind: unknown; destination?: unknown }): CaptureDestination {
+  try {
+    const parsed = validateCaptureDestination(Object.hasOwn(value, 'destination') ? value.destination : { type: 'new', kind: value.kind });
+    if (parsed.kind !== value.kind) throw invalid();
+    return parsed;
+  } catch { throw invalid(); }
+}
+function sameDestination(a: CaptureDestination, b: CaptureDestination) {
+  // The shared parser copies fields in canonical order, independently of input JSON key order.
+  return JSON.stringify(a) === JSON.stringify(b);
 }
 function sanitizedSource(value: unknown) {
   if (value === null) return true;
@@ -47,17 +59,22 @@ export function pngByteSize(value: unknown) {
 export function validateCaptureRecord(raw: unknown): CaptureRecord {
   object(raw, ["version", "scope", "createOperationId", "serverReceipt", "localState", "pendingAction", "finish", "saved", "error"]);
   if (raw.version !== 1 || !uuid(raw.createOperationId) || !["paused", "recording", "interrupted", "reviewing", "finalizing", "saved"].includes(String(raw.localState)) || !(raw.error === null || text(raw.error, 1000))) throw invalid();
-  object(raw.scope, ["instanceId", "origin", "actorId", "organizationId", "projectId", "kind", "instanceLabel", "organizationName", "projectName"]);
+  object(raw.scope, ["instanceId", "origin", "actorId", "organizationId", "projectId", "kind", "instanceLabel", "organizationName", "projectName"], ["destination"]);
   const scope = raw.scope;
   if (![scope.instanceId, scope.actorId, scope.organizationId, scope.projectId].every(id) || !["document", "demo"].includes(String(scope.kind)) || ![scope.instanceLabel, scope.organizationName, scope.projectName].every(v => text(v, 120, true))) throw invalid();
   try { if (typeof scope.origin !== "string" || normalizeInstanceOrigin(scope.origin).origin !== scope.origin) throw invalid(); } catch { throw invalid(); }
+  const originalDestination = destination(scope as { kind: unknown; destination?: unknown });
   if (raw.serverReceipt !== null) {
-    object(raw.serverReceipt, ["id", "instanceId", "origin", "organizationId", "projectId", "kind", "state", "revision", "confirmedCount", "startedAt", "updatedAt", "recoveryDeadline", "contentId", "finishedAt"]);
+    object(raw.serverReceipt, ["id", "instanceId", "origin", "organizationId", "projectId", "kind", "state", "revision", "confirmedCount", "startedAt", "updatedAt", "recoveryDeadline", "contentId", "finishedAt"], ["destination"]);
     const receipt = raw.serverReceipt;
+    const receivedDestination = destination(receipt as { kind: unknown; destination?: unknown });
+    if (!sameDestination(originalDestination, receivedDestination)) throw invalid();
     if (!id(receipt.id) || receipt.instanceId !== scope.instanceId || receipt.origin !== scope.origin || receipt.organizationId !== scope.organizationId || receipt.projectId !== scope.projectId || receipt.kind !== scope.kind ||
       !["active", "paused", "discarded", "expired", "finished"].includes(String(receipt.state)) || !integer(receipt.revision) || !integer(receipt.confirmedCount, 0) || ![receipt.startedAt, receipt.updatedAt, receipt.recoveryDeadline].every(date) ||
       !(receipt.contentId === null || id(receipt.contentId)) || !(receipt.finishedAt === null || date(receipt.finishedAt)) ||
       (receipt.state === "finished" ? !receipt.contentId || !receipt.finishedAt : receipt.contentId !== null || receipt.finishedAt !== null)) throw invalid();
+    if (raw.serverReceipt.state === 'finished' && originalDestination.type === 'existing'
+      && raw.serverReceipt.contentId !== originalDestination.contentId) throw invalid();
   }
   if (raw.pendingAction !== null) {
     object(raw.pendingAction, ["operationId", "metadata", "pngDataUrl"]);
@@ -65,6 +82,8 @@ export function validateCaptureRecord(raw: unknown): CaptureRecord {
     metadata(raw.pendingAction.metadata); pngByteSize(raw.pendingAction.pngDataUrl);
   }
   if (raw.finish !== null) {
+    // The live Finish proposal is still new-only; an existing capture cannot fall back to it.
+    if (originalDestination.type === 'existing') throw invalid();
     object(raw.finish, ["operationId", "proposal"]);
     object(raw.finish.proposal, ["operationId", "revision", "destination", "title", "summary", "actions"]);
     const proposal = raw.finish.proposal;
@@ -82,13 +101,14 @@ export function validateCaptureRecord(raw: unknown): CaptureRecord {
     object(raw.saved, ["id", "kind", "title", "portalPath"]);
     if (!id(raw.saved.id) || raw.saved.kind !== scope.kind || !text(raw.saved.title, 255, true) || !text(raw.saved.portalPath, 2048, true) || !(raw.saved.portalPath as string).startsWith("/") || (raw.saved.portalPath as string).startsWith("//") || (raw.saved.portalPath as string).includes("\\")) throw invalid();
     if (new URL(raw.saved.portalPath as string, scope.origin as string).origin !== scope.origin) throw invalid();
+    if (originalDestination.type === 'existing' && raw.saved.id !== originalDestination.contentId) throw invalid();
   }
   if (raw.localState === "saved" && (!raw.saved || raw.pendingAction || raw.finish)) throw invalid();
   if (new TextEncoder().encode(JSON.stringify(raw)).byteLength > CAPTURE_MAX_STORED_BYTES) throw new CaptureStorageError("The capture exceeds the device recovery budget. Capture is paused.");
   return structuredClone(raw) as CaptureRecord;
 }
 const scopeFields = ["instanceId", "origin", "actorId", "organizationId", "projectId", "kind"] as const;
-export function sameCaptureScope(a: CaptureRecord["scope"], b: CaptureRecord["scope"]) { return scopeFields.every(key => a[key] === b[key]); }
+export function sameCaptureScope(a: CaptureRecord["scope"], b: CaptureRecord["scope"]) { return scopeFields.every(key => a[key] === b[key]) && sameDestination(destination(a), destination(b)); }
 export class CaptureStorage {
   private serial: Promise<unknown> = Promise.resolve();
   constructor(private adapter: CaptureStorageAdapter = chrome.storage.local) {}

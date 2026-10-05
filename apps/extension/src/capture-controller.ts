@@ -154,7 +154,11 @@ export class CaptureController {
         return this.queue(async () => {
             if (await this.read())
                 throw new CaptureError('Resolve the current capture before starting another.');
-            const scope = await this.startScope(kind), tab = await this.browser.currentTab();
+            const scope = await this.startScope(kind);
+            // Existing Start is not admitted until server freezing and Finish are integrated.
+            if (scope.destination?.type === 'existing')
+                throw new CaptureError('Keep this capture paused while its original existing destination is checked.', 409);
+            const tab = await this.browser.currentTab();
             const bound = await this.browser.bindCapturePage(tab.id, tab.windowId, bindingNonce());
             this.binding = bound.binding;
             this.target = { tabId: tab.id, windowId: tab.windowId };
@@ -268,8 +272,12 @@ export class CaptureController {
                     let response = await this.transport.json<{
                         captureSession: ServerCaptureReceipt | null;
                     }>(value.scope, path + '/capture-operations/' + value.createOperationId);
-                    if (!response.captureSession)
+                    if (!response.captureSession) {
+                        // An omitted destination would create new Content, not recover the frozen target.
+                        if (value.scope.destination?.type === 'existing')
+                            throw new CaptureError('The original existing destination could not be confirmed. Keep its recovery item paused.', 409);
                         response = await this.transport.json(value.scope, path + '/capture-sessions', { operationId: value.createOperationId, kind: value.scope.kind });
+                    }
                     const current = receipt(value, response.captureSession!);
                     value = await this.patch(value.createOperationId, record => { record.serverReceipt = current; });
                 }
