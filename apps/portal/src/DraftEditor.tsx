@@ -872,10 +872,10 @@ function DocumentDraftEditor({
               disabled={collaboration.stale || moving} getValue={collaboration.getLabelValue} focus={collaboration.focus} edit={edit} />}
             {selectedStep?.type === "step" && <StepSourceLinkEditor key={selectedStep.id} stepId={selectedStep.id}
               current={collaboration.getStepSource(selectedStep.id)} savedValue={selectedStep.sourceUrl}
-              proposal={source.proposals[selectedStep.id]} disabled={sourceDisabled}
+              proposal={source.proposals[selectedStep.id]} disabled={sourceDisabled} writeReady={collaboration.sourceReady}
               unavailableReason="Finish the current action and reconnect until the Draft is saved before editing its source link."
               onChange={value => source.change(selectedStep.id, value)} onBlur={() => source.validate(selectedStep.id)}
-              onApply={clear => !sourceDisabled && source.apply(selectedStep.id, clear)} onReset={() => source.reset(selectedStep.id)} />}
+              onApply={clear => !sourceDisabled && collaboration.sourceReady && source.apply(selectedStep.id, clear)} onReset={() => source.reset(selectedStep.id)} />}
             {active && selectedStep && <DraftLabelFields fields={active.fields.filter(field => field.path.field !== "title")} proposals={proposals} errors={errors}
               disabled={collaboration.stale || moving} getValue={collaboration.getLabelValue} focus={collaboration.focus} edit={edit} />}
           </div>

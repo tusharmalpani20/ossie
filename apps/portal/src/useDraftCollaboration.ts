@@ -150,6 +150,7 @@ export function useDraftCollaboration(
       if (active && runtime.current?.stale && !runtime.current.denied) {
         setView(previous => ({
           ...previous,
+          sourceReady: false,
           demoScreen: generationOperationView(demoScreens, initial.demoScreen),
           demoScreenReplacement: generationOperationView(demoScreenReplacements, initial.demoScreenReplacement),
           demoChapter: generationOperationView(demoChapters, initial.demoChapter),
@@ -207,6 +208,7 @@ export function useDraftCollaboration(
         draft,
         connected,
         synced,
+        sourceReady: active && connected && synced && authorityConfirmed && !invalidLabels && !error,
         pending: provider.unsyncedChanges,
         error,
         undo: history.undo.length,
@@ -279,6 +281,7 @@ export function useDraftCollaboration(
       if (!active || runtime.current?.denied) return;
       const sequence = ++authoritySequence;
       authorityConfirmed = false;
+      publish();
       try {
         const current = await api<ContentReceipt>(
           `/api/contents/${encodeURIComponent(receipt.content.id)}`,
@@ -318,6 +321,7 @@ export function useDraftCollaboration(
           setView((previous) => ({
             ...previous,
             connected: false,
+            sourceReady: false,
             stale: true,
             presence: [],
             demoScreen,
@@ -387,6 +391,7 @@ export function useDraftCollaboration(
             "Connection lost. Changes in this page need server confirmation.";
         }
         publish();
+        if (connected && active && runtime.current?.doc === doc) void check();
       },
       onSynced: ({ state }) => {
         synced = state;

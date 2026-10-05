@@ -8,17 +8,17 @@ import "./step-source-link.css";
 
 const help = "Use HTTP or HTTPS. No sign-in details, query parameters or fragments. Maximum 2,048 characters.";
 
-export function StepSourceLinkEditor({ stepId, current, savedValue, proposal, disabled, unavailableReason,
+export function StepSourceLinkEditor({ stepId, current, savedValue, proposal, disabled, writeReady, unavailableReason,
   onChange, onApply, onReset, onBlur }: {
   stepId: string; current: DraftStepSourceReview | null; savedValue: string | null;
-  proposal?: DraftStepSourceProposal; disabled: boolean; unavailableReason: string;
+  proposal?: DraftStepSourceProposal; disabled: boolean; writeReady: boolean; unavailableReason: string;
   onChange: (value: string) => void; onApply: (clear: boolean) => boolean;
   onReset: () => void; onBlur: () => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const id = `step-source-${stepId}`, value = proposal?.value ?? current?.value ?? savedValue ?? "";
   const conflict = !!proposal && !!current && !sameStepSource(proposal.review, current);
-  const blocked = disabled || !current || conflict;
+  const blocked = disabled || !writeReady || !current || conflict;
   const error = proposal?.invalid ? proposal.error : undefined;
   function apply(clear: boolean) {
     if (blocked || (!clear && (!proposal || proposal.invalid))) return;
@@ -42,7 +42,7 @@ export function StepSourceLinkEditor({ stepId, current, savedValue, proposal, di
       <Button type="submit" disabled={blocked || !proposal || proposal.invalid}>Apply source link</Button>
       <Button type="button" variant="neutral" disabled={blocked || (!current?.value && !proposal)} onClick={() => apply(true)}>Clear source link</Button>
     </div>
-    {disabled || !current ? <p className="content-note">{unavailableReason}</p> : !proposal && !current.value ?
+    {disabled || !writeReady || !current ? <p className="content-note">{unavailableReason}</p> : !proposal && !current.value ?
       <p className="content-note">Enter a source link to apply. There is no Draft link to clear.</p> : null}
     {proposal && !conflict && <Button type="button" variant="neutral" onClick={() => { onReset(); input.current?.focus(); }}>Discard proposed source link</Button>}
   </form>;
