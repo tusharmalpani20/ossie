@@ -1,3 +1,5 @@
+import type { CaptureDestination } from '@ossie/shared';
+
 /** Safe controller responses; no credentials or authenticated URLs reach the UI. */
 export type CaptureKind = "document" | "demo";
 export type CaptureScope = {
@@ -10,6 +12,7 @@ export type CaptureScope = {
   projectId: string;
   projectName: string;
   kind: CaptureKind;
+  destination?: CaptureDestination;
 };
 export type CaptureSnapshot = {
   scope: CaptureScope;
