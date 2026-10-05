@@ -1,10 +1,11 @@
+import type { DocumentBlockDuplicateSource } from './document-block-duplication';
 import type { DocumentDraft } from './draft-types';
 import type { DocumentHistoryContext } from './document-history';
 import { draftId, invalidDraft } from './draft-validation';
 import { validateDocumentBlockPlacement, type DocumentBlockPlacement } from './document-ordering';
 export type DocumentDividerProposal = {
     generation: number;
-    action: 'create' | 'delete' | 'remove' | 'restore';
+    action: 'create' | 'duplicate' | 'delete' | 'remove' | 'restore';
     dividerId: string | null;
     placement: DocumentBlockPlacement;
     expectedRevision: number | null;
@@ -18,6 +19,8 @@ export type DocumentDividerOperation = {
     placement: DocumentBlockPlacement;
     dividerDigest: string;
     sourceOperationId: string | null;
+    /** Present only on the original duplicate receipt, never an inverse. */
+    duplicateSource?: DocumentBlockDuplicateSource;
     generation: number;
     revision: number;
 };
@@ -45,7 +48,7 @@ export function canonicalDocumentDividerProposal(value: DocumentDividerProposal 
     const contentId = draftId(value.contentId), placement = validateDocumentBlockPlacement(value.placement);
     if (value.action === 'create' && value.dividerId === null && Number.isSafeInteger(value.expectedRevision) && value.expectedRevision! >= 1 && value.sourceOperationId === null && value.expectedOperationId === null)
         return JSON.stringify({ contentId, generation: value.generation, action: value.action, dividerId: null, placement, expectedRevision: value.expectedRevision, sourceOperationId: null, expectedOperationId: null });
-    if (value.action === 'delete' && Number.isSafeInteger(value.expectedRevision) && value.expectedRevision! >= 1 && value.sourceOperationId === null && value.expectedOperationId === null)
+    if ((value.action === 'delete' || value.action === 'duplicate') && Number.isSafeInteger(value.expectedRevision) && value.expectedRevision! >= 1 && value.sourceOperationId === null && value.expectedOperationId === null)
         return JSON.stringify({ contentId, generation: value.generation, action: value.action, dividerId: draftId(value.dividerId), placement, expectedRevision: value.expectedRevision, sourceOperationId: null, expectedOperationId: null });
     if ((value.action === 'remove' || value.action === 'restore') && value.expectedRevision === null)
         return JSON.stringify({ contentId, generation: value.generation, action: value.action, dividerId: draftId(value.dividerId), placement, expectedRevision: null, sourceOperationId: uuid(value.sourceOperationId), expectedOperationId: uuid(value.expectedOperationId) });

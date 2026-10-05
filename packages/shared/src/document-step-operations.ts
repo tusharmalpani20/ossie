@@ -1,3 +1,4 @@
+import type { DocumentBlockDuplicateSource } from './document-block-duplication';
 import type { DocumentDraft } from './draft-types';
 import type { DocumentHistoryContext } from './document-history';
 import { draftId, invalidDraft } from './draft-validation';
@@ -5,7 +6,7 @@ import { validateDocumentBlockPlacement, type DocumentBlockPlacement } from './d
 import { normalizeDocumentStepTitle } from './document-step-lifecycle';
 export type DocumentStepProposal = {
     generation: number;
-    action: 'create' | 'delete' | 'remove' | 'restore';
+    action: 'create' | 'duplicate' | 'delete' | 'remove' | 'restore';
     stepId: string | null;
     title: string | null;
     placement: DocumentBlockPlacement;
@@ -20,6 +21,8 @@ export type DocumentStepOperation = {
     placement: DocumentBlockPlacement;
     stepDigest: string;
     sourceOperationId: string | null;
+    /** Present only on the original duplicate receipt, never an inverse. */
+    duplicateSource?: DocumentBlockDuplicateSource;
     generation: number;
     revision: number;
 };
@@ -47,7 +50,7 @@ export function canonicalDocumentStepProposal(value: DocumentStepProposal & {
     const contentId = draftId(value.contentId), placement = validateDocumentBlockPlacement(value.placement);
     if (value.action === 'create' && value.stepId === null && Number.isSafeInteger(value.expectedRevision) && value.expectedRevision! >= 1 && value.sourceOperationId === null && value.expectedOperationId === null)
         return JSON.stringify({ contentId, generation: value.generation, action: value.action, stepId: null, title: normalizeDocumentStepTitle(value.title), placement, expectedRevision: value.expectedRevision, sourceOperationId: null, expectedOperationId: null });
-    if (value.action === 'delete' && value.title === null && Number.isSafeInteger(value.expectedRevision) && value.expectedRevision! >= 1 && value.sourceOperationId === null && value.expectedOperationId === null)
+    if ((value.action === 'delete' || value.action === 'duplicate') && value.title === null && Number.isSafeInteger(value.expectedRevision) && value.expectedRevision! >= 1 && value.sourceOperationId === null && value.expectedOperationId === null)
         return JSON.stringify({ contentId, generation: value.generation, action: value.action, stepId: draftId(value.stepId), title: null, placement, expectedRevision: value.expectedRevision, sourceOperationId: null, expectedOperationId: null });
     if ((value.action === 'remove' || value.action === 'restore') && value.title === null && value.expectedRevision === null)
         return JSON.stringify({ contentId, generation: value.generation, action: value.action, stepId: draftId(value.stepId), title: null, placement, expectedRevision: null, sourceOperationId: uuid(value.sourceOperationId), expectedOperationId: uuid(value.expectedOperationId) });

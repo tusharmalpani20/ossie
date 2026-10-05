@@ -3,6 +3,12 @@ import type { DocumentBlock, DocumentStep } from './draft-types';
 import { DRAFT_MAX_ACTIONS, DRAFT_MAX_STATE_BYTES, draftId, invalidDraft, materializeDraft } from './draft-validation';
 import { DocumentMoveConflict, validateDocumentBlockPlacement, type DocumentBlockPlacement } from './document-ordering';
 
+export type DocumentBlockDuplicateSource = {
+  blockId: string;
+  blockDigest: string;
+  annotationIds: string[];
+};
+
 /** The caller supplies a materialized source; accepted text is never normalized again. */
 export function copiedDocumentBlock(source: DocumentBlock, newBlockId: string, newAnnotationIds: string[]): DocumentBlock {
   draftId(newBlockId);

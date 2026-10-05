@@ -1,10 +1,11 @@
+import type { DocumentBlockDuplicateSource } from './document-block-duplication';
 import type { DocumentDraft, DocumentGifInput } from './draft-types';
 import type { DocumentHistoryContext } from './document-history';
 import { draftId, invalidDraft, validateDocumentGifInput } from './draft-validation';
 import { validateDocumentBlockPlacement, type DocumentBlockPlacement } from './document-ordering';
 export type DocumentGifProposal = {
     generation: number;
-    action: 'create' | 'delete' | 'remove' | 'restore';
+    action: 'create' | 'duplicate' | 'delete' | 'remove' | 'restore';
     gifId: string | null;
     gif: DocumentGifInput | null;
     placement: DocumentBlockPlacement;
@@ -19,6 +20,8 @@ export type DocumentGifOperation = {
     placement: DocumentBlockPlacement;
     gifDigest: string;
     sourceOperationId: string | null;
+    /** Present only on the original duplicate receipt, never an inverse. */
+    duplicateSource?: DocumentBlockDuplicateSource;
     generation: number;
     revision: number;
 };
@@ -46,7 +49,7 @@ export function canonicalDocumentGifProposal(value: DocumentGifProposal & {
     const contentId = draftId(value.contentId), placement = validateDocumentBlockPlacement(value.placement);
     if (value.action === 'create' && value.gifId === null && value.gif !== null && Number.isSafeInteger(value.expectedRevision) && value.expectedRevision! >= 1 && value.sourceOperationId === null && value.expectedOperationId === null)
         return JSON.stringify({ contentId, generation: value.generation, action: value.action, gifId: null, gif: validateDocumentGifInput(value.gif), placement, expectedRevision: value.expectedRevision, sourceOperationId: null, expectedOperationId: null });
-    if (value.action === 'delete' && value.gif === null && Number.isSafeInteger(value.expectedRevision) && value.expectedRevision! >= 1 && value.sourceOperationId === null && value.expectedOperationId === null)
+    if ((value.action === 'delete' || value.action === 'duplicate') && value.gif === null && Number.isSafeInteger(value.expectedRevision) && value.expectedRevision! >= 1 && value.sourceOperationId === null && value.expectedOperationId === null)
         return JSON.stringify({ contentId, generation: value.generation, action: value.action, gifId: draftId(value.gifId), gif: null, placement, expectedRevision: value.expectedRevision, sourceOperationId: null, expectedOperationId: null });
     if ((value.action === 'remove' || value.action === 'restore') && value.expectedRevision === null && value.gif === null)
         return JSON.stringify({ contentId, generation: value.generation, action: value.action, gifId: draftId(value.gifId), gif: null, placement, expectedRevision: null, sourceOperationId: uuid(value.sourceOperationId), expectedOperationId: uuid(value.expectedOperationId) });

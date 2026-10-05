@@ -1,3 +1,4 @@
+import { prepareDocumentBlockDuplicate } from './document-block-duplication';
 import { foreignContainingSectionEffect } from "./document-section-effects";
 import { isDeepStrictEqual } from "node:util";
 import type { SQL, TransactionSQL } from 'bun';
@@ -20,7 +21,8 @@ export function headerProposal(contentId: string, body: Record<string, unknown>)
         throw new ApiError(422, 'Submit the exact Header action fields.');
     }
 }
-type Row = DocumentHeaderOperation & {
+type Row = Omit<DocumentHeaderOperation, "duplicateSource"> & {
+    duplicateSource: import("@ossie/shared").DocumentBlockDuplicateSource | null;
     contentId: string | null;
     proposalDigest: string | null;
     initialHeader: DocumentHeader | null;
@@ -28,10 +30,10 @@ type Row = DocumentHeaderOperation & {
     actorId: string;
 };
 async function prior(tx: TransactionSQL, actor: string, operationId: string): Promise<Row | undefined> {
-    return (await tx `SELECT actor_id::text AS "actorId",operation_id::text AS "operationId",content_id::text AS "contentId",header_id::text AS "headerId",action,placement,header_digest AS "headerDigest",source_operation_id::text AS "sourceOperationId",generation,revision,proposal_digest AS "proposalDigest",initial_header AS "initialHeader",causal_anchor::text AS "causalAnchor" FROM document_header_operations WHERE actor_id=${actor} AND operation_id=${operationId}::uuid`)[0] as Row | undefined;
+    return (await tx `SELECT duplicate_source AS "duplicateSource",actor_id::text AS "actorId",operation_id::text AS "operationId",content_id::text AS "contentId",header_id::text AS "headerId",action,placement,header_digest AS "headerDigest",source_operation_id::text AS "sourceOperationId",generation,revision,proposal_digest AS "proposalDigest",initial_header AS "initialHeader",causal_anchor::text AS "causalAnchor" FROM document_header_operations WHERE actor_id=${actor} AND operation_id=${operationId}::uuid`)[0] as Row | undefined;
 }
 function receipt(row: Row): DocumentHeaderOperation {
-    return { operationId: row.operationId, action: row.action, headerId: row.headerId, placement: row.placement, headerDigest: row.headerDigest, sourceOperationId: row.sourceOperationId, generation: row.generation, revision: row.revision };
+    return { operationId: row.operationId, action: row.action, headerId: row.headerId, placement: row.placement, headerDigest: row.headerDigest, sourceOperationId: row.sourceOperationId, generation: row.generation, revision: row.revision, ...(row.action === "duplicate" && row.duplicateSource ? { duplicateSource: row.duplicateSource } : {}) };
 }
 function match(row: Row | undefined, id: string, generation: number, digest?: string) {
     if (row && !row.contentId)
@@ -74,11 +76,12 @@ export async function commitDocumentHeaderOperation(db: SQL, auth: Session, id: 
         const previous = collaborationScratch(new Uint8Array(row.encoded_state)), doc = new Y.Doc();
         try {
             Y.applyUpdate(doc, previous.state);
-            const vector = Y.encodeStateVector(doc), headerId = proposal.headerId ?? createId();
+            const vector = Y.encodeStateVector(doc), headerId = proposal.action === 'duplicate' ? createId() : proposal.headerId ?? createId();
+            const duplication = proposal.action === 'duplicate' ? prepareDocumentBlockDuplicate(doc, headerId, proposal.headerId!, 'header', proposal.placement) : null;
             let original: Row | undefined;
             if (proposal.action === 'remove' || proposal.action === 'restore') {
                 original = await prior(tx, auth.user_id, proposal.sourceOperationId!);
-                if (!original || original.contentId !== id || original.generation !== proposal.generation || original.headerId !== headerId || (original.action !== 'create' && original.action !== 'delete') || !original.initialHeader || !original.causalAnchor)
+                if (!original || original.contentId !== id || original.generation !== proposal.generation || original.headerId !== headerId || !['create', 'delete', 'duplicate'].includes(original.action) || !original.initialHeader || !original.causalAnchor)
                     throw conflict();
                 const latest = (await tx `SELECT actor_id,operation_id,action,placement FROM(
  SELECT actor_id::text,operation_id::text,action,placement,revision FROM document_header_operations WHERE content_id=${id} AND generation=${proposal.generation} AND header_id=${headerId}
@@ -99,7 +102,7 @@ export async function commitDocumentHeaderOperation(db: SQL, auth: Session, id: 
             }
             let changed: ReturnType<typeof createDocumentHeader>;
             try {
-                changed = proposal.action === 'create' ? createDocumentHeader(doc, headerId, proposal.title!, proposal.placement, {}) : proposal.action === 'restore' ? restoreDocumentHeader(doc, headerId, proposal.placement, {}) : removeDocumentHeader(doc, headerId, proposal.placement, {});
+                changed = duplication ? { placement: duplication.placement, header: duplication.block as import('@ossie/shared').DocumentHeader } : proposal.action === 'create' ? createDocumentHeader(doc, headerId, proposal.title!, proposal.placement, {}) : proposal.action === 'restore' ? restoreDocumentHeader(doc, headerId, proposal.placement, {}) : removeDocumentHeader(doc, headerId, proposal.placement, {});
             }
             catch (error) {
                 if (error instanceof DocumentMoveConflict)
@@ -107,17 +110,19 @@ export async function commitDocumentHeaderOperation(db: SQL, auth: Session, id: 
                 throw new ApiError(422, 'This Header title or position is invalid.');
             }
             const next = collaborationScratch(Y.encodeStateAsUpdate(doc)), update = Y.encodeStateAsUpdate(doc, vector), headerDigest = original?.headerDigest ?? extensionDigest(JSON.stringify(changed.header));
-            const auditOperation = original?.action === 'delete'
+            const auditOperation = original?.action === 'duplicate'
+                ? `content.draft.header_duplication_${proposal.action === 'restore' ? 'redone' : 'undone'}`
+                : original?.action === 'delete'
                 ? `content.draft.header_deletion_${proposal.action === 'restore' ? 'undone' : 'redone'}`
                 : `content.draft.header_${proposal.action}d`;
             const committed = await persistCollaborationDraft(tx, auth, id, proposal.generation, row, previous, next, auditOperation, { headerId, action: proposal.action, sourceAction: original?.action ?? proposal.action, placement: changed.placement });
             if (!committed.changed)
                 throw conflict();
-            const originalAction = proposal.action === 'create' || proposal.action === 'delete';
+            const originalAction = ['create', 'delete', 'duplicate'].includes(proposal.action);
             const anchor = originalAction ? (await tx `SELECT sequence::text FROM document_header_watermarks WHERE content_id=${id} AND generation=${proposal.generation} AND header_id=${headerId} AND actor_id=${auth.user_id}`)[0]?.sequence : null;
             if (originalAction && !anchor)
                 throw conflict();
-            await tx `INSERT INTO document_header_operations(actor_id,operation_id,project_id,content_id,generation,header_id,action,placement,header_digest,proposal_digest,revision,source_operation_id,initial_header,causal_anchor) VALUES(${auth.user_id},${operationId}::uuid,${row.project_id},${id},${proposal.generation},${headerId},${proposal.action},${JSON.stringify(changed.placement)}::text::jsonb,${headerDigest},${digest},${committed.revision},${proposal.sourceOperationId}::uuid,${originalAction ? JSON.stringify(changed.header) : null}::text::jsonb,${anchor}::bigint)`;
+            await tx `INSERT INTO document_header_operations(duplicate_source,actor_id,operation_id,project_id,content_id,generation,header_id,action,placement,header_digest,proposal_digest,revision,source_operation_id,initial_header,causal_anchor) VALUES(${duplication ? JSON.stringify(duplication.duplicateSource) : null}::text::jsonb,${auth.user_id},${operationId}::uuid,${row.project_id},${id},${proposal.generation},${headerId},${proposal.action},${JSON.stringify(changed.placement)}::text::jsonb,${headerDigest},${digest},${committed.revision},${proposal.sourceOperationId}::uuid,${originalAction ? JSON.stringify(changed.header) : null}::text::jsonb,${anchor}::bigint)`;
             await finish(tx, auth, assertOwner);
             return { operation: receipt((await prior(tx, auth.user_id, operationId))!), ...current({ ...row, revision: committed.revision, encoded_state: committed.state }, id), recovered: false, update };
         }

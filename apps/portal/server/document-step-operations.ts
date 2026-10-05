@@ -1,3 +1,4 @@
+import { prepareDocumentBlockDuplicate } from './document-block-duplication';
 import { foreignContainingSectionEffect } from "./document-section-effects";
 import { isDeepStrictEqual } from "node:util";
 import type { SQL, TransactionSQL } from 'bun';
@@ -21,7 +22,8 @@ export function stepProposal(contentId: string, body: Record<string, unknown>): 
         throw new ApiError(422, 'Submit the exact supported Step action fields.');
     }
 }
-type Row = DocumentStepOperation & {
+type Row = Omit<DocumentStepOperation, "duplicateSource"> & {
+    duplicateSource: import("@ossie/shared").DocumentBlockDuplicateSource | null;
     contentId: string | null;
     proposalDigest: string | null;
     initialStep: DocumentStep | null;
@@ -29,10 +31,10 @@ type Row = DocumentStepOperation & {
     actorId: string;
 };
 async function prior(tx: TransactionSQL, actor: string, operationId: string): Promise<Row | undefined> {
-    return (await tx `SELECT actor_id::text AS "actorId",operation_id::text AS "operationId",content_id::text AS "contentId",step_id::text AS "stepId",action,placement,step_digest AS "stepDigest",source_operation_id::text AS "sourceOperationId",generation,revision,proposal_digest AS "proposalDigest",initial_step AS "initialStep",causal_anchor::text AS "causalAnchor" FROM document_step_operations WHERE actor_id=${actor} AND operation_id=${operationId}::uuid`)[0] as Row | undefined;
+    return (await tx `SELECT duplicate_source AS "duplicateSource",actor_id::text AS "actorId",operation_id::text AS "operationId",content_id::text AS "contentId",step_id::text AS "stepId",action,placement,step_digest AS "stepDigest",source_operation_id::text AS "sourceOperationId",generation,revision,proposal_digest AS "proposalDigest",initial_step AS "initialStep",causal_anchor::text AS "causalAnchor" FROM document_step_operations WHERE actor_id=${actor} AND operation_id=${operationId}::uuid`)[0] as Row | undefined;
 }
 function receipt(row: Row): DocumentStepOperation {
-    return { operationId: row.operationId, action: row.action, stepId: row.stepId, placement: row.placement, stepDigest: row.stepDigest, sourceOperationId: row.sourceOperationId, generation: row.generation, revision: row.revision };
+    return { operationId: row.operationId, action: row.action, stepId: row.stepId, placement: row.placement, stepDigest: row.stepDigest, sourceOperationId: row.sourceOperationId, generation: row.generation, revision: row.revision, ...(row.action === "duplicate" && row.duplicateSource ? { duplicateSource: row.duplicateSource } : {}) };
 }
 function match(row: Row | undefined, id: string, generation: number, digest?: string) {
     if (row && !row.contentId)
@@ -75,7 +77,8 @@ export async function commitDocumentStepOperation(db: SQL, auth: Session, id: st
         const previous = collaborationScratch(new Uint8Array(row.encoded_state)), doc = new Y.Doc();
         try {
             Y.applyUpdate(doc, previous.state);
-            const vector = Y.encodeStateVector(doc), stepId = proposal.stepId ?? createId();
+            const vector = Y.encodeStateVector(doc), stepId = proposal.action === 'duplicate' ? createId() : proposal.stepId ?? createId();
+            const duplication = proposal.action === 'duplicate' ? prepareDocumentBlockDuplicate(doc, stepId, proposal.stepId!, 'step', proposal.placement) : null;
             let original: Row | undefined;
             if (proposal.action === 'delete') {
                 const target = documentStepRecords(doc).find(record => record.id === stepId);
@@ -83,7 +86,7 @@ export async function commitDocumentStepOperation(db: SQL, auth: Session, id: st
             }
             if (proposal.action === 'remove' || proposal.action === 'restore') {
                 original = await prior(tx, auth.user_id, proposal.sourceOperationId!);
-                if (!original || original.contentId !== id || original.generation !== proposal.generation || original.stepId !== stepId || !['create', 'delete'].includes(original.action) || !original.initialStep || !original.causalAnchor)
+                if (!original || original.contentId !== id || original.generation !== proposal.generation || original.stepId !== stepId || !['create', 'delete', 'duplicate'].includes(original.action) || !original.initialStep || !original.causalAnchor)
                     throw conflict();
                 const latest = (await tx `SELECT actor_id,operation_id,action,placement FROM(
  SELECT actor_id::text,operation_id::text,action,placement,revision FROM document_step_operations WHERE content_id=${id} AND generation=${proposal.generation} AND step_id=${stepId}
@@ -99,14 +102,15 @@ export async function commitDocumentStepOperation(db: SQL, auth: Session, id: st
  UNION ALL SELECT id FROM document_step_operations WHERE content_id=${id} AND generation=${proposal.generation} AND step_id=${stepId} AND actor_id<>${auth.user_id} AND revision>${original.revision}) foreign_effects LIMIT 1`)[0])
                     throw conflict();
             }
-            // Hiding never reads image bytes. Only restoration verifies its retained destination.
-            if (proposal.action === 'restore' && original?.initialStep?.assetId !== null && original?.initialStep?.assetId) {
+            // A copy and a restoration verify the retained Project asset; hiding needs no bytes.
+            const retainedAssetId = duplication?.block.type === 'step' ? duplication.block.assetId : proposal.action === 'restore' ? original?.initialStep?.assetId : null;
+            if (retainedAssetId) {
                 if (!storage) throw new ApiError(503, 'Screenshot storage is unavailable.');
-                await verifiedLibraryScreenshot(tx, storage, row.project_id, original.initialStep.assetId);
+                await verifiedLibraryScreenshot(tx, storage, row.project_id, retainedAssetId);
             }
             let changed: ReturnType<typeof createDocumentStep>;
             try {
-                changed = proposal.action === 'create' ? createDocumentStep(doc, stepId, proposal.title!, proposal.placement, {}) : (proposal.action === 'remove' || proposal.action === 'delete') ? removeDocumentStep(doc, stepId, proposal.placement, {}) : restoreDocumentStep(doc, stepId, proposal.placement, {});
+                changed = duplication ? { placement: duplication.placement, step: duplication.block as import('@ossie/shared').DocumentStep } : proposal.action === 'create' ? createDocumentStep(doc, stepId, proposal.title!, proposal.placement, {}) : (proposal.action === 'remove' || proposal.action === 'delete') ? removeDocumentStep(doc, stepId, proposal.placement, {}) : restoreDocumentStep(doc, stepId, proposal.placement, {});
             }
             catch (error) {
                 if (error instanceof DocumentMoveConflict)
@@ -114,15 +118,17 @@ export async function commitDocumentStepOperation(db: SQL, auth: Session, id: st
                 throw new ApiError(422, 'This Step title or position is invalid.');
             }
             const next = collaborationScratch(Y.encodeStateAsUpdate(doc)), update = Y.encodeStateAsUpdate(doc, vector), stepDigest = original?.stepDigest ?? extensionDigest(JSON.stringify(changed.step));
-            const auditOperation = original?.action === 'delete' ? `content.draft.step_deletion_${proposal.action === 'restore' ? 'undone' : 'redone'}` : `content.draft.step_${proposal.action}d`;
+            const auditOperation = original?.action === 'duplicate'
+                ? `content.draft.step_duplication_${proposal.action === 'restore' ? 'redone' : 'undone'}`
+                : original?.action === 'delete' ? `content.draft.step_deletion_${proposal.action === 'restore' ? 'undone' : 'redone'}` : `content.draft.step_${proposal.action}d`;
             const committed = await persistCollaborationDraft(tx, auth, id, proposal.generation, row, previous, next, auditOperation, { stepId, action: proposal.action, placement: changed.placement });
             if (!committed.changed)
                 throw conflict();
-            const originalAction = proposal.action === 'create' || proposal.action === 'delete';
+            const originalAction = ['create', 'delete', 'duplicate'].includes(proposal.action);
             const anchor = originalAction ? (await tx `SELECT sequence::text FROM document_step_watermarks WHERE content_id=${id} AND generation=${proposal.generation} AND step_id=${stepId} AND actor_id=${auth.user_id}`)[0]?.sequence : null;
             if (originalAction && !anchor)
                 throw conflict();
-            await tx `INSERT INTO document_step_operations(actor_id,operation_id,project_id,content_id,generation,step_id,action,placement,step_digest,proposal_digest,revision,source_operation_id,initial_step,causal_anchor) VALUES(${auth.user_id},${operationId}::uuid,${row.project_id},${id},${proposal.generation},${stepId},${proposal.action},${JSON.stringify(changed.placement)}::text::jsonb,${stepDigest},${digest},${committed.revision},${proposal.sourceOperationId}::uuid,${originalAction ? JSON.stringify(changed.step) : null}::text::jsonb,${anchor}::bigint)`;
+            await tx `INSERT INTO document_step_operations(duplicate_source,actor_id,operation_id,project_id,content_id,generation,step_id,action,placement,step_digest,proposal_digest,revision,source_operation_id,initial_step,causal_anchor) VALUES(${duplication ? JSON.stringify(duplication.duplicateSource) : null}::text::jsonb,${auth.user_id},${operationId}::uuid,${row.project_id},${id},${proposal.generation},${stepId},${proposal.action},${JSON.stringify(changed.placement)}::text::jsonb,${stepDigest},${digest},${committed.revision},${proposal.sourceOperationId}::uuid,${originalAction ? JSON.stringify(changed.step) : null}::text::jsonb,${anchor}::bigint)`;
             await finish(tx, auth, assertOwner);
             return { operation: receipt((await prior(tx, auth.user_id, operationId))!), ...current({ ...row, revision: committed.revision, encoded_state: committed.state }, id), recovered: false, update };
         }
