@@ -156,3 +156,8 @@ Local `15611f8` adds linked multi-field validation to the shared Document/Demo S
 ## Upload recovery lifecycle — slice092
 
 Local `62e82da` rechecks uploader lifetime immediately after a pending Project permission check, preventing status dispatch after unmount. [Plan092](092-upload-recovery-lifecycle.md) records actual pre-fix reproduction,14 native checks across seven component scenarios, required workspace check exit0 and precise modeled-transport limits. Direct image upload in Step attachment and Screen insertion remains required; this prerequisite does not claim that integration.
+
+
+## Direct authoring image upload — slice093
+
+Local `d4957bb` adds shared direct Project image upload to empty-Step attachment and Demo Screen insertion. [Plan093](093-inline-project-image-upload.md) records actual Doop references, desktop/narrow composed-client checks, exact recovery and scope/focus boundaries, required workspace check exit0 and modeled-transport limitations. Uploads remain independent assets; choosing and target review stay explicit. No API/schema, capture admission or deployed acceptance is claimed.

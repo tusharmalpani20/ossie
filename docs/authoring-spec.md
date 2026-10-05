@@ -86,6 +86,9 @@ Published reader has compact brand/title/action header, title and summary, metad
 
 The [Document reader navigation contract](document-reader-flow.md) defines Contents selection, Scroll/Slides behavior, unavailable states, responsive composition, and the per-link analytics boundary.
 
+
+[Slice 093](../plans/093-inline-project-image-upload.md) adds direct Project image uploads inside empty-Step attachment and Demo Screen insertion. The shared uploader uses the checked instance limit and fresh Project access, retaining per-file and exact unknown-operation recovery. Successful images remain independent Project Media Assets; completion refreshes the Library without choosing, attaching or inserting. Selection and existing current target/position review remain explicit, and authoring Cancel keeps uploaded assets. Both parents lock navigation and dismissal during nested upload review. Desktop/narrow native modeled-transport evidence, focus/keyboard checks, required build and backend-acceptance limits are recorded in the plan. GIF insertion and screenshot replacement retain their existing paths; broader authoring/capture remain required.
+
 ## Demo
 
 The [Demo authoring contract](demo-authoring-spec.md) specifies Chapter/Screen/Overlay operations, three-pane and narrow editing, stage-to-inspector synchronization, destinations, failure recovery, and playback in greater detail.
