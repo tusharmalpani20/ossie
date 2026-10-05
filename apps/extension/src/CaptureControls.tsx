@@ -12,7 +12,7 @@ import { request } from "./runtime-client";
 import { connectionError, type ConnectionState } from "./extension-types";
 import { CaptureReview } from "./CaptureReview";
 import { RadioGroup, RadioGroupItem } from "@ossie/ui/components/radio-group";
-import { CaptureExistingDocumentChooser } from "./CaptureExistingDocumentChooser";
+import { CaptureExistingDestinationChooser } from "./CaptureExistingDestinationChooser";
 import type {
   CaptureKind,
   CaptureState,
@@ -671,19 +671,20 @@ export function CaptureControls({
                 grant tab access.
               </p>
             )}
-            {dialog === "document" && <>
+            {(dialog === "document" || dialog === "demo") && <>
               <fieldset className="capture-destination-mode" disabled={busy || uncertain}>
-                <legend>Document destination</legend>
+                <legend>{dialog === "demo" ? "Demo" : "Document"} destination</legend>
                 <RadioGroup value={destinationMode} onValueChange={value => {
                   if (value !== "new" && value !== "existing") return;
+                  if (startGuard.current.context !== startContext || startGuard.current.binding !== startContext || startGuard.current.dialog !== dialog) return;
                   startGuard.current.mode = value;
                   setDestinationMode(value);
                 }}>
-                  <label><RadioGroupItem value="new" />New Document</label>
-                  <label><RadioGroupItem value="existing" />Existing Document</label>
+                  <label><RadioGroupItem value="new" />New {dialog === "demo" ? "Demo" : "Document"}</label>
+                  <label><RadioGroupItem value="existing" />Existing {dialog === "demo" ? "Demo" : "Document"}</label>
                 </RadioGroup>
               </fieldset>
-              {destinationMode === "existing" && connection && <CaptureExistingDocumentChooser connection={connection} disabled={busy || uncertain} onAuthorityLost={() => callbacks.current.onRefreshConnection()} onChooseNew={() => { startGuard.current.mode = "new"; setDestinationMode("new"); }} />}
+              {destinationMode === "existing" && connection && <CaptureExistingDestinationChooser kind={dialog} connection={connection} disabled={busy || uncertain} onAuthorityLost={() => callbacks.current.onRefreshConnection()} onChooseNew={() => { if (startGuard.current.context !== startContext || startGuard.current.binding !== startContext || startGuard.current.dialog !== dialog) return; startGuard.current.mode = "new"; setDestinationMode("new"); }} />}
             </>}
             {error && (
               <p role="alert" className="field-error">
