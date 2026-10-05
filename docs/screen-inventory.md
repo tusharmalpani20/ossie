@@ -194,3 +194,14 @@ Root inspected all four actual Doop renders and settled retained PNGs. Fit, spac
 
 
 Document destination selection now has mounted read-only component evidence: native synthetic browser checks exercise scoped search, windowed Content rows, Section/exact-gap option pages, explicit checked review and expired/stale/denied clearing at380/320. The matching ready/loading/failed/empty/no-match and open Section/position frames above were inspected; current shared controls supply selected/keyboard-active anatomy and a fixed dialog title/footer around scrolling choices. Existing Start stays unavailable pending atomic insertion, unlike the final design target. Six scoped chooser theme audits report no violations/incomplete results. Full synthetic dialog audit retains one unresolved BaseUI focus-guard check; manual Tab stays in the modal.160 logical reflow passes and is not native200% zoom proof. Production extension, SQL and Demo chooser acceptance remain required. Exact scripts/artifacts and qualifications are in [plan088](../plans/088-existing-draft-capture.md).
+
+
+## Existing Demo capture destination references — slice088
+
+| State | Regular380×600 | Narrow320×568 | Target |
+| --- | --- | --- | --- |
+| Checked destination ready | `1A8mY65YmD` | `fY5GwaG5JD` | Same-Project Demo, named Chapter and exact gap, explicit checked status. Enabled Start is the final design target. |
+| Chapter options open | `RvrLRVTIrb` | `BsMJTtKxo-` | Populated and empty Chapters, Screen counts, distinct selected/keyboard-active markers and bounded pages. |
+| Exact position options open | `TCeI-CL0-y` | `RvflihIXEg` | All five gaps around four Screens in a bounded scroll panel, native Screen ordinals/titles, no default selection. |
+
+Root inspected all six actual Doop renders and corrected retained PNGs at original detail. Fit, spacing, hierarchy, visual contrast, alignment, realistic names and original octopus branding pass. Earlier serif exports are excluded; named fonts retain explicit sans fallbacks without a computed-font assertion. HTML/PNG hashes and dimensions match `/tmp/ossie-existing-demo-capture-start-088/manifest.json`. These are static targets: mounted existing Start remains disabled pending atomic insertion, and no server authority, Guide navigation or Undo behavior is established. Loading, failed-read, confirmed-empty and literal no-match pairs and native acceptance remain underway. See [plan088](../plans/088-existing-draft-capture.md).
