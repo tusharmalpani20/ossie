@@ -125,3 +125,4 @@ export * from './capture-destination-collection';
 export { describeCaptureGap, type CaptureGapReview, type CaptureGapNeighbor } from './capture-gap-review';
 
 export * from './capture-destination-review';
+export * from './capture-destination-choices';
