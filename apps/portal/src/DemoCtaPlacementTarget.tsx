@@ -12,7 +12,7 @@ export type DemoCtaPlacementTargetProps = {
     bounds: () => ImageBounds | null;
     resetKey: string | number;
     disabled?: boolean;
-    kind?: "CTA" | "Highlight";
+    kind?: "CTA" | "Highlight" | "Text note";
 };
 /** Exact source outline and specialized accessible handles for a local proposal. */
 export function DemoCtaPlacementTarget(props: DemoCtaPlacementTargetProps) {

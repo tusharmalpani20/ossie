@@ -35,6 +35,7 @@ type Props = DemoScreenMediaScope & {
   placement?: { point: GuidePoint; onPoint: (point: GuidePoint) => void; onReview: () => void; onCancel: () => void } | null;
   ctaPlacement?: { editingCtaId?:string; rect: DemoCtaRect; onRect: (rect: DemoCtaRect) => void; onReview: () => void; onCancel: () => void; disabled?: boolean } | null;
   highlightPlacement?: { editingHighlightId?: string; rect: DemoCtaRect; onRect: (rect: DemoCtaRect) => void; onReview: () => void; onCancel: () => void; disabled?: boolean } | null;
+  textNotePlacement?: { editingNoteId?: string; rect: DemoCtaRect; onRect: (rect: DemoCtaRect) => void; onReview: () => void; onCancel: () => void; disabled?: boolean } | null;
 };
 
 /** Selection and generation changes remove the previous protected image immediately. */
@@ -44,12 +45,13 @@ export function DemoScreenStage(props: Props) {
   return <ScreenImage key={`${scope}:${props.screen.id}:${props.screen.assetId}:${props.resetKey}`} {...props} />;
 }
 
-function ScreenImage({ projectId, publicMediaBase, privatePreviewMediaBase, screen, onFailure, position, selectedGuideId, onSelectGuide, playback, positionDisabled, appearance, onReady, placement, ctaPlacement, highlightPlacement, editorZoom, onReplace, replaceDisabled }: Props) {
+function ScreenImage({ projectId, publicMediaBase, privatePreviewMediaBase, screen, onFailure, position, selectedGuideId, onSelectGuide, playback, positionDisabled, appearance, onReady, placement, ctaPlacement, highlightPlacement, textNotePlacement, editorZoom, onReplace, replaceDisabled }: Props) {
   const [loaded, setLoaded] = useState(false);
   const [zoom, setZoom] = useState<DemoStageZoom>("fit");
   const [availableWidth, setAvailableWidth] = useState(0);
   const [geometryEpoch, setGeometryEpoch] = useState(0);
-  const placing = !!placement || !!ctaPlacement || !!highlightPlacement;
+  const placing = !!placement || !!ctaPlacement || !!highlightPlacement || !!textNotePlacement;
+  const placingOnlyNote = !!textNotePlacement && !placement && !ctaPlacement && !highlightPlacement;
   const viewport = useRef<HTMLDivElement>(null);
   const currentPosition = useRef(position);
   currentPosition.current = position;
@@ -124,14 +126,14 @@ function ScreenImage({ projectId, publicMediaBase, privatePreviewMediaBase, scre
     </div>}
     {error ? <div className="content-image-error" role="status">
       <strong>Screenshot unavailable</strong>
-      <p>{error} Screen labels and captured Guide positions are retained.</p>
-      <Button variant="neutral" disabled={placing} onClick={() => setAttempt(value => value + 1)}>Retry screenshot</Button>
+      <p>{error} Screen labels and captured Guide positions are retained.{textNotePlacement && " Your Text note rectangle proposal is retained."}</p>
+      <Button variant="neutral" disabled={placing && !placingOnlyNote} onClick={() => setAttempt(value => value + 1)}>Retry screenshot</Button>
       {onReplace && <Button variant="neutral" disabled={replaceDisabled || placing} onClick={onReplace}>Replace screenshot</Button>}
     </div> : !asset ? <div className="content-skeleton" role="status" aria-label="Loading Screen screenshot"><div /><div /><div /></div> : <>
       <div ref={viewport} className={editorZoom ? "demo-stage-viewport" : undefined} tabIndex={editorZoom && loaded ? 0 : undefined} role={editorZoom ? "region" : undefined} aria-label={editorZoom ? "Screen stage viewport" : undefined}>
       <div className={`demo-screen-image${placement ? " demo-guide-placement-stage" : ""}`} style={{ aspectRatio: `${screen.width} / ${screen.height}`, ...(editorZoom && availableWidth ? {width: `${demoStageWidth(screen.width, screen.height, availableWidth, zoom)}px`, maxWidth: "none"} : {maxWidth: `${(playback ? 360 : 480) * screen.width / screen.height}px`}) }}
         onPointerDown={event => {
-          if (!placement || ctaPlacement || highlightPlacement || !loaded || event.button !== 0 || !image.current || (event.target as HTMLElement).closest(".demo-guide-provisional")) return;
+          if (!placement || ctaPlacement || highlightPlacement || textNotePlacement || !loaded || event.button !== 0 || !image.current || (event.target as HTMLElement).closest(".demo-guide-provisional")) return;
           // Keep keyboard placement active after the image would otherwise take focus.
           event.preventDefault();
           placement.onPoint(pointFromPointer(displayedImageBounds(image.current.getBoundingClientRect(), screen.width, screen.height), event.clientX, event.clientY));
@@ -149,7 +151,7 @@ function ScreenImage({ projectId, publicMediaBase, privatePreviewMediaBase, scre
             // Image failures have no HTTP status; refresh content authority before retaining the fallback.
             void failure.current(new Error("The protected image could not be loaded.")).catch(() => {});
           }} />
-        {loaded && screen.overlays.map((guide, index) => guide.type === "text" ? <DemoTextNoteCaption key={guide.id} note={guide}
+        {loaded && screen.overlays.map((guide, index) => guide.type === "text" ? <DemoTextNoteCaption key={guide.id} note={textNotePlacement?.editingNoteId === guide.id ? {...guide,rect:textNotePlacement.rect} : guide}
           selected={selectedGuideId === guide.id} disabled={positionDisabled || placing}
           onSelect={!playback && onSelectGuide ? () => onSelectGuide(guide.id) : undefined} /> : guide.type === "highlight" ? <DemoHighlightTarget key={guide.id}
           highlight={highlightPlacement?.editingHighlightId === guide.id ? { ...guide, rect: highlightPlacement.rect } : guide}
@@ -190,13 +192,16 @@ function ScreenImage({ projectId, publicMediaBase, privatePreviewMediaBase, scre
           style={{ left: `${guide.point.x * 100}%`, top: `${guide.point.y * 100}%` }}
           role="img" aria-label={`Guide ${index + 1}: ${guide.accessibleText}`}>{index + 1}</span>)}
         {loaded && !placing && selectedGuideId && screen.overlays.filter((guide): guide is DemoGuide=>guide.type==="guide"&&guide.id===selectedGuideId).map(guide=><DemoGuideBubble key={guide.id} guide={guide} point={position?.preview??guide.point} appearance={appearance?.value??guide.appearance??{placement:"auto",pointerVisible:true}} proposed={appearance?.proposed??false} onFit={reportBubbleFit} />)}
-        {loaded && ctaPlacement && !placement && !highlightPlacement && <DemoCtaPlacementTarget {...ctaPlacement}
+        {loaded && ctaPlacement && !placement && !highlightPlacement && !textNotePlacement && <DemoCtaPlacementTarget {...ctaPlacement}
           resetKey={`${zoom}:${availableWidth}:${loaded}:${geometryEpoch}`}
           bounds={() => image.current ? displayedImageBounds(image.current.getBoundingClientRect(), screen.width, screen.height) : null} />}
-        {loaded && highlightPlacement && !placement && !ctaPlacement && <DemoCtaPlacementTarget {...highlightPlacement} kind="Highlight"
+        {loaded && highlightPlacement && !placement && !ctaPlacement && !textNotePlacement && <DemoCtaPlacementTarget {...highlightPlacement} kind="Highlight"
           resetKey={`${zoom}:${availableWidth}:${loaded}:${geometryEpoch}`}
           bounds={() => image.current ? displayedImageBounds(image.current.getBoundingClientRect(), screen.width, screen.height) : null} />}
-        {loaded && placement && !ctaPlacement && !highlightPlacement && <Button ref={proposed} autoFocus variant="noShadow" size="icon" className="demo-guide-target demo-guide-provisional"
+        {loaded && textNotePlacement && !placement && !ctaPlacement && !highlightPlacement && <DemoCtaPlacementTarget {...textNotePlacement} kind="Text note"
+          resetKey={`${zoom}:${availableWidth}:${loaded}:${geometryEpoch}:${textNotePlacement.editingNoteId ?? "new"}`}
+          bounds={() => image.current ? displayedImageBounds(image.current.getBoundingClientRect(), screen.width, screen.height) : null} />}
+        {loaded && placement && !ctaPlacement && !highlightPlacement && !textNotePlacement && <Button ref={proposed} autoFocus variant="noShadow" size="icon" className="demo-guide-target demo-guide-provisional"
           aria-label="Proposed Guide point" aria-describedby="demo-guide-placement-help"
           style={{ left: `${placement.point.x * 100}%`, top: `${placement.point.y * 100}%`, transform: `translate(-${placement.point.x * 100}%, -${placement.point.y * 100}%)` }}
           onKeyDown={event => {
@@ -217,7 +222,7 @@ function ScreenImage({ projectId, publicMediaBase, privatePreviewMediaBase, scre
           {bubbleFit.clipped && <span>Scroll the instruction bubble to read the full text.</span>}
           {bubbleFit.overlapsTarget && <span>Bubble covers the target at this size. {playback ? "Use the instruction action below the screenshot." : "The selected point remains available for editing."}</span>}
         </>}
-        {placement && !ctaPlacement && !highlightPlacement ? <span id="demo-guide-placement-help">Choose a point on the screenshot. Arrow keys move 1%; Shift + Arrow moves 0.1%. Enter reviews. Escape cancels placement.</span>
+        {placement && !ctaPlacement && !highlightPlacement && !textNotePlacement ? <span id="demo-guide-placement-help">Choose a point on the screenshot. Arrow keys move 1%; Shift + Arrow moves 0.1%. Enter reviews. Escape cancels placement.</span>
           : position && !placing && <span id="demo-guide-stage-help">Drag a point and release to apply. Arrow keys move 1%; Shift + Arrow moves 0.1%. Escape cancels a drag.</span>}
       </figcaption>
     </>}
