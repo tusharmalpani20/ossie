@@ -36,3 +36,11 @@ test("retained Highlight review presents full visual payload and no Guide/CTA ac
   expect(group?.title).toBe("Highlight: <Navigation>");
   expect(group?.fields).toEqual([]);
 });
+
+
+test("tiny Highlight keeps exact visible source geometry separate from its fitted readable target", () => {
+  const html = renderToStaticMarkup(<DemoHighlightTarget highlight={{ ...highlight, rect: {x:.985,y:.975,width:.005,height:.005} }} />);
+  expect(html).toContain('class="demo-highlight-hit" role="img"');
+  expect(html).toContain('class="demo-highlight-rectangle" aria-hidden="true" style="left:98.5%;top:97.5%;width:0.5%;height:0.5%"');
+  expect(html.match(/role="img"/g)).toHaveLength(1);
+});
