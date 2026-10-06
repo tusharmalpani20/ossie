@@ -492,3 +492,42 @@ fd7d0f6c-781a-474c-8cbb-880808aa9b21 stopped explicitly at10:34:35.877Z before
 its immutable10:42:32.887Z deadline. Named browser close and listener exit0 are
 confirmed; terminal.json reports serverClosed:true/failure:null. Cohort118 is
 terminal and must not be reused. No push or database/application migration ran.
+
+
+## Note creation proposal retention follow-up
+
+The mounted parent currently clears an unsent creation rectangle on stale Draft
+context, unmounting the review and its typed Name. Preserve the local proposal,
+open its existing review for explicit Cancel, and disable outline selection while
+creation placement is staged. Stale context must never authorize a fresh Create.
+This uses the reviewed Create desktop/narrow anatomy; no schema, server, permission
+or retention rule changes. Run focused client/review/generation checks and the
+required workspace check. Full parent browser proof remains separate.
+
+The Add Note review must also reach screenshot Retry without unmounting its typed
+Name. Separate image readiness from connection, expose a gated read-only Retry in
+the existing review, and pass a parent retry counter into Stage metadata loading.
+The counter defaults unchanged on other surfaces. Pending/unknown outcomes and
+stale context must not retry image/review or create a second semantic operation.
+
+
+The retention/retry source is committed locally in908fa16. It preserves the
+mounted Create dialog and Name, separates connected from imageReady, fences
+readiness transitions synchronously before review completion, and invalidates
+the old reviewed revision on image loss. Gated in-dialog Retry advances only
+Stage's metadata loading dependency, retaining zoom and parent rectangle. Source
+review found no further actionable recovery or navigation issue. Root final
+controller/review/generation checks pass33tests/341assertions across7files; the
+new generation regressions alone pass5/113 and are local4bbad80. They exercise
+real lifecycle/position controllers, facades, native Y.Docs and history while
+providing synthetic typed request results: pending/unknown retirement keeps one
+UUID GET, no resend, no old merge/history, original rich/native identities and
+disposal after resolution. Deferred Create digest validation is synchronously
+fenced by the new generation. These tests do not establish SQL or browser proof.
+
+Required bun run check exits0 in
+/tmp/ossie-note-create-image-recovery-check-102.log; existing bundle warnings remain.
+Create desktop/narrow Doop frames AfBsNh2LQX/f2qBlIy2_l were reinspected; readable
+Name/context and reachable footer anatomy fit both sizes. Fresh browser proof of
+the changed Create retry and parent retention remains pending; terminal117/118
+were not reused. No database/application migration or push ran.

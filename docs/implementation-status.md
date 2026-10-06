@@ -42,7 +42,11 @@ review and single-POST/exact-GET unknown recovery. Desktop/narrow screenshots fi
 scoped axe reports24passes/0violations/1qualified contrast incomplete. Owned browser
 and listener closed before the immutable deadline. Full parent/account/room and
 atomic database acceptance remain pending; fixture and static design gaps are
-recorded in the plan. This is a checked foundation, not completed Text authoring. No migration, push or full-application completion is claimed.
+recorded in the plan. A source follow-up retains unsent creation proposals on stale
+context and exposes screenshot Retry inside Add Note review without losing the
+Name. Pending/unknown generation regressions and final33/341 checks pass; required
+workspace check passes. Browser proof of this follow-up remains pending. This is
+a checked foundation, not completed Text authoring. No migration, push or full-application completion is claimed.
 
 ## Demo Highlight authoring — slice101
 
