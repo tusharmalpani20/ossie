@@ -261,3 +261,10 @@ are wired and source-tested. Actual editor browser/label persistence acceptance,
 full purge and existing CTA rectangle/style/destination Save remain required;
 structural native writes stay frozen. See the plan for104 browser
 evidence and exact limits. No complete-application claim is made.
+
+Actual106 verifies CTA creation/deletion and native labels;107 verifies atomic
+settings Save/inverses with279 assertions;108 verifies desktop/narrow settings UI,
+peer labels, invalid/no-op/cancel, stale rereview and exact GET-only lost-response
+recovery. All three cohorts are terminal with successful owned cleanup. Required
+checks pass. Full purge, publication integration and broader acceptance remain;
+the current plan separates each checkpoint's exact scope and limits.

@@ -549,3 +549,61 @@ the fixed lifetime. Record full baseline/intermediate/final authoring projection
 native label contents/container IDs, Save receipts/watermarks, history/audit/claims
 and immutable media comparisons. Document remaining paths rather than claiming
 unexercised publication, purge, source replacement or broad multi-theme acceptance.
+
+## Actual settings editor cohort108 — 2026-10-06
+
+Reviewed fresh source ran once with runtime32394bcf-161e-478f-8e51-e42e0acabe56,
+rootPID181017/test181022, started06:38:50.903Z, deadline06:48:50.903Z, guarded
+close06:42:28.069Z and launcher exit0/expiredfalse. Own schema
+ossie_cta_save_editor_108_d1671d15103648a894d3bd4953cf7925 executed only literal
+001–056+059–062. Reports/source/identity/static hashes remain in private
+/tmp/ossie-cta-save-editor-108. Both named Member/peer browsers closed; terminal
+server/collaboration/schema/media/privateAuth cleanup is true with no failures.
+This identity is terminal and must never be reopened or extended.
+
+Actual1280×900 Member keyboard Move/ArrowRight/Enter reviewed X16% from15%;
+zero-width submit focused its named invalid field and made no authoritative write:
+revision1/History1/Audit1/Save0/claims4 still matched baseline. Corrected width40%
+saved once. Two Owner native label edits persisted through Member Save Undo/Redo:
+original15%/30% restored at revision5, proposed16%/40% at revision6, exact peer
+title/accessibility retained. A later peer title revision disabled Save while the
+local X20% proposal remained. Explicit Review refreshed the snapshot; Cancel
+returned focus to Edit position & action without saving that proposal.
+
+Actual390×844 portrait review initially disabled no-op Save. Width35% plus Primary
+style used real numeric/Select controls. The declared one-shot delivery fault
+executed the real Save, retained its receipt/revision8, then replaced only its
+acknowledgement with503. Unknown froze fields/Cancel, removed Close, resisted
+Escape and exposed Check. Recovery performed exactly one GET of the same UUID;
+the original POST remained count1 and authoritative revision8 unchanged. Save
+confirmation closed the dialog. Subsequent portrait Undo committed revision9.
+An immediately attempted Redo overlapped pending Undo and did not dispatch;
+portrait Redo is not claimed by108. Landscape Redo and107 server inverses provide
+separate evidence. The earlier progress wording overstated this narrow Redo path.
+
+Root inspected actual desktop-invalid/narrow-review/narrow-unknown screenshots
+against Doop hierarchy, purple semantic controls,44px footer and narrow sheet.
+Numeric controls and grouped content fit; long destinations/recovery use internal
+scrolling, with fixed footer. Measured narrow documentWidth390 equals viewport390.
+Final narrow-editor screenshot was captured at its current page scroll position
+and is not evidence that the stage is visible in that capture. Desktop Dialog
+axe4.12.1 has34 passes/zero violations/two incomplete checks (Base UI inert focus
+guards and overlapping description contrast); final narrow editor42 passes/zero
+violations/zero incomplete. These audits do not establish full WCAG compliance.
+
+Evidence files baseline-state,invalid-local,peer-undo,peer-redo,unknown-committed,
+recovered,final-observation,final-state and terminal/launcher-terminal record the
+actual persisted observations. No publication/purge, actual disconnected UI,
+generation/access loss, touch, native browser zoom, all-theme acceptance or
+unknown inverse recovery was exercised in108. No additional product code changed
+after the required settings UI check. All commits remain local.
+
+Independent offline reconciliation passes238 assertions: finalgeneration1/revision9,
+History9/Audit9/Save5/lifecycle0/claims20 (two Draft plus two per retained History),
+Projectrevision13. All five canonical proposal digests were reconstructed with
+exact immutable source/latest UUIDs and inverse orientation. Every retained
+History delta is only the reviewed settings or a declared peer native CTA label;
+CTA/Guide map/text/rectangle/destination container IDs and Guide payloads persist.
+Original/thumbnail hashes and metadata stay exact. Invalid-local equals baseline;
+recovery changes no authoring field; final observation equals terminal final-state.
+These238 assertions are retained-artifact checks, not a second live runtime.

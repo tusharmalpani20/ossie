@@ -762,6 +762,18 @@ cases with279 assertions, including peer labels, foreign round-trip barriers and
 final lease/session rollback. Only owned001–056+059–062 schema executed and
 cleaned before its fixed deadline. Client/UI acceptance and full purge remain
 pending; this is separate from applying migrations to the application database.
+The subsequent settings client/review UI is implemented and passes focused25/140
+and required checks. Fresh two-account editor108 verifies desktop keyboard and
+numeric Save, invalid/no-op/cancel, peer native labels through settings Undo/Redo,
+explicit stale rereview and narrow lost-acknowledgement GET-only recovery. Final
+revision9 has nine matching History/Audit points and five Save receipts; originals
+and thumbnails remain unchanged. Owned108 cleanup completed before its deadline.
+Scoped desktop Dialog/narrow-editor axe reports zero violations, with two
+desktop incomplete checks. Portrait Redo, unknown inverses, disconnect/access/
+generation changes, touch/zoom/all themes, publication integration and full purge
+remain outside108 acceptance; the plan records the exact limits. The complete
+application goal continues. Earlier Save-pending statements describe prior
+checkpoints and are superseded by this increment.
 Scratch preflight rejects oversized create/remove/restore without changing the
 caller's Draft. No new dependency or permission rule.
 
