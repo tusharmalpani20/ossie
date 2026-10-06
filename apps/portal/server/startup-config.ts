@@ -21,3 +21,12 @@ export function startupConfiguration(env: StartupEnvironment) {
   }
   return { databaseUrl, publicOrigin: url.origin };
 }
+
+
+/** Validate the listener before a configured database can be connected or migrated. */
+export function startupPort(value?: string): number {
+  const port = Number(value?.trim() || 4000);
+  if (!Number.isInteger(port) || port < 0 || port > 65535)
+    throw new Error('PORT must be an integer from 0 to 65535.');
+  return port;
+}

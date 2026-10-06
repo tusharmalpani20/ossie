@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { startupConfiguration } from './startup-config';
+import { startupConfiguration, startupPort } from './startup-config';
 
 test('production requires database and explicit HTTPS public origin', () => {
   for (const database of [undefined, '', '   ']) {
@@ -32,5 +32,15 @@ test('supplied public origins cannot silently discard credentials, routes or que
       expect((error as Error).message).toBe('PUBLIC_BASE_URL must be an HTTP(S) origin without credentials, path, query or fragment.');
       expect((error as Error).message).not.toContain(origin);
     }
+  }
+});
+
+
+test('listener port validation retains defaults and rejects unusable values without disclosure', () => {
+  expect(startupPort()).toBe(4000);
+  expect(startupPort('')).toBe(4000);
+  for (const [value, expected] of [['0',0],['4000',4000],['65535',65535]] as const) expect(startupPort(value)).toBe(expected);
+  for (const value of ['synthetic-private-port','-1','1.5','65536','Infinity','NaN']) {
+    expect(() => startupPort(value)).toThrow('PORT must be an integer from 0 to 65535.');
   }
 });

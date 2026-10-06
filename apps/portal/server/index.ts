@@ -7,9 +7,9 @@ import { mediaStorageConfig, verifyMediaStorage } from "./media-storage";
 import { CAPTURE_TRANSPORT_ALLOWANCE } from "./capture-validation";
 import { createCollaboration } from "./collaboration";
 import { portalShellHeaders } from "./portal-shell-headers";
-import { startupConfiguration } from "./startup-config";
+import { startupConfiguration, startupPort } from "./startup-config";
 
-const port = Number(Bun.env.PORT || 4000);
+const port = startupPort(Bun.env.PORT);
 const distPath = fileURLToPath(new URL("../dist/", import.meta.url));
 // Reject unusable deployment configuration before connecting or applying migrations.
 const config = startupConfiguration(Bun.env);

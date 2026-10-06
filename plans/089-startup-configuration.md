@@ -23,3 +23,26 @@ Helper stub first fails0pass/3fail (`/tmp/ossie-startup-config-red-089.log`). A 
 The actual old entry reaches the unsupported synthetic SQL constructor before reporting missing public-origin configuration (0pass/1fail/3assertions, `/tmp/ossie-startup-entry-red-089.log`). The final actual-entry suite passes16tests/111assertions on handle42288 exit0 (`/tmp/ossie-startup-entry-final2-089.log`):15 invalid configuration cases reject before constructor/listening, and no-database development health200/readiness503 remains available. It uses only explicit synthetic environment values and an owned temporary cwd away from dotenv. Unsupported SQL protocol is a constructor sentinel, not a PostgreSQL connection or emulated SQL service. Every child has a deadline and is killed/awaited in cleanup; the exact temporary directory is removed. Default sandbox run passes the15 negative cases but development listener getsEPERM; that failed run is excluded, and the permitted exact test passes without a production workaround.
 
 Required `bun run check` exits0 on actual handle41191 (`/tmp/ossie-startup-config-workspace-089.log`) after final production edits, with existing bundle-size advisories. Combined test count is19/154; no broad SQL server suite runs. Independent read-only entry-test review finds no concrete defect. Diff whitespace passes. No UI behavior changes, so no browser/Doop claim is made; the only live HTTP acceptance is owned no-database health/readiness. Successful PostgreSQL migration, storage writability, TLS/proxy, release/backup and deployment operation remain unverified. Local commits preserve pending capture decisions and prior denied boundaries; full application goal remains active.
+
+
+## Listener port preflight follow-up
+
+Current entry converts PORT with Number but does not validate it until listening,
+after database construction/migration. Add a pure port reader before database
+work. Preserve4000 default and port0 for an ephemeral listener; reject noninteger,
+nonfinite and outside0–65535 values with a generic message omitting the input.
+This selects no deployment/proxy policy and starts no real database. Meaningful
+negative-entry tests use the existing unsupported-SQL constructor sentinel and
+must reject before construction/listening; pure tests cover valid boundaries.
+Run only selected negative cases, then relevant checks and bun run check.
+
+Acceptance: the original entry failed all five invalid-port cases by reaching the
+unsupported SQL constructor first (`/tmp/ossie-startup-port-entry-red-089.log`).
+The port reader now runs before configuration, storage and SQL work. Selected
+port/configuration tests pass21/151; combined port and font-delivery checks pass
+23/189 with four unrelated cases filtered out
+(`/tmp/ossie-port-font-delivery-focused-090.log`). No listener or SQL connection
+ran in this follow-up. Independent source review found no actionable defect.
+Final `bun run check` exits0 on handle66473
+(`/tmp/ossie-port-font-delivery-workspace-090.log`), with existing bundle-size
+advisories. Valid database startup and deployment remain unverified.

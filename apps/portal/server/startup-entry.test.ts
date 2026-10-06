@@ -30,6 +30,7 @@ async function startup(overrides: Record<string, string>) {
 
 const originError = "PUBLIC_BASE_URL must be an HTTP(S) origin without credentials, path, query or fragment.";
 const cases: { name: string; overrides: Record<string, string>; error: string }[] = [
+  ...['synthetic-private-port', '-1', '1.5', '65536', 'Infinity'].map(port => ({ name: `invalid port ${port}`, overrides: { PORT: port }, error: 'PORT must be an integer from 0 to 65535.' })),
   { name: "missing production database", overrides: { DATABASE_URL: "" }, error: "Set DATABASE_URL for production startup." },
   { name: "missing production public origin", overrides: { PUBLIC_BASE_URL: "" }, error: "Set PUBLIC_BASE_URL to an HTTPS origin for production startup." },
   { name: "malformed public origin", overrides: { PUBLIC_BASE_URL: "synthetic-invalid-origin" }, error: originError },
