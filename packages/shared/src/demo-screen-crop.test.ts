@@ -1,3 +1,4 @@
+import { requireGuide } from './test-demo-guide';
 import { expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import * as Y from "yjs";
@@ -154,7 +155,7 @@ test("visible crop materialization keeps literal intrinsic dimensions and origin
       screen = f.source();
     expect(screen).toEqual({ ...legacyScreen, crop });
     expect(Object.keys(screen)).toEqual([...Object.keys(legacyScreen), "crop"]);
-    expect(screen.overlays[0]!.point).toEqual({ x: 0.1, y: 0.9 });
+    expect(requireGuide(screen.overlays[0]!).point).toEqual({ x: 0.1, y: 0.9 });
     expect(f.screen.get("width")).toBe(800);
     expect(f.screen.get("height")).toBe(600);
     expect(Y.encodeStateAsUpdate(f.doc)).toEqual(before);
@@ -281,7 +282,7 @@ test("cropped copy owns its crop value and allocates independent native ownershi
       {},
     );
     expect(result.screen.crop).toEqual(crop);
-    expect(result.screen.overlays[0]!.point).toEqual({ x: 0.1, y: 0.9 });
+    expect(requireGuide(result.screen.overlays[0]!).point).toEqual({ x: 0.1, y: 0.9 });
     const copied = f.screens.get(copyId)!;
     expect(copied.get("crop")).toEqual(crop);
     expect(copied.get("crop")).not.toBe(f.screen.get("crop"));

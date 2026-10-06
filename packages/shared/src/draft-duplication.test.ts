@@ -1,3 +1,4 @@
+import { requireGuide } from './test-demo-guide';
 import { expect, test } from 'bun:test';
 import * as Y from 'yjs';
 import { buildDuplicateDraft } from './draft-duplication';
@@ -62,7 +63,7 @@ function demoFixture(){
   deleteDemoScreen(doc,hidden!.id,demoScreenPlacement(draft(),hidden!.id),{});
   const missingScreen=createId(),missingChapter=createId();
   const destinations:DemoGuideDestination[]=[{type:'screen',screenId:first!.id},{type:'screen',screenId:second!.id},{type:'chapter',chapterId:later},{type:'chapter',chapterId:firstChapter},{type:'screen',screenId:hidden!.id},{type:'screen',screenId:missingScreen},{type:'chapter',chapterId:missingChapter},{type:'url',url:'https://example.test/path?q=1#x'},{type:'next'},{type:'finish'}];
-  const firstGuide=first!.overlays[0]!.id;guides.get(firstGuide)!.set('destination',new Y.Map(Object.entries(destinations[0]!)));write(guides.get(firstGuide)!,'title','  Guide  ');guides.get(firstGuide)!.set('body',new Y.Text('  Guide body\n🐙  '));guides.get(firstGuide)!.set('bubblePlacement','left');guides.get(firstGuide)!.set('pointerVisible',false);
+  const firstGuide=requireGuide(first!.overlays[0]!).id;guides.get(firstGuide)!.set('destination',new Y.Map(Object.entries(destinations[0]!)));write(guides.get(firstGuide)!,'title','  Guide  ');guides.get(firstGuide)!.set('body',new Y.Text('  Guide body\n🐙  '));guides.get(firstGuide)!.set('bubblePlacement','left');guides.get(firstGuide)!.set('pointerVisible',false);
   let previous=firstGuide;for(const destination of destinations.slice(1)){const id=createId();createDemoGuide(doc,id,{title:'Guide',accessibleText:'Read',point:{x:.2,y:.3},destination},{screenId:first!.id,previousGuideId:previous,nextGuideId:null},{});previous=id;}
   const hiddenGuide=createId();createDemoGuide(doc,hiddenGuide,{title:'Hidden',accessibleText:'Hidden',point:{x:.1,y:.1},destination:{type:'finish'}},{screenId:first!.id,previousGuideId:previous,nextGuideId:null},{});deleteDemoGuide(doc,hiddenGuide,{screenId:first!.id,previousGuideId:previous,nextGuideId:null},{});
   screens.get(first!.id)!.set('crop',{x:.1,y:.2,width:.8,height:.6});write(screens.get(first!.id)!,'title','  Screen  ');write(chapters.get(firstChapter)!,'title','  Chapter  ');
@@ -78,8 +79,8 @@ test('whole Demo remaps self, cross-Chapter and Chapter jumps globally without r
     const root=copyDoc.getMap('draft'),guides=root.get('overlays') as Y.Map<Y.Map<unknown>>;
     expect((root.get('screens') as Y.Map<unknown>).size).toBe(2);expect(guides.size).toBe(11);expect(guides.has(f.hiddenGuide)).toBe(false);
     for(const [id,guide] of guides){expect(guide.has('screenId')).toBe(false);expect(guide.has('deleted')).toBe(false);expect((f.root.get('overlays') as Y.Map<unknown>).has(id)).toBe(false);}
-    expect(first!.overlays[0]!.appearance).toEqual({placement:'left',pointerVisible:false});expect(first!.overlays[1]!.appearance).toBeUndefined();expect(first!.overlays[0]!.body).toBe('  Guide body\n🐙  ');
-    write(guides.get(first!.overlays[0]!.id)!,'body','Copy-only prose');expect(f.root.toJSON()).toEqual(before);expect(state(f.doc)).toEqual(source);
+    expect(requireGuide(first!.overlays[0]!).appearance).toEqual({placement:'left',pointerVisible:false});expect(requireGuide(first!.overlays[1]!).appearance).toBeUndefined();expect(requireGuide(first!.overlays[0]!).body).toBe('  Guide body\n🐙  ');
+    write(guides.get(requireGuide(first!.overlays[0]!).id)!,'body','Copy-only prose');expect(f.root.toJSON()).toEqual(before);expect(state(f.doc)).toEqual(source);
   }finally{f.doc.destroy();copyDoc.destroy();}
 });
 
@@ -114,11 +115,11 @@ test('larger new title cannot bypass the final canonical byte budget',()=>{
 
 test('a Screen reference to a visible Chapter remains literal missing rather than becoming a different wrong-kind target',()=>{
   const f=demoFixture();try{
-    const original=f.draft(),chapterId=original.chapters[0]!.id,guideId=original.chapters[0]!.screens[0]!.overlays[0]!.id;
+    const original=f.draft(),chapterId=original.chapters[0]!.id,guideId=requireGuide(original.chapters[0]!.screens[0]!.overlays[0]!).id;
     const guides=f.root.get('overlays') as Y.Map<Y.Map<unknown>>;
     guides.get(guideId)!.set('destination',new Y.Map([['type','screen'],['screenId',chapterId]]));
     const result=buildDuplicateDraft(state(f.doc),'Copy');if(result.canonical.kind!=='demo')throw Error('Wrong kind');
-    expect(result.canonical.chapters[0]!.screens[0]!.overlays[0]!.destination).toEqual({type:'screen',screenId:chapterId});
+    expect(requireGuide(result.canonical.chapters[0]!.screens[0]!.overlays[0]!).destination).toEqual({type:'screen',screenId:chapterId});
   }finally{f.doc.destroy();}
 });
 

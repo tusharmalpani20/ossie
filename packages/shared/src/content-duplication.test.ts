@@ -38,3 +38,23 @@ test('receipt retains immutable initial copy metadata and exact frozen proposal 
 test('receipt rejects foreign kind, current-state substitutions, noncanonical dates/IDs and private fields',()=>{
   for(const value of [{...receipt,operationId:operationId.toUpperCase()},{...receipt,createdAt:'2026-10-05T12:34:56Z'},{...receipt,createdAt:'2026-02-30T12:34:56.789Z'},{...receipt,createdAt:'2026-10-05T12:34:56.789+00:00'},{...receipt,historyId:'bad'},{...receipt,copy:{...receipt.copy,id:sourceId}},{...receipt,copy:{...receipt.copy,id:receipt.historyId}},{...receipt,copy:{...receipt.copy,id:receipt.auditEventId}},{...receipt,copy:{...receipt.copy,title:' New copy '}},{...receipt,copy:{...receipt.copy,revision:2}},{...receipt,copy:{...receipt.copy,generation:2}},{...receipt,copy:{...receipt.copy,kind:'demo'}},{...receipt,source:{...receipt.source,revision:0}},{...receipt,source:{...receipt.source,title:' '}},{...receipt,source:{...receipt.source,privateDraft:{}}},{...receipt,copy:{...receipt.copy,[Symbol('extra')]:true}},{...receipt,actorId:projectId},Object.assign(Object.create(null),receipt)])expect(validateContentDuplicateReceipt(value)).toBeNull();
 });
+
+test('mixed Demo review names nonzero CTA counts while legacy reviews keep exactly their old JSON fields', () => {
+  const legacy = { ...review, kind: 'demo' as const, counts: { chapters: 1, screens: 1, guides: 1 }, mediaCount: 1 };
+  const parsed = validateContentDuplicateReview(legacy);
+  expect(parsed).not.toBeNull();
+  expect(JSON.stringify(parsed?.counts)).toBe('{"chapters":1,"screens":1,"guides":1}');
+  expect(Object.hasOwn(parsed!.counts, 'ctas')).toBe(false);
+  const mixed = { ...legacy, counts: { ...legacy.counts, ctas: 2 } };
+  const accepted = validateContentDuplicateReview(mixed);
+  expect(accepted).toEqual(mixed);
+  expect(accepted?.counts).not.toBe(mixed.counts);
+  expect(validateContentDuplicateReview({ ...legacy, counts: { chapters: 1, screens: 1, guides: 0, ctas: 200 } })).not.toBeNull();
+  for (const ctas of [0, -1, 1.5, 201, NaN, '2', undefined])
+    expect(validateContentDuplicateReview({ ...legacy, counts: { ...legacy.counts, ctas } })).toBeNull();
+  expect(validateContentDuplicateReview({ ...legacy, counts: { chapters: 1, screens: 1, guides: 199, ctas: 2 } })).toBeNull();
+  expect(validateContentDuplicateReview({ ...legacy, mediaCount: 0, counts: { chapters: 1, screens: 0, guides: 0, ctas: 1 } })).toBeNull();
+  expect(validateContentDuplicateReview({ ...mixed, counts: { ...mixed.counts, [Symbol('alias')]: 1 } })).toBeNull();
+  expect(validateContentDuplicateReview({ ...mixed, counts: { ...mixed.counts, hidden: 1 } })).toBeNull();
+  expect(validateContentDuplicateReview({ ...review, counts: { ...review.counts, ctas: 1 } })).toBeNull();
+});

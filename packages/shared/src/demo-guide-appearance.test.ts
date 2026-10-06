@@ -1,3 +1,4 @@
+import { requireGuide } from './test-demo-guide';
 import { expect, test } from 'bun:test';
 import * as Y from 'yjs';
 import { buildCaptureDraft, createId, decodeDraft, deleteDemoGuide, restoreDemoGuide, demoGuideRecords, initialDemoGuide, getDraftGuideAppearance, getDraftGuideAppearanceMap, editDraftGuideAppearance, createDemoChapter, deleteDemoChapter, deleteDemoScreen } from './index';
@@ -6,7 +7,7 @@ function fixture() {
     Y.applyUpdate(doc, buildCaptureDraft('demo', 'Demo', '', [{ assetId: createId(), width: 800, height: 600, instruction: 'Guide', altText: 'Image', sourceUrl: null, click: { x: .25, y: .5 } }]).state);
     const draft = decodeDraft(Y.encodeStateAsUpdate(doc));
     if (draft.kind !== 'demo') throw Error();
-    const screen = draft.chapters[0]!.screens[0]!, guide = screen.overlays[0]!, map = (doc.getMap('draft').get('overlays') as Y.Map<Y.Map<unknown>>).get(guide.id)!;
+    const screen = draft.chapters[0]!.screens[0]!, guide = requireGuide(screen.overlays[0]!), map = (doc.getMap('draft').get('overlays') as Y.Map<Y.Map<unknown>>).get(guide.id)!;
     return { doc, screen, guide, map, draft: () => decodeDraft(Y.encodeStateAsUpdate(doc)), gap: { screenId: screen.id, previousGuideId: null, nextGuideId: null } };
 }
 test('legacy Guide bytes remain exact while nondefault appearance appends to the canonical payload and deletion retains it', () => {

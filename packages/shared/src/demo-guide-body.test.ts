@@ -1,3 +1,4 @@
+import { requireGuide } from './test-demo-guide';
 import { expect, test } from 'bun:test';
 import * as Y from 'yjs';
 import { materializeDraft } from './draft-validation';
@@ -12,7 +13,7 @@ test('capture installs retained plain text body and native actor editing remains
         const draft = decodeDraft(Y.encodeStateAsUpdate(f.doc));
         if (draft.kind !== 'demo')
             throw Error();
-        expect(draft.chapters[0]!.screens[0]!.overlays[0]!.body).toBe('First line\nEmoji 🐙');
+        expect(requireGuide(draft.chapters[0]!.screens[0]!.overlays[0]!).body).toBe('First line\nEmoji 🐙');
         undo.undo();
         expect(body.toString()).toBe('');
         expect(body._item!.id).toEqual(id);

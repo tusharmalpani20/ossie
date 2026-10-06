@@ -1,5 +1,5 @@
 import * as Y from 'yjs';
-import type { DemoGuide, DemoScreen } from './draft-types';
+import type { DemoOverlay, DemoScreen } from './draft-types';
 import { DRAFT_MAX_ACTIONS, DRAFT_MAX_STATE_BYTES, draftId, invalidDraft, materializeDraft } from './draft-validation';
 import { DocumentMoveConflict } from './document-ordering';
 import { validateDemoScreenPlacement, type DemoScreenPlacement } from './demo-screen-operations';
@@ -14,17 +14,28 @@ export function copiedDemoScreen(source: DemoScreen, newScreenId: string, newGui
     return {
         id: newScreenId, title: source.title, assetId: source.assetId, altText: source.altText,
         width: source.width, height: source.height, fit: source.fit,
-        overlays: source.overlays.map((guide, index) => ({
-            id: newGuideIds[index]!, type: guide.type, title: guide.title, body: guide.body,
-            accessibleText: guide.accessibleText, point: { ...guide.point }, trigger: guide.trigger, enabled: guide.enabled,
-            destination: guide.destination.type === 'screen' && guide.destination.screenId === source.id
-                ? { type: 'screen', screenId: newScreenId } : { ...guide.destination },
-            ...(guide.appearance && (guide.appearance.placement !== 'auto' || !guide.appearance.pointerVisible) ? { appearance: { ...guide.appearance } } : {}),
-        })),
+        overlays: source.overlays.map((guide, index): DemoOverlay => {
+            const destination = guide.destination.type === 'screen' && guide.destination.screenId === source.id
+                ? { type: 'screen' as const, screenId: newScreenId } : { ...guide.destination };
+            if (guide.type === 'cta') return { id: newGuideIds[index]!, type: 'cta', title: guide.title,
+                accessibleText: guide.accessibleText, rect: { ...guide.rect }, trigger: guide.trigger,
+                enabled: guide.enabled, destination, style: guide.style };
+            return { id: newGuideIds[index]!, type: guide.type, title: guide.title, body: guide.body,
+                accessibleText: guide.accessibleText, point: { ...guide.point }, trigger: guide.trigger, enabled: guide.enabled,
+                destination,
+                ...(guide.appearance && (guide.appearance.placement !== 'auto' || !guide.appearance.pointerVisible) ? { appearance: { ...guide.appearance } } : {}),
+            };
+        }),
         ...(source.crop ? { crop: { ...source.crop } } : {}),
     };
 }
-function guideMap(guide: DemoGuide, screenId: string): Y.Map<unknown> {
+function guideMap(guide: DemoOverlay, screenId: string): Y.Map<unknown> {
+    if (guide.type === 'cta') return new Y.Map<unknown>([
+        ['id', guide.id], ['type', guide.type], ['title', new Y.Text(guide.title)],
+        ['accessibleText', new Y.Text(guide.accessibleText)], ['rect', new Y.Map(Object.entries(guide.rect))],
+        ['trigger', guide.trigger], ['enabled', guide.enabled], ['destination', new Y.Map(Object.entries(guide.destination))],
+        ['style', guide.style], ['screenId', screenId], ['deleted', false],
+    ]);
     const entries: [string, unknown][] = [
         ['id', guide.id], ['type', guide.type], ['title', new Y.Text(guide.title)], ['body', new Y.Text(guide.body)],
         ['accessibleText', new Y.Text(guide.accessibleText)], ['point', new Y.Map(Object.entries(guide.point))],

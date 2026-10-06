@@ -6,7 +6,7 @@ export type ContentDuplicateProposal = {
 type ReviewSource = Omit<ContentDuplicateProposal, 'title' | 'kind'> & { projectId: string; mediaCount: number };
 export type ContentDuplicateReview = ReviewSource & (
   { kind: 'document'; counts: { sections: number; blocks: number; steps: number } }
-  | { kind: 'demo'; counts: { chapters: number; screens: number; guides: number } }
+  | { kind: 'demo'; counts: { chapters: number; screens: number; guides: number; ctas?: number } }
 );
 export type ContentDuplicateReceipt = {
   operationId: string; projectId: string;
@@ -56,10 +56,18 @@ export function validateContentDuplicateReview(value: unknown): ContentDuplicate
       || counts.steps > counts.blocks || review.mediaCount > counts.blocks) return null;
     return { ...common, kind: 'document', counts: { sections: counts.sections, blocks: counts.blocks, steps: counts.steps } };
   }
-  const counts = exact(review.counts, ['chapters', 'screens', 'guides']);
+  const ctaCounts = exact(review.counts, ['chapters', 'screens', 'guides', 'ctas']);
+  const counts = ctaCounts ?? exact(review.counts, ['chapters', 'screens', 'guides']);
+  let ctas = 0;
+  if (ctaCounts) {
+    if (!count(ctaCounts.ctas) || ctaCounts.ctas === 0) return null;
+    ctas = ctaCounts.ctas;
+  }
   if (!counts || !count(counts.chapters) || counts.chapters < 1 || !count(counts.screens) || !count(counts.guides)
-    || counts.screens === 0 && counts.guides !== 0 || counts.screens > 0 && review.mediaCount === 0 || review.mediaCount > counts.screens) return null;
-  return { ...common, kind: 'demo', counts: { chapters: counts.chapters, screens: counts.screens, guides: counts.guides } };
+    || counts.guides + ctas > 200
+    || counts.screens === 0 && (counts.guides !== 0 || ctaCounts !== null) || counts.screens > 0 && review.mediaCount === 0 || review.mediaCount > counts.screens) return null;
+  return { ...common, kind: 'demo', counts: { chapters: counts.chapters, screens: counts.screens, guides: counts.guides,
+    ...(ctaCounts ? { ctas } : {}) } };
 }
 
 /** The immutable creation outcome stays separate from the copy's later editable state. */

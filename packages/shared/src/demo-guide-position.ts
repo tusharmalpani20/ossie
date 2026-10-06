@@ -7,7 +7,7 @@ export type DemoGuidePoint = {
 /** Resolve only an active Guide; hidden Screen/Chapter units are immutable. */
 export function getDraftGuidePoint(doc: Y.Doc, guideId: string): Y.Map<number> {
     const id = draftId(guideId), draft = materializeDraft(doc);
-    if (draft.kind !== 'demo' || !draft.chapters.some(chapter => chapter.screens.some(screen => screen.overlays.some(guide => guide.id === id))))
+    if (draft.kind !== 'demo' || !draft.chapters.some(chapter => chapter.screens.some(screen => screen.overlays.some(guide => guide.type === 'guide' && guide.id === id))))
         return invalidDraft();
     const overlays = doc.getMap('draft').get('overlays') as Y.Map<Y.Map<unknown>>;
     return overlays.get(id)!.get('point') as Y.Map<number>;

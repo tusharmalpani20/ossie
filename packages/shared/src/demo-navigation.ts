@@ -35,7 +35,7 @@ export function resolveDemoGuideDestination(draft: DemoDraft, guideId: string): 
     const sequence = draft.chapters.flatMap(chapter => chapter.screens.map(screen => ({ chapter, screen })));
     const index = sequence.findIndex(({ screen }) => screen.overlays.some(g => g.id === guideId));
     if (index < 0)
-        throw new Error('This Guide is unavailable.');
+        throw new Error('This Overlay is unavailable.');
     const { chapter, screen } = sequence[index]!, guide = screen.overlays.find(g => g.id === guideId)!, destination = guide.destination;
     const base = { chapterId: chapter.id, screenId: screen.id, overlayId: guide.id, destination, targetScreenId: null, targetChapterId: null, url: null };
     if (destination.type === 'finish')

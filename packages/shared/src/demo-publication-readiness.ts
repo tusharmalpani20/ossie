@@ -4,7 +4,7 @@ import { demoNavigation, type DemoNavigationIssue } from './demo-navigation';
 export type DemoPublicationReadinessIssue =
   | { code: 'title-required'; location: { field: 'title' } }
   | { code: 'screen-alt-required'; location: { field: 'altText'; chapterId: string; screenId: string } }
-  | { code: 'guide-title-required' | 'guide-accessible-text-required'; location: { field: 'title' | 'accessibleText'; chapterId: string; screenId: string; overlayId: string } }
+  | { code: 'guide-title-required' | 'guide-accessible-text-required' | 'cta-title-required' | 'cta-accessible-text-required'; location: { field: 'title' | 'accessibleText'; chapterId: string; screenId: string; overlayId: string } }
   | { code: DemoNavigationIssue['type']; location: { field: 'chapters' | 'destination'; chapterId: string; screenId: string | null; overlayId: string | null } };
 
 export type DemoPublicationReadiness = {
@@ -30,8 +30,8 @@ export function demoPublicationReadiness(draft: DemoDraft): DemoPublicationReadi
       for (const overlay of screen.overlays) {
         counts.overlayCount++;
         const target = { chapterId: chapter.id, screenId: screen.id, overlayId: overlay.id };
-        if (!overlay.title.trim()) issues.push({ code: 'guide-title-required', location: { field: 'title', ...target } });
-        if (!overlay.accessibleText.trim()) issues.push({ code: 'guide-accessible-text-required', location: { field: 'accessibleText', ...target } });
+        if (!overlay.title.trim()) issues.push({ code: overlay.type === 'cta' ? 'cta-title-required' : 'guide-title-required', location: { field: 'title', ...target } });
+        if (!overlay.accessibleText.trim()) issues.push({ code: overlay.type === 'cta' ? 'cta-accessible-text-required' : 'guide-accessible-text-required', location: { field: 'accessibleText', ...target } });
       }
     }
   }

@@ -34,9 +34,9 @@ test("Ordering and destination originals/inverses have fixed readable mappings, 
     expect(demoHistoryOperationInfo(`content.draft.demo_guide_destination_${suffix}`, { changes: { url: "https://PRIVATE.test", screenId: "PRIVATE", chapterId: "PRIVATE" } })).toEqual({ type: "demo-guide-destination", label, summary: `${label}.` });
 });
 test("Filters expose exactly supported Demo families and each mapped operation has one filter", () => {
-  expect(DEMO_HISTORY_FILTERS.map(filter => filter.value)).toEqual(["all", "creation", "editing", "demo-chapter-insertion", "demo-chapter-deletion", "demo-chapter-order", "demo-screen-insertion", "demo-screen-duplication", "demo-screen-deletion", "demo-screen-replacement", "demo-screen-order", "demo-guide-insertion", "demo-guide-deletion", "demo-guide-destination", "restoration", "other"]);
-  expect(DEMO_HISTORY_OPERATIONS).toHaveLength(36);
-  expect(new Set(DEMO_HISTORY_OPERATIONS.map(info => info.operation)).size).toBe(36);
+  expect(DEMO_HISTORY_FILTERS.map(filter => filter.value)).toEqual(["all", "creation", "editing", "demo-chapter-insertion", "demo-chapter-deletion", "demo-chapter-order", "demo-screen-insertion", "demo-screen-duplication", "demo-screen-deletion", "demo-screen-replacement", "demo-screen-order", "demo-guide-insertion", "demo-guide-deletion", "demo-guide-destination", "demo-cta-insertion", "demo-cta-deletion", "demo-cta-editing", "restoration", "other"]);
+  expect(DEMO_HISTORY_OPERATIONS).toHaveLength(45);
+  expect(new Set(DEMO_HISTORY_OPERATIONS.map(info => info.operation)).size).toBe(45);
   for (const info of DEMO_HISTORY_OPERATIONS) expect(DEMO_HISTORY_FILTERS.some(filter => filter.value === info.type)).toBe(true);
 });
 
@@ -71,4 +71,15 @@ test('Screen screenshot replacement and inverses expose fixed labels without pri
     ['content.draft.demo_screen_replacement_redone', 'Demo Screen screenshot replacement redone'],
   ]) expect(demoHistoryOperationInfo(operation!, summary)).toEqual({ type: 'demo-screen-replacement', label, summary: `${label}.` });
   expect(DEMO_HISTORY_FILTERS).toContainEqual({ value: 'demo-screen-replacement', label: 'Screen screenshot replacement' });
+});
+
+test('CTA lifecycle and saved editing history use truthful fixed labels without private payloads', () => {
+  for (const [suffix, family, label] of [
+    ['created', 'insertion', 'CTA added'], ['removed', 'insertion', 'CTA insertion undone'],
+    ['restored', 'insertion', 'CTA insertion restored'], ['deleted', 'deletion', 'CTA deleted'],
+    ['delete_undone', 'deletion', 'CTA deletion undone'], ['delete_redone', 'deletion', 'CTA deletion redone'],
+    ['changed', 'editing', 'CTA changed'], ['change_undone', 'editing', 'CTA change undone'],
+    ['change_redone', 'editing', 'CTA change redone'],
+  ] as const) expect(demoHistoryOperationInfo(`content.draft.demo_cta_${suffix}`, { title: 'PRIVATE', rect: 'PRIVATE', url: 'PRIVATE' }))
+    .toEqual({ type: `demo-cta-${family}`, label, summary: `${label}.` });
 });

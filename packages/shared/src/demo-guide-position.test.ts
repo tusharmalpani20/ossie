@@ -1,3 +1,4 @@
+import { requireGuide } from './test-demo-guide';
 import { expect, test } from 'bun:test';
 import * as Y from 'yjs';
 import { ActorDraftUndo, buildCaptureDraft, buildBlankDraft, createId, decodeDraft, editDraftGuidePoint, getDraftGuidePoint, createDemoChapter, deleteDemoChapter, deleteDemoScreen } from './index';
@@ -7,7 +8,7 @@ function fixture() {
     const draft = decodeDraft(Y.encodeStateAsUpdate(doc));
     if (draft.kind !== 'demo')
         throw Error();
-    return { doc, chapterId: draft.chapters[0]!.id, screenId: draft.chapters[0]!.screens[0]!.id, guideId: draft.chapters[0]!.screens[0]!.overlays[0]!.id };
+    return { doc, chapterId: draft.chapters[0]!.id, screenId: draft.chapters[0]!.screens[0]!.id, guideId: requireGuide(draft.chapters[0]!.screens[0]!.overlays[0]!).id };
 }
 test('Guide point edits retain native identity, precise normalized values and unrelated payload', () => {
     const f = fixture();
@@ -18,8 +19,8 @@ test('Guide point edits retain native identity, precise normalized values and un
         const after = decodeDraft(Y.encodeStateAsUpdate(f.doc));
         if (after.kind !== 'demo' || before.kind !== 'demo')
             throw Error();
-        expect(after.chapters[0]!.screens[0]!.overlays[0]!.point).toEqual({ x: 0, y: 1 });
-        after.chapters[0]!.screens[0]!.overlays[0]!.point = before.chapters[0]!.screens[0]!.overlays[0]!.point;
+        expect(requireGuide(after.chapters[0]!.screens[0]!.overlays[0]!).point).toEqual({ x: 0, y: 1 });
+        requireGuide(after.chapters[0]!.screens[0]!.overlays[0]!).point = requireGuide(before.chapters[0]!.screens[0]!.overlays[0]!).point;
         expect(after).toEqual(before);
         const yId = point._map.get('y')!.id;
         editDraftGuidePoint(f.doc, f.guideId, { x: .123456789, y: 1 }, {});

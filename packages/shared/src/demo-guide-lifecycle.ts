@@ -39,7 +39,7 @@ export function demoGuideRecords(doc: Y.Doc): DemoGuideRecord[] {
     if (materializeDraft(doc).kind !== 'demo')
         return [];
     const root = doc.getMap('draft'), screens = root.get('screens') as Y.Map<Y.Map<unknown>>, guides = root.get('overlays') as Y.Map<Y.Map<unknown>>;
-    return [...guides].map(([id, map]) => {
+    return [...guides].filter(([, map]) => map.get('type') === 'guide').map(([id, map]) => {
         const owner = map.get('screenId') as string | undefined;
         const screenId = owner ?? [...screens].find(([, s]) => (s.get('overlayOrder') as Y.Array<string>).toArray().includes(id))?.[0];
         if (!screenId)
@@ -52,7 +52,7 @@ export function demoGuidePlacement(draft: DemoDraft, id: string): DemoGuidePlace
     for (const c of draft.chapters)
         for (const s of c.screens) {
             const i = s.overlays.findIndex(g => g.id === id);
-            if (i >= 0)
+            if (i >= 0 && s.overlays[i]!.type === 'guide')
                 return { screenId: s.id, previousGuideId: s.overlays[i - 1]?.id ?? null, nextGuideId: s.overlays[i + 1]?.id ?? null };
         }
     throw new DocumentMoveConflict();

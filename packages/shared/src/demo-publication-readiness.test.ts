@@ -1,3 +1,4 @@
+import { requireGuide } from './test-demo-guide';
 import { expect, test } from 'bun:test';
 import * as Y from 'yjs';
 import { buildCaptureDraft, decodeDraft } from './draft';
@@ -13,7 +14,7 @@ function seed(assets = [createId(), createId()]) {
 }
 function demo(): DemoDraft { const source = seed().canonical; if (source.kind !== 'demo') throw Error('Expected Demo'); return source; }
 function first(source: DemoDraft): DemoScreen { return source.chapters[0]!.screens[0]!; }
-function guide(source: DemoDraft): DemoGuide { return first(source).overlays[0]!; }
+function guide(source: DemoDraft): DemoGuide { return requireGuide(first(source).overlays[0]!); }
 
 test('visible strict decode counts every Chapter/Screen/Guide and sorted distinct original IDs without rewriting crop', () => {
   const a = createId(), z = createId(), doc = new Y.Doc();
@@ -80,15 +81,15 @@ test('broken destinations on even unreachable Guides retain exact Guide and dest
     const source = demo(), chapterId = source.chapters[0]!.id, screen = source.chapters[0]!.screens[1]!;
     guide(source).destination = { type: 'finish' };
     source.chapters.push({ id: emptyChapterId, title: 'Empty', screens: [] });
-    screen.overlays[0]!.destination = destination;
-    expect(demoPublicationReadiness(source).issues).toEqual([{ code, location: { field: 'destination', chapterId, screenId: screen.id, overlayId: screen.overlays[0]!.id } }]);
+    requireGuide(screen.overlays[0]!).destination = destination;
+    expect(demoPublicationReadiness(source).issues).toEqual([{ code, location: { field: 'destination', chapterId, screenId: screen.id, overlayId: requireGuide(screen.overlays[0]!).id } }]);
   }
 });
 
 test('cycle with a reachable Finish is allowed, but external-only paths and inaccessible Finish cannot qualify', () => {
   const source = demo(), second = source.chapters[0]!.screens[1]!;
-  second.overlays[0]!.destination = { type: 'screen', screenId: first(source).id };
-  second.overlays.push({ ...structuredClone(second.overlays[0]!), id: createId(), destination: { type: 'finish' } });
+  requireGuide(second.overlays[0]!).destination = { type: 'screen', screenId: first(source).id };
+  second.overlays.push({ ...structuredClone(requireGuide(second.overlays[0]!)), id: createId(), destination: { type: 'finish' } });
   expect(demoPublicationReadiness(source).ready).toBe(true);
   guide(source).destination = { type: 'url', url: 'https://example.test/reference' };
   expect(demoPublicationReadiness(source).issues).toEqual([{ code: 'no-reachable-finish', location: { field: 'destination', chapterId: source.chapters[0]!.id, screenId: first(source).id, overlayId: null } }]);

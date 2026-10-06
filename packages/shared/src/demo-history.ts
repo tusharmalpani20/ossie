@@ -3,7 +3,8 @@ export type DemoHistoryType =
   | "creation" | "editing" | "restoration" | "other"
   | "demo-chapter-insertion" | "demo-chapter-deletion" | "demo-chapter-order"
   | "demo-screen-insertion" | "demo-screen-deletion" | "demo-screen-replacement" | "demo-screen-order" | "demo-screen-duplication"
-  | "demo-guide-insertion" | "demo-guide-deletion" | "demo-guide-destination";
+  | "demo-guide-insertion" | "demo-guide-deletion" | "demo-guide-destination"
+  | "demo-cta-insertion" | "demo-cta-deletion" | "demo-cta-editing";
 export type DemoHistoryContext = {
   id: string;
   projectId: string;
@@ -66,6 +67,9 @@ export const DEMO_HISTORY_FILTERS: ReadonlyArray<{ value: DemoHistoryType | "all
   { value: "demo-guide-insertion", label: "Guide insertion" },
   { value: "demo-guide-deletion", label: "Guide deletion" },
   { value: "demo-guide-destination", label: "Guide destination" },
+  { value: "demo-cta-insertion", label: "CTA insertion" },
+  { value: "demo-cta-deletion", label: "CTA deletion" },
+  { value: "demo-cta-editing", label: "CTA editing" },
   { value: "restoration", label: "Restoration" },
   { value: "other", label: "Other changes" },
 ];
@@ -97,6 +101,15 @@ export const DEMO_HISTORY_OPERATIONS: ReadonlyArray<{ operation: string; type: D
   { operation: "content.draft.demo_screen_moved", type: "demo-screen-order", label: "Demo Screen moved" },
   { operation: "content.draft.demo_screen_move_undone", type: "demo-screen-order", label: "Demo Screen move undone" },
   { operation: "content.draft.demo_screen_move_redone", type: "demo-screen-order", label: "Demo Screen move redone" },
+  { operation: "content.draft.demo_cta_created", type: "demo-cta-insertion", label: "CTA added" },
+  { operation: "content.draft.demo_cta_removed", type: "demo-cta-insertion", label: "CTA insertion undone" },
+  { operation: "content.draft.demo_cta_restored", type: "demo-cta-insertion", label: "CTA insertion restored" },
+  { operation: "content.draft.demo_cta_deleted", type: "demo-cta-deletion", label: "CTA deleted" },
+  { operation: "content.draft.demo_cta_delete_undone", type: "demo-cta-deletion", label: "CTA deletion undone" },
+  { operation: "content.draft.demo_cta_delete_redone", type: "demo-cta-deletion", label: "CTA deletion redone" },
+  { operation: "content.draft.demo_cta_changed", type: "demo-cta-editing", label: "CTA changed" },
+  { operation: "content.draft.demo_cta_change_undone", type: "demo-cta-editing", label: "CTA change undone" },
+  { operation: "content.draft.demo_cta_change_redone", type: "demo-cta-editing", label: "CTA change redone" },
   { operation: "content.draft.demo_guide_created", type: "demo-guide-insertion", label: "Guide added" },
   { operation: "content.draft.demo_guide_removed", type: "demo-guide-insertion", label: "Guide insertion undone" },
   { operation: "content.draft.demo_guide_restored", type: "demo-guide-insertion", label: "Guide insertion restored" },

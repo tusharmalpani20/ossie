@@ -1,6 +1,6 @@
 import * as Y from 'yjs';
 import type { DemoScreen } from './draft-types';
-import { DRAFT_MAX_STATE_BYTES, draftDimension, draftId, draftString, invalidDraft, materializeDemoGuide, materializeDraft } from './draft-validation';
+import { DRAFT_MAX_STATE_BYTES, draftDimension, draftId, draftString, invalidDraft, materializeDemoOverlay, materializeDraft } from './draft-validation';
 import { DocumentMoveConflict } from './document-ordering';
 import { validateDocumentCrop } from './document-annotations';
 
@@ -47,7 +47,7 @@ function validateTarget(doc: Y.Doc, before: DemoScreen, target: DemoScreen) {
     if (!same(beforeIds.filter(id => nextSet.has(id)), targetIds.filter(id => oldSet.has(id)))) throw new DocumentMoveConflict();
     for (const guide of target.overlays) {
         const map = guides.get(guide.id);
-        if (!map || !same(materializeDemoGuide(guide.id, map), guide)) throw new DocumentMoveConflict();
+        if (!map || !same(materializeDemoOverlay(guide.id, map), guide)) throw new DocumentMoveConflict();
         if (!oldSet.has(guide.id) && (map.get('deleted') !== true || map.get('screenId') !== before.id)) throw new DocumentMoveConflict();
     }
 }

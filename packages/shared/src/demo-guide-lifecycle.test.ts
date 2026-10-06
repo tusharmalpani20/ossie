@@ -1,3 +1,4 @@
+import { requireGuide } from './test-demo-guide';
 import { expect, test } from 'bun:test';
 import * as Y from 'yjs';
 import { buildCaptureDraft, createId, decodeDraft } from './index';
@@ -44,7 +45,7 @@ test('create/hide/restore keeps all containers and excludes private metadata fro
         expect([map._item!.id, ...['title', 'accessibleText', 'body', 'point', 'destination'].map(k => (map.get(k) as Y.AbstractType<unknown>)._item!.id)]).toEqual(ids);
         const original = demoGuideRecords(f.doc).find(r => r.id === f.screen.overlays[0]!.id)!;
         expect(original.managed).toBe(false);
-        expect(original.guide).toEqual(f.screen.overlays[0]!);
+        expect(original.guide).toEqual(requireGuide(f.screen.overlays[0]!));
     }
     finally {
         f.doc.destroy();

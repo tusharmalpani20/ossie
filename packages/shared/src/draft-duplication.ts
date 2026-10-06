@@ -49,7 +49,7 @@ export function buildDuplicateDraft(source: Uint8Array, newTitle: string, alloca
     const mapped = (id: string) => identities.get(id)!;
     const order = (ids: string[]) => { const value = new Y.Array<string>(); value.insert(0, ids); return value; };
     const recordCopy = (record: Y.Map<unknown>, id: string, overrides: Record<string, unknown> = {}, omit: string[] = []) =>
-      new Y.Map([...record.entries()].filter(([key]) => key !== 'deleted' && !omit.includes(key)).map(([key, value]): [string, unknown] =>
+      new Y.Map([...record.entries()].filter(([key]) => (key !== 'deleted' || Object.hasOwn(overrides, 'deleted')) && !omit.includes(key)).map(([key, value]): [string, unknown] =>
         [key, key === 'id' ? id : Object.hasOwn(overrides, key) ? overrides[key] : cloneNativeValue(value)]));
     for (const field of draft.kind === 'document' ? ['schemaVersion', 'kind', 'summary', 'cover', 'locale', 'icon', 'tags'] : ['schemaVersion', 'kind', 'summary', 'cover'])
       target.set(field, cloneNativeValue(root.get(field)));
@@ -84,7 +84,11 @@ export function buildDuplicateDraft(source: Uint8Array, newTitle: string, alloca
             // stay literal and were reserved before allocation, so remain broken.
             if (destination.type === 'screen' && copiedScreens.has(destination.screenId)) destination.screenId = mapped(destination.screenId);
             if (destination.type === 'chapter' && copiedChapters.has(destination.chapterId)) destination.chapterId = mapped(destination.chapterId);
-            guides.set(mapped(guide.id), recordCopy(records('overlays').get(guide.id)!, mapped(guide.id), { destination: new Y.Map(Object.entries(destination)) }, ['screenId']));
+            const overrides: Record<string, unknown> = { destination: new Y.Map(Object.entries(destination)) };
+            // CTAs always retain explicit native ownership, unlike legacy captured Guides.
+            if (guide.type === 'cta') { overrides.screenId = mapped(screen.id); overrides.deleted = false; }
+            const copied = recordCopy(records('overlays').get(guide.id)!, mapped(guide.id), overrides, guide.type === 'guide' ? ['screenId'] : []);
+            guides.set(mapped(guide.id), copied);
           }
         }
       }

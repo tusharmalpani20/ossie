@@ -33,7 +33,7 @@ export function validateDemoGuideDestination(value: unknown): DemoGuideDestinati
 }
 export function getDraftGuideDestination(doc: Y.Doc, guideId: string): Y.Map<unknown> {
     const id = draftId(guideId), draft = materializeDraft(doc);
-    if (draft.kind !== 'demo' || !draft.chapters.some(c => c.screens.some(s => s.overlays.some(g => g.id === id))))
+    if (draft.kind !== 'demo' || !draft.chapters.some(c => c.screens.some(s => s.overlays.some(g => g.type === 'guide' && g.id === id))))
         return invalidDraft();
     return ((doc.getMap('draft').get('overlays') as Y.Map<Y.Map<unknown>>).get(id)!.get('destination')) as Y.Map<unknown>;
 }

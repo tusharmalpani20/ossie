@@ -1,3 +1,4 @@
+import { requireGuide } from './test-demo-guide';
 import { expect, test } from 'bun:test';
 import * as Y from 'yjs';
 import { buildCaptureDraft, createId, decodeDraft, createDemoGuide, deleteDemoGuide, deleteDemoScreen, demoScreenPlacement } from './index';
@@ -16,13 +17,13 @@ function writeText(map: Y.Map<unknown>, key: string, value: string) { const text
 test('duplication copies exact payload into independent managed native containers and remaps only self destinations', () => {
     const f = fixture();
     try {
-        const sourceMap = f.screens.get(f.source.id)!, first = f.guides.get(f.source.overlays[0]!.id)!;
+        const sourceMap = f.screens.get(f.source.id)!, first = f.guides.get(requireGuide(f.source.overlays[0]!).id)!;
         writeText(sourceMap, 'title', '  Résumé 🐙  '); writeText(sourceMap, 'altText', '  Original image  ');
         writeText(first, 'title', '  Click 🐙  '); writeText(first, 'accessibleText', '  Read this  ');
         first.set('body', new Y.Text('  First line\nSecond line 🐙  ')); first.set('bubblePlacement', 'left'); first.set('pointerVisible', false);
         first.set('destination', new Y.Map([['type', 'screen'], ['screenId', f.source.id]]));
         const destinations: DemoGuideDestination[] = [{ type: 'screen', screenId: createId() }, { type: 'chapter', chapterId: createId() }, { type: 'url', url: 'https://example.com/path?q=1#target' }, { type: 'next' }, { type: 'finish' }];
-        let previous = f.source.overlays[0]!.id;
+        let previous = requireGuide(f.source.overlays[0]!).id;
         for (const destination of destinations) {
             const id = createId(); createDemoGuide(f.doc, id, { title: 'Other', accessibleText: 'Other', point: { x: 0, y: 1 }, destination }, { screenId: f.source.id, previousGuideId: previous, nextGuideId: null }, {}); previous = id;
         }
@@ -35,7 +36,7 @@ test('duplication copies exact payload into independent managed native container
         expect(copy.get('deleted')).toBe(false);
         for (const field of ['title', 'altText', 'overlayOrder']) expect(copy.get(field)).not.toBe(sourceMap.get(field));
         for (let i = 0; i < ids.length; i++) {
-            const guide = f.guides.get(ids[i]!)!, source = f.guides.get(original.overlays[i]!.id)!;
+            const guide = f.guides.get(ids[i]!)!, source = f.guides.get(requireGuide(original.overlays[i]!).id)!;
             expect(guide.get('screenId')).toBe(newId); expect(guide.get('deleted')).toBe(false);
             for (const field of ['title', 'body', 'accessibleText', 'point', 'destination']) { expect(guide.get(field)).toBeInstanceOf(Y.AbstractType); expect(guide.get(field)).not.toBe(source.get(field)); }
         }
@@ -48,8 +49,8 @@ test('duplication copies exact payload into independent managed native container
 test('independently hidden Guides are excluded and an empty visible Screen copies without invented Guides', () => {
     const f = fixture();
     try {
-        deleteDemoGuide(f.doc, f.source.overlays[0]!.id, { screenId: f.source.id, previousGuideId: null, nextGuideId: null }, {});
-        const hidden = f.guides.get(f.source.overlays[0]!.id)!, hiddenJSON = hidden.toJSON();
+        deleteDemoGuide(f.doc, requireGuide(f.source.overlays[0]!).id, { screenId: f.source.id, previousGuideId: null, nextGuideId: null }, {});
+        const hidden = f.guides.get(requireGuide(f.source.overlays[0]!).id)!, hiddenJSON = hidden.toJSON();
         const id = createId(); const result = duplicateDemoScreen(f.doc, id, f.source.id, [], f.placement, {});
         expect(result.screen).toEqual({ ...f.source, id, overlays: [] });
         expect(f.guides.size).toBe(1); expect(hidden.toJSON()).toEqual(hiddenJSON);
@@ -82,15 +83,15 @@ test('pure copy owns nested values, retains terminal Next, and rejects source id
     const f = fixture();
     try {
         const source = f.source, id = createId(), guideId = createId();
-        source.overlays[0]!.destination = { type: 'next' };
-        source.overlays[0]!.appearance = { placement: 'right', pointerVisible: true };
+        requireGuide(source.overlays[0]!).destination = { type: 'next' };
+        requireGuide(source.overlays[0]!).appearance = { placement: 'right', pointerVisible: true };
         const copy = copiedDemoScreen(source, id, [guideId]);
-        expect(copy).toEqual({ ...source, id, overlays: [{ ...source.overlays[0]!, id: guideId }] });
-        copy.overlays[0]!.point.x = 1; copy.overlays[0]!.appearance!.placement = 'left';
-        expect(source.overlays[0]!.point.x).toBe(.25); expect(source.overlays[0]!.appearance!.placement).toBe('right');
-        for (const [screenId, guideIds] of [[source.id, [guideId]], [id, [source.id]], [id, [source.overlays[0]!.id]]] as [string, string[]][]) expect(() => copiedDemoScreen(source, screenId, guideIds)).toThrow();
-        const first = f.guides.get(source.overlays[0]!.id)!; first.set('destination', new Y.Map([['type', 'next']]));
-        expect(duplicateDemoScreen(f.doc, id, source.id, [guideId], f.placement, {}).screen.overlays[0]!.destination).toEqual({ type: 'next' });
+        expect(copy).toEqual({ ...source, id, overlays: [{ ...requireGuide(source.overlays[0]!), id: guideId }] });
+        requireGuide(copy.overlays[0]!).point.x = 1; requireGuide(copy.overlays[0]!).appearance!.placement = 'left';
+        expect(requireGuide(source.overlays[0]!).point.x).toBe(.25); expect(requireGuide(source.overlays[0]!).appearance!.placement).toBe('right');
+        for (const [screenId, guideIds] of [[source.id, [guideId]], [id, [source.id]], [id, [requireGuide(source.overlays[0]!).id]]] as [string, string[]][]) expect(() => copiedDemoScreen(source, screenId, guideIds)).toThrow();
+        const first = f.guides.get(requireGuide(source.overlays[0]!).id)!; first.set('destination', new Y.Map([['type', 'next']]));
+        expect(requireGuide(duplicateDemoScreen(f.doc, id, source.id, [guideId], f.placement, {}).screen.overlays[0]!).destination).toEqual({ type: 'next' });
     } finally { f.doc.destroy(); }
 });
 test('retained Guide record limit includes hidden records before duplication', () => {
@@ -98,8 +99,8 @@ test('retained Guide record limit includes hidden records before duplication', (
     try {
         for (let i = 1; i < 200; i++) {
             const id = createId();
-            createDemoGuide(f.doc, id, { title: 'Hidden', accessibleText: 'Hidden', point: { x: .5, y: .5 }, destination: { type: 'finish' } }, { screenId: f.source.id, previousGuideId: f.source.overlays[0]!.id, nextGuideId: null }, {});
-            deleteDemoGuide(f.doc, id, { screenId: f.source.id, previousGuideId: f.source.overlays[0]!.id, nextGuideId: null }, {});
+            createDemoGuide(f.doc, id, { title: 'Hidden', accessibleText: 'Hidden', point: { x: .5, y: .5 }, destination: { type: 'finish' } }, { screenId: f.source.id, previousGuideId: requireGuide(f.source.overlays[0]!).id, nextGuideId: null }, {});
+            deleteDemoGuide(f.doc, id, { screenId: f.source.id, previousGuideId: requireGuide(f.source.overlays[0]!).id, nextGuideId: null }, {});
         }
         const before = Y.encodeStateAsUpdate(f.doc);
         expect(() => duplicateDemoScreen(f.doc, createId(), f.source.id, [createId()], f.placement, {})).toThrow();
@@ -109,7 +110,7 @@ test('retained Guide record limit includes hidden records before duplication', (
 test('complete canonical payload budget is checked before caller mutation', () => {
     const f = fixture();
     try {
-        let previous = f.source.overlays[0]!.id;
+        let previous = requireGuide(f.source.overlays[0]!).id;
         f.guides.get(previous)!.set('body', new Y.Text('x'.repeat(100_000)));
         for (let i = 1; i < 6; i++) {
             const id = createId();
@@ -126,7 +127,7 @@ test('retained native tombstones count toward encoded byte budget before duplica
     const f = fixture();
     try {
         f.doc.gc = false;
-        const body = new Y.Text(); f.guides.get(f.source.overlays[0]!.id)!.set('body', body);
+        const body = new Y.Text(); f.guides.get(requireGuide(f.source.overlays[0]!).id)!.set('body', body);
         for (let i = 0; i < 20; i++) { if (body.length) body.delete(0, body.length); body.insert(0, 'x'.repeat(100_000)); }
         const before = Y.encodeStateAsUpdate(f.doc);
         expect(before.byteLength).toBeLessThan(2 * 1024 * 1024); expect(f.draft().kind).toBe('demo');
@@ -139,11 +140,11 @@ test('pure copy keeps default appearance omitted and owns nondefault pointer-onl
     const f = fixture();
     try {
         const source = f.source;
-        source.overlays[0]!.appearance = { placement: 'auto', pointerVisible: true };
-        expect(copiedDemoScreen(source, createId(), [createId()]).overlays[0]!.appearance).toBeUndefined();
-        source.overlays[0]!.appearance.pointerVisible = false;
+        requireGuide(source.overlays[0]!).appearance = { placement: 'auto', pointerVisible: true };
+        expect(requireGuide(copiedDemoScreen(source, createId(), [createId()]).overlays[0]!).appearance).toBeUndefined();
+        requireGuide(source.overlays[0]!).appearance!.pointerVisible = false;
         const copy = copiedDemoScreen(source, createId(), [createId()]);
-        expect(copy.overlays[0]!.appearance).toEqual({ placement: 'auto', pointerVisible: false });
-        expect(copy.overlays[0]!.appearance).not.toBe(source.overlays[0]!.appearance);
+        expect(requireGuide(copy.overlays[0]!).appearance).toEqual({ placement: 'auto', pointerVisible: false });
+        expect(requireGuide(copy.overlays[0]!).appearance).not.toBe(requireGuide(source.overlays[0]!).appearance);
     } finally { f.doc.destroy(); }
 });

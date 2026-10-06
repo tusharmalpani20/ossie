@@ -6,7 +6,7 @@ export function prepareDemoGuideBodies(doc: Y.Doc): boolean {
     if (before.kind !== 'demo')
         return false;
     const overlays = doc.getMap('draft').get('overlays') as Y.Map<Y.Map<unknown>>;
-    const pending = [...overlays.values()].filter(guide => guide.get('body') === '');
+    const pending = [...overlays.values()].filter(guide => guide.get('type') === 'guide' && guide.get('body') === '');
     if (!pending.length)
         return false;
     doc.transact(() => { for (const guide of pending)

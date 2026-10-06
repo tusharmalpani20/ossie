@@ -4,7 +4,7 @@ import { draftId, invalidDraft, materializeDraft } from './draft-validation';
 /** Only visible Guides are editable; retained hidden units remain immutable. */
 export function getDraftGuideAppearanceMap(doc: Y.Doc, guideId: string): Y.Map<unknown> {
     const id = draftId(guideId), draft = materializeDraft(doc);
-    if (draft.kind !== 'demo' || !draft.chapters.some(chapter => chapter.screens.some(screen => screen.overlays.some(guide => guide.id === id)))) return invalidDraft();
+    if (draft.kind !== 'demo' || !draft.chapters.some(chapter => chapter.screens.some(screen => screen.overlays.some(guide => guide.type === 'guide' && guide.id === id)))) return invalidDraft();
     return (doc.getMap('draft').get('overlays') as Y.Map<Y.Map<unknown>>).get(id)!;
 }
 export function getDraftGuideAppearance(doc: Y.Doc, guideId: string): DemoGuideAppearance {
