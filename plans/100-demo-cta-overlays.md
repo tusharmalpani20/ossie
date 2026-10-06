@@ -88,6 +88,24 @@ Highlight/Text/welcome/finish card authoring remains subsequent full-goal work.
 
 ## Verification and completion
 
+### Fresh actual editor acceptance106
+
+Use only `/tmp/ossie-cta-editor-106` and a fresh
+`ossie_cta_editor_106_<uuid>` schema, literal001–056+059–061 migrations,
+synthetic two-account Demo and genuinely uploaded landscape/portrait PNGs.
+Serve the already-built portal and production API/provider from the same
+loopback origin, with static source hashes and a fixed ten-minute lifetime.
+No057/058, older cohort, public Link/Publication, capture admission or full purge
+write is included. Private auth stays0600 outside Git. A named owned browser
+may edit only this synthetic Demo; exact receipt/state/history/audit/media proofs
+are read-only. Guarded close removes only new106 schema/media/auth/listeners,
+retaining source identity, baseline/final proof and terminal cleanup state.
+Never restart or extend106. Verify native keyboard placement/focus, both widths,
+all proposed destinations, Add/Delete and Undo/Redo, label autosave/native Undo,
+source geometry through zoom and permission/recovery boundaries as feasible.
+Separate source tests remain the evidence for unexercised failures; no fixture
+acceptance is claimed before actual browser and independent SQL proof.
+
 Next editor increment adds one local CTA rectangle mode, reviewed five-destination
 creation and full literal deletion. Placement remains a local proposal until Add;
 stage geometry uses source bounds, with44px move/resize handles, keyboard arrows,
