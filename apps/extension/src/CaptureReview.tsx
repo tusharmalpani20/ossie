@@ -48,13 +48,14 @@ export function CaptureReview({
     [loading, setLoading] = useState(true),
     [error, setError] = useState(""),
     [fields, setFields] = useState<Record<string, string>>({}),
-    [preview, setPreview] = useState<string | null>(null),
+    [preview, setPreview] = useState<{ dataUrl: string; actionId: string; retry: number; request: number } | null>(null),
     [previewLoading, setPreviewLoading] = useState(false),
     [previewError, setPreviewError] = useState(""),
     [retry, setRetry] = useState(0),
     [previewRetry, setPreviewRetry] = useState(0);
   const [proposal, setProposal] = useState<CaptureFinishProposal | null>(null);
   const [proposalContext, setProposalContext] = useState<string | null>(null);
+  const [loadedPreview, setLoadedPreview] = useState<number | null>(null);
   const alive = useRef(false),
     epoch = useRef(0),
     previewReads = useRef(0),
@@ -137,6 +138,7 @@ export function CaptureReview({
   useEffect(() => {
     const sequence = ++previewReads.current;
     setPreview(null);
+    setLoadedPreview(null);
     setPreviewError("");
     if (!active) return;
     setPreviewLoading(true);
@@ -152,7 +154,7 @@ export function CaptureReview({
           throw new Error(
             "This screenshot preview could not be safely displayed.",
           );
-        setPreview(result.dataUrl);
+        setPreview({ dataUrl: result.dataUrl, actionId: active.actionId, retry: previewRetry, request: sequence });
       })
       .catch((failure) => {
         if (alive.current && sequence === previewReads.current)
@@ -163,6 +165,9 @@ export function CaptureReview({
           setPreviewLoading(false);
       });
   }, [active?.actionId, previewRetry]);
+  // Selection can render before its effect clears the previous image. Never pair
+  // another event's screenshot (or late image callback) with this event's point.
+  const currentPreview = preview?.actionId === active?.actionId && preview?.retry === previewRetry ? preview : null;
   function edit(field: "instruction" | "altText", value: string) {
     if (disabled || !active) return;
     setItems((rows) =>
@@ -341,15 +346,34 @@ export function CaptureReview({
                 {capture.scope.kind === "document" ? "Step" : "Screen"}{" "}
                 {index + 1}
               </h3>
-              {preview ? (
-                <img
-                  src={preview}
-                  alt={
-                    active.altText ||
-                    "Captured screenshot awaiting a description"
-                  }
-                  className="capture-preview"
-                />
+              {currentPreview ? (
+                <div className="capture-preview-frame">
+                  <img
+                    key={currentPreview.request}
+                    src={currentPreview.dataUrl}
+                    alt={
+                      active.altText ||
+                      "Captured screenshot awaiting a description"
+                    }
+                    className="capture-preview"
+                    onLoad={() => {
+                      if (currentPreview.request === previewReads.current) setLoadedPreview(currentPreview.request);
+                    }}
+                    onError={() => {
+                      if (currentPreview.request !== previewReads.current) return;
+                      setPreview(null);
+                      setPreviewError("This screenshot preview could not be displayed.");
+                    }}
+                  />
+                  {loadedPreview === currentPreview.request && (
+                    <div className="capture-click-layer" aria-hidden="true">
+                      <span className="capture-click-marker" style={{
+                        left: `${active.source.click.x * 100}%`,
+                        top: `${active.source.click.y * 100}%`,
+                      }} />
+                    </div>
+                  )}
+                </div>
               ) : previewLoading ? (
                 <p role="status">Loading screenshot preview…</p>
               ) : (
@@ -366,6 +390,14 @@ export function CaptureReview({
                   </Button>
                 </div>
               )}
+              <div className="capture-event-metadata">
+                <p>Captured action {active.source.sequence} · Confirmed saved</p>
+                <p>Captured: <time dateTime={active.source.capturedAt}>
+                  {active.source.capturedAt.replace("T", " ").replace("Z", " UTC")}
+                </time></p>
+                <p>Viewport: {active.source.viewport.width} × {active.source.viewport.height} px</p>
+                <p>Click: {(active.source.click.x * 100).toFixed(1)}% across, {(active.source.click.y * 100).toFixed(1)}% down</p>
+              </div>
               <div className="capture-reorder">
                 <Button
                   variant="neutral"

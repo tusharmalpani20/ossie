@@ -133,6 +133,33 @@
   border-radius: var(--radius);
   background: var(--surface);
 }
+.capture-preview-frame {
+  position: relative;
+}
+.capture-click-layer {
+  position: absolute;
+  /* Match the image content, excluding its two-pixel border. Edge clicks clip
+     naturally rather than moving the recorded point inside the screenshot. */
+  inset: 2px;
+  overflow: hidden;
+  border-radius: var(--radius);
+  pointer-events: none;
+}
+.capture-click-marker {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border: 3px solid var(--border);
+  border-radius: 50%;
+  background: var(--main);
+  box-shadow: 0 0 0 2px var(--surface);
+  transform: translate(-50%, -50%);
+}
+.capture-event-metadata {
+  font-size: 12px;
+  color: var(--muted-ink);
+  overflow-wrap: anywhere;
+}
 .capture-reorder {
   display: flex;
   flex-wrap: wrap;

@@ -32,9 +32,11 @@ code that is present and mounted. This audit starts no application/SQL/browser.
    exists, but actual Start is disabled and Finish is new-only. Complete durable
    destination freezing, atomic insertion, Demo parent/gap controls and recovery.
 2. **Complete extension review and recents.** Current review edits instruction/alt,
-   order and exclusion. It still lacks annotation/redaction/retake and some event
-   metadata. New Document
-   source-link inclusion now has mounted UI, Finish/recovery contracts and bounded
+   order and exclusion. It still lacks annotation/redaction/retake and recents.
+   Event metadata now has validated UTC time, viewport,
+   original sequence and a loaded-image click marker with bounded component proof
+   in plan104. New Document source-link inclusion now has mounted UI,
+   Finish/recovery contracts and bounded
    component checks in plan103; native extension/database acceptance remains.
    Mounted recent Documents/Demos are absent. Retake is specified “where supported”; do not silently count it as built.
 3. **User-authored Demo crop/fit.** Optional geometry/coordinate compatibility exists;
@@ -60,8 +62,8 @@ code that is present and mounted. This audit starts no application/SQL/browser.
 - **Full editor and current distribution integration:** fresh Note 121 passes
   **9 tests / 812 assertions** through real HTTP/providers/PostgreSQL. Its identities,
   all 501 sealed inputs and exact cleanup are verified. It proves bounded Draft
-  behavior; mounted two-account production editor124 records eighteen verified revisions and one refused inverse. Fresh125 verifies both older inverse refusals, bounded desktop/narrow/keyboard checks and normal early cleanup. Its two axe scans have zero violations/two incomplete categories; current Doop comparison is blocked by sign-in. Earlier124 scheduled cleanup failed and separate exact-owned recovery succeeded;125 does not reproduce the scheduled signal race. Full-editor acceptance for all-block duplication (slice094), multi-Chapter
-  fences, newer Overlay publishing/public playback and broader access/generation/
+  behavior; mounted two-account production editor124 records eighteen verified revisions and one refused inverse. Fresh125 verifies both older inverse refusals, bounded desktop/narrow/keyboard checks and normal early cleanup. Its two axe scans have zero violations/two incomplete categories; current Doop comparison is blocked by sign-in. Earlier124 scheduled cleanup failed and separate exact-owned recovery succeeded;125 does not reproduce the scheduled signal race. Full-editor acceptance for all-block duplication (slice094), broader mixed-feature Chapter
+  fences (125 already verifies the two older Note inverse barriers), newer Overlay publishing/public playback and broader access/generation/
   failed-media boundaries still require appropriate actual checks.
 - **Cross-product design/accessibility:** many individual Doop and scoped browser
   checks exist, but every required state/width/theme/keyboard/200% zoom combination
@@ -75,7 +77,7 @@ code that is present and mounted. This audit starts no application/SQL/browser.
 ## Evidence and ongoing work
 
 Latest required `bun run check` exits 0 in
-/tmp/ossie-markdown-literal-url-workspace-075.log; that command runs workspace
+/tmp/ossie-metadata-104-final-format-workspace.log; that command runs workspace
 typechecks and builds, not the complete test suite. Selected meaningful test and
 runtime evidence is recorded by each slice. Current source audits are retained in
 /tmp/ossie-progress-audit-2026-10-06. Some older raw browser/SQL artifacts are absent

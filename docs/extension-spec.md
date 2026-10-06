@@ -116,3 +116,9 @@ Use two synthetic local/test instances sequentially, two Organizations, and dist
 Slice 012 freezes the starting tab/window as well as server scope, checks the actual document and a per-binding nonce, and invalidates recording immediately on Pause or ambiguous navigation/pixels. It retains one unconfirmed PNG only (6 MiB decoded; 9 MiB total durable record), checks the original operation before exact replay, and restarts paused without numeric tab authority. Confirmed screenshots remain server-owned; the local copy is removed. Review edits instructions/alt text and selects/reorders confirmed actions before a new same-kind typed Draft Finish. Annotation/redaction, retake, existing-Draft insertion and recents are not supplied by this subset.
 
 Actual native temporary-grant recording, Document/Demo creation, interrupted-action and Finish recovery, Pause/Resume and navigation interruption have browser evidence recorded in the [extension README](../apps/extension/README.md). Actual native side-panel opening and the configured Pause/Resume shortcut are verified. Discovery reports `capture: true` for the new-Draft subset; the broader design targets above remain deferred.
+
+[Slice104](../plans/104-capture-review-metadata.md) displays confirmed event time
+in explicit UTC, original viewport/sequence and textual click position. A passive
+marker appears only on the loaded matching screenshot; decode failure removes it
+and offers the existing Retry. These are bounded component/controller checks, not
+complete native extension acceptance.
