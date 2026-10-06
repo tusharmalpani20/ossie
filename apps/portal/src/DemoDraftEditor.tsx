@@ -115,7 +115,9 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
   const active = all.find(group => group.id === selected) ?? all[0];
   const chapter = draft?.chapters.find(chapter => chapter.id === active?.id || chapter.screens.some(screen => screen.id === active?.id || screen.overlays.some(guide => guide.id === active?.id))) ?? draft?.chapters[0];
   const screen = chapter?.screens.find(screen => screen.id === active?.id || screen.overlays.some(guide => guide.id === active?.id));
-  const guide = screen?.overlays.find(guide => guide.id === active?.id) ?? null;
+  const overlay = screen?.overlays.find(overlay => overlay.id === active?.id) ?? null;
+  const guide = overlay?.type === "guide" ? overlay : null;
+  const cta = overlay?.type === "cta" ? overlay : null;
   const guidePosition = useDemoGuidePosition({ guideId: guide?.id ?? null, generation: receipt.content.generation,
     disabled: moving || collaboration.stale || destinationDirty || appearanceDirty || !!guidePlacement, review: collaboration.getGuidePointReview, apply: collaboration.applyGuidePoint, select: setSelected });
   const guideAppearance = useDemoGuideAppearance({ guideId:guide?.id??null,generation:receipt.content.generation,connected:collaboration.connected&&collaboration.synced,disabled:moving||collaboration.stale||guidePosition.dirty||destinationDirty||!!guidePlacement,savedAppearance:guide?.appearance??{placement:"auto",pointerVisible:true},review:collaboration.getGuideAppearanceReview,apply:collaboration.applyGuideAppearance });
@@ -372,7 +374,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
           <Button className="demo-outline-toggle" variant="neutral" disabled={destinationDirty || guideAppearance.dirty || moving} onClick={() => setOutlineOpen(true)}>Choose Chapter &amp; Screen</Button>
           </div>
           {screen ? <DemoScreenStage editorZoom projectId={receipt.content.projectId} screen={screen} resetKey={`${receipt.content.generation}:${collaboration.stale}`} onFailure={mediaFailure} onReplace={openReplacement} replaceDisabled={insertionDisabled}
-            position={guidePosition} appearance={{value:guideAppearance.values,proposed:guideAppearance.dirty}} selectedGuideId={guide?.id ?? null} onSelectGuide={setSelected} positionDisabled={moving || collaboration.stale || destinationDirty || guideAppearance.dirty || !!guidePlacement}
+            position={guidePosition} appearance={{value:guideAppearance.values,proposed:guideAppearance.dirty}} selectedGuideId={overlay?.id ?? null} onSelectGuide={setSelected} positionDisabled={moving || collaboration.stale || destinationDirty || guideAppearance.dirty || !!guidePlacement}
             onReady={(id, ready) => setLoadedScreen(previous => ready ? id : previous === id ? null : previous)}
             placement={guidePlacement?.screenId === screen.id && !guideReview && !collaboration.stale ? {
               point: guidePlacement.point, onPoint: point => setGuidePlacement(previous => previous ? { ...previous, point } : null),
@@ -384,7 +386,8 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
         </div>
         {guidePlacement ? <DemoGuidePlacementPanel point={guidePlacement.point} disabled={moving || !collaboration.connected || !collaboration.synced || loadedScreen !== guidePlacement.screenId}
           onCancel={cancelGuidePlacement} onReview={() => setGuideReview(true)} /> : <section className="workspace-card demo-inspector"><h2>{screen?.id === active?.id ? "Screen details" : active?.id === chapter?.id ? "Chapter details" : active?.title}</h2>
-          {active?.fields.map(field => {
+          {cta && <div className="content-note"><strong>CTA · {cta.title}</strong><p>{cta.accessibleText}</p><p>Source rectangle: X {cta.rect.x*100}% · Y {cta.rect.y*100}% · Width {cta.rect.width*100}% · Height {cta.rect.height*100}%</p><p>Style: {cta.style} · {describeDemoGuideDestination(draft,cta.id).choice} · {describeDemoGuideDestination(draft,cta.id).target}</p><p>This saved CTA is read-only in this editor. Preview plays its configured action.</p></div>}
+          {!cta && active?.fields.map(field => {
             const key = labelKey(field.path), id = `demo-label-${key.replaceAll(":", "-")}`;
             const nativeValue = collaboration.getLabelValue(field.path);
             const preparingBody = field.path.type === "guide" && field.path.field === "body" && nativeValue === null;
@@ -409,8 +412,8 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
           {guide && <Button variant="danger" disabled={insertionDisabled} onClick={openGuideDeletion}>Delete Guide</Button>}
           {!guide && guidePosition.error && <p className="form-error" role="alert">{guidePosition.error}</p>}
           {navigation && <DemoNavigationIssues draft={draft} issues={navigation.issues} />}
-          {screen && <div className="demo-overlay-summary">{screen.overlays.length ? <><strong>Guides</strong>
-            <ol>{screen.overlays.map(guide => <li key={guide.id}>{guide.title} · {describeDemoGuideDestination(draft, guide.id).choice} · {describeDemoGuideDestination(draft, guide.id).target}<DemoGuideBody body={guide.body} /></li>)}</ol>
+          {screen && <div className="demo-overlay-summary">{screen.overlays.length ? <><strong>Overlays</strong>
+            <ol>{screen.overlays.map(guide => <li key={guide.id}>{guide.title} · {describeDemoGuideDestination(draft, guide.id).choice} · {describeDemoGuideDestination(draft, guide.id).target}{guide.type === "guide" ? <DemoGuideBody body={guide.body} /> : <span> · CTA · {guide.style}</span>}</li>)}</ol>
             <p>Select a Guide in Contents or on the screenshot to edit its text, position and destination.</p></> : <><strong>No Overlays on this Screen</strong><p>New Library Screens start with the screenshot only.</p></>}</div>}
           {active?.id === chapter?.id && chapter?.screens.length === 0 && <div className="demo-overlay-summary"><strong>No Screens in this Chapter</strong><p>Add a Screen from the existing Project Media Library.</p></div>}
           {screen && <Button className="demo-insert-narrow" disabled={insertionDisabled} onClick={openInsertion}>Add Screen from Library</Button>}

@@ -13,6 +13,8 @@ function issueCopy(issue: DemoPublicationReviewIssue) {
   switch (issue.code) {
     case "title-required": return { text: "Add a Demo title.", action: "Edit Demo title" };
     case "screen-alt-required": return { text: "Add alternative text for this Screen’s image.", action: "Edit image alternative" };
+    case "cta-title-required": return { text: "Add this CTA’s button label.", action: "Review CTA label" };
+    case "cta-accessible-text-required": return { text: "Add this CTA’s accessible label.", action: "Review CTA label" };
     case "guide-title-required": return { text: "Add this Guide’s title.", action: "Edit Guide title" };
     case "guide-accessible-text-required": return { text: "Add this Guide’s accessible label.", action: "Edit Guide label" };
     case "missing-start": return { text: "The first Chapter needs a Screen to start the Demo.", action: "Review first Chapter" };
@@ -40,7 +42,7 @@ function issueTarget(review: DemoPublicationReview, issue: DemoPublicationReview
     if ("overlayId" in location && location.overlayId && screen) {
       const guideIndex = screen.overlays.findIndex(guide => guide.id === location.overlayId);
       const guide = screen.overlays[guideIndex];
-      if (guide) labels.push(`Guide ${guideIndex + 1} “${guide.title}”`);
+      if (guide) labels.push(`${guide.type === "cta" ? "CTA" : "Guide"} ${guideIndex + 1} “${guide.title}”`);
     }
   }
   labels.push(issue.location.field === "accessibleText" ? "accessible label"

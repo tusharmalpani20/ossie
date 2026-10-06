@@ -98,6 +98,15 @@ export function validateDemoPublicationDraft(raw: unknown): asserts raw is DemoD
       if (Object.hasOwn(screen, "crop")) validateDocumentCrop(screen.crop);
       for (const item of list(screen.overlays)) {
         if (++overlays > DRAFT_MAX_ACTIONS) throw Error("The saved Demo could not be confirmed.");
+        if (item && typeof item === "object" && "type" in item && item.type === "cta") {
+          const cta = exact(item, ["id", "type", "title", "accessibleText", "rect", "trigger", "enabled", "destination", "style"]);
+          id(cta.id); label(cta.title, 1000); label(cta.accessibleText, 1000);
+          const rect = exact(cta.rect, ["x", "y", "width", "height"]);
+          const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
+          if (!finite(rect.x) || !finite(rect.y) || !finite(rect.width) || !finite(rect.height) || rect.x < 0 || rect.y < 0 || rect.width <= 0 || rect.height <= 0 || rect.x + rect.width > 1 || rect.y + rect.height > 1 || cta.trigger !== "click" || cta.enabled !== true || (cta.style !== "primary" && cta.style !== "neutral")) throw Error("The saved Demo could not be confirmed.");
+          validateDemoGuideDestination(cta.destination);
+          continue;
+        }
         const guide = exact(item, ["id", "type", "title", "body", "accessibleText", "point", "trigger", "enabled", "destination", ...(Object.hasOwn(item as object, "appearance") ? ["appearance"] : [])]);
         id(guide.id); label(guide.title, 1000); label(guide.accessibleText, 1000); label(guide.body, DRAFT_BODY_MAX_CHARACTERS, 0);
         const point = exact(guide.point, ["x", "y"]);

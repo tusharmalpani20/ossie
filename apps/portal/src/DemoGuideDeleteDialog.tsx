@@ -12,7 +12,7 @@ const reviewKey = (draft: DemoDraft) => JSON.stringify({ title: draft.title, cha
 function context(draft: DemoDraft, id: string) {
   const chapter = draft.chapters.find(chapter => chapter.screens.some(screen => screen.overlays.some(guide => guide.id === id)));
   const screen = chapter?.screens.find(screen => screen.overlays.some(guide => guide.id === id));
-  const guide = screen?.overlays.find(guide => guide.id === id);
+  const guide = screen?.overlays.find((guide): guide is DemoGuide => guide.type === "guide" && guide.id === id);
   return { chapter, screen, guide, placement: guide ? demoGuidePlacement(draft, id) : null };
 }
 

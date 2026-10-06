@@ -148,8 +148,8 @@ export function groups(draft: Draft): Group[] {
         for (const guide of screen.overlays)
           result.push({
             id: guide.id,
-            title: `Guide: ${guide.title}`,
-            fields: [
+            title: `${guide.type === "cta" ? "CTA" : "Guide"}: ${guide.title}`,
+            fields: guide.type === "cta" ? [] : [
               {
                 path: { type: "guide", id: guide.id, field: "title" },
                 label: "Guide title",

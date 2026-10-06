@@ -1,3 +1,4 @@
+import { requireGuide } from "../../../packages/shared/src/test-demo-guide";
 import { expect, test } from "bun:test";
 import type { DemoDraft, DemoGuide } from "@ossie/shared";
 import { demoHistoryChanges } from "./demo-history-diff";
@@ -87,9 +88,9 @@ test("a Screen moved to another Chapter retains source fields and reports change
 
 test("effective default appearance is equal, and pointer/placement differences are readable", () => {
   const before = fixture(), explicit = structuredClone(before);
-  explicit.chapters[0]!.screens[0]!.overlays[0]!.appearance = { placement: "auto", pointerVisible: true };
+  requireGuide(explicit.chapters[0]!.screens[0]!.overlays[0]!).appearance = { placement: "auto", pointerVisible: true };
   expect(demoHistoryChanges(before, explicit)).toEqual([]);
-  explicit.chapters[0]!.screens[0]!.overlays[0]!.appearance = { placement: "bottom", pointerVisible: false };
+  requireGuide(explicit.chapters[0]!.screens[0]!.overlays[0]!).appearance = { placement: "bottom", pointerVisible: false };
   const changes = demoHistoryChanges(before, explicit);
   expect(changes).toHaveLength(2);
   expect(changes.some(c => c.before === "Automatic" && c.after === "Below")).toBe(true);
@@ -97,7 +98,7 @@ test("effective default appearance is equal, and pointer/placement differences a
 });
 
 test("metadata, Screen source and full Guide text/geometry/authored URL differences remain exact", () => {
-  const before = fixture(), after = structuredClone(before), screen = after.chapters[0]!.screens[0]!, g = screen.overlays[0]!;
+  const before = fixture(), after = structuredClone(before), screen = after.chapters[0]!.screens[0]!, g = requireGuide(screen.overlays[0]!);
   after.title = "New Demo"; after.summary = "New summary"; after.chapters[0]!.title = "Renamed";
   screen.title = "Renamed Screen"; screen.altText = "Updated alt"; screen.assetId = "another-asset"; screen.width = 1024;
   g.title = "Go"; g.body = "New plain body"; g.accessibleText = "Visit example"; g.point = { x: 0, y: 1 };
@@ -109,9 +110,21 @@ test("metadata, Screen source and full Guide text/geometry/authored URL differen
 
 test("specific target identities are retained even when missing, and canonical-equal snapshots have no invented diff", () => {
   const before = fixture(), after = structuredClone(before);
-  after.chapters[0]!.screens[0]!.overlays[0]!.destination = { type: "screen", screenId: "unavailable-screen" };
+  requireGuide(after.chapters[0]!.screens[0]!.overlays[0]!).destination = { type: "screen", screenId: "unavailable-screen" };
   const changes = demoHistoryChanges(before, after);
   expect(changes.some(c => c.after?.includes("unavailable-screen"))).toBe(true);
   expect(changes.some(c => c.label.endsWith("resolved destination") && c.after?.includes("unavailable"))).toBe(true);
   expect(demoHistoryChanges(before, structuredClone(before))).toEqual([]);
+});
+
+test("mixed history names CTA geometry, style and destinations without inventing Guide body or point fields", () => {
+  const before=fixture();before.chapters[0]!.screens[0]!.overlays.push({id:"cta",type:"cta",title:"Continue",accessibleText:"Finish this Demo",rect:{x:.2,y:.3,width:.5,height:.2},trigger:"click",enabled:true,destination:{type:"screen",screenId:"two"},style:"primary"});
+  const after=structuredClone(before),cta=after.chapters[0]!.screens[0]!.overlays.find(overlay=>overlay.id==="cta")!;
+  if(cta.type!=="cta")throw Error("Expected CTA");cta.rect.x=.4;cta.style="neutral";cta.destination={type:"finish"};
+  const changes=demoHistoryChanges(before,after);
+  expect(changes.find(change=>change.label.includes("CTA rectangle"))?.after).toBe("Left 40%; top 30%; width 50%; height 20%");
+  expect(changes.find(change=>change.label.includes("CTA style"))?.after).toBe("Neutral");
+  expect(changes.find(change=>change.label.includes("authored destination"))?.after).toBe("Finish");
+  expect(changes.some(change=>change.label.includes("CTA")&&(/ · body$| · point$/.test(change.label)))).toBe(false);
+  expect(changes.some(change=>change.label.includes("Guide"))).toBe(false);
 });

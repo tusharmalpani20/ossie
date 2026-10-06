@@ -1,8 +1,8 @@
-import { resolveDemoGuideDestination, type DemoChapter, type DemoDraft, type DemoGuide, type DemoScreen } from "@ossie/shared";
+import { resolveDemoGuideDestination, type DemoChapter, type DemoDraft, type DemoOverlay, type DemoScreen } from "@ossie/shared";
 export type HistoryChange = { label: string; before: string | null; after: string | null };
 
 type ScreenRecord = { screen: DemoScreen; chapter: DemoChapter; index: number; number: number };
-type GuideRecord = { guide: DemoGuide; screen: ScreenRecord; index: number };
+type GuideRecord = { guide: DemoOverlay; screen: ScreenRecord; index: number };
 function records(draft: DemoDraft | null) {
   const chapters = new Map((draft?.chapters ?? []).map((chapter, index) => [chapter.id, { chapter, index }]));
   const screens = new Map<string, ScreenRecord>(), guides = new Map<string, GuideRecord>();
@@ -36,13 +36,13 @@ export function demoHistoryChanges(before: DemoDraft | null, after: DemoDraft): 
   };
   const guideName = (r: Records, id: string) => {
     const row = r.guides.get(id)!;
-    return `Guide ${row.index + 1}: “${row.guide.title}” (record ${guideIds.indexOf(id) + 1}) · ${screenName(r, row.screen.screen.id)}`;
+    return `${row.guide.type === "cta" ? "CTA" : "Guide"} ${row.index + 1}: “${row.guide.title}” (record ${guideIds.indexOf(id) + 1}) · ${screenName(r, row.screen.screen.id)}`;
   };
   const order = (label: string, previous: string[] | null, next: string[] | null, name: (r: Records, id: string) => string) => {
     if (JSON.stringify(previous) !== JSON.stringify(next))
       text(label, previous === null ? null : previous.map(id => name(old, id)).join("\n"), next === null ? null : next.map(id => name(current, id)).join("\n"));
   };
-  const authored = (r: Records, guide: DemoGuide) => {
+  const authored = (r: Records, guide: DemoOverlay) => {
     const destination = guide.destination;
     switch (destination.type) {
       case "next": return "Next Screen";
@@ -86,20 +86,22 @@ export function demoHistoryChanges(before: DemoDraft | null, after: DemoDraft): 
     field("recorded screenshot", s => `Recorded Media Asset: ${s.assetId}`);
     field("source dimensions", s => `${s.width} × ${s.height} pixels`);
     field("image fit", s => s.fit === "contain" ? "Contain (uncropped)" : s.fit);
-    order(`${label} · Guide order`, previous ? previous.screen.overlays.map(g => g.id) : null, next ? next.screen.overlays.map(g => g.id) : null, guideName);
+    order(`${label} · ${[...(previous?.screen.overlays??[]),...(next?.screen.overlays??[])].some(overlay=>overlay.type==="cta") ? "Overlay" : "Guide"} order`, previous ? previous.screen.overlays.map(g => g.id) : null, next ? next.screen.overlays.map(g => g.id) : null, guideName);
   }
   for (const id of guideIds) {
     const previous = old.guides.get(id), next = current.guides.get(id), label = guideName(previous ? old : current, id);
     text(`${label} · presence`, previous ? "Present" : null, next ? "Present" : null);
     if (!previous || !next || previous.screen.screen.id !== next.screen.screen.id || previous.index !== next.index)
       text(`${label} · placement`, previous ? `${screenName(old, previous.screen.screen.id)} · position ${previous.index + 1}` : null, next ? `${screenName(current, next.screen.screen.id)} · position ${next.index + 1}` : null);
-    const field = (name: string, read: (guide: DemoGuide) => string) => text(`${label} · ${name}`, previous ? read(previous.guide) : null, next ? read(next.guide) : null);
-    field("title", g => g.title); field("body", g => g.body); field("accessible text", g => g.accessibleText);
-    field("point", g => `Left ${g.point.x * 100}%; top ${g.point.y * 100}%`);
+    const field = (name: string, read: (guide: DemoOverlay) => string | null) => text(`${label} · ${name}`, previous ? read(previous.guide) : null, next ? read(next.guide) : null);
+    field("title", g => g.title); field("body", g => g.type === "guide" ? g.body : null); field("accessible text", g => g.accessibleText);
+    field("point", g => g.type === "guide" ? `Left ${g.point.x * 100}%; top ${g.point.y * 100}%` : null);
+    field("CTA rectangle", g => g.type === "cta" ? `Left ${g.rect.x * 100}%; top ${g.rect.y * 100}%; width ${g.rect.width * 100}%; height ${g.rect.height * 100}%` : null);
+    field("CTA style", g => g.type === "cta" ? g.style === "primary" ? "Primary" : "Neutral" : null);
     field("trigger", g => g.trigger === "click" ? "Click" : g.trigger);
     field("enabled", g => g.enabled ? "Enabled" : "Disabled");
-    field("bubble placement", g => placements[g.appearance?.placement ?? "auto"]);
-    field("pointer visibility", g => (g.appearance?.pointerVisible ?? true) ? "Shown" : "Hidden");
+    field("bubble placement", g => g.type === "guide" ? placements[g.appearance?.placement ?? "auto"] : null);
+    field("pointer visibility", g => g.type === "guide" ? (g.appearance?.pointerVisible ?? true) ? "Shown" : "Hidden" : null);
     if (!previous || !next || JSON.stringify(previous.guide.destination) !== JSON.stringify(next.guide.destination))
       text(`${label} · authored destination`, previous ? authored(old, previous.guide) : null, next ? authored(current, next.guide) : null);
     const beforeRoute = previous ? resolution(old, id) : null, afterRoute = next ? resolution(current, id) : null;

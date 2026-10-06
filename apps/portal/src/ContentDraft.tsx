@@ -413,7 +413,7 @@ export function ContentDraft({
                   active.screen.overlays.map((guide) => (
                     <div key={guide.id} className="content-note">
                       <strong>{guide.title}</strong>
-                      <DemoGuideBody body={guide.body} />
+                      {guide.type === "guide" && <DemoGuideBody body={guide.body} />}
                       <p>{guide.accessibleText}</p>
                       <p>
                         Click destination:{" "}
@@ -421,8 +421,7 @@ export function ContentDraft({
                         .
                       </p>
                       <p>
-                        Target: {Math.round(guide.point.x * 100)}% across,{" "}
-                        {Math.round(guide.point.y * 100)}% down. This is saved
+                        {guide.type === "guide" ? <>Target: {Math.round(guide.point.x * 100)}% across, {Math.round(guide.point.y * 100)}% down.</> : <>CTA rectangle: {guide.rect.x * 100}% across, {guide.rect.y * 100}% down, {guide.rect.width * 100}% wide, {guide.rect.height * 100}% high · {guide.style}.</>} This is saved
                         configuration; playback is unavailable.
                       </p>
                     </div>

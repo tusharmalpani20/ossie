@@ -56,7 +56,8 @@ export function DemoGuideDestinationFields({ draft, guide, state, connected, dis
     try {
       const result = await onReview(captured.guide.id);
       if (!alive.current) return;
-      const currentGuide = result.draft.chapters.flatMap(c => c.screens.flatMap(s => s.overlays)).find(g => g.id === captured.guide.id)!;
+      const currentGuide = result.draft.chapters.flatMap(c => c.screens.flatMap(s => s.overlays)).find((g): g is DemoGuide => g.type === "guide" && g.id === captured.guide.id);
+      if (!currentGuide) throw Error("The Guide is no longer available.");
       const nextKey = reviewKey(result.draft, currentGuide);
       if (!refresh && originalKey !== nextKey) { setError("The destination or its targets changed. Review the current destination."); return; }
       setReview(result); setKey(nextKey); onDismiss();

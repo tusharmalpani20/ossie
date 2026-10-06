@@ -1,3 +1,4 @@
+import { requireGuide } from "../../../packages/shared/src/test-demo-guide";
 import { expect, test } from 'bun:test';
 import { buildCaptureDraft, createId, demoNavigation, type DemoDraft } from '@ossie/shared';
 import { demoScreenDuplicationScreenName, demoScreenDuplicationGap, currentDemoScreenDuplicationGap, demoScreenDuplicationPreview, demoScreenDuplicationReviewKey } from './demo-screen-duplication-review';
@@ -16,16 +17,16 @@ test('duplication position keeps the source among exact adjacent gap options and
 test('review preview reports source/copy Next and start consequences with self destination remapped only in copy',()=>{
   const draft=fixture(),chapter=draft.chapters[0]!,source=chapter.screens[1]!,id=createId(),guideId=createId();
   const preview=demoScreenDuplicationPreview(draft,source.id,demoScreenDuplicationGap(draft,chapter.id,2),id,[guideId]);
-  expect(preview.chapters[0]!.screens[2]!.overlays[0]!.destination).toEqual({type:'next'});
+  expect(requireGuide(preview.chapters[0]!.screens[2]!.overlays[0]!).destination).toEqual({type:'next'});
   const navigation=demoNavigation(preview);
-  expect(navigation.next.find(n=>n.overlayId===source.overlays[0]!.id)?.targetScreenId).toBe(id);
+  expect(navigation.next.find(n=>n.overlayId===requireGuide(source.overlays[0]!).id)?.targetScreenId).toBe(id);
   expect(navigation.next.find(n=>n.overlayId===guideId)?.targetScreenId).toBe(chapter.screens[2]!.id);
   expect(navigation.startScreenId).toBe(chapter.screens[0]!.id);
-  source.overlays[0]!.destination={type:'screen',screenId:source.id};
+  requireGuide(source.overlays[0]!).destination={type:'screen',screenId:source.id};
   const self=demoScreenDuplicationPreview(draft,source.id,demoScreenDuplicationGap(draft,chapter.id,0),id,[guideId]);
   expect(demoNavigation(self).startScreenId).toBe(id);
-  expect(self.chapters[0]!.screens[0]!.overlays[0]!.destination).toEqual({type:'screen',screenId:id});
-  expect(self.chapters[0]!.screens[2]!.overlays[0]!.destination).toEqual({type:'screen',screenId:source.id});
+  expect(requireGuide(self.chapters[0]!.screens[0]!.overlays[0]!).destination).toEqual({type:'screen',screenId:id});
+  expect(requireGuide(self.chapters[0]!.screens[2]!.overlays[0]!).destination).toEqual({type:'screen',screenId:source.id});
 });
 test('stale gap offers explicit review after retained previous anchor, while missing anchors stay unavailable',()=>{
   const draft=fixture(),chapter=draft.chapters[0]!,gap=demoScreenDuplicationGap(draft,chapter.id,2),peer={...chapter.screens[2]!,id:createId(),title:'Peer inserted'};
@@ -37,10 +38,10 @@ test('stale gap offers explicit review after retained previous anchor, while mis
 test('source body/appearance/Guide order and visible gap labels invalidate review; unrelated Summary does not',()=>{
   const draft=fixture(),source=draft.chapters[0]!.screens[1]!,original=demoScreenDuplicationReviewKey(draft,source.id);
   draft.summary='Harmless summary';expect(demoScreenDuplicationReviewKey(draft,source.id)).toBe(original);
-  source.overlays[0]!.body='Peer body';expect(demoScreenDuplicationReviewKey(draft,source.id)).not.toBe(original);
-  source.overlays[0]!.body='';source.overlays[0]!.appearance={placement:'top',pointerVisible:false};expect(demoScreenDuplicationReviewKey(draft,source.id)).not.toBe(original);
-  delete source.overlays[0]!.appearance;draft.chapters[0]!.screens[2]!.title='Peer neighbor';expect(demoScreenDuplicationReviewKey(draft,source.id)).not.toBe(original);
-  source.overlays.push({...source.overlays[0]!,id:createId(),title:'Second Guide'});const ordered=demoScreenDuplicationReviewKey(draft,source.id);
+  requireGuide(source.overlays[0]!).body='Peer body';expect(demoScreenDuplicationReviewKey(draft,source.id)).not.toBe(original);
+  requireGuide(source.overlays[0]!).body='';requireGuide(source.overlays[0]!).appearance={placement:'top',pointerVisible:false};expect(demoScreenDuplicationReviewKey(draft,source.id)).not.toBe(original);
+  delete requireGuide(source.overlays[0]!).appearance;draft.chapters[0]!.screens[2]!.title='Peer neighbor';expect(demoScreenDuplicationReviewKey(draft,source.id)).not.toBe(original);
+  source.overlays.push({...requireGuide(source.overlays[0]!),id:createId(),title:'Second Guide'});const ordered=demoScreenDuplicationReviewKey(draft,source.id);
   source.overlays.reverse();expect(demoScreenDuplicationReviewKey(draft,source.id)).not.toBe(ordered);
   const gap=demoScreenDuplicationGap(draft,draft.chapters[0]!.id,2);draft.chapters[0]!.screens.splice(2,0,{...draft.chapters[0]!.screens[2]!,id:createId()});
   expect(()=>demoScreenDuplicationPreview(draft,source.id,gap,createId(),source.overlays.map(()=>createId()))).toThrow('position changed');
