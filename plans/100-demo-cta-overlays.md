@@ -476,3 +476,50 @@ reviewed browser acceptance cohort;107 remains terminal and is never reopened.
 Desktop/narrow stage controls, numeric fallback, peer labels, Save/Undo/Redo,
 stale/offline/uncertain outcomes and immutable media are required acceptance
 boundaries where feasible; document all unexercised paths.
+
+## CTA Save client source checkpoint — 2026-10-06
+
+The strict client controller copies inputs before awaits and confirms all eight
+receipt fields, original source/bundle, native decoded projection and immutable
+CTA Screen owner before any merge. Every same-generation later receipt still
+requires a retained valid CTA; later hidden state and peer labels are accepted.
+Metadata title mismatch, absent/foreign owner and malformed retained bytes reject.
+Unknown checks the same original UUID with GET only; no receipt demands fresh
+review. Disposed/retired/older-generation results do not register actor history.
+
+Room actions, factory, current/retired views, destruction and overlap/native
+preparation gates include Save. Separate bounded receipts compose with native
+and CTA lifecycle history, preserving immutable original orientation/source and
+latest-own inverse guards. The optional callback appends at the existing final
+position; no prior positional API changes. Hook996/history956 stay under1,000
+lines by extracting a meaningful semantic settings-controller factory.
+
+Root combined66tests/516assertions pass across nine files; agent full actor history
+170/1911 passes across33files; required bun run check passed terminal0 at
+/tmp/ossie-cta-save-client-check-100.log. A metadata-title regression failed before
+its fix; readable Save events also failed before their mapping was added. This is
+source/mocked transport evidence, not actual settings UI/recovery acceptance.
+Local checkpoints7f0426d(controller),42f33c7(room/history),558a7cc(readablehistory).
+
+## CTA settings editor source checkpoint — 2026-10-06
+
+The visible editor stages an existing CTA rectangle locally through the shared
+keyboard/drag controls, then reviews numeric source percentages, style and action
+in the shared Dialog. Labels remain independently autosaved. Valid numeric edits
+update the staged rectangle; invalid values stay local and focus their named
+errors. Untouched percentages retain the exact canonical floating-point values.
+Cancel restores Edit focus; confirmed Save selects and focuses the CTA label.
+Whole-Draft changes/reconnect require explicit fresh review while retaining the
+proposal. Unknown Save locks dismissal and offers the exact receipt Check; Undo
+recovery has its own editor Check control. All existing operation/navigation and
+publication gates include this local proposal and semantic pending state.
+
+Independent composed-source review found no remaining concrete defect after the
+external inverse recovery and focus corrections. Root focused25tests/140assertions
+pass at /tmp/ossie-cta-save-ui-focused-100.log; required bun run check terminal0 at
+/tmp/ossie-cta-save-ui-check-100.log (existing bundle-size advisory only).
+Actual Doop Chapter CTA desktop6NZ5lMhQw3/narrowNG7kqoyXFn were re-inspected:
+purple stage selection, shared controls, named destinations, footer hierarchy and
+narrow sheet remain the reference. Numeric Save uses the existing review Dialog
+pattern rather than silently autosaving coupled settings. These are source checks;
+fresh desktop/narrow browser Save acceptance remains pending cohort108.
