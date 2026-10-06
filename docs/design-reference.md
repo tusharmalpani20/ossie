@@ -1047,3 +1047,18 @@ Root inspected all eight actual screenshots. Fit: fields/help and44px footer act
 | Demo Highlight · definite failure · desktop/narrow | `fbnytnNcxz` / `06pYKDaIHV` | Retained fields, truthful failure, explicit Retry review. |
 
 Highlight Delete adapts inspected destructive CTA frames `SRg1Ik0AuL` / `T2Rw4e2krv` with the Highlight selected references `JYkZjSPN4_` / `xqws2o6d6_`. It presents full literal visual payload and exact mixed gap, without CTA destination fields. No dedicated Highlight Delete frame is claimed.
+
+## Demo Text note populated references — slice102
+
+| State | Desktop | Narrow | Boundary |
+| --- | --- | --- | --- |
+| Long caption with local position proposal | `4ds0u2_3JY` | `ped6mZ5HuG` | Caption name/body autosave independently; Cancel position / Save position. |
+
+Root inspected actual1280×800 and390×844 screenshots after correcting caption/
+position status and settling narrow fonts. Fit, spacing, hierarchy, contrast,
+alignment, realistic project-review prose and original octopus branding were
+reviewed. Long caption/settings regions scroll internally; actions stay44px.
+These are populated static authoring targets. The checked code currently provides
+strict retained modeling and passive/read-only rich captions; native prose and
+position authoring remain pending. Empty/loading/failure references and persisted
+authoring acceptance remain required. See [plan102](../plans/102-demo-text-notes.md).

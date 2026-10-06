@@ -578,3 +578,11 @@ Root inspected all eight actual screenshots. Fit: fields/help and44px footer act
 | Demo Highlight · definite failure · desktop/narrow | `fbnytnNcxz` / `06pYKDaIHV` | Retained fields, truthful failure, explicit Retry review. |
 
 Highlight Delete adapts inspected destructive CTA frames `SRg1Ik0AuL` / `T2Rw4e2krv` with the Highlight selected references `JYkZjSPN4_` / `xqws2o6d6_`. It presents full literal visual payload and exact mixed gap, without CTA destination fields. No dedicated Highlight Delete frame is claimed.
+
+## Demo Text note populated references — slice102
+
+Desktop `4ds0u2_3JY` and narrow `ped6mZ5HuG` are actual-screenshot-reviewed
+1280×800/390×844 targets for long rich captions and independent local position
+proposals. [Design reference](design-reference.md#demo-text-note-populated-references--slice102)
+records the corrections and static/runtime boundary. Empty/loading/failure
+authoring variants remain pending.

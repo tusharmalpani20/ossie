@@ -2,9 +2,19 @@
 
 Implementation plans for the new Ossie live here. The initial project setup is intentionally small; feature plans will be written against the new product model.
 
+## Demo Text note foundation — slice102
+
+[Plan102](102-demo-text-notes.md) records checked strict rich-note modeling, retained
+native ownership, independent copies, passive navigation/analytics and readable
+History/JSON boundaries. Root163/1,223 and required checks pass. Actual populated
+desktop/narrow Doop targets are inspected; synthetic renderer116 verifies passive
+captions, keyboard scrolling, theme/aspect fit and qualified accessibility, with
+owned cleanup complete. Create/Delete API, native prose/history, separate position
+Save and actual two-account authoring acceptance remain pending. Commits are local.
+
 ## Demo Highlight foundation — slice101
 
-[Plan101](101-demo-highlight-overlays.md) records strict retained Highlight modeling, frozen native writes, parent causal ownership, mixed copying/navigation, readable history and passive themed rendering. Root focused89/467 and required workspace checks pass. Two populated desktop/narrow Doop targets are screenshot-reviewed. Retained lifecycle/full-settings Save and server wiring are prepared; synthetic production renderer110 verifies desktop/narrow/320px interaction and fit with qualified accessibility evidence. Fresh actual HTTP/provider/PostgreSQL112 passes7/312 for lifecycle/settings/inverses/recovery/foreign barriers/Unicode/final rollback; owned cleanup is complete. Mounted editor controls, remaining states and actual browser authoring acceptance are pending. No production migration or denied057/058 execution occurred. Checkpoints are small and local; no SQL migration, push or full-application completion is claimed.
+[Plan101](101-demo-highlight-overlays.md) records checked Highlight modeling and authoring. Required checks, synthetic renderer110 and actual HTTP/provider/PostgreSQL112 pass. Actual two-account editor113 verifies settings, retained Delete/Undo and lost-ack recovery; editor114 additionally verifies Create/insertion inverses and preserved peer-change proposals with explicit fresh review. Independent reconciliation and owned cleanup pass. Broader access/generation/media, touch/zoom and public integration remain pending. No production migration or denied057/058 execution occurred. Checkpoints are small and local; no push or full-application completion is claimed.
 
 ## Startup configuration — slice089
 

@@ -85,5 +85,61 @@ caption/settings content scrolls internally; narrow precision fields are below t
 fold. Fit, spacing, hierarchy, contrast, alignment, realistic content and branding
 were visually reviewed. These populated/long frames are static design evidence;
 empty/loading/failure states and actual application behavior remain unverified.
-The model and compatibility implementation is now underway; no Text note runtime
-acceptance has executed.
+## Checked foundation and passive renderer
+
+Strict visible/retained decoding and bounded trusted empty-paragraph insertion are
+implemented. Whole Draft and Screen copies clone independent XML/marks; Screen,
+Chapter and replacement inverses retain original note containers. Navigation and
+completion events admit only Guide/CTA actions. Read-only selection, retained
+reviews, rich History comparisons and strict canonical Publication JSON guards
+recognize notes. Raw title/body/geometry writes remain frozen. Native signatures
+include XML descendants, formatting runs and tombstoned attributes, so equal-value
+temporary edits still fence parent history. No note creation/editing API is shipped.
+
+Canonical rich JSON snapshots convert through the existing native XML grammar and
+must match its exact projection, ignoring object-key order. This explicit shared
+helper lets immutable replacement receipts validate their original rich bodies
+without borrowing newer peer prose. It bounds plain input before XML allocation;
+safe URLs, rich structure, limits and literal text still use the existing grammar.
+
+Root combined tests pass163/1,223 across22files; required `bun run check` passes.
+Final renderer source check `/tmp/ossie-text-note-caption-final-check-102d.log`
+also exits0; existing bundle-size warnings remain. The unrelated capture test edit
+is preserved. Checkpoints are small local commits; no push or migration executed.
+
+Synthetic renderer115 failed a stale built-CSS preflight before identity/listener/
+timer/database creation; it is terminal and was not retried. Root reviewed fresh
+116 sources and launched its only listener at08:45:35.853Z with immutable deadline
+09:05:35.853Z. It serves fresh generated1200×750/750×1200 PNGs and actual production
+Stage/Caption/Body/shared Button components, with no auth/database/application API.
+Root visually reviewed desktop1280×800, narrow390×844 and320×568 captures. The
+actual audit reproduced passive name flex shrinking/keyboard scrolling failure;
+the fix prevents name shrinking, keeps long names focusable and raises focused
+captions above sibling captions while retaining Guide/CTA action priority. Heading
+weights were also corrected to the inspected Doop hierarchy. These iterations and
+final hashes are recorded separately from the original launch hashes in
+`/tmp/ossie-text-note-renderer-116/final-source-provenance.json`; the deadline never
+changed. The original built CSS was retained locally before later builds retired
+its dist filename; all final theme/aspect observations use the corrected sources.
+
+Final twelve actual theme/aspect samples fit every caption inside the stage without
+horizontal page overflow. Computed opaque foreground/background pairs give text
+contrast12.02–17.02:1. Named bodies scroll with PageDown; safe link attributes remain
+intact and script-looking content stays literal. Keyboard tiny-note selection and
+actual overlapping Guide/CTA activation are observed, with no note activation.
+Final scoped audits have24passes/0violations/1incomplete contrast category caused
+by deliberate overlap; this is not an exhaustive contrast/overlap certification.
+Presentation minimum180×96px is bounded by available stage size and centered at
+the saved rectangle; it does not rewrite geometry or reduce prose font size.
+Overlapping authored content can still cover portions of unfocused captions.
+
+Own116 browser closed; listener exited0 with explicit cleanup at09:01:48.544Z,
+before its deadline, no cleanup failure. Source/screenshots/observations remain
+private test evidence under `/tmp/ossie-text-note-renderer-116`. Both115 and116 are
+terminal; never reuse them. This proves passive rendering, not persisted authoring,
+real account/room behavior, native body Undo, source failure/permission retirement,
+arbitrary extreme aspect ratios or complete UI-state/accessibility coverage.
+
+Next: retained Create/Delete/inverse contracts and atomic server authority/recovery,
+then exact visible native title/body admission/history and separate geometry Save.
+Mounted controls and a fresh actual two-account acceptance cohort remain required.

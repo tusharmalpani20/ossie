@@ -2,6 +2,21 @@
 
 Updated 2026-10-06. Specifications and Doop frames remain targets unless listed here with runtime evidence.
 
+## Demo Text note foundation — slice102
+
+[Plan102](../plans/102-demo-text-notes.md) records checked strict retained rich notes,
+bounded trusted insertion, independent copies, parent retention/causality, frozen raw
+writes, passive navigation/analytics, readable History and strict immutable JSON
+validation. Root163/1,223 and required checks pass. Actual Doop desktop/narrow
+populated targets are reviewed. Synthetic renderer116 checks actual passive captions
+at desktop/narrow/320px, six themes/two source aspects, keyboard scrolling, literal
+text and overlap actions. Its audit reproduced and fixed clipped passive names;
+final scoped audits report24passes/0violations/1qualified contrast incomplete.
+Own browser/listener cleanup completed before the unchanged deadline. Create/Delete
+API, native prose admission/history, position Save, mounted authoring and actual
+account/room acceptance remain pending. This is a checked foundation, not completed
+Text authoring. No migration, push or full-application completion is claimed.
+
 ## Demo Highlight authoring — slice101
 
 [Plan101](../plans/101-demo-highlight-overlays.md) records strict retained Highlight modeling, frozen native writes, parent causal ownership, mixed copying/navigation, readable history and passive themed rendering. Root focused89/467 and required workspace checks pass. Two populated desktop/narrow Doop targets are screenshot-reviewed. Retained lifecycle/full-settings Save helpers and exact server/room/route wiring are prepared; dedicated history names are checked. Synthetic production-renderer110 verifies desktop/narrow/320px fit,44px hit areas, tooltip scroll/Escape, semantic themes and overlap actions with scoped axe zero violations and qualified contrast incompletes. Fresh actual HTTP/provider/PostgreSQL112 passes7/312 for lifecycle/settings/inverses/recovery/foreign barriers/Unicode/final rollback; owned cleanup is complete. Mounted Create/Delete/Save controls, actor history and current-room gates are implemented and required checks pass. Actual two-account editor113 verifies literal settings Save, GET-only lost-ack recovery, sequential Undo/Redo, retained Delete/Undo, no-op/invalid/cancel focus and desktop/narrow layout. Independent full-payload declarations verify five commits with exact history/audit/receipts/native identities and unchanged protected media. Owned cleanup completed before the deadline. Fresh editor114 additionally verifies confirmed Create/insertion Undo/Redo with retained new native identity, peer-change proposal preservation, explicit fresh review with zero writes, and settings inverses restoring the freshly reviewed peer bundle. Its independent seven-action reconciliation and owned cleanup pass. Broader access/generation/media recovery, touch/zoom and public integration remain pending. No application-database migration or denied057/058 execution occurred. Checkpoints remain local; no push or full-application completion is claimed.
