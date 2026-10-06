@@ -142,3 +142,5 @@ export * from './demo-cta-operations';
 export * from './demo-cta-save';
 export * from './demo-cta-save-operations';
 export * from './demo-highlight-model';
+export * from './demo-highlight-lifecycle';
+export * from './demo-highlight-operations';
