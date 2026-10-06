@@ -1,0 +1,6 @@
+.demo-cta-placement-target { position: absolute; inset: 0; pointer-events: none; }
+.demo-cta-placement-outline { position: absolute; box-sizing: border-box; border: 2px dashed var(--main); outline: 1px solid var(--border); background: color-mix(in srgb, var(--main) 12%, transparent); pointer-events: none; }
+.demo-cta-placement-handle { position: absolute; width: 44px; height: 44px; min-width: 44px; min-height: 44px; pointer-events: auto; touch-action: none; background: var(--background); border: 2px solid var(--border); color: var(--foreground); z-index: 2; }
+.demo-cta-placement-move { cursor: move; }
+.demo-cta-placement-resize { cursor: nwse-resize; }
+.demo-cta-placement-handle:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; z-index: 3; }
