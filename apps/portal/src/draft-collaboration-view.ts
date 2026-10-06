@@ -26,6 +26,7 @@ export type DraftCollaborationView = {
   demoChapterMove: MoveView;
   demoGuideDestination: MoveView;
   demoGuide: MoveView;
+  demoCta: MoveView;
   divider: MoveView;
   gif: MoveView;
   header: MoveView;
@@ -67,6 +68,7 @@ export const initialDraftCollaborationView: DraftCollaborationView = {
   demoChapterMove: { pending: false, unknown: false, conflict: false, error: "" },
   demoGuideDestination: { pending: false, unknown: false, conflict: false, error: "" },
   demoGuide: { pending: false, unknown: false, conflict: false, error: "" },
+  demoCta: { pending: false, unknown: false, conflict: false, error: "" },
   step: { pending: false, unknown: false, conflict: false, error: "" },
   redaction: { pending: false, unknown: false, conflict: false, error: "" },
   attachment: { pending: false, unknown: false, conflict: false, error: "" },
