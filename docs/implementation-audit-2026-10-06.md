@@ -1,0 +1,87 @@
+# Current implementation audit — 2026-10-06
+
+This replaces the informal 80% estimate. Requirements were checked against current
+mounted code, models, routes, tests and retained verification artifacts on main
+through commit `08eb870`. Plans were used to locate evidence, not to infer implementation.
+Older “scaffold”, “source only” and “still required” paragraphs sometimes describe
+historical checkpoints. No overall percentage is substantiated by this audit.
+
+“Built” below means the principal path is implemented, with the stated bounded
+checks. It does not mean all states, themes, integrations or deployment are accepted.
+Missing historical artifacts reduce confidence in verification; they do not erase
+code that is present and mounted. This audit starts no application/SQL/browser.
+
+## What is built
+
+| Area | Current evidence | Remaining acceptance limits |
+| --- | --- | --- |
+| Accounts and Organizations | [API](../apps/portal/server/api.ts), [entry UI](../apps/portal/src/Entry.tsx), [app routing](../apps/portal/src/App.tsx): signup/signin/signout, random database sessions, Organization creation/switch, copied invitations | Historical entry/team browser/SQL records plus fresh121 signup/Organization setup; complete fresh cross-state regression remains separate. |
+| Membership and Project management | Organization/Project member routes and mounted management; [Projects](../apps/portal/src/Projects.tsx), [Project settings](../apps/portal/src/ProjectSettings.tsx), [lifecycle routes](../apps/portal/server/project-lifecycle.ts): create/search/pages, role guards, transfer, settings, Project Delete/Restore | Later mixed Content/Publication/Link purge and public recovery need complete acceptance. Home overview gaps are listed below. |
+| Media and image editing | [Media Library](../apps/portal/src/MediaLibrary.tsx), [media routes](../apps/portal/server/project-media.ts), annotation/redaction/replacement/attachment services; immutable originals and protected references | Actual recent upload097 and Note121 media conservation complement earlier records; broad failure and release disk-health proof remain. |
+| New-content browser capture | Popup/background/controller, immediate media/action persistence, Pause/Resume/restart recovery, [capture review](../apps/extension/src/CaptureReview.tsx), server new-content Finish | Existing-Draft insertion and complete review/recents are missing. Historical native extension acceptance covers a subset, not the entire target. |
+| Document authoring | [DraftEditor](../apps/portal/src/DraftEditor.tsx): all seven block kinds, rich text, Sections, creation/deletion/duplication/order, screenshots/marks/crop/redaction, inline upload, source links, collaboration/actor Undo and retained History/Restore | Complete current mixed-feature, accessibility/theme/zoom/touch and failure acceptance is unfinished; metadata is incomplete. |
+| Demo authoring | [DemoDraftEditor](../apps/portal/src/DemoDraftEditor.tsx): Chapters/Screens, upload/library/duplication/replacement/order, Guides, CTA, Highlight, Text notes, geometry controls, collaboration/history/Undo, preview/player | Notes full editor 122, broader failures and mixed-overlay distribution remain. User-authored crop, cards and cover are missing. |
+| Publish, Links and Embed | Publication services, shared Share dialog, immutable snapshots, public/private media/readers, Link create/expiry/revoke/rename/duplicate, Project collection | Existing085/086 acceptance is incomplete under recorded restrictions. Latest Overlay Publish→Link/Embed→player/analytics still needs actual integrated proof. |
+| Document exports | [export routes](../apps/portal/server/document-export-routes.ts) and HTML/Markdown/PDF builders: selected source, packaged media, limits/cancel, authorized explicit Download | Current full export pipeline/release validation remains; fresh Markdown entity-like URL regression passes 17 tests / 82 assertions. |
+| Analytics | Both-kind Link/Content/Project collectors and reports, weighted completion, filters/pages, private read permissions | Historical bounded records; fresh current mixed-overlay/public/embed and purge-retention acceptance remain. No extra visitor metrics are required. |
+| Shared appearance and startup | Shared `packages/ui` controls, original branding, six theme/font pairs, separate internal/publication settings; startup configuration, media write probe, health/readiness and font notices | Full cross-product Doop/state/keyboard/200% zoom/theme audit and supported deployment proof remain. |
+
+## Functionality that still needs implementation or integration
+
+1. **Capture into existing Documents/Demos.** Chooser/recovery/grammar groundwork
+   exists, but actual Start is disabled and Finish is new-only. Complete durable
+   destination freezing, atomic insertion, Demo parent/gap controls and recovery.
+2. **Complete extension review and recents.** Current review edits instruction/alt,
+   order and exclusion. It explicitly lacks annotation/redaction/retake, source-link
+   inclusion choice and some event metadata. Mounted recent Documents/Demos are
+   absent. Retake is specified “where supported”; do not silently count it as built.
+3. **User-authored Demo crop/fit.** Optional geometry/coordinate compatibility exists;
+   semantic Save/Undo/recovery, controls and playback are incomplete. The excluded-
+   target behavior remains an unresolved decision in plan070.
+4. **Demo welcome/finish card authoring.** Generic Finish playback exists; an authored
+   optional card model and ordinary editor creation controls do not.
+5. **Content metadata.** Document locale is fixed to `en`, cover/icon are `null` and
+   tags are empty in [draft types](../packages/shared/src/draft-types.ts). Demo cover
+   is also fixed null. Required editing/persistence is absent, beyond working
+   title/summary. PDF's title cover-page option is a different implemented feature.
+6. **Organization/Project overview completion.** Organization home currently routes
+   to ProjectsLibrary, without required recent Documents/Demos/member-count overview.
+   [ProjectScreen](../apps/portal/src/ProjectScreen.tsx) renders navigation/access cards;
+   required recent activity and a clear create/capture entry remain absent.
+
+## Implemented code that still needs acceptance
+
+- **Whole-Content Delete/Restore/recovery/purge:** routes, stores, room service and
+  client controls exist. Real migration057-dependent mutation, race, public
+  pause/reactivation and purge acceptance is not complete. Prepared code is not
+  proof of that behavior; previously denied actions remain restricted.
+- **Full editor and current distribution integration:** fresh Note 121 passes
+  **9 tests / 812 assertions** through real HTTP/providers/PostgreSQL. Its identities,
+  all 501 sealed inputs and exact cleanup are verified. It proves bounded Draft
+  behavior; full two-account production editor 122 is in preparation. Full-editor acceptance for all-block duplication (slice094), multi-Chapter
+  fences, newer Overlay publishing/public playback and broader access/generation/
+  failed-media boundaries still require appropriate actual checks.
+- **Cross-product design/accessibility:** many individual Doop and scoped browser
+  checks exist, but every required state/width/theme/keyboard/200% zoom combination
+  has not been accepted. Do not replace this with a screenshot or passing build.
+- **Self-hosted release:** configuration and local development work exist; a tested
+  install, configured public origin/proxy, migration, operator backup/restore,
+  reconnect and database-down/media-full/failed-migration recipe are unfinished.
+- **Remote delivery:** small local commits exist; push/deployment remain restricted.
+  No remote checkpoint or production-ready release is claimed.
+
+## Evidence and ongoing work
+
+Latest required `bun run check` exits 0 in
+/tmp/ossie-markdown-literal-url-workspace-075.log; that command runs workspace
+typechecks and builds, not the complete test suite. Selected meaningful test and
+runtime evidence is recorded by each slice. Current source audits are retained in
+/tmp/ossie-progress-audit-2026-10-06. Some older raw browser/SQL artifacts are absent
+at their documented locations; this limits fresh verification and never authorizes
+restarting old terminal fixtures or retrying denied operations.
+
+Full Note editor 122 preparation continues alongside this audit. Next work must
+close the actual gaps above, with small commits and distinct source, runtime and
+release evidence. AI, video/DOCX export, password Links, profile/password reset,
+email delivery, operator/backup UI, analytics CSV and persistent visitor identity
+remain intentionally outside initial scope and are not counted as unfinished.

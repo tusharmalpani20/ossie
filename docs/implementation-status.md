@@ -2,55 +2,33 @@
 
 Updated 2026-10-06. Specifications and Doop frames remain targets unless listed here with runtime evidence.
 
-## Demo Text note foundation — slice102
+The [current requirement/code audit](implementation-audit-2026-10-06.md) separates
+built paths, missing functionality and pending acceptance. It supersedes informal
+completion percentages and stale intermediate status statements below.
 
-[Plan102](../plans/102-demo-text-notes.md) records checked strict retained rich notes,
-bounded trusted insertion, independent copies, parent retention/causality, guarded native
-prose, passive navigation/analytics, readable History and strict immutable JSON
-validation. Root163/1,223 and required checks pass. Actual Doop desktop/narrow
-populated targets are reviewed. Synthetic renderer116 checks actual passive captions
-at desktop/narrow/320px, six themes/two source aspects, keyboard scrolling, literal
-text and overlap actions. Its audit reproduced and fixed clipped passive names;
-final scoped audits report24passes/0violations/1qualified contrast incomplete.
-Own browser/listener cleanup completed before the unchanged deadline. Create/Delete
-server source, receipt schema, full XML causal tracking and exact GET recovery are
-checked locally; migration065 has not run. Shared native Name/body access and
-visible-only prose admission preserve original roots, hidden content and geometry.
-Client receipt/controller tests cover rich Delete reviews, peer merges and uncertain
-outcomes. Session history, current-room actions, generation cleanup and original XML
-body binding are integrated; browser native Undo preflight freezes hidden Notes
-while preserving peer prose. Combined67tests/390assertions and required checks pass.
-Dedicated static Create/Delete and recovery designs are reviewed at both widths.
-Selected native Name/rich body inspector controls are wired with existing shared
-editor bindings; real PM/Yjs binding checks preserve peer prose and XML identities.
-Create/Delete dialogs and local stage placement are mounted in editor source;
-30tests/249assertions and required checks pass. Synthetic production-control117
-checks Create, rich-body Undo/Redo, stale Delete and single-POST/exact-GET uncertain
-recovery; desktop/narrow dialog screenshots were inspected and owned cleanup
-completed before its deadline. Fixture transport correction and image-failure,
-background-overflow and full-parent limits are recorded in the plan. Rectangle-only
-shared Save helpers/contracts pass19tests/259assertions and required checks.
-Dedicated server/client position Save source and recovery are checked; geometry
-history preserves independent peer prose. History labels/counts distinguish Notes
-from Guides. Final107/494 boundary and34/312 native/history regressions and required
-checks pass. Migration066 remains source only. Session/action/hook and separate
-position UI are now integrated locally. Final affected56/403 and all Demo
-history75/892 checks and required workspace check pass. Synthetic browser118
-verifies keyboard geometry, validation, Save/Undo/Redo preserving peer prose/native
-identities, actual image failure→Return→Retry with proposal retention, peer-stale
-review and single-POST/exact-GET unknown recovery. Desktop/narrow screenshots fit;
-scoped axe reports24passes/0violations/1qualified contrast incomplete. Owned browser
-and listener closed before the immutable deadline. Full parent/account/room and
-atomic database acceptance remain pending; fixture and static design gaps are
-recorded in the plan. A source follow-up retains unsent creation proposals on stale
-context and exposes screenshot Retry inside Add Note review without losing the
-Name. Pending/unknown generation regressions and final33/341 checks pass; required
-workspace check passes. Synthetic browser119 now verifies in-dialog Retry retaining Name/rectangle,
-late-read readiness fencing, narrow stale gates and explicit fresh review before
-one in-memory Create. Scoped axe reports22passes/0violations/1qualified contrast
-incomplete; owned cleanup completed before the fixed deadline. Full parent and
-authenticated persistence proof remains pending. This is
-a checked foundation, not completed Text authoring. No migration, push or full-application completion is claimed.
+## Demo Text note authoring — slice102
+
+[Plan102](../plans/102-demo-text-notes.md) records implemented strict rich notes,
+retained Create/Delete and inverses, native Name/body collaboration, actor history,
+rectangle-only Save and mounted editor controls. Source/native and required
+workspace checks pass. Twenty desktop/narrow Doop authoring/recovery references
+are inspected. Terminal synthetic browsers116–119 establish passive rendering,
+production controls and retained proposals within their documented limits.
+
+Fresh isolated121 now passes9tests/812assertions through actual HTTP,
+authenticated providers and PostgreSQL. It checks full rich payload/native
+retention, peer prose through geometry inverses, actor recovery/current authority,
+raw/hidden/stale refusals, foreign roundtrip fences, atomic History/Audit/receipts/
+media and reached final lease/session rollback. Selected migrations065/066 ran
+only in its fresh owned schema, with057/058 excluded. All501 sealed inputs remain
+unchanged; matching terminal identities and exact owned cleanup completed before
+the deadline.121 cannot be reused. Earlier source-only statements are historical.
+
+Full two-account production-editor browser acceptance is still pending in fresh
+122 source preparation. Multi-Chapter barriers, broader generation/access/media
+failures and public integration remain unverified. This does not establish
+application-schema migration, arbitrary-SQL privilege isolation, deployment or
+complete-application acceptance. All commits remain local.
 
 ## Demo Highlight authoring — slice101
 
