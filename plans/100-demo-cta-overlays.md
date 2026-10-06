@@ -444,3 +444,35 @@ restart107. Source fixture checkpointca588db. Raw rejection used persistence
 rather than WebSocket transport; full purge, new-generation retirement, capture,
 public publication and actual Save UI/browser recovery remain outside this test.
 No uncommitted transaction rows were exposed to an external observer.
+
+## Existing CTA position/action editor increment
+
+Root re-inspected actual Chapter CTA desktop6NZ5lMhQw3 and narrowNG7kqoyXFn
+frames: stage-selected button, destination Radio/conditional named picker, style
+Select and pinned inspector actions. Reuse these controls plus the already
+inspected placement/recovery/deletion and invalid URL references. No new general
+primitive or dependency is required. Existing native labels keep their autosave
+path; the explicit settings proposal owns only rect/style/destination.
+
+An Edit position & action entry stages the current rectangle on the source image
+with the shared Move/Resize keyboard/pointer controls. Review opens a scrolling
+settings dialog with pinned Save/Cancel, named current and proposed actions,
+style and safe destination choices, and four percentage inputs as a numeric
+fallback. Valid numeric values synchronize the same local stage rectangle;
+invalid input stays local with field error/focus and cannot Save. Cancel discards
+only this local proposal and returns focus to its trigger.
+
+Flush/review immediately before Save binds exact before settings and revision.
+A peer change, reconnect, stale conflict or no-receipt recovery requires explicit
+fresh review while keeping proposed coordinates/style/action. Pending/unknown
+locks dismissal and all native/structural/Preview/Publish/navigation boundaries;
+unknown permits only Check of the original attempt. Successful Save clears the
+proposal, preserves selected CTA and focuses its label; history remains100actor
+actions. Generation/selection/image failure clears or withholds obsolete local
+controls and never adopts a proposal into another CTA.
+
+Meaningful numeric/validation regressions and required check precede a new
+reviewed browser acceptance cohort;107 remains terminal and is never reopened.
+Desktop/narrow stage controls, numeric fallback, peer labels, Save/Undo/Redo,
+stale/offline/uncertain outcomes and immutable media are required acceptance
+boundaries where feasible; document all unexercised paths.
