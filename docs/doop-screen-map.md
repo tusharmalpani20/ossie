@@ -590,3 +590,9 @@ Dedicated Create/Delete and recovery frame pairs are recorded in
 [the authoring reference](design-reference.md#demo-text-note-authoring-and-recovery-references--slice102).
 All16 actual desktop/narrow screenshots are root-reviewed; mounted acceptance
 remains pending.
+
+Dedicated Note position Save pending references AgqcTqX_7M/DYRwty_L_P and unknown
+references55n04_YRls/8DeNRZJkTO complete twenty authoring/recovery frames. Root
+reviewed both widths; disabled fields/dismissal and enabled exact Check remain
+distinct, with scrolling content and fixed44px actions. These are static targets;
+plan102 separates synthetic browser proof from pending full parent/SQL acceptance.

@@ -570,3 +570,17 @@ checks pass7tests/25assertions across2files, and required bun run check exits0 i
 /tmp/ossie-note-create-coordinate-display-check-102.log with existing bundle
 warnings. The119 browser screenshots precede this display-only change; the
 canonical geometry and exact numeric input contract are unchanged.
+
+
+## Dedicated position Save state design completion
+
+Root inspected four new actual Doop renders: pending AgqcTqX_7M/DYRwty_L_P and
+unknown55n04_YRls/8DeNRZJkTO at1280×800/390×844. Rich read-only context, separate
+caption autosave copy, locked rectangle/dismissal and enabled exact-attempt Check
+match the implemented state boundaries. Original octopus, readable hierarchy,
+aligned fields, visual contrast, internally scrolling long context and reachable
+44px footers pass review. Existing frames were preserved. This closes the earlier
+dedicated static pending/unknown Save gap; twenty authoring/recovery frames are
+indexed. Manifest: /tmp/ossie-text-note-save-state-design-102/summary.json. Static
+visual evidence is separate from browser118/119 and pending authenticated SQL
+acceptance; no new runtime, database or migration ran for these designs.

@@ -1071,6 +1071,8 @@ See [plan102](../plans/102-demo-text-notes.md).
 | Delete full rich source | `jucsKCiItc` | `5asOZB_4Jb` | Review literal Name, body, rectangle and mixed gap; retained Undo/history. |
 | Delete pending | `B1SpsR4sKe` | `7HM5BKTm70` | Disabled Cancel and confirmation while request is unresolved. |
 | Delete unknown | `-W-s-lBRzU` | `BIktoQVGzf` | Exact GET-only Check; no resend. |
+| Position Save pending | `AgqcTqX_7M` | `DYRwty_L_P` | Locked rectangle and dismissal; Name/rich body are read-only context. |
+| Position Save unknown | `55n04_YRls` | `8DeNRZJkTO` | Exact-attempt Check stays available; no resend or dismiss. |
 | Position stale | `N8mzgEfEe8` | `TfJzi5rCvY` | Proposed rectangle retained; fresh review required. |
 | Screenshot loading | `-ONuEhBsNg` | `9ZaX8d7xVV` | Position Save unavailable; saved caption and proposal retained. |
 | Screenshot failure | `nj0ggUmu57` | `0qBPJIWq4a` | Retry image; no position Save before image recovery. |
@@ -1082,3 +1084,12 @@ and original octopus branding pass visual review. Long source regions scroll;
 footer actions stay reachable and44px. Narrow media recovery keeps the image
 status above its sheet. This records reviewed design targets, not mounted editor
 or account/room acceptance.
+
+Root additionally inspected all four dedicated position Save pending/unknown
+renders at1280×800/390×844. They retain the original octopus, separate caption
+autosave copy, readable rich context, locked fields and fixed44px footer actions.
+Long body/source content scrolls internally. Fit, spacing, hierarchy, visual
+contrast, alignment and realistic labels pass review. These close the dedicated
+static Save-state gap; twenty authoring/recovery references are now indexed.
+Static design evidence does not establish runtime authority or persistence. Local
+source/review manifest: /tmp/ossie-text-note-save-state-design-102/summary.json.
