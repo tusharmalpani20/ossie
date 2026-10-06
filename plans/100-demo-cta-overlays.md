@@ -1,7 +1,8 @@
 # Slice100: Demo CTA authoring and playback
 
 Status: native model, mixed-Overlay compatibility and prepared playback verified;
-CTA authoring commands and editor interactions remain incomplete.
+CTA lifecycle command source is implemented but SQL acceptance is pending.
+CTA Save/native label paths and editor interactions remain incomplete.
 
 ## Purpose and contract
 
@@ -40,6 +41,17 @@ and native actor preflight are implemented; canonical decoding is not permission
 Do not permit raw structural creation/lifecycle/destination/geometry writes.
 
 ## Durable commands and editor
+
+Next checkpoint: implement CTA lifecycle proposal/receipt grammar and authorized
+HTTP/room admission, migration061 source only, native causal signatures and purge
+scrubbing. CTA proposals use their own `ctaId`/`cta` fields and neutral adjacent
+`previousOverlayId`/`nextOverlayId` names; existing Guide wire grammar stays exact.
+Create/Delete bind reviewed revision and complete retained CTA payload. Inverses
+bind immutable original source, latest own UUID and foreign-effect watermark.
+Own label chronology and CTA Save/editor interactions follow this foundation.
+No database migration or acceptance runtime is launched by this checkpoint;
+actual execution needs a fresh reviewed fixture, preserving denied057/058 scope.
+Pure grammar/admission/causality tests and required check prove preparation only.
 
 Use bounded CTA-specific lifecycle/save/proposal/receipt/controller files,
 following existing atomic semantic admission, room-tail/lease, authorization and
@@ -123,3 +135,36 @@ The final required `bun run check` passed (terminal exit0), recorded at
 The existing build chunk-size advisory remains; it does not fail the check.
 Local code checkpoints: f710342 (model/preflight),48655b2 (shared compatibility),
 26ac664 (server guards),b425309 (player),450ab07 (retained/editor decoding).
+
+## Lifecycle command source checkpoint — 2026-10-06
+
+CTA-specific Create/Delete/source-linked Remove/Restore, exact GET recovery and
+room admission are implemented in source. Migration061 defines retained actor
+receipts and causal watermarks; it has not been executed. Trusted persistence
+records CTA effects and Project purge scrubs private metadata into actor/UUID
+tombstones. Full literal native CTA digest comparisons preserve padded retained
+labels and tolerate JSONB key reordering. Ordinary Guide grammar remains unchanged.
+
+The CTA wire generation cap999,999,999 matches exact GET recovery. Strict neutral
+Overlay gaps include mixed neighbors; hidden-parent/stale gaps reject unchanged.
+Causality includes hidden CTA ownership, rect/style/destination and native text
+ownership, own order Item and parent Screen image/lifecycle/container effects.
+Foreign value round trips remain barriers; parent prose/position and unrelated
+sibling order remain independent, matching the existing Guide boundary.
+
+Focused protocol/model/HTTP/causality checks pass61 tests/210 assertions across
+five files (`/tmp/ossie-cta-lifecycle-focused-final-100.log`). Injected HTTP services
+prove admission/grammar/dispatch, not SQL permissions, persistence or rollback.
+Initial recognized-route regressions failed against an inert handler; common
+malformed JSON/ID status expectations were corrected to400/404 respectively.
+Required `bun run check` passed, terminal exit0
+(`/tmp/ossie-cta-lifecycle-check-100.log`); existing chunk-size advisory remains.
+No browser-visible source changed during this checkpoint, so104 remains the
+prepared player evidence. No database, migration, runtime or credentials were
+accessed. Actual isolated SQL acceptance, receipt recovery/atomic rollback,
+tenant/actor denial and purge need a fresh explicit migration allowlist excluding
+denied057/058. CTA creation/editing tools and actor client integration still need
+implementation; raw CTA writes remain frozen.
+
+Local lifecycle checkpoints: c45d8af (strict wire),8f82cd5 (commands/schema source),
+edf35dc (causality/purge wiring),60ee93a (HTTP/room admission).

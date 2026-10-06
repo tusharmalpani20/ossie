@@ -739,9 +739,13 @@ long lists and actual provider recovery remain outside this checkpoint's proof.
 [Plan100](../plans/100-demo-cta-overlays.md) adds a strict native CTA model and
 mixed-Overlay compatibility for copying, replacement, retained reviews, readiness
 and player rendering. Existing Guide edits reject CTA IDs. Raw/native CTA writes
-remain frozen; CTA commands, durable receipts and stage/inspector authoring remain
-required. Scratch preflight rejects oversized create/remove/restore without
-changing the caller's Draft. No new migration, dependency or permission rule.
+remain frozen. CTA Create/Delete/inverse command source, exact recovery routes,
+causality and migration061 source are now implemented, with61 pure tests/210
+assertions and required check passing. SQL migration/transaction acceptance is
+unexecuted; durable receipts, atomic rollback, authorization and purge remain
+unproven. CTA Save/native label paths and stage/inspector authoring remain required.
+Scratch preflight rejects oversized create/remove/restore without changing the
+caller's Draft. No new dependency or permission rule.
 
 The composed production player at desktop/narrow widths and two image aspect
 ratios verifies Next/Chapter/Finish, keyboard Enter, safe explicit URL attributes,
