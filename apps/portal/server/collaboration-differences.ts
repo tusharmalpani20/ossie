@@ -21,7 +21,7 @@ function structure(draft: Draft, excludedTextIds: Set<string>) {
     chapter.title = "";
     for (const screen of chapter.screens) {
       screen.title = ""; screen.altText = "";
-      for (const guide of screen.overlays) { guide.body = ""; guide.title = ""; guide.accessibleText = ""; guide.point = { x: 0, y: 0 }; delete guide.appearance; }
+      for (const guide of screen.overlays) { if (guide.type !== "guide") continue; guide.body = ""; guide.title = ""; guide.accessibleText = ""; guide.point = { x: 0, y: 0 }; delete guide.appearance; }
     }
   }
   return JSON.stringify(copy);
@@ -75,6 +75,7 @@ export function collaborationChanges(before: Draft, after: Draft) {
       if (screen.title !== next.title || screen.altText !== next.altText) result.screenLabels++;
       screen.overlays.forEach((guide, j) => {
         const other = next.overlays[j]!;
+        if (guide.type !== "guide" || other.type !== "guide") return;
         if (guide.title !== other.title || guide.accessibleText !== other.accessibleText) result.guideLabels++;
         if (guide.body !== other.body) result.bodies++;
         if (guide.point.x !== other.point.x || guide.point.y !== other.point.y) result.guidePositions++;

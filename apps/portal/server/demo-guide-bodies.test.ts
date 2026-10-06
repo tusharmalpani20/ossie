@@ -211,7 +211,9 @@ test('old scalar Chapter deletion source remains usable after hidden preparation
     expect((await commitDemoChapterOperation(fixture.db, storage, s.auth, s.id, source, p, null, async () => { })).recovered).toBe(true);
     const undo = crypto.randomUUID(), q: DemoChapterProposal = { ...p, action: 'restore', expectedRevision: null, sourceOperationId: source, expectedOperationId: source };
     const restored = await commitDemoChapterOperation(fixture.db, storage, s.auth, s.id, undo, q, 2, async () => { });
-    expect(restored.draft.chapters[0]!.screens[0]!.overlays[0]!.body).toBe('');
+    const restoredGuide = restored.draft.chapters[0]!.screens[0]!.overlays[0]!;
+    if (restoredGuide.type !== 'guide') throw Error('Expected restored Guide');
+    expect(restoredGuide.body).toBe('');
     const peerAuth = (await fixture.db `SELECT s.id::text,user_id::text,u.name,u.email,active_organization_id::text FROM sessions s JOIN users u ON u.id=s.user_id WHERE user_id=${s.other.userId} AND kind='portal'`)[0] as Session, peer = new Y.Doc();
     Y.applyUpdate(peer, Buffer.from(restored.stateBase64, 'base64'));
     const body = ((peer.getMap('draft').get('overlays') as Y.Map<Y.Map<unknown>>).get(s.guideId)!.get('body')) as Y.Text;

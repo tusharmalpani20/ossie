@@ -23,7 +23,7 @@ export function changedDemoGuideDestinations(previous: {
                     .map(([key, value]) => ({ key, value, item: map._map.get(key)?.id }))
             });
         };
-        return [...next].filter(([id, guide]) => !old.has(id) || signature(old.get(id)) !== signature(guide)).map(([id]) => id);
+        return [...next].filter(([id, guide]) => guide.get('type') === 'guide' && (!old.has(id) || old.get(id).get('type') !== 'guide' || signature(old.get(id)) !== signature(guide))).map(([id]) => id);
     }
     finally {
         a.destroy();

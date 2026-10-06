@@ -395,8 +395,9 @@ test('captured deletion owns exact padded body snapshot and source-linked recove
             editDraftGuideAppearance(s.b.doc, id, { placement: 'left', pointerVisible: false }, {});
         });
         await waitFor(async () => (await counts(s.id)).revision === 2, 'native review persisted');
-        await waitFor(() => canonical(s.a.doc).chapters[0]!.screens[0]!.overlays[0]!.body.includes('🐙'), 'native review synced');
+        await waitFor(() => { const guide = canonical(s.a.doc).chapters[0]!.screens[0]!.overlays[0]!; return guide.type === 'guide' && guide.body.includes('🐙'); }, 'native review synced');
         const expected = canonical(s.a.doc).chapters[0]!.screens[0]!.overlays[0]!;
+        if (expected.type !== 'guide') throw Error('Expected edited Guide');
         expect(expected.appearance).toEqual({ placement: 'left', pointerVisible: false });
         const map = (s.a.doc.getMap('draft').get('overlays') as Y.Map<Y.Map<unknown>>).get(id)!;
         const identities = [map._item!.id, ...['title', 'body', 'accessibleText', 'point', 'destination'].map(k => (map.get(k) as Y.AbstractType<unknown>)._item!.id)];
@@ -538,7 +539,10 @@ test('native appearance final guard rolls back projection, history, Audit, claim
         expect(await read()).toEqual(before);
         const committed = await commitCollaborationUpdate(fixture.db, s.auth, s.id, 1, update, 2);
         expect(committed.revision).toBe(3);
-        expect(committed.draft.kind === 'demo' && committed.draft.chapters[0]!.screens[0]!.overlays.find(g => g.id === id)!.appearance).toEqual({ placement: 'bottom', pointerVisible: false });
+        if (committed.draft.kind !== 'demo') throw Error('Expected Demo');
+        const committedGuide = committed.draft.chapters[0]!.screens[0]!.overlays.find(g => g.id === id)!;
+        if (committedGuide.type !== 'guide') throw Error('Expected committed Guide');
+        expect(committedGuide.appearance).toEqual({ placement: 'bottom', pointerVisible: false });
         const after = await read();
         expect(after.original).toEqual(before.original);
         expect(after.destinationMarks).toEqual(before.destinationMarks);

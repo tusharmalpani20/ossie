@@ -77,20 +77,29 @@ function snapshot(value: unknown): DemoScreen {
         // and let the native schema validate it without input normalization.
         if (Object.hasOwn(screen, 'crop')) record.set('crop', structuredClone(screen.crop));
         screens.set(screen.id, record);
-        for (const guide of screen.overlays) {
-            if (!guide || typeof guide !== 'object' || typeof guide.title !== 'string' || typeof guide.body !== 'string' || typeof guide.accessibleText !== 'string') throw conflict();
+        for (const overlay of screen.overlays) {
+            if (!overlay || typeof overlay !== 'object' || typeof overlay.title !== 'string' || typeof overlay.accessibleText !== 'string') throw conflict();
             const map = new Y.Map<unknown>([
-                ['id', guide.id], ['type', guide.type], ['title', new Y.Text(guide.title)],
-                ['body', new Y.Text(guide.body)], ['accessibleText', new Y.Text(guide.accessibleText)],
-                ['point', new Y.Map(Object.entries(guide.point))], ['trigger', guide.trigger], ['enabled', guide.enabled],
-                ['destination', new Y.Map(Object.entries(guide.destination))],
+                ['id', overlay.id], ['type', overlay.type], ['title', new Y.Text(overlay.title)],
+                ['accessibleText', new Y.Text(overlay.accessibleText)], ['trigger', overlay.trigger], ['enabled', overlay.enabled],
+                ['destination', new Y.Map(Object.entries(overlay.destination))],
             ]);
-            if (guide.appearance) {
-                if (guide.appearance.placement !== 'auto') map.set('bubblePlacement', guide.appearance.placement);
-                if (!guide.appearance.pointerVisible) map.set('pointerVisible', false);
+            if (overlay.type === 'cta') {
+                map.set('rect', new Y.Map(Object.entries(overlay.rect)));
+                map.set('style', overlay.style);
+                map.set('screenId', screen.id);
+                map.set('deleted', false);
+            } else {
+                if (typeof overlay.body !== 'string') throw conflict();
+                map.set('body', new Y.Text(overlay.body));
+                map.set('point', new Y.Map(Object.entries(overlay.point)));
+                if (overlay.appearance) {
+                    if (overlay.appearance.placement !== 'auto') map.set('bubblePlacement', overlay.appearance.placement);
+                    if (!overlay.appearance.pointerVisible) map.set('pointerVisible', false);
+                }
             }
-            guides.set(guide.id, map);
-            order.push([guide.id]);
+            guides.set(overlay.id, map);
+            order.push([overlay.id]);
         }
         (chapter.get('screenOrder') as Y.Array<string>).push([screen.id]);
         const draft = decodeDraft(Y.encodeStateAsUpdate(doc));
@@ -101,6 +110,18 @@ function snapshot(value: unknown): DemoScreen {
     } catch {
         throw conflict();
     } finally { doc.destroy(); }
+}
+/** Optional CTA counts keep existing Guide-only Audit summary bytes unchanged. */
+export function demoReplacementOverlaySummary(before: DemoScreen, after: DemoScreen) {
+    const count = (screen: DemoScreen, type: 'guide' | 'cta') => screen.overlays.filter(overlay => overlay.type === type).length;
+    const ctasRemoved = Math.max(0, count(before, 'cta') - count(after, 'cta'));
+    const ctasRestored = Math.max(0, count(after, 'cta') - count(before, 'cta'));
+    return {
+        guidesRemoved: Math.max(0, count(before, 'guide') - count(after, 'guide')),
+        guidesRestored: Math.max(0, count(after, 'guide') - count(before, 'guide')),
+        keepGuides: equal(before.overlays, after.overlays),
+        ...(ctasRemoved ? {ctasRemoved} : {}), ...(ctasRestored ? {ctasRestored} : {}),
+    };
 }
 function originalHistory(row: Row) {
     const before = snapshot(row.beforeScreen), after = snapshot(row.afterScreen);
@@ -205,9 +226,7 @@ export async function commitDemoScreenReplacementOperation(db: SQL, storage: Med
                 : proposal.action === 'undo' ? 'content.draft.demo_screen_replacement_undone' : 'content.draft.demo_screen_replacement_redone';
             const result = await persistCollaborationDraft(tx, auth, id, proposal.generation, row, previous, next, event, {
                 screenId: target.id, sourceAssetId: target.assetId, replacementAssetId: destination,
-                guidesRemoved: changed.before.overlays.length - changed.after.overlays.length > 0 ? changed.before.overlays.length - changed.after.overlays.length : 0,
-                guidesRestored: changed.after.overlays.length - changed.before.overlays.length > 0 ? changed.after.overlays.length - changed.before.overlays.length : 0,
-                keepGuides: equal(changed.before.overlays, changed.after.overlays),
+                ...demoReplacementOverlaySummary(changed.before, changed.after),
             });
             if (!result.changed) throw conflict();
             const anchor = proposal.action === 'replace' ? (await tx`SELECT sequence::text FROM demo_screen_watermarks

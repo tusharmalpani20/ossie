@@ -767,14 +767,17 @@ test('Member native Guide position persists atomically without changing media, d
     try {
         await a.ready();
         const before = canonical(a.doc), chapter = before.chapters[0]!, screen = chapter.screens[0]!, guide = screen.overlays[0]!, ids = nativeUnit(a.doc, chapter.id);
+        if (guide.type !== 'guide') throw Error('Expected captured Guide');
         editDraftGuidePoint(a.doc, guide.id, { x: .25, y: .75 }, {});
         await waitFor(async () => (await durable(s.id)).revision === 2, 'position persisted');
         await waitFor(() => !a.provider.hasUnsyncedChanges, 'position ack');
         const persisted = await durable(s.id), current = decodeDraft(new Uint8Array(persisted.encoded_state));
         if (current.kind !== 'demo')
             throw Error();
-        expect(current.chapters[0]!.screens[0]!.overlays[0]!.point).toEqual({ x: .25, y: .75 });
-        current.chapters[0]!.screens[0]!.overlays[0]!.point = guide.point;
+        const currentGuide = current.chapters[0]!.screens[0]!.overlays[0]!;
+        if (currentGuide.type !== 'guide') throw Error('Expected persisted Guide');
+        expect(currentGuide.point).toEqual({ x: .25, y: .75 });
+        currentGuide.point = guide.point;
         expect(current).toEqual(before);
         expect(nativeUnit(a.doc, chapter.id)).toEqual(ids);
         const audit = (await fixture.db `SELECT actor_id::text,summary FROM audit_events WHERE target_id=${s.id} AND operation='content.draft.edited'`)[0];
