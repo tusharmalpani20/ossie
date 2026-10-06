@@ -91,7 +91,9 @@ export function validateCaptureRecord(raw: unknown): CaptureRecord {
     if (!uuid(raw.finish.operationId) || proposal.operationId !== raw.finish.operationId || !integer(proposal.revision) || proposal.destination.type !== "new" || proposal.destination.kind !== scope.kind || !text(proposal.title, 255, true) || !text(proposal.summary, 2000) || !Array.isArray(proposal.actions) || proposal.actions.length < 1 || proposal.actions.length > 200 || new TextEncoder().encode(JSON.stringify(proposal)).byteLength > 512 * 1024) throw invalid();
     const ids = new Set<string>();
     for (const action of proposal.actions) {
-      object(action, ["actionId", "instruction", "altText"]);
+      object(action, ["actionId", "instruction", "altText"], ["includeSourceLink"]);
+      // Presence matters: do not insert a default into an immutable legacy proposal.
+      if (Object.hasOwn(action, "includeSourceLink") && (scope.kind !== "document" || typeof action.includeSourceLink !== "boolean")) throw invalid();
       if (!id(action.actionId) || ids.has(action.actionId as string) || !text(action.instruction, 1000, true) || !text(action.altText, 1000, true)) throw invalid();
       ids.add(action.actionId as string);
     }

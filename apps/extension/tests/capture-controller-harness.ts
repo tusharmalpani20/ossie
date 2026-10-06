@@ -169,9 +169,13 @@ if (scenario === "pause") {
 } else if (scenario === "finish") {
   await controller.event(event(), sender()); await controller.review();
   finish = async () => { throw new CaptureError("Synthetic lost Finish acknowledgement"); };
-  const proposal = { title: "Reviewed", summary: "", actions: [{ actionId: ids.action, instruction: "Click button", altText: "Synthetic page" }] };
+  const proposal = { title: "Reviewed", summary: "", actions: [{ actionId: ids.action, instruction: "Click button", altText: "Synthetic page", includeSourceLink: false }] };
   await assert.rejects(() => controller.finish(proposal), /lost Finish/);
   const retained = (await storage.read())?.finish; assert(retained);
+  assert.equal(retained.proposal.actions[0]?.includeSourceLink, false);
+  proposal.actions[0]!.includeSourceLink = true;
+  await assert.rejects(() => controller.finish(proposal), /pending/);
+  assert.deepEqual((await storage.read())?.finish, retained);
   await assert.rejects(() => controller.finish({ ...proposal, title: "Changed" }), /pending/);
   await assert.rejects(() => controller.discard(), /Finish result/);
   finish = null;

@@ -22,7 +22,7 @@ export type CaptureMetadata = {
 export type PendingCaptureAction = { operationId: string; metadata: CaptureMetadata; pngDataUrl: string };
 export type CaptureFinishProposal = {
   operationId: string; revision: number; destination: { type: "new"; kind: CaptureKind };
-  title: string; summary: string; actions: { actionId: string; instruction: string; altText: string }[];
+  title: string; summary: string; actions: { actionId: string; instruction: string; altText: string; includeSourceLink?: boolean }[];
 };
 export type CaptureRecord = {
   version: 1; scope: CaptureScope; createOperationId: string; serverReceipt: ServerCaptureReceipt | null;

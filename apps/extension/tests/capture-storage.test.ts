@@ -179,3 +179,49 @@ test('malformed destinations and wrong-kind/scope overrides never enter the prot
  }
  expect(f.writes).toEqual([]);expect(await store.read()).toBeNull();
 });
+
+function finishRecord(): CaptureRecord {
+ const value=record();
+ return {...value,localState:'finalizing',finish:{operationId:uuid,proposal:{operationId:uuid,revision:1,destination:{type:'new',kind:'document'},title:'Reviewed steps',summary:'',actions:[{actionId:id,instruction:'Open references',altText:'References page'}]}}};
+}
+test('Finish source-link choice preserves absent legacy bytes and exact true/false across immutable save and restart', async()=>{
+ for(const flag of [undefined,true,false]){
+  const f=fake(),store=new CaptureStorage(f.adapter),value=finishRecord();
+  const action=value.finish!.proposal.actions[0]!;
+  if(flag!==undefined)Object.assign(action,{includeSourceLink:flag});
+  const original=JSON.stringify(value);
+  await store.save(value,null);
+  Object.assign(action,{includeSourceLink:flag===undefined?false:!flag});
+  const restarted=await new CaptureStorage(f.adapter).read({restart:true});
+  expect(JSON.stringify(restarted)).toBe(original);
+  expect(Object.hasOwn(restarted!.finish!.proposal.actions[0]!,'includeSourceLink')).toBe(flag!==undefined);
+  Object.assign(restarted!.finish!.proposal.actions[0]!,{includeSourceLink:true});
+  expect(JSON.stringify(await store.read())).toBe(original);
+ }
+});
+test('a present Finish source-link flag rejects undefined and non-booleans before any device write',async()=>{
+ for(const wrong of [undefined,null,0,1,'false','true',{},[]]){
+  const f=fake(),store=new CaptureStorage(f.adapter),value=finishRecord();
+  Object.assign(value.finish!.proposal.actions[0]!,{includeSourceLink:wrong});
+  await expect(store.save(value,null)).rejects.toThrow();
+  expect(f.writes).toHaveLength(0);expect(await store.read()).toBeNull();
+ }
+});
+test('unknown Finish cannot change a source-link flag or convert its legacy omission to an explicit choice',async()=>{
+ for(const flag of [undefined,true,false]){
+  const f=fake(),store=new CaptureStorage(f.adapter),value=finishRecord();
+  if(flag!==undefined)Object.assign(value.finish!.proposal.actions[0]!,{includeSourceLink:flag});
+  await store.save(value,null);const original=JSON.stringify(await store.read()),writes=f.writes.length;
+  const changed=structuredClone(value);Object.assign(changed.finish!.proposal.actions[0]!,{includeSourceLink:flag===false?true:false});
+  await expect(store.save(changed,uuid)).rejects.toThrow('Resolve the original pending operation');
+  expect(JSON.stringify(await store.read())).toBe(original);expect(f.writes.length).toBe(writes);
+ }
+});
+test('Demo Finish retains legacy actions but rejects the Document-only source-link flag',async()=>{
+ const value=finishRecord();value.scope.kind='demo';value.finish!.proposal.destination.kind='demo';
+ expect(validateCaptureRecord(value)).toEqual(value);
+ for(const flag of [true,false]){
+  const changed=structuredClone(value);Object.assign(changed.finish!.proposal.actions[0]!,{includeSourceLink:flag});
+  expect(()=>validateCaptureRecord(changed)).toThrow();
+ }
+});

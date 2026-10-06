@@ -64,6 +64,8 @@ export type CaptureSelection = {
   actionId: string;
   instruction: string;
   altText: string;
+  /** Document only; omission retains legacy inclusion. */
+  includeSourceLink?: boolean;
 };
 export type CaptureFinishProposal = {
   title: string;

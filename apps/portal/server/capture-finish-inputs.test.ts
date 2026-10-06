@@ -6,6 +6,8 @@ import sharp from 'sharp';
 import {ApiError} from './core';
 import {mediaStorageConfig,newStorageKey,writeMediaFile,readMediaFile} from './media-storage';
 import {readCaptureFinishInputs} from './capture-finish-inputs';
+import {buildCaptureDraft,decodeDraft} from '@ossie/shared';
+import {finishProposal,reviewedCaptureActions} from './content-validation';
 const id=(n:number)=>'01M42KX1QWGDZ4426A3X'+String(n).padStart(6,'0');
 const projectId=id(1),sessionId=id(2),hash=(bytes:Buffer)=>createHash('sha256').update(bytes).digest('hex');
 async function fixture(){
@@ -34,6 +36,34 @@ async function fixture(){
   close:()=>rm(root,{recursive:true,force:true})};
 }
 const reviewed=()=>[6,4].map(n=>({actionId:id(n),instruction:'  Reviewed '+n+'  ',altText:'  Accessible '+n+'  '}));
+test('source-link inclusion changes only the saved Document source, preserving immutable capture and legacy proposals',async()=>{
+ const f=await fixture();try{
+  const rows=JSON.stringify([...f.actions]),input=reviewed().map((row,index)=>({...row,includeSourceLink:index===1}));
+  const inputs=await readCaptureFinishInputs(f.tx,f.storage,projectId,sessionId,input,new AbortController().signal);
+  expect(inputs.map(row=>row.sourceUrl)).toEqual([null,'https://example.test/action-4']);
+  const draft=decodeDraft(buildCaptureDraft('document','Reviewed','',inputs).state);
+  if(draft.kind!=='document')throw Error('Document required');
+  expect(draft.sections[0]!.blocks.map(block=>block.type==='step'?block.sourceUrl:undefined)).toEqual([null,'https://example.test/action-4']);
+  expect(JSON.stringify([...f.actions])).toBe(rows);expect(await readMediaFile(f.storage,f.key,f.bytes.length)).toEqual(f.bytes);
+  expect(reviewedCaptureActions(reviewed())).toEqual([6,4].map(n=>({actionId:id(n),instruction:'Reviewed '+n,altText:'Accessible '+n})));
+ }finally{await f.close();}
+});
+
+test('Finish binds the source choice to its proposal while refusing arbitrary URLs, malformed flags and Demo promises',async()=>{
+ const body={operationId:'1ea64a2c-5564-4e83-916f-5ef9a4c67268',revision:1,destination:{type:'new',kind:'document'},title:'Reviewed',summary:'',actions:reviewed()};
+ const legacy=finishProposal(body),included=finishProposal({...body,actions:reviewed().map(row=>({...row,includeSourceLink:true}))}),
+  omitted=finishProposal({...body,actions:reviewed().map(row=>({...row,includeSourceLink:false}))});
+ expect(legacy.actions.every(row=>!Object.hasOwn(row,'includeSourceLink'))).toBe(true);
+ expect(included.actions.every(row=>row.includeSourceLink===true)).toBe(true);expect(omitted.actions.every(row=>row.includeSourceLink===false)).toBe(true);
+ expect(hash(Buffer.from(JSON.stringify(included)))).not.toBe(hash(Buffer.from(JSON.stringify(omitted))));
+ const f=await fixture();try{
+  for(const extra of [{includeSourceLink:'false'},{includeSourceLink:0},{includeSourceLink:null},{includeSourceLink:undefined},{sourceUrl:'https://other.test/'}]){
+   await rejects(()=>readCaptureFinishInputs(f.tx,f.storage,projectId,sessionId,reviewed().map(row=>({...row,...extra})),new AbortController().signal),422);
+   expect(f.calls).toEqual([]);
+  }
+  expect(()=>finishProposal({...body,destination:{type:'new',kind:'demo'},actions:omitted.actions})).toThrow(ApiError);
+ }finally{await f.close();}
+});
 async function rejects(work:()=>Promise<unknown>,status:number){
  try{await work();throw new Error('Expected rejection');}catch(error){expect(error).toBeInstanceOf(ApiError);expect((error as ApiError).status).toBe(status);expect((error as ApiError).data).toBeUndefined();expect(String(error)).not.toMatch(/Private image|Private file|ossie-capture-original-check/);}
 }
@@ -109,7 +139,7 @@ test('mounted Finish refuses a missing original before writes, while exact saved
    const instanceId=id(9),origin='http://localhost:3000',actorId=id(10),operationId='1ea64a2c-5564-4e83-916f-5ef9a4c67268';
    const auth={id:id(11),user_id:actorId} as import('./core').Session;
    const body={operationId,revision:1,destination:{type:'new',kind},title:'Saved capture',summary:'',
-    actions:[{actionId:id(6),instruction:'Reviewed 6',altText:'Accessible 6'}]};
+    actions:[{actionId:id(6),instruction:'Reviewed 6',altText:'Accessible 6',...(kind==='document'?{includeSourceLink:false}:{})}]};
    const proposalDigest=hash(Buffer.from(JSON.stringify({sessionId,instanceId,origin,...body})));
    const receipt={id:sessionId,instanceId,origin,projectId,organizationId:id(12),kind,state:'paused',contentId:null as string|null,
     destinationType:'new',frozenDestination:null,revision:1};
@@ -155,6 +185,11 @@ test('mounted Finish refuses a missing original before writes, while exact saved
    const recovered=await captureFinishRoutes(db,f.storage,request(),auth,instanceId,origin);
    expect(recovered?.status).toBe(200);expect(recovered?.headers.get('Cache-Control')).toBe('no-store');
    expect(await recovered!.json()).toMatchObject({content,captureSession:{id:sessionId,state:'finished'},recovered:true});
+   if(kind==='document'){
+    const changed=new Request(`${origin}/api/extension/capture-sessions/${sessionId}/finish`,{method:'POST',headers:{'Content-Type':'application/json'},
+     body:JSON.stringify({...body,actions:body.actions.map(action=>({...action,includeSourceLink:true}))})});
+    await rejects(()=>captureFinishRoutes(db,f.storage,changed,auth,instanceId,origin),409);
+   }
    const status=await captureFinishRoutes(db,f.storage,new Request(`${origin}/api/extension/capture-sessions/${sessionId}/finish-operations/${operationId}`),auth,instanceId,origin);
    expect(status?.status).toBe(200);expect(await status!.json()).toMatchObject({content,captureSession:{id:sessionId,state:'finished'}});
    expect(f.originals).toEqual([]);expect(f.calls).toEqual([]);

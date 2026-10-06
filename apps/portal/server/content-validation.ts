@@ -57,13 +57,15 @@ export function reviewedCaptureActions(value: unknown) {
   if (!Array.isArray(value) || value.length < 1 || value.length > 200) throw new ApiError(422, "Review 1–200 confirmed actions.");
   const ids = new Set<string>();
   return value.map(raw => {
-    exactFields(raw, ["actionId", "instruction", "altText"]);
+    exactFields(raw, ["actionId", "instruction", "altText", "includeSourceLink"]);
     if (typeof raw.actionId !== "string" || !draftIdPattern.test(raw.actionId) || ids.has(raw.actionId)) throw new ApiError(422, "Review distinct confirmed actions from this capture.");
     ids.add(raw.actionId);
     if (typeof raw.instruction !== "string" || typeof raw.altText !== "string") throw new ApiError(422, "Review instruction and image accessibility text.");
     const instruction = raw.instruction.trim(), altText = raw.altText.trim();
     if (!instruction || instruction.length > 1000 || !altText || altText.length > 1000 || instruction.includes("\0") || altText.includes("\0")) throw new ApiError(422, "Use instruction and alt text of 1–1,000 characters.");
-    return { actionId: raw.actionId, instruction, altText };
+    if (Object.hasOwn(raw, "includeSourceLink") && typeof raw.includeSourceLink !== "boolean") throw new ApiError(422, "Choose whether to include the source link.");
+    // Legacy omission must stay absent: existing Finish receipts hash this exact shape.
+    return { actionId: raw.actionId, instruction, altText, ...(Object.hasOwn(raw, "includeSourceLink") ? { includeSourceLink: raw.includeSourceLink as boolean } : {}) };
   });
 }
 export function finishProposal(body: Record<string, unknown>) {
@@ -75,5 +77,6 @@ export function finishProposal(body: Record<string, unknown>) {
   if (body.destination.type !== "new") throw new ApiError(422, "Finish into a new Document or Demo.");
   const kind = contentKind(body.destination.kind);
   const actions = reviewedCaptureActions(body.actions);
+  if (kind === "demo" && actions.some(action => Object.hasOwn(action, "includeSourceLink"))) throw new ApiError(422, "Source links are supported for captured Document Steps.");
   return { operationId, revision: Number(body.revision), destination: { type: "new" as const, kind }, ...identity, actions };
 }

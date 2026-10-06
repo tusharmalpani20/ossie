@@ -20,7 +20,7 @@ export async function readCaptureFinishInputs(tx:TransactionSQL,storage:MediaSto
      AND r.reference_kind='capture' AND r.reference_id=${sessionId})`)[0];
   captureReadNotAborted(signal);
   if(!row)throw new ApiError(422,'Review existing confirmed actions from this capture.');
-  inputs.push({assetId:row.asset_id,width:row.width,height:row.height,sourceUrl:row.source_url,
+  inputs.push({assetId:row.asset_id,width:row.width,height:row.height,sourceUrl:reviewed.includeSourceLink===false?null:row.source_url,
    click:{x:row.click_x,y:row.click_y},instruction:reviewed.instruction,altText:reviewed.altText});
  }
  const unavailable=()=>new ApiError(409,'A reviewed capture screenshot is unavailable. Recover its original image before Finish.');
