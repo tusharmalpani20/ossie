@@ -633,3 +633,47 @@ on47445 (`/tmp/ossie-cta-destination-workspace-100.log`) with existing bundle
 advisories. Fresh memory-only production player browser120 is being prepared;
 visual UI acceptance remains pending. No SQL, listener or external activation
 has run for this checkpoint.
+
+## Outbound CTA readable destination browser120 acceptance
+
+Root reviewed every executable before the sole seal/launch. Production player
+and shared Stage/Button/Select, compiled semantic CSS, fonts and original octopus
+were composed with a native synthetic mixed Draft and fresh generated PNG.
+All597 sealed input hashes still match after verification. Only fixed synthetic
+preview metadata/images and fixture controls existed; other application APIs404.
+No account, SQL, provider, Publication, analytics collector, real media or external
+URL request/activation is part of this evidence.
+
+Actual1280×900 and390×844 renders show friendly CTA label, explicit new-tab cue
+and complete resolved destination. The production Instruction picker selects the
+long HTTPS URL; its full path/query/fragment wraps without horizontal overflow,
+using existing paragraph CSS. Long destinations require ordinary vertical scroll.
+Root inspected desktop normal/long and narrow long/error/retried screenshots.
+The separate readable narrow action matches the re-inspected Doop anatomy; stage
+CTA targets can overlap at narrow widths, an already documented presentation
+limit rather than evidence of overlap avoidance.
+
+A distinct fresh image URL delivers an actual invalid PNG: failure count1, ready
+false, retained normal destination text, action aria-disabled=true and href=null.
+The fixture remount resets instruction selection to the first CTA; this does not
+prove retaining the long selection through failure. Production Retry then loads
+the valid image, restores ready/href and preserves safe target=_blank,
+rel=noopener noreferrer, referrerPolicy=no-referrer and accessible label.
+Actual Tab then Shift+Tab returns focus to the ready anchor. The sole browser tab
+remains local, blocked external activations0. Narrow scoped axe22passes,
+0violations and0incomplete. Full authentication/publication/analytics, touch,
+zoom, all themes and complete accessibility are outside this client proof.
+
+Artifacts: /tmp/ossie-cta-destination-120, including desktop-long.json,
+narrow-long.json, narrow-image-error.json, narrow-retry-focus.json, keyboard-focus.json,
+narrow-a11y.json, screenshots and provenance. Empty desktop-normal.json from a
+sandbox-rejected redirected observation is excluded; the normal screenshot and
+actual observed DOM output are retained. An initial focus of a nonfocusable heading
+is also excluded; the later exact anchor focus and Tab cycle establish keyboard proof.
+
+Identity9ff19bbc-8120-49fe-92ae-3d3d24465fca stopped explicitly at
+11:08:34.968Z before immutable11:14:27.879Z deadline. Owned browser close0 and
+server handle2653 exit0 confirm terminal serverClosed:true/failure:null. The first
+sandbox-isolated curl could not reach the listener; the exact permitted stop then
+succeeded, without restart/reseal.120 is terminal and must not be reused.
+No production code changed after final check/source commitf23f25b.

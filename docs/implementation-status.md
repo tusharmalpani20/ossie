@@ -838,3 +838,12 @@ pass; final scoped stage axe reports19 passes/zero violations/zero incomplete.
 Owned browser and bounded104 runtime ended successfully. This is synthetic
 rendering/callback evidence, not actual persisted CTA authoring, publication or
 analytics acceptance. Full-goal work continues and commits remain local.
+
+Outbound CTA destination copy is now readable alongside the button in shared
+Demo playback (localf23f25b). Fresh production-player/synthetic-media browser120
+checks desktop1280×900/narrow390×844, complete long URL wrapping without horizontal
+overflow, actual image failure disabling href, successful Retry and keyboard focus.
+Scoped narrow axe22/0/0; input hashes and owned terminal cleanup match. Existing
+playback10/49 and required workspace check pass. This verifies client presentation,
+not authenticated/publication/server/analytics or release behavior. Plan100 records
+long-page, narrow overlap and other proof limits. Full goal remains active.
