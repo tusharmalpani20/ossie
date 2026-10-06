@@ -1059,6 +1059,26 @@ position status and settling narrow fonts. Fit, spacing, hierarchy, contrast,
 alignment, realistic project-review prose and original octopus branding were
 reviewed. Long caption/settings regions scroll internally; actions stay44px.
 These are populated static authoring targets. The checked code currently provides
-strict retained modeling and passive/read-only rich captions; native prose and
-position authoring remain pending. Empty/loading/failure references and persisted
-authoring acceptance remain required. See [plan102](../plans/102-demo-text-notes.md).
+strict retained modeling, passive/read-only rich captions and checked native prose/
+session action integration. Mounted editing and position authoring remain pending.
+See [plan102](../plans/102-demo-text-notes.md).
+
+## Demo Text note authoring and recovery references — slice102
+
+| State | Desktop | Narrow | Boundary |
+| --- | --- | --- | --- |
+| Create with empty body | `AfBsNh2LQX` | `f2qBlIy2_l` | Required Name and reviewed source rectangle/gap; body starts empty. |
+| Delete full rich source | `jucsKCiItc` | `5asOZB_4Jb` | Review literal Name, body, rectangle and mixed gap; retained Undo/history. |
+| Delete pending | `B1SpsR4sKe` | `7HM5BKTm70` | Disabled Cancel and confirmation while request is unresolved. |
+| Delete unknown | `-W-s-lBRzU` | `BIktoQVGzf` | Exact GET-only Check; no resend. |
+| Position stale | `N8mzgEfEe8` | `TfJzi5rCvY` | Proposed rectangle retained; fresh review required. |
+| Screenshot loading | `-ONuEhBsNg` | `9ZaX8d7xVV` | Position Save unavailable; saved caption and proposal retained. |
+| Screenshot failure | `nj0ggUmu57` | `0qBPJIWq4a` | Retry image; no position Save before image recovery. |
+| Position definite failure | `BJOvXrVAJe` | `fSmkbxH0Me` | Retain proposal and review current position before another Save. |
+
+Root inspected actual screenshots for all16 static frames at1280×800 and390×844.
+Fit, spacing, hierarchy, contrast, alignment, realistic Website redesign content
+and original octopus branding pass visual review. Long source regions scroll;
+footer actions stay reachable and44px. Narrow media recovery keeps the image
+status above its sheet. This records reviewed design targets, not mounted editor
+or account/room acceptance.

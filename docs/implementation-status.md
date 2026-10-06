@@ -17,8 +17,11 @@ server source, receipt schema, full XML causal tracking and exact GET recovery a
 checked locally; migration065 has not run. Shared native Name/body access and
 visible-only prose admission preserve original roots, hidden content and geometry.
 Client receipt/controller tests cover rich Delete reviews, peer merges and uncertain
-outcomes; the session facade and mounted controls are not integrated yet. Position
-Save, mounted authoring and actual account/room acceptance remain pending. This is
+outcomes. Session history, current-room actions, generation cleanup and original XML
+body binding are integrated; browser native Undo preflight freezes hidden Notes
+while preserving peer prose. Combined67tests/390assertions and required checks pass.
+Dedicated static Create/Delete and recovery designs are reviewed at both widths.
+Position Save, mounted controls and actual account/room acceptance remain pending. This is
 a checked foundation, not completed
 Text authoring. No migration, push or full-application completion is claimed.
 

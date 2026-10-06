@@ -237,3 +237,40 @@ recovery commit `63ee01c` are local.
 No SQL migration, actual account/room acceptance or mounted Note control ran.
 Session-history/facade integration, rich editor controls, separate position Save
 and fresh actual two-account acceptance remain next.
+
+## Checked session history and collaboration integration
+
+Text note Create/Delete now enter the same actor chronology as native prose and
+other server actions. Original source UUID, action and rich-body digest remain
+unchanged across inverses; latest own receipts advance independently. Duplicate
+recovery registers once, retired rooms cannot register late receipts, and the
+combined100-action bound prunes retained receipt bookkeeping. Existing Highlight
+lifecycle/Save callback positions remain unchanged.
+
+The current-room action facade, unresolved-action gates, generation retirement,
+controller cleanup and trailing Undo callback are wired. Demo body binding resolves
+the original visible Note XML fragment. Browser native Undo preflight now treats
+Text notes independently from Guides: visible prose is repairable while roots,
+field Items, geometry and all hidden native descendants remain frozen. A real
+Yjs actor Undo test preserves peer formatting and original paragraph/text/rect
+identities. Boundary regressions initially rejected valid prose before the fix;
+the full boundary suite checks equal writes, hidden formatting and retained deleted
+XML descendants in browser scratch documents.
+
+Root combined8-file checks pass67tests/390assertions in
+`/tmp/ossie-text-note-history-integration-tests-102.log`. Required `bun run check`
+exits0 in `/tmp/ossie-text-note-history-integration-check-102.log`, with existing
+bundle-size warnings only. Independent portal typecheck and27tests/246assertions
+pass. Local checkpoints: native boundary `7d07dfe`, session chronology `f2d61e3`,
+current-room actions `ea5f936`. No SQL migration, actual account/room acceptance,
+mounted Note authoring or push ran.
+
+Dedicated static Create/Delete/pending/unknown and position/media recovery designs
+now have actual desktop/narrow screenshot review. The root reviewed all16 frames,
+including the retained long rich Delete source and GET-only unknown recovery.
+Fit, spacing, hierarchy, contrast, alignment, realistic content and original brand
+were checked. Narrow sheets retain reachable footer actions and separate headings;
+long source/settings regions scroll internally. Frame IDs are recorded in the
+design reference and screen map. These remain static targets. Mounted Create/Delete
+and native rich editing, separate position Save and fresh actual two-account
+authoring acceptance remain required.

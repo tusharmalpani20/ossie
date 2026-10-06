@@ -584,5 +584,9 @@ Highlight Delete adapts inspected destructive CTA frames `SRg1Ik0AuL` / `T2Rw4e2
 Desktop `4ds0u2_3JY` and narrow `ped6mZ5HuG` are actual-screenshot-reviewed
 1280×800/390×844 targets for long rich captions and independent local position
 proposals. [Design reference](design-reference.md#demo-text-note-populated-references--slice102)
-records the corrections and static/runtime boundary. Empty/loading/failure
-authoring variants remain pending.
+records the corrections and static/runtime boundary.
+
+Dedicated Create/Delete and recovery frame pairs are recorded in
+[the authoring reference](design-reference.md#demo-text-note-authoring-and-recovery-references--slice102).
+All16 actual desktop/narrow screenshots are root-reviewed; mounted acceptance
+remains pending.
