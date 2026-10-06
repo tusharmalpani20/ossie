@@ -150,3 +150,6 @@ export * from './demo-highlight-save-operations';
 export * from './demo-text-note-model';
 
 export * from "./draft-body-canonical";
+
+export * from './demo-text-note-lifecycle';
+export * from './demo-text-note-operations';
