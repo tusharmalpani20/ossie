@@ -24,8 +24,13 @@ Dedicated static Create/Delete and recovery designs are reviewed at both widths.
 Selected native Name/rich body inspector controls are wired with existing shared
 editor bindings; real PM/Yjs binding checks preserve peer prose and XML identities.
 Create/Delete dialogs and local stage placement are mounted in editor source;
-30tests/249assertions and required checks pass. Position Save, browser authoring
-verification and actual account/room acceptance remain pending. This is
+30tests/249assertions and required checks pass. Synthetic production-control117
+checks Create, rich-body Undo/Redo, stale Delete and single-POST/exact-GET uncertain
+recovery; desktop/narrow dialog screenshots were inspected and owned cleanup
+completed before its deadline. Fixture transport correction and image-failure,
+background-overflow and full-parent limits are recorded in the plan. Rectangle-only
+shared Save helpers/contracts pass19tests/259assertions and required checks.
+Server/client position Save and actual account/room acceptance remain pending. This is
 a checked foundation, not completed
 Text authoring. No migration, push or full-application completion is claimed.
 

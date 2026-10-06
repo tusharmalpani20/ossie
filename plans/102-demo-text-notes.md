@@ -379,3 +379,34 @@ Helper checkpoint `23b9042` and strict contract/export checkpoint `0728319` are
 local. These expose no position Save route: separate server geometry causality,
 atomic persistence, client/history and mounted settings/actual acceptance remain
 required. No SQL migration or push ran.
+
+## Synthetic production-control browser check117
+
+The dedicated ten-minute fixture exercised production Stage, placement panel,
+Create/Delete dialogs, rich body binding, actor native Undo and Note controller.
+Its transport and durable counterpart were synthetic in-memory Y.Docs; it did
+not exercise the full mounted parent, authenticated room or PostgreSQL.
+Desktop1280×800 checks confirmed keyboard rectangle movement, empty/1001-scalar
+Name rejection with no POST, Cancel focus, single Create and an empty initial
+paragraph, body Undo/Redo, and a formatting-only stale Delete requiring explicit
+review. Pending Delete locked dismissal; unknown Delete kept exact Check enabled
+while its original promise remained pending.
+
+Initial recovery failed because the fixture rejected the production generation
+query. The fixture-only URL parser was corrected in the same listener, with
+before/after hashes recorded in runtime-source-correction.json; no restart,
+reseal or deadline extension occurred. After reload, narrow390×844 recovery
+confirmed one POST and one exact generation GET for the same UUID, settled the
+original promise, closed review and retained the complete deleted native Note.
+The narrow Create screenshot was visually inspected: readable stacked review,
+visible Name field and fixed two-action footer fit the viewport. The fixture's
+background inspection content overflowed horizontally (643px); this does not
+establish full-editor narrow fit. Screenshot failure injection never reached the
+unavailable state, so Retry/proposal retention remains unverified by this run.
+No scoped accessibility audit or accepted1000-scalar boundary is claimed.
+
+Evidence is retained in /tmp/ossie-text-note-controls-117. Only its named browser
+was closed. The exact listener stopped at10:09:34.908Z before the original
+10:09:40.906Z deadline; terminal.json reports serverClosed:true and failure:null.
+Cohort117 is terminal and must not be reused. Actual account/room/database and
+full mounted-editor acceptance remain required.
