@@ -31,7 +31,7 @@ export type DocumentBlock = DocumentStep | DocumentText | DocumentCallout | Docu
 export type DocumentSection = { id: string; title: string; blocks: DocumentBlock[] };
 export type DocumentDraft = {
   schemaVersion: 1; kind: "document"; title: string; summary: string;
-  locale: "en"; cover: null; icon: null; tags: []; sections: DocumentSection[];
+  locale: string; cover: null; icon: null; tags: string[]; sections: DocumentSection[];
 };
 export type DemoGuideDestination = {type:'next'} | {type:'finish'} | {type:'screen';screenId:string} | {type:'chapter';chapterId:string} | {type:'url';url:string};
 export type DemoGuideInput = { title: string; accessibleText: string; point: {x:number;y:number}; destination: DemoGuideDestination };

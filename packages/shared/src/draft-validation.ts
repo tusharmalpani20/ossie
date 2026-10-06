@@ -55,7 +55,25 @@ function text(value: unknown, min: number, max: number): string {
   return result;
 }
 function literal(value: unknown, expected: unknown) { if (value !== expected) invalidDraft(); }
-function emptyArray(value: unknown): [] { if (array(value).length) return invalidDraft(); return []; }
+/** Saved language tags are canonical and never treated as executable locale data. */
+function documentLocale(value: unknown): string {
+  if (typeof value !== "string" || !value.length || value.length > 80 || !/^[A-Za-z0-9-]+$/.test(value)) return invalidDraft();
+  try {
+    if (Intl.getCanonicalLocales(value)[0] !== value) return invalidDraft();
+  } catch { return invalidDraft(); }
+  return value;
+}
+function documentTags(value: unknown): string[] {
+  const values = array(value).toArray();
+  if (values.length > 20) return invalidDraft();
+  const tags = values.map(value => {
+    const tag = draftString(value, 1, 80);
+    if (tag !== tag.trim() || /[\u0000-\u001f\u007f-\u009f]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(tag)) return invalidDraft();
+    return tag;
+  });
+  if (new Set(tags).size !== tags.length) return invalidDraft();
+  return tags;
+}
 function ordered(value: unknown, records: Y.Map<unknown>): string[] {
   const ids = array(value).toArray().map(draftId);
   if (new Set(ids).size !== ids.length || ids.some(id => !records.has(id))) return invalidDraft();
@@ -299,8 +317,8 @@ export function materializeDraft(doc: Y.Doc): Draft {
   const inactiveDividers: DocumentDivider[] = [];
   const inactiveSections: {id:string;title:string;blocks:string[]}[] = [];
   if (kind === "document") {
-    literal(root.get("locale"), "en"); literal(root.get("icon"), null);
-    const tags = emptyArray(root.get("tags")), sectionRecords = records(root.get("sections")), blockRecords = records(root.get("blocks"));
+    const locale = documentLocale(root.get("locale")); literal(root.get("icon"), null);
+    const tags = documentTags(root.get("tags")), sectionRecords = records(root.get("sections")), blockRecords = records(root.get("blocks"));
     const sectionIds = ordered(root.get("sectionOrder"), sectionRecords);
     if (!sectionIds.length) return invalidDraft();
     const usedSections = new Set(sectionIds), usedBlocks = new Set<string>();
@@ -387,7 +405,7 @@ export function materializeDraft(doc: Y.Doc): Draft {
       return { id, title: text(section.get("title"), 1, 255), blocks };
     });
     ensureUsed(sectionRecords, usedSections); ensureUsed(blockRecords, usedBlocks);
-    result = { schemaVersion: 1, kind, title, summary, locale: "en", cover: null, icon: null, tags, sections };
+    result = { schemaVersion: 1, kind, title, summary, locale, cover: null, icon: null, tags, sections };
   } else {
     const chapterRecords = records(root.get("chapters")), screenRecords = records(root.get("screens")), overlayRecords = records(root.get("overlays"));
     const chapterIds = ordered(root.get("chapterOrder"), chapterRecords);
