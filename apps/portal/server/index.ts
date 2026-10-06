@@ -7,6 +7,7 @@ import { mediaStorageConfig, verifyMediaStorage } from "./media-storage";
 import { CAPTURE_TRANSPORT_ALLOWANCE } from "./capture-validation";
 import { createCollaboration } from "./collaboration";
 import { portalShellHeaders } from "./portal-shell-headers";
+import { fontNoticeResponse } from "./font-notice-response";
 import { startupConfiguration, startupPort } from "./startup-config";
 
 const port = startupPort(Bun.env.PORT);
@@ -36,6 +37,7 @@ const server = Bun.serve({
     },
     "/assets/*": { dir: `${distPath}/assets` },
     "/brand/*": { dir: `${distPath}/brand` },
+    "/font-licenses/*": (request) => fontNoticeResponse(request, `${distPath}/font-licenses`),
   },
   async fetch(request, upgradeServer) {
     if (request.headers.get("upgrade")?.toLowerCase() === "websocket") {

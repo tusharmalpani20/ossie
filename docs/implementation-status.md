@@ -689,7 +689,7 @@ Startup configuration in [plan089](../plans/089-startup-configuration.md) now re
 
 ## Font notices — slice090
 
-[Plan090](../plans/090-font-notices.md) adds one shared build hook that retains all ten installed font notices unchanged in both app distributions. Focused tests pass2/25, required `bun run check` exits0, and both output indexes and all twenty license copies match the installed packages. No runtime UI, schema or deployment changes are claimed; the complete application goal remains active.
+[Plan090](../plans/090-font-notices.md) adds one shared build hook that retains all ten installed font notices unchanged in both app distributions. Focused tests pass2/25, required `bun run check` exits0, and both output indexes and all twenty license copies match the installed packages. A dedicated portal route now serves generated notice bytes as plain text with nosniff and GET/HEAD support; missing or invalid notice paths return a generic404 rather than portal HTML. Direct Request tests pass2/38 and the final combined workspace check passes. Live HTTP delivery and deployment remain unverified; the complete application goal remains active.
 
 
 ## Share validation summary — slice091
