@@ -1,0 +1,50 @@
+import { useLayoutEffect, useRef, useState } from "react";
+import type { DemoCta } from "@ossie/shared";
+import { Button } from "@ossie/ui/components/button";
+import { fitDemoCtaButton } from "./demo-cta-layout";
+import "./demo-cta-button.css";
+
+/** Source rectangle stays intact; only the rendered button fits the current stage. */
+export function DemoCtaButton({ cta, disabled, selected, onSelect, onActivate, externalUrl }: {
+  cta: DemoCta; disabled?: boolean; selected?: boolean;
+  onSelect?: () => void; onActivate?: () => void; externalUrl?: string | null;
+}) {
+  const anchor=useRef<HTMLDivElement>(null),label=useRef<HTMLSpanElement>(null);
+  const [fit,setFit]=useState<ReturnType<typeof fitDemoCtaButton>|null>(null);
+  useLayoutEffect(()=>{
+    const stage=anchor.current?.parentElement,button=anchor.current?.firstElementChild,copy=label.current;
+    if(!stage||!button||!copy)return;
+    const measure=()=>{const bounds=stage.getBoundingClientRect(),css=getComputedStyle(button);
+      if(!bounds.width||!bounds.height)return;
+      const padding=Number.parseFloat(css.paddingTop)+Number.parseFloat(css.paddingBottom)+Number.parseFloat(css.borderTopWidth)+Number.parseFloat(css.borderBottomWidth);
+      // A hidden clone inherits the real label font, shaping and spacing. Measure
+      // unwrapped text rather than estimating characters or using its fitted width.
+      const probe=copy.cloneNode(true) as HTMLSpanElement;
+      probe.setAttribute("aria-hidden","true");
+      Object.assign(probe.style,{position:"absolute",visibility:"hidden",pointerEvents:"none",whiteSpace:"nowrap",width:"max-content",maxWidth:"none"});
+      button.appendChild(probe);
+      let labelWidth:number;
+      try { labelWidth=probe.getBoundingClientRect().width; }
+      finally { probe.remove(); }
+      const horizontalPadding=Number.parseFloat(css.paddingLeft)+Number.parseFloat(css.paddingRight)+Number.parseFloat(css.borderLeftWidth)+Number.parseFloat(css.borderRightWidth);
+      const next=fitDemoCtaButton(cta.rect,bounds.width,bounds.height,copy.scrollHeight+padding,labelWidth+horizontalPadding);
+      setFit(previous=>JSON.stringify(previous)===JSON.stringify(next)?previous:next);
+    };
+    const observer=new ResizeObserver(measure);observer.observe(stage);observer.observe(copy);measure();
+    document.fonts.addEventListener("loadingdone",measure);
+    return()=>{observer.disconnect();document.fonts.removeEventListener("loadingdone",measure);};
+  },[cta.rect.x,cta.rect.y,cta.rect.width,cta.rect.height,cta.title]);
+  const geometry=fit?{left:`${fit.left}px`,top:`${fit.top}px`,width:`${fit.width}px`,height:`${fit.height}px`}
+    :{left:`${cta.rect.x*100}%`,top:`${cta.rect.y*100}%`,width:`max(44px, ${cta.rect.width*100}%)`,minHeight:"44px"};
+  return <div ref={anchor} className="demo-cta-anchor" style={geometry}>
+    <Button className="demo-cta-button" variant={cta.style === "neutral" ? "neutral" : "default"}
+      disabled={disabled} aria-label={cta.accessibleText} aria-pressed={onActivate || externalUrl ? undefined : selected}
+      aria-describedby={fit?.overflow?`demo-cta-overflow-${cta.id}`:undefined}
+      onFocus={onSelect} onClick={externalUrl ? onSelect : onActivate ?? onSelect}
+      {...(externalUrl ? { nativeButton: false, render: <a href={disabled ? undefined : externalUrl}
+        target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" /> } : {})}>
+      <span ref={label}>{cta.title}</span>{externalUrl && <span className="sr-only"> · Opens a new tab</span>}
+    </Button>
+    {fit?.overflow&&<span id={`demo-cta-overflow-${cta.id}`} className="sr-only">Full button label: {cta.title}.</span>}
+  </div>;
+}

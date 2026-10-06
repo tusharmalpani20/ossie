@@ -100,3 +100,16 @@ test("Self-jumps record a repeated visit; completed journeys cannot silently res
   for (const action of [{ type: "skip" }, { type: "chapter", chapterId: "one" }, { type: "guide", guideId: "cycle" }] as const)
     expect(transitionDemoPlayback(draft, complete, action)).toMatchObject({ state: complete, error: expect.any(String) });
 });
+
+test("CTA follows the same explicit Screen, Finish and safe outbound playback paths", () => {
+  const draft = fixture();
+  draft.chapters[0]!.screens[0]!.overlays.push({ id: "cta", type: "cta", title: "Visit final Screen", accessibleText: "Visit final Screen", rect: { x: .2, y: .5, width: .4, height: .1 }, trigger: "click", enabled: true, destination: { type: "screen", screenId: "c" }, style: "primary" });
+  draft.chapters[1]!.screens[0]!.overlays.push({ id: "cta-finish", type: "cta", title: "Done", accessibleText: "Complete Demo", rect: { x: .2, y: .5, width: .4, height: .1 }, trigger: "click", enabled: true, destination: { type: "finish" }, style: "neutral" });
+  const start = beginDemoPlayback(draft).state;
+  const jumped = transitionDemoPlayback(draft, start, { type: "guide", guideId: "cta" }).state;
+  expect(jumped).toEqual({ screenId: "c", visited: ["a", "c"], complete: false });
+  expect(transitionDemoPlayback(draft, jumped, { type: "guide", guideId: "cta-finish" }).state.complete).toBe(true);
+  expect(transitionDemoPlayback(draft, jumped, { type: "previous" }).state).toEqual(start);
+  draft.chapters[0]!.screens[0]!.overlays.at(-1)!.destination = { type: "url", url: "https://example.com/cta" };
+  expect(transitionDemoPlayback(draft, start, { type: "guide", guideId: "cta" })).toEqual({ state: start, externalUrl: "https://example.com/cta" });
+});

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { DemoCtaButton } from "./DemoCtaButton";
 import { DemoGuideBubble } from "./DemoGuideBubble";
-import type { DemoGuideAppearance, DemoScreen } from "@ossie/shared";
+import type { DemoGuide, DemoGuideAppearance, DemoScreen } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ossie/ui/components/select";
 import { demoStageWidth, type DemoStageZoom } from "./demo-stage-zoom";
@@ -21,7 +22,7 @@ type Props = DemoScreenMediaScope & {
   position?: ReturnType<typeof useDemoGuidePosition>;
   selectedGuideId?: string | null;
   onSelectGuide?: (id: string) => void;
-  playback?: { onActivate: (id: string) => void; onSelect: (id: string) => void };
+  playback?: { onActivate: (id: string) => void; onSelect: (id: string) => void; externalUrl?: (id: string) => string | null };
   positionDisabled?: boolean;
   appearance?: {value:DemoGuideAppearance;proposed:boolean};
   onReady?: (screenId: string, ready: boolean) => void;
@@ -139,7 +140,11 @@ function ScreenImage({ projectId, publicMediaBase, privatePreviewMediaBase, scre
             // Image failures have no HTTP status; refresh content authority before retaining the fallback.
             void failure.current(new Error("The protected image could not be loaded.")).catch(() => {});
           }} />
-        {loaded && screen.overlays.map((guide, index) => playback ? <Button key={guide.id} variant="noShadow" size="icon"
+        {loaded && screen.overlays.map((guide, index) => guide.type === "cta" ? <DemoCtaButton key={guide.id} cta={guide}
+          disabled={positionDisabled || !!placement || (!playback && !onSelectGuide)} selected={selectedGuideId === guide.id}
+          onSelect={() => playback ? playback.onSelect(guide.id) : onSelectGuide?.(guide.id)}
+          onActivate={playback ? () => playback.onActivate(guide.id) : undefined}
+          externalUrl={playback?.externalUrl?.(guide.id)} /> : playback ? <Button key={guide.id} variant="noShadow" size="icon"
           className="demo-guide-target" disabled={positionDisabled} aria-label={`Follow Guide ${index + 1}: ${guide.accessibleText}`}
           style={{ left: `${guide.point.x * 100}%`, top: `${guide.point.y * 100}%`, transform: `translate(-${guide.point.x * 100}%, -${guide.point.y * 100}%)` }}
           onFocus={() => playback.onSelect(guide.id)} onClick={() => playback.onActivate(guide.id)}>
@@ -170,7 +175,7 @@ function ScreenImage({ projectId, publicMediaBase, privatePreviewMediaBase, scre
         </Button> : <span key={guide.id} className="demo-guide-point"
           style={{ left: `${guide.point.x * 100}%`, top: `${guide.point.y * 100}%` }}
           role="img" aria-label={`Guide ${index + 1}: ${guide.accessibleText}`}>{index + 1}</span>)}
-        {loaded && !placement && selectedGuideId && screen.overlays.filter(guide=>guide.id===selectedGuideId).map(guide=><DemoGuideBubble key={guide.id} guide={guide} point={position?.preview??guide.point} appearance={appearance?.value??guide.appearance??{placement:"auto",pointerVisible:true}} proposed={appearance?.proposed??false} onFit={reportBubbleFit} />)}
+        {loaded && !placement && selectedGuideId && screen.overlays.filter((guide): guide is DemoGuide=>guide.type==="guide"&&guide.id===selectedGuideId).map(guide=><DemoGuideBubble key={guide.id} guide={guide} point={position?.preview??guide.point} appearance={appearance?.value??guide.appearance??{placement:"auto",pointerVisible:true}} proposed={appearance?.proposed??false} onFit={reportBubbleFit} />)}
         {loaded && placement && <Button ref={proposed} autoFocus variant="noShadow" size="icon" className="demo-guide-target demo-guide-provisional"
           aria-label="Proposed Guide point" aria-describedby="demo-guide-placement-help"
           style={{ left: `${placement.point.x * 100}%`, top: `${placement.point.y * 100}%`, transform: `translate(-${placement.point.x * 100}%, -${placement.point.y * 100}%)` }}
@@ -184,6 +189,7 @@ function ScreenImage({ projectId, publicMediaBase, privatePreviewMediaBase, scre
       </div>
       <figcaption>{loaded ? editorZoom && zoom !== "fit" ? `Screenshot shown at ${zoom}% of its original size without cropping.` : "Screenshot fits the stage without cropping." : "Loading screenshot…"}
         {asset.mimeType === "image/gif" && " GIF shown as a still."}
+        {loaded && screen.overlays.some(overlay=>overlay.type==="cta") && <span>CTA buttons fit this stage without changing their saved rectangles. {playback ? "Full labels and actions are below the screenshot." : "Full labels are retained in Overlay details."}</span>}
         {loaded && selectedGuideId && !placement && <>
           {appearance?.proposed && <span role="status">Unsaved local appearance.</span>}
           {bubbleFit.adjusted && <span>Bubble adjusted to fit this Screen.</span>}
