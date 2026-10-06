@@ -12,6 +12,6 @@ export function demoScreenReplacementAltError(value: string): string {
 /** Explicit inbound Screen links survive replacement, even if its visible actions are removed. */
 export function demoScreenReplacementInbound(draft: DemoDraft, source: DemoScreen) {
     return draft.chapters.flatMap(chapter => chapter.screens).flatMap(screen => screen.id === source.id ? [] : screen.overlays.flatMap(guide =>
-        guide.type !== 'highlight' && guide.destination.type === 'screen' && guide.destination.screenId === source.id
+        (guide.type === 'guide' || guide.type === 'cta') && guide.destination.type === 'screen' && guide.destination.screenId === source.id
             ? [{ screenId: screen.id, guideId: guide.id, title: guide.title, targetId: source.id }] : []));
 }

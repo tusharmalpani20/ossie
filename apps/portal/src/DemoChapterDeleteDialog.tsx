@@ -10,7 +10,7 @@ export type DemoChapterDeletionReview = { draft: DemoDraft; chapter: DemoChapter
 // Full target unit plus the names/order/destinations displayed in navigation review.
 const reviewKey = (draft: DemoDraft, id: string) => JSON.stringify(draft.chapters.map(chapter => chapter.id === id ? chapter : {
   id: chapter.id, title: chapter.title, screens: chapter.screens.map(screen => ({ id: screen.id, title: screen.title,
-    overlays: screen.overlays.map(guide => ({ id: guide.id, title: guide.title, ...(guide.type !== "highlight" ? { destination: guide.destination } : {}) })) })),
+    overlays: screen.overlays.map(guide => ({ id: guide.id, title: guide.title, ...((guide.type === "guide" || guide.type === "cta") ? { destination: guide.destination } : {}) })) })),
 }));
 
 export function DemoChapterDeleteDialog({ projectId, draft, chapterId, state, stale, onPrepare, onDelete, onFailure, onCheck, onReview, onClose }: {

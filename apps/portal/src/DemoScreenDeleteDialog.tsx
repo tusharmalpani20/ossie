@@ -10,7 +10,7 @@ export type DemoScreenDeletionReview = { draft: DemoDraft; screen: DemoScreen; p
 // Summary does not affect deletion; names/order/navigation shown in review do.
 const reviewKey = (draft: DemoDraft, id: string) => JSON.stringify(draft.chapters.map(chapter => ({
   id: chapter.id, title: chapter.title, screens: chapter.screens.map(screen => screen.id === id ? screen : {
-    id: screen.id, title: screen.title, overlays: screen.overlays.map(guide => ({ id: guide.id, title: guide.title, ...(guide.type !== "highlight" ? { destination: guide.destination } : {}) })),
+    id: screen.id, title: screen.title, overlays: screen.overlays.map(guide => ({ id: guide.id, title: guide.title, ...((guide.type === "guide" || guide.type === "cta") ? { destination: guide.destination } : {}) })),
   }),
 })));
 

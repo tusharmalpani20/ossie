@@ -33,3 +33,24 @@ test('replacement retains passive Highlight geometry and tooltip while inbound r
  const copied=copy.overlays.at(-1)!;if(copied.type!=='highlight')throw Error('Expected Highlight');copied.rect.x=.2;expect(highlight.rect.x).toBe(.1);
  const key=demoScreenReplacementReviewKey(draft,source.id);highlight.tooltip='Changed tooltip';expect(demoScreenReplacementReviewKey(draft,source.id)).not.toBe(key);
 });
+
+test('replacement retains Text rich body and rect while excluding passive notes from inbound destinations', () => {
+  const draft = fixture(), source = draft.chapters[0]!.screens[0]!, other = draft.chapters[0]!.screens[1]!;
+  const note = {id:createId(),type:'text' as const,title:'Review checklist',
+    body:{type:'doc' as const,content:[{type:'paragraph' as const,content:[{type:'text' as const,text:'Check the mobile layout',marks:[{type:'bold' as const}]}]}]},
+    rect:{x:.1,y:.2,width:.4,height:.3},enabled:true as const};
+  source.overlays.push(note); other.overlays.push({...structuredClone(note),id:createId()});
+  requireGuide(other.overlays[0]!).destination = {type:'screen',screenId:source.id};
+  expect(demoScreenReplacementInbound(draft, source)).toHaveLength(1);
+  const copy = demoScreenReplacementPreview(source,{assetId:createId(),altText:'Portrait',width:360,height:640},true);
+  const retained = copy.overlays.at(-1)!;
+  expect(retained).toEqual(note);
+  if (retained.type !== 'text') throw Error('Expected Text note');
+  retained.body.content = [{type:'paragraph',content:[]}]; retained.rect.width = .2;
+  expect(note.body.content[0]!.content[0]!.text).toBe('Check the mobile layout');
+  expect(note.rect.width).toBe(.4);
+  expect(demoScreenReplacementPreview(source,{assetId:createId(),altText:'Portrait',width:360,height:640},false).overlays).toEqual([]);
+  const key = demoScreenReplacementReviewKey(draft, source.id);
+  note.body.content[0]!.content[0]!.text = 'Peer updated body';
+  expect(demoScreenReplacementReviewKey(draft, source.id)).not.toBe(key);
+});

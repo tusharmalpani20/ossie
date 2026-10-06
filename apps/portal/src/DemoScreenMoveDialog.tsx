@@ -11,7 +11,7 @@ import type { StructureView } from "./draft-structure-controller";
 // Only information used in the review participates; an unrelated Summary edit is harmless.
 const reviewKey = (draft: DemoDraft, screenId: string) => JSON.stringify(draft.chapters.map(chapter => ({
   id: chapter.id, title: chapter.title, screens: chapter.screens.map(screen => screen.id === screenId ? screen : {
-    id: screen.id, title: screen.title, overlays: screen.overlays.map(guide => ({ id: guide.id, title: guide.title, ...(guide.type !== "highlight" ? { destination: guide.destination } : {}) })),
+    id: screen.id, title: screen.title, overlays: screen.overlays.map(guide => ({ id: guide.id, title: guide.title, ...((guide.type === "guide" || guide.type === "cta") ? { destination: guide.destination } : {}) })),
   }),
 })));
 

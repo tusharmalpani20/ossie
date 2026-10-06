@@ -40,7 +40,7 @@ export function DemoScreenDuplicateDialog({ projectId, draft, screenId, state, s
     const preview = demoScreenDuplicationPreview(snapshot, screenId, to, previewIds.current.screen, previewIds.current.guides.slice(0, selected.overlays.length));
     const before = demoNavigation(snapshot), after = demoNavigation(preview);
     const copy = preview.chapters.flatMap(chapter => chapter.screens).find(screen => screen.id === previewIds.current.screen)!;
-    const copiedNext = copy.overlays.flatMap(guide => guide.type !== 'highlight' && guide.destination.type === 'next'
+    const copiedNext = copy.overlays.flatMap(guide => (guide.type === 'guide' || guide.type === 'cta') && guide.destination.type === 'next'
         ? [{ id: guide.id, title: guide.title, targetScreenId: after.next.find(next => next.overlayId === guide.id)!.targetScreenId }] : []);
     const nextChanges = before.next.flatMap(previous => {
         const target = after.next.find(next => next.overlayId === previous.overlayId)!.targetScreenId;

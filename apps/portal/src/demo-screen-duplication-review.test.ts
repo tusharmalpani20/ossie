@@ -57,3 +57,24 @@ test('named reviewed neighbors distinguish equal titles using their actual globa
   expect(demoScreenDuplicationScreenName(draft,null)).toBe('No Screen');
   expect(demoScreenDuplicationScreenName(draft,createId())).toBe('Unavailable Screen');
 });
+
+test('mixed Screen copy preserves independent Text bodies and source geometry without creating a Next action', () => {
+  const draft = fixture(), chapter = draft.chapters[0]!, source = chapter.screens[0]!;
+  const note = {id:createId(),type:'text' as const,title:'  Review checklist  ',
+    body:{type:'doc' as const,content:[{type:'paragraph' as const,content:[{type:'text' as const,text:'Read the checklist',marks:[{type:'italic' as const}]}]}]},
+    rect:{x:.1,y:.2,width:.4,height:.3},enabled:true as const};
+  source.overlays.push(note);
+  const ids = source.overlays.map(() => createId());
+  const preview = demoScreenDuplicationPreview(draft, source.id, demoScreenDuplicationGap(draft, chapter.id, 1), createId(), ids);
+  const copied = preview.chapters[0]!.screens[1]!.overlays[1]!;
+  expect(copied).toEqual({...note,id:ids[1]!});
+  if (copied.type !== 'text') throw Error('Expected Text note');
+  copied.body.content = [{type:'paragraph',content:[{type:'text',text:'Changed copied body'}]}];
+  copied.rect.x = .2;
+  expect(note.body.content[0]!.content[0]!.text).toBe('Read the checklist');
+  expect(note.rect.x).toBe(.1);
+  expect(demoNavigation(preview).next.some(next => next.overlayId === ids[1])).toBe(false);
+  const key = demoScreenDuplicationReviewKey(draft, source.id);
+  note.body.content[0]!.content[0]!.text = 'Peer body';
+  expect(demoScreenDuplicationReviewKey(draft, source.id)).not.toBe(key);
+});

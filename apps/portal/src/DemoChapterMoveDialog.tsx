@@ -37,7 +37,7 @@ const reviewKey = (draft: DemoDraft, chapterId: string) =>
       overlays: screen.overlays.map(guide => ({
         id: guide.id,
         title: guide.title,
-        ...(guide.type !== "highlight" ? { destination: guide.destination } : {}),
+        ...((guide.type === "guide" || guide.type === "cta") ? { destination: guide.destination } : {}),
       })),
     })),
   }));
