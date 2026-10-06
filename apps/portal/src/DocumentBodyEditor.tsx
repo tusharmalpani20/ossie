@@ -23,6 +23,7 @@ export function DocumentBodyEditor({
   manager,
   disabled,
   focusInitially,
+  accessibleLabel = "Document block body",
   onBoundary,
   onFocus,
   onUndo,
@@ -35,6 +36,7 @@ export function DocumentBodyEditor({
   manager: Y.UndoManager;
   disabled: boolean;
   focusInitially: boolean;
+  accessibleLabel?: string;
   onBoundary: () => void;
   onUndo: () => void;
   onRedo: () => void;
@@ -70,7 +72,7 @@ export function DocumentBodyEditor({
       editorProps: {
         attributes: {
           role: "textbox",
-          "aria-label": "Document block body",
+          "aria-label": accessibleLabel,
           "aria-multiline": "true",
           class: "document-rich-body",
         },
@@ -82,7 +84,7 @@ export function DocumentBodyEditor({
       },
       onTransaction: () => update((value) => value + 1),
     },
-    [fragment, manager, awareness, blockId],
+    [fragment, manager, awareness, blockId, accessibleLabel],
   );
   useEffect(() => {
     editor?.setEditable(!disabled);

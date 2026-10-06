@@ -149,8 +149,10 @@ export function groups(draft: Draft): Group[] {
           result.push({
             id: guide.id,
             title: `${guide.type === "text" ? "Text note" : guide.type === "highlight" ? "Highlight" : guide.type === "cta" ? "CTA" : "Guide"}: ${guide.title}`,
-            // Passive overlay fields need their dedicated authoring admission.
-            fields: guide.type === "highlight" || guide.type === "text" ? [] : guide.type === "cta" ? [
+            // Highlight settings use reviewed Save; Text note Name uses native autosave.
+            fields: guide.type === "highlight" ? [] : guide.type === "text" ? [
+              {path:{type:"text-note",id:guide.id,field:"title"},label:"Name",value:guide.title,maximum:1000},
+            ] : guide.type === "cta" ? [
               {path:{type:"cta",id:guide.id,field:"title"},label:"Button text",value:guide.title,maximum:1000},
               {path:{type:"cta",id:guide.id,field:"accessibleText"},label:"Accessible name",value:guide.accessibleText,maximum:1000},
             ] : [

@@ -1,3 +1,4 @@
+import { DemoTextNoteBodyEditor } from "./DemoTextNoteBodyEditor";
 import { DemoHighlightSaveDialog } from "./DemoHighlightSaveDialog";
 import { DemoHighlightInsertDialog } from "./DemoHighlightInsertDialog";
 import { DemoHighlightDeleteDialog } from "./DemoHighlightDeleteDialog";
@@ -110,7 +111,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
   const [historyDirection, setHistoryDirection] = useState<"undo" | "redo">("undo");
   const heading = useRef<HTMLHeadingElement>(null);
   const focusInserted = useRef<{ id: string; type: "screen" | "chapter" | "guide" | "cta" | "highlight" } | null>(null);
-  const moving = lifecycleOpen || collaboration.demoHighlight.pending || collaboration.demoHighlight.unknown || collaboration.demoHighlightSave.pending || collaboration.demoHighlightSave.unknown || collaboration.demoCtaSave.pending || collaboration.demoCtaSave.unknown || collaboration.demoCta.pending || collaboration.demoCta.unknown || collaboration.demoScreenReplacement.pending || collaboration.demoScreenReplacement.unknown || collaboration.demoGuide.pending || collaboration.demoGuide.unknown || collaboration.demoGuideDestination.pending || collaboration.demoGuideDestination.unknown || collaboration.demoScreen.pending || collaboration.demoScreen.unknown || collaboration.demoChapter.pending || collaboration.demoChapter.unknown || collaboration.demoScreenMove.pending || collaboration.demoScreenMove.unknown || collaboration.demoChapterMove.pending || collaboration.demoChapterMove.unknown || collaboration.historyBusy;
+  const moving = lifecycleOpen || collaboration.demoTextNote.pending || collaboration.demoTextNote.unknown || collaboration.demoHighlight.pending || collaboration.demoHighlight.unknown || collaboration.demoHighlightSave.pending || collaboration.demoHighlightSave.unknown || collaboration.demoCtaSave.pending || collaboration.demoCtaSave.unknown || collaboration.demoCta.pending || collaboration.demoCta.unknown || collaboration.demoScreenReplacement.pending || collaboration.demoScreenReplacement.unknown || collaboration.demoGuide.pending || collaboration.demoGuide.unknown || collaboration.demoGuideDestination.pending || collaboration.demoGuideDestination.unknown || collaboration.demoScreen.pending || collaboration.demoScreen.unknown || collaboration.demoChapter.pending || collaboration.demoChapter.unknown || collaboration.demoScreenMove.pending || collaboration.demoScreenMove.unknown || collaboration.demoChapterMove.pending || collaboration.demoChapterMove.unknown || collaboration.historyBusy;
   const unresolved = moving || collaboration.stale || collaboration.pending > 0 || collaboration.invalidLabels || Object.keys(proposals).length > 0;
   const guarded = useRef(unresolved);
   guarded.current = unresolved;
@@ -142,6 +143,8 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
   const guide = overlay?.type === "guide" ? overlay : null;
   const cta = overlay?.type === "cta" ? overlay : null;
   const highlight = overlay?.type === "highlight" ? overlay : null;
+  const textNote = overlay?.type === "text" ? overlay : null;
+  const textNoteBody = textNote ? collaboration.bodyBinding(textNote.id) : null;
   const guidePosition = useDemoGuidePosition({ guideId: guide?.id ?? null, generation: receipt.content.generation,
     disabled: moving || collaboration.stale || destinationDirty || appearanceDirty || (!!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings), review: collaboration.getGuidePointReview, apply: collaboration.applyGuidePoint, select: setSelected });
   const guideAppearance = useDemoGuideAppearance({ guideId:guide?.id??null,generation:receipt.content.generation,connected:collaboration.connected&&collaboration.synced,disabled:moving||collaboration.stale||guidePosition.dirty||destinationDirty||(!!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings),savedAppearance:guide?.appearance??{placement:"auto",pointerVisible:true},review:collaboration.getGuideAppearanceReview,apply:collaboration.applyGuideAppearance });
@@ -436,6 +439,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
       {(!collaboration.connected || collaboration.error) && !collaboration.stale && <Button variant="neutral" onClick={collaboration.retry}>Reconnect &amp; check</Button>}
       {collaboration.demoGuideDestination.unknown && !guide && <Button variant="neutral" disabled={collaboration.demoGuideDestination.pending} onClick={() => void collaboration.checkDemoGuideDestination()}>Check destination outcome</Button>}
       {collaboration.demoGuide.unknown && !guideReview && !deletingGuide && <Button variant="neutral" disabled={collaboration.demoGuide.pending} onClick={() => void collaboration.checkDemoGuide()}>Check Guide outcome</Button>}
+      {collaboration.demoTextNote.unknown && <Button variant="neutral" disabled={collaboration.demoTextNote.pending} onClick={()=>void collaboration.checkDemoTextNote()}>Check Text note outcome</Button>}
       {collaboration.demoHighlight.unknown && !highlightReview && !deletingHighlight && <Button variant="neutral" disabled={collaboration.demoHighlight.pending} onClick={()=>void collaboration.checkDemoHighlight()}>Check Highlight outcome</Button>}
       {collaboration.demoHighlightSave.unknown && !highlightSettingsReview && <Button variant="neutral" disabled={collaboration.demoHighlightSave.pending} onClick={()=>void collaboration.checkDemoHighlightSave()}>Check Highlight settings outcome</Button>}
       {collaboration.demoCta.unknown && !ctaReview && !deletingCta && <Button variant="neutral" disabled={collaboration.demoCta.pending} onClick={() => void collaboration.checkDemoCta()}>Check CTA outcome</Button>}
@@ -448,6 +452,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     </div>
     {collaboration.stale && <Button className="draft-editor-reopen" variant="neutral" disabled={moving || publication.blocked} onClick={() => setDiscard(true)}>Discard old proposals and reopen current Draft</Button>}
     {(notice || collaboration.error) && <p role="alert" className="form-error">{notice || collaboration.error}</p>}
+    {collaboration.demoTextNote.error && !collaboration.historyUnavailable && <div role="alert" className="form-error"><p>{collaboration.demoTextNote.error}</p>{!moving && <Button variant="neutral" onClick={collaboration.dismissDemoTextNote}>Dismiss Text note error</Button>}</div>}
     {collaboration.demoHighlight.error && !highlightReview && !deletingHighlight && !collaboration.historyUnavailable && <div role="alert" className="form-error"><p>{collaboration.demoHighlight.error}</p>{!moving&&<Button variant="neutral" onClick={collaboration.dismissDemoHighlight}>Dismiss Highlight error</Button>}</div>}
     {collaboration.demoHighlightSave.error && !highlightSettingsReview && !collaboration.historyUnavailable && <div role="alert" className="form-error"><p>{collaboration.demoHighlightSave.error}</p>{!moving&&<Button variant="neutral" onClick={collaboration.dismissDemoHighlightSave}>Dismiss Highlight settings error</Button>}</div>}
     {collaboration.demoCta.error && !ctaReview && !deletingCta && !collaboration.historyUnavailable && <div role="alert" className="form-error"><p>{collaboration.demoCta.error}</p>{!moving&&<Button variant="neutral" onClick={collaboration.dismissDemoCta}>Dismiss CTA error</Button>}</div>}
@@ -536,16 +541,24 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
             const nativeValue = collaboration.getLabelValue(field.path);
             const preparingBody = field.path.type === "guide" && field.path.field === "body" && nativeValue === null;
             const value = proposals[key] ?? nativeValue ?? field.value;
-            const attributes = { id, value, maxLength: field.maximum, disabled: moving || collaboration.stale || preparingBody,
+            const noteName = field.path.type === "text-note";
+            const attributes = { id, value, maxLength: noteName ? field.maximum * 2 : field.maximum, disabled: moving || collaboration.stale || preparingBody,
               "aria-invalid": !!errors[key] || (!field.optional && !value.trim()), "aria-describedby": `${id}-help${errors[key] ? ` ${id}-error` : ""}`,
               onFocus: () => collaboration.focus(field.path), onBlur: () => collaboration.focus(null),
               onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => edit(field, event.target.value) };
             return <div className="draft-label-field" key={key}><label htmlFor={id}>{field.label}{field.optional ? " (optional)" : ""}</label>
               {field.path.field === "title" ? <Input {...attributes} /> : <Textarea {...attributes} />}
-              <small id={`${id}-help`}>{preparingBody ? "Waiting for the body editor to connect…" : `${value.length.toLocaleString("en")}/${field.maximum.toLocaleString("en")} characters. ${errors[key] ? "Local text; not saved. Your text is retained for correction." : !collaboration.connected || !collaboration.synced ? "Local text; save not confirmed. Keep this editor open while reconnecting." : "Changes save automatically."}`}
+              <small id={`${id}-help`}>{preparingBody ? "Waiting for the body editor to connect…" : `${(noteName ? Array.from(value).length : value.length).toLocaleString("en")}/${field.maximum.toLocaleString("en")} characters. ${errors[key] ? "Local text; not saved. Your text is retained for correction." : !collaboration.connected || !collaboration.synced ? "Local text; save not confirmed. Keep this editor open while reconnecting." : "Changes save automatically."}`}
                 {field.path.type === "guide" && field.path.field === "body" && " Keep instructions short. Plain text; line breaks are retained."}</small>
               {errors[key] && <p className="form-error" role="alert" id={`${id}-error`}>{errors[key]}</p>}</div>;
           })}
+          {textNote && (textNoteBody ? <DemoTextNoteBodyEditor
+            key={`${receipt.content.generation}:${textNote.id}`} body={textNoteBody} noteId={textNote.id}
+            connected={collaboration.connected && collaboration.synced} stale={collaboration.stale} disabled={moving}
+            onBoundary={collaboration.boundary} onFocus={focused => collaboration.focusBody(focused ? textNote.id : null)}
+            onUndo={() => { if (!Object.keys(proposals).length) { setHistoryDirection("undo"); void runHistory("undo"); } }}
+            onRedo={() => { if (!Object.keys(proposals).length) { setHistoryDirection("redo"); void runHistory("redo"); } }} />
+            : <p role="status">Waiting for the Text note body editor to connect…</p>)}
           {guide && <DemoGuidePositionFields guide={guide} position={guidePosition} disabled={moving || collaboration.stale || destinationDirty || guideAppearance.dirty} />}
           {guide && <DemoGuideDestinationFields key={`${receipt.content.generation}:${guide.id}`} draft={draft} guide={guide}
             state={collaboration.demoGuideDestination} connected={collaboration.connected && collaboration.synced}
