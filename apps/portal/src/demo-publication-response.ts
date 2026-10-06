@@ -1,4 +1,4 @@
-import { DRAFT_MAX_ACTIONS, DRAFT_MAX_CANONICAL_BYTES, DRAFT_BODY_MAX_CHARACTERS, validateDemoGuideDestination, validateDemoHighlightSave, validateDocumentCrop, type DemoDraft } from "@ossie/shared";
+import { DRAFT_MAX_ACTIONS, DRAFT_MAX_CANONICAL_BYTES, DRAFT_BODY_MAX_CHARACTERS, validateCanonicalDraftBody, validateDemoTextNoteInput, validateDemoGuideDestination, validateDemoHighlightSave, validateDocumentCrop, type DemoDraft } from "@ossie/shared";
 import { ApiError } from "./api";
 
 function exact(value: unknown, keys: string[]): Record<string, unknown> {
@@ -98,6 +98,15 @@ export function validateDemoPublicationDraft(raw: unknown): asserts raw is DemoD
       if (Object.hasOwn(screen, "crop")) validateDocumentCrop(screen.crop);
       for (const item of list(screen.overlays)) {
         if (++overlays > DRAFT_MAX_ACTIONS) throw Error("The saved Demo could not be confirmed.");
+        if (item && typeof item === "object" && "type" in item && item.type === "text") {
+          const note = exact(item, ["id", "type", "title", "body", "rect", "enabled"]);
+          id(note.id);
+          if (note.enabled !== true) throw Error("The saved Demo could not be confirmed.");
+          // Initial validation is used only as a guard; preserve saved literals.
+          validateDemoTextNoteInput({ title: note.title, rect: note.rect });
+          validateCanonicalDraftBody(note.body);
+          continue;
+        }
         if (item && typeof item === "object" && "type" in item && item.type === "highlight") {
           const highlight = exact(item, ["id", "type", "title", "tooltip", "rect", "style", "intensity", "color", "enabled"]);
           id(highlight.id);

@@ -2,7 +2,7 @@ import { isDeepStrictEqual as equal } from 'node:util';
 import type { SQL, TransactionSQL } from 'bun';
 import * as Y from 'yjs';
 import {
-    buildBlankDraft, decodeDraft, canonicalDemoScreenReplacementProposal,
+    buildBlankDraft, decodeDraft, draftBodyToNative, canonicalDemoScreenReplacementProposal,
     replaceDemoScreenImage, restoreDemoScreenImage, DocumentMoveConflict, DRAFT_MAX_CANONICAL_BYTES, DRAFT_MAX_ACTIONS,
     type DemoScreen, type DemoScreenReplacementProposal,
     type DemoScreenReplacementOperation, type DemoScreenReplacementStatus,
@@ -79,6 +79,17 @@ function snapshot(value: unknown): DemoScreen {
         screens.set(screen.id, record);
         for (const overlay of screen.overlays) {
             if (!overlay || typeof overlay !== 'object' || typeof overlay.title !== 'string') throw conflict();
+            if (overlay.type === 'text') {
+                // Receipt bodies are immutable canonical snapshots. Validate the
+                // original grammar without borrowing current peer-modified prose.
+                guides.set(overlay.id, new Y.Map<unknown>([
+                    ['id', overlay.id], ['type', 'text'], ['title', new Y.Text(overlay.title)],
+                    ['body', draftBodyToNative(overlay.body)], ['rect', new Y.Map(Object.entries(overlay.rect))],
+                    ['enabled', overlay.enabled], ['screenId', screen.id], ['deleted', false],
+                ]));
+                order.push([overlay.id]);
+                continue;
+            }
             if (overlay.type === 'highlight') {
                 if (typeof overlay.tooltip !== 'string') throw conflict();
                 guides.set(overlay.id, new Y.Map<unknown>([

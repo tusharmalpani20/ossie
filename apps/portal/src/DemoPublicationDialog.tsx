@@ -16,6 +16,7 @@ function issueCopy(issue: DemoPublicationReviewIssue) {
     case "cta-title-required": return { text: "Add this CTA’s button label.", action: "Review CTA label" };
     case "cta-accessible-text-required": return { text: "Add this CTA’s accessible label.", action: "Review CTA label" };
     case "highlight-title-required": return { text: "Add this Highlight’s accessible name.", action: "Review Highlight name" };
+    case "text-title-required": return { text: "Add this Text note’s name.", action: "Review Text note name" };
     case "guide-title-required": return { text: "Add this Guide’s title.", action: "Edit Guide title" };
     case "guide-accessible-text-required": return { text: "Add this Guide’s accessible label.", action: "Edit Guide label" };
     case "missing-start": return { text: "The first Chapter needs a Screen to start the Demo.", action: "Review first Chapter" };
