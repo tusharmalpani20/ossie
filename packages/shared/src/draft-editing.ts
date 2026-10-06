@@ -1,7 +1,8 @@
 import { DRAFT_BODY_MAX_CHARACTERS } from "./draft-body-validation";
 import * as Y from "yjs";
-import { draftId, draftString, invalidDraft } from "./draft-validation";
+import { draftId, draftString, invalidDraft, validateDemoHighlightText } from "./draft-validation";
 import { editDocumentStepSource } from "./document-step-source";
+import { getVisibleDemoTextNote } from "./demo-text-note-editing";
 
 export type DraftLabelPath =
   | { type: "draft"; field: "title" | "summary" }
@@ -9,6 +10,7 @@ export type DraftLabelPath =
   | { type: "step" | "screen"; id: string; field: "title" | "altText" }
   | { type: "header"; id: string; field: "title" }
   | { type: "cta"; id: string; field: "title" | "accessibleText" }
+  | { type: "text-note"; id: string; field: "title" }
   | { type: "guide"; id: string; field: "title" | "accessibleText" | "body" };
 
 /** Native visibility avoids materializing invalid active labels before corrective Undo. */
@@ -38,7 +40,7 @@ export function getDraftLabel(doc: Y.Doc, path: DraftLabelPath): Y.Text {
     if (Object.keys(path).length !== 3) return invalidDraft();
     const collection = kind === "document"
       ? { section: "sections", step: "blocks", header: "blocks" }[path.type as "section" | "step" | "header"]
-      : { chapter: "chapters", screen: "screens", guide: "overlays", cta: "overlays" }[path.type as "chapter" | "screen" | "guide" | "cta"];
+      : { chapter: "chapters", screen: "screens", guide: "overlays", cta: "overlays", "text-note": "overlays" }[path.type as "chapter" | "screen" | "guide" | "cta" | "text-note"];
     if (!collection) return invalidDraft();
     const records = root.get(collection);
     if (!(records instanceof Y.Map)) return invalidDraft();
@@ -51,11 +53,12 @@ export function getDraftLabel(doc: Y.Doc, path: DraftLabelPath): Y.Text {
       if ([...screens.values()].some(screen => screen.get("deleted") === true && (screen.get("overlayOrder") as Y.Array<string>).toArray().includes(path.id))) return invalidDraft();
     }
     if (path.type === "cta" && !visibleDemoCta(root, path.id, found)) return invalidDraft();
+    if (path.type === "text-note" && getVisibleDemoTextNote(doc, path.id) !== found) return invalidDraft();
     node = found;
     fields = path.type === "step" || path.type === "screen" ? ["title", "altText"] : path.type === "guide" ? ["title", "accessibleText", "body"] : path.type === "cta" ? ["title", "accessibleText"] : ["title"];
   }
   const label = node.get(path.field);
-  if (!fields.includes(path.field) || !(label instanceof Y.Text) || (path.type === "cta" || path.type === "guide" && path.field === "body") && label instanceof Y.XmlText) return invalidDraft();
+  if (!fields.includes(path.field) || !(label instanceof Y.Text) || (path.type === "cta" || path.type === "text-note" || path.type === "guide" && path.field === "body") && label instanceof Y.XmlText) return invalidDraft();
   return label;
 }
 
@@ -82,7 +85,8 @@ export function editDraftLabel(doc: Y.Doc, path: DraftLabelPath, value: string, 
   const label = getDraftLabel(doc, path);
   const maximum = draftLabelMaximum(path);
   const minimum = draftLabelAllowsEmpty(doc, path) ? 0 : 1;
-  draftString(value, minimum, maximum);
+  if (path.type === "text-note") validateDemoHighlightText(value, false);
+  else draftString(value, minimum, maximum);
   if (minimum && !value.trim() || /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(value) || !origin || typeof origin !== "object") return invalidDraft();
   const before = label.toString();
   if (before === value) return false;
