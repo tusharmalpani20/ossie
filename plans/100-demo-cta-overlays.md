@@ -1,7 +1,7 @@
 # Slice100: Demo CTA authoring and playback
 
 Status: native model, mixed-Overlay compatibility and prepared playback verified;
-CTA lifecycle command source is implemented but SQL acceptance is pending.
+CTA lifecycle commands have isolated SQL acceptance and client actor integration.
 CTA Save/native label paths and editor interactions remain incomplete.
 
 ## Purpose and contract
@@ -168,3 +168,83 @@ implementation; raw CTA writes remain frozen.
 
 Local lifecycle checkpoints: c45d8af (strict wire),8f82cd5 (commands/schema source),
 edf35dc (causality/purge wiring),60ee93a (HTTP/room admission).
+
+## Reviewed transaction acceptance scope105
+
+Use one fresh independently named `ossie_cta_lifecycle_105_<uuid>` schema,
+fixture-owned synthetic Users/Organizations/Projects/Demos/media and loopback
+HTTP/provider listeners, with a fixed ten-minute process lifetime. Apply the
+literal001–056 plus059,060,061 migration list only. Never run all-folder migrate,
+057/058, old runtime writes/cleanup or prior denied public changes. Credentials
+stay in the existing private environment; no credential printing or Git files.
+Owned schema/media cleanup may remove only newly created105 resources, with
+runtime identity, source hashes, test results and terminal state retained in
+`/tmp/ossie-cta-lifecycle-105-run/`. Never extend/restart this accepted cohort.
+
+Verify Member POST in a loaded authenticated room, current authority and exact
+actor/UUID recovery/replay, stale/invalid/cross-actor rejection, source-linked
+Create/Delete inverses, full literal native identities/media and independently
+counted atomic History/Audit/receipts/claims. Final lease/session rejection must
+leave every declared authoritative field unchanged. No Publication, Link,
+analytics, capture admission or content-lifecycle057 write is included.
+Full Project purge requires057 and is deferred; do not change production logic
+or substitute a table to bypass that denied scope. CTA purge wiring remains
+source-reviewed until an authorized full lifecycle acceptance is available.
+Client CTA lifecycle controller/receipt recovery is independent source work;
+no authoring tool becomes available merely because this test passes.
+
+## Isolated lifecycle acceptance105 — 2026-10-06
+
+Actual seven HTTP/provider/SQL cases pass with179 assertions. Member creation,
+literal padded deletion, native-container-preserving inverses, exact actor UUID
+replay/recovery, malformed/unsafe proposals, stale review, cross-actor and outsider
+denial, foreign CTA/parent lifecycle barriers and final lease/session rollback
+were exercised against the reviewed literal migration list. Independently counted
+History/Audit/receipt/media claims and full authoritative snapshots remain the
+assertion boundary; original media bytes and metadata stay unchanged.
+
+Runtime `becb69bc-9093-47a4-833d-1dcc5334b3f4`, rootPID21619/testPID21624,
+started05:41:39.898Z with fixed05:51:39.898Z deadline, ended05:41:47.084Z exit0.
+Owned schema `ossie_cta_lifecycle_105_9b2c2313f78a4c61b070c373dbc83cab`, media
+and listeners closed successfully; no057/058 or older fixture was touched.
+Artifacts: `/tmp/ossie-cta-lifecycle-105-run/{identity.json,test.log,
+fixture-identity.json,fixture-terminal.json,terminal.json}`. A source hash conversion
+failed before reservation/process/database setup and was corrected before launch.
+The accepted runtime was never restarted or extended.
+
+Raw native rejection was exercised through actual persistence rather than
+WebSocket delivery. Thumbnail bytes were not hashed. Full purge remains deferred
+because its production path requires057. No visual authoring or publication
+acceptance is inferred. Required `bun run check` passed (terminal exit0,
+`/tmp/ossie-cta-client-check-100.log`); existing build chunk-size advisory remains.
+Coordinator client regressions pass37 tests/297 assertions across seven files
+(`/tmp/ossie-cta-client-focused-root-100.log`). Local checkpoints:2bcdeb0
+(controller/receipt validation),98a2abd(room/actor history),fac2b23(SQL tests).
+
+## Client controller and actor integration source checkpoint — 2026-10-06
+
+CTA Create/Delete and source-linked Remove/Restore now have a standalone client
+controller and room action facade. Copied neutral Overlay reviews and complete
+literal CTA digests precede receipt acceptance. Same-generation replies require
+a retained native CTA with the immutable Screen owner even at later revisions;
+exact receipt revisions additionally verify full payload, lifecycle and gap.
+Later valid peer labels are accepted without treating that projection as the
+original source. Unknown outcomes use the exact original UUID GET, never resend.
+Retired or destroyed rooms cannot merge late bytes or register history.
+
+CTA originals share the existing actor100 chronology with native Summary and
+other operations. Separate bounded CTA receipt bookkeeping preserves each
+original source/orientation while advancing latest-own inverse guards; inverse
+receipts do not create another history entry. The partial-safe common operation
+gate, native edit and annotation preparation boundaries, controller factory,
+generation retirement and room teardown include CTA operations. Native CTA
+labels remain read-only; no visual editor, CTA tool or stage authoring control
+was added in this checkpoint. Those interfaces and their publication/readiness
+visual gates still need implementation and browser verification.
+
+Focused CTA/Guide/ordering/replacement client regressions pass36 tests with304
+assertions across eight files. Portal typecheck passes. A later-revision native
+container regression and a missing retained CTA regression both failed before
+their validator fixes. Tests exercise actor chronology and mocked transport;
+they do not prove actual HTTP/SQL persistence, visual behavior or cross-session
+acceptance. The coordinator owns the full workspace check and runtime review.

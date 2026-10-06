@@ -740,10 +740,13 @@ long lists and actual provider recovery remain outside this checkpoint's proof.
 mixed-Overlay compatibility for copying, replacement, retained reviews, readiness
 and player rendering. Existing Guide edits reject CTA IDs. Raw/native CTA writes
 remain frozen. CTA Create/Delete/inverse command source, exact recovery routes,
-causality and migration061 source are now implemented, with61 pure tests/210
-assertions and required check passing. SQL migration/transaction acceptance is
-unexecuted; durable receipts, atomic rollback, authorization and purge remain
-unproven. CTA Save/native label paths and stage/inspector authoring remain required.
+causality and migration061 are implemented. Isolated cohort105 passes seven
+actual HTTP/provider/SQL tests with179 assertions for durable receipts, atomic
+rollback, actor/Project authority and retained inverses. Its owned schema/media
+and listeners closed successfully;057/058 were excluded. Client controller,
+room gates and actor history pass coordinator regressions37/297; required check
+passes. Full purge, CTA Save/native label paths and stage/inspector authoring
+remain required. Raw denial transport and thumbnail-byte limits are in the plan.
 Scratch preflight rejects oversized create/remove/restore without changing the
 caller's Draft. No new dependency or permission rule.
 

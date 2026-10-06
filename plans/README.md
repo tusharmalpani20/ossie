@@ -254,8 +254,8 @@ full accessibility remain pending; see the plan for exact evidence and limits.
 [Plan100](100-demo-cta-overlays.md) covers the complete CTA vertical path.
 The native model, mixed-Overlay preservation/Guide guards, strict saved decoding
 and composed desktop/narrow playback are prepared and verified. CTA lifecycle
-command/recovery/causality and migration061 source are implemented, with pure
-protocol/route checks passing. Actual SQL/atomicity/authorization acceptance,
-durable actor client history, CTA Save/native labels and editor placement/resize/
-inspector remain required; raw CTA writes stay frozen. See the plan for104 browser
+command/recovery/causality and migration061 have isolated105 SQL/atomicity/
+authorization acceptance. Client recovery and actor history are integrated and
+verified; required check passes. Full purge, CTA Save/native labels and editor
+placement/resize/inspector remain required; raw CTA writes stay frozen. See the plan for104 browser
 evidence and exact limits. No complete-application claim is made.
