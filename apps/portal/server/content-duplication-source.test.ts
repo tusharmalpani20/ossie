@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import * as Y from 'yjs';
-import { buildBlankDraft, buildCaptureDraft, createId, createDocumentGif, createDocumentStep, removeDocumentSection, createDocumentSection, decodeDraft, validateContentDuplicateReview, type DocumentDraft } from '@ossie/shared';
+import { buildBlankDraft, buildCaptureDraft, createId, createDemoHighlight, createDocumentGif, createDocumentStep, removeDocumentSection, createDocumentSection, decodeDraft, validateContentDuplicateReview, type DocumentDraft } from '@ossie/shared';
 import { duplicateSource, duplicateMedia } from './content-duplication-source';
 import type { LockedCollaborationDraft } from './collaboration-store';
 const row = (state: Uint8Array, kind: 'document' | 'demo'): LockedCollaborationDraft => ({ encoded_state: state, kind, organization_id: createId(), project_id: createId(), generation: 2, revision: 7, schema_version: 1, draft_generation: 2, draft_revision: 7 });
@@ -56,4 +56,25 @@ test('mixed Demo source review names visible CTAs without counting them as Guide
     expect(result.review).toEqual(parsed);
     expect(result.review.mediaCount).toBe(1);
   }finally{doc.destroy();}
+});
+
+test('saved-source review counts only visible Highlights and keeps original media requirements', () => {
+  const doc = new Y.Doc(), assetId = createId();
+  try {
+    Y.applyUpdate(doc, buildCaptureDraft('demo', 'Explained', '', [{ assetId, width: 800, height: 600, instruction: 'Guide', altText: 'Image', sourceUrl: null, click: { x: .2, y: .3 } }]).state);
+    const root = doc.getMap('draft'), screen = [...(root.get('screens') as Y.Map<Y.Map<unknown>>).values()][0]!;
+    const order = screen.get('overlayOrder') as Y.Array<string>, visibleId = createId(), hiddenId = createId();
+    const input = { title: 'Target', tooltip: 'Explanation', rect: { x: .1, y: .2, width: .3, height: .1 }, style: 'outline' as const, intensity: 'medium' as const, color: 'highlight' as const };
+    createDemoHighlight(doc, visibleId, input, { screenId: screen.get('id') as string, previousOverlayId: order.get(0), nextOverlayId: null }, {});
+    createDemoHighlight(doc, hiddenId, input, { screenId: screen.get('id') as string, previousOverlayId: visibleId, nextOverlayId: null }, {});
+    order.delete(2, 1);
+    (root.get('overlays') as Y.Map<Y.Map<unknown>>).get(hiddenId)!.set('deleted', true);
+    const result = duplicateSource(row(Y.encodeStateAsUpdate(doc), 'demo'), createId());
+    expect(result.review.counts).toEqual({ chapters: 1, screens: 1, guides: 1, highlights: 1 });
+    const parsed = validateContentDuplicateReview(result.review);
+    if (!parsed) throw Error('Expected valid Highlight review');
+    expect(result.review).toEqual(parsed);
+    expect(result.review.mediaCount).toBe(1);
+    expect(duplicateMedia(result.draft)).toEqual([{ id: assetId, gif: false, dimensions: [{ width: 800, height: 600 }] }]);
+  } finally { doc.destroy(); }
 });

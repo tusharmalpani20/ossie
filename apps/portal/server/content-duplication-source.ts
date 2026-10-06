@@ -9,9 +9,10 @@ export function duplicateSource(row: LockedCollaborationDraft, sourceContentId: 
   if (row.schema_version !== 1 || draft.kind !== row.kind || row.generation !== row.draft_generation || row.revision !== row.draft_revision)
     throw new ApiError(409, 'Review the current saved Draft before duplicating it.');
   const ctas = draft.kind === 'demo' ? draft.chapters.reduce((n, chapter) => n + chapter.screens.reduce((m, screen) => m + screen.overlays.filter(overlay => overlay.type === 'cta').length, 0), 0) : 0;
+  const highlights = draft.kind === 'demo' ? draft.chapters.reduce((n, chapter) => n + chapter.screens.reduce((m, screen) => m + screen.overlays.filter(overlay => overlay.type === 'highlight').length, 0), 0) : 0;
   const counts = draft.kind === 'document'
     ? { sections: draft.sections.length, blocks: draft.sections.reduce((n, section) => n + section.blocks.length, 0), steps: draft.sections.reduce((n, section) => n + section.blocks.filter(block => block.type === 'step').length, 0) }
-    : { chapters: draft.chapters.length, screens: draft.chapters.reduce((n, chapter) => n + chapter.screens.length, 0), guides: draft.chapters.reduce((n, chapter) => n + chapter.screens.reduce((m, screen) => m + screen.overlays.filter(overlay => overlay.type === 'guide').length, 0), 0), ...(ctas ? {ctas} : {}) };
+    : { chapters: draft.chapters.length, screens: draft.chapters.reduce((n, chapter) => n + chapter.screens.length, 0), guides: draft.chapters.reduce((n, chapter) => n + chapter.screens.reduce((m, screen) => m + screen.overlays.filter(overlay => overlay.type === 'guide').length, 0), 0), ...(ctas ? {ctas} : {}), ...(highlights ? {highlights} : {}) };
   return { draft, review: { projectId: row.project_id, sourceContentId, kind: draft.kind,
     generation: row.generation, revision: row.revision, sourceDigest: extensionDigest(JSON.stringify(draft)), sourceTitle: draft.title,
     counts, mediaCount: duplicateMedia(draft).length } };

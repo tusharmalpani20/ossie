@@ -24,7 +24,7 @@ export function demoScreenReplacementProposal(contentId: string, body: Record<st
         throw new ApiError(422, 'Submit the exact reviewed Screen replacement fields.');
     }
 }
-const conflict = () => new ApiError(409, 'This Screen or its Guides changed. Review it or explicitly Skip this history action.');
+const conflict = () => new ApiError(409, 'This Screen or its overlays changed. Review it or explicitly Skip this history action.');
 async function authority(tx: TransactionSQL, auth: Session, id: string) {
     await contentAccess(tx, auth, id);
     const saved = (await tx`SELECT generation FROM contents WHERE id=${id}`)[0];
@@ -78,7 +78,19 @@ function snapshot(value: unknown): DemoScreen {
         if (Object.hasOwn(screen, 'crop')) record.set('crop', structuredClone(screen.crop));
         screens.set(screen.id, record);
         for (const overlay of screen.overlays) {
-            if (!overlay || typeof overlay !== 'object' || typeof overlay.title !== 'string' || typeof overlay.accessibleText !== 'string') throw conflict();
+            if (!overlay || typeof overlay !== 'object' || typeof overlay.title !== 'string') throw conflict();
+            if (overlay.type === 'highlight') {
+                if (typeof overlay.tooltip !== 'string') throw conflict();
+                guides.set(overlay.id, new Y.Map<unknown>([
+                    ['id', overlay.id], ['type', 'highlight'], ['title', new Y.Text(overlay.title)],
+                    ['tooltip', new Y.Text(overlay.tooltip)], ['rect', new Y.Map(Object.entries(overlay.rect))],
+                    ['style', overlay.style], ['intensity', overlay.intensity], ['color', overlay.color],
+                    ['enabled', overlay.enabled], ['screenId', screen.id], ['deleted', false],
+                ]));
+                order.push([overlay.id]);
+                continue;
+            }
+            if (typeof overlay.accessibleText !== 'string') throw conflict();
             const map = new Y.Map<unknown>([
                 ['id', overlay.id], ['type', overlay.type], ['title', new Y.Text(overlay.title)],
                 ['accessibleText', new Y.Text(overlay.accessibleText)], ['trigger', overlay.trigger], ['enabled', overlay.enabled],
@@ -111,16 +123,19 @@ function snapshot(value: unknown): DemoScreen {
         throw conflict();
     } finally { doc.destroy(); }
 }
-/** Optional CTA counts keep existing Guide-only Audit summary bytes unchanged. */
+/** Optional visual counts keep existing Guide/CTA Audit summary bytes unchanged. */
 export function demoReplacementOverlaySummary(before: DemoScreen, after: DemoScreen) {
-    const count = (screen: DemoScreen, type: 'guide' | 'cta') => screen.overlays.filter(overlay => overlay.type === type).length;
+    const count = (screen: DemoScreen, type: 'guide' | 'cta' | 'highlight') => screen.overlays.filter(overlay => overlay.type === type).length;
     const ctasRemoved = Math.max(0, count(before, 'cta') - count(after, 'cta'));
     const ctasRestored = Math.max(0, count(after, 'cta') - count(before, 'cta'));
+    const highlightsRemoved = Math.max(0, count(before, 'highlight') - count(after, 'highlight'));
+    const highlightsRestored = Math.max(0, count(after, 'highlight') - count(before, 'highlight'));
     return {
         guidesRemoved: Math.max(0, count(before, 'guide') - count(after, 'guide')),
         guidesRestored: Math.max(0, count(after, 'guide') - count(before, 'guide')),
         keepGuides: equal(before.overlays, after.overlays),
         ...(ctasRemoved ? {ctasRemoved} : {}), ...(ctasRestored ? {ctasRestored} : {}),
+        ...(highlightsRemoved ? {highlightsRemoved} : {}), ...(highlightsRestored ? {highlightsRestored} : {}),
     };
 }
 function originalHistory(row: Row) {
