@@ -1,3 +1,4 @@
+import {persistDemoCtaSaveCausality} from './collaboration-demo-cta-save-causality';
 import {persistDemoGuideCausality} from './collaboration-demo-guide-causality';
 import {persistDemoCtaCausality} from './collaboration-demo-cta-causality';
 import {persistDemoDestinationCausality} from './collaboration-demo-destination-causality';
@@ -129,6 +130,7 @@ export async function persistCollaborationDraft(tx: TransactionSQL, auth: Sessio
   await persistTextCausality(tx, auth.user_id, contentId, generation, previous, current);
   await persistDemoChapterCausality(tx, auth.user_id, contentId, generation, previous, current);
   await persistDemoGuideCausality(tx, auth.user_id, contentId, generation, previous, current);
+  await persistDemoCtaSaveCausality(tx, auth.user_id, contentId, generation, previous, current);
   await persistDemoCtaCausality(tx, auth.user_id, contentId, generation, previous, current);
   await persistDemoScreenCausality(tx, auth.user_id, contentId, generation, previous, current);
   await persistDemoDestinationCausality(tx,auth.user_id,contentId,generation,previous,current);
