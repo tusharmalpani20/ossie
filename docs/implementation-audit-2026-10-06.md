@@ -46,10 +46,12 @@ code that is present and mounted. This audit starts no application/SQL/browser.
    target behavior remains an unresolved decision in plan070.
 4. **Demo welcome/finish card authoring.** Generic Finish playback exists; an authored
    optional card model and ordinary editor creation controls do not.
-5. **Content metadata.** Document locale is fixed to `en`, cover/icon are `null` and
-   tags are empty in [draft types](../packages/shared/src/draft-types.ts). Demo cover
-   is also fixed null. Required editing/persistence is absent, beyond working
-   title/summary. PDF's title cover-page option is a different implemented feature.
+5. **Content metadata.** Slice108 adds bounded saved-native Document locale/tag
+   decoding and independent duplication, retaining defaults `en`/empty tags and
+   rejecting raw metadata writes, including canonical-equal ownership changes.
+   Reviewed editing/persistence, actor history and UI remain unfinished; cover/icon
+   and Demo cover are still fixed null. Working title/summary already exist. PDF's
+   title cover-page option is a different implemented feature.
 Organization home (plan106) and Project home (plan107) now mount authorized totals,
 recent private work and existing creation/resource paths. Project Capture opens
 explicit extension guidance; it does not launch the extension automatically. Their
