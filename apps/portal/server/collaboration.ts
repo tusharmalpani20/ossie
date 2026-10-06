@@ -1,3 +1,5 @@
+import type {DemoCtaSaveProposal} from '@ossie/shared';
+import {readDemoCtaSaveOperation,commitDemoCtaSaveOperation} from './demo-cta-saves';
 import { readDemoScreenReplacementOperation, commitDemoScreenReplacementOperation } from './demo-screen-replacements';
 import { readContentRecoveryCollection } from './content-recovery-store';
 import { reviewContentDuplicate, readContentDuplicateOperation, commitContentDuplicate } from './content-duplication-store';
@@ -505,6 +507,12 @@ export async function createCollaboration(db: SQL, origin?: string, storageOptio
     },
     async readDemoGuideOperation(auth:Session,contentId:string,generation:number,operationId:string){
       return inRoom(`draft:${contentId}:${generation}`,()=>readDemoGuideOperation(db,auth,contentId,generation,operationId,()=>lease!.check()));
+    },
+    async readDemoCtaSaveOperation(auth:Session,contentId:string,generation:number,operationId:string){
+      return inRoom(`draft:${contentId}:${generation}`,()=>readDemoCtaSaveOperation(db,auth,contentId,generation,operationId,()=>lease!.check()));
+    },
+    async changeDemoCtaSaveOperation(auth:Session,contentId:string,operationId:string,proposal:DemoCtaSaveProposal){
+      return mutateScreenshotRoom(auth,contentId,proposal.generation,revision=>commitDemoCtaSaveOperation(db,auth,contentId,operationId,proposal,revision,()=>lease!.check()));
     },
     async readDemoCtaOperation(auth:Session,contentId:string,generation:number,operationId:string){
       return inRoom(`draft:${contentId}:${generation}`,()=>readDemoCtaOperation(db,auth,contentId,generation,operationId,()=>lease!.check()));

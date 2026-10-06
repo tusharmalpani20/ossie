@@ -1,3 +1,4 @@
+import {demoCtaSaveRoutes} from './demo-cta-save-routes';
 import { contentDuplicationRoutes, type ContentDuplicateService } from './content-duplication-routes';
 import { contentLifecycleRoutes, type ContentLifecycleService } from './content-lifecycle-routes';
 import { contentRecoveryRoutes, type ContentRecoveryService } from './content-recovery-routes';
@@ -136,6 +137,8 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
       if(demoScreenMoveResponse)return demoScreenMoveResponse;
       const demoGuideResponse=await demoGuideRoutes(request,auth,documentMoves,configuredOrigin);
       if(demoGuideResponse)return demoGuideResponse;
+      const demoCtaSaveResponse=await demoCtaSaveRoutes(request,auth,documentMoves,configuredOrigin);
+      if(demoCtaSaveResponse)return demoCtaSaveResponse;
       const demoCtaResponse=await demoCtaRoutes(request,auth,documentMoves,configuredOrigin);
       if(demoCtaResponse)return demoCtaResponse;
       const demoChapterResponse=await demoChapterRoutes(request,auth,documentMoves,configuredOrigin);
