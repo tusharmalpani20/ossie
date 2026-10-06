@@ -2,7 +2,7 @@ import * as Y from 'yjs';
 import type {DemoCta,DemoCtaInput} from './draft-types';
 import {DRAFT_MAX_ACTIONS,DRAFT_MAX_STATE_BYTES,draftId,draftString,invalidDraft,materializeDraft,materializeDemoCta,validateDemoCtaRect} from './draft-validation';
 import {validateDemoGuideDestination} from './demo-guide-destination';
-import {validateDemoGuidePlacement,type DemoGuidePlacement} from './demo-guide-operations';
+import {validateDemoCtaPlacement,type DemoCtaPlacement} from './demo-cta-operations';
 import {DocumentMoveConflict} from './document-ordering';
 
 export function validateDemoCtaInput(value:unknown):DemoCtaInput {
@@ -28,16 +28,16 @@ function state(doc:Y.Doc,origin:object){
   const root=doc.getMap('draft');
   return {draft,root,screens:root.get('screens') as Y.Map<Y.Map<unknown>>,overlays:root.get('overlays') as Y.Map<Y.Map<unknown>>};
 }
-function gap(doc:Y.Doc,raw:DemoGuidePlacement,origin:object){
-  const current=state(doc,origin),placement=validateDemoGuidePlacement(raw);
+function gap(doc:Y.Doc,raw:DemoCtaPlacement,origin:object){
+  const current=state(doc,origin),placement=validateDemoCtaPlacement(raw);
   const screen=current.draft.chapters.flatMap(chapter=>chapter.screens).find(screen=>screen.id===placement.screenId);
   if(!screen)throw new DocumentMoveConflict();
   // The existing order is shared by all Overlay kinds; adjacency never filters Guides.
-  const ids=screen.overlays.map(overlay=>overlay.id),index=placement.nextGuideId===null?ids.length:ids.indexOf(placement.nextGuideId);
-  if(index<0||(ids[index-1]??null)!==placement.previousGuideId||(ids[index]??null)!==placement.nextGuideId)throw new DocumentMoveConflict();
+  const ids=screen.overlays.map(overlay=>overlay.id),index=placement.nextOverlayId===null?ids.length:ids.indexOf(placement.nextOverlayId);
+  if(index<0||(ids[index-1]??null)!==placement.previousOverlayId||(ids[index]??null)!==placement.nextOverlayId)throw new DocumentMoveConflict();
   return {...current,placement,index};
 }
-function insert(doc:Y.Doc,cta:DemoCta,placement:DemoGuidePlacement,index:number,origin:object){
+function insert(doc:Y.Doc,cta:DemoCta,placement:DemoCtaPlacement,index:number,origin:object){
   const root=doc.getMap('draft'),overlays=root.get('overlays') as Y.Map<Y.Map<unknown>>,screens=root.get('screens') as Y.Map<Y.Map<unknown>>;
   doc.transact(()=>{
     overlays.set(cta.id,new Y.Map<unknown>([['id',cta.id],['type','cta'],['title',new Y.Text(cta.title)],['accessibleText',new Y.Text(cta.accessibleText)],['rect',new Y.Map(Object.entries(cta.rect))],['trigger','click'],['enabled',true],['destination',new Y.Map(Object.entries(cta.destination))],['style',cta.style],['screenId',placement.screenId],['deleted',false]]));
@@ -55,7 +55,7 @@ function preflight(doc:Y.Doc,change:(candidate:Y.Doc)=>void){
   }finally{candidate.destroy();}
 }
 /** Semantic callers own authorization, revision/causal fences and atomic persistence. */
-export function createDemoCta(doc:Y.Doc,id:string,input:DemoCtaInput,raw:DemoGuidePlacement,origin:object){
+export function createDemoCta(doc:Y.Doc,id:string,input:DemoCtaInput,raw:DemoCtaPlacement,origin:object){
   const cta=initialDemoCta(id,input),{root,overlays,placement,index}=gap(doc,raw,origin);
   if(['overlays','screens','chapters'].some(key=>(root.get(key) as Y.Map<unknown>).has(id))||overlays.size>=DRAFT_MAX_ACTIONS)return invalidDraft();
   preflight(doc,candidate=>insert(candidate,cta,placement,index,origin));
@@ -66,10 +66,10 @@ export function demoCtaRecords(doc:Y.Doc){
   const root=doc.getMap('draft'),overlays=root.get('overlays') as Y.Map<Y.Map<unknown>>;
   return [...overlays].filter(([,map])=>map.get('type')==='cta').map(([id,map])=>({id,screenId:map.get('screenId') as string,deleted:map.get('deleted')===true,cta:materializeDemoCta(id,map)})).sort((a,b)=>a.id.localeCompare(b.id));
 }
-export function removeDemoCta(doc:Y.Doc,id:string,raw:DemoGuidePlacement,origin:object){
-  const {draft,overlays,screens}=state(doc,origin),placement=validateDemoGuidePlacement(raw),map=overlays.get(draftId(id));
+export function removeDemoCta(doc:Y.Doc,id:string,raw:DemoCtaPlacement,origin:object){
+  const {draft,overlays,screens}=state(doc,origin),placement=validateDemoCtaPlacement(raw),map=overlays.get(draftId(id));
   const screen=draft.chapters.flatMap(chapter=>chapter.screens).find(screen=>screen.id===placement.screenId),ids=screen?.overlays.map(overlay=>overlay.id)??[],index=ids.indexOf(id);
-  if(!map||map.get('type')!=='cta'||map.get('deleted')!==false||map.get('screenId')!==placement.screenId||index<0||(ids[index-1]??null)!==placement.previousGuideId||(ids[index+1]??null)!==placement.nextGuideId)throw new DocumentMoveConflict();
+  if(!map||map.get('type')!=='cta'||map.get('deleted')!==false||map.get('screenId')!==placement.screenId||index<0||(ids[index-1]??null)!==placement.previousOverlayId||(ids[index+1]??null)!==placement.nextOverlayId)throw new DocumentMoveConflict();
   const cta=materializeDemoCta(id,map);
   preflight(doc,candidate=>{
     const root=candidate.getMap('draft');
@@ -81,7 +81,7 @@ export function removeDemoCta(doc:Y.Doc,id:string,raw:DemoGuidePlacement,origin:
   doc.transact(()=>{(screens.get(placement.screenId)!.get('overlayOrder') as Y.Array<string>).delete(index,1);map.set('deleted',true);},origin);
   return {cta,placement};
 }
-export function restoreDemoCta(doc:Y.Doc,id:string,raw:DemoGuidePlacement,origin:object){
+export function restoreDemoCta(doc:Y.Doc,id:string,raw:DemoCtaPlacement,origin:object){
   const {overlays,screens,placement,index}=gap(doc,raw,origin),map=overlays.get(draftId(id));
   if(!map||map.get('type')!=='cta'||map.get('deleted')!==true||map.get('screenId')!==placement.screenId)throw new DocumentMoveConflict();
   const cta=materializeDemoCta(id,map);

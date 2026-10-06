@@ -39,7 +39,7 @@ import {createDemoCta,removeDemoCta,restoreDemoCta,demoCtaRecords,canonicalIniti
 test('semantic CTA lifecycle preserves nested native identity and mixed adjacency',()=>{
  const f=fixture();try{
   const id=createId(),input={title:' New CTA ',accessibleText:' Finish Demo ',rect:{x:.1,y:.1,width:.4,height:.2},destination:{type:'finish' as const},style:'neutral' as const};
-  const placement={screenId:f.screenId,previousGuideId:f.id,nextGuideId:null};
+  const placement={screenId:f.screenId,previousOverlayId:f.id,nextOverlayId:null};
   const created=createDemoCta(f.doc,id,input,placement,{}),map=(f.doc.getMap('draft').get('overlays') as Y.Map<Y.Map<unknown>>).get(id)!;
   const identities=()=>[map._item!.id,...['title','accessibleText','rect','destination'].map(key=>(map.get(key) as Y.AbstractType<unknown>)._item!.id)];
   const original=identities();
@@ -55,10 +55,10 @@ test('semantic CTA lifecycle preserves nested native identity and mixed adjacenc
 test('stale CTA gap and colliding identity fail without changing caller state',()=>{
  const f=fixture();try{
   const input={title:'CTA',accessibleText:'Continue',rect:{x:0,y:0,width:1,height:1},destination:{type:'finish' as const},style:'primary' as const},before=Y.encodeStateAsUpdate(f.doc);
-  expect(()=>createDemoCta(f.doc,createId(),input,{screenId:f.screenId,previousGuideId:null,nextGuideId:null},{})).toThrow();
-  expect(()=>createDemoCta(f.doc,f.id,input,{screenId:f.screenId,previousGuideId:f.id,nextGuideId:null},{})).toThrow();
+  expect(()=>createDemoCta(f.doc,createId(),input,{screenId:f.screenId,previousOverlayId:null,nextOverlayId:null},{})).toThrow();
+  expect(()=>createDemoCta(f.doc,f.id,input,{screenId:f.screenId,previousOverlayId:f.id,nextOverlayId:null},{})).toThrow();
   expect(Y.encodeStateAsUpdate(f.doc)).toEqual(before);
-  expect(()=>removeDemoCta(f.doc,f.id,{screenId:f.screenId,previousGuideId:null,nextGuideId:null},{})).toThrow();
+  expect(()=>removeDemoCta(f.doc,f.id,{screenId:f.screenId,previousOverlayId:null,nextOverlayId:null},{})).toThrow();
   expect(Y.encodeStateAsUpdate(f.doc)).toEqual(before);
  }finally{f.doc.destroy();}
 });
@@ -69,7 +69,7 @@ test('CTA removal exceeding retained canonical budget rejects without mutating c
  const doc=new Y.Doc();try{
   Y.applyUpdate(doc,buildCaptureDraft('demo','Near limit','',Array.from({length:12},()=>({assetId:createId(),width:1200,height:800,instruction:'Guide',altText:'Screenshot',sourceUrl:null,click:{x:.4,y:.5}}))).state);
   const root=doc.getMap('draft'),[screenId,screen]=[...(root.get('screens') as Y.Map<Y.Map<unknown>>)][0]!,order=screen.get('overlayOrder') as Y.Array<string>,id=createId();
-  const placement={screenId,previousGuideId:order.get(0),nextGuideId:null};
+  const placement={screenId,previousOverlayId:order.get(0),nextOverlayId:null};
   createDemoCta(doc,id,{title:'Continue',accessibleText:'Continue reading',rect:{x:.1,y:.2,width:.3,height:.1},destination:{type:'finish'},style:'primary'},placement,{});
   let remaining=DRAFT_MAX_CANONICAL_BYTES-new TextEncoder().encode(JSON.stringify(materializeDraft(doc))).byteLength;
   for(const overlay of (root.get('overlays') as Y.Map<Y.Map<unknown>>).values())if(overlay.get('type')==='guide'){
@@ -88,7 +88,7 @@ import {DRAFT_MAX_STATE_BYTES} from './draft-validation';
 test('CTA restore exceeding encoded budget rejects without mutating retained caller',()=>{
  const f=fixture();let padded:Y.Doc|undefined;try{
   f.doc.gc=false;
-  const placement={screenId:f.screenId,previousGuideId:(f.screen.get('overlayOrder') as Y.Array<string>).get(0),nextGuideId:null};
+  const placement={screenId:f.screenId,previousOverlayId:(f.screen.get('overlayOrder') as Y.Array<string>).get(0),nextOverlayId:null};
   removeDemoCta(f.doc,f.id,placement,{});
   const source=Y.encodeStateAsUpdate(f.doc);
   let padding=DRAFT_MAX_STATE_BYTES-source.byteLength;

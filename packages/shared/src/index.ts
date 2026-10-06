@@ -136,3 +136,5 @@ export * from './content-duplication';
 
 export {createDemoCta,removeDemoCta,restoreDemoCta,demoCtaRecords,initialDemoCta,canonicalInitialDemoCta,validateDemoCtaInput} from './demo-cta-lifecycle';
 export {validateDemoCtaRect} from './draft-validation';
+
+export * from './demo-cta-operations';
