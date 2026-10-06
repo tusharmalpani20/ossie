@@ -782,3 +782,54 @@ pool expiry, retains finite query/connect/lock timeouts and fixed outer lifetime
 and adds an explicit twelve-second idle ownership gate before browser readiness.
 No global lease key/ownership guard, heartbeat or reacquisition behavior changes.
 The declared sixteen-revision authoring sequence still requires actual execution.
+
+
+## Mounted two-account evidence124 — partial acceptance
+
+Root and an independent reviewer checked fresh124 source, the production-equivalent
+service pool and metadata-only idle gate. Private production build47363 succeeds;
+root sealed and independently matched all852 source/48 asset hashes. Sole launch
+e07d5440-86ba-4016-a66f-78bfa3d96afc (runner1003125/child1003187) starts at
+2026-10-06T12:17:45.984Z with immutable12:27:45.984Z deadline and90second cleanup
+reserve. Exact schema is ossie_text_note_editor_124_625d0e25c0684cb9972a530790acb0d0.
+The lease idle gate passes12001ms: empty owner lock before service, own named pool
+backend1003219 held before/after idle, no gates/heartbeat/reacquisition. Both real
+portal accounts then sign in and reach actual synced editors.
+
+Real browser controls execute Note Create/Undo/Redo, independent Owner Name/plain
+body/Bold edits, Member position Save/Undo/Redo retaining peer prose, ordinary rich
+Delete/Undo/Redo, seeded rich Note Save, and foreign Owner Chapter Delete/Undo.
+An automation error used an unsupported focus locator; subsequent body text landed
+in Name. Root acknowledged it, corrected through actual UI, preserved both saved
+revisions, and declared the eighteen-revision deviation before subsequent actions.
+It is not a clean pass of the original sixteen-revision sequence.
+
+Independent offline partial verification is completed:false in
+/tmp/ossie-text-note-editor-124-partial-verification.json. It passes all eighteen
+independently declared state/History/Audit revisions and actors, six Note lifecycle,
+four position Save and two Chapter receipts, original/proposal digests/source UUIDs,
+retained native roots/rich payloads, unchanged full media/upload/byte hashes, two
+Draft/thirty-six History claims and immutable prior records. The first older Save
+Undo refuses after foreign Chapter roundtrip; complete authoritative JSON remains
+unchanged. Both final foreign Note causal marks exceed their original Save/Delete
+anchors. The second lifecycle Undo refusal lacks authoritative before/after proof:
+its attempt occurred after the fixed work cutoff, when the listener was gone.
+Desktop/narrow visual, keyboard/a11y and broader failures remain unaccepted.
+
+Scheduled runtime cleanup fails: runner exits143 at12:26:16.021Z, fixture terminal
+is absent, cleanupComplete=false, owned schema/media/private inputs remain. Source
+shows a shutdown race: fixture removes SIGTERM handlers before awaited cleanup,
+while the runner separately sends SIGTERM at the same cutoff. Exit143 supports
+that explanation, but callback ordering was not traced; it is not proven cause.
+Both owned browsers close before the absolute deadline. No124 restart/reseal/
+extension/reuse occurs and the failure is retained.
+
+A separately reviewed, approved one-off recovery then verifies both owner processes
+are gone, exact schema/Content/Project/revision18 identity and no external object/FK
+dependencies before dropping only that owned schema and removing only its media/
+private files. Actual recovery exits0 at12:29:13.152Z, recorded in
+/tmp/ossie-note124-cleanup-recovery.json. This later recovery does not make the
+original deadline-bound cleanup successful. All852 source/48 asset hashes remain
+unchanged.124 is terminal. Fresh125 preparation targets the missing lifecycle
+refusal and actual design/accessibility checks, with corrected shutdown handlers;
+other current application/distribution/release gaps remain separate.
