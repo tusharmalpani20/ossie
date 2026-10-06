@@ -32,13 +32,15 @@ code that is present and mounted. This audit starts no application/SQL/browser.
    exists, but actual Start is disabled and Finish is new-only. Complete durable
    destination freezing, atomic insertion, Demo parent/gap controls and recovery.
 2. **Complete extension review and recents.** Current review edits instruction/alt,
-   order and exclusion. It still lacks annotation/redaction/retake and recents.
+   order and exclusion. It still lacks annotation/redaction/retake.
    Event metadata now has validated UTC time, viewport,
    original sequence and a loaded-image click marker with bounded component proof
    in plan104. New Document source-link inclusion now has mounted UI,
    Finish/recovery contracts and bounded
    component checks in plan103; native extension/database acceptance remains.
-   Mounted recent Documents/Demos are absent. Retake is specified “where supported”; do not silently count it as built.
+   Side-panel recents now have a bounded authorized route/broker and mounted
+   mixed-kind list with component state/width checks in plan105; actual native
+   extension/database acceptance remains. Retake is specified “where supported”; do not silently count it as built.
 3. **User-authored Demo crop/fit.** Optional geometry/coordinate compatibility exists;
    semantic Save/Undo/recovery, controls and playback are incomplete. The excluded-
    target behavior remains an unresolved decision in plan070.
@@ -77,7 +79,7 @@ code that is present and mounted. This audit starts no application/SQL/browser.
 ## Evidence and ongoing work
 
 Latest required `bun run check` exits 0 in
-/tmp/ossie-metadata-104-final-format-workspace.log; that command runs workspace
+/tmp/ossie-recents105-final-workspace.log; that command runs workspace
 typechecks and builds, not the complete test suite. Selected meaningful test and
 runtime evidence is recorded by each slice. Current source audits are retained in
 /tmp/ossie-progress-audit-2026-10-06. Some older raw browser/SQL artifacts are absent

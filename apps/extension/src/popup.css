@@ -245,3 +245,18 @@ html.extension-action-popup #root {
   height: 600px;
   max-height: none;
 }
+
+.extension-recents { margin-top:20px; min-width:0; }
+.extension-recents-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px; }
+.extension-recents-heading h2 { margin:0; }
+.extension-recent-list { display:grid; gap:12px; list-style:none; margin:0 0 12px; padding:0; }
+.extension-recent-list li { min-width:0; }
+.extension-recent-row { width:100%; height:auto; min-height:64px; text-align:left; justify-content:flex-start; white-space:normal; padding:12px; }
+.extension-recent-row > span:first-of-type { flex:1; min-width:0; }
+.extension-recent-row strong,.extension-recent-row small { display:block; overflow-wrap:anywhere; }
+.extension-recent-row small { color:var(--muted-ink); margin-top:4px; font-weight:400; }
+.extension-recent-empty { display:flex; align-items:center; gap:12px; border:1px dashed var(--border); border-radius:var(--radius); padding:14px; margin-bottom:12px; }
+.extension-recent-empty svg { width:72px; flex-shrink:0; }
+.extension-recent-empty p { margin-bottom:0; }
+.extension-recent-skeleton { height:64px; border:1px solid var(--border); border-radius:var(--radius); background:var(--secondary-background); margin-bottom:12px; }
+.extension-recents :is(button,a) { scroll-margin-block:16px; }

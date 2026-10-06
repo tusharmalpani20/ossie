@@ -122,3 +122,13 @@ in explicit UTC, original viewport/sequence and textual click position. A passiv
 marker appears only on the loaded matching screenshot; decode failure removes it
 and offers the existing Retry. These are bounded component/controller checks, not
 complete native extension acceptance.
+
+[Slice105](../plans/105-extension-project-recents.md) mounts selected-Project recents
+in the side panel. A Bearer-only fixed read returns at most six active Documents/
+Demos with minimal labels/counts and Publication existence, under current Project
+access. The protected broker copies validated scope and retires changed authority;
+the UI clears changed/failed reads, offers independent Retry and keeps capture
+controls available on list failure. Item links open the current instance's portal
+Draft; View all opens its Project. Focused tests, workspace checks and bounded
+actual Popup component browser checks pass. Native extension/database integration
+and the broader deferred features remain separate.

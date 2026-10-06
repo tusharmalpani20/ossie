@@ -15,6 +15,7 @@ import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustr
 import { InstanceConnection } from "./InstanceConnection";
 import { DestinationPicker } from "./DestinationPicker";
 import { CaptureControls } from "./CaptureControls";
+import { RecentContents } from "./RecentContents";
 import {
   ConnectionError,
   request,
@@ -466,6 +467,10 @@ export function Popup() {
           onHasRecord={setCaptureHasRecord}
           onRefreshConnection={() => void refresh(true)}
         />
+        {location.pathname.endsWith("/sidepanel.html") && state?.user && state.project &&
+          state.organization && state.instance && !busy && !unknown && !readError && (
+          <RecentContents connection={state} onRefreshConnection={() => void refresh(true)} />
+        )}
       </div>
       <footer className="extension-footer">
         <span>
