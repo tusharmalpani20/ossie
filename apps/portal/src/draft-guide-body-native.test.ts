@@ -1,3 +1,4 @@
+import { requireGuide } from "../../../packages/shared/src/test-demo-guide";
 import { expect, test } from "bun:test";
 import * as Y from "yjs";
 import {
@@ -31,7 +32,7 @@ function fixture() {
   );
   const draft = () => decodeDraft(Y.encodeStateAsUpdate(doc)) as DemoDraft,
     screen = draft().chapters[0]!.screens[0]!,
-    guide = screen.overlays[0]!,
+    guide = requireGuide(screen.overlays[0]!),
     map = (doc.getMap("draft").get("overlays") as Y.Map<Y.Map<unknown>>).get(
       guide.id,
     )!;
@@ -202,9 +203,9 @@ test("body, point, label and semantic destination entries compose native actor c
     };
     for (let i = 0; i < 4; i++) await run("undo");
     expect(f.body.toString()).toBe("");
-    expect(f.draft().chapters[0]!.screens[0]!.overlays[0]!.point.x).toBe(0.25);
+    expect(requireGuide(f.draft().chapters[0]!.screens[0]!.overlays[0]!).point.x).toBe(0.25);
     for (let i = 0; i < 4; i++) await run("redo");
-    const guide = f.draft().chapters[0]!.screens[0]!.overlays[0]!;
+    const guide = requireGuide(f.draft().chapters[0]!.screens[0]!.overlays[0]!);
     expect(guide.body).toBe("Own body");
     expect(guide.point.x).toBe(0.6);
     expect(guide.destination).toEqual({ type: "next" });

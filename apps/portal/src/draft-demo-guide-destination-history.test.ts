@@ -1,3 +1,4 @@
+import { requireGuide } from "../../../packages/shared/src/test-demo-guide";
 import { expect, test } from "bun:test";
 import * as Y from "yjs";
 import {
@@ -35,7 +36,7 @@ function fixture() {
     actor,
     history,
     draft,
-    guideId: draft().chapters[0]!.screens[0]!.overlays[0]!.id,
+    guideId: requireGuide(draft().chapters[0]!.screens[0]!.overlays[0]!).id,
     close() {
       history.destroy();
       actor.destroy();
@@ -108,14 +109,14 @@ test("destination chronology composes own native point and label Undo/Redo witho
       return f.history.run(...args);
     };
     for (let i = 0; i < 3; i++) await run("undo");
-    expect(f.draft().chapters[0]!.screens[0]!.overlays[0]!.title).toBe(
+    expect(requireGuide(f.draft().chapters[0]!.screens[0]!.overlays[0]!).title).toBe(
       "Continue",
     );
-    expect(f.draft().chapters[0]!.screens[0]!.overlays[0]!.destination).toEqual(
+    expect(requireGuide(f.draft().chapters[0]!.screens[0]!.overlays[0]!).destination).toEqual(
       { type: "finish" },
     );
     for (let i = 0; i < 3; i++) await run("redo");
-    const actual = f.draft().chapters[0]!.screens[0]!.overlays[0]!;
+    const actual = requireGuide(f.draft().chapters[0]!.screens[0]!.overlays[0]!);
     expect(actual.title).toBe("Own Continue");
     expect(actual.destination).toEqual({ type: "next" });
     expect(actual.point.x).toBe(0.6);

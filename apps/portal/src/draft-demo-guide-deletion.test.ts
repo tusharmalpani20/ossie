@@ -1,3 +1,4 @@
+import { requireGuide } from "../../../packages/shared/src/test-demo-guide";
 import { expect, test } from "bun:test";
 import * as Y from "yjs";
 import {
@@ -32,7 +33,7 @@ function fixture() {
     ]).state,
   );
   const draft = () => decodeDraft(Y.encodeStateAsUpdate(doc)) as DemoDraft;
-  const guide = draft().chapters[0]!.screens[0]!.overlays[0]!;
+  const guide = requireGuide(draft().chapters[0]!.screens[0]!.overlays[0]!);
   const map = (
     doc.getMap("draft").get("overlays") as Y.Map<Y.Map<unknown>>
   ).get(guide.id)!;
@@ -55,7 +56,7 @@ function fixture() {
     doc,
     draft,
     content,
-    guide: draft().chapters[0]!.screens[0]!.overlays[0]!,
+    guide: requireGuide(draft().chapters[0]!.screens[0]!.overlays[0]!),
     current,
     gap: demoGuidePlacement(draft(), guide.id),
   };
@@ -184,7 +185,7 @@ test("deletion review flushes then freezes full captured Guide and exact gap", a
   expect(review.revision).toBe(7);
   expect(review.placement).toEqual(f.gap);
   review.guide.body = "Changed copy";
-  expect(f.draft().chapters[0]!.screens[0]!.overlays[0]!.body).toBe(
+  expect(requireGuide(f.draft().chapters[0]!.screens[0]!.overlays[0]!).body).toBe(
     f.guide.body,
   );
   c.destroy();

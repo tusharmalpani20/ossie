@@ -1,3 +1,4 @@
+import { requireGuide } from "../../../packages/shared/src/test-demo-guide";
 import { expect, test } from "bun:test";
 import * as Y from "yjs";
 import {
@@ -47,7 +48,7 @@ for (const action of ["create", "delete"] as const)
           generation: 1,
           revision: 3,
         },
-        id = action === "create" ? createId() : screen.overlays[0]!.id,
+        id = action === "create" ? createId() : requireGuide(screen.overlays[0]!).id,
         input = {
           title: "Guide",
           accessibleText: "Target",
@@ -56,7 +57,7 @@ for (const action of ["create", "delete"] as const)
         },
         gap = {
           screenId: screen.id,
-          previousGuideId: action === "create" ? screen.overlays[0]!.id : null,
+          previousGuideId: action === "create" ? requireGuide(screen.overlays[0]!).id : null,
           nextGuideId: null,
         },
         actor = new ActorDraftUndo(doc),
@@ -95,7 +96,7 @@ for (const action of ["create", "delete"] as const)
             guideDigest: await demoGuideDigest(
               action === "create"
                 ? canonicalInitialDemoGuide(id, input)
-                : JSON.stringify(screen.overlays[0]!),
+                : JSON.stringify(requireGuide(screen.overlays[0]!)),
             ),
             sourceOperationId: null,
             generation: 1,
@@ -132,7 +133,7 @@ for (const action of ["create", "delete"] as const)
         outcome = (
           action === "create"
             ? actions.createDemoGuide(input, gap, 3)
-            : actions.deleteDemoGuide(id, gap, 3, screen.overlays[0]!)
+            : actions.deleteDemoGuide(id, gap, 3, requireGuide(screen.overlays[0]!))
         ).catch((e) => e);
       try {
         await until(() => posts === 1);

@@ -1,3 +1,4 @@
+import { requireGuide } from "../../../packages/shared/src/test-demo-guide";
 import { expect, test } from 'bun:test';
 import * as Y from 'yjs';
 import type { HocuspocusProvider } from '@hocuspocus/provider';
@@ -76,7 +77,7 @@ test('Screen duplication freezes complete source and gap before flush and checks
     try {
         const result = c.duplicate(f.source.id, callerGap, 3, callerSource);
         callerSource.title = 'Caller changed title';
-        callerSource.overlays[0]!.point.x = .9;
+        requireGuide(callerSource.overlays[0]!).point.x = .9;
         callerGap.chapterId = createId();
         release();
         await until(() => c.view.unknown);
@@ -87,7 +88,7 @@ test('Screen duplication freezes complete source and gap before flush and checks
         expect(operation.action).toBe('duplicate');
         const draft = decodeDraft(Y.encodeStateAsUpdate(f.doc)) as DemoDraft;
         expect(draft.chapters[0]!.screens.map(s => s.title)).toEqual(['Open source', 'Open source']);
-        expect(draft.chapters[0]!.screens[1]!.overlays[0]!.point).toEqual({ x: .2, y: .7 });
+        expect(requireGuide(draft.chapters[0]!.screens[1]!.overlays[0]!).point).toEqual({ x: .2, y: .7 });
         expect(c.view.unknown).toBe(false);
     }
     finally {
@@ -144,7 +145,7 @@ test('Screen duplication requires the same reviewed revision and full current so
         } const receipt = f.current(); if (changed === 'revision')
             receipt.content = { ...receipt.content, revision: 4 };
         else
-            (receipt.draft as DemoDraft).chapters[0]!.screens[0]!.overlays[0]!.accessibleText = 'Peer instruction'; return receipt; }) as typeof api);
+            requireGuide((receipt.draft as DemoDraft).chapters[0]!.screens[0]!.overlays[0]!).accessibleText = 'Peer instruction'; return receipt; }) as typeof api);
         try {
             await expect(c.duplicate(f.source.id, f.placement, 3, f.source)).rejects.toThrow('source Screen changed');
             expect(posts).toBe(0);

@@ -382,7 +382,7 @@ export class DraftDemoGuideDestinationController {
       const guide = current.draft.chapters
         .flatMap((chapter) => chapter.screens)
         .flatMap((screen) => screen.overlays)
-        .find((guide) => guide.id === guideId);
+        .find((guide) => guide.type === "guide" && guide.id === guideId);
       if (!guide) throw new Error("The Guide is no longer available.");
       return {
         draft: structuredClone(current.draft),

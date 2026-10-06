@@ -1,3 +1,4 @@
+import { requireGuide } from "../../../packages/shared/src/test-demo-guide";
 import { expect, test } from "bun:test";
 import * as Y from "yjs";
 import {
@@ -33,7 +34,7 @@ for (const phase of ["pending", "unknown"] as const)
     );
     const draft = decodeDraft(Y.encodeStateAsUpdate(doc)) as DemoDraft,
       screen = draft.chapters[0]!.screens[0]!,
-      guide = screen.overlays[0]!,
+      guide = requireGuide(screen.overlays[0]!),
       actor = new ActorDraftUndo(doc),
       history = new DraftSessionHistory(actor, () => {});
     let requests = 0;

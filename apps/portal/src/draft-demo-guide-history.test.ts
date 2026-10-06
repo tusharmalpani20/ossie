@@ -1,3 +1,4 @@
+import { requireGuide } from "../../../packages/shared/src/test-demo-guide";
 import { expect, test } from "bun:test";
 import * as Y from "yjs";
 import {
@@ -71,7 +72,7 @@ test("Guide creation, native title/body/point and semantic destination Undo-allR
     id = createId(),
     gap = {
       screenId: f.screen.id,
-      previousGuideId: f.screen.overlays[0]!.id,
+      previousGuideId: requireGuide(f.screen.overlays[0]!).id,
       nextGuideId: null,
     },
     source = crypto.randomUUID(),
@@ -126,7 +127,7 @@ test("Guide creation, native title/body/point and semantic destination Undo-allR
         map.get("point"),
         map.get("destination"),
       ],
-      peer = overlays.get(f.screen.overlays[0]!.id)!;
+      peer = overlays.get(requireGuide(f.screen.overlays[0]!).id)!;
     f.doc.transact(() => {
       (peer.get("body") as Y.Text).insert(0, "Peer captured body");
       (f.doc.getMap("draft").get("summary") as Y.Text).insert(
@@ -179,10 +180,10 @@ test("Guide creation, native title/body/point and semantic destination Undo-allR
     for (let i = 0; i < 5; i++) await run("undo");
     expect(
       f.draft().chapters[0]!.screens[0]!.overlays.map((g) => g.id),
-    ).toEqual([f.screen.overlays[0]!.id]);
+    ).toEqual([requireGuide(f.screen.overlays[0]!).id]);
     expect(map.get("deleted")).toBe(true);
     for (let i = 0; i < 5; i++) await run("redo");
-    const actual = f.draft().chapters[0]!.screens[0]!.overlays[1]!;
+    const actual = requireGuide(f.draft().chapters[0]!.screens[0]!.overlays[1]!);
     expect(actual.title).toBe("Own Guide");
     expect(actual.body).toBe("Own 🐙\nbody");
     expect(actual.point.x).toBe(0.6);
@@ -240,7 +241,7 @@ test("Guide lifecycle copies sources, deduplicates, bounds actor100 and keeps fa
 
 test("captured native appearance, body and point edits compose with permanent deletion adoption and source orientation", async () => {
   const f = fixture(),
-    id = f.screen.overlays[0]!.id;
+    id = requireGuide(f.screen.overlays[0]!).id;
   const map = (
     f.doc.getMap("draft").get("overlays") as Y.Map<Y.Map<unknown>>
   ).get(id)!;
@@ -252,7 +253,7 @@ test("captured native appearance, body and point edits compose with permanent de
     map.get("point"),
     map.get("destination"),
   ];
-  const original = f.screen.overlays[0]!;
+  const original = requireGuide(f.screen.overlays[0]!);
   let revision = 2,
     latest = crypto.randomUUID();
   const source = latest;
@@ -305,11 +306,11 @@ test("captured native appearance, body and point edits compose with permanent de
     await run("redo");
     await run("redo");
     await run("redo");
-    expect(f.draft().chapters[0]!.screens[0]!.overlays[0]!.appearance).toEqual({ placement: "left", pointerVisible: false });
-    expect(f.draft().chapters[0]!.screens[0]!.overlays[0]!.body).toBe(
+    expect(requireGuide(f.draft().chapters[0]!.screens[0]!.overlays[0]!).appearance).toEqual({ placement: "left", pointerVisible: false });
+    expect(requireGuide(f.draft().chapters[0]!.screens[0]!.overlays[0]!).body).toBe(
       "Own body 🐙",
     );
-    expect(f.draft().chapters[0]!.screens[0]!.overlays[0]!.point.x).toBe(0.5);
+    expect(requireGuide(f.draft().chapters[0]!.screens[0]!.overlays[0]!).point.x).toBe(0.5);
     await run("redo");
     expect(f.draft().chapters[0]!.screens[0]!.overlays).toHaveLength(0);
     expect([

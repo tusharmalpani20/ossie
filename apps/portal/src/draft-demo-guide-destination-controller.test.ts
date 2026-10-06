@@ -1,3 +1,4 @@
+import { requireGuide } from "../../../packages/shared/src/test-demo-guide";
 import { expect, test } from "bun:test";
 import * as Y from "yjs";
 import {
@@ -25,7 +26,7 @@ function fixture() {
     ]).state,
   );
   const draft = () => decodeDraft(Y.encodeStateAsUpdate(doc)) as DemoDraft;
-  const guide = draft().chapters[0]!.screens[0]!.overlays[0]!;
+  const guide = requireGuide(draft().chapters[0]!.screens[0]!.overlays[0]!);
   const content = {
     id: createId(),
     projectId: createId(),
@@ -128,7 +129,7 @@ test("destination change freezes caller fields; lost response recovers with one 
     expect((await outcome).guideId).toBe(f.guide.id);
     expect(posts).toBe(1);
     expect(gets).toBe(1);
-    expect(f.draft().chapters[0]!.screens[0]!.overlays[0]!.destination).toEqual(
+    expect(requireGuide(f.draft().chapters[0]!.screens[0]!.overlays[0]!).destination).toEqual(
       { type: "next" },
     );
   } finally {
@@ -180,7 +181,7 @@ test("inverse reverses original destinations and validates actual saved state wi
     expect(sent.before).toEqual({ type: "next" });
     expect(sent.after).toEqual({ type: "finish" });
     expect(sent.expectedOperationId).toBe(latest);
-    expect(f.draft().chapters[0]!.screens[0]!.overlays[0]!.point).toEqual({
+    expect(requireGuide(f.draft().chapters[0]!.screens[0]!.overlays[0]!).point).toEqual({
       x: 0.25,
       y: 0.75,
     });

@@ -1,3 +1,4 @@
+import { requireGuide } from "../../../packages/shared/src/test-demo-guide";
 import { test, expect } from "bun:test";
 import * as Y from "yjs";
 import type { HocuspocusProvider } from "@hocuspocus/provider";
@@ -327,7 +328,7 @@ for (const forged of [
             )!;
           if (forged === "extra") Object.assign(operation, { extra: true });
           if (forged === "history")
-            operation.history!.before.overlays[0]!.body = "trimmed";
+            requireGuide(operation.history!.before.overlays[0]!).body = "trimmed";
           if (forged === "beforeDigest")
             operation.beforeDigest = "0".repeat(64);
           if (forged === "source")
@@ -610,11 +611,11 @@ test("replacement freezes review, destination and dimensions before flush; stale
     );
   }) as typeof api);
   const promise = c.replace(f.screenId, before, replacement, 3, dimensions);
-  before.overlays[0]!.body = "changed by caller";
+  requireGuide(before.overlays[0]!).body = "changed by caller";
   replacement.altText = "changed";
   dimensions.width = 999;
   const operation = await promise;
-  expect(operation.history!.before.overlays[0]!.body).toBe("  literal body  ");
+  expect(requireGuide(operation.history!.before.overlays[0]!).body).toBe("  literal body  ");
   expect(operation.history!.after.altText).toBe("Portrait");
   expect(operation.history!.after.width).toBe(360);
   expect(posts).toBe(1);

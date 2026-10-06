@@ -1,3 +1,4 @@
+import { requireGuide } from "../../../packages/shared/src/test-demo-guide";
 import { expect, test, spyOn } from "bun:test";
 import * as Y from "yjs";
 import {
@@ -44,7 +45,7 @@ function fixture() {
     },
     gap: DemoGuidePlacement = {
       screenId: screen.id,
-      previousGuideId: screen.overlays[0]!.id,
+      previousGuideId: requireGuide(screen.overlays[0]!).id,
       nextGuideId: null,
     },
     input: DemoGuideInput = {
@@ -168,7 +169,7 @@ test("Guide creation freezes full input/gap; one lost acknowledgement resolves b
     expect((await c.check(), await outcome).guideId).toBe(f.id);
     expect(posts).toBe(1);
     expect(gets).toBe(1);
-    expect(f.draft().chapters[0]!.screens[0]!.overlays[1]!.body).toBe("");
+    expect(requireGuide(f.draft().chapters[0]!.screens[0]!.overlays[1]!).body).toBe("");
   } finally {
     c.destroy();
     copy.destroy();
@@ -311,7 +312,7 @@ test("newer current state still validates immutable initial Guide digest, allowi
         expect(f.draft().chapters[0]!.screens[0]!.overlays).toHaveLength(1);
       } else {
         expect(((await outcome) as DemoGuideOperation).guideId).toBe(f.id);
-        expect(f.draft().chapters[0]!.screens[0]!.overlays[1]!.body).toBe(
+        expect(requireGuide(f.draft().chapters[0]!.screens[0]!.overlays[1]!).body).toBe(
           "Peer body",
         );
       }

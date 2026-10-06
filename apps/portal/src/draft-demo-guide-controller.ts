@@ -370,7 +370,7 @@ export class DraftDemoGuideController {
         .flatMap((chapter) =>
           chapter.screens.flatMap((screen) => screen.overlays),
         )
-        .find((guide) => guide.id === guideId);
+        .find((guide): guide is DemoGuide => guide.type === "guide" && guide.id === guideId);
       if (!guide)
         throw new Error("The Guide is unavailable. Review the current Draft.");
       return {
