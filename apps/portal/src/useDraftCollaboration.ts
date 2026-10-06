@@ -1,3 +1,6 @@
+import {createDraftDemoCtaSaveActions} from "./draft-demo-cta-save-actions";
+import type {DraftDemoCtaSaveController} from "./draft-demo-cta-save-controller";
+import {createDraftDemoSettingsControllers} from "./draft-demo-settings-controllers";
 import { DraftDemoCtaController } from "./draft-demo-cta-controller";
 import { createDraftDemoCtaActions } from "./draft-demo-cta-actions";
 import { DraftDemoScreenReplacementController } from "./draft-demo-screen-replacement-controller";
@@ -6,7 +9,7 @@ import { createDraftDemoScreenReplacementActions } from "./draft-demo-screen-rep
 import { createDraftDemoGuideActions } from "./draft-demo-guide-actions";
 import { DraftDemoGuideController } from "./draft-demo-guide-controller";
 import { createDraftDemoGuideDestinationActions } from "./draft-demo-guide-destination-actions";
-import { DraftDemoGuideDestinationController } from "./draft-demo-guide-destination-controller";
+import type { DraftDemoGuideDestinationController } from "./draft-demo-guide-destination-controller";
 import { createDraftGuideAppearanceActions } from "./draft-guide-appearance-actions";
 import { createDraftGuidePointActions } from "./draft-guide-point-actions";
 import { initialDraftCollaborationView as initial, type DraftCollaborationView as View, type DraftPresence as Presence } from "./draft-collaboration-view";
@@ -95,6 +98,7 @@ export function useDraftCollaboration(
     demoGuideDestinations: DraftDemoGuideDestinationController;
     demoGuides: DraftDemoGuideController;
     demoCtas: DraftDemoCtaController;
+    demoCtaSaves: DraftDemoCtaSaveController;
     dividers: DraftDividerController;
     gifs: DraftGifController;
     headers: DraftHeaderController;
@@ -142,6 +146,7 @@ export function useDraftCollaboration(
     let demoGuideDestinations: DraftDemoGuideDestinationController;
     let demoGuides: DraftDemoGuideController;
     let demoCtas: DraftDemoCtaController;
+    let demoCtaSaves: DraftDemoCtaSaveController;
     let dividers: DraftDividerController;
     let gifs: DraftGifController;
     let headers: DraftHeaderController;
@@ -163,6 +168,7 @@ export function useDraftCollaboration(
           demoGuideDestination: generationOperationView(demoGuideDestinations, initial.demoGuideDestination),
           demoGuide: generationOperationView(demoGuides, initial.demoGuide),
           demoCta: generationOperationView(demoCtas, initial.demoCta),
+          demoCtaSave: generationOperationView(demoCtaSaves, initial.demoCtaSave),
           step: steps ? { ...steps.view } : { ...initial.step },
           gif: gifs ? { ...gifs.view } : { ...initial.gif },
           divider: dividers ? { ...dividers.view } : { ...initial.divider },
@@ -235,6 +241,7 @@ export function useDraftCollaboration(
         demoGuideDestination: generationOperationView(demoGuideDestinations, initial.demoGuideDestination),
         demoGuide: generationOperationView(demoGuides, initial.demoGuide),
         demoCta: generationOperationView(demoCtas, initial.demoCta),
+        demoCtaSave: generationOperationView(demoCtaSaves, initial.demoCtaSave),
         step: steps ? { ...steps.view } : { ...initial.step },
         gif: gifs ? { ...gifs.view } : { ...initial.gif },
         divider: dividers ? { ...dividers.view } : { ...initial.divider },
@@ -271,7 +278,7 @@ export function useDraftCollaboration(
       demoScreenMoves?.destroy();
       demoChapterMoves?.destroy();
       demoGuideDestinations?.destroy();
-      demoGuides?.destroy(); demoCtas?.destroy();
+      demoGuides?.destroy(); demoCtas?.destroy(); demoCtaSaves?.destroy();
       callouts?.destroy();
       headers?.destroy();
       dividers?.destroy();
@@ -321,6 +328,7 @@ export function useDraftCollaboration(
           const demoGuideDestination = generationOperationView(demoGuideDestinations, initial.demoGuideDestination, true);
           const demoGuide = generationOperationView(demoGuides, initial.demoGuide, true);
           const demoCta = generationOperationView(demoCtas, initial.demoCta, true);
+          const demoCtaSave = generationOperationView(demoCtaSaves, initial.demoCtaSave, true);
           const text = generationOperationView(texts, initial.text, true);
           sectionMoves?.destroy();
           const sectionCreation = generationOperationView(sectionCreations, initial.sectionCreation, true);
@@ -337,7 +345,7 @@ export function useDraftCollaboration(
             demoScreenMove,
             demoChapterMove,
             demoGuideDestination,
-            demoGuide, demoCta,
+            demoGuide, demoCta, demoCtaSave,
             step: steps ? { ...steps.view } : { ...initial.step },
             gif: gifs ? { ...gifs.view } : { ...initial.gif },
             divider: dividers ? { ...dividers.view } : { ...initial.divider },
@@ -510,11 +518,11 @@ export function useDraftCollaboration(
       screenshotAuthority, screenshotAllowed, () => moves.flush(), api, deny,
       () => active && runtime.current?.doc === doc && !runtime.current.denied && !runtime.current.stale, olderGeneration,
     );
-    demoGuideDestinations = new DraftDemoGuideDestinationController(
+    ({demoGuideDestinations,demoCtaSaves}=createDraftDemoSettingsControllers(
       receipt.content.id, receipt.content.generation, doc, provider, publish,
-      screenshotAuthority, screenshotAllowed, () => moves.flush(), api, deny,
+      screenshotAuthority, screenshotAllowed, () => moves.flush(), deny,
       () => active && runtime.current?.doc === doc && !runtime.current.denied && !runtime.current.stale, olderGeneration,
-    );
+    ));
     runtime.current = {
       nativeSourceReady: () => active && connected && synced && authorityConfirmed && !invalidLabels && !error,
       content: receipt.content,
@@ -536,7 +544,7 @@ export function useDraftCollaboration(
       demoScreenMoves,
       demoChapterMoves,
       demoGuideDestinations,
-      demoGuides, demoCtas,
+      demoGuides, demoCtas, demoCtaSaves,
       callouts,
       headers,
       dividers,
@@ -577,7 +585,7 @@ export function useDraftCollaboration(
       demoScreenMoves.destroy();
       demoChapterMoves.destroy();
       demoGuideDestinations.destroy();
-      demoGuides.destroy(); demoCtas.destroy();
+      demoGuides.destroy(); demoCtas.destroy(); demoCtaSaves.destroy();
       callouts.destroy();
       headers.destroy();
       dividers.destroy();
@@ -654,6 +662,7 @@ export function useDraftCollaboration(
         current.demoChapterMoves.view.pending || current.demoChapterMoves.view.unknown ||
         current.demoGuides.view.pending || current.demoGuides.view.unknown ||
         current.demoCtas.view.pending || current.demoCtas.view.unknown ||
+        current.demoCtaSaves.view.pending || current.demoCtaSaves.view.unknown ||
         current.redactions.view.pending ||
         current.redactions.view.unknown ||
         current.attachments.view.pending ||
@@ -720,6 +729,7 @@ export function useDraftCollaboration(
     ...createDraftDemoGuideDestinationActions(() => runtime.current),
     ...createDraftDemoGuideActions(() => runtime.current),
     ...createDraftDemoCtaActions(() => runtime.current),
+    ...createDraftDemoCtaSaveActions(() => runtime.current),
     checkGif: () => runtime.current?.gifs.check(),
     reviewGif: () => runtime.current?.gifs.dismissError(),
     checkDivider: () => runtime.current?.dividers.check(),
@@ -835,7 +845,7 @@ export function useDraftCollaboration(
       current.demoScreenMoves.dismissError();
       current.demoChapterMoves.dismissError();
       current.demoGuideDestinations.dismissError();
-      current.demoGuides.dismissError(); current.demoCtas.dismissError();
+      current.demoGuides.dismissError(); current.demoCtas.dismissError(); current.demoCtaSaves.dismissError();
       current.callouts.dismissError();
       current.headers.dismissError();
       current.dividers.dismissError();
@@ -905,6 +915,7 @@ export function useDraftCollaboration(
           (entry, direction, latest) => current.demoGuides.inverse(entry, direction, latest),
           (entry, direction, latest) => current.demoScreenReplacements.inverse(entry, direction, latest),
           (entry, direction, latest) => current.demoCtas.inverse(entry, direction, latest),
+          (entry, direction, latest) => current.demoCtaSaves.inverse(entry, direction, latest),
         );
         current.provider.flushPendingUpdates();
       } catch (reason) {
@@ -935,6 +946,7 @@ export function useDraftCollaboration(
         current.demoChapterMoves.view.pending || current.demoChapterMoves.view.unknown ||
         current.demoGuides.view.pending || current.demoGuides.view.unknown ||
         current.demoCtas.view.pending || current.demoCtas.view.unknown ||
+        current.demoCtaSaves.view.pending || current.demoCtaSaves.view.unknown ||
         current.gifs.view.pending || current.gifs.view.unknown ||
         current.dividers.view.pending || current.dividers.view.unknown ||
         current.headers.view.pending || current.headers.view.unknown ||

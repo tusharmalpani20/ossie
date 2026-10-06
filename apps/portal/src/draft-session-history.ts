@@ -1,3 +1,4 @@
+import type { DemoCtaSaveHistory } from "./draft-demo-cta-save-controller";
 import type { DemoCtaHistory } from "./draft-demo-cta-controller";
 import type { DemoScreenReplacementHistory } from "./draft-demo-screen-replacement-controller";
 import type { DemoGuideHistory } from "./draft-demo-guide-controller";
@@ -97,6 +98,7 @@ type Entry =
   | { type: "demoGuideDestination"; destination: DemoGuideDestinationHistory }
   | { type: "demoGuide"; guide: DemoGuideHistory }
   | { type: "demoCta"; cta: DemoCtaHistory }
+  | { type: "demoCtaSave"; save: DemoCtaSaveHistory }
   | { type: "header"; header: HeaderHistory }
   | { type: "divider"; divider: DividerHistory }
   | { type: "gif"; gif: GifHistory }
@@ -135,6 +137,7 @@ export class DraftSessionHistory {
   private readonly screenReplacementReceipts = new DraftDemoMoveReceipts();
   private readonly guideReceipts = new DraftDemoMoveReceipts();
   private readonly ctaReceipts = new DraftDemoMoveReceipts();
+  private readonly ctaSaveReceipts = new DraftDemoMoveReceipts();
   private demoChapterRevision = 0;
   private readonly demoChapterReceipts = new Set<string>();
   private readonly latestOwnChapter = new Map<string, string>();
@@ -219,6 +222,7 @@ export class DraftSessionHistory {
         sourceOperationId: entry.guide.sourceOperationId,
         targetId: entry.guide.guideId,
       }] : []));
+    this.ctaSaveReceipts.prune(moveEntries.flatMap(entry => entry.type === "demoCtaSave" ? [{sourceOperationId:entry.save.sourceOperationId,targetId:entry.save.ctaId}] : []));
     this.ctaReceipts.prune(moveEntries.flatMap(entry => entry.type === "demoCta" ? [{ sourceOperationId: entry.cta.sourceOperationId, targetId: entry.cta.ctaId }] : []));
     this.guideDestinationReceipts.prune(moveEntries.flatMap(e => e.type === "demoGuideDestination" ? [{sourceOperationId: e.destination.sourceOperationId, targetId: e.destination.guideId}] : []));
     this.screenMoveReceipts.prune(moveEntries.flatMap(e => e.type === "demoScreenMove" ? [{sourceOperationId: e.move.sourceOperationId, targetId: e.move.screenId}] : []));
@@ -383,6 +387,15 @@ export class DraftSessionHistory {
     this.trim();
     this.unavailable = "";
     this.changed();
+  }
+  confirmDemoCtaSave(operation: import("@ossie/shared").DemoCtaSaveOperation) {
+    if (this.ctaSaveReceipts.seen(operation.operationId, operation.revision)) return;
+    if (operation.action !== "change" || operation.sourceOperationId !== null)
+      throw new Error("Only original CTA Saves can enter history.");
+    this.actor.stopCapturing(); this.drop(this.redo.splice(0));
+    this.undo.push({type:"demoCtaSave",save:{...structuredClone(operation),sourceOperationId:operation.operationId}});
+    this.ctaSaveReceipts.record(operation.operationId,operation.revision,operation.ctaId);
+    this.trim(); this.unavailable=""; this.changed();
   }
   confirmDemoGuideDestination(operation: import("@ossie/shared").DemoGuideDestinationOperation) {
     if (this.guideDestinationReceipts.seen(operation.operationId, operation.revision)) return;
@@ -689,6 +702,7 @@ export class DraftSessionHistory {
     demoScreenReplacement?: (entry: ScreenReplacementHistory, direction: HistoryDirection,
       latestOwnOperation: string) => Promise<import("@ossie/shared").DemoScreenReplacementOperation>,
     demoCta?: (entry: DemoCtaHistory, direction: HistoryDirection, latestOwnOperation: string) => Promise<import("@ossie/shared").DemoCtaOperation>,
+    demoCtaSave?: (entry: DemoCtaSaveHistory, direction: HistoryDirection, latestOwnOperation: string) => Promise<import("@ossie/shared").DemoCtaSaveOperation>,
   ) {
     if (this.busy) return;
     const from = this[direction],
@@ -699,7 +713,13 @@ export class DraftSessionHistory {
     this.unavailable = "";
     this.changed();
     try {
-      if (entry.type === "demoCta") {
+      if (entry.type === "demoCtaSave") {
+        if (!demoCtaSave) throw new Error("CTA Save history is unavailable.");
+        const receipt=await demoCtaSave(entry.save,direction,this.ctaSaveReceipts.current(entry.save.ctaId,entry.save.operationId));
+        this.ctaSaveReceipts.advance(receipt.ctaId,receipt.operationId);
+        // Keep the original source and bundle orientation; inverse receipts reverse them.
+        entry.save={...entry.save,operationId:receipt.operationId,revision:receipt.revision};
+      } else if (entry.type === "demoCta") {
         if (!demoCta) throw new Error("CTA lifecycle history is unavailable.");
         const receipt = await demoCta(entry.cta, direction, this.ctaReceipts.current(entry.cta.ctaId, entry.cta.operationId));
         this.ctaReceipts.advance(receipt.ctaId, receipt.operationId);
@@ -916,7 +936,7 @@ export class DraftSessionHistory {
     this.actor.manager.off("stack-item-updated", this.updated);
     this.screenMoveReceipts.clear(); this.chapterMoveReceipts.clear();
     this.guideDestinationReceipts.clear(); this.guideReceipts.clear();
-    this.screenReplacementReceipts.clear(); this.ctaReceipts.clear();
+    this.screenReplacementReceipts.clear(); this.ctaReceipts.clear(); this.ctaSaveReceipts.clear();
     this.demoChapterReceipts.clear();
     this.latestOwnChapter.clear();
     this.demoScreenReceipts.clear();
