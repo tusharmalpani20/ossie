@@ -345,7 +345,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
       <Button variant="neutral" disabled={publication.blocked || unresolved || guidePosition.dirty || guideAppearance.dirty || destinationDirty || (!!guidePlacement || !!ctaPlacement)} onClick={onBack}>Back to saved Draft</Button>
       <h1 ref={heading} tabIndex={-1}>Edit Demo</h1><p>Private Working Draft · {draft?.title ?? receipt.content.title}</p>
     </div><div className="document-history-actions">
-      {onHistory && <Button variant="neutral" disabled={moving || publication.blocked} onClick={onHistory}>Demo history</Button>}
+      {onHistory && <Button variant="neutral" disabled={unresolved || publication.blocked || guidePosition.dirty || guideAppearance.dirty || destinationDirty || !!guidePlacement || !!ctaPlacement} onClick={onHistory}>Demo history</Button>}
       <Button disabled={publication.blocked || insertionDisabled || !!collaboration.error || !orderedScreens.length} onClick={preview.open}>Preview Demo</Button>
       {publication.toolbar}
       {onDelete && <ContentDeleteButton kind="demo" disabled={deleteDisabled}
