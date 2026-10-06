@@ -12,15 +12,15 @@ function fieldSignature(value: unknown): unknown {
     if(value instanceof Y.AbstractType)throw invalid();
     return value;
 }
-/** Freeze CTA fields and surviving/deleted native ownership during schema preparation.
+/** Freeze CTA fields and surviving/deleted ownership outside active label text.
  * Keeping deleted runs also rejects a raw temporary edit which returns to equal text.
  * Merge adjacent runs so a harmless encoded-state split does not become an edit.
  */
-function signature(type: Y.Map<unknown> | Y.Text): unknown {
+function signature(type: Y.Map<unknown> | Y.Text, labels = false): unknown {
     if (type instanceof Y.Map) {
         return {id:identity(type), fields:[...type._map].sort(([a],[b])=>a.localeCompare(b)).map(([key,item])=>({
             key, id:item.id, deleted:item.deleted,
-            value:fieldSignature(type.get(key)),
+            value:labels && (key==='title'||key==='accessibleText') && type.get(key) instanceof Y.Text ? {id:identity(type.get(key) as Y.Text)} : fieldSignature(type.get(key)),
         }))};
     }
     if (type instanceof Y.Text) {
@@ -34,7 +34,15 @@ function signature(type: Y.Map<unknown> | Y.Text): unknown {
     }
     throw invalid();
 }
-/** No CTA authoring route exists yet; decode support never authorizes raw writes. */
+function visible(doc:Y.Doc,id:string,map:Y.Map<unknown>){
+  const root=doc.getMap('draft'),chapters=root.get('chapters'),screens=root.get('screens'),order=root.get('chapterOrder');
+  if(map.get('deleted')!==false||!(chapters instanceof Y.Map)||!(screens instanceof Y.Map)||!(order instanceof Y.Array))return false;
+  const screenId=map.get('screenId');if(typeof screenId!=='string')return false;
+  const screen=screens.get(screenId);
+  if(!(screen instanceof Y.Map)||screen.get('deleted')===true||!(screen.get('overlayOrder') instanceof Y.Array)||!(screen.get('overlayOrder') as Y.Array<string>).toArray().includes(id))return false;
+  return order.toArray().some(chapterId=>{const chapter=chapters.get(chapterId);return chapter instanceof Y.Map&&chapter.get('deleted')!==true&&chapter.get('screenOrder') instanceof Y.Array&&(chapter.get('screenOrder') as Y.Array<string>).toArray().includes(map.get('screenId') as string);});
+}
+/** Only visible CTA labels are native; all other field/container ownership stays frozen. */
 export function assertFrozenDemoCtas(previous: Saved, current: Saved) {
     const a=new Y.Doc(), b=new Y.Doc();
     try {
@@ -45,7 +53,7 @@ export function assertFrozenDemoCtas(previous: Saved, current: Saved) {
         if(before.length!==after.length)throw invalid();
         for(const [id,value] of before){
             const target=next.get(id);
-            if(!target||target.get('type')!=='cta'||JSON.stringify(signature(value))!==JSON.stringify(signature(target)))throw invalid();
+            if(!target||target.get('type')!=='cta'||JSON.stringify(signature(value,visible(a,id,value)))!==JSON.stringify(signature(target,visible(b,id,target))))throw invalid();
         }
     } finally {a.destroy();b.destroy();}
 }

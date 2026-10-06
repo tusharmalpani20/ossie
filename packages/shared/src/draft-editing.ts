@@ -8,7 +8,21 @@ export type DraftLabelPath =
   | { type: "section" | "chapter"; id: string; field: "title" }
   | { type: "step" | "screen"; id: string; field: "title" | "altText" }
   | { type: "header"; id: string; field: "title" }
+  | { type: "cta"; id: string; field: "title" | "accessibleText" }
   | { type: "guide"; id: string; field: "title" | "accessibleText" | "body" };
+
+/** Native visibility avoids materializing invalid active labels before corrective Undo. */
+function visibleDemoCta(root: Y.Map<unknown>, id: string, cta: Y.Map<unknown>): boolean {
+  const screenId = cta.get("screenId"), chapters = root.get("chapters"), screens = root.get("screens"), order = root.get("chapterOrder");
+  if (cta.get("deleted") !== false || typeof screenId !== "string" || !(chapters instanceof Y.Map) || !(screens instanceof Y.Map) || !(order instanceof Y.Array)) return false;
+  const screen = screens.get(screenId);
+  if (!(screen instanceof Y.Map) || screen.get("id") !== screenId || screen.get("deleted") === true || !(screen.get("overlayOrder") instanceof Y.Array)) return false;
+  if ((screen.get("overlayOrder") as Y.Array<string>).toArray().filter(value => value === id).length !== 1) return false;
+  return order.toArray().filter(chapterId => {
+    const chapter = chapters.get(chapterId);
+    return chapter instanceof Y.Map && chapter.get("deleted") !== true && chapter.get("screenOrder") instanceof Y.Array && (chapter.get("screenOrder") as Y.Array<string>).toArray().includes(screenId);
+  }).length === 1;
+}
 
 export function getDraftLabel(doc: Y.Doc, path: DraftLabelPath): Y.Text {
   const root = doc.getMap<unknown>("draft");
@@ -24,23 +38,24 @@ export function getDraftLabel(doc: Y.Doc, path: DraftLabelPath): Y.Text {
     if (Object.keys(path).length !== 3) return invalidDraft();
     const collection = kind === "document"
       ? { section: "sections", step: "blocks", header: "blocks" }[path.type as "section" | "step" | "header"]
-      : { chapter: "chapters", screen: "screens", guide: "overlays" }[path.type as "chapter" | "screen" | "guide"];
+      : { chapter: "chapters", screen: "screens", guide: "overlays", cta: "overlays" }[path.type as "chapter" | "screen" | "guide" | "cta"];
     if (!collection) return invalidDraft();
     const records = root.get(collection);
     if (!(records instanceof Y.Map)) return invalidDraft();
     const found = records.get(draftId(path.id));
-    if (!(found instanceof Y.Map) || found.get("id") !== path.id || (path.type === "step" || path.type === "header") && found.get("type") !== path.type || path.type === "guide" && found.get("type") !== "guide") return invalidDraft();
+    if (!(found instanceof Y.Map) || found.get("id") !== path.id || (path.type === "step" || path.type === "header") && found.get("type") !== path.type || (path.type === "guide" || path.type === "cta") && found.get("type") !== path.type) return invalidDraft();
     if((path.type === "chapter" || path.type === "section" || path.type === "step" || path.type === "header" || path.type === "screen") && found.get("deleted") === true)return invalidDraft();
     if (path.type === "guide") {
       if (found.get("deleted") === true) return invalidDraft();
       const screens = root.get("screens") as Y.Map<Y.Map<unknown>>;
       if ([...screens.values()].some(screen => screen.get("deleted") === true && (screen.get("overlayOrder") as Y.Array<string>).toArray().includes(path.id))) return invalidDraft();
     }
+    if (path.type === "cta" && !visibleDemoCta(root, path.id, found)) return invalidDraft();
     node = found;
-    fields = path.type === "step" || path.type === "screen" ? ["title", "altText"] : path.type === "guide" ? ["title", "accessibleText", "body"] : ["title"];
+    fields = path.type === "step" || path.type === "screen" ? ["title", "altText"] : path.type === "guide" ? ["title", "accessibleText", "body"] : path.type === "cta" ? ["title", "accessibleText"] : ["title"];
   }
   const label = node.get(path.field);
-  if (!fields.includes(path.field) || !(label instanceof Y.Text) || path.type === "guide" && path.field === "body" && label instanceof Y.XmlText) return invalidDraft();
+  if (!fields.includes(path.field) || !(label instanceof Y.Text) || (path.type === "cta" || path.type === "guide" && path.field === "body") && label instanceof Y.XmlText) return invalidDraft();
   return label;
 }
 

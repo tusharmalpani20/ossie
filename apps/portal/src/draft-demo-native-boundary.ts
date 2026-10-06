@@ -96,6 +96,26 @@ function retained(value: unknown): unknown {
     };
   return value;
 }
+/** CTA structured fields never enter native history, including tombstoned map keys. */
+function frozenCtaValue(value:unknown):unknown {
+  if(value instanceof Y.Map)return {identity:identity(value),fields:[...value._map].sort(([a],[b])=>a.localeCompare(b)).map(([key,item])=>({key,item:identityItem(item),deleted:item.deleted,value:frozenCtaValue(value.get(key))}))};
+  if(value instanceof Y.Text){
+    const items:{client:number;clock:number;length:number;deleted:boolean}[]=[];
+    for(let item=value._start;item;item=item.right){const last=items.at(-1);if(last&&last.client===item.id.client&&last.clock+last.length===item.id.clock&&last.deleted===item.deleted)last.length+=item.length;else items.push({client:item.id.client,clock:item.id.clock,length:item.length,deleted:item.deleted});}
+    return {identity:identity(value),value:value.toDelta(),items};
+  }
+  if(value instanceof Y.AbstractType)throw Error("Invalid CTA native container");
+  return value;
+}
+function ctaBoundary(map:Y.Map<unknown>,hidden:boolean){
+  if(typeof map.get('screenId')!=='string'||typeof map.get('deleted')!=='boolean')throw Error('Invalid CTA owner');
+  return {map:identity(map),fields:[...map._map].sort(([a],[b])=>a.localeCompare(b)).map(([key,item])=>{
+    const value=map.get(key),label=key==='title'||key==='accessibleText';
+    if(label&&(!(value instanceof Y.Text)||value instanceof Y.XmlText))throw Error('Invalid CTA label container');
+    return {key,item:identityItem(item),deleted:item.deleted,value:label&&!hidden?{identity:identity(value as Y.Text)}:frozenCtaValue(value)};
+  })};
+}
+
 /** Active labels can be corrected by Undo. Membership, containers and hidden ownership cannot. */
 export function nativeDemoBoundary(doc: Y.Doc) {
   const root = doc.getMap("draft"),
@@ -110,6 +130,19 @@ export function nativeDemoBoundary(doc: Y.Doc) {
   )
     return null;
   if (!(chapterOrder instanceof Y.Array)) throw new Error("Invalid Demo order");
+  const visibleCtas=new Set<string>();
+  for(const chapterId of chapterOrder.toArray()){
+    const chapter=chapters.get(chapterId);
+    if(!(chapter instanceof Y.Map)||chapter.get('deleted')===true||!(chapter.get('screenOrder') instanceof Y.Array))continue;
+    for(const screenId of (chapter.get('screenOrder') as Y.Array<string>).toArray()){
+      const screen=screens.get(screenId);
+      if(!(screen instanceof Y.Map)||screen.get('deleted')===true||!(screen.get('overlayOrder') instanceof Y.Array))continue;
+      for(const id of (screen.get('overlayOrder') as Y.Array<string>).toArray()){
+        const overlay=overlays.get(id);
+        if(overlay instanceof Y.Map&&overlay.get('type')==='cta'&&overlay.get('deleted')===false&&overlay.get('screenId')===screenId)visibleCtas.add(id);
+      }
+    }
+  }
   const hiddenOverlays = new Set<string>();
   for (const map of screens.values()) {
     if (map instanceof Y.Map && map.get("deleted") === true) {
@@ -205,6 +238,7 @@ export function nativeDemoBoundary(doc: Y.Doc) {
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([id, map]) => {
         if (!(map instanceof Y.Map)) throw new Error("Invalid Guide");
+        if(map.get('type')==='cta')return {id,cta:ctaBoundary(map,!visibleCtas.has(id))};
         // Active coordinates, body characters and labels support actor Undo; containers,
         // destinations and hidden coordinate ownership remain frozen.
         return {
