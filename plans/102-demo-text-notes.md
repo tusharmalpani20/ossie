@@ -851,3 +851,49 @@ through awaited cleanup and terminal writes, while the hard deadline remains.
 Pure preflight and production private build83247 exit0. Root seals the fresh
 inputs; no SQL/application/browser launch or runtime acceptance is claimed here.
 Artifacts are in /tmp/ossie-text-note-editor-125.
+
+
+## Actual125 targeted editor acceptance and normal cleanup
+
+Sole launch c5aeec57-b101-42d4-b28a-382ceed7a57c runs1049814/child1049876
+with exact schema ossie_text_note_editor_125_71798fa92fd84479ade182e82a9aa1fc,
+immutable deadline2026-10-06T12:52:41.063Z. Actual twelve-second idle gate
+retains named backend1049972 without heartbeat/reacquisition. Two disposable
+accounts sign in through normal controls and mount synchronized production editors.
+
+Actual Member Delete N and Save S, then Owner Chapter Delete/Undo produce the
+predeclared revision5. Both older Member inverses refuse through actual Undo
+controls; explicit Skip reaches the older Delete. Complete before/after proof for
+each refusal is identical. Root fully reads the independently authored targeted
+verifier; root and independent reviewer execute it offline, exit0/passed:true.
+It checks every declared canonical state/History/Audit/actor, one lifecycle/one
+Save/two Chapter receipts and independent literal/proposal digests/source UUIDs,
+retained native roots/rich bodies, full immutable media/upload hashes and two Draft/
+ten History claims. Results: /tmp/ossie-note125-targeted-verification.json; manifest
+/tmp/ossie-note125-observation-manifest.json; checker
+/tmp/ossie-text-note-editor-125-targeted-check.ts. Trusted initial N is not UI Create
+or native prose-edit proof. Provider memory snapshots and an independent native
+winning-item byte decoder are not included. Prior124 evidence remains separate.
+
+Root inspects actual1280x800 and settled390x844 editor/deletion/position renders.
+Both rich deletion dialogs preserve full Name/body/source position/gap; settled
+narrow dialogs fit390px with reachable footer. An immediate post-resize capture
+shows a transient old desktop layout; the settled repeat fits with document width390
+and dialog0..390, so it is not recorded as a persistent overflow defect. Zero width
+is rejected with aria-invalid and focus on Width; Escape cancels/restores trigger
+focus. Ten actual Tab steps traverse body/link/Cancel/Delete/Close, then the Base UI
+focus guard and back into the dialog; no background control is reached. Both settled
+delete axe scans report0 violations and two incomplete categories (hidden focus/
+contrast), not a complete accessibility clearance. Entire ui-checks-after.json
+equals revision-five.json. Screenshots and focus/a11y JSON are under
+/tmp/ossie-note125-*. Current Doop session reaches sign-in instead of requested
+frame; fresh frame comparison is blocked, distinct from earlier inspected targets.
+
+Root closes all three owned browser sessions and requests normal early stop.
+Runner66411 exits0; matching fixture closes12:44:18.895Z and runner finishes
+12:44:18.904Z, before the immutable deadline. Five cleanup flags are true, failures
+empty, exact own media/private inputs absent. All852 sealed sources/48 assets still
+match. No separate recovery is needed;125 is terminal, never restarted. This proves
+normal early shutdown, not simultaneous scheduled-cutoff signal-race execution.
+Broader failures, mixed-overlay publication/distribution, theme/zoom/touch and
+current design comparison remain separate.
