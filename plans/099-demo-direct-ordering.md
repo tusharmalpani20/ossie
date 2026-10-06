@@ -148,3 +148,27 @@ Fresh102 actual Demo source preparation may proceed under the existing separatel
 reviewed bounded-fixture pattern; launch requires its concrete source review and
 approval. No prepared fixture result establishes runtime acceptance. The full
 application goal stays active.
+
+## Reviewed actual-editor acceptance102 scope
+
+Root reviewed the fresh source-only fixture, scope/migration allowlist, native
+Demo seed, read-only observer and independent verifier under
+`/tmp/ossie-demo-ordering-live-102`. Launch is a single-use fixed15-minute fresh
+synthetic schema on the existing local test database, actual built Portal/API/
+Hocuspocus with unchanged lease, and owned loopback port0. Upload one registered
+64×48 PNG through the real API before creating native Demo content with explicit
+asset claims. Seed three Chapters (two with three Screens, one empty), retaining
+six enabled Guides with existing specific Screen/Next/Finish destinations.
+No capture, lifecycle, generation, public or prior-fixture changes are included.
+
+Connect fresh named Owner/Member sessions through private cookie files, observe
+connected/synced baseline, then exercise six Member Screen actions (within move,
+Undo, Redo; cross to empty Chapter, Undo, Redo), three Owner Chapter actions
+(move, Undo, Redo), and one Owner Summary edit. Observe proposal selection before
+confirmation independently of committed state. Offline verification must account
+for exact actors, inverse UUID guards, canonical digests, per-command topology,
+full Screen/Guide payloads, metadata, immutable prior History/Audit, revision
+accounting, original/thumbnail hashes and exact protected media claims. Missing
+proof stays incomplete. Synthetic verifier regressions are not live acceptance.
+Close only owned sessions and identity-matched runtime; never extend or restart.
+This scope is reviewed preparation; actual outcomes remain pending.
