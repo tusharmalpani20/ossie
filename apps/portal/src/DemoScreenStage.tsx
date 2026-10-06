@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { DemoHighlightTarget } from "./DemoHighlightTarget";
 import { DemoCtaButton } from "./DemoCtaButton";
 import { DemoCtaPlacementTarget } from "./DemoCtaPlacementTarget";
 import { DemoGuideBubble } from "./DemoGuideBubble";
@@ -142,7 +143,7 @@ function ScreenImage({ projectId, publicMediaBase, privatePreviewMediaBase, scre
             // Image failures have no HTTP status; refresh content authority before retaining the fallback.
             void failure.current(new Error("The protected image could not be loaded.")).catch(() => {});
           }} />
-        {loaded && screen.overlays.map((guide, index) => guide.type === "cta" ? <DemoCtaButton key={guide.id} cta={ctaPlacement?.editingCtaId===guide.id?{...guide,rect:ctaPlacement.rect}:guide}
+        {loaded && screen.overlays.map((guide, index) => guide.type === "highlight" ? <DemoHighlightTarget key={guide.id} highlight={guide} /> : guide.type === "cta" ? <DemoCtaButton key={guide.id} cta={ctaPlacement?.editingCtaId===guide.id?{...guide,rect:ctaPlacement.rect}:guide}
           disabled={positionDisabled || !!placement || !!ctaPlacement || (!playback && !onSelectGuide)} selected={selectedGuideId === guide.id}
           onSelect={() => playback ? playback.onSelect(guide.id) : onSelectGuide?.(guide.id)}
           onActivate={playback ? () => playback.onActivate(guide.id) : undefined}

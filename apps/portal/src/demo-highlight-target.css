@@ -1,0 +1,11 @@
+.demo-highlight-target { position: absolute; inset: 0; pointer-events: none; --demo-highlight-color: var(--main); --demo-highlight-emphasis: 14%; --demo-highlight-border: 3px; }
+.demo-highlight-color-highlight { --demo-highlight-color: var(--highlight); }
+.demo-highlight-low { --demo-highlight-emphasis: 8%; --demo-highlight-border: 2px; }
+.demo-highlight-high { --demo-highlight-emphasis: 20%; --demo-highlight-border: 4px; }
+.demo-highlight-rectangle { position: absolute; z-index: 1; box-sizing: border-box; border: var(--demo-highlight-border) solid var(--demo-highlight-color); box-shadow: 0 0 0 1px var(--border); pointer-events: auto; }
+.demo-highlight-scrim .demo-highlight-rectangle { background: color-mix(in srgb, var(--demo-highlight-color) var(--demo-highlight-emphasis), transparent); }
+.demo-highlight-rectangle:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: -6px; }
+.demo-highlight-tooltip { display: none; position: absolute; z-index: 5; inset-inline: 4px; bottom: 4px; box-sizing: border-box; max-height: calc(50% - 4px); overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; padding: .5rem; border: 2px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--foreground); pointer-events: auto; font-size: .875rem; }
+.demo-highlight-target:focus-within .demo-highlight-tooltip, .demo-highlight-target:has(.demo-highlight-rectangle:hover) .demo-highlight-tooltip, .demo-highlight-tooltip:hover { display: block; }
+
+.demo-highlight-dismissed .demo-highlight-tooltip { display: none; }

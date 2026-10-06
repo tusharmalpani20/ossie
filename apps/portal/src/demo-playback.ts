@@ -54,7 +54,7 @@ export function transitionDemoPlayback(
     const next = screens[index + 1];
     return next ? advance(next.id) : fail("This is the last Screen. Skip does not complete the Demo.");
   }
-  if (!current.overlays.some(guide => guide.id === action.guideId))
+  if (!current.overlays.some(guide => guide.id === action.guideId && (guide.type === "guide" || guide.type === "cta")))
     return fail("This Guide is unavailable on the current Screen.");
   const route = resolveDemoGuideDestination(draft, action.guideId);
   if (route.status === "external") return { state, externalUrl: route.url! };

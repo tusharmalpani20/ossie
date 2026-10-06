@@ -110,6 +110,20 @@ test("CTA follows the same explicit Screen, Finish and safe outbound playback pa
   expect(jumped).toEqual({ screenId: "c", visited: ["a", "c"], complete: false });
   expect(transitionDemoPlayback(draft, jumped, { type: "guide", guideId: "cta-finish" }).state.complete).toBe(true);
   expect(transitionDemoPlayback(draft, jumped, { type: "previous" }).state).toEqual(start);
-  draft.chapters[0]!.screens[0]!.overlays.at(-1)!.destination = { type: "url", url: "https://example.com/cta" };
+  const cta = draft.chapters[0]!.screens[0]!.overlays.at(-1)!;
+  if (cta.type !== "cta") throw new Error("Expected the created CTA");
+  cta.destination = { type: "url", url: "https://example.com/cta" };
   expect(transitionDemoPlayback(draft, start, { type: "guide", guideId: "cta" })).toEqual({ state: start, externalUrl: "https://example.com/cta" });
+});
+
+test("Highlight targets cannot activate navigation; Highlight-only Screens remain browsable", () => {
+  const draft = fixture(), screen = draft.chapters[0]!.screens[0]!;
+  screen.overlays = [{ id: "highlight", type: "highlight", title: "Navigation area", tooltip: "Read this area", rect: { x: .1, y: .2, width: .3, height: .4 }, style: "outline", intensity: "medium", color: "primary", enabled: true }];
+  const start = beginDemoPlayback(draft).state;
+  const activation = transitionDemoPlayback(draft, start, { type: "guide", guideId: "highlight" });
+  expect(activation.state).toBe(start);
+  expect(activation.error).toBeTruthy();
+  expect(activation.externalUrl).toBeUndefined();
+  expect(transitionDemoPlayback(draft, start, { type: "skip" }).state.screenId).toBe("b");
+  expect(transitionDemoPlayback(draft, start, { type: "chapter", chapterId: "two" }).state.screenId).toBe("c");
 });

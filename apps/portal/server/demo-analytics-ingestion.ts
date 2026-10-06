@@ -30,7 +30,7 @@ export async function ingestDemoAnalytics(db: SQL, path: { organizationSlug: str
     const screens = demoAnalyticsScreens(copy.draft);
     const target = event.kind === 'view' ? null : screens.find(item => item.screen.id === event.screenId);
     if (event.kind !== 'view' && !target) throw new ApiError(422, 'This viewing event is invalid.');
-    if (event.kind === 'finish' && !target!.screen.overlays.some(guide => guide.id === event.guideId && guide.destination.type === 'finish'))
+    if (event.kind === 'finish' && !target!.screen.overlays.some(guide => guide.type !== 'highlight' && guide.id === event.guideId && guide.destination.type === 'finish'))
       throw new ApiError(422, 'This viewing event is invalid.');
     if (excluded) { await assertDemoLinkActive(tx, scope); assertPublicLinkRequest(signal); return; }
     // No raw key or identity shared across content kinds or Links is retained.

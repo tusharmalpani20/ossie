@@ -109,3 +109,16 @@ test('terminal visit denial stops collection and paused unknown view resumes wit
   expect(sent).toHaveLength(2);
   collector.dispose();
 });
+
+test('Highlight-only Screen reach is recorded but passive Highlight cannot emit a Finish event', async () => {
+  const source = draft(), screen = source.chapters[0]!.screens[1]!;
+  screen.overlays = [{ id: createId(), type: 'highlight', title: 'Visual target', tooltip: '', rect: {x:.1,y:.2,width:.3,height:.4}, style:'outline', intensity:'low', color:'primary', enabled:true }];
+  const sent: unknown[] = [], key = 'e'.repeat(64);
+  const collector = new PublicDemoAnalytics('/api/public/links/team/project/reader', source, key, async (_path, init) => {
+    sent.push(JSON.parse(init.body as string)); return new Response(null, {status:204});
+  });
+  collector.activate(); collector.reached(screen.id); await flush();
+  collector.finish(screen.id, screen.overlays[0]!.id); await flush();
+  expect(sent).toEqual([{kind:'view',visitKey:key},{kind:'reached',visitKey:key,screenId:screen.id}]);
+  collector.dispose();
+});
