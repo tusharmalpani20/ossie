@@ -33,10 +33,16 @@ shared Save helpers/contracts pass19tests/259assertions and required checks.
 Dedicated server/client position Save source and recovery are checked; geometry
 history preserves independent peer prose. History labels/counts distinguish Notes
 from Guides. Final107/494 boundary and34/312 native/history regressions and required
-checks pass. Migration066 remains source only. Session/action/hook and position UI
-integration, actual atomic persistence and account/room acceptance remain pending. This is
-a checked foundation, not completed
-Text authoring. No migration, push or full-application completion is claimed.
+checks pass. Migration066 remains source only. Session/action/hook and separate
+position UI are now integrated locally. Final affected56/403 and all Demo
+history75/892 checks and required workspace check pass. Synthetic browser118
+verifies keyboard geometry, validation, Save/Undo/Redo preserving peer prose/native
+identities, actual image failure→Return→Retry with proposal retention, peer-stale
+review and single-POST/exact-GET unknown recovery. Desktop/narrow screenshots fit;
+scoped axe reports24passes/0violations/1qualified contrast incomplete. Owned browser
+and listener closed before the immutable deadline. Full parent/account/room and
+atomic database acceptance remain pending; fixture and static design gaps are
+recorded in the plan. This is a checked foundation, not completed Text authoring. No migration, push or full-application completion is claimed.
 
 ## Demo Highlight authoring — slice101
 

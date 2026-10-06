@@ -427,8 +427,8 @@ Migration066 and private-payload purge clearing are source preparation only.
 The dedicated client controller validates the complete current canonical/native
 state and retained owner before merge, preserves later peer Name/rich prose and
 retains the original pending promise/UUID through GET-only recovery. Superseded
-generation/room outcomes cannot register old history. It is not yet connected to
-session chronology, action facade, hook or mounted position controls.
+generation/room outcomes cannot register old history. The subsequent integration checkpoint below connects session chronology, the
+action facade, hook and mounted position controls.
 
 History now names Note lifecycle and position Save operations, filters their
 families and reports independent Name/body counts without private prose. Review
@@ -447,3 +447,48 @@ retry ran. Actual atomic persistence/final rollback and mounted-editor browser
 acceptance remain required. Local checkpoints: b9a7ba0 causal boundary,9acb936
 source receipt schema,508170f server integration,1592335 client recovery and
 30e366c truthful History. No push ran.
+
+
+## Mounted position Save and synthetic browser118
+
+Local checkpoints b4d0828,35ebc24,069cda2 and9f90e19 integrate the appended
+position history inverse, current-room facade/controller, shared review dialog and
+separate position authoring in DemoDraftEditor. Name and rich body remain native
+independent edits during staged geometry; actor Undo/Redo requires proposal Cancel.
+Generation replacement/peer removal retains unsent geometry in review until an
+explicit decision. Image failure offers Return to screenshot without discarding
+geometry, exposing Stage Retry. No server receipt migration was applied.
+
+All Demo history checks pass75tests/892assertions across16files; final affected
+checks pass56/403 across8files. Required bun run check exits0 in
+/tmp/ossie-note-position-mounted-final-check-102.log with existing bundle warnings.
+Session history is971lines and the collaboration hook986lines. Actual populated,
+stale, loading and failure Doop targets were reviewed at desktop/narrow widths;
+dedicated position Save pending/unknown frames remain a static design gap.
+
+Fresh sealed synthetic cohort118 exercised production Stage keyboard Move/Resize,
+embedded proposal panel, Save dialog, controller/facade and actor history with
+independent local/saved in-memory Y.Docs. Desktop1280×800 verified no-op disabled
+Save, invalid percentage rejection, rect-only Save, and geometry Undo/Redo retaining
+peer italic prose, safe links and original root/overlay/Note/title/body/paragraph/
+text/rect identities. Screenshot failure reached the real image error; Return
+exposed Retry, which restored readiness with x44%/width43% proposal retained and
+no new mutation. A peer rectangle change required explicit fresh review and
+retained the local rectangle without a POST.
+
+Narrow390×844 pending Save locked fields/dismissal. Lost acknowledgement retained
+the original pending Promise while Check stayed enabled. One exact GET for UUID
+1d5ad00f-66e6-4500-98c4-d612ff38d910 with generation=1 resolved the attempt,
+closed review and added one history entry; POST count remained4 including the
+prior forward/Undo/Redo. Screenshots show readable context, fitting fields and
+reachable fixed actions; observed page overflow was false. Scoped axe reports
+24passes/0violations/1manual contrast incomplete due overlapping button layers.
+Native Name markup/focus and outer inspector are synthetic; full mounted parent,
+authenticated provider, SQL atomicity, access/generation loss and broad theme/touch
+acceptance are not established by this fixture.
+
+Evidence is retained in /tmp/ossie-text-note-position-118. Sole launch identity
+fd7d0f6c-781a-474c-8cbb-880808aa9b21 stopped explicitly at10:34:35.877Z before
+its immutable10:42:32.887Z deadline. Named browser close and listener exit0 are
+confirmed; terminal.json reports serverClosed:true/failure:null. Cohort118 is
+terminal and must not be reused. No push or database/application migration ran.
