@@ -340,6 +340,9 @@ export class CaptureController {
         if (!Array.isArray(result.items) || result.items.length > 25 || !Number.isSafeInteger(result.total) || result.total < 0 || result.total > 200 || result.totalAll !== result.total || result.pageSize !== 25 || !Number.isSafeInteger(result.page) || result.page < 1)
             throw new CaptureError('The complete bounded capture review could not be confirmed.');
         const items = result.items.map(action => {
+            // Server metadata uses ISO UTC; reject missing/rolled-over/noncanonical dates.
+            if (typeof action.capturedAt !== 'string' || action.capturedAt.length > 40 || !Number.isFinite(Date.parse(action.capturedAt)) || new Date(action.capturedAt).toISOString() !== action.capturedAt)
+                throw new CaptureError('A confirmed capture event time could not be validated.');
             if (!captureId(action.id) || !captureId(action.assetId) || !Number.isSafeInteger(action.sequence) || action.sequence < 1 || typeof action.instruction !== 'string' || action.instruction.length > 1000 || typeof action.pageTitle !== 'string' || action.pageTitle.length > 255 || !action.viewport || !action.click || ![action.viewport.width, action.viewport.height].every(size => Number.isSafeInteger(size) && size > 0 && size <= 32768) || ![action.click.x, action.click.y].every(point => Number.isFinite(point) && point >= 0 && point <= 1))
                 throw new CaptureError('A confirmed capture action could not be validated.');
             if (action.sourceUrl !== null) {
@@ -352,7 +355,7 @@ export class CaptureController {
                     throw new CaptureError('A confirmed source address could not be validated.');
                 }
             }
-            return { id: action.id, assetId: action.assetId, sequence: action.sequence, instruction: action.instruction, pageTitle: action.pageTitle, sourceUrl: action.sourceUrl, viewport: { width: action.viewport.width, height: action.viewport.height }, click: { x: action.click.x, y: action.click.y } };
+            return { capturedAt: action.capturedAt, id: action.id, assetId: action.assetId, sequence: action.sequence, instruction: action.instruction, pageTitle: action.pageTitle, sourceUrl: action.sourceUrl, viewport: { width: action.viewport.width, height: action.viewport.height }, click: { x: action.click.x, y: action.click.y } };
         });
         return { items, total: result.total, totalAll: result.totalAll, page: result.page, pageSize: 25 };
     }

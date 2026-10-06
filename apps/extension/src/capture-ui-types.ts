@@ -44,6 +44,8 @@ export type CaptureSnapshot = {
 };
 export type CaptureState = CaptureSnapshot | null;
 export type CaptureAction = {
+  /** Canonical UTC event instant from the confirmed server action. */
+  capturedAt: string;
   id: string;
   sequence: number;
   instruction: string;

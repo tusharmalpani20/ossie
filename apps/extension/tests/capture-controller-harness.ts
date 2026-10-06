@@ -59,6 +59,7 @@ let finish: ((body: unknown) => Promise<unknown>) | null = null;
 let savedAction: typeof actionResult | null = null;
 let finishResult: { content: { id: string; projectId: string; kind: string; title: string } } | null = null;
 let finishStatusUnavailable = false;
+let reviewPage: unknown;
 const fakeNetwork = {
   json: async <T>(actualScope: CaptureScope, path: string, body?: unknown): Promise<T> => {
     assert.deepEqual(actualScope, scope, "Every request must retain its original frozen scope");
@@ -74,6 +75,7 @@ const fakeNetwork = {
       savedAction = structuredClone(actionResult); server = { ...server, revision: 2, confirmedCount: 1 };
       return structuredClone(actionResult) as T;
     }
+    if (path.includes('/actions?page=')) return reviewPage as T;
     if (/\/actions\//.test(path)) return { ...(savedAction ?? { action: null }) } as T;
     if (/\/finish-operations\//.test(path)) {
       if (finishStatusUnavailable) throw new CaptureError("Synthetic reconciliation unavailable", 403);
@@ -232,5 +234,21 @@ if (scenario === "pause") {
   assert.equal((await storage.read())?.finish, null);
   assert.equal(calls.filter(call => call.path.endsWith('/finish') && call.body).length, 0);
   assert.equal((await controller.state())?.status, "reviewing");
+} else if (scenario === 'review-metadata' || scenario === 'invalid-review-time') {
+  await controller.event(event(), sender()); await controller.review();
+  const confirmed={id:ids.action,assetId:ids.asset,sequence:1,instruction:'Click button',pageTitle:'Synthetic',sourceUrl:snapshot.href,viewport:{width:800,height:600},click:{x:.25,y:.75},capturedAt:time};
+  const page=(item:unknown)=>({items:[item],total:1,totalAll:1,page:1,pageSize:25});
+  if(scenario==='review-metadata'){
+    reviewPage=page(confirmed);const result=await controller.actions(1);
+    assert.equal(result.items[0]!.capturedAt,'2026-10-02T12:00:00.000Z','Broker must propagate event time, not receipt time');
+    assert.deepEqual(result.items[0]!.viewport,{width:800,height:600});assert.deepEqual(result.items[0]!.click,{x:.25,y:.75});
+    result.items[0]!.viewport.width=1;result.items[0]!.click.x=1;
+    assert.deepEqual(confirmed.viewport,{width:800,height:600});assert.deepEqual(confirmed.click,{x:.25,y:.75});
+  }else{
+    const {capturedAt,...missing}=confirmed;
+    for(const wrong of [missing,...[undefined,null,0,{},'not-a-date','x'.repeat(41),'2026-02-30T12:00:00.000Z','2026-10-02T12:00:00+00:00'].map(capturedAt=>({...confirmed,capturedAt}))]){
+      reviewPage=page(wrong);await assert.rejects(()=>controller.actions(1),CaptureError,'Invalid event time must never reach review');
+    }
+  }
 } else throw new Error("Unknown controller scenario");
 process.stdout.write(JSON.stringify({ passed: true, scenario }));

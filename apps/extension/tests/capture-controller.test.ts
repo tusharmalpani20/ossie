@@ -2,6 +2,8 @@ import { expect, test } from "bun:test";
 import { fileURLToPath } from "node:url";
 const harness = fileURLToPath(new URL("./capture-controller-harness.ts", import.meta.url));
 const cases = {
+  'review-metadata': 'confirmed review copies exact event time, original viewport and click without aliasing',
+  'invalid-review-time': 'confirmed review rejects missing, malformed and noncanonical captured timestamps',
   pause: "Pause stops heartbeat immediately while upload is stalled",
   restart: "worker restart retains recovery but never restores numeric tab authority",
   quota: "quota failure preserves durable state and prevents screenshot submission",
