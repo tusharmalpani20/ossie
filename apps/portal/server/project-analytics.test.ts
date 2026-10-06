@@ -118,7 +118,7 @@ test('neutral Project analytics weights Document and explicit Demo Finish while 
   const zero=await link({...d,publicationId:next.data.operation.publication.id},'demo-zero');const before=await pin(s);
   for(let index=0;index<3;index++){const visitKey=nonce();expect((await ingest(s,{kind:'view',visitKey})).status).toBe(204);expect((await ingest(s,{kind:'reached',visitKey,stepId:s.steps[index?0:1]!.id})).status).toBe(204);}
   const key=nonce();expect((await ingest(d,{kind:'view',visitKey:key})).status).toBe(204);expect((await ingest(d,{kind:'reached',visitKey:key,screenId:d.screens[0]!.id})).status).toBe(204);
-  expect((await ingest(d,{kind:'finish',visitKey:key,screenId:d.screens[0]!.id,guideId:d.screens[0]!.overlays.find(g=>g.destination.type==='finish')!.id})).status).toBe(204);
+  expect((await ingest(d,{kind:'finish',visitKey:key,screenId:d.screens[0]!.id,guideId:d.screens[0]!.overlays.find(g=>g.type==='guide'&&g.destination.type==='finish')!.id})).status).toBe(204);
   const result=await neutral(s);expect(await pin(s)).toEqual(before);expect(result.status).toBe(200);
   expect(result.data).toMatchObject({kind:'all',totalLinks:3,activeLinks:3,linkedContents:2,views:4,started:4,completed:2,completionRate:.5});
   expect(result.data.links.find((row:{link:{id:string}})=>row.link.id===zero.linkId)).toMatchObject({link:{publicationId:next.data.operation.publication.id},views:0,started:0,completed:0,completionRate:null});

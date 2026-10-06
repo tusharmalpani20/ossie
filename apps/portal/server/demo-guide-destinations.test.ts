@@ -6,13 +6,17 @@ import { newStorageKey, writeMediaFile } from "./media-storage";
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import * as Y from "yjs";
 import { HocuspocusProvider, HocuspocusProviderWebsocket } from "@hocuspocus/provider";
-import { buildBlankDraft, buildCaptureDraft, createId, decodeDraft, type DemoDraft } from "@ossie/shared";
+import { buildBlankDraft, buildCaptureDraft, createId, decodeDraft, type DemoDraft, type DemoOverlay } from "@ossie/shared";
 import { createHttpFixture, type Client } from "./http-test-fixture";
 import { createApi } from "./api";
 import { createCollaboration } from "./collaboration";
 import { createContent, purgeProjectContents } from "./content-store";
 import { commitCollaborationUpdate } from "./collaboration-store";
 import type { Session } from "./core";
+function capturedGuide(overlay: DemoOverlay | undefined) {
+    if (!overlay || overlay.type !== 'guide') throw new Error('Expected captured Guide fixture.');
+    return overlay;
+}
 const fixture = createHttpFixture();
 let storageRoot: string;
 let admitted: (() => void) | null = null;
@@ -84,7 +88,7 @@ test('Member changes an existing Guide destination through an atomic retained-ma
     const created = await fixture.db.begin(tx => createContent(tx, s.auth, { id: s.projectId, organizationId: s.org }, seed, 'capture', [media.assetId])), id = created.content.id as string, a = connect(s.other.client, id);
     try {
         await a.ready();
-        const d = canonical(a.doc), guide = d.chapters[0]!.screens[0]!.overlays[0]!;
+        const d = canonical(a.doc), guide = capturedGuide(d.chapters[0]!.screens[0]!.overlays[0]!);
         const p = { generation: 1, action: 'change', guideId: guide.id, before: guide.destination, after: { type: 'url', url: 'https://example.test/help' }, expectedRevision: 1, sourceOperationId: null, expectedOperationId: null };
         const result = await request(id, crypto.randomUUID(), s.other.client, p);
         expect(result.status).toBe(200);
@@ -115,7 +119,7 @@ async function captured(label: string, withEmptyChapter = false) {
     const a = connect(s.other.client, id), b = connect(s.actor.client, id);
     await a.ready();
     await b.ready();
-    const draft = canonical(a.doc), chapter = draft.chapters[0]!, screen = chapter.screens[0]!, guide = screen.overlays[0]!;
+    const draft = canonical(a.doc), chapter = draft.chapters[0]!, screen = chapter.screens[0]!, guide = capturedGuide(screen.overlays[0]!);
     return { ...s, id, a, b, media, chapter, screen, guide, async close() { await a.close(); await b.close(); } };
 }
 function change(guideId: string, before: DemoGuideDestination, after: DemoGuideDestination, revision: number): DemoGuideDestinationProposal { return { generation: 1, action: 'change', guideId, before, after, expectedRevision: revision, sourceOperationId: null, expectedOperationId: null }; }
@@ -130,7 +134,7 @@ test('all five choices serialize; inverse preserves peer points/labels, exact re
         expect(saved.status).toBe(200);
         expect(Object.keys(saved.data.operation).sort()).toEqual(['action', 'after', 'before', 'generation', 'guideId', 'operationId', 'revision', 'sourceOperationId'].sort());
         expect(saved.data.operation).toEqual({ operationId: source, action: 'change', guideId: s.guide.id, before: p.before, after: p.after, sourceOperationId: null, generation: 1, revision: 2 });
-        await waitFor(() => canonical(s.b.doc).chapters[0]!.screens[0]!.overlays[0]!.destination.type === 'screen', 'semantic peer update');
+        await waitFor(() => capturedGuide(canonical(s.b.doc).chapters[0]!.screens[0]!.overlays[0]!).destination.type === 'screen', 'semantic peer update');
         s.b.doc.transact(() => { editDraftGuidePoint(s.b.doc, s.guide.id, { x: .8, y: .6 }, {}); editDraftLabel(s.b.doc, { type: 'guide', id: s.guide.id, field: 'title' }, 'Peer label', {}); });
         await waitFor(async () => (await counts(s.id)).revision === 3, 'peer native save');
         const undo = crypto.randomUUID(), undone = await request(s.id, undo, s.other.client, inverse(p, source, source, 'undo'));
@@ -173,7 +177,7 @@ test('forward targets require visible Screens/nonempty Chapters and exact fresh 
             const content = await fixture.db.begin(tx => createContent(tx, s.auth, { id: s.projectId, organizationId: s.org }, seed, 'capture', [s.media.assetId])), id = content.content.id as string, c = connect(s.other.client, id);
             try {
                 await c.ready();
-                const g = canonical(c.doc).chapters[0]!.screens[0]!.overlays[0]!, uuid = crypto.randomUUID(), p = change(g.id, g.destination, { type: 'finish' }, 1);
+                const g = capturedGuide(canonical(c.doc).chapters[0]!.screens[0]!.overlays[0]!), uuid = crypto.randomUUID(), p = change(g.id, g.destination, { type: 'finish' }, 1);
                 expect((await request(id, uuid, s.other.client, p)).status).toBe(200);
                 const result = await request(id, crypto.randomUUID(), s.other.client, inverse(p, uuid, uuid, 'undo'));
                 expect(result.status).toBe(200);

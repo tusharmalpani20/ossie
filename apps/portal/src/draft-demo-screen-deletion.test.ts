@@ -1,3 +1,4 @@
+import { requireGuide } from "../../../packages/shared/src/test-demo-guide";
 import { expect, test } from 'bun:test';
 import * as Y from 'yjs';
 import { buildCaptureDraft, createId, decodeDraft, demoScreenPlacement, type DemoDraft, type DemoScreenPlacement } from '@ossie/shared';
@@ -40,7 +41,7 @@ test('Captured Screen deletion freezes full padded labels/Guides and resolves ex
     const c = controller(f, request), snapshot = structuredClone(f.screen), gap = { ...f.placement };
     const outcome = c.delete(f.screenId, gap, 3, snapshot);
     snapshot.title = 'Hostile';
-    snapshot.overlays[0]!.accessibleText = 'Hostile Guide';
+    requireGuide(snapshot.overlays[0]!).accessibleText = 'Hostile Guide';
     gap.nextScreenId = null;
     try {
         expect(c.view.pending).toBe(true);

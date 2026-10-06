@@ -245,7 +245,7 @@ test('views count retained visits through asOf, never multiplied by progress or 
   await db`UPDATE document_link_visits SET opened_at=${tomorrow},expires_at=${tomorrowExpiry}
     WHERE link_id=${docLink.id} AND id=(SELECT id FROM document_link_visits WHERE link_id=${docLink.id} ORDER BY opened_at DESC,id DESC LIMIT 1)`;
   const screen = (demo.seed.canonical as DemoDraft).chapters[0]!.screens[0]!;
-  const finish = screen.overlays.find(guide => guide.destination.type === 'finish')!;
+  const finish = screen.overlays.find(guide => guide.type === 'guide' && guide.destination.type === 'finish')!;
   expect((await ingest(demo, 'demo-view', { kind: 'view', visitKey: key })).status).toBe(204);
   expect((await ingest(demo, 'demo-view', { kind: 'reached', visitKey: key, screenId: screen.id })).status).toBe(204);
   expect((await ingest(demo, 'demo-view', { kind: 'finish', visitKey: key, screenId: screen.id, guideId: finish.id })).status).toBe(204);

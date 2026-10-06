@@ -6,13 +6,17 @@ import { newStorageKey, writeMediaFile } from "./media-storage";
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import * as Y from "yjs";
 import { HocuspocusProvider, HocuspocusProviderWebsocket } from "@hocuspocus/provider";
-import { buildBlankDraft, buildCaptureDraft, createId, decodeDraft, type DemoDraft } from "@ossie/shared";
+import { buildBlankDraft, buildCaptureDraft, createId, decodeDraft, type DemoDraft, type DemoOverlay } from "@ossie/shared";
 import { createHttpFixture, type Client } from "./http-test-fixture";
 import { createApi } from "./api";
 import { createCollaboration } from "./collaboration";
 import { createContent, purgeProjectContents } from "./content-store";
 import { commitCollaborationUpdate } from "./collaboration-store";
 import type { Session } from "./core";
+function capturedGuide(overlay: DemoOverlay | undefined) {
+    if (!overlay || overlay.type !== 'guide') throw new Error('Expected captured Guide fixture.');
+    return overlay;
+}
 const fixture = createHttpFixture();
 let storageRoot: string;
 let admitted: (() => void) | null = null;
@@ -170,9 +174,9 @@ test('real Member body autosave records truthful history and destination Undo pr
     try {
         await a.ready();
         await b.ready();
-        const guide = canonical(a.doc).chapters[0]!.screens[0]!.overlays[0]!, source = crypto.randomUUID(), proposal = { generation: 1, action: 'change', guideId: guide.id, before: guide.destination, after: { type: 'url', url: 'https://example.test/help' }, expectedRevision: 1, sourceOperationId: null, expectedOperationId: null };
+        const guide = capturedGuide(canonical(a.doc).chapters[0]!.screens[0]!.overlays[0]!), source = crypto.randomUUID(), proposal = { generation: 1, action: 'change', guideId: guide.id, before: guide.destination, after: { type: 'url', url: 'https://example.test/help' }, expectedRevision: 1, sourceOperationId: null, expectedOperationId: null };
         expect((await request(s.id, source, s.other.client, proposal)).status).toBe(200);
-        await waitFor(() => canonical(b.doc).chapters[0]!.screens[0]!.overlays[0]!.destination.type === 'url', 'destination fanout');
+        await waitFor(() => capturedGuide(canonical(b.doc).chapters[0]!.screens[0]!.overlays[0]!).destination.type === 'url', 'destination fanout');
         editDraftLabel(b.doc, { type: 'guide', id: guide.id, field: 'body' }, 'Peer line\n🐙 survives destination Undo', {});
         await waitFor(async () => (await durable(s.id)).revision === 3, 'native body durable');
         const audit = (await fixture.db `SELECT summary FROM audit_events WHERE target_id=${s.id} AND operation='content.draft.edited'`)[0]!.summary;

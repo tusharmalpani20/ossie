@@ -383,7 +383,7 @@ export class DraftDemoGuideDestinationController {
         .flatMap((chapter) => chapter.screens)
         .flatMap((screen) => screen.overlays)
         .find((guide) => guide.type === "guide" && guide.id === guideId);
-      if (!guide) throw new Error("The Guide is no longer available.");
+      if (!guide || guide.type !== "guide") throw new Error("The Guide is no longer available.");
       return {
         draft: structuredClone(current.draft),
         guide: structuredClone(guide),

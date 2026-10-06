@@ -1,3 +1,4 @@
+import { requireGuide } from "../../../packages/shared/src/test-demo-guide";
 import { expect, test } from "bun:test";
 import { buildBlankDraft, createId, type DemoDraft, type DocumentDraft } from "@ossie/shared";
 import { PublicLinkReaderController, validatePublicLinkPayload } from "./public-link-reader";
@@ -46,7 +47,7 @@ test("neutral payload accepts both exact content kinds but rejects private field
   for (const value of [demo(), documentPayload()]) expect(validatePublicLinkPayload(value)).toEqual(value);
   const value = demo(), cropped = structuredClone(value), broken = structuredClone(value);
   cropped.draft.chapters[0]!.screens[0]!.crop = { x: 0, y: 0, width: .5, height: .5 };
-  broken.draft.chapters[0]!.screens[0]!.overlays[0]!.destination = { type: "screen", screenId: createId() };
+  requireGuide(broken.draft.chapters[0]!.screens[0]!.overlays[0]!).destination = { type: "screen", screenId: createId() };
   for (const bad of [cropped, broken, { ...value, publishedBy: "private" }, { ...value, kind: "document" },
     { ...value, publicationTheme: "uploaded" }, { ...value, publicationFontPair: undefined },
     Object.assign(Object.create({ canRead: true }), value)]) expect(() => validatePublicLinkPayload(bad)).toThrow();

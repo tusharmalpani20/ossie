@@ -1,3 +1,4 @@
+import { requireGuide } from "../../../packages/shared/src/test-demo-guide";
 import { expect, test } from 'bun:test';
 import { buildCaptureDraft, createId, demoPublicationReadiness, type DemoDraft, type DemoPublicationOperation, type DemoPublicationReview } from '@ossie/shared';
 import { ApiError } from './api';
@@ -35,7 +36,7 @@ test('freezes reviewed Demo source and actor UUID before callbacks, submits once
 
 test('Demo navigation issues and crop blockers require exact local locations and cannot authorize Publish',async()=>{
  for(const kind of ['missing','cycle','crop'] as const){
-  const f=await fixture(d=>{const s=d.chapters[0]!.screens[0]!;if(kind==='crop')s.crop={x:.1,y:.1,width:.8,height:.8};else s.overlays[0]!.destination={type:'screen',screenId:kind==='cycle'?s.id:createId()};});
+  const f=await fixture(d=>{const s=d.chapters[0]!.screens[0]!;if(kind==='crop')s.crop={x:.1,y:.1,width:.8,height:.8};else requireGuide(s.overlays[0]!).destination={type:'screen',screenId:kind==='cycle'?s.id:createId()};});
   expect(await f.controller.review()).toEqual(f.review);expect(await f.controller.publish()).toBeNull();expect(f.calls).toHaveLength(1);
   const bad=structuredClone(f.review);Object.assign(bad.readiness.issues[0]!.location,{screenId:createId()});
   f.setHandler(async()=>bad);expect(await f.controller.review()).toBeNull();expect(f.controller.view.review).toBeNull();
@@ -44,7 +45,7 @@ test('Demo navigation issues and crop blockers require exact local locations and
 
 test('rejects malformed Draft, wrong scope, counts, canonical SHA and omitted or forged navigation issues',async()=>{
  for(const kind of ['scope','count','digest','draft-extra','duplicate-id','issues','crop-omitted'] as const){
-  const f=await fixture(kind==='issues'?d=>{d.chapters[0]!.screens[0]!.overlays[0]!.destination={type:'screen',screenId:createId()};}:kind==='crop-omitted'?d=>{d.chapters[0]!.screens[0]!.crop={x:0,y:0,width:1,height:1};}:undefined);
+  const f=await fixture(kind==='issues'?d=>{requireGuide(d.chapters[0]!.screens[0]!.overlays[0]!).destination={type:'screen',screenId:createId()};}:kind==='crop-omitted'?d=>{d.chapters[0]!.screens[0]!.crop={x:0,y:0,width:1,height:1};}:undefined);
   const bad=structuredClone(f.review);
   if(kind==='scope')bad.content.projectId=createId();
   if(kind==='count')bad.readiness.counts.overlayCount++;

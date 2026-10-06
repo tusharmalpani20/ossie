@@ -112,7 +112,7 @@ async function event(s:Setup, body:object) {expect((await ingest(s,body)).status
 
 test('Demo report counts explicit early Finish independently of last Screen and preserves source', async () => {
   const s=await setup('demo-report-finish'), before=await pinSource(s), visitKey=()=>randomBytes(32).toString('hex');
-  const first=s.screens[0]!, last=s.screens[1]!, finish=first.overlays.find(g=>g.destination.type==='finish')!;
+  const first=s.screens[0]!, last=s.screens[1]!, finish=first.overlays.find(g=>g.type==='guide'&&g.destination.type==='finish')!;
   const a=visitKey();
   await event(s,{kind:'view',visitKey:a});
   await event(s,{kind:'reached',visitKey:a,screenId:first.id});

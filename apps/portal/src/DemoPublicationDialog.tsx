@@ -15,6 +15,7 @@ function issueCopy(issue: DemoPublicationReviewIssue) {
     case "screen-alt-required": return { text: "Add alternative text for this Screen’s image.", action: "Edit image alternative" };
     case "cta-title-required": return { text: "Add this CTA’s button label.", action: "Review CTA label" };
     case "cta-accessible-text-required": return { text: "Add this CTA’s accessible label.", action: "Review CTA label" };
+    case "highlight-title-required": return { text: "Add this Highlight’s accessible name.", action: "Review Highlight name" };
     case "guide-title-required": return { text: "Add this Guide’s title.", action: "Edit Guide title" };
     case "guide-accessible-text-required": return { text: "Add this Guide’s accessible label.", action: "Edit Guide label" };
     case "missing-start": return { text: "The first Chapter needs a Screen to start the Demo.", action: "Review first Chapter" };
@@ -42,7 +43,7 @@ function issueTarget(review: DemoPublicationReview, issue: DemoPublicationReview
     if ("overlayId" in location && location.overlayId && screen) {
       const guideIndex = screen.overlays.findIndex(guide => guide.id === location.overlayId);
       const guide = screen.overlays[guideIndex];
-      if (guide) labels.push(`${guide.type === "cta" ? "CTA" : "Guide"} ${guideIndex + 1} “${guide.title}”`);
+      if (guide) labels.push(`${guide.type === "highlight" ? "Highlight" : guide.type === "cta" ? "CTA" : "Guide"} ${guideIndex + 1} “${guide.title}”`);
     }
   }
   labels.push(issue.location.field === "accessibleText" ? "accessible label"
@@ -122,11 +123,11 @@ export function DemoPublicationDialog({
             <section className="document-publication-check" aria-label="Confirmed Publication">
               <h2>{publication.title}</h2>
               <p>Published {new Date(publication.publishedAt).toLocaleString()} by {publication.publishedBy.name}.</p>
-              <p>Saved revision {publication.source.revision} · {plural(publication.chapterCount, "Chapter")} · {plural(publication.screenCount, "Screen")} · {plural(publication.overlayCount, "Guide")} · {plural(publication.mediaCount, "original image")}</p>
+              <p>Saved revision {publication.source.revision} · {plural(publication.chapterCount, "Chapter")} · {plural(publication.screenCount, "Screen")} · {plural(publication.overlayCount, "Overlay")} · {plural(publication.mediaCount, "original image")}</p>
             </section>
           ) : review && !loading && (
             <>
-              <p className="document-publication-source">Reviewed saved revision {review.source.revision} · {plural(review.readiness.counts.chapterCount, "Chapter")} · {plural(review.readiness.counts.screenCount, "Screen")} · {plural(review.readiness.counts.overlayCount, "Guide")} · {plural(review.readiness.counts.mediaCount, "original image")}.</p>
+              <p className="document-publication-source">Reviewed saved revision {review.source.revision} · {plural(review.readiness.counts.chapterCount, "Chapter")} · {plural(review.readiness.counts.screenCount, "Screen")} · {plural(review.readiness.counts.overlayCount, "Overlay")} · {plural(review.readiness.counts.mediaCount, "original image")}.</p>
               {view.stale && view.phase !== "unknown" && view.phase !== "pending" && <p className="form-error" role="status">The saved source changed or needs a fresh review. Review it again before publishing.</p>}
               {view.publishDenied && <p className="content-note">A Project Owner or Organization Admin can publish. You can still inspect content your current access permits.</p>}
               {issues.length > 0 && view.phase !== "pending" && view.phase !== "unknown" ? (
@@ -146,7 +147,7 @@ export function DemoPublicationDialog({
                   <section className="document-publication-check">
                     <span className="document-publication-check-icon" aria-hidden="true">✓</span>
                     <h3>{plural(review.readiness.counts.screenCount, "Screen")} across {plural(review.readiness.counts.chapterCount, "Chapter")}</h3>
-                    <p>{plural(review.readiness.counts.overlayCount, "Guide")} included. Start, destinations and a reachable Finish checked.</p>
+                    <p>{plural(review.readiness.counts.overlayCount, "Overlay")} included. Start, destinations and a reachable Finish checked.</p>
                   </section>
                   <section className="document-publication-check">
                     <span className="document-publication-check-icon" aria-hidden="true">✓</span>

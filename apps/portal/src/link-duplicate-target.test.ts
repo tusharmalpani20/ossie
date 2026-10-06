@@ -1,3 +1,4 @@
+import { requireGuide } from "../../../packages/shared/src/test-demo-guide";
 import { expect, test, spyOn } from "bun:test";
 import {
   buildCaptureDraft, createId, documentPublicationReadiness, demoPublicationReadiness,
@@ -106,7 +107,7 @@ test("matching hashes cannot excuse invalid canonical grammar, readiness, counts
       } else {
         const screen = draft.chapters[0]!.screens[0]!;
         if (corruption === "duplicate") screen.id = draft.chapters[0]!.id;
-        if (corruption === "not-ready") screen.overlays[0]!.destination = { type: "screen", screenId: screen.id };
+        if (corruption === "not-ready") requireGuide(screen.overlays[0]!).destination = { type: "screen", screenId: screen.id };
         if (corruption === "crop") screen.crop = { x: 0, y: 0, width: 1, height: 1 };
       }
       if (corruption !== "digest") f.detail.publication.source.draftDigest = await publicationDraftDigest(JSON.stringify(draft));

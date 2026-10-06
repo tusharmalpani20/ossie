@@ -1,3 +1,4 @@
+import { requireGuide } from "../../../packages/shared/src/test-demo-guide";
 import { expect, test, spyOn } from 'bun:test';
 import { buildCaptureDraft, createId, demoPublicationReadiness, type DemoDraft, type DemoPublication } from '@ossie/shared';
 import { readPrivateDemoPublication } from './private-demo-publication';
@@ -33,7 +34,7 @@ test('rejects corrupt canonical bytes, strict grammar, navigation and literal cr
  for(const kind of ['digest','extra','duplicate','broken','no-finish','crop','missing-start','title'] as const){
   const f=await fixture(),d=f.detail.draft,s=d.chapters[0]!.screens[0]!;
   if(kind==='digest')d.summary='Changed bytes';if(kind==='extra')Object.assign(s,{hidden:false});if(kind==='duplicate')s.id=d.chapters[0]!.id;
-  if(kind==='broken')s.overlays[0]!.destination={type:'screen',screenId:createId()};if(kind==='no-finish')s.overlays[0]!.destination={type:'screen',screenId:s.id};
+  if(kind==='broken')requireGuide(s.overlays[0]!).destination={type:'screen',screenId:createId()};if(kind==='no-finish')requireGuide(s.overlays[0]!).destination={type:'screen',screenId:s.id};
   if(kind==='crop')s.crop={x:0,y:0,width:1,height:1};if(kind==='missing-start')d.chapters.unshift({id:createId(),title:'Empty',screens:[]});if(kind==='title')d.title='Other title';
   if(kind!=='digest'){const hash=await publicationDraftDigest(JSON.stringify(d));f.publication.source.draftDigest=hash;f.detail.publication.source.draftDigest=hash;Object.assign(f.publication,demoPublicationReadiness(d).counts);Object.assign(f.detail.publication,demoPublicationReadiness(d).counts);}
   await expect(readPrivateDemoPublication(f.publication,new AbortController().signal,f.request)).rejects.toThrow();

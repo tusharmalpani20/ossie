@@ -1,3 +1,4 @@
+import { requireGuide } from "../../../packages/shared/src/test-demo-guide";
 import { expect, test } from "bun:test";
 import * as Y from "yjs";
 import {
@@ -144,7 +145,7 @@ test("Captured Chapter deletion freezes full padded labels/Guides and resolves e
     gap = { ...f.placement };
   const outcome = c.delete(f.chapterId, gap, 3, snapshot);
   snapshot.title = "Hostile";
-  snapshot.screens[0]!.overlays[0]!.accessibleText = "Hostile Guide";
+  requireGuide(snapshot.screens[0]!.overlays[0]!).accessibleText = "Hostile Guide";
   gap.nextChapterId = null;
   try {
     expect(c.view.pending).toBe(true);
