@@ -584,3 +584,41 @@ dedicated static pending/unknown Save gap; twenty authoring/recovery frames are
 indexed. Manifest: /tmp/ossie-text-note-save-state-design-102/summary.json. Static
 visual evidence is separate from browser118/119 and pending authenticated SQL
 acceptance; no new runtime, database or migration ran for these designs.
+
+## Fresh isolated persistence acceptance121 preparation
+
+Create/Delete/native rich prose/rectangle Save source and memory-only browser
+proof still require actual atomic persistence acceptance. Prepare a fresh owned
+cohort121, with literal001–056+059–066 migrations, excluding denied057/058 and
+all application/production Notes migration/runtime/SQL. Older cohorts remain
+terminal; no reuse/restart/cleanup of their resources. Root must review every
+executable and exact database binding before any sole seal/launch.
+
+Initial source review identifies two older-fixture hazards: implicit dotenv
+configuration and schema,public search-path fallback.121 must have explicit
+root-reviewed target binding, no inherited database/dotenv fallback, and prevent
+missing owned-table references from authoring public application relations. Merely
+choosing an independently named schema is insufficient proof of that boundary.
+No role/database/extension changes or deployment are implied by preparation.
+
+Require single-use identity, immutable deadline from launch start, source and
+literal migration hashes, exact new owned media/schema/listener cleanup before
+deadline, terminal proof, and independently declared Note payload/history/audit/
+receipt/media invariants. Test actual actor replay/GET, stale/unauthorized/raw
+refusal, native Name/rich body retention through position inverses, foreign
+round-trip fences and final lease/session rollback. Separate route/native/SQL
+proof from later complete mounted two-account browser acceptance. Current
+/tmp/ossie-text-note-persistence-121 preparation is source only; no SQL, migration,
+listener, credentials or application mutation has executed for121.
+
+Root selected fixture-only shadow guards for the proposed shared backing database:
+metadata-only enumeration of public relations, owned nonupdatable guard views
+with an owned volatile raising set-returning function in FROM, and shadows for
+missing public sequences. Require exercised-table and foreign-key ownership
+checks, explicit-public relation/unreviewed-function exclusion by source review,
+and canaries demonstrating forbidden SELECT count/write/nextval failures before
+synthetic account setup. These guards are test isolation, not057/058 definitions
+or acceptance. The target will be explicitly bound privately to reviewed local
+127.0.0.1:5432/ossie_rebuild; unreviewed URL options and inherited configuration
+are rejected. Complete fixture/test/runner implementation and review remain
+pending; current scope.ts/README are inert preparation only.
