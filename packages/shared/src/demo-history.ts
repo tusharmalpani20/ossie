@@ -131,6 +131,7 @@ export const DEMO_HISTORY_EDIT_FIELDS = [
   { key: "guidePositions", kind: "count", singular: "Guide position edited", plural: "Guide positions edited" },
   { key: "guideAppearances", kind: "count", singular: "Guide appearance edited", plural: "Guide appearances edited" },
   { key: "bodies", kind: "count", singular: "Guide body edited", plural: "Guide bodies edited" },
+  { key: "ctaLabels", kind: "count", singular: "CTA text edited", plural: "CTA texts edited" },
 ] as const;
 export const DEMO_HISTORY_CAPTURE_SUMMARY = "Created from captured Screens.";
 export const DEMO_HISTORY_BLANK_SUMMARY = "Created a blank Demo.";

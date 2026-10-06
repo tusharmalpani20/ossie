@@ -11,7 +11,10 @@ test("Native Demo summaries cover current positive fields in stable order withou
   const changes = { title: true, summary: true, chapterLabels: 1, screenLabels: 2, guideLabels: 1, guidePositions: 2, guideAppearances: 1, bodies: 2,
     guideTitle: "PRIVATE", body: "PRIVATE", point: { x: .5, y: .5 }, sectionLabels: 7, addedText: ["PRIVATE"] };
   expect(demoHistoryOperationInfo("content.draft.edited", { changes })).toEqual({ type: "editing", label: "Demo edited", summary: "Title edited; Summary edited; Chapter text edited; 2 Screen texts edited; Guide text edited; 2 Guide positions edited; Guide appearance edited; 2 Guide bodies edited." });
-  expect(DEMO_HISTORY_EDIT_FIELDS.map(field => field.key)).toEqual(["title", "summary", "chapterLabels", "screenLabels", "guideLabels", "guidePositions", "guideAppearances", "bodies"]);
+  expect(DEMO_HISTORY_EDIT_FIELDS.map(field => field.key)).toEqual(["title", "summary", "chapterLabels", "screenLabels", "guideLabels", "guidePositions", "guideAppearances", "bodies", "ctaLabels"]);
+});
+test("CTA text edits have readable history without retaining button prose", () => {
+  expect(demoHistoryOperationInfo("content.draft.edited", {changes:{ctaLabels:2,titleText:"PRIVATE"}}).summary).toBe("2 CTA texts edited.");
 });
 test("Nonpositive, malformed and unknown native audit values do not produce searchable change claims", () => {
   for (const changes of [null, [], { title: "true", summary: 1 }, { chapterLabels: 0, screenLabels: -1, guideLabels: 1.5, guidePositions: "2", guideAppearances: NaN, bodies: Infinity },
