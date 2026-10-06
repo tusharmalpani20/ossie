@@ -143,3 +143,23 @@ test("Highlight history retains visual and plain tooltip fields without action o
   const removal = demoHistoryChanges(draft, after).filter(change => change.label.startsWith("Highlight 1:"));
   expect(removal.some(change => change.before === "<b>Plain tooltip</b>" && change.after === null)).toBe(true);
 });
+
+test('Text note formatting-only history retains both rich bodies and honest passive geometry', () => {
+  const before = fixture();
+  before.chapters[0]!.screens[0]!.overlays = [{id:'note',type:'text',title:'Review checklist',
+    body:{type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'Read the checklist'}]}]},
+    rect:{x:.1,y:.2,width:.4,height:.3},enabled:true}];
+  const after = structuredClone(before), note = after.chapters[0]!.screens[0]!.overlays[0]!;
+  if (note.type !== 'text') throw Error('Expected Text note');
+  note.body = {type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'Read the checklist',marks:[{type:'bold'}]}]}]};
+  note.rect.x = .3;
+  const changes = demoHistoryChanges(before, after);
+  const body = changes.find(change => change.label.includes('Text note 1:') && change.label.endsWith(' · body'));
+  expect(body?.richBody?.before).toEqual(before.chapters[0]!.screens[0]!.overlays[0]!.type==='text' ? before.chapters[0]!.screens[0]!.overlays[0]!.body : null);
+  expect(body?.richBody?.after).toEqual(note.body);
+  expect(changes.find(change => change.label.endsWith('Text note rectangle'))?.after).toBe('Left 30%; top 20%; width 40%; height 30%');
+  expect(changes.some(change => /destination|trigger|accessible text/.test(change.label))).toBe(false);
+  const added = demoHistoryChanges(null, before).filter(change => change.label.startsWith('Text note 1:'));
+  expect(added.find(change => change.label.endsWith(' · body'))?.richBody?.before).toBeNull();
+  expect(added.find(change => change.label.endsWith(' · body'))?.richBody?.after).toEqual(before.chapters[0]!.screens[0]!.overlays[0]!.type==='text' ? before.chapters[0]!.screens[0]!.overlays[0]!.body : null);
+});

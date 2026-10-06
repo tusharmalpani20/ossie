@@ -6,7 +6,13 @@ import { api } from "./api";
 import { contentError } from "./content-types";
 import { demoHistoryChanges, type HistoryChange } from "./demo-history-diff";
 import { historyTime } from "./document-history-types";
+import { DocumentBodyRenderer } from "./DocumentBodyRenderer";
 function value(change: HistoryChange, side: "before" | "after") {
+  if (change.richBody) {
+    const body = change.richBody[side];
+    return body === null ? <p>Not present</p> : body.content.every(block => block.type === "paragraph" && block.content.length === 0)
+      ? <p>Empty body</p> : <DocumentBodyRenderer body={body} />;
+  }
   const text = change[side];
   return text === null ? <p>Not present</p> : <p className="document-history-text">{text || "Empty"}</p>;
 }
