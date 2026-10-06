@@ -21,7 +21,7 @@ function structure(draft: Draft, excludedTextIds: Set<string>) {
     chapter.title = "";
     for (const screen of chapter.screens) {
       screen.title = ""; screen.altText = "";
-      for (const guide of screen.overlays) { if (guide.type === "highlight" || guide.type === "text") continue; if (guide.type === "cta") { guide.title = ""; guide.accessibleText = ""; continue; } guide.body = ""; guide.title = ""; guide.accessibleText = ""; guide.point = { x: 0, y: 0 }; delete guide.appearance; }
+      for (const guide of screen.overlays) { if (guide.type === "highlight") continue; if (guide.type === "text") { guide.title = ""; guide.body = {type:"doc",content:[]}; continue; } if (guide.type === "cta") { guide.title = ""; guide.accessibleText = ""; continue; } guide.body = ""; guide.title = ""; guide.accessibleText = ""; guide.point = { x: 0, y: 0 }; delete guide.appearance; }
     }
   }
   return JSON.stringify(copy);
@@ -41,7 +41,7 @@ export function supportedCollaborationChange(before: Draft, after: Draft) {
 }
 
 export function collaborationChanges(before: Draft, after: Draft) {
-  let guideAppearances = 0, sourceLinks = 0, ctaLabels = 0;
+  let guideAppearances = 0, sourceLinks = 0, ctaLabels = 0, textNoteLabels = 0;
   const result = { title: before.title !== after.title, summary: before.summary !== after.summary,
     sectionLabels: 0, headerLabels: 0, stepLabels: 0, chapterLabels: 0, screenLabels: 0, guideLabels: 0, guidePositions: 0,
     bodies: 0, addedText: [] as { id: string; sectionId: string; position: number }[],
@@ -76,6 +76,7 @@ export function collaborationChanges(before: Draft, after: Draft) {
       screen.overlays.forEach((guide, j) => {
         const other = next.overlays[j]!;
         if (guide.type === "cta" && other.type === "cta") { if (guide.title !== other.title || guide.accessibleText !== other.accessibleText) ctaLabels++; return; }
+        if (guide.type === "text" && other.type === "text") { if (guide.title !== other.title) textNoteLabels++; if (JSON.stringify(guide.body) !== JSON.stringify(other.body)) result.bodies++; return; }
         if (guide.type !== "guide" || other.type !== "guide") return;
         if (guide.title !== other.title || guide.accessibleText !== other.accessibleText) result.guideLabels++;
         if (guide.body !== other.body) result.bodies++;
@@ -85,5 +86,5 @@ export function collaborationChanges(before: Draft, after: Draft) {
     });
   });
   // Optional counts preserve older summary bytes; never retain private URL values.
-  return { ...result, ...(guideAppearances ? { guideAppearances } : {}), ...(sourceLinks ? { sourceLinks } : {}), ...(ctaLabels ? { ctaLabels } : {}) };
+  return { ...result, ...(guideAppearances ? { guideAppearances } : {}), ...(sourceLinks ? { sourceLinks } : {}), ...(ctaLabels ? { ctaLabels } : {}), ...(textNoteLabels ? { textNoteLabels } : {}) };
 }

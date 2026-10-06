@@ -14,11 +14,14 @@ function fieldSignature(value: unknown): unknown {
  * Keeping deleted runs also rejects a raw temporary edit which returns to equal text.
  * Merge adjacent runs so a harmless encoded-state split does not become an edit.
  */
-export function frozenNativeFieldSignature(type: Y.Map<unknown> | Y.Text | Y.XmlFragment, mutableTextKeys: readonly string[] = []): unknown {
+export function frozenNativeFieldSignature(type: Y.Map<unknown> | Y.Text | Y.XmlFragment, mutableTextKeys: readonly string[] = [], mutableXmlKeys: readonly string[] = []): unknown {
     if (type instanceof Y.Map) {
         return {id:identity(type), fields:[...type._map].sort(([a],[b])=>a.localeCompare(b)).map(([key,item])=>({
             key, id:item.id, deleted:item.deleted,
-            value:mutableTextKeys.includes(key) && type.get(key) instanceof Y.Text ? {id:identity(type.get(key) as Y.Text)} : fieldSignature(type.get(key)),
+            // Mutable prose retains its owning field Item and root container.
+            // Descendants may change through the validated rich-body grammar.
+            value:mutableTextKeys.includes(key) && type.get(key) instanceof Y.Text || mutableXmlKeys.includes(key) && type.get(key) instanceof Y.XmlFragment
+                ? {id:identity(type.get(key) as Y.AbstractType<unknown>)} : fieldSignature(type.get(key)),
         }))};
     }
     // XML attributes have native ownership too, including keys removed before
