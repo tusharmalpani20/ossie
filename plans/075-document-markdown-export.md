@@ -1,5 +1,26 @@
 # Packaged Markdown Document export — slice075
 
+## Literal URL follow-up
+
+Source review found that CommonMark can decode entity-like text in generated
+link destinations. A saved URL containing `&copy;` must retain those literal
+characters after export, for both rich-body links and optional Step source links.
+Add parser-based regressions using named, decimal, hexadecimal and nested entity
+spellings, with exact original packaged media and unchanged input assertions.
+Confirm the failure before escaping ampersands in destination syntax; keep saved
+URLs unchanged. Run the affected renderer tests and required workspace check.
+This is a serialization repair with no UI, schema, permission or deployment change.
+
+The four regression cases failed before the fix because neither exported link
+retained the literal target after actual CommonMark parsing. Destination escaping
+now protects ampersands against entity decoding. Both body/source destinations,
+unchanged renderer input and byte-identical packaged original media pass all four
+cases. The complete Markdown renderer suite passes17tests/82assertions in
+/tmp/ossie-markdown-literal-url-green-075.log; RED evidence is retained in
+/tmp/ossie-markdown-literal-url-red-075.log. Required `bun run check` exits0 in
+/tmp/ossie-markdown-literal-url-workspace-075.log with existing bundle-size warnings.
+These are packaged-renderer/parser checks, not new browser or deployment proof.
+
 Status: accepted locally on 2026-10-04. PDF remains required after this format. The whole new Ossie goal remains unchanged.
 
 Add functional packaged Markdown to the existing Export tab and read-only source/preparation/download boundaries from slice074. Keep HTML working. Publication and Unpublished saved Draft authorization, exact source/theme fencing, immutable originals/claims, integrity receipt, bounded allocations/admission, cancellation/access clearing and explicit Download are shared rather than implemented in a parallel endpoint or job. No database migration, authoring/history/audit mutation or durable generated output.

@@ -168,6 +168,28 @@ test("CommonMark parser preserves visible order, rich grammar and safe literal a
   expect(Array.from(zip["media/asset-1.png"]!)).toEqual(Array.from(source));
   expect(Object.keys(zip)).toEqual(["media/asset-1.png", "guide.md", "README.txt"]);
 });
+test.each([
+  ["https://example.test/review?label=&copy;", "https://example.test/review?label=&amp;copy;"],
+  ["https://example.test/review?label=&#169;", "https://example.test/review?label=&amp;#169;"],
+  ["https://example.test/review?label=&#xA9;", "https://example.test/review?label=&amp;#xA9;"],
+  ["https://example.test/review?label=&amp;copy;", "https://example.test/review?label=&amp;amp;copy;"],
+])("CommonMark preserves literal entity-like body and source URL %s", async (url, htmlDestination) => {
+  const original = await sharp({ create: { width: 40, height: 20, channels: 4, background: "#8956c9" } }).png().toBuffer();
+  const input = fixture(original), step = input.draft.sections[0]!.blocks[0]!;
+  if (step.type !== "step") throw new Error("fixture");
+  step.sourceUrl = url;
+  step.body = { type: "doc", content: [{ type: "paragraph", content: [{
+    type: "text", text: "Review", marks: [{ type: "link", attrs: {
+      href: url, target: "_blank", rel: "noopener noreferrer nofollow", class: null, title: null,
+    } }],
+  }] }] };
+  const baseline = structuredClone(input);
+  const archive = unzipSync((await buildDocumentMarkdownArchive(input)).bytes);
+  const html = Bun.markdown.html(strFromU8(archive["guide.md"]!));
+  expect(html.split(`href="${htmlDestination}"`).length - 1).toBe(2);
+  expect(archive["media/asset-1.png"]).toEqual(original);
+  expect(input).toEqual(baseline);
+});
 test("native-pixel crop and ordered marks render to local presentation while exact originals remain retained", async () => {
   const raw = Buffer.alloc(40 * 20 * 4);
   for (let y = 0; y < 20; y++)

@@ -12,7 +12,8 @@ function text(value: string): string {
 function destination(value: string): string | null {
   try {
     draftBodyLink(value);
-    return value.replace(/[<>"\\]/g, character => encodeURIComponent(character));
+    // CommonMark decodes entities in destinations; keep literal URL ampersands.
+    return value.replace(/[<>"\\]/g, character => encodeURIComponent(character)).replace(/&/g, "&amp;");
   } catch {
     return null;
   }
