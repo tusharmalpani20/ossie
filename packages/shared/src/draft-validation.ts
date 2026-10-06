@@ -3,7 +3,7 @@ import {validateDemoGuideDestination} from './demo-guide-destination';
 import * as Y from "yjs";
 import { validateDocumentAnnotations, validateDocumentCrop } from "./document-annotations";
 import { materializeDraftBody } from "./draft-body-validation";
-import type { Draft, DocumentStep, DocumentText, DocumentCallout, DocumentHeader, DocumentDivider, DocumentGif, DocumentGifInput, DocumentSection, DemoGuide, DemoScreen, DemoScreenInput, DemoChapter, DemoChapterInput } from "./draft-types";
+import type { Draft, DocumentStep, DocumentText, DocumentCallout, DocumentHeader, DocumentDivider, DocumentGif, DocumentGifInput, DocumentSection, DemoGuide, DemoCta, DemoCtaRect, DemoOverlay, DemoScreen, DemoScreenInput, DemoChapter, DemoChapterInput } from "./draft-types";
 
 export const DRAFT_MAX_ACTIONS = 200;
 export const DRAFT_MAX_STATE_BYTES = 2 * 1024 * 1024;
@@ -183,6 +183,34 @@ export function materializeDemoGuide(id: string, value: unknown): DemoGuide {
       ...(overlay.has('bubblePlacement') || overlay.has('pointerVisible') ? { appearance: { placement: (placement ?? 'auto') as NonNullable<DemoGuide['appearance']>['placement'], pointerVisible: pointerVisible !== false } } : {})} satisfies DemoGuide;
 }
 function demoGuideAppearanceKeys(guide: Y.Map<unknown>) { return ['bubblePlacement', 'pointerVisible'].filter(key => guide.has(key)); }
+/** Rectangles are source-relative; decoding never repairs retained geometry. */
+export function validateDemoCtaRect(value: unknown): DemoCtaRect {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return invalidDraft();
+  const r = value as Record<string, unknown>;
+  if (Object.keys(r).length !== 4 || Object.keys(r).some(key => !['x','y','width','height'].includes(key))) return invalidDraft();
+  const x = draftPosition(r.x), y = draftPosition(r.y), width = draftPosition(r.width), height = draftPosition(r.height);
+  if (!width || !height || x + width > 1 || y + height > 1) return invalidDraft();
+  return { x, y, width, height };
+}
+export function materializeDemoCta(id: string, value: unknown): DemoCta {
+  const cta = map(value, ['id','type','title','accessibleText','rect','trigger','enabled','destination','style','screenId','deleted']);
+  literal(cta.get('id'), draftId(id)); literal(cta.get('type'), 'cta'); literal(cta.get('trigger'), 'click'); literal(cta.get('enabled'), true);
+  draftId(cta.get('screenId')); if (typeof cta.get('deleted') !== 'boolean') return invalidDraft();
+  const title = text(cta.get('title'), 1, 1000), accessibleText = text(cta.get('accessibleText'), 1, 1000);
+  for (const label of [title, accessibleText]) if (/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(label)) return invalidDraft();
+  const rect = validateDemoCtaRect(Object.fromEntries(map(cta.get('rect'), ['x','y','width','height'])));
+  const destination = validateDemoGuideDestination(Object.fromEntries(map(cta.get('destination'))));
+  const style = cta.get('style'); if (style !== 'primary' && style !== 'neutral') return invalidDraft();
+  return { id, type: 'cta', title, accessibleText, rect, trigger: 'click', enabled: true, destination, style };
+}
+export function materializeDemoOverlay(id: string, value: unknown): DemoOverlay {
+  return map(value).get('type') === 'cta' ? materializeDemoCta(id, value) : materializeDemoGuide(id, value);
+}
+function demoOverlayKeys(overlay: Y.Map<unknown>) {
+  return overlay.get('type') === 'cta'
+    ? ['type','title','accessibleText','rect','trigger','enabled','destination','style','screenId','deleted']
+    : ['type','title','body','accessibleText','point','trigger','enabled','destination',...demoGuideAppearanceKeys(overlay),...(overlay.has('deleted') || overlay.has('screenId') ? ['screenId','deleted'] : [])];
+}
 export function materializeDemoScreen(id: string, value: unknown, overlayRecords: Y.Map<unknown>): DemoScreen {
   const candidate = map(value);
   const screen = map(value, ["id", "title", "assetId", "altText", "width", "height", "fit", "overlayOrder", ...(candidate.has("deleted") ? ["deleted"] : []), ...(candidate.has("crop") ? ["crop"] : [])]);
@@ -193,7 +221,7 @@ export function materializeDemoScreen(id: string, value: unknown, overlayRecords
     if (/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(result)) return invalidDraft();
     return result;
   };
-  const overlays = ordered(screen.get("overlayOrder"), overlayRecords).map(overlayId => materializeDemoGuide(overlayId, overlayRecords.get(overlayId)));
+  const overlays = ordered(screen.get("overlayOrder"), overlayRecords).map(overlayId => materializeDemoOverlay(overlayId, overlayRecords.get(overlayId)));
   return {id, title: label(screen.get("title")), assetId: draftId(screen.get("assetId")), altText: label(screen.get("altText")), width: draftDimension(screen.get("width")), height: draftDimension(screen.get("height")), fit: "contain", overlays,
     // Legacy Screens keep the same field order and omission; reads never store defaults.
     ...(screen.has("crop") ? { crop: validateDocumentCrop(screen.get("crop")) } : {})};
@@ -220,7 +248,7 @@ export function materializeDraft(doc: Y.Doc): Draft {
   };
   let result: Draft;
   const inactiveScreens: DemoScreen[] = [];
-  const inactiveGuides: DemoGuide[] = [];
+  const inactiveGuides: DemoOverlay[] = [];
   const inactiveChapters: DemoChapter[] = [];
   const inactiveSteps: DocumentStep[] = [];
   const inactiveText: DocumentText[] = [];
@@ -327,9 +355,9 @@ export function materializeDraft(doc: Y.Doc): Draft {
     for (const [id, value] of overlayRecords) {
       const candidate = map(value);
       if (candidate.get("deleted") !== true) continue;
-      const guide = node(id, overlayRecords, ["type","title","body","accessibleText","point","trigger","enabled","destination",...demoGuideAppearanceKeys(candidate),"screenId","deleted"]);
+      const guide = node(id, overlayRecords, demoOverlayKeys(candidate));
       if (!screenRecords.has(draftId(guide.get("screenId")))) return invalidDraft();
-      inactiveGuides.push(materializeDemoGuide(id, guide)); usedOverlays.add(id);
+      inactiveGuides.push(materializeDemoOverlay(id, guide)); usedOverlays.add(id);
     }
     const visitScreen = (screenId: string) => {
       const candidate = map(screenRecords.get(screenId));
@@ -337,7 +365,7 @@ export function materializeDraft(doc: Y.Doc): Draft {
       usedScreens.add(screenId);
       for (const overlayId of ordered(screen.get("overlayOrder"), overlayRecords)) {
         const guide = map(overlayRecords.get(overlayId));
-        node(overlayId, overlayRecords, ["type", "title", "body", "accessibleText", "point", "trigger", "enabled", "destination", ...demoGuideAppearanceKeys(guide), ...(guide.has("deleted") || guide.has("screenId") ? ["screenId","deleted"] : [])]);
+        node(overlayId, overlayRecords, demoOverlayKeys(guide));
         if (guide.get("deleted") === true || guide.has("screenId") && guide.get("screenId") !== screenId) return invalidDraft();
         usedOverlays.add(overlayId);
       }

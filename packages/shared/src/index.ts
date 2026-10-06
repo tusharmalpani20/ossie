@@ -133,3 +133,6 @@ export * from './capture-finish-review';
 export * from './document-block-duplication';
 export * from './draft-duplication';
 export * from './content-duplication';
+
+export {createDemoCta,removeDemoCta,restoreDemoCta,demoCtaRecords,initialDemoCta,canonicalInitialDemoCta,validateDemoCtaInput} from './demo-cta-lifecycle';
+export {validateDemoCtaRect} from './draft-validation';

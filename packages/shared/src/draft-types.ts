@@ -42,9 +42,16 @@ export type DemoGuide = {
   destination: DemoGuideDestination;
   appearance?: DemoGuideAppearance;
 };
+export type DemoCtaRect = { x: number; y: number; width: number; height: number };
+export type DemoCta = {
+  id: string; type: "cta"; title: string; accessibleText: string; rect: DemoCtaRect;
+  trigger: "click"; enabled: true; destination: DemoGuideDestination; style: "primary" | "neutral";
+};
+export type DemoCtaInput = Omit<DemoCta, "id" | "type" | "trigger" | "enabled">;
+export type DemoOverlay = DemoGuide | DemoCta;
 export type DemoScreen = {
   id: string; title: string; assetId: string; altText: string; width: number; height: number;
-  fit: "contain"; overlays: DemoGuide[]; crop?: DocumentCrop;
+  fit: "contain"; overlays: DemoOverlay[]; crop?: DocumentCrop;
 };
 export type DemoScreenInput = { assetId: string; title: string; altText: string };
 export type DemoChapterInput = { title: string };
