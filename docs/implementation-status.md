@@ -747,8 +747,11 @@ rollback, actor/Project authority and retained inverses. Its owned schema/media
 and listeners closed successfully;057/058 were excluded. Client controller,
 room gates and actor history pass coordinator regressions37/297; required check
 passes. Create/Delete placement, responsive review dialogs and label controls are
-wired in source; actual editor browser/label persistence acceptance, full purge
-and existing CTA rectangle/style/destination Save remain required. Native-label
+verified in actual two-account desktop/narrow editor106: final13 matching
+History/Audit rows, seven CTA receipts and28 claims, retained native identities
+and unchanged originals/thumbnails. Owned runtime closed before its fixed deadline
+with successful cleanup. Full purge and existing CTA rectangle/style/destination
+Save remain required. Browser recovery/theme/touch/axe limits are in the plan. Native-label
 compatibility102/268 and root combined tests72/278 pass; required check passes.
 Raw denial transport and thumbnail-byte limits are in the plan.
 Scratch preflight rejects oversized create/remove/restore without changing the

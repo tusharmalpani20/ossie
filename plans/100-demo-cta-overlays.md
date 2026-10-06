@@ -2,8 +2,8 @@
 
 Status: native model, mixed-Overlay compatibility and prepared playback verified;
 CTA lifecycle commands have isolated SQL acceptance and client actor integration.
-Native labels and Create/Delete editor source are implemented; browser acceptance
-and existing CTA rectangle/style/destination Save remain incomplete.
+Native labels and Create/Delete editor have actual browser/persistence acceptance;
+existing CTA rectangle/style/destination Save remains incomplete.
 
 ## Purpose and contract
 
@@ -305,3 +305,61 @@ container regression and a missing retained CTA regression both failed before
 their validator fixes. Tests exercise actor chronology and mocked transport;
 they do not prove actual HTTP/SQL persistence, visual behavior or cross-session
 acceptance. The coordinator owns the full workspace check and runtime review.
+
+## Actual editor acceptance106 — 2026-10-06
+
+The built production editor/API/provider was tested in two owned Chromium sessions
+at1280×900 and390×844, with actual landscape/portrait uploads. Keyboard Move
+autofocus, Arrow movement, resize and Enter review produced the independently
+observed rectangle x41%, y60%, width25%, height13%. Required-label validation
+prevented creation. Add selected/focused the new CTA label. Owner and Member
+label autosaves persisted; owner native Undo removed only its own exclamation
+mark, preserving the peer suffix and accessible text; Redo restored it. Reviewed
+Delete, Undo and Redo retained the same CTA/map/text/rectangle/destination IDs.
+
+Narrow portrait review exposed all five destination choices. Specific Screen
+and Chapter option panels resolved their named targets; an unsafe JavaScript URL
+was rejected inline. A Neutral Finish CTA was created, hidden by creation Undo
+and restored by Redo. Both required fields and all narrow footer buttons remained
+44px; the390px dialog/document had no horizontal overflow. Desktop/narrow Add,
+invalid URL, selected controls and Delete screenshots were inspected against
+the actual Doop anatomy. Scrolled review content stays separate from pinned
+actions; touch, axe, real uncertain responses, lost authority, browser zoom and
+all destination saves/navigation were not exercised by106. Prior focused checks
+cover these contracts where stated; no extra live coverage is inferred.
+
+Final generation1/revision13 has13 History and13 Audit rows, seven CTA receipts
+and28 media claims. Original and thumbnail bytes remain unchanged. The first
+CTA is retained hidden with peer labels; the second is visible Neutral/Finish.
+Owned schema ossie_cta_editor_106_0d45e4564e1e4ff3af91608e69a425fb, testPID69550,
+launcher41c5d497-cb35-4ed7-ae6e-63c8c0c1f90b/rootPID69545, started06:00:32.674Z,
+fixed deadline06:10:32.674Z, guarded close06:07:51.508Z. Exit0, expiredfalse;
+server/collaboration/schema/media/private-auth cleanup alltrue, failuresempty.
+Both named browsers closed. No057/058/older fixture was touched or restarted.
+Artifacts remain /tmp/ossie-cta-editor-106 (baseline, phase/final proofs,
+source identities, screenshots and terminal records). The read-only fixture
+observer logged duplicate CJS/ESM Yjs import; real transport used production ESM
+and decoded persisted state. This warning limits fixture hygiene, not a claim
+of production packaging correctness. Required focus rebuild passed exit0 before
+launch (/tmp/ossie-cta-authoring-focus-check-100.log). All commits remain local.
+
+## Existing CTA Save increment — source scope
+
+Add one separate semantic change/undo/redo protocol for the coupled rectangle,
+style and destination bundle, preserving live native labels and containers.
+A forward Save binds reviewed revision and exact before/after bundle; inverses
+bind original source and latest-own UUID. Strict scratch preflight preserves the
+caller on invalid/oversized input. Raw geometry/style/destination remain frozen.
+
+Use separate Save-effect watermarks: full CTA lifecycle watermarks deliberately
+include peer labels and cannot serve Save inverse independence. The Save effect
+includes native CTA/field ownership, geometry/style/destination tombstones, own
+lifecycle and source Screen image/lifecycle context, with effective parent
+Chapter visibility. Peer prose and unrelated ordering remain independent; foreign
+Save or hide/restore/source-image round trips still fence an old inverse.
+Migration062 is source-only until a fresh separately reviewed fixture. Follow
+existing atomic authority/room lease/session-final-check, exact UUID GET recovery,
+History/Audit/media and purge receipt-scrubbing patterns. Do not execute057/058
+or full-purge acceptance. Add meaningful contract/native and causal tests first;
+client and responsive Save inspector follow reviewed server source. Existing
+CTA creation/label/lifecycle and Guide wire behavior remain compatible.
