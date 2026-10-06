@@ -46,3 +46,30 @@ ran in this follow-up. Independent source review found no actionable defect.
 Final `bun run check` exits0 on handle66473
 (`/tmp/ossie-port-font-delivery-workspace-090.log`), with existing bundle-size
 advisories. Valid database startup and deployment remain unverified.
+
+## Portal shell readiness follow-up
+
+The current readiness route can report ready after SELECT1 even when the built
+portal index is absent and every portal page returns503. Extract the existing
+Request response boundary, preserve missing-database/database-unavailable priority,
+and require a readable nonempty regular portal index before reporting ready.
+This is a narrow service check, not release readiness or verification of every
+asset, media writability, proxy, PDF runtime or schema compatibility. No UI,
+Doop, schema, tenant data, security/privacy decision, deployment, real SQL or
+listener is involved. Test observable Responses against owned synthetic files
+and a database probe callback; the callback models only reachability. Confirm
+the absent-build regression before fixing it, then focused checks, independent
+review and required bun run check.
+
+Acceptance: the extracted old readiness boundary reproduces healthy-database plus
+absent shell as200 (1pass/1fail, `/tmp/ossie-readiness-shell-red-089.log`).
+The final helper requires a readable nonempty regular shell using a one-byte
+read and closes its descriptor on every path. The index path is shared with
+portal fetch; missing database/database failure retain priority. Missing, empty,
+directory, valid and subsequently removed real synthetic files plus generic
+database failures pass2tests/13assertions. Adjacent startup/font checks give
+8/105 (`/tmp/ossie-readiness-shell-final-089.log`). Independent source review
+finds no actionable defect. Final required bun run check exits0 on39750
+(`/tmp/ossie-readiness-shell-workspace-089.log`), with existing bundle warnings.
+No SQL, listener, migration or deployment ran. Permission/FIFO behavior and
+complete assets/rendering are not established by these tests.

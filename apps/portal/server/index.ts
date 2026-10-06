@@ -7,11 +7,13 @@ import { mediaStorageConfig, verifyMediaStorage } from "./media-storage";
 import { CAPTURE_TRANSPORT_ALLOWANCE } from "./capture-validation";
 import { createCollaboration } from "./collaboration";
 import { portalShellHeaders } from "./portal-shell-headers";
+import { readinessResponse } from "./readiness-response";
 import { fontNoticeResponse } from "./font-notice-response";
 import { startupConfiguration, startupPort } from "./startup-config";
 
 const port = startupPort(Bun.env.PORT);
 const distPath = fileURLToPath(new URL("../dist/", import.meta.url));
+const portalIndexPath = `${distPath}/index.html`;
 // Reject unusable deployment configuration before connecting or applying migrations.
 const config = startupConfiguration(Bun.env);
 const storage = config.databaseUrl ? mediaStorageConfig() : null;
@@ -26,15 +28,7 @@ const server = Bun.serve({
   websocket: collaboration ? { ...collaboration.adapter.websocket, maxPayloadLength: 2 * 1024 * 1024 + 8192, backpressureLimit: 4 * 1024 * 1024, closeOnBackpressureLimit: true } : { message() {} },
   routes: {
     "/api/health": () => Response.json({ status: "ok" }),
-    "/api/ready": async () => {
-      if (!db) return Response.json({ status: "missing_database_config" }, { status: 503 });
-      try {
-        await db`SELECT 1`;
-        return Response.json({ status: "ready" });
-      } catch {
-        return Response.json({ status: "database_unavailable" }, { status: 503 });
-      }
-    },
+    "/api/ready": () => readinessResponse(db ? () => db`SELECT 1` : null, portalIndexPath),
     "/assets/*": { dir: `${distPath}/assets` },
     "/brand/*": { dir: `${distPath}/brand` },
     "/font-licenses/*": (request) => fontNoticeResponse(request, `${distPath}/font-licenses`),
@@ -48,7 +42,7 @@ const server = Bun.serve({
     if (new URL(request.url).pathname.startsWith("/api/") || new URL(request.url).pathname === "/.well-known/ossie") {
       return api ? api(request) : Response.json({ error: "Database configuration is required." }, { status: 503 });
     }
-    const index = Bun.file(`${distPath}/index.html`);
+    const index = Bun.file(portalIndexPath);
     if (!(await index.exists())) return new Response("Build the portal with `bun run build` first.", { status: 503 });
     return new Response(index, { headers: portalShellHeaders(new URL(request.url).pathname) });
   },
