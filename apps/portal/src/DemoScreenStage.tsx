@@ -31,7 +31,7 @@ type Props = DemoScreenMediaScope & {
   onReplace?: () => void;
   replaceDisabled?: boolean;
   placement?: { point: GuidePoint; onPoint: (point: GuidePoint) => void; onReview: () => void; onCancel: () => void } | null;
-  ctaPlacement?: { rect: DemoCtaRect; onRect: (rect: DemoCtaRect) => void; onReview: () => void; onCancel: () => void; disabled?: boolean } | null;
+  ctaPlacement?: { editingCtaId?:string; rect: DemoCtaRect; onRect: (rect: DemoCtaRect) => void; onReview: () => void; onCancel: () => void; disabled?: boolean } | null;
 };
 
 /** Selection and generation changes remove the previous protected image immediately. */
@@ -142,7 +142,7 @@ function ScreenImage({ projectId, publicMediaBase, privatePreviewMediaBase, scre
             // Image failures have no HTTP status; refresh content authority before retaining the fallback.
             void failure.current(new Error("The protected image could not be loaded.")).catch(() => {});
           }} />
-        {loaded && screen.overlays.map((guide, index) => guide.type === "cta" ? <DemoCtaButton key={guide.id} cta={guide}
+        {loaded && screen.overlays.map((guide, index) => guide.type === "cta" ? <DemoCtaButton key={guide.id} cta={ctaPlacement?.editingCtaId===guide.id?{...guide,rect:ctaPlacement.rect}:guide}
           disabled={positionDisabled || !!placement || !!ctaPlacement || (!playback && !onSelectGuide)} selected={selectedGuideId === guide.id}
           onSelect={() => playback ? playback.onSelect(guide.id) : onSelectGuide?.(guide.id)}
           onActivate={playback ? () => playback.onActivate(guide.id) : undefined}

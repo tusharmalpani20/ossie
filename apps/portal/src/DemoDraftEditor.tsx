@@ -1,3 +1,4 @@
+import { DemoCtaSaveDialog } from "./DemoCtaSaveDialog";
 import { DemoScreenReplaceDialog } from "./DemoScreenReplaceDialog";
 import { DemoGuideInsertDialog } from "./DemoGuideInsertDialog";
 import { DemoCtaInsertDialog } from "./DemoCtaInsertDialog";
@@ -67,6 +68,9 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
   const [guideReview, setGuideReview] = useState(false);
   const [ctaPlacement, setCtaPlacement] = useState<{screenId:string;rect:DemoCtaRect}|null>(null);
   const [ctaReview, setCtaReview] = useState(false);
+  const [ctaSettings, setCtaSettings] = useState<{ctaId:string;screenId:string;rect:DemoCtaRect}|null>(null);
+  const [ctaSettingsReview, setCtaSettingsReview] = useState(false);
+  const editCtaTrigger = useRef<HTMLButtonElement>(null);
   const [deletingCta, setDeletingCta] = useState<string|null>(null);
   const [loadedScreen, setLoadedScreen] = useState<string | null>(null);
   const addGuideTrigger = useRef<HTMLButtonElement>(null);
@@ -95,7 +99,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
   const [historyDirection, setHistoryDirection] = useState<"undo" | "redo">("undo");
   const heading = useRef<HTMLHeadingElement>(null);
   const focusInserted = useRef<{ id: string; type: "screen" | "chapter" | "guide" | "cta" } | null>(null);
-  const moving = lifecycleOpen || collaboration.demoCta.pending || collaboration.demoCta.unknown || collaboration.demoScreenReplacement.pending || collaboration.demoScreenReplacement.unknown || collaboration.demoGuide.pending || collaboration.demoGuide.unknown || collaboration.demoGuideDestination.pending || collaboration.demoGuideDestination.unknown || collaboration.demoScreen.pending || collaboration.demoScreen.unknown || collaboration.demoChapter.pending || collaboration.demoChapter.unknown || collaboration.demoScreenMove.pending || collaboration.demoScreenMove.unknown || collaboration.demoChapterMove.pending || collaboration.demoChapterMove.unknown || collaboration.historyBusy;
+  const moving = lifecycleOpen || collaboration.demoCtaSave.pending || collaboration.demoCtaSave.unknown || collaboration.demoCta.pending || collaboration.demoCta.unknown || collaboration.demoScreenReplacement.pending || collaboration.demoScreenReplacement.unknown || collaboration.demoGuide.pending || collaboration.demoGuide.unknown || collaboration.demoGuideDestination.pending || collaboration.demoGuideDestination.unknown || collaboration.demoScreen.pending || collaboration.demoScreen.unknown || collaboration.demoChapter.pending || collaboration.demoChapter.unknown || collaboration.demoScreenMove.pending || collaboration.demoScreenMove.unknown || collaboration.demoChapterMove.pending || collaboration.demoChapterMove.unknown || collaboration.historyBusy;
   const unresolved = moving || collaboration.stale || collaboration.pending > 0 || collaboration.invalidLabels || Object.keys(proposals).length > 0;
   const guarded = useRef(unresolved);
   guarded.current = unresolved;
@@ -127,10 +131,10 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
   const guide = overlay?.type === "guide" ? overlay : null;
   const cta = overlay?.type === "cta" ? overlay : null;
   const guidePosition = useDemoGuidePosition({ guideId: guide?.id ?? null, generation: receipt.content.generation,
-    disabled: moving || collaboration.stale || destinationDirty || appearanceDirty || (!!guidePlacement || !!ctaPlacement), review: collaboration.getGuidePointReview, apply: collaboration.applyGuidePoint, select: setSelected });
-  const guideAppearance = useDemoGuideAppearance({ guideId:guide?.id??null,generation:receipt.content.generation,connected:collaboration.connected&&collaboration.synced,disabled:moving||collaboration.stale||guidePosition.dirty||destinationDirty||(!!guidePlacement || !!ctaPlacement),savedAppearance:guide?.appearance??{placement:"auto",pointerVisible:true},review:collaboration.getGuideAppearanceReview,apply:collaboration.applyGuideAppearance });
+    disabled: moving || collaboration.stale || destinationDirty || appearanceDirty || (!!guidePlacement || !!ctaPlacement || !!ctaSettings), review: collaboration.getGuidePointReview, apply: collaboration.applyGuidePoint, select: setSelected });
+  const guideAppearance = useDemoGuideAppearance({ guideId:guide?.id??null,generation:receipt.content.generation,connected:collaboration.connected&&collaboration.synced,disabled:moving||collaboration.stale||guidePosition.dirty||destinationDirty||(!!guidePlacement || !!ctaPlacement || !!ctaSettings),savedAppearance:guide?.appearance??{placement:"auto",pointerVisible:true},review:collaboration.getGuideAppearanceReview,apply:collaboration.applyGuideAppearance });
   useEffect(()=>setAppearanceDirty(guideAppearance.dirty),[guideAppearance.dirty]);
-  guarded.current = unresolved || guidePosition.dirty || guideAppearance.dirty || destinationDirty || (!!guidePlacement || !!ctaPlacement);
+  guarded.current = unresolved || guidePosition.dirty || guideAppearance.dirty || destinationDirty || (!!guidePlacement || !!ctaPlacement || !!ctaSettings);
   useEffect(() => {
     if (guidePlacement && !guideReview && (active?.id !== guidePlacement.screenId || collaboration.stale)) setGuidePlacement(null);
     if (collaboration.stale && !collaboration.demoGuide.unknown && !collaboration.demoGuide.pending) { setGuidePlacement(null); setGuideReview(false); }
@@ -139,6 +143,10 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     if (ctaPlacement && !ctaReview && (active?.id !== ctaPlacement.screenId || collaboration.stale)) setCtaPlacement(null);
     if (collaboration.stale && !collaboration.demoCta.unknown && !collaboration.demoCta.pending) { setCtaPlacement(null); setCtaReview(false); }
   }, [active?.id, collaboration.stale, collaboration.demoCta.unknown, collaboration.demoCta.pending, ctaPlacement, ctaReview]);
+  useEffect(() => {
+    if (ctaSettings && !ctaSettingsReview && (active?.id !== ctaSettings.ctaId || collaboration.stale)) setCtaSettings(null);
+    if (collaboration.stale && !collaboration.demoCtaSave.pending && !collaboration.demoCtaSave.unknown) { setCtaSettings(null); setCtaSettingsReview(false); }
+  }, [active?.id, collaboration.stale, collaboration.demoCtaSave.pending, collaboration.demoCtaSave.unknown, ctaSettings, ctaSettingsReview]);
   const navigation = draft ? demoNavigation(draft) : null;
   const orderedScreens = draft?.chapters.flatMap(chapter => chapter.screens) ?? [];
   useEffect(() => {
@@ -148,10 +156,10 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     }
   }, [draft, active?.id, deletingScreen, deletingChapter, deletingGuide, deletingCta, replacingScreen]);
   useEffect(() => {
-    if (!focusInserted.current || guideReview || ctaReview || deletingGuide || deletingCta || placement || replacingScreen || duplicatingScreen || chapterPlacement || movingScreen || movingChapter || active?.id !== focusInserted.current.id) return;
+    if (!focusInserted.current || guideReview || ctaReview || ctaSettingsReview || deletingGuide || deletingCta || placement || replacingScreen || duplicatingScreen || chapterPlacement || movingScreen || movingChapter || active?.id !== focusInserted.current.id) return;
     const field = document.getElementById(`demo-label-${focusInserted.current.type}-${focusInserted.current.id}-title`);
     if (field) { field.focus(); focusInserted.current = null; }
-  }, [draft, active?.id, guideReview, ctaReview, deletingGuide, deletingCta, placement, replacingScreen, duplicatingScreen, chapterPlacement, movingScreen, movingChapter]);
+  }, [draft, active?.id, guideReview, ctaReview, ctaSettingsReview, deletingGuide, deletingCta, placement, replacingScreen, duplicatingScreen, chapterPlacement, movingScreen, movingChapter]);
   async function mediaFailure(reason: unknown) {
     if (reason instanceof ApiError && reason.status === 401) { onAccessLost(); return true; }
     try { await api<ContentReceipt>(`/api/contents/${receipt.content.id}`); }
@@ -180,7 +188,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
       setErrors(previous => ({ ...previous, [key]: message }));
     }
   }
-  const insertionDisabled = (!!guidePlacement || !!ctaPlacement) || unresolved || guidePosition.dirty || guideAppearance.dirty || destinationDirty || !collaboration.connected || !collaboration.synced;
+  const insertionDisabled = (!!guidePlacement || !!ctaPlacement || !!ctaSettings) || unresolved || guidePosition.dirty || guideAppearance.dirty || destinationDirty || !collaboration.connected || !collaboration.synced;
   const preview = useDemoPreview({ receipt, eligible: !insertionDisabled && !collaboration.error,
     canEnter: () => !guarded.current && !collaboration.hasUnconfirmedChanges(),
     onDenied: onAccessLost, onGenerationChanged: () => { setPreviewGenerationChanged(true); collaboration.retry(); }, boundary: collaboration.boundary });
@@ -192,14 +200,14 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     boundary: collaboration.boundary, onNotice: setNotice });
   const stagedDialogOpen = outlineOpen || discard || guideReview || !!placement || !!chapterPlacement
     || !!movingScreen || !!movingChapter || !!replacingScreen || !!duplicatingScreen
-    || !!deletingScreen || !!deletingChapter || !!deletingGuide || ctaReview || !!deletingCta;
+    || !!deletingScreen || !!deletingChapter || !!deletingGuide || ctaReview || ctaSettingsReview || !!deletingCta;
   const guideBodyPreparing = () => active?.fields.some(field => field.path.type === "guide"
     && field.path.field === "body" && collaboration.getLabelValue(field.path) === null) ?? false;
   // An ordering review stays usable while open; other staged work still fences it.
   const orderingUnavailable = !draft || insertionDisabled || guideBodyPreparing() || !!collaboration.error
     || publication.blocked || publication.overlayOpen || preview.requested || previewGenerationChanged
     || outlineOpen || discard || guideReview || !!placement || !!chapterPlacement
-    || !!replacingScreen || !!duplicatingScreen || !!deletingScreen || !!deletingChapter || !!deletingGuide || ctaReview || !!deletingCta;
+    || !!replacingScreen || !!duplicatingScreen || !!deletingScreen || !!deletingChapter || !!deletingGuide || ctaReview || ctaSettingsReview || !!deletingCta;
   const orderingReady = useRef(false); orderingReady.current = !orderingUnavailable;
   function beginOrdering() {
     collaboration.boundary();
@@ -210,7 +218,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
   function readyToDelete() {
     // Flushing collaboration must not discard any direct Guide or staged proposal.
     return !deleteDisabled && !lifecycleOpen && !guidePosition.dirty && !guideAppearance.dirty
-      && !destinationDirty && !guidePlacement && !ctaPlacement && collaboration.connected && collaboration.synced
+      && !destinationDirty && !guidePlacement && !ctaPlacement && !ctaSettings && collaboration.connected && collaboration.synced
       && !guideBodyPreparing() && !collaboration.hasUnconfirmedChanges();
   }
   const previewWasOpen = useRef(preview.requested);
@@ -249,6 +257,20 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     if(!screen||insertionDisabled||loadedScreen!==screen.id)return;
     collaboration.boundary();collaboration.dismissDemoCta();setNotice("");
     setSelected(screen.id);setCtaPlacement({screenId:screen.id,rect:{x:.4,y:.6,width:.25,height:.12}});
+  }
+  function cancelCtaSettings() {
+    if (collaboration.demoCtaSave.pending || collaboration.demoCtaSave.unknown) return;
+    setCtaSettings(null); setCtaSettingsReview(false); collaboration.dismissDemoCtaSave();
+    requestAnimationFrame(() => {
+      const target=editCtaTrigger.current;
+      if(target?.isConnected&&!target.disabled)target.focus();
+      else document.getElementById("demo-selected-heading")?.focus();
+    });
+  }
+  function openCtaSettings() {
+    if (!cta || !screen || insertionDisabled || loadedScreen !== screen.id) return;
+    collaboration.boundary(); collaboration.dismissDemoCtaSave(); setNotice("");
+    setCtaSettings({ctaId:cta.id,screenId:screen.id,rect:{...cta.rect}});
   }
   function openCtaDeletion() {
     if(!cta||insertionDisabled)return;
@@ -319,6 +341,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     renderItem={group => <Button variant="neutral" disabled={destinationDirty || guideAppearance.dirty || moving} className="demo-outline-item" aria-current={active?.id === group.id ? "true" : undefined}
       onClick={() => { collaboration.boundary(); setSelected(group.id); setOutlineOpen(false); }}>{group.title}</Button>} />;
   const status = lifecycleOpen ? "Saved Demo review open · Editing paused" : collaboration.stale ? "Draft generation changed · Local proposals retained"
+    : collaboration.demoCtaSave.unknown ? "CTA settings unverified · Check outcome"
     : collaboration.demoCta.unknown ? "CTA action unverified · Check outcome"
     : collaboration.demoScreenReplacement.unknown ? "Screenshot replacement unverified · Check outcome"
     : collaboration.demoGuide.unknown ? "Guide action unverified · Check outcome"
@@ -326,9 +349,10 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     : collaboration.demoChapterMove.unknown ? "Chapter order unverified · Check move outcome"
     : collaboration.demoScreenMove.unknown ? "Screen order unverified · Check move outcome"
     : moving ? "Draft action awaiting confirmation · Editing paused"
-    : collaboration.historyUnavailable || collaboration.demoCta.error || collaboration.demoScreenReplacement.error || collaboration.demoGuide.error || collaboration.demoScreen.error || collaboration.demoChapter.error || collaboration.demoScreenMove.error || collaboration.demoChapterMove.error || collaboration.demoGuideDestination.error ? "Draft action not applied · Review before retrying"
+    : collaboration.historyUnavailable || collaboration.demoCtaSave.error || collaboration.demoCta.error || collaboration.demoScreenReplacement.error || collaboration.demoGuide.error || collaboration.demoScreen.error || collaboration.demoChapter.error || collaboration.demoScreenMove.error || collaboration.demoChapterMove.error || collaboration.demoGuideDestination.error ? "Draft action not applied · Review before retrying"
     : Object.keys(proposals).length || collaboration.invalidLabels ? "Text needs correction · Not saved"
     : destinationDirty ? "Destination proposal · Not applied"
+    : ctaSettings ? "CTA settings proposal · Not saved"
     : ctaPlacement ? "CTA placement · Not added"
     : guidePlacement ? "Guide placement · Not added"
     : guidePosition.dirty ? "Position proposal · Not applied"
@@ -342,15 +366,15 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
   if (previewGenerationChanged) return <section className="collection-state"><h1>The Draft was replaced</h1><p>Reopen the current saved Draft before editing or previewing it.</p><Button onClick={onBack}>Reopen saved Draft</Button></section>;
   return <section className="draft-editor demo-draft-editor">
     <div className="collection-heading"><div>
-      <Button variant="neutral" disabled={publication.blocked || unresolved || guidePosition.dirty || guideAppearance.dirty || destinationDirty || (!!guidePlacement || !!ctaPlacement)} onClick={onBack}>Back to saved Draft</Button>
+      <Button variant="neutral" disabled={publication.blocked || unresolved || guidePosition.dirty || guideAppearance.dirty || destinationDirty || (!!guidePlacement || !!ctaPlacement || !!ctaSettings)} onClick={onBack}>Back to saved Draft</Button>
       <h1 ref={heading} tabIndex={-1}>Edit Demo</h1><p>Private Working Draft · {draft?.title ?? receipt.content.title}</p>
     </div><div className="document-history-actions">
-      {onHistory && <Button variant="neutral" disabled={unresolved || publication.blocked || guidePosition.dirty || guideAppearance.dirty || destinationDirty || !!guidePlacement || !!ctaPlacement} onClick={onHistory}>Demo history</Button>}
+      {onHistory && <Button variant="neutral" disabled={unresolved || publication.blocked || guidePosition.dirty || guideAppearance.dirty || destinationDirty || !!guidePlacement || !!ctaPlacement || !!ctaSettings} onClick={onHistory}>Demo history</Button>}
       <Button disabled={publication.blocked || insertionDisabled || !!collaboration.error || !orderedScreens.length} onClick={preview.open}>Preview Demo</Button>
       {publication.toolbar}
       {onDelete && <ContentDeleteButton kind="demo" disabled={deleteDisabled}
         boundary={collaboration.boundary} ready={readyToDelete} onDelete={onDelete} />}
-      {onDuplicate && <Button variant="neutral" disabled={deleteDisabled || guidePosition.dirty || guideAppearance.dirty || destinationDirty || (!!guidePlacement || !!ctaPlacement)} onClick={event => {
+      {onDuplicate && <Button variant="neutral" disabled={deleteDisabled || guidePosition.dirty || guideAppearance.dirty || destinationDirty || (!!guidePlacement || !!ctaPlacement || !!ctaSettings)} onClick={event => {
         collaboration.boundary();
         if (readyToDelete()) onDuplicate(event.currentTarget);
       }}>Duplicate saved Demo</Button>}
@@ -361,6 +385,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
       {collaboration.demoGuideDestination.unknown && !guide && <Button variant="neutral" disabled={collaboration.demoGuideDestination.pending} onClick={() => void collaboration.checkDemoGuideDestination()}>Check destination outcome</Button>}
       {collaboration.demoGuide.unknown && !guideReview && !deletingGuide && <Button variant="neutral" disabled={collaboration.demoGuide.pending} onClick={() => void collaboration.checkDemoGuide()}>Check Guide outcome</Button>}
       {collaboration.demoCta.unknown && !ctaReview && !deletingCta && <Button variant="neutral" disabled={collaboration.demoCta.pending} onClick={() => void collaboration.checkDemoCta()}>Check CTA outcome</Button>}
+      {collaboration.demoCtaSave.unknown && !ctaSettingsReview && <Button variant="neutral" disabled={collaboration.demoCtaSave.pending} onClick={() => void collaboration.checkDemoCtaSave()}>Check CTA settings outcome</Button>}
       {collaboration.demoScreenReplacement.unknown && !replacingScreen && <Button variant="neutral" disabled={collaboration.demoScreenReplacement.pending} onClick={() => void collaboration.checkDemoScreenReplacement()}>Check replacement outcome</Button>}
       {collaboration.demoScreen.unknown && <Button variant="neutral" disabled={collaboration.demoScreen.pending} onClick={() => void collaboration.checkDemoScreen()}>Check Screen outcome</Button>}
       {collaboration.demoScreenMove.unknown && <Button variant="neutral" disabled={collaboration.demoScreenMove.pending} onClick={() => void collaboration.checkDemoScreenMove()}>Check Screen move outcome</Button>}
@@ -370,6 +395,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     {collaboration.stale && <Button className="draft-editor-reopen" variant="neutral" disabled={moving || publication.blocked} onClick={() => setDiscard(true)}>Discard old proposals and reopen current Draft</Button>}
     {(notice || collaboration.error) && <p role="alert" className="form-error">{notice || collaboration.error}</p>}
     {collaboration.demoCta.error && !ctaReview && !deletingCta && !collaboration.historyUnavailable && <div role="alert" className="form-error"><p>{collaboration.demoCta.error}</p>{!moving&&<Button variant="neutral" onClick={collaboration.dismissDemoCta}>Dismiss CTA error</Button>}</div>}
+    {collaboration.demoCtaSave.error && !ctaSettingsReview && !collaboration.historyUnavailable && <div role="alert" className="form-error"><p>{collaboration.demoCtaSave.error}</p>{!moving&&<Button variant="neutral" onClick={collaboration.dismissDemoCtaSave}>Dismiss CTA settings error</Button>}</div>}
     {collaboration.demoGuide.error && !guideReview && !deletingGuide && !collaboration.historyUnavailable && <div role="alert" className="form-error"><p>{collaboration.demoGuide.error}</p>{!moving && <Button variant="neutral" onClick={collaboration.dismissDemoGuide}>Dismiss Guide error</Button>}</div>}
     {collaboration.demoScreen.error && !placement && !deletingScreen && !collaboration.historyUnavailable && <div role="alert" className="form-error">
       <p>{collaboration.demoScreen.error}</p>{!moving && <Button variant="neutral" onClick={collaboration.dismissDemoScreen}>Dismiss Screen error</Button>}
@@ -385,7 +411,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     <div className="draft-editor-presence"><span>{collaboration.presence.length ? collaboration.presence.map(person => `${person.name} · ${person.field ? "editing a label" : "here"}`).join("; ")
       : collaboration.connected && collaboration.synced ? "No other editors connected" : "Presence unavailable until connected"}</span>
       <div>{(["undo", "redo"] as const).map(direction => <Button key={direction} variant="neutral"
-        disabled={moving || !draft || collaboration.stale || !collaboration[direction] || Object.keys(proposals).length > 0 || guidePosition.dirty || guideAppearance.dirty || destinationDirty || (!!guidePlacement || !!ctaPlacement)}
+        disabled={moving || !draft || collaboration.stale || !collaboration[direction] || Object.keys(proposals).length > 0 || guidePosition.dirty || guideAppearance.dirty || destinationDirty || (!!guidePlacement || !!ctaPlacement || !!ctaSettings)}
         onClick={() => { setNotice(""); setHistoryDirection(direction); void runHistory(direction); }}>{direction === "undo" ? "Undo" : "Redo"}</Button>)}</div>
       <small>Your Undo: {collaboration.undo}/100 grouped actions. Only your edits; held in this browser’s memory.</small>
     </div>
@@ -412,12 +438,16 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
           <Button className="demo-outline-toggle" variant="neutral" disabled={destinationDirty || guideAppearance.dirty || moving} onClick={() => setOutlineOpen(true)}>Choose Chapter &amp; Screen</Button>
           </div>
           {screen ? <DemoScreenStage editorZoom projectId={receipt.content.projectId} screen={screen} resetKey={`${receipt.content.generation}:${collaboration.stale}`} onFailure={mediaFailure} onReplace={openReplacement} replaceDisabled={insertionDisabled}
-            position={guidePosition} appearance={{value:guideAppearance.values,proposed:guideAppearance.dirty}} selectedGuideId={overlay?.id ?? null} onSelectGuide={setSelected} positionDisabled={moving || collaboration.stale || destinationDirty || guideAppearance.dirty || (!!guidePlacement || !!ctaPlacement)}
+            position={guidePosition} appearance={{value:guideAppearance.values,proposed:guideAppearance.dirty}} selectedGuideId={overlay?.id ?? null} onSelectGuide={setSelected} positionDisabled={moving || collaboration.stale || destinationDirty || guideAppearance.dirty || (!!guidePlacement || !!ctaPlacement || !!ctaSettings)}
             onReady={(id, ready) => setLoadedScreen(previous => ready ? id : previous === id ? null : previous)}
             ctaPlacement={ctaPlacement?.screenId===screen.id&&!ctaReview&&!collaboration.stale ? {
               rect:ctaPlacement.rect,onRect:rect=>setCtaPlacement(previous=>previous?{...previous,rect}:null),
               onReview:()=>{if(!moving&&collaboration.connected&&collaboration.synced&&loadedScreen===screen.id)setCtaReview(true);},
               onCancel:cancelCtaPlacement,disabled:moving||!collaboration.connected||!collaboration.synced,
+            }:ctaSettings?.screenId===screen.id&&!collaboration.stale ? {
+              editingCtaId:ctaSettings.ctaId,rect:ctaSettings.rect,onRect:rect=>setCtaSettings(previous=>previous?{...previous,rect}:null),
+              onReview:()=>{if(!moving&&collaboration.connected&&collaboration.synced&&loadedScreen===screen.id)setCtaSettingsReview(true);},
+              onCancel:cancelCtaSettings,disabled:moving||ctaSettingsReview||!collaboration.connected||!collaboration.synced,
             }:null}
             placement={guidePlacement?.screenId === screen.id && !guideReview && !collaboration.stale ? {
               point: guidePlacement.point, onPoint: point => setGuidePlacement(previous => previous ? { ...previous, point } : null),
@@ -427,7 +457,8 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
             : <div className="workspace-card demo-empty"><EmptyStateIllustration kind="demos" /><h3>{chapter?.screens.length ? "Choose a Screen to view its screenshot" : `Add the first Screen to ${chapter?.title ?? "this Chapter"}`}</h3>
               <p>Choose an image from this Project’s Media Library.</p><Button disabled={insertionDisabled} onClick={openInsertion}>Add Screen from Library</Button></div>}
         </div>
-        {ctaPlacement ? <DemoCtaPlacementPanel rect={ctaPlacement.rect} disabled={moving||!collaboration.connected||!collaboration.synced||loadedScreen!==ctaPlacement.screenId}
+        {ctaSettings ? <DemoCtaPlacementPanel rect={ctaSettings.rect} editingTitle={cta?.title??"CTA"} disabled={moving||!collaboration.connected||!collaboration.synced||loadedScreen!==ctaSettings.screenId}
+          onCancel={cancelCtaSettings} onReview={()=>setCtaSettingsReview(true)} /> : ctaPlacement ? <DemoCtaPlacementPanel rect={ctaPlacement.rect} disabled={moving||!collaboration.connected||!collaboration.synced||loadedScreen!==ctaPlacement.screenId}
           onCancel={cancelCtaPlacement} onReview={()=>setCtaReview(true)} /> : guidePlacement ? <DemoGuidePlacementPanel point={guidePlacement.point} disabled={moving || !collaboration.connected || !collaboration.synced || loadedScreen !== guidePlacement.screenId}
           onCancel={cancelGuidePlacement} onReview={() => setGuideReview(true)} /> : <section className="workspace-card demo-inspector"><h2>{screen?.id === active?.id ? "Screen details" : active?.id === chapter?.id ? "Chapter details" : active?.title}</h2>
           {cta && <div className="content-note"><strong>CTA · {cta.title}</strong><p>{cta.accessibleText}</p><p>Source rectangle: X {cta.rect.x*100}% · Y {cta.rect.y*100}% · Width {cta.rect.width*100}% · Height {cta.rect.height*100}%</p><p>Style: {cta.style} · {describeDemoGuideDestination(draft,cta.id).choice} · {describeDemoGuideDestination(draft,cta.id).target}</p><p>Button text and accessible name save automatically. Preview follows this button’s saved action.</p></div>}
@@ -452,8 +483,9 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
             disabled={moving || collaboration.stale || guidePosition.dirty || guideAppearance.dirty || collaboration.invalidLabels || Object.keys(proposals).length > 0}
             onReview={collaboration.reviewDemoGuideDestination} onApply={collaboration.changeDemoGuideDestination}
             onCheck={() => void collaboration.checkDemoGuideDestination()} onDismiss={collaboration.dismissDemoGuideDestination} onDirty={setDestinationDirty} />}
-          {guide && <DemoGuideAppearanceFields appearance={guideAppearance} disabled={moving||collaboration.stale||guidePosition.dirty||destinationDirty||(!!guidePlacement || !!ctaPlacement)} connected={collaboration.connected&&collaboration.synced} />}
+          {guide && <DemoGuideAppearanceFields appearance={guideAppearance} disabled={moving||collaboration.stale||guidePosition.dirty||destinationDirty||(!!guidePlacement || !!ctaPlacement || !!ctaSettings)} connected={collaboration.connected&&collaboration.synced} />}
           {guide && <Button variant="danger" disabled={insertionDisabled} onClick={openGuideDeletion}>Delete Guide</Button>}
+          {cta && <Button ref={editCtaTrigger} variant="neutral" disabled={insertionDisabled||loadedScreen!==screen?.id} onClick={openCtaSettings}>Edit position &amp; action</Button>}
           {cta && <Button variant="danger" disabled={insertionDisabled} onClick={openCtaDeletion}>Delete CTA</Button>}
           {!guide && guidePosition.error && <p className="form-error" role="alert">{guidePosition.error}</p>}
           {navigation && <DemoNavigationIssues draft={draft} issues={navigation.issues} />}
@@ -466,6 +498,17 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
         </section>}
       </div>}
     <Dialog open={outlineOpen} onOpenChange={setOutlineOpen}><DialogContent><DialogTitle>Chapters &amp; Screens</DialogTitle><DialogDescription>Choose Draft details, a Chapter, a Screen or a Guide.</DialogDescription>{outline}</DialogContent></Dialog>
+    {ctaSettingsReview&&ctaSettings&&draft&&<DemoCtaSaveDialog draft={draft} ctaId={ctaSettings.ctaId} rect={ctaSettings.rect} state={collaboration.demoCtaSave}
+      stale={collaboration.stale} connected={collaboration.connected&&collaboration.synced&&loadedScreen===ctaSettings.screenId}
+      onRect={rect=>setCtaSettings(previous=>previous?{...previous,rect}:null)} onPrepare={collaboration.reviewDemoCtaSave}
+      onSave={async(id,before,after,revision)=>{
+        await collaboration.changeDemoCtaSave(id,before,after,revision);
+        setSelected(id);focusInserted.current={id,type:"cta"};setNotice("CTA position, style and action saved.");
+      }} onCheck={()=>void collaboration.checkDemoCtaSave()} onReview={collaboration.dismissDemoCtaSave}
+      onClose={saved=>{
+        if (!saved) { cancelCtaSettings(); return; }
+        collaboration.dismissDemoCtaSave();setCtaSettingsReview(false);setCtaSettings(null);
+      }} />}
     {deletingCta&&draft&&<DemoCtaDeleteDialog draft={draft} ctaId={deletingCta} state={collaboration.demoCta} stale={collaboration.stale} connected={collaboration.connected&&collaboration.synced}
       onPrepare={collaboration.reviewDemoCtaDeletion} onDelete={async review=>{
         await collaboration.deleteDemoCta(review.cta.id,review.placement,review.revision,review.cta);
