@@ -55,7 +55,11 @@ export type DemoHighlight = {
   color: "primary" | "highlight"; enabled: true;
 };
 export type DemoHighlightInput = Omit<DemoHighlight, "id" | "type" | "enabled">;
-export type DemoOverlay = DemoGuide | DemoCta | DemoHighlight;
+export type DemoTextNote = {
+  id: string; type: "text"; title: string; body: DraftBody; rect: DemoCtaRect; enabled: true;
+};
+export type DemoTextNoteInput = Pick<DemoTextNote, "title" | "rect">;
+export type DemoOverlay = DemoGuide | DemoCta | DemoHighlight | DemoTextNote;
 export type DemoScreen = {
   id: string; title: string; assetId: string; altText: string; width: number; height: number;
   fit: "contain"; overlays: DemoOverlay[]; crop?: DocumentCrop;

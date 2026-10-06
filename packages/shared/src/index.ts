@@ -146,3 +146,7 @@ export * from './demo-highlight-lifecycle';
 export * from './demo-highlight-operations';
 export * from './demo-highlight-save';
 export * from './demo-highlight-save-operations';
+
+export * from './demo-text-note-model';
+
+export * from "./draft-body-canonical";

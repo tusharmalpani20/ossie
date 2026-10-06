@@ -3,7 +3,7 @@ import {validateDemoGuideDestination} from './demo-guide-destination';
 import * as Y from "yjs";
 import { validateDocumentAnnotations, validateDocumentCrop } from "./document-annotations";
 import { materializeDraftBody } from "./draft-body-validation";
-import type { Draft, DocumentStep, DocumentText, DocumentCallout, DocumentHeader, DocumentDivider, DocumentGif, DocumentGifInput, DocumentSection, DemoGuide, DemoCta, DemoCtaRect, DemoHighlight, DemoHighlightRect, DemoOverlay, DemoScreen, DemoScreenInput, DemoChapter, DemoChapterInput } from "./draft-types";
+import type { Draft, DocumentStep, DocumentText, DocumentCallout, DocumentHeader, DocumentDivider, DocumentGif, DocumentGifInput, DocumentSection, DemoGuide, DemoCta, DemoCtaRect, DemoHighlight, DemoTextNote, DemoHighlightRect, DemoOverlay, DemoScreen, DemoScreenInput, DemoChapter, DemoChapterInput } from "./draft-types";
 
 export const DRAFT_MAX_ACTIONS = 200;
 export const DRAFT_MAX_STATE_BYTES = 2 * 1024 * 1024;
@@ -228,12 +228,25 @@ export function materializeDemoHighlight(id: string, value: unknown): DemoHighli
       color !== 'primary' && color !== 'highlight') return invalidDraft();
   return {id, type:'highlight', title, tooltip, rect, style, intensity, color, enabled:true};
 }
+/** Notes retain rich XML and permanent ownership even when absent from Screen order. */
+export function materializeDemoTextNote(id: string, value: unknown): DemoTextNote {
+  const overlay = map(value, ['id','type','title','body','rect','enabled','screenId','deleted']);
+  literal(overlay.get('id'), draftId(id)); literal(overlay.get('type'), 'text'); literal(overlay.get('enabled'), true);
+  draftId(overlay.get('screenId')); if (typeof overlay.get('deleted') !== 'boolean') return invalidDraft();
+  if (overlay.get('title') instanceof Y.XmlText) return invalidDraft();
+  const title = validateDemoHighlightText(text(overlay.get('title'), 1, 2000), false);
+  const body = materializeDraftBody(overlay.get('body'));
+  const rect = validateDemoHighlightRect(Object.fromEntries(map(overlay.get('rect'), ['x','y','width','height'])));
+  return { id, type: 'text', title, body, rect, enabled: true };
+}
 export function materializeDemoOverlay(id: string, value: unknown): DemoOverlay {
   const type = map(value).get('type');
+  if (type === 'text') return materializeDemoTextNote(id, value);
   if (type === 'highlight') return materializeDemoHighlight(id, value);
   return type === 'cta' ? materializeDemoCta(id, value) : materializeDemoGuide(id, value);
 }
 function demoOverlayKeys(overlay: Y.Map<unknown>) {
+  if (overlay.get('type') === 'text') return ['type','title','body','rect','enabled','screenId','deleted'];
   if (overlay.get('type') === 'highlight') return ['type','title','tooltip','rect','style','intensity','color','enabled','screenId','deleted'];
   return overlay.get('type') === 'cta'
     ? ['type','title','accessibleText','rect','trigger','enabled','destination','style','screenId','deleted']
