@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { Button } from "@ossie/ui/components/button";
 import type { DemoHighlight } from "@ossie/shared";
 import "./demo-highlight-target.css";
 
@@ -11,9 +12,9 @@ function hitAxis(start: number, size: number) {
   return { extent, start: `clamp(0px, calc(${(start + size / 2) * 100}% - ${half}), calc(100% - ${extent}))` };
 }
 
-/** A readable visual target has no activation or navigation behavior. */
-export function DemoHighlightTarget({ highlight }: { highlight: DemoHighlight }) {
-  const tooltipId = useId(), target = useRef<HTMLDivElement>(null), stage = useRef<HTMLDivElement>(null);
+/** Playback stays passive; editor selection never activates a destination. */
+export function DemoHighlightTarget({ highlight, onSelect, selected, disabled }: { highlight: DemoHighlight; onSelect?: () => void; selected?: boolean; disabled?: boolean }) {
+  const tooltipId = useId(), target = useRef<HTMLElement | null>(null), stage = useRef<HTMLDivElement>(null);
   const [dismissed, setDismissed] = useState(false), [hoverOpen, setHoverOpen] = useState(false);
   useEffect(() => {
     if (!highlight.tooltip) { setHoverOpen(false); return; }
@@ -47,12 +48,18 @@ export function DemoHighlightTarget({ highlight }: { highlight: DemoHighlight })
       // focus/pointer departure and re-entry; focus never remains hidden inside it.
       if (event.target !== target.current) target.current?.focus();
     }}>
-    <div ref={target} className="demo-highlight-hit" role="img"
-      onPointerEnter={() => { if (!highlight.tooltip) return; if (!hoverOpen) setDismissed(false); setHoverOpen(true); }} aria-label={highlight.title}
-      tabIndex={0} aria-describedby={highlight.tooltip ? tooltipId : undefined}
-      style={{ left: horizontal.start, top: vertical.start, width: horizontal.extent, height: vertical.extent }} />
+    {onSelect ? <Button ref={element => { target.current = element; }} variant="noShadow" size="icon" type="button"
+      className="demo-highlight-hit" aria-label={`Select Highlight: ${highlight.title}`} aria-pressed={!!selected}
+      disabled={disabled} aria-describedby={highlight.tooltip ? tooltipId : undefined}
+      onFocus={() => { if (!disabled) onSelect(); }} onClick={onSelect}
+      onPointerEnter={() => { if (!highlight.tooltip || disabled) return; if (!hoverOpen) setDismissed(false); setHoverOpen(true); }}
+      style={{ left: horizontal.start, top: vertical.start, width: horizontal.extent, height: vertical.extent, background: "transparent", border: 0, padding: 0, boxShadow: "none" }} />
+      : <div ref={element => { target.current = element; }} className="demo-highlight-hit" role="img"
+        onPointerEnter={() => { if (!highlight.tooltip) return; if (!hoverOpen) setDismissed(false); setHoverOpen(true); }} aria-label={highlight.title}
+        tabIndex={0} aria-describedby={highlight.tooltip ? tooltipId : undefined}
+        style={{ left: horizontal.start, top: vertical.start, width: horizontal.extent, height: vertical.extent }} />}
     <div className="demo-highlight-rectangle" aria-hidden="true"
-      style={{ left: `${highlight.rect.x * 100}%`, top: `${highlight.rect.y * 100}%`, width: `${highlight.rect.width * 100}%`, height: `${highlight.rect.height * 100}%` }} />
-    {highlight.tooltip && <div id={tooltipId} role="tooltip" tabIndex={0} className="demo-highlight-tooltip">{highlight.tooltip}</div>}
+      style={{ left: `${highlight.rect.x * 100}%`, top: `${highlight.rect.y * 100}%`, width: `${highlight.rect.width * 100}%`, height: `${highlight.rect.height * 100}%`, ...(onSelect && selected ? { outline: "3px solid var(--focus-ring)", outlineOffset: "2px" } : {}) }} />
+    {highlight.tooltip && <div id={tooltipId} role="tooltip" tabIndex={onSelect && disabled ? -1 : 0} className="demo-highlight-tooltip">{highlight.tooltip}</div>}
   </div>;
 }

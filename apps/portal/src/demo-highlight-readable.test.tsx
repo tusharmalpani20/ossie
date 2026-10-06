@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { DemoDraft, DemoHighlight } from "@ossie/shared";
+import { DemoCtaPlacementTarget } from "./DemoCtaPlacementTarget";
+import { DemoCtaPlacementPanel } from "./DemoCtaPlacementPanel";
 import { DemoHighlightTarget } from "./DemoHighlightTarget";
 import { DemoRetainedGuideReview } from "./DemoRetainedGuideReview";
 import { groups } from "./draft-editor-fields";
@@ -43,4 +45,32 @@ test("tiny Highlight keeps exact visible source geometry separate from its fitte
   expect(html).toContain('class="demo-highlight-hit" role="img"');
   expect(html).toContain('class="demo-highlight-rectangle" aria-hidden="true" style="left:98.5%;top:97.5%;width:0.5%;height:0.5%"');
   expect(html.match(/role="img"/g)).toHaveLength(1);
+});
+
+test("editor Highlight selection uses a named shared Button while retaining exact geometry and disabled state", () => {
+  const html = renderToStaticMarkup(<DemoHighlightTarget highlight={highlight} onSelect={() => {}} selected disabled />);
+  expect(html).toContain("<button");
+  expect(html).toContain('aria-label="Select Highlight: &lt;Navigation&gt;"');
+  expect(html).toContain('aria-pressed="true"');
+  expect(html).toContain('disabled=""');
+  expect(html).not.toContain('role="img"');
+  expect(html).not.toContain("href=");
+  expect(html).toContain("left:10%;top:20%;width:30%;height:40%");
+  expect(html).toContain("max(44px, 30%)");
+});
+
+test("shared rectangle controls name Highlight proposals while keeping CTA defaults", () => {
+  const callbacks = { onRect: () => {}, onReview: () => {}, onCancel: () => {}, bounds: () => null, resetKey: "source" };
+  const target = renderToStaticMarkup(<DemoCtaPlacementTarget rect={highlight.rect} kind="Highlight" {...callbacks} />);
+  expect(target).toContain('aria-label="Move proposed Highlight rectangle"');
+  expect(target).toContain('aria-label="Resize proposed Highlight rectangle from bottom right"');
+  expect(target).toContain('aria-label="Proposed Highlight rectangle"');
+  expect(target).toContain("left:10%;top:20%;width:30%;height:40%");
+  const defaults = renderToStaticMarkup(<DemoCtaPlacementTarget rect={highlight.rect} {...callbacks} />);
+  expect(defaults).toContain('aria-label="Move proposed CTA rectangle"');
+  const panel = renderToStaticMarkup(<DemoCtaPlacementPanel rect={highlight.rect} kind="Highlight" editingTitle="Navigation" disabled={false} onReview={() => {}} onCancel={() => {}} />);
+  expect(panel).toContain("Edit Navigation");
+  expect(panel).toContain("Review Highlight");
+  expect(panel).toContain("name, tooltip, and appearance");
+  expect(panel).not.toContain("style and action");
 });
