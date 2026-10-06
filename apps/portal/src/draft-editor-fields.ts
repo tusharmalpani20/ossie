@@ -149,7 +149,10 @@ export function groups(draft: Draft): Group[] {
           result.push({
             id: guide.id,
             title: `${guide.type === "cta" ? "CTA" : "Guide"}: ${guide.title}`,
-            fields: guide.type === "cta" ? [] : [
+            fields: guide.type === "cta" ? [
+              {path:{type:"cta",id:guide.id,field:"title"},label:"Button text",value:guide.title,maximum:1000},
+              {path:{type:"cta",id:guide.id,field:"accessibleText"},label:"Accessible name",value:guide.accessibleText,maximum:1000},
+            ] : [
               {
                 path: { type: "guide", id: guide.id, field: "title" },
                 label: "Guide title",

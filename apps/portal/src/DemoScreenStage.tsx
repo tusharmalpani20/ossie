@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DemoCtaButton } from "./DemoCtaButton";
+import { DemoCtaPlacementTarget } from "./DemoCtaPlacementTarget";
 import { DemoGuideBubble } from "./DemoGuideBubble";
-import type { DemoGuide, DemoGuideAppearance, DemoScreen } from "@ossie/shared";
+import type { DemoCtaRect, DemoGuide, DemoGuideAppearance, DemoScreen } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ossie/ui/components/select";
 import { demoStageWidth, type DemoStageZoom } from "./demo-stage-zoom";
@@ -30,6 +31,7 @@ type Props = DemoScreenMediaScope & {
   onReplace?: () => void;
   replaceDisabled?: boolean;
   placement?: { point: GuidePoint; onPoint: (point: GuidePoint) => void; onReview: () => void; onCancel: () => void } | null;
+  ctaPlacement?: { rect: DemoCtaRect; onRect: (rect: DemoCtaRect) => void; onReview: () => void; onCancel: () => void; disabled?: boolean } | null;
 };
 
 /** Selection and generation changes remove the previous protected image immediately. */
@@ -39,7 +41,7 @@ export function DemoScreenStage(props: Props) {
   return <ScreenImage key={`${scope}:${props.screen.id}:${props.screen.assetId}:${props.resetKey}`} {...props} />;
 }
 
-function ScreenImage({ projectId, publicMediaBase, privatePreviewMediaBase, screen, onFailure, position, selectedGuideId, onSelectGuide, playback, positionDisabled, appearance, onReady, placement, editorZoom, onReplace, replaceDisabled }: Props) {
+function ScreenImage({ projectId, publicMediaBase, privatePreviewMediaBase, screen, onFailure, position, selectedGuideId, onSelectGuide, playback, positionDisabled, appearance, onReady, placement, ctaPlacement, editorZoom, onReplace, replaceDisabled }: Props) {
   const [loaded, setLoaded] = useState(false);
   const [zoom, setZoom] = useState<DemoStageZoom>("fit");
   const [availableWidth, setAvailableWidth] = useState(0);
@@ -141,7 +143,7 @@ function ScreenImage({ projectId, publicMediaBase, privatePreviewMediaBase, scre
             void failure.current(new Error("The protected image could not be loaded.")).catch(() => {});
           }} />
         {loaded && screen.overlays.map((guide, index) => guide.type === "cta" ? <DemoCtaButton key={guide.id} cta={guide}
-          disabled={positionDisabled || !!placement || (!playback && !onSelectGuide)} selected={selectedGuideId === guide.id}
+          disabled={positionDisabled || !!placement || !!ctaPlacement || (!playback && !onSelectGuide)} selected={selectedGuideId === guide.id}
           onSelect={() => playback ? playback.onSelect(guide.id) : onSelectGuide?.(guide.id)}
           onActivate={playback ? () => playback.onActivate(guide.id) : undefined}
           externalUrl={playback?.externalUrl?.(guide.id)} /> : playback ? <Button key={guide.id} variant="noShadow" size="icon"
@@ -150,7 +152,7 @@ function ScreenImage({ projectId, publicMediaBase, privatePreviewMediaBase, scre
           onFocus={() => playback.onSelect(guide.id)} onClick={() => playback.onActivate(guide.id)}>
           <span className="demo-guide-point" style={{ left: `${guide.point.x * 100}%`, top: `${guide.point.y * 100}%` }}>{index + 1}</span>
         </Button> : position ? <Button key={guide.id} variant="noShadow" size="icon"
-          className="demo-guide-target" disabled={positionDisabled || !!placement} aria-pressed={selectedGuideId === guide.id}
+          className="demo-guide-target" disabled={positionDisabled || !!placement || !!ctaPlacement} aria-pressed={selectedGuideId === guide.id}
           aria-label={`Guide ${index + 1}: ${guide.accessibleText}`} aria-describedby={placement ? "demo-guide-placement-help" : "demo-guide-stage-help"}
           style={(() => { const point = selectedGuideId === guide.id && position.preview ? position.preview : guide.point;
             // Keep the entire hit target inside the source bounds, with the visible point exactly at its source coordinate.
@@ -175,7 +177,10 @@ function ScreenImage({ projectId, publicMediaBase, privatePreviewMediaBase, scre
         </Button> : <span key={guide.id} className="demo-guide-point"
           style={{ left: `${guide.point.x * 100}%`, top: `${guide.point.y * 100}%` }}
           role="img" aria-label={`Guide ${index + 1}: ${guide.accessibleText}`}>{index + 1}</span>)}
-        {loaded && !placement && selectedGuideId && screen.overlays.filter((guide): guide is DemoGuide=>guide.type==="guide"&&guide.id===selectedGuideId).map(guide=><DemoGuideBubble key={guide.id} guide={guide} point={position?.preview??guide.point} appearance={appearance?.value??guide.appearance??{placement:"auto",pointerVisible:true}} proposed={appearance?.proposed??false} onFit={reportBubbleFit} />)}
+        {loaded && !placement && !ctaPlacement && selectedGuideId && screen.overlays.filter((guide): guide is DemoGuide=>guide.type==="guide"&&guide.id===selectedGuideId).map(guide=><DemoGuideBubble key={guide.id} guide={guide} point={position?.preview??guide.point} appearance={appearance?.value??guide.appearance??{placement:"auto",pointerVisible:true}} proposed={appearance?.proposed??false} onFit={reportBubbleFit} />)}
+        {loaded && ctaPlacement && !placement && <DemoCtaPlacementTarget {...ctaPlacement}
+          resetKey={`${zoom}:${availableWidth}:${loaded}`}
+          bounds={() => image.current ? displayedImageBounds(image.current.getBoundingClientRect(), screen.width, screen.height) : null} />}
         {loaded && placement && <Button ref={proposed} autoFocus variant="noShadow" size="icon" className="demo-guide-target demo-guide-provisional"
           aria-label="Proposed Guide point" aria-describedby="demo-guide-placement-help"
           style={{ left: `${placement.point.x * 100}%`, top: `${placement.point.y * 100}%`, transform: `translate(-${placement.point.x * 100}%, -${placement.point.y * 100}%)` }}
