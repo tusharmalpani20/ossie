@@ -25,7 +25,7 @@ export class PublicDemoAnalytics {
     private readonly transport: Transport = (url, init) => globalThis.fetch(url, init),
     private readonly timers: Schedule = schedule) {
     for (const chapter of draft.chapters) for (const screen of chapter.screens)
-      this.allowed.set(screen.id, new Set(screen.overlays.filter(guide => guide.type !== 'highlight' && guide.destination.type === 'finish').map(guide => guide.id)));
+      this.allowed.set(screen.id, new Set(screen.overlays.filter(guide => (guide.type === 'guide' || guide.type === 'cta') && guide.destination.type === 'finish').map(guide => guide.id)));
   }
 
   activate() {

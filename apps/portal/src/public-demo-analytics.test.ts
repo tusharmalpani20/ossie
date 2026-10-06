@@ -122,3 +122,14 @@ test('Highlight-only Screen reach is recorded but passive Highlight cannot emit 
   expect(sent).toEqual([{kind:'view',visitKey:key},{kind:'reached',visitKey:key,screenId:screen.id}]);
   collector.dispose();
 });
+
+test('Text note content and safe body links never contribute a Finish action', async () => {
+  const source = draft(), screen = source.chapters[0]!.screens[1]!, id = createId();
+  screen.overlays = [{ id, type: 'text', title: 'Read before continuing', body: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Finish', marks: [{ type: 'link', attrs: { href: 'https://example.test/finish', target: '_blank', rel: 'noopener noreferrer nofollow', class: null, title: null } }] }] }] }, rect: { x: .1, y: .2, width: .3, height: .4 }, enabled: true }];
+  const sent: unknown[] = [], key = 'f'.repeat(64);
+  const collector = new PublicDemoAnalytics('/api/public/links/team/project/reader', source, key, async (_path, init) => { sent.push(JSON.parse(init.body as string)); return new Response(null, { status: 204 }); });
+  try {
+    collector.activate(); collector.reached(screen.id); await flush(); collector.finish(screen.id, id); await flush();
+    expect(sent).toEqual([{ kind: 'view', visitKey: key }, { kind: 'reached', visitKey: key, screenId: screen.id }]);
+  } finally { collector.dispose(); }
+});
