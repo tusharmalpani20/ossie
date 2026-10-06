@@ -41,7 +41,7 @@ function native(doc: Y.Doc, id: string) {
             const overlay = overlays.get(id as string)!;
             // Passive visual targets have no point/destination. Full retained
             // ownership still fences parent Undo after equal-value visual edits.
-            if (overlay.get('type') === 'highlight') return frozenNativeFieldSignature(overlay);
+            if (overlay.get('type') === 'highlight' || overlay.get('type') === 'text') return frozenNativeFieldSignature(overlay);
             if (overlay.get('type') === 'cta') {
                 const rect = overlay.get('rect') as Y.Map<number>, destination = overlay.get('destination') as Y.Map<unknown>;
                 return { map: overlay._item?.id, type: 'cta', title: ownership(overlay.get('title') as Y.Text), accessible: ownership(overlay.get('accessibleText') as Y.Text),

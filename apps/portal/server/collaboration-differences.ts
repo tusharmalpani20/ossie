@@ -21,7 +21,7 @@ function structure(draft: Draft, excludedTextIds: Set<string>) {
     chapter.title = "";
     for (const screen of chapter.screens) {
       screen.title = ""; screen.altText = "";
-      for (const guide of screen.overlays) { if (guide.type === "highlight") continue; if (guide.type === "cta") { guide.title = ""; guide.accessibleText = ""; continue; } guide.body = ""; guide.title = ""; guide.accessibleText = ""; guide.point = { x: 0, y: 0 }; delete guide.appearance; }
+      for (const guide of screen.overlays) { if (guide.type === "highlight" || guide.type === "text") continue; if (guide.type === "cta") { guide.title = ""; guide.accessibleText = ""; continue; } guide.body = ""; guide.title = ""; guide.accessibleText = ""; guide.point = { x: 0, y: 0 }; delete guide.appearance; }
     }
   }
   return JSON.stringify(copy);
