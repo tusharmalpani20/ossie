@@ -1,3 +1,7 @@
+import type {DemoHighlightSaveProposal} from '@ossie/shared';
+import {readDemoHighlightSaveOperation,commitDemoHighlightSaveOperation} from './demo-highlight-saves';
+import type {DemoHighlightProposal} from '@ossie/shared';
+import {readDemoHighlightOperation,commitDemoHighlightOperation} from './demo-highlight-operations';
 import type {DemoCtaSaveProposal} from '@ossie/shared';
 import {readDemoCtaSaveOperation,commitDemoCtaSaveOperation} from './demo-cta-saves';
 import { readDemoScreenReplacementOperation, commitDemoScreenReplacementOperation } from './demo-screen-replacements';
@@ -508,11 +512,23 @@ export async function createCollaboration(db: SQL, origin?: string, storageOptio
     async readDemoGuideOperation(auth:Session,contentId:string,generation:number,operationId:string){
       return inRoom(`draft:${contentId}:${generation}`,()=>readDemoGuideOperation(db,auth,contentId,generation,operationId,()=>lease!.check()));
     },
+    async readDemoHighlightSaveOperation(auth:Session,contentId:string,generation:number,operationId:string){
+      return inRoom(`draft:${contentId}:${generation}`,()=>readDemoHighlightSaveOperation(db,auth,contentId,generation,operationId,()=>lease!.check()));
+    },
+    async changeDemoHighlightSaveOperation(auth:Session,contentId:string,operationId:string,proposal:DemoHighlightSaveProposal){
+      return mutateScreenshotRoom(auth,contentId,proposal.generation,revision=>commitDemoHighlightSaveOperation(db,auth,contentId,operationId,proposal,revision,()=>lease!.check()));
+    },
     async readDemoCtaSaveOperation(auth:Session,contentId:string,generation:number,operationId:string){
       return inRoom(`draft:${contentId}:${generation}`,()=>readDemoCtaSaveOperation(db,auth,contentId,generation,operationId,()=>lease!.check()));
     },
     async changeDemoCtaSaveOperation(auth:Session,contentId:string,operationId:string,proposal:DemoCtaSaveProposal){
       return mutateScreenshotRoom(auth,contentId,proposal.generation,revision=>commitDemoCtaSaveOperation(db,auth,contentId,operationId,proposal,revision,()=>lease!.check()));
+    },
+    async readDemoHighlightOperation(auth:Session,contentId:string,generation:number,operationId:string){
+      return inRoom(`draft:${contentId}:${generation}`,()=>readDemoHighlightOperation(db,auth,contentId,generation,operationId,()=>lease!.check()));
+    },
+    async changeDemoHighlightOperation(auth:Session,contentId:string,operationId:string,proposal:DemoHighlightProposal){
+      return mutateScreenshotRoom(auth,contentId,proposal.generation,revision=>commitDemoHighlightOperation(db,auth,contentId,operationId,proposal,revision,()=>lease!.check()));
     },
     async readDemoCtaOperation(auth:Session,contentId:string,generation:number,operationId:string){
       return inRoom(`draft:${contentId}:${generation}`,()=>readDemoCtaOperation(db,auth,contentId,generation,operationId,()=>lease!.check()));

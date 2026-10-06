@@ -1,3 +1,5 @@
+import {demoHighlightSaveRoutes} from './demo-highlight-save-routes';
+import {demoHighlightRoutes} from './demo-highlight-routes';
 import {demoCtaSaveRoutes} from './demo-cta-save-routes';
 import { contentDuplicationRoutes, type ContentDuplicateService } from './content-duplication-routes';
 import { contentLifecycleRoutes, type ContentLifecycleService } from './content-lifecycle-routes';
@@ -137,8 +139,12 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
       if(demoScreenMoveResponse)return demoScreenMoveResponse;
       const demoGuideResponse=await demoGuideRoutes(request,auth,documentMoves,configuredOrigin);
       if(demoGuideResponse)return demoGuideResponse;
+      const demoHighlightSaveResponse=await demoHighlightSaveRoutes(request,auth,documentMoves,configuredOrigin);
+      if(demoHighlightSaveResponse)return demoHighlightSaveResponse;
       const demoCtaSaveResponse=await demoCtaSaveRoutes(request,auth,documentMoves,configuredOrigin);
       if(demoCtaSaveResponse)return demoCtaSaveResponse;
+      const demoHighlightResponse=await demoHighlightRoutes(request,auth,documentMoves,configuredOrigin);
+      if(demoHighlightResponse)return demoHighlightResponse;
       const demoCtaResponse=await demoCtaRoutes(request,auth,documentMoves,configuredOrigin);
       if(demoCtaResponse)return demoCtaResponse;
       const demoChapterResponse=await demoChapterRoutes(request,auth,documentMoves,configuredOrigin);
