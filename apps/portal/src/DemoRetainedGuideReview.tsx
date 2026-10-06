@@ -5,6 +5,13 @@ import { describeGuideAppearance } from "./demo-guide-appearance-description";
 
 /** Complete saved payload, shared by Guide and whole-parent destructive reviews. */
 export function DemoRetainedGuideReview({ draft, guide }: { draft: DemoDraft; guide: DemoOverlay }) {
+  if (guide.type === "highlight") return <div className="demo-retained-guide-review">
+    <p><strong>Highlight name:</strong> <span className="demo-guide-body">{guide.title}</span></p>
+    <p><strong>Rectangle:</strong> X {(guide.rect.x * 100).toFixed(1)}% · Y {(guide.rect.y * 100).toFixed(1)}% · Width {(guide.rect.width * 100).toFixed(1)}% · Height {(guide.rect.height * 100).toFixed(1)}%</p>
+    <p><strong>Style:</strong> {guide.style === "outline" ? "Outline" : "Scrim"} · <strong>Intensity:</strong> {guide.intensity} · <strong>Color:</strong> {guide.color}</p>
+    <p><strong>Tooltip (optional):</strong> <span className="demo-guide-body">{guide.tooltip || "None"}</span></p>
+    <p><strong>Visibility:</strong> {guide.enabled ? "Enabled" : "Disabled"}</p>
+  </div>;
   const destination = describeDemoGuideDestination(draft, guide.id);
   return <div className="demo-retained-guide-review">
     <p><strong>Title:</strong> <span className="demo-guide-body">{guide.title}</span></p>

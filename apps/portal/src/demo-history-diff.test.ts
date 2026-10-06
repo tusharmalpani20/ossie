@@ -128,3 +128,18 @@ test("mixed history names CTA geometry, style and destinations without inventing
   expect(changes.some(change=>change.label.includes("CTA")&&(/ · body$| · point$/.test(change.label)))).toBe(false);
   expect(changes.some(change=>change.label.includes("Guide"))).toBe(false);
 });
+
+test("Highlight history retains visual and plain tooltip fields without action or destination claims", () => {
+  const draft = fixture();
+  draft.chapters[0]!.screens[0]!.overlays = [{ id: "h1", type: "highlight", title: "Navigation area", tooltip: "<b>Plain tooltip</b>", rect: { x: .1, y: .2, width: .3, height: .4 }, style: "scrim", intensity: "high", color: "highlight", enabled: true }];
+  const changes = demoHistoryChanges(null, draft).filter(change => change.label.startsWith("Highlight 1:"));
+  expect(changes.some(change => change.after === "<b>Plain tooltip</b>")).toBe(true);
+  expect(changes.some(change => change.after === "Left 10%; top 20%; width 30%; height 40%")).toBe(true);
+  expect(changes.some(change => change.after === "Scrim")).toBe(true);
+  expect(changes.some(change => change.after === "High")).toBe(true);
+  expect(changes.some(change => change.after === "Highlight")).toBe(true);
+  expect(changes.some(change => /destination|trigger|accessible text/.test(change.label))).toBe(false);
+  const after = structuredClone(draft); after.chapters[0]!.screens[0]!.overlays = [];
+  const removal = demoHistoryChanges(draft, after).filter(change => change.label.startsWith("Highlight 1:"));
+  expect(removal.some(change => change.before === "<b>Plain tooltip</b>" && change.after === null)).toBe(true);
+});

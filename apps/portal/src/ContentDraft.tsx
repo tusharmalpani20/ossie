@@ -408,26 +408,26 @@ export function ContentDraft({
             )}
             {active?.screen && (
               <div className="content-guides">
-                <h3>Saved Guides</h3>
+                <h3>Saved Overlays</h3>
                 {active.screen.overlays.length ? (
                   active.screen.overlays.map((guide) => (
                     <div key={guide.id} className="content-note">
                       <strong>{guide.title}</strong>
                       {guide.type === "guide" && <DemoGuideBody body={guide.body} />}
-                      <p>{guide.accessibleText}</p>
-                      <p>
+                      {guide.type === "highlight" ? <><p>Highlight · {guide.style} · {guide.intensity} intensity · {guide.color} color</p><p className="demo-guide-body">{guide.tooltip}</p></> : <p>{guide.accessibleText}</p>}
+                      {guide.type !== "highlight" && <p>
                         Click destination:{" "}
                         {draft.kind === "demo" && `${describeDemoGuideDestination(draft, guide.id).choice} · ${describeDemoGuideDestination(draft, guide.id).target}`}
                         .
-                      </p>
+                      </p>}
                       <p>
-                        {guide.type === "guide" ? <>Target: {Math.round(guide.point.x * 100)}% across, {Math.round(guide.point.y * 100)}% down.</> : <>CTA rectangle: {guide.rect.x * 100}% across, {guide.rect.y * 100}% down, {guide.rect.width * 100}% wide, {guide.rect.height * 100}% high · {guide.style}.</>} This is saved
+                        {guide.type === "guide" ? <>Target: {Math.round(guide.point.x * 100)}% across, {Math.round(guide.point.y * 100)}% down.</> : <>{guide.type === "highlight" ? "Highlight" : "CTA"} rectangle: {guide.rect.x * 100}% across, {guide.rect.y * 100}% down, {guide.rect.width * 100}% wide, {guide.rect.height * 100}% high · {guide.style}.</>} This is saved
                         configuration; playback is unavailable.
                       </p>
                     </div>
                   ))
                 ) : (
-                  <p>No guides in this Screen.</p>
+                  <p>No Overlays in this Screen.</p>
                 )}
               </div>
             )}

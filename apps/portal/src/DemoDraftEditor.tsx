@@ -1,4 +1,5 @@
 import { DemoCtaSaveDialog } from "./DemoCtaSaveDialog";
+import { DemoRetainedGuideReview } from "./DemoRetainedGuideReview";
 import { DemoScreenReplaceDialog } from "./DemoScreenReplaceDialog";
 import { DemoGuideInsertDialog } from "./DemoGuideInsertDialog";
 import { DemoCtaInsertDialog } from "./DemoCtaInsertDialog";
@@ -337,7 +338,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     if (!chapter || insertionDisabled) return;
     setNotice(""); collaboration.boundary(); collaboration.dismissDemoChapter(); setDeletingChapter(chapter.id);
   }
-  const outline = <VirtualList items={all} getKey={group => group.id} label="Demo Chapters, Screens and Guides" resetKey={`${receipt.content.generation}:${all.map(group => group.id).join(":")}`}
+  const outline = <VirtualList items={all} getKey={group => group.id} label="Demo Chapters, Screens and overlays" resetKey={`${receipt.content.generation}:${all.map(group => group.id).join(":")}`}
     renderItem={group => <Button variant="neutral" disabled={destinationDirty || guideAppearance.dirty || moving} className="demo-outline-item" aria-current={active?.id === group.id ? "true" : undefined}
       onClick={() => { collaboration.boundary(); setSelected(group.id); setOutlineOpen(false); }}>{group.title}</Button>} />;
   const status = lifecycleOpen ? "Saved Demo review open · Editing paused" : collaboration.stale ? "Draft generation changed · Local proposals retained"
@@ -462,6 +463,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
           onCancel={cancelCtaPlacement} onReview={()=>setCtaReview(true)} /> : guidePlacement ? <DemoGuidePlacementPanel point={guidePlacement.point} disabled={moving || !collaboration.connected || !collaboration.synced || loadedScreen !== guidePlacement.screenId}
           onCancel={cancelGuidePlacement} onReview={() => setGuideReview(true)} /> : <section className="workspace-card demo-inspector"><h2>{screen?.id === active?.id ? "Screen details" : active?.id === chapter?.id ? "Chapter details" : active?.title}</h2>
           {cta && <div className="content-note"><strong>CTA · {cta.title}</strong><p>{cta.accessibleText}</p><p>Source rectangle: X {cta.rect.x*100}% · Y {cta.rect.y*100}% · Width {cta.rect.width*100}% · Height {cta.rect.height*100}%</p><p>Style: {cta.style} · {describeDemoGuideDestination(draft,cta.id).choice} · {describeDemoGuideDestination(draft,cta.id).target}</p><p>Button text and accessible name save automatically. Preview follows this button’s saved action.</p></div>}
+          {overlay?.type === "highlight" && <DemoRetainedGuideReview draft={draft} guide={overlay} />}
           {active?.fields.map(field => {
             const key = labelKey(field.path), id = `demo-label-${key.replaceAll(":", "-")}`;
             const nativeValue = collaboration.getLabelValue(field.path);
@@ -490,14 +492,14 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
           {!guide && guidePosition.error && <p className="form-error" role="alert">{guidePosition.error}</p>}
           {navigation && <DemoNavigationIssues draft={draft} issues={navigation.issues} />}
           {screen && <div className="demo-overlay-summary">{screen.overlays.length ? <><strong>Overlays</strong>
-            <ol>{screen.overlays.map(guide => <li key={guide.id}>{guide.title} · {describeDemoGuideDestination(draft, guide.id).choice} · {describeDemoGuideDestination(draft, guide.id).target}{guide.type === "guide" ? <DemoGuideBody body={guide.body} /> : <span> · CTA · {guide.style}</span>}</li>)}</ol>
-            <p>Select a Guide in Contents or on the screenshot to edit its text, position and destination.</p></> : <><strong>No Overlays on this Screen</strong><p>New Library Screens start with the screenshot only.</p></>}</div>}
+            <ol>{screen.overlays.map(guide => <li key={guide.id}>{guide.type === "highlight" ? <DemoRetainedGuideReview draft={draft} guide={guide} /> : <>{guide.title} · {describeDemoGuideDestination(draft, guide.id).choice} · {describeDemoGuideDestination(draft, guide.id).target}{guide.type === "guide" ? <DemoGuideBody body={guide.body} /> : <span> · CTA · {guide.style}</span>}</>}</li>)}</ol>
+            <p>Select an overlay in Contents to inspect it. Guide and CTA controls also open from the screenshot.</p></> : <><strong>No Overlays on this Screen</strong><p>New Library Screens start with the screenshot only.</p></>}</div>}
           {active?.id === chapter?.id && chapter?.screens.length === 0 && <div className="demo-overlay-summary"><strong>No Screens in this Chapter</strong><p>Add a Screen from the existing Project Media Library.</p></div>}
           {screen && <Button className="demo-insert-narrow" disabled={insertionDisabled} onClick={openInsertion}>Add Screen from Library</Button>}
           <Button className="demo-insert-narrow" variant="neutral" disabled={insertionDisabled} onClick={openChapterInsertion}>Add Chapter</Button>
         </section>}
       </div>}
-    <Dialog open={outlineOpen} onOpenChange={setOutlineOpen}><DialogContent><DialogTitle>Chapters &amp; Screens</DialogTitle><DialogDescription>Choose Draft details, a Chapter, a Screen or a Guide.</DialogDescription>{outline}</DialogContent></Dialog>
+    <Dialog open={outlineOpen} onOpenChange={setOutlineOpen}><DialogContent><DialogTitle>Chapters &amp; Screens</DialogTitle><DialogDescription>Choose Draft details, a Chapter, a Screen or an overlay.</DialogDescription>{outline}</DialogContent></Dialog>
     {ctaSettingsReview&&ctaSettings&&draft&&<DemoCtaSaveDialog draft={draft} ctaId={ctaSettings.ctaId} rect={ctaSettings.rect} state={collaboration.demoCtaSave}
       stale={collaboration.stale} connected={collaboration.connected&&collaboration.synced&&loadedScreen===ctaSettings.screenId}
       onRect={rect=>setCtaSettings(previous=>previous?{...previous,rect}:null)} onPrepare={collaboration.reviewDemoCtaSave}
@@ -572,7 +574,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
           setSelected(previous => visible.has(previous) ? previous : id);
         }
         focusDeleted.current = true;
-        setNotice(replacement.keepGuides ? "Screenshot replaced. Guide positions are retained; review them against the new image." : "Screenshot replaced and Guides removed. Their full content remains in Undo and history.");
+        setNotice(replacement.keepGuides ? "Screenshot replaced. Overlay positions are retained; review them against the new image." : "Screenshot replaced and overlays removed. Their full content remains in Undo and history.");
       }} onFailure={mediaFailure} onCheck={() => void collaboration.checkDemoScreenReplacement()} onReview={collaboration.dismissDemoScreenReplacement}
       onClose={() => { collaboration.dismissDemoScreenReplacement(); setReplacingScreen(null); }} />}
     {duplicatingScreen && draft && <DemoScreenDuplicateDialog projectId={receipt.content.projectId} draft={draft} screenId={duplicatingScreen}
@@ -588,7 +590,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
         await collaboration.deleteDemoScreen(review.screen.id, review.placement, review.revision, review.screen);
         const current = collaboration.currentDraft();
         if (current?.kind === "demo") setSelected(previous => demoDeletionSelection(current, review.screen, review.placement, previous));
-        focusDeleted.current = true; setNotice("Screen removed from the Draft. Its screenshot and Guides remain in Undo and history.");
+        focusDeleted.current = true; setNotice("Screen removed from the Draft. Its screenshot and overlays remain in Undo and history.");
       }} onFailure={mediaFailure} onCheck={() => void collaboration.checkDemoScreen()} onReview={collaboration.dismissDemoScreen}
       onClose={() => { collaboration.dismissDemoScreen(); setDeletingScreen(null); }} />}
     {deletingChapter && draft && <DemoChapterDeleteDialog projectId={receipt.content.projectId} draft={draft} chapterId={deletingChapter} state={collaboration.demoChapter} stale={collaboration.stale}
@@ -596,7 +598,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
         await collaboration.deleteDemoChapter(review.chapter.id, review.placement, review.revision, review.chapter);
         const current = collaboration.currentDraft();
         if (current?.kind === "demo") setSelected(previous => demoChapterDeletionSelection(current, review.chapter, review.placement, previous));
-        focusDeleted.current = true; setNotice("Chapter removed from the Draft. Its Screens and Guides remain in Undo and history.");
+        focusDeleted.current = true; setNotice("Chapter removed from the Draft. Its Screens and overlays remain in Undo and history.");
       }} onFailure={mediaFailure} onCheck={() => void collaboration.checkDemoChapter()} onReview={collaboration.dismissDemoChapter}
       onClose={() => { collaboration.dismissDemoChapter(); setDeletingChapter(null); }} />}
     <Dialog open={discard} onOpenChange={setDiscard}><DialogContent><DialogTitle>Discard local proposals?</DialogTitle><DialogDescription>This discards the old proposals retained in this page and reopens the current saved Draft. It does not overwrite the newer Draft.</DialogDescription>
