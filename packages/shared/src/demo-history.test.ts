@@ -38,8 +38,8 @@ test("Ordering and destination originals/inverses have fixed readable mappings, 
 });
 test("Filters expose exactly supported Demo families and each mapped operation has one filter", () => {
   expect(DEMO_HISTORY_FILTERS.map(filter => filter.value)).toEqual(["all", "creation", "editing", "demo-chapter-insertion", "demo-chapter-deletion", "demo-chapter-order", "demo-screen-insertion", "demo-screen-duplication", "demo-screen-deletion", "demo-screen-replacement", "demo-screen-order", "demo-guide-insertion", "demo-guide-deletion", "demo-guide-destination", "demo-cta-insertion", "demo-cta-deletion", "demo-cta-editing", "restoration", "other"]);
-  expect(DEMO_HISTORY_OPERATIONS).toHaveLength(45);
-  expect(new Set(DEMO_HISTORY_OPERATIONS.map(info => info.operation)).size).toBe(45);
+  expect(DEMO_HISTORY_OPERATIONS).toHaveLength(48);
+  expect(new Set(DEMO_HISTORY_OPERATIONS.map(info => info.operation)).size).toBe(48);
   for (const info of DEMO_HISTORY_OPERATIONS) expect(DEMO_HISTORY_FILTERS.some(filter => filter.value === info.type)).toBe(true);
 });
 
@@ -85,4 +85,9 @@ test('CTA lifecycle and saved editing history use truthful fixed labels without 
     ['change_redone', 'editing', 'CTA change redone'],
   ] as const) expect(demoHistoryOperationInfo(`content.draft.demo_cta_${suffix}`, { title: 'PRIVATE', rect: 'PRIVATE', url: 'PRIVATE' }))
     .toEqual({ type: `demo-cta-${family}`, label, summary: `${label}.` });
+});
+
+test('coupled CTA Save and actor inverses have readable settings history',()=>{
+ for(const [suffix,label] of [['saved','CTA settings saved'],['save_undone','CTA settings change undone'],['save_redone','CTA settings change redone']] as const)
+  expect(demoHistoryOperationInfo(`content.draft.demo_cta_${suffix}`,{before:{destination:{url:'PRIVATE'}},after:{rect:{x:.2}}})).toEqual({type:'demo-cta-editing',label,summary:`${label}.`});
 });
