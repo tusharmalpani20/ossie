@@ -106,12 +106,12 @@ test('foreign Screen hide/restore fences the independently hidden CTA source',as
  }finally{await s.close();}
 },30000);
 
-test('raw CTA native label and equal-value style ownership changes remain denied',async()=>{
+test('raw CTA label-container replacement and equal-value style ownership changes remain denied',async()=>{
  const s=await f.captured('cta105-raw');try{
   const {id}=await created(s),before=await f.snapshot(s.id,s.projectId);
   for(const kind of ['title','style']){
    const doc=new Y.Doc();try{Y.applyUpdate(doc,Y.encodeStateAsUpdate(s.a.doc));const vector=Y.encodeStateVector(doc),map=nativeCta(doc,id).map;
-    doc.transact(()=>{if(kind==='title'){const title=map.get('title') as Y.Text;title.insert(0,'Raw ');}else map.set('style',map.get('style'));});
+    doc.transact(()=>{if(kind==='title'){const title=new Y.Text();title.insert(0,'Replacement');map.set('title',title);}else map.set('style',map.get('style'));});
     await expect(commitCollaborationUpdate(f.http.db,s.memberAuth,s.id,1,Y.encodeStateAsUpdate(doc,vector),2,async()=>{})).rejects.toMatchObject({status:422});
     expect(await f.snapshot(s.id,s.projectId)).toEqual(before);
    }finally{doc.destroy();}
