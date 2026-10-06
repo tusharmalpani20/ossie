@@ -77,5 +77,13 @@ preserve unrelated capture-destination test work.
 
 The minimal contract and reuse boundaries above are implementation choices derived
 from existing rich-body and Overlay contracts, not shipped behavior. Dedicated
-Text note Doop frames are being prepared separately; no Text note code or runtime
-acceptance has executed at this checkpoint.
+Root inspected actual Doop desktop `4ds0u2_3JY` (1280×800) and narrow
+`ped6mZ5HuG` (390×844), after correcting the distinction between caption autosave
+and separate position proposals. Both use the original octopus, existing typography,
+readable opaque captions, rich-body controls and fixed 44px position actions. Long
+caption/settings content scrolls internally; narrow precision fields are below the
+fold. Fit, spacing, hierarchy, contrast, alignment, realistic content and branding
+were visually reviewed. These populated/long frames are static design evidence;
+empty/loading/failure states and actual application behavior remain unverified.
+The model and compatibility implementation is now underway; no Text note runtime
+acceptance has executed.
