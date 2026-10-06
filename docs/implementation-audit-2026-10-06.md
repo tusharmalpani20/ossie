@@ -32,9 +32,11 @@ code that is present and mounted. This audit starts no application/SQL/browser.
    exists, but actual Start is disabled and Finish is new-only. Complete durable
    destination freezing, atomic insertion, Demo parent/gap controls and recovery.
 2. **Complete extension review and recents.** Current review edits instruction/alt,
-   order and exclusion. It explicitly lacks annotation/redaction/retake, source-link
-   inclusion choice and some event metadata. Mounted recent Documents/Demos are
-   absent. Retake is specified “where supported”; do not silently count it as built.
+   order and exclusion. It still lacks annotation/redaction/retake and some event
+   metadata. New Document
+   source-link inclusion now has mounted UI, Finish/recovery contracts and bounded
+   component checks in plan103; native extension/database acceptance remains.
+   Mounted recent Documents/Demos are absent. Retake is specified “where supported”; do not silently count it as built.
 3. **User-authored Demo crop/fit.** Optional geometry/coordinate compatibility exists;
    semantic Save/Undo/recovery, controls and playback are incomplete. The excluded-
    target behavior remains an unresolved decision in plan070.

@@ -3,6 +3,7 @@ import { ArrowUp, ArrowDown, X } from "lucide-react";
 import { Button } from "@ossie/ui/components/button";
 import { Input } from "@ossie/ui/components/input";
 import { Textarea } from "@ossie/ui/components/textarea";
+import { Checkbox } from "@ossie/ui/components/checkbox";
 import { Field, fieldDescription } from "@ossie/ui/components/field";
 import { VirtualList } from "@ossie/ui/components/virtual-list";
 import {
@@ -227,10 +228,11 @@ export function CaptureReview({
     setProposal({
       title: title.trim(),
       summary: summary.trim(),
-      actions: items.map(({ actionId, instruction, altText }) => ({
+      actions: items.map(({ actionId, instruction, altText, includeSourceLink, source }) => ({
         actionId,
         instruction: instruction.trim(),
         altText: altText.trim(),
+        ...(capture.scope.kind === "document" ? { includeSourceLink: !!source.sourceUrl && includeSourceLink !== false } : {}),
       })),
     });
   }
@@ -431,6 +433,28 @@ export function CaptureReview({
                 Captured page: {active.source.pageTitle}
                 {active.source.sourceUrl && <> · {active.source.sourceUrl}</>}
               </p>
+              {!existing && capture.scope.kind === "document" && (
+                <>
+                  <label className="capture-source-choice">
+                    <Checkbox
+                      checked={!!active.source.sourceUrl && active.includeSourceLink !== false}
+                      disabled={disabled || !active.source.sourceUrl}
+                      aria-describedby="capture-source-help"
+                      onCheckedChange={(checked) => {
+                        if (disabled || !active.source.sourceUrl) return;
+                        setItems((rows) => rows.map((row) => row.actionId === active.actionId
+                          ? { ...row, includeSourceLink: checked === true } : row));
+                      }}
+                    />
+                    Include source link
+                  </label>
+                  <p id="capture-source-help" className="field-help">
+                    {active.source.sourceUrl
+                      ? "Include this captured page link in the Document Step. The saved capture keeps its original URL."
+                      : "No source link is available for this captured action."}
+                  </p>
+                </>
+              )}
             </div>
           )}
           {removed.length > 0 && (
@@ -507,6 +531,9 @@ export function CaptureReview({
             <p>
               <strong>{proposal.title}</strong>
             </p>
+            {capture.scope.kind === "document" && <p>
+              Source links included for {proposal.actions.filter(action => action.includeSourceLink === true).length} of {proposal.actions.length} Steps.
+            </p>}
             <DialogFooter>
               <Button
                 variant="neutral"
