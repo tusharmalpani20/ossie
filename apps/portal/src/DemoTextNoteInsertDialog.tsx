@@ -83,7 +83,7 @@ export function DemoTextNoteInsertDialog({draft,screenId,rect,state,stale,connec
             aria-describedby={`demo-new-text-note-name-help${nameError?' demo-new-text-note-name-error':''}`} onChange={event=>{setTitle(event.target.value);setNameError('');}} />
         </Field>
         <div className="demo-reviewed-gap"><strong>Initial body is empty</strong><p>The new note starts with an empty paragraph. After adding it, edit the name and rich body with autosave.</p></div>
-        <div className="demo-reviewed-gap"><strong>Reviewed source position</strong><p>X {rect.x*100}% · Y {rect.y*100}% · Width {rect.width*100}% · Height {rect.height*100}%</p></div>
+        <div className="demo-reviewed-gap"><strong>Reviewed source position</strong><p>X {(rect.x*100).toFixed(1)}% · Y {(rect.y*100).toFixed(1)}% · Width {(rect.width*100).toFixed(1)}% · Height {(rect.height*100).toFixed(1)}%</p></div>
         {gap(reviewed,changed?'Original reviewed Overlay position':'Reviewed Overlay position')}
         {!current.screen&&<p role="alert" className="form-error">The owning Screen is unavailable. Cancel and choose a visible Screen.</p>}
         {targetChanged&&<p role="alert" className="form-error">The selected Screen changed. Cancel and open a new Text note review.</p>}
