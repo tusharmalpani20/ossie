@@ -4,7 +4,7 @@ Implementation plans for the new Ossie live here. The initial project setup is i
 
 ## Demo Highlight foundation — slice101
 
-[Plan101](101-demo-highlight-overlays.md) records strict retained Highlight modeling, frozen native writes, parent causal ownership, mixed copying/navigation, readable history and passive themed rendering. Root focused89/467 and required workspace checks pass. Two populated desktop/narrow Doop targets are screenshot-reviewed. Dedicated Create/Delete/Save/history, remaining states and actual renderer/persistence browser acceptance are pending. Checkpoints are small and local; no SQL migration, push or full-application completion is claimed.
+[Plan101](101-demo-highlight-overlays.md) records strict retained Highlight modeling, frozen native writes, parent causal ownership, mixed copying/navigation, readable history and passive themed rendering. Root focused89/467 and required workspace checks pass. Two populated desktop/narrow Doop targets are screenshot-reviewed. Retained lifecycle/full-settings Save and server wiring are prepared; synthetic production renderer110 verifies desktop/narrow/320px interaction and fit with qualified accessibility evidence. Fresh actual HTTP/provider/PostgreSQL112 passes7/312 for lifecycle/settings/inverses/recovery/foreign barriers/Unicode/final rollback; owned cleanup is complete. Mounted editor controls, remaining states and actual browser authoring acceptance are pending. No production migration or denied057/058 execution occurred. Checkpoints are small and local; no SQL migration, push or full-application completion is claimed.
 
 ## Startup configuration — slice089
 

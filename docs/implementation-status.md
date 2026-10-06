@@ -1,10 +1,10 @@
 # Implemented behavior
 
-Updated 2026-10-05. Specifications and Doop frames remain targets unless listed here with runtime evidence.
+Updated 2026-10-06. Specifications and Doop frames remain targets unless listed here with runtime evidence.
 
 ## Demo Highlight foundation — slice101
 
-[Plan101](../plans/101-demo-highlight-overlays.md) records strict retained Highlight modeling, frozen native writes, parent causal ownership, mixed copying/navigation, readable history and passive themed rendering. Root focused89/467 and required workspace checks pass. Two populated desktop/narrow Doop targets are screenshot-reviewed. Dedicated Create/Delete/Save/history, remaining states and actual renderer/persistence browser acceptance are pending. Checkpoints are small and local; no SQL migration, push or full-application completion is claimed.
+[Plan101](../plans/101-demo-highlight-overlays.md) records strict retained Highlight modeling, frozen native writes, parent causal ownership, mixed copying/navigation, readable history and passive themed rendering. Root focused89/467 and required workspace checks pass. Two populated desktop/narrow Doop targets are screenshot-reviewed. Retained lifecycle/full-settings Save helpers and exact server/room/route wiring are prepared; dedicated history names are checked. Synthetic production-renderer110 verifies desktop/narrow/320px fit,44px hit areas, tooltip scroll/Escape, semantic themes and overlap actions with scoped axe zero violations and qualified contrast incompletes. Fresh actual HTTP/provider/PostgreSQL112 passes7/312 for lifecycle/settings/inverses/recovery/foreign barriers/Unicode/final rollback; owned cleanup is complete. Mounted editor controls, remaining states and actual browser authoring acceptance are pending. No production migration or denied057/058 execution occurred. Checkpoints are small and local; no SQL migration, push or full-application completion is claimed.
 
 ## Document Step source URL preparation — slice095
 
