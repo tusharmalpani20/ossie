@@ -717,3 +717,28 @@ it does not prove the full production build passes.122 build is terminal and wil
 not be retried, sealed or launched. Its source/negative evidence stays unchanged.
 Fresh successor123 source preparation continues with the same reviewed scope.
 No full-editor, database, browser, cleanup or release acceptance is claimed here.
+
+
+## Fresh full-editor source/build seal123
+
+Root reviewed successor123 by normalized byte comparison of all reviewed
+executables/config/adapter against frozen122, plus complete README/acceptance
+scope diffs. Only cohort/path/env/schema/approval identities changed; historical
+migration audits remain byte-identical. No generated122 artifacts were copied.
+Standalone fixture typecheck and pure seed/migration preflight pass.
+
+The sole approved escalated private build succeeds (handle20802 terminal exit0).
+Build terminal123 records success=true, timedOut=false, exitCode0 at
+2026-10-06T12:03:39.058Z. Root independently recomputed all851 source and48 built
+asset SHA256 hashes plus the Bun executable hash, then produced the sole source/
+build seal. No SQL, schema, credential adapter, service, listener or browser ran.
+The ten-minute runtime deadline begins only at the not-yet-invoked single launch.
+
+An independently declared offline verifier is prepared outside fixture inputs at
+/tmp/ossie-text-note-editor-123-acceptance-check.ts. Root read its full source;
+it checks intended sixteen revisions, literal Note payloads, receipt digests/
+source links, immutable History/Audit prefixes, retained native roots, original
+media/upload receipts, claims and both final refusal no-ops. It has no runtime
+observations yet and supplies no provider-specific native or UI/focus proof.
+The next step remains actual mounted acceptance against the reviewed Doop frames,
+followed by identity-bound terminal cleanup and independent reconciliation.
