@@ -607,3 +607,29 @@ CTA/Guide map/text/rectangle/destination container IDs and Guide payloads persis
 Original/thumbnail hashes and metadata stay exact. Invalid-local equals baseline;
 recovery changes no authoring field; final observation equals terminal final-state.
 These238 assertions are retained-artifact checks, not a second live runtime.
+
+## Outbound CTA destination clarity follow-up
+
+The URL-jump contract requires readable destination copy. Existing CTA buttons
+use explicit safe links but their player instruction omits the URL, unlike Guides.
+Add the already validated destination as wrapping plain text alongside the button,
+keeping label/accessibility, fixed new-tab policy and navigation untouched. Reuse
+shared player and existing paragraph wrapping; no new primitive, schema, media,
+public event or security/privacy decision. Root re-inspected actual private player
+frames WmgBv00eHE/xW2NKL9tlp at1280×800/390×844; readable separate narrow
+instruction and clear action hierarchy are the matching anatomy. No dedicated
+outbound CTA design is claimed. Prepare a fresh owned memory-only player fixture
+for desktop/narrow, long URL, image-unready and safe anchor inspection; no external
+activation, SQL, account, analytics, previous runtime reuse or deployment. Run
+required bun run check and record browser evidence before accepting the UI.
+
+Source checkpoint: the external CTA instruction now shows Destination plus the
+exact resolved URL as plain React text; existing paragraph wrapping handles long
+URLs. Existing href readiness gating, accessible label, new-tab/rel/referrer
+policy and journey transitions are unchanged. Independent source review finds
+no actionable concern. Existing playback contracts pass10/49
+(`/tmp/ossie-cta-destination-playback-100.log`); required bun run check exits0
+on47445 (`/tmp/ossie-cta-destination-workspace-100.log`) with existing bundle
+advisories. Fresh memory-only production player browser120 is being prepared;
+visual UI acceptance remains pending. No SQL, listener or external activation
+has run for this checkpoint.
