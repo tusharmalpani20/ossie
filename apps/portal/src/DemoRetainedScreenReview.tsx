@@ -10,7 +10,7 @@ export function DemoRetainedScreenReview({ projectId, draft, screen, onFailure }
   return <>
     <div className="demo-deletion-media"><DemoScreenStage projectId={projectId} screen={screen} resetKey={JSON.stringify(screen)} onFailure={onFailure} />
       <div><p>Screenshot {screen.width} × {screen.height}</p><p><strong>Screenshot description:</strong> {screen.altText}</p></div></div>
-    {screen.overlays.length ? <><strong>{screen.overlays.length} {screen.overlays.some(overlay=>overlay.type==="cta") ? screen.overlays.length === 1 ? "Overlay" : "Overlays" : screen.overlays.length === 1 ? "Guide" : "Guides"} retained with this Screen</strong>
+    {screen.overlays.length ? <><strong>{screen.overlays.length} {screen.overlays.some(overlay=>overlay.type!=="guide") ? screen.overlays.length === 1 ? "Overlay" : "Overlays" : screen.overlays.length === 1 ? "Guide" : "Guides"} retained with this Screen</strong>
       <ol>{screen.overlays.map(guide => <li key={guide.id}><DemoRetainedGuideReview draft={draft} guide={guide} /></li>)}</ol></>
       : <p>No Overlays on this Screen.</p>}
   </>;

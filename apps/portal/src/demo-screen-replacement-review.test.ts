@@ -21,3 +21,15 @@ test('review identifies surviving explicit inbound Screen destinations with lite
 test('alt description requires meaningful valid Unicode and preserves literal accepted input',()=>{
  expect(demoScreenReplacementAltError('   ')).toBeTruthy();expect(demoScreenReplacementAltError('x'.repeat(1001))).toBeTruthy();expect(demoScreenReplacementAltError('\ud800')).toBeTruthy();expect(demoScreenReplacementAltError('  Portrait 🐙  ')).toBe('');
 });
+
+test('replacement retains passive Highlight geometry and tooltip while inbound review counts only authored links',()=>{
+ const draft=fixture(),source=draft.chapters[0]!.screens[0]!,other=draft.chapters[0]!.screens[1]!;
+ const highlight={id:createId(),type:'highlight' as const,title:'Target',tooltip:'  Literal tooltip  ',rect:{x:.1,y:.2,width:.3,height:.4},style:'scrim' as const,intensity:'high' as const,color:'highlight' as const,enabled:true as const};
+ source.overlays.push(highlight);other.overlays.push({...highlight,id:createId()});
+ requireGuide(other.overlays[0]!).destination={type:'screen',screenId:source.id};
+ expect(demoScreenReplacementInbound(draft,source)).toEqual([{screenId:other.id,guideId:other.overlays[0]!.id,title:other.overlays[0]!.title,targetId:source.id}]);
+ const copy=demoScreenReplacementPreview(source,{assetId:createId(),altText:'Portrait',width:360,height:640},true);
+ expect(copy.overlays.at(-1)).toEqual(highlight);expect(copy.overlays.at(-1)).not.toBe(highlight);
+ const copied=copy.overlays.at(-1)!;if(copied.type!=='highlight')throw Error('Expected Highlight');copied.rect.x=.2;expect(highlight.rect.x).toBe(.1);
+ const key=demoScreenReplacementReviewKey(draft,source.id);highlight.tooltip='Changed tooltip';expect(demoScreenReplacementReviewKey(draft,source.id)).not.toBe(key);
+});

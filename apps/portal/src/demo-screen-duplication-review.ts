@@ -29,7 +29,7 @@ export function demoScreenDuplicationPreview(draft: DemoDraft, sourceId: string,
 export function demoScreenDuplicationReviewKey(draft: DemoDraft, sourceId: string): string {
     return JSON.stringify(draft.chapters.map(chapter => ({
         id: chapter.id, title: chapter.title, screens: chapter.screens.map(screen => screen.id === sourceId ? screen : {
-            id: screen.id, title: screen.title, overlays: screen.overlays.map(guide => ({ id: guide.id, title: guide.title, destination: guide.destination })),
+            id: screen.id, title: screen.title, overlays: screen.overlays.map(guide => ({ id: guide.id, title: guide.title, ...(guide.type !== "highlight" ? { destination: guide.destination } : {}) })),
         }),
     })));
 }

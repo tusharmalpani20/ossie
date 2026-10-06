@@ -10,7 +10,7 @@ export type DemoScreenDeletionReview = { draft: DemoDraft; screen: DemoScreen; p
 // Summary does not affect deletion; names/order/navigation shown in review do.
 const reviewKey = (draft: DemoDraft, id: string) => JSON.stringify(draft.chapters.map(chapter => ({
   id: chapter.id, title: chapter.title, screens: chapter.screens.map(screen => screen.id === id ? screen : {
-    id: screen.id, title: screen.title, overlays: screen.overlays.map(guide => ({ id: guide.id, title: guide.title, destination: guide.destination })),
+    id: screen.id, title: screen.title, overlays: screen.overlays.map(guide => ({ id: guide.id, title: guide.title, ...(guide.type !== "highlight" ? { destination: guide.destination } : {}) })),
   }),
 })));
 
@@ -77,12 +77,12 @@ export function DemoScreenDeleteDialog({ projectId, draft, screenId, state, stal
         {!locked && needsReview && current && describe(draft, current, "Current Screen for fresh review")}
       </div>
       <div className="demo-reviewed-gap"><strong>Navigation after this deletion</strong>
-        {consequences.nextChanges.length ? <ul>{consequences.nextChanges.map(change => <li key={change.overlayId}>“{name(change.screenId)}” · Guide “{snapshot.chapters.flatMap(chapter => chapter.screens).flatMap(screen => screen.overlays).find(guide => guide.id === change.overlayId)?.title}”: Next changes from “{name(change.beforeScreenId)}” to “{name(change.afterScreenId)}”.</li>)}</ul> : <p>Surviving Guides keep their resolved Next targets.</p>}
+        {consequences.nextChanges.length ? <ul>{consequences.nextChanges.map(change => <li key={change.overlayId}>“{name(change.screenId)}” · Overlay “{snapshot.chapters.flatMap(chapter => chapter.screens).flatMap(screen => screen.overlays).find(guide => guide.id === change.overlayId)?.title}”: Next changes from “{name(change.beforeScreenId)}” to “{name(change.afterScreenId)}”.</li>)}</ul> : <p>Surviving navigation actions keep their resolved Next targets.</p>}
         <p>{consequences.start.beforeScreenId !== consequences.start.afterScreenId ? `Demo start changes from “${name(consequences.start.beforeScreenId)}” to “${name(consequences.start.afterScreenId)}”.` : `Demo start stays “${name(consequences.start.beforeScreenId)}”.`}</p>
         {!after.chapters.find(chapter => chapter.id === placement.chapterId)!.screens.length && <p>“{snapshot.chapters.find(chapter => chapter.id === placement.chapterId)!.title}” will remain as an empty Chapter.</p>}
         <DemoNavigationIssues draft={after} issues={consequences.after.issues} />
       </div>
-      <p>The whole Screen and its Guides remain available for Undo and retained history. The original image stays in Project Media. Existing Publications stay unchanged.</p>
+      <p>The whole Screen and its Overlays remain available for Undo and retained history. The original image stays in Project Media. Existing Publications stay unchanged.</p>
       {!locked && !current && <p className="form-error" role="alert">This Screen is no longer available. Cancel and choose another Screen.</p>}
       {!locked && needsReview && current && <div className="form-error demo-move-stale-review" role="alert"><p>The Screen or reviewed navigation changed. Review the current whole Screen before confirming again.</p>
         <Button variant="neutral" disabled={stale} onClick={() => void prepare()}>Review current Screen</Button></div>}

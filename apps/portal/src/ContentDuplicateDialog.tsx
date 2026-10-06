@@ -34,7 +34,7 @@ function SourceReview({ review, label }: { review: ContentDuplicateReview; label
     <p className="content-duplicate-meta">Generation {review.generation} · Revision {review.revision}</p>
     <p><strong>{review.kind === 'document'
       ? `${amount(review.counts.sections, 'Section')} · ${amount(review.counts.blocks, 'block')} · ${amount(review.counts.steps, 'Step')}`
-      : `${amount(review.counts.chapters, 'Chapter')} · ${amount(review.counts.screens, 'Screen')} · ${amount(review.counts.guides, 'Guide')}${review.counts.ctas ? ` · ${amount(review.counts.ctas, 'CTA')}` : ''}`}</strong></p>
+      : `${amount(review.counts.chapters, 'Chapter')} · ${amount(review.counts.screens, 'Screen')} · ${amount(review.counts.guides, 'Guide')}${review.counts.ctas ? ` · ${amount(review.counts.ctas, 'CTA')}` : ''}${review.counts.highlights ? ` · ${amount(review.counts.highlights, 'Highlight')}` : ''}`}</strong></p>
     <p className="content-duplicate-meta">{review.mediaCount > 0
       ? `${amount(review.mediaCount, 'protected Project original')} reused.`
       : 'No protected Project originals are referenced.'}</p>

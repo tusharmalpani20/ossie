@@ -10,7 +10,7 @@ export type DemoChapterDeletionReview = { draft: DemoDraft; chapter: DemoChapter
 // Full target unit plus the names/order/destinations displayed in navigation review.
 const reviewKey = (draft: DemoDraft, id: string) => JSON.stringify(draft.chapters.map(chapter => chapter.id === id ? chapter : {
   id: chapter.id, title: chapter.title, screens: chapter.screens.map(screen => ({ id: screen.id, title: screen.title,
-    overlays: screen.overlays.map(guide => ({ id: guide.id, title: guide.title, destination: guide.destination })) })),
+    overlays: screen.overlays.map(guide => ({ id: guide.id, title: guide.title, ...(guide.type !== "highlight" ? { destination: guide.destination } : {}) })) })),
 }));
 
 export function DemoChapterDeleteDialog({ projectId, draft, chapterId, state, stale, onPrepare, onDelete, onFailure, onCheck, onReview, onClose }: {
@@ -40,11 +40,11 @@ export function DemoChapterDeleteDialog({ projectId, draft, chapterId, state, st
     const gap = demoChapterPlacement(value, chapter.id);
     const chapterName = (id: string) => value.chapters.find(item => item.id === id)?.title ?? "Unavailable Chapter";
     return <div className="demo-reviewed-gap demo-deletion-snapshot"><strong>{label}</strong><h3>{chapter.title}</h3>
-      <p>Chapter {value.chapters.findIndex(item => item.id === chapter.id) + 1} of {value.chapters.length} · {chapter.screens.length} {chapter.screens.length === 1 ? "Screen" : "Screens"} · {chapter.screens.reduce((count, screen) => count + screen.overlays.length, 0)} Guides</p>
+      <p>Chapter {value.chapters.findIndex(item => item.id === chapter.id) + 1} of {value.chapters.length} · {chapter.screens.length} {chapter.screens.length === 1 ? "Screen" : "Screens"} · {chapter.screens.reduce((count, screen) => count + screen.overlays.length, 0)} Overlays</p>
       <p>{gap.previousChapterId ? `After “${chapterName(gap.previousChapterId)}”` : "At the Demo start"}{gap.nextChapterId ? ` · Before “${chapterName(gap.nextChapterId)}”` : " · At the Demo end"}</p>
       {chapter.screens.length ? <ol className="demo-chapter-deletion-screens">{chapter.screens.map((screen, index) => <li key={screen.id} className="demo-reviewed-gap demo-deletion-snapshot">
         <h4>{index + 1} · {screen.title}</h4><DemoRetainedScreenReview projectId={projectId} draft={value} screen={screen} onFailure={onFailure} />
-      </li>)}</ol> : <p>This Chapter has no Screens. No screenshot or Guide will be removed.</p>}
+      </li>)}</ol> : <p>This Chapter has no Screens. No screenshot or Overlay will be removed.</p>}
     </div>;
   }
   async function prepare() {
@@ -71,17 +71,17 @@ export function DemoChapterDeleteDialog({ projectId, draft, chapterId, state, st
     <DialogContent className="demo-screen-move-dialog demo-chapter-delete-dialog" initialFocus={heading} showCloseButton={!locked}
       finalFocus={() => confirmed.current ? false : trigger.current?.isConnected && trigger.current.getClientRects().length ? trigger.current : document.getElementById("demo-selected-heading")}>
       <DialogTitle ref={heading} tabIndex={-1}>{state.unknown ? "Chapter deletion awaiting confirmation" : draft.chapters.length <= 1 ? "Keep at least one Chapter" : "Delete this Chapter?"}</DialogTitle>
-      <DialogDescription>{state.unknown ? "The outcome is unknown. Check this exact attempt before another change or dismissal." : draft.chapters.length <= 1 ? "This Demo has only one Chapter. Add another Chapter before deleting this one." : `Remove “${selected.title}” and its ${selected.screens.length} Screens, including their Guides, from the Working Draft.`}</DialogDescription>
+      <DialogDescription>{state.unknown ? "The outcome is unknown. Check this exact attempt before another change or dismissal." : draft.chapters.length <= 1 ? "This Demo has only one Chapter. Add another Chapter before deleting this one." : `Remove “${selected.title}” and its ${selected.screens.length} Screens, including their Overlays, from the Working Draft.`}</DialogDescription>
       <div className={`demo-deletion-snapshots${!locked && needsReview && current ? " demo-deletion-comparing" : ""}`}>
         {describe(snapshot, selected, state.unknown ? "Last confirmed before request" : "Reviewed Chapter")}
         {!locked && needsReview && current && describe(draft, current, "Current Chapter for fresh review")}
       </div>
       {consequences && after && <div className="demo-reviewed-gap"><strong>Navigation after this deletion</strong>
-        {consequences.nextChanges.length ? <ul>{consequences.nextChanges.map(change => <li key={change.overlayId}>“{name(change.screenId)}” · Guide “{screens.flatMap(screen => screen.overlays).find(guide => guide.id === change.overlayId)?.title}”: Next changes from “{name(change.beforeScreenId)}” to “{name(change.afterScreenId)}”.</li>)}</ul> : <p>Surviving Guides keep their resolved Next targets.</p>}
+        {consequences.nextChanges.length ? <ul>{consequences.nextChanges.map(change => <li key={change.overlayId}>“{name(change.screenId)}” · Overlay “{screens.flatMap(screen => screen.overlays).find(guide => guide.id === change.overlayId)?.title}”: Next changes from “{name(change.beforeScreenId)}” to “{name(change.afterScreenId)}”.</li>)}</ul> : <p>Surviving navigation actions keep their resolved Next targets.</p>}
         <p>{consequences.start.beforeScreenId !== consequences.start.afterScreenId ? `Demo start changes from “${name(consequences.start.beforeScreenId)}” to “${name(consequences.start.afterScreenId)}”.` : `Demo start stays “${name(consequences.start.beforeScreenId)}”.`}</p>
         <DemoNavigationIssues draft={after} issues={consequences.after.issues} />
       </div>}
-      <p>The full Chapter, its ordered Screens and all Guides remain available for Undo and retained history. Original images stay in Project Media. Existing Publications stay unchanged.</p>
+      <p>The full Chapter, its ordered Screens and all Overlays remain available for Undo and retained history. Original images stay in Project Media. Existing Publications stay unchanged.</p>
       {!locked && draft.chapters.length <= 1 && <p className="form-error" role="alert">Keep at least one Chapter. Add another Chapter before deleting this one.</p>}
       {!locked && !current && <p className="form-error" role="alert">This Chapter is no longer available. Cancel and choose another Chapter.</p>}
       {!locked && needsReview && current && draft.chapters.length > 1 && <div className="form-error demo-move-stale-review" role="alert"><p>The Chapter, its Screens or reviewed navigation changed. Review the current whole Chapter before confirming again.</p>

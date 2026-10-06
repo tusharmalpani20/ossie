@@ -37,7 +37,7 @@ const reviewKey = (draft: DemoDraft, chapterId: string) =>
       overlays: screen.overlays.map(guide => ({
         id: guide.id,
         title: guide.title,
-        destination: guide.destination,
+        ...(guide.type !== "highlight" ? { destination: guide.destination } : {}),
       })),
     })),
   }));
@@ -251,7 +251,7 @@ export function DemoChapterMoveDialog({
         {consequences.nextChanges.length ? <ul>{consequences.nextChanges.map(change => {
           const guide = snapshot.chapters.flatMap(chapter => chapter.screens)
             .flatMap(screen => screen.overlays).find(guide => guide.id === change.overlayId);
-          return <li key={change.overlayId}>“{screenName(snapshot, change.screenId)}” · Guide “{guide?.title}”:
+          return <li key={change.overlayId}>“{screenName(snapshot, change.screenId)}” · Overlay “{guide?.title}”:
             Next changes from “{screenName(snapshot, change.beforeScreenId)}” to “{screenName(snapshot, change.afterScreenId)}”.</li>;
         })}</ul> : <p>Resolved Next Screen targets stay the same.</p>}
         <p>{consequences.start.beforeScreenId !== consequences.start.afterScreenId
@@ -278,7 +278,7 @@ export function DemoChapterMoveDialog({
         This proposal belongs to an earlier Draft. Reconcile any unknown outcome before reopening the current Draft.
       </p>}
       {unchanged && !state.unknown && <p>Choose a different position to move this Chapter.</p>}
-      <p>Its Screens, Guides and original media stay attached. Existing Publications stay unchanged.</p>
+      <p>Its Screens, Overlays and original media stay attached. Existing Publications stay unchanged.</p>
       {state.unknown && <Button disabled={state.pending} variant="neutral" onClick={onCheck}>
         Check Chapter move outcome
       </Button>}

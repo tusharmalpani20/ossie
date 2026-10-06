@@ -11,7 +11,7 @@ import type { StructureView } from "./draft-structure-controller";
 // Only information used in the review participates; an unrelated Summary edit is harmless.
 const reviewKey = (draft: DemoDraft, screenId: string) => JSON.stringify(draft.chapters.map(chapter => ({
   id: chapter.id, title: chapter.title, screens: chapter.screens.map(screen => screen.id === screenId ? screen : {
-    id: screen.id, title: screen.title, overlays: screen.overlays.map(guide => ({ id: guide.id, title: guide.title, destination: guide.destination })),
+    id: screen.id, title: screen.title, overlays: screen.overlays.map(guide => ({ id: guide.id, title: guide.title, ...(guide.type !== "highlight" ? { destination: guide.destination } : {}) })),
   }),
 })));
 
@@ -113,7 +113,7 @@ export function DemoScreenMoveDialog({ draft, screenId, state, stale, onPrepare,
         contextKey={`${scopeKey}:${to.chapterId}:${reviewKey(draft, screenId)}`}
         onGestureStart={onGestureStart} onChoose={at => choose(to.chapterId, at)} />
       {consequences && <div className="demo-reviewed-gap"><strong>Navigation after this move</strong>
-        {consequences.nextChanges.length ? <ul>{consequences.nextChanges.map(change => <li key={change.overlayId}>“{name(snapshot, change.screenId)}” · Guide “{snapshot.chapters.flatMap(chapter => chapter.screens).flatMap(screen => screen.overlays).find(guide => guide.id === change.overlayId)?.title}”: Next changes from “{name(snapshot, change.beforeScreenId)}” to “{name(snapshot, change.afterScreenId)}”.</li>)}</ul> : <p>Resolved Next Screen targets stay the same.</p>}
+        {consequences.nextChanges.length ? <ul>{consequences.nextChanges.map(change => <li key={change.overlayId}>“{name(snapshot, change.screenId)}” · Overlay “{snapshot.chapters.flatMap(chapter => chapter.screens).flatMap(screen => screen.overlays).find(guide => guide.id === change.overlayId)?.title}”: Next changes from “{name(snapshot, change.beforeScreenId)}” to “{name(snapshot, change.afterScreenId)}”.</li>)}</ul> : <p>Resolved Next Screen targets stay the same.</p>}
         {<p>{consequences.start.beforeScreenId !== consequences.start.afterScreenId ? `Demo start changes from “${name(snapshot, consequences.start.beforeScreenId)}” to “${name(snapshot, consequences.start.afterScreenId)}”.` : `Demo start stays “${name(snapshot, consequences.start.beforeScreenId)}”.`}</p>}
         <DemoNavigationIssues draft={previewDemoScreenMove(snapshot, { screenId, from, to })} issues={consequences.after.issues} />
       </div>}
@@ -121,7 +121,7 @@ export function DemoScreenMoveDialog({ draft, screenId, state, stale, onPrepare,
         {!anchorMissing && <>{describe(draft, candidate, "Current position for review")}<Button variant="neutral" disabled={disabled || stale} onClick={() => void prepare(true)}>Review current position</Button></>}
       </div>}
       {stale && <p className="content-note" role="status">This proposal belongs to an earlier Draft. Reconcile any unknown outcome before reopening the current Draft.</p>}
-      <p>The screenshot and Guides stay attached to this Screen.</p>
+      <p>The screenshot and Overlays stay attached to this Screen.</p>
       {state.unknown && <Button disabled={state.pending} variant="neutral" onClick={onCheck}>Check Screen move outcome</Button>}
       {(error || state.error) && <p className="form-error" role="alert">{error || state.error}</p>}
       </div>

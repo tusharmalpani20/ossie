@@ -40,7 +40,7 @@ export function DemoScreenDuplicateDialog({ projectId, draft, screenId, state, s
     const preview = demoScreenDuplicationPreview(snapshot, screenId, to, previewIds.current.screen, previewIds.current.guides.slice(0, selected.overlays.length));
     const before = demoNavigation(snapshot), after = demoNavigation(preview);
     const copy = preview.chapters.flatMap(chapter => chapter.screens).find(screen => screen.id === previewIds.current.screen)!;
-    const copiedNext = copy.overlays.flatMap(guide => guide.destination.type === 'next'
+    const copiedNext = copy.overlays.flatMap(guide => guide.type !== 'highlight' && guide.destination.type === 'next'
         ? [{ id: guide.id, title: guide.title, targetScreenId: after.next.find(next => next.overlayId === guide.id)!.targetScreenId }] : []);
     const nextChanges = before.next.flatMap(previous => {
         const target = after.next.find(next => next.overlayId === previous.overlayId)!.targetScreenId;
@@ -58,8 +58,8 @@ export function DemoScreenDuplicateDialog({ projectId, draft, screenId, state, s
             <div className="demo-deletion-media"><DemoScreenStage projectId={projectId} screen={screen} resetKey={key} onFailure={onFailure}
                 onReady={trackReady ? (_id, ready) => setLoadedKey(previous => ready ? key : previous === key ? null : previous) : undefined} />
                 <div><p>Same original image · {screen.width} × {screen.height} · Fit: contain</p><p><strong>Screenshot description:</strong> <span className="demo-guide-body">{screen.altText}</span></p></div></div>
-            {screen.overlays.length ? <><strong>{screen.overlays.length} visible {screen.overlays.length === 1 ? 'Guide' : 'Guides'}, copied in order</strong>
-                <ol>{screen.overlays.map(guide => <li key={guide.id}><DemoRetainedGuideReview draft={value} guide={guide} /></li>)}</ol></> : <p>No visible Guides to copy. The new Screen will contain the screenshot only.</p>}
+            {screen.overlays.length ? <><strong>{screen.overlays.length} visible {screen.overlays.length === 1 ? 'Overlay' : 'Overlays'}, copied in order</strong>
+                <ol>{screen.overlays.map(guide => <li key={guide.id}><DemoRetainedGuideReview draft={value} guide={guide} /></li>)}</ol></> : <p>No visible Overlays to copy. The new Screen will contain the screenshot only.</p>}
         </div>;
     }
     async function prepare(refresh: boolean) {
@@ -88,7 +88,7 @@ export function DemoScreenDuplicateDialog({ projectId, draft, screenId, state, s
         <DialogContent className="demo-screen-move-dialog demo-screen-delete-dialog" initialFocus={heading} showCloseButton={!locked}
             finalFocus={() => confirmed.current ? false : trigger.current?.isConnected && trigger.current.getClientRects().length ? trigger.current : document.getElementById('demo-selected-heading')}>
             <DialogTitle ref={heading} tabIndex={-1}>{state.unknown ? 'Copy not confirmed' : needsReview ? 'Source or position changed' : 'Duplicate Screen?'}</DialogTitle>
-            <DialogDescription>{state.unknown ? 'The retained proposal may already be saved. Check its exact outcome before continuing.' : 'Copy this Screen and its visible Guides into a reviewed Chapter position.'}</DialogDescription>
+            <DialogDescription>{state.unknown ? 'The retained proposal may already be saved. Check its exact outcome before continuing.' : 'Copy this Screen and its visible Overlays into a reviewed Chapter position.'}</DialogDescription>
             <div className="demo-move-positions">{describeGap(snapshot, to, 'Reviewed destination')}{!locked && needsReview && candidate && describeGap(draft, candidate, 'Current position for fresh review')}</div>
             <div className="demo-move-controls"><label>Destination Chapter<Select value={to.chapterId} items={snapshot.chapters.map(chapter => ({ value: chapter.id, label: chapter.title }))}
                 disabled={locked || stale || needsReview || !connected} onValueChange={id => { if (id) choose(demoScreenDuplicationGap(snapshot, id, 0)); }}>
@@ -102,12 +102,12 @@ export function DemoScreenDuplicateDialog({ projectId, draft, screenId, state, s
                 {!locked && needsReview && current && describeSource(draft, current, 'Current source for fresh review', false)}
             </div>
             <div className="demo-reviewed-gap"><strong>Navigation after duplication</strong>
-                {nextChanges.length ? <ul>{nextChanges.map(change => <li key={change.overlayId}>{name(snapshot, change.screenId)} · Guide “{snapshot.chapters.flatMap(chapter => chapter.screens).flatMap(screen => screen.overlays).find(guide => guide.id === change.overlayId)?.title}”: Next changes from {name(snapshot, change.targetScreenId)} to {name(preview, change.afterScreenId)}.</li>)}</ul> : <p>Existing Guides keep their resolved Next targets.</p>}
-                {copiedNext.map(guide => <p key={guide.id}>Copied Guide “{guide.title}”: Next resolves to {name(preview, guide.targetScreenId)}.</p>)}
+                {nextChanges.length ? <ul>{nextChanges.map(change => <li key={change.overlayId}>{name(snapshot, change.screenId)} · Overlay “{snapshot.chapters.flatMap(chapter => chapter.screens).flatMap(screen => screen.overlays).find(guide => guide.id === change.overlayId)?.title}”: Next changes from {name(snapshot, change.targetScreenId)} to {name(preview, change.afterScreenId)}.</li>)}</ul> : <p>Existing navigation actions keep their resolved Next targets.</p>}
+                {copiedNext.map(guide => <p key={guide.id}>Copied Overlay “{guide.title}”: Next resolves to {name(preview, guide.targetScreenId)}.</p>)}
                 <p>{before.startScreenId === after.startScreenId ? `Demo start stays ${name(snapshot, before.startScreenId)}.` : `Demo start changes from ${name(snapshot, before.startScreenId)} to ${name(preview, after.startScreenId)}.`}</p>
                 <DemoNavigationIssues draft={preview} issues={after.issues} />
             </div>
-            <p>The source stays in order. The copy keeps its exact title and visible Guide text, position, appearance and actions. Independently hidden Guides are excluded.</p>
+            <p>The source stays in order. The copy keeps its exact title and visible Overlay names, text, geometry, appearance and actions. Independently hidden Overlays are excluded.</p>
             <p>The copy shares the same immutable original image; no new file is created. Explicit self-Screen links point to the copy. Other explicit destinations, inbound source links and Publications stay unchanged.</p>
             {!locked && unavailable && <p className="form-error" role="alert">The source, destination Chapter or position anchor is unavailable. Cancel and choose again.</p>}
             {!locked && !unavailable && (needsReview || revision === null) && <div className="demo-move-stale-review"><p>{needsReview ? 'Your original source and position remain above. Review the current source and position before confirming.' : 'Review the full source and this adjacent position before duplicating.'}</p>
