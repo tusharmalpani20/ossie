@@ -12,6 +12,7 @@ import {
 } from "@ossie/ui/components/select";
 import { Input } from "@ossie/ui/components/input";
 import { ProjectsLibrary, ProjectScreen } from "./Projects";
+import { OrganizationOverview } from "./OrganizationOverview";
 import { OrganizationMembers } from "./OrganizationMembers";
 import { OrganizationAppearance } from "./OrganizationAppearance";
 import {
@@ -43,7 +44,7 @@ export function App() {
   const returnPath = requestedReturn?.startsWith("/?")
     ? requestedReturn
     : "/?tab=projects";
-  const tab = new URLSearchParams(route.split("?")[1]).get("tab") || "projects";
+  const tab = new URLSearchParams(route.split("?")[1]).get("tab") || "home";
   const [session, setSession] = useState<Session | null>(null);
   const [unavailableProject, setUnavailableProject] = useState<string | null>(null);
   const projectRestricted = !!projectId && unavailableProject === projectId;
@@ -374,6 +375,7 @@ export function App() {
                 className="workspace-navigation"
                 aria-label="Organization navigation"
               >
+                <Button variant={tab === "home" && !projectId ? "default" : "neutral"} onClick={() => navigate("/?tab=home")}>Overview</Button>
                 <Button
                   variant={
                     tab === "projects" && !projectId ? "default" : "neutral"
@@ -476,6 +478,11 @@ export function App() {
                   onSessionRefresh={() => void refresh()}
                   onAccessLost={() => forgetOrganization(organization.id)}
                 />
+              ) : tab === "home" ? (
+                <OrganizationOverview key={organization.id} organization={organization} actorUserId={session.user!.id}
+                  onOpenProject={project => navigate(`/projects/${project.id}?from=${encodeURIComponent(location.pathname + location.search)}`)}
+                  onOpenContent={content => navigate(`/projects/${content.projectId}?view=${content.kind === "document" ? "documents" : "demos"}&contentId=${content.id}&from=${encodeURIComponent(location.pathname + location.search)}`)}
+                  onAccessLost={() => forgetOrganization(organization.id)} />
               ) : (
                 <ProjectsLibrary
                   key={organization.id}

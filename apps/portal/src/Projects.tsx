@@ -74,10 +74,12 @@ export function ProjectsLibrary({
   organization,
   onOpen,
   onAccessLost,
+  embedded = false,
 }: {
   organization: Organization;
   onOpen: (project: Project) => void;
   onAccessLost: () => void;
+  embedded?: boolean;
 }) {
   const route = useBrowserLocation();
   const params = new URLSearchParams(route.split("?")[1]);
@@ -89,7 +91,7 @@ export function ProjectsLibrary({
   const role = ["owner", "member"].includes(params.get("role") || "")
     ? params.get("role")!
     : "all";
-  const status = params.get("status") === "deleted" ? "deleted" : "active";
+  const status = !embedded && params.get("status") === "deleted" ? "deleted" : "active";
   const sort = params.get("sort") === "name" ? "name" : "updated";
   const [search, setSearch] = useState(query);
   const [loadedResult, setResult] = useState<ProjectPage | null>(null);
@@ -100,6 +102,7 @@ export function ProjectsLibrary({
   const [denied, setDenied] = useState(false);
   const [retry, setRetry] = useState(0);
   const [create, setCreate] = useState(false);
+  const Heading = embedded ? "h2" : "h1";
   const heading = useRef<HTMLHeadingElement>(null);
   const focusAfterPage = useRef(false);
   const scopeKey = organization.id;
@@ -107,7 +110,8 @@ export function ProjectsLibrary({
   accessRef.current = onAccessLost;
   function update(updates: Record<string, string>, replace = false) {
     const next = new URLSearchParams(location.search);
-    next.set("tab", "projects");
+    next.set("tab", embedded ? "home" : "projects");
+    if (embedded) next.delete("status");
     for (const [k, v] of Object.entries(updates)) {
       if (v) next.set(k, v);
       else next.delete(k);
@@ -176,16 +180,16 @@ export function ProjectsLibrary({
     <section className="projects-library">
       <div className="collection-heading">
         <div>
-          <h1 ref={heading} tabIndex={-1}>
+          <Heading ref={heading} tabIndex={-1}>
             {status === "deleted" ? "Deleted Projects" : "Projects"}
-          </h1>
+          </Heading>
           <p>
             {status === "deleted"
               ? "Find Projects you own or manage and review their recovery deadlines."
               : "Find the work your Organization is building."}
           </p>
         </div>
-        {status === "active" && (
+        {!embedded && status === "active" && (
           <Button disabled={denied} onClick={() => setCreate(true)}>
             New Project
           </Button>
@@ -231,7 +235,7 @@ export function ProjectsLibrary({
                 )}
               </div>
             </div>
-            <SelectControl
+            {!embedded && <SelectControl
               id="project-status"
               label="Status"
               value={status}
@@ -242,7 +246,7 @@ export function ProjectsLibrary({
               onChange={(value) =>
                 update({ status: value, page: "1", role: "all" })
               }
-            />
+            />}
             <SelectControl
               id="project-role"
               label="Role"
@@ -309,7 +313,7 @@ export function ProjectsLibrary({
                       : "Projects keep your Documents, Demos, media, and teammates together."
                   }
                 >
-                  {status === "active" && (
+                  {!embedded && status === "active" && (
                     <Button onClick={() => setCreate(true)}>
                       Create Project
                     </Button>
@@ -412,7 +416,7 @@ export function ProjectsLibrary({
           )}
         </div>
       )}
-      <CreateProject
+      {!embedded && <CreateProject
         open={create}
         organization={organization}
         onClose={() => setCreate(false)}
@@ -421,7 +425,7 @@ export function ProjectsLibrary({
           onOpen(project);
         }}
         onAccessLost={onAccessLost}
-      />
+      />}
     </section>
   );
 }
@@ -445,7 +449,7 @@ function CollectionState({
     </div>
   );
 }
-function CreateProject({
+export function CreateProject({
   open,
   organization,
   onClose,

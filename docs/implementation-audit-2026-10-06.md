@@ -50,8 +50,10 @@ code that is present and mounted. This audit starts no application/SQL/browser.
    tags are empty in [draft types](../packages/shared/src/draft-types.ts). Demo cover
    is also fixed null. Required editing/persistence is absent, beyond working
    title/summary. PDF's title cover-page option is a different implemented feature.
-6. **Organization/Project overview completion.** Organization home currently routes
-   to ProjectsLibrary, without required recent Documents/Demos/member-count overview.
+6. **Project overview completion.** Organization home now mounts authorized Project/
+   Document/Demo/member totals, recent private work and the existing searchable
+   Project collection with New Project (plan106); bounded component verification
+   is separate from actual database acceptance.
    [ProjectScreen](../apps/portal/src/ProjectScreen.tsx) renders navigation/access cards;
    required recent activity and a clear create/capture entry remain absent.
 
@@ -75,11 +77,16 @@ code that is present and mounted. This audit starts no application/SQL/browser.
   reconnect and database-down/media-full/failed-migration recipe are unfinished.
 - **Remote delivery:** small local commits exist; push/deployment remain restricted.
   No remote checkpoint or production-ready release is claimed.
+- **Local database schema:** the fresh plan106 read-only EXPLAIN connected to the
+  configured local PostgreSQL but failed with SQLSTATE42703: `contents.deleted_at`
+  is absent. Both plan105 recents and plan106 overview require that lifecycle
+  column. No migration, filter weakening or application write was performed;
+  the previously recorded migration restriction still limits actual acceptance.
 
 ## Evidence and ongoing work
 
 Latest required `bun run check` exits 0 in
-/tmp/ossie-recents105-final-workspace.log; that command runs workspace
+/tmp/ossie-overview106-polish-workspace.log; that command runs workspace
 typechecks and builds, not the complete test suite. Selected meaningful test and
 runtime evidence is recorded by each slice. Current source audits are retained in
 /tmp/ossie-progress-audit-2026-10-06. Some older raw browser/SQL artifacts are absent
