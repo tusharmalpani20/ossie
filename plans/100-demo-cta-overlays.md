@@ -413,3 +413,34 @@ barriers, invalid/stale/hidden/Guide target refusal, raw geometry denial and fin
 lease/session rollback. Reconcile History/Audit/receipt/claim counts against
 independent declared actions and full snapshots; hash original and thumbnail
 bytes. Runtime acceptance remains pending until execution and terminal proof.
+
+## Actual isolated CTA Save acceptance107 — 2026-10-06
+
+Seven actual HTTP/provider/PostgreSQL cases pass with279 assertions. Member
+coupled Save and source-linked Undo/Redo preserve padded labels, Guide payload,
+native CTA/text/rectangle/destination container identities and original plus
+thumbnail bytes. Immutable source rows and independently computed canonical
+proposal digests match declared originals and inverses. Exact POST replay/GET
+returns the actor's receipt after fresh authority; other actor receipts, mismatched
+proposals/generations, outsiders and removed membership cannot bypass scope.
+
+Guide/hidden/stale/unsafe/malformed Saves leave full authoring snapshots unchanged.
+Two peer label autosaves survive successful Save Undo/Redo. Foreign Save, CTA
+hide/restore and Screen hide/restore round trips fence the old inverse even when
+the visible bundle returns to the same value. Raw invalid geometry and equal-value
+ownership writes are rejected by the actual persistence entry point. Final
+lease failure and session expiry callbacks are reached after transaction writes;
+all encoded state, History/Audit/receipt/watermark/claim and Project observables
+roll back. History revisions, actors, canonical native decoding and exact media
+claims reconcile against the declared actions in each synthetic scenario.
+
+Runtime0697dfa7-2439-4a7e-99d2-736f04bc7df5, rootPID118602/testPID118609,
+started06:19:31.445Z, fixed deadline06:29:31.445Z, terminal06:19:39.147Z exit0
+with expiredfalse. Schema ossie_cta_save_107_fc6a5ed43a2a4c538b7f0bd828835e61,
+owned media and listeners all cleaned; failuresempty. Artifact identity/log/
+fixture-terminal/terminal/source hashes remain /tmp/ossie-cta-save-107-run.
+Literal001–056+059–062 only; no057/058 or older fixture was touched. Never
+restart107. Source fixture checkpointca588db. Raw rejection used persistence
+rather than WebSocket transport; full purge, new-generation retirement, capture,
+public publication and actual Save UI/browser recovery remain outside this test.
+No uncommitted transaction rows were exposed to an external observer.
