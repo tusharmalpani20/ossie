@@ -8,6 +8,8 @@ export { getDocumentBody, insertDocumentText, type DocumentTextAnchor } from "./
 export { draftBodyLink, materializeDraftBody, DRAFT_BODY_MAX_CHARACTERS, DRAFT_BODY_MAX_NODES, DRAFT_BODY_MAX_DEPTH } from "./draft-body-validation";
 export { ActorDraftUndo, createDraftUndoDeleteFilter, editDraftLabel, getDraftLabel, draftLabelAllowsEmpty, draftLabelMaximum, type DraftLabelPath } from "./draft-editing";
 export { editDocumentStepSource } from "./document-step-source";
+export { editDocumentMetadata } from "./document-metadata-editing";
+export { validateDocumentMetadata } from "./draft-validation";
 export { draftSource as validateDraftSourceUrl } from "./draft-validation";
 export { getDraftGuideAppearanceMap, getDraftGuideAppearance, editDraftGuideAppearance } from './demo-guide-appearance';
 export { buildBlankDraft, buildCaptureDraft, decodeDraft, DraftValidationError, DRAFT_MAX_ACTIONS, DRAFT_MAX_STATE_BYTES, DRAFT_MAX_CANONICAL_BYTES } from "./draft";

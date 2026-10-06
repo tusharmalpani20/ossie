@@ -63,16 +63,21 @@ function documentLocale(value: unknown): string {
   } catch { return invalidDraft(); }
   return value;
 }
-function documentTags(value: unknown): string[] {
-  const values = array(value).toArray();
+function documentTags(values: unknown): string[] {
+  if (!Array.isArray(values)) return invalidDraft();
   if (values.length > 20) return invalidDraft();
-  const tags = values.map(value => {
+  const tags = Array.from(values, value => {
     const tag = draftString(value, 1, 80);
     if (tag !== tag.trim() || /[\u0000-\u001f\u007f-\u009f]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(tag)) return invalidDraft();
     return tag;
   });
   if (new Set(tags).size !== tags.length) return invalidDraft();
   return tags;
+}
+export function validateDocumentMetadata(value: unknown): import("./draft-types").DocumentMetadata {
+  if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).length !== 2 || Object.keys(value).some(key => key !== "locale" && key !== "tags")) return invalidDraft();
+  const fields = value as Record<string, unknown>;
+  return { locale: documentLocale(fields.locale), tags: documentTags(fields.tags) };
 }
 function ordered(value: unknown, records: Y.Map<unknown>): string[] {
   const ids = array(value).toArray().map(draftId);
@@ -318,7 +323,7 @@ export function materializeDraft(doc: Y.Doc): Draft {
   const inactiveSections: {id:string;title:string;blocks:string[]}[] = [];
   if (kind === "document") {
     const locale = documentLocale(root.get("locale")); literal(root.get("icon"), null);
-    const tags = documentTags(root.get("tags")), sectionRecords = records(root.get("sections")), blockRecords = records(root.get("blocks"));
+    const tags = documentTags(array(root.get("tags")).toArray()), sectionRecords = records(root.get("sections")), blockRecords = records(root.get("blocks"));
     const sectionIds = ordered(root.get("sectionOrder"), sectionRecords);
     if (!sectionIds.length) return invalidDraft();
     const usedSections = new Set(sectionIds), usedBlocks = new Set<string>();
