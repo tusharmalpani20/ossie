@@ -742,3 +742,43 @@ media/upload receipts, claims and both final refusal no-ops. It has no runtime
 observations yet and supplies no provider-specific native or UI/focus proof.
 The next step remains actual mounted acceptance against the reviewed Doop frames,
 followed by identity-bound terminal cleanup and independent reconciliation.
+
+
+## Actual full-editor attempt123: connection refusal, no authoring acceptance
+
+The sole sealed123 launch92dd51e2-1c22-4ed1-b4e7-98193c6089c0 used runner975479/
+child975540 and the fresh schema
+ossie_text_note_editor_123_03dbd36522664f52ac027e17ae4d909f. Its immutable deadline
+was2026-10-06T12:15:16.444Z. Both disposable accounts signed in through normal
+production portal controls and loaded the saved Demo. Both then opened the actual
+editor, but neither reached synced state. No authoring action was attempted.
+The selected authenticated WebSocket upgrade returned503; PostgreSQL metadata
+showed no held collaboration-owner advisory lock. These are actual failures,
+not completed mounted Note acceptance. Desktop1280x800 and narrow390x844 failure
+screenshots were inspected; saved content/editor controls and sync-unconfirmed
+message are visible, but populated authoring/Doop alignment is not established.
+
+Complete selected authoritative observations opening-state.json and
+refused-opening-state.json are identical: revision1,History1,Audit1,no Note
+receipts, unchanged native data/media/claims. Root closed both owned browser
+sessions then requested exact owned stop. The stop HTTP response reset because
+the listener closed; the authoritative runner nevertheless exited0 with matching
+terminal identity and five true cleanup flags, no failures. Close finished at
+12:10:57.970Z, before the unchanged deadline. Owned media and private inputs are
+absent; all851 sealed source/48 built asset hashes still match.123 is terminal.
+
+A bounded metadata-only diagnostic with own random session advisory keys found
+that a reserved SQL connection configured idleTimeout1 could not query after
+1.7seconds idle; idleTimeout0 retained the same backend PID and its own lock.
+No table/schema/data mutation or global owner-lock acquisition occurred in this
+diagnostic. Source review identifies a fixture mismatch: http123.ts explicitly
+uses idleTimeout10 for the pool holding the lease, whereas production database.ts
+uses new SQL(url); installed bun-types documents idleTimeout/maxLifetime defaults
+as0. The idle loss is supported by driver evidence, source and the observed503;
+no claim that the production defaults have this defect is warranted.
+
+Fresh124 preparation corrects the fixture to production-equivalent no automatic
+pool expiry, retains finite query/connect/lock timeouts and fixed outer lifetime,
+and adds an explicit twelve-second idle ownership gate before browser readiness.
+No global lease key/ownership guard, heartbeat or reacquisition behavior changes.
+The declared sixteen-revision authoring sequence still requires actual execution.
