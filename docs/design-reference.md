@@ -1033,3 +1033,17 @@ authorization and persistence acceptance are recorded separately in plan100.
 | Selected outline, local unsaved inspector | `JYkZjSPN4_` | `xqws2o6d6_` | Named Website redesign target; optional plaintext tooltip; outline/emphasis/semantic color; precise geometry; Cancel and Save Highlight. |
 
 Root inspected both actual Doop screenshots after correcting clipped desktop help, the narrow font fallback and the gold stage outline. Fit, spacing, hierarchy, contrast, alignment, realistic content and original octopus branding were reviewed. These populated static references specify future authoring controls; the initial code checkpoint only supports strict retained Highlights and read-only rendering. Loading, failure, stale and unknown authoring variants and persisted browser acceptance remain required. See [plan101](../plans/101-demo-highlight-overlays.md).
+
+## Highlight101 recovery references
+
+Root inspected all eight actual screenshots. Fit: fields/help and44px footer actions clear the frame edges. Spacing: compact appearance and position groups remain distinct. Hierarchy: state heading precedes retained proposal. Contrast: theme ink and explicit warning/error treatments remain readable. Alignment: repeated three-option/four-coordinate rows share edges. Realism: Website redesign, named Screen and current saved comparison. Brand: original octopus/Ossie Pop. These static references establish target anatomy; they do not prove mounted behavior.
+
+| Frame | IDs | Reviewed scope |
+| --- | --- | --- |
+
+| Demo Highlight · unknown Save · desktop/narrow | `oe2oixOGFV` / `phZuH4-rcX` | 1280×800 / 390×844. Locked full proposal, explicit Check outcome and disabled Cancel; no resend. |
+| Demo Highlight · stale review · desktop/narrow | `yQXDnoSyyy` / `GBbwU0x36l` | Retained proposal, current saved comparison, explicit fresh review. |
+| Demo Highlight · invalid geometry · desktop/narrow | `f85U3OZ1nT` / `CckixfKBwF` | Source-bound error, named Width focus/help and unavailable Save. |
+| Demo Highlight · definite failure · desktop/narrow | `fbnytnNcxz` / `06pYKDaIHV` | Retained fields, truthful failure, explicit Retry review. |
+
+Highlight Delete adapts inspected destructive CTA frames `SRg1Ik0AuL` / `T2Rw4e2krv` with the Highlight selected references `JYkZjSPN4_` / `xqws2o6d6_`. It presents full literal visual payload and exact mixed gap, without CTA destination fields. No dedicated Highlight Delete frame is claimed.

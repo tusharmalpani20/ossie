@@ -564,3 +564,17 @@ static/runtime boundaries are in [the design reference](design-reference.md#cta-
 ### Demo Highlight outline references
 
 Selected outline desktop `JYkZjSPN4_` and narrow `xqws2o6d6_` are actual-screenshot-reviewed populated targets. [Design reference](design-reference.md#demo-highlight-outline-references--slice101) records the corrections and static/runtime boundary. Dedicated authoring and remaining states are pending.
+
+## Highlight101 recovery references
+
+Root inspected all eight actual screenshots. Fit: fields/help and44px footer actions clear the frame edges. Spacing: compact appearance and position groups remain distinct. Hierarchy: state heading precedes retained proposal. Contrast: theme ink and explicit warning/error treatments remain readable. Alignment: repeated three-option/four-coordinate rows share edges. Realism: Website redesign, named Screen and current saved comparison. Brand: original octopus/Ossie Pop. These static references establish target anatomy; they do not prove mounted behavior.
+
+| Frame | IDs | Reviewed scope |
+| --- | --- | --- |
+
+| Demo Highlight · unknown Save · desktop/narrow | `oe2oixOGFV` / `phZuH4-rcX` | 1280×800 / 390×844. Locked full proposal, explicit Check outcome and disabled Cancel; no resend. |
+| Demo Highlight · stale review · desktop/narrow | `yQXDnoSyyy` / `GBbwU0x36l` | Retained proposal, current saved comparison, explicit fresh review. |
+| Demo Highlight · invalid geometry · desktop/narrow | `f85U3OZ1nT` / `CckixfKBwF` | Source-bound error, named Width focus/help and unavailable Save. |
+| Demo Highlight · definite failure · desktop/narrow | `fbnytnNcxz` / `06pYKDaIHV` | Retained fields, truthful failure, explicit Retry review. |
+
+Highlight Delete adapts inspected destructive CTA frames `SRg1Ik0AuL` / `T2Rw4e2krv` with the Highlight selected references `JYkZjSPN4_` / `xqws2o6d6_`. It presents full literal visual payload and exact mixed gap, without CTA destination fields. No dedicated Highlight Delete frame is claimed.
