@@ -153,4 +153,6 @@ export * from "./draft-body-canonical";
 
 export * from './demo-text-note-lifecycle';
 export * from './demo-text-note-operations';
+export * from './demo-text-note-save';
+export * from './demo-text-note-save-operations';
 export {getDemoTextNoteBody} from './demo-text-note-editing';
