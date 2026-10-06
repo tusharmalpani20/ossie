@@ -1,3 +1,5 @@
+import type {DemoTextNoteSaveProposal} from '@ossie/shared';
+import {readDemoTextNoteSaveOperation,commitDemoTextNoteSaveOperation} from './demo-text-note-saves';
 import type {DemoTextNoteProposal} from '@ossie/shared';
 import {readDemoTextNoteOperation,commitDemoTextNoteOperation} from './demo-text-note-operations';
 import type {DemoHighlightSaveProposal} from '@ossie/shared';
@@ -525,6 +527,12 @@ export async function createCollaboration(db: SQL, origin?: string, storageOptio
     },
     async changeDemoCtaSaveOperation(auth:Session,contentId:string,operationId:string,proposal:DemoCtaSaveProposal){
       return mutateScreenshotRoom(auth,contentId,proposal.generation,revision=>commitDemoCtaSaveOperation(db,auth,contentId,operationId,proposal,revision,()=>lease!.check()));
+    },
+    async readDemoTextNoteSaveOperation(auth:Session,contentId:string,generation:number,operationId:string){
+      return inRoom(`draft:${contentId}:${generation}`,()=>readDemoTextNoteSaveOperation(db,auth,contentId,generation,operationId,()=>lease!.check()));
+    },
+    async changeDemoTextNoteSaveOperation(auth:Session,contentId:string,operationId:string,proposal:DemoTextNoteSaveProposal){
+      return mutateScreenshotRoom(auth,contentId,proposal.generation,revision=>commitDemoTextNoteSaveOperation(db,auth,contentId,operationId,proposal,revision,()=>lease!.check()));
     },
     async readDemoTextNoteOperation(auth:Session,contentId:string,generation:number,operationId:string){
       return inRoom(`draft:${contentId}:${generation}`,()=>readDemoTextNoteOperation(db,auth,contentId,generation,operationId,()=>lease!.check()));

@@ -1,3 +1,4 @@
+import {demoTextNoteSaveRoutes} from './demo-text-note-save-routes';
 import {demoTextNoteRoutes} from './demo-text-note-routes';
 import {demoHighlightSaveRoutes} from './demo-highlight-save-routes';
 import {demoHighlightRoutes} from './demo-highlight-routes';
@@ -144,6 +145,8 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
       if(demoHighlightSaveResponse)return demoHighlightSaveResponse;
       const demoCtaSaveResponse=await demoCtaSaveRoutes(request,auth,documentMoves,configuredOrigin);
       if(demoCtaSaveResponse)return demoCtaSaveResponse;
+      const demoTextNoteSaveResponse=await demoTextNoteSaveRoutes(request,auth,documentMoves,configuredOrigin);
+      if(demoTextNoteSaveResponse)return demoTextNoteSaveResponse;
       const demoTextNoteResponse=await demoTextNoteRoutes(request,auth,documentMoves,configuredOrigin);
       if(demoTextNoteResponse)return demoTextNoteResponse;
       const demoHighlightResponse=await demoHighlightRoutes(request,auth,documentMoves,configuredOrigin);
