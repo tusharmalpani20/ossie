@@ -48,7 +48,14 @@ export type DemoCta = {
   trigger: "click"; enabled: true; destination: DemoGuideDestination; style: "primary" | "neutral";
 };
 export type DemoCtaInput = Omit<DemoCta, "id" | "type" | "trigger" | "enabled">;
-export type DemoOverlay = DemoGuide | DemoCta;
+export type DemoHighlightRect = { x: number; y: number; width: number; height: number };
+export type DemoHighlight = {
+  id: string; type: "highlight"; title: string; tooltip: string; rect: DemoHighlightRect;
+  style: "outline" | "scrim"; intensity: "low" | "medium" | "high";
+  color: "primary" | "highlight"; enabled: true;
+};
+export type DemoHighlightInput = Omit<DemoHighlight, "id" | "type" | "enabled">;
+export type DemoOverlay = DemoGuide | DemoCta | DemoHighlight;
 export type DemoScreen = {
   id: string; title: string; assetId: string; altText: string; width: number; height: number;
   fit: "contain"; overlays: DemoOverlay[]; crop?: DocumentCrop;

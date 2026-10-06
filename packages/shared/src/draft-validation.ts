@@ -3,7 +3,7 @@ import {validateDemoGuideDestination} from './demo-guide-destination';
 import * as Y from "yjs";
 import { validateDocumentAnnotations, validateDocumentCrop } from "./document-annotations";
 import { materializeDraftBody } from "./draft-body-validation";
-import type { Draft, DocumentStep, DocumentText, DocumentCallout, DocumentHeader, DocumentDivider, DocumentGif, DocumentGifInput, DocumentSection, DemoGuide, DemoCta, DemoCtaRect, DemoOverlay, DemoScreen, DemoScreenInput, DemoChapter, DemoChapterInput } from "./draft-types";
+import type { Draft, DocumentStep, DocumentText, DocumentCallout, DocumentHeader, DocumentDivider, DocumentGif, DocumentGifInput, DocumentSection, DemoGuide, DemoCta, DemoCtaRect, DemoHighlight, DemoHighlightRect, DemoOverlay, DemoScreen, DemoScreenInput, DemoChapter, DemoChapterInput } from "./draft-types";
 
 export const DRAFT_MAX_ACTIONS = 200;
 export const DRAFT_MAX_STATE_BYTES = 2 * 1024 * 1024;
@@ -203,10 +203,38 @@ export function materializeDemoCta(id: string, value: unknown): DemoCta {
   const style = cta.get('style'); if (style !== 'primary' && style !== 'neutral') return invalidDraft();
   return { id, type: 'cta', title, accessibleText, rect, trigger: 'click', enabled: true, destination, style };
 }
+/** Unicode scalar limits apply to Highlight labels; malformed UTF-16 never survives decoding. */
+export function validateDemoHighlightText(value: unknown, tooltip: boolean): string {
+  const result = draftString(value, tooltip ? 0 : 1, tooltip ? 8000 : 2000);
+  if ([...result].length > (tooltip ? 4000 : 1000) || (!tooltip && !result.trim()) ||
+      /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(result)) return invalidDraft();
+  return result;
+}
+export function validateDemoHighlightRect(value: unknown): DemoHighlightRect {
+  if (!value || typeof value !== 'object' || Array.isArray(value) || Reflect.ownKeys(value).length !== 4 ||
+      Reflect.ownKeys(value).some(key => typeof key !== 'string' || !['x','y','width','height'].includes(key))) return invalidDraft();
+  return validateDemoCtaRect(value);
+}
+export function materializeDemoHighlight(id: string, value: unknown): DemoHighlight {
+  const overlay = map(value, ['id','type','title','tooltip','rect','style','intensity','color','enabled','screenId','deleted']);
+  literal(overlay.get('id'), draftId(id)); literal(overlay.get('type'), 'highlight'); literal(overlay.get('enabled'), true);
+  draftId(overlay.get('screenId')); if (typeof overlay.get('deleted') !== 'boolean') return invalidDraft();
+  if (overlay.get('title') instanceof Y.XmlText || overlay.get('tooltip') instanceof Y.XmlText) return invalidDraft();
+  const title = validateDemoHighlightText(text(overlay.get('title'), 1, 2000), false);
+  const tooltip = validateDemoHighlightText(text(overlay.get('tooltip'), 0, 8000), true);
+  const rect = validateDemoHighlightRect(Object.fromEntries(map(overlay.get('rect'), ['x','y','width','height'])));
+  const style = overlay.get('style'), intensity = overlay.get('intensity'), color = overlay.get('color');
+  if (style !== 'outline' && style !== 'scrim' || intensity !== 'low' && intensity !== 'medium' && intensity !== 'high' ||
+      color !== 'primary' && color !== 'highlight') return invalidDraft();
+  return {id, type:'highlight', title, tooltip, rect, style, intensity, color, enabled:true};
+}
 export function materializeDemoOverlay(id: string, value: unknown): DemoOverlay {
-  return map(value).get('type') === 'cta' ? materializeDemoCta(id, value) : materializeDemoGuide(id, value);
+  const type = map(value).get('type');
+  if (type === 'highlight') return materializeDemoHighlight(id, value);
+  return type === 'cta' ? materializeDemoCta(id, value) : materializeDemoGuide(id, value);
 }
 function demoOverlayKeys(overlay: Y.Map<unknown>) {
+  if (overlay.get('type') === 'highlight') return ['type','title','tooltip','rect','style','intensity','color','enabled','screenId','deleted'];
   return overlay.get('type') === 'cta'
     ? ['type','title','accessibleText','rect','trigger','enabled','destination','style','screenId','deleted']
     : ['type','title','body','accessibleText','point','trigger','enabled','destination',...demoGuideAppearanceKeys(overlay),...(overlay.has('deleted') || overlay.has('screenId') ? ['screenId','deleted'] : [])];
