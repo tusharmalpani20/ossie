@@ -531,3 +531,42 @@ Create desktop/narrow Doop frames AfBsNh2LQX/f2qBlIy2_l were reinspected; readab
 Name/context and reachable footer anatomy fit both sizes. Fresh browser proof of
 the changed Create retry and parent retention remains pending; terminal117/118
 were not reused. No database/application migration or push ran.
+
+
+## Synthetic Add Note recovery browser119
+
+Fresh119 imported the production Add Note dialog and Stage with imageRetryKey.
+Parent orchestration, review and Create callbacks were explicitly synthetic;
+shared createDemoTextNote mutated only an in-memory Y.Doc. Desktop1280×800 reached
+the actual corrupt-image error with Add blocked and zero Create calls. A Name
+typed while unavailable survived in-dialog Retry; image onLoad restored readiness
+but required fresh review. A held asynchronous review then crossed an image
+readiness transition and was rejected even after readiness returned, preserving
+Name and rectangle with no review-accepted event or Create. The second failure
+arm did not reproduce another actual image error; that probe establishes the
+readiness epoch barrier, not repeat corrupt-image delivery.
+
+Narrow390×844 stale context kept the Name and x31%/y28%/width43%/height32% proposal
+visible, disabled Name/Add/fresh review and retained explicit Cancel. After the
+synthetic context returned, explicit fresh review and one Add produced exactly
+“Retained design review 119”,
+the original rectangle and an empty paragraph. Create calls remained zero until
+that explicit confirmation and then exactly one. Screenshots show readable
+context/Name and reachable44px footer controls; observed page overflow was false.
+Scoped axe reports22passes/0violations/1manual contrast incomplete for overlapped
+context paragraphs. No actual generation replacement, full parent/room/account,
+SQL, final authority/atomic audit or durable receipt acceptance is claimed.
+
+Evidence is retained in /tmp/ossie-note-create-recovery-119. Sole identity
+d9f786fd-dcff-43ae-a768-ecc3938d0396 stopped explicitly at10:45:01.487Z before the
+immutable10:53:30.530Z deadline. Owned named browser close/listener exit0 and
+terminal serverClosed:true/failure:null are confirmed.119 is terminal; no reuse.
+Visual review found binary floating point noise in the read-only Create source
+percentages; the subsequent display-only fix uses existing one-decimal position
+presentation without rounding canonical geometry or numeric Save inputs.
+
+The display repair is local070e463; focused existing review/numeric
+checks pass7tests/25assertions across2files, and required bun run check exits0 in
+/tmp/ossie-note-create-coordinate-display-check-102.log with existing bundle
+warnings. The119 browser screenshots precede this display-only change; the
+canonical geometry and exact numeric input contract are unchanged.

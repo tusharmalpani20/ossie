@@ -45,7 +45,11 @@ atomic database acceptance remain pending; fixture and static design gaps are
 recorded in the plan. A source follow-up retains unsent creation proposals on stale
 context and exposes screenshot Retry inside Add Note review without losing the
 Name. Pending/unknown generation regressions and final33/341 checks pass; required
-workspace check passes. Browser proof of this follow-up remains pending. This is
+workspace check passes. Synthetic browser119 now verifies in-dialog Retry retaining Name/rectangle,
+late-read readiness fencing, narrow stale gates and explicit fresh review before
+one in-memory Create. Scoped axe reports22passes/0violations/1qualified contrast
+incomplete; owned cleanup completed before the fixed deadline. Full parent and
+authenticated persistence proof remains pending. This is
 a checked foundation, not completed Text authoring. No migration, push or full-application completion is claimed.
 
 ## Demo Highlight authoring — slice101
