@@ -183,3 +183,54 @@ loss, touch/zoom/all themes and publication integration. Prior source/final requ
 check remains green; this increment changes documentation only. The complete
 application goal continues, all checkpoints remain local and denied boundaries
 remain unchanged.
+
+
+## Actual creation and peer-review checkpoint114
+
+Fresh isolated114 launched08:13:15.339Z, fixeddeadline08:33:15.339Z, with only owned
+`ossie_highlight_editor_114_7f58e52a9c6749578a60f2dd24598a49` and literal62 migrations
+001–056+059–064. All previous cohorts remain terminal; no denied057/058 or public
+mutation ran. Root alone launched runtime and own fresh Owner/Member browsers.
+
+Member retained a local full proposal while Owner changed the same Highlight.
+Actual fields preserved Member review 🐙 / Member retained proposal / outline /
+low / primary / rect .06,.4,.4,.25. Current saved comparison separately showed
+Owner current 🐙 / Owner reviewed value / scrim / high / primary / original rect.
+Save was replaced with explicit Review current Highlight; the complete before/after
+read-only snapshots of that fresh review are identical. Member Save then Undo
+restores the freshly reviewed Owner bundle; Redo restores the Member proposal.
+
+Member created New review area / Plain text target 🧭 / outline / medium /
+highlight / rect .3,.3,.3,.2 at the existing landscape end gap. Confirmed Create
+focuses its allocated Edit Highlight button. Sequential insertion Undo/Redo
+preserves that same map/title/tooltip/rect and returns focus to the same button.
+Keyboard placement ArrowRight then Escape cancels locally and returns Add Highlight
+focus; movement coordinates were not separately measured. An Owner local proposal
+also survives the peer's insertion Undo and receives explicit fresh review at390px;
+Cancel discards it without a commit.
+
+Root visually reviewed desktop1280×800 peer review, narrow390×844 Create and the
+settled narrow stale review against inspected Doop anatomy. No horizontal document
+overflow; fixed footer, grouped fields and internal scroll remain usable. The first
+immediate-resize stale screenshot captured the previous wide layout before it
+settled and is excluded from fit proof; the replacement awaits actual dialog bounds
+and fresh-review state. Scoped settled-narrow axe:24 passes/zero violations/one
+incomplete contrast rule. This is not exhaustive contrast/touch/zoom proof.
+
+Independent literal seven-action plan verifies every whole intermediate/final
+Draft, actor, proposal hash, immutable inverse root/latest fence, original and
+created native identity, protected upload metadata/file hashes and exact claims.
+Finalrevision8 has eight matching History/Audit rows, four Save receipts, three
+lifecycle receipts,18 claims and zero response faults/repeated Save POSTs. New
+native identities come only from the immediate post-Create revision6 observation;
+expected payloads never copy final/History observations. Evidence remains private
+outside Git under `/tmp/ossie-highlight-editor-114`, including source declarations,
+created-state/final-observation/verification and screenshots/axe.
+
+Both own browsers closed. Guarded cleanup08:17:53.795Z precedes deadline, launcher
+exit0/notexpired; server/collaboration/schema/media/privateAuth all true, nofailures.
+114 is terminal. No code changed after the prior required green workspace check.
+Create/Delete/Save and their actor inverses now have actual mounted acceptance.
+Interrupted preparation, live access/generation/media loss, unknown inverses,
+all-theme touch/zoom, public integration and source-purge remain qualified gaps.
+Continue the ordered build with Text notes; the full application is not complete.
