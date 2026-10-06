@@ -358,3 +358,24 @@ exits0 in `/tmp/ossie-text-note-mounted-create-delete-check-102.log`, with exist
 bundle warnings. Stage checkpoint `7fb0c42` and editor checkpoint `58063f6` are
 local. Browser acceptance of these mounted components, actual account/room/SQL
 persistence and existing-note rectangle Save remain required.
+
+## Checked shared rectangle Save foundation
+
+Shared position Save validation and trusted mutation now carry only the rectangle.
+Strict9-field proposals and8-field immutable receipts reject Name/body coupling,
+no-ops, malformed geometry and mismatched revision/source fences. Preflight uses
+the same GC policy/client clock as live mutation and validates encoded/canonical
+budgets before writing only changed scalar coordinates. Original Note/map/Name/
+body XML/paragraph/text/rect and unchanged coordinate Items are retained. Peer
+Name and rich formatting survive forward/back/forward geometry changes.
+
+The initial existing Highlight boundary rejected valid Note behavior (2 meaningful
+RED cases); dedicated Note helpers resolve it without changing that boundary.
+Root affected4-file suite passes19tests/259assertions in
+`/tmp/ossie-text-note-geometry-shared-tests-102.log`. Shared typecheck and required
+`bun run check` pass; workspace log is
+`/tmp/ossie-text-note-geometry-shared-check-102.log`, with existing bundle warnings.
+Helper checkpoint `23b9042` and strict contract/export checkpoint `0728319` are
+local. These expose no position Save route: separate server geometry causality,
+atomic persistence, client/history and mounted settings/actual acceptance remain
+required. No SQL migration or push ran.
