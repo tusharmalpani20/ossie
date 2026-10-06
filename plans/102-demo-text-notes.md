@@ -622,3 +622,23 @@ or acceptance. The target will be explicitly bound privately to reviewed local
 127.0.0.1:5432/ossie_rebuild; unreviewed URL options and inherited configuration
 are rejected. Complete fixture/test/runner implementation and review remain
 pending; current scope.ts/README are inert preparation only.
+
+Independent full source audits cover all64 literal migrations in two reports
+under the proposed121 directory: migration-audit-001-036.md and
+migration-audit-037-066.md. Root read both complete reports and matched every
+reported SHA256 to current file bytes. Creation order and relation dependencies
+are consistent, conditional on a fresh owned-schema-first connection and
+fail-stop execution. Existing ULID type/gen_ulid remain trusted prerequisites.
+No SQL execution or runtime isolation is established by this source audit.
+
+The selected set has one explicitly reviewed dynamic-SQL exception:056's two
+finite pg_constraint loops generate ALTER statements only for four literal Link
+family regclass targets. Root personally read full052/056 and recorded
+root-migration-review-052-056.md. Assert all four owned Link OIDs plus audit_events
+before056, and owned organizations/users before052; preserve exact migration
+bytes. Require owned prerequisites before every migration, not posthoc checks
+only.002 deferred triggers keep the same controlled path through commit,
+001 IF NOT EXISTS must not mask reused objects, and059's six prior indexes must
+resolve to owned objects. Any broad claim that this set has no dynamic SQL is
+incorrect. Catalog stability/known missing-target guards and actual canaries
+remain requirements for the not-yet-reviewed runnable fixture.
