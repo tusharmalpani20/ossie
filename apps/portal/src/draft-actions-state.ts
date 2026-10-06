@@ -23,6 +23,8 @@ const controllers = [
   "demoGuides",
   "demoCtas",
   "demoCtaSaves",
+  "demoHighlights",
+  "demoHighlightSaves",
 ] as const;
 type ControllerKey = (typeof controllers)[number];
 export type DraftActionControllers = Partial<
