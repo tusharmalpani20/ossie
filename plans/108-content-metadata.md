@@ -66,3 +66,31 @@ Required final bun run check exits0 in
 material grammar/copy/ownership-fence issue. Existing large-bundle build warnings
 remain. Full metadata authoring and its release acceptance are still required;
 this checkpoint changes no browser-visible editor controls.
+
+## Atomic local editing and inverse preflight
+
+The shared metadata validator now also copies strict plain proposals. The local
+expected-source setter rejects stale values, malformed proposals and Demo targets
+without mutation; canonical-equal no-op changes emit no update. Locale and tags
+change in one transaction. Existing tags container and unchanged prefix/suffix
+Items survive. A gc:false scratch using the caller's client identity checks full
+encoded/canonical bounds, including retained tombstones, before any live change.
+The actor wrapper isolates one Save from adjacent history groups.
+
+Production native-history preflight is exercised against real two-document Yjs
+peer updates. Valid peer locale/tag work survives own Undo/Redo. Restoring an own
+deleted tag alongside a peer's identical tag, or restoring20 old tags beside a peer
+addition, is refused without changing live bytes or consuming history. The shared
+ActorDraftUndo manager itself still requires its caller's existing inverse
+preflight; no safe direct-Undo claim is made. This source-value guard is not a
+native ownership/room-generation review: the future mounted action must also
+check those identities, readiness and unsynced operations.
+
+Meaningful editing RED:1pass/3fail on unsupported editing, then GREEN. Final
+focused shared editing/metadata/Step-source/history and server-gate checks pass
+26tests/177assertions in /tmp/ossie-metadata108-edit-focused.log. Required
+bun run check exits0 in /tmp/ossie-metadata108-edit-workspace.log; existing bundle
+warnings remain. No live room, database, browser or UI was started/changed here.
+Live metadata admission remains closed. Reviewed Save integration, native
+ownership/peer round-trip guards, audit, UI, cover/icon/media and publication/
+export language presentation remain required.
