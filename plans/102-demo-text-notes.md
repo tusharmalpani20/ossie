@@ -685,3 +685,35 @@ Bun executable unchanged.121 is terminal: no restart/reseal/extension/reuse.
 This closes the isolated persistence gate. Full mounted two-account editor/browser,
 broader failure/generation/media/distribution acceptance, application migration and
 deployment remain separate and unverified; the complete goal continues.
+
+
+## Full-editor acceptance preparation and failed private build122
+
+Fresh /tmp/ossie-text-note-editor-122 prepares the actual production portal/API/
+collaboration service, disposable Owner/Member accounts, two Chapters/Screens,
+two distinct generated PNG assets and a padded rich Note. Its declared browser
+sequence expects sixteen saved revisions with exact History/Audit/receipt/claim
+counts, peer Name/body preservation through position inverses, and foreign
+Chapter roundtrip refusals. Those are expectations, not observed results.
+
+Root read every executable and the acceptance scope. Independent review identified
+an incomplete cleanup-success predicate and missing native/media observation
+fields. Revised source requires exactly five true cleanup flags and matching
+launch/child/parent/schema/deadline identities, and observes Chapter/Screen/Guide/
+Note roots, parent watermarks, full owned media/upload metadata and bytes hashes.
+Root reviewed those corrections; independent follow-up found no concrete source
+blocker. Standalone fixture typecheck and pure seed/migration preflight pass.
+The private local connection adapter is fingerprinted but has not run or read
+credentials. Installed dependency bytes are not individually sealed; reviewed
+source guards remain distinct from privilege-enforced database isolation.
+
+The sole private build attempt consumed build identity122 and exited1 before any
+SQL, schema, portal listener or browser opened. build-terminal.json records
+success=false, timedOut=false, exitCode1 at2026-10-06T12:00:03.922Z. Vite config
+loading failed because its esbuild service stopped. An independent read-only
+esbuild transform reproduced the failure inside the execution sandbox and passed
+with approved escalation outside it. This supports an execution-environment cause;
+it does not prove the full production build passes.122 build is terminal and will
+not be retried, sealed or launched. Its source/negative evidence stays unchanged.
+Fresh successor123 source preparation continues with the same reviewed scope.
+No full-editor, database, browser, cleanup or release acceptance is claimed here.
