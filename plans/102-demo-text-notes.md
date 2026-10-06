@@ -143,3 +143,23 @@ arbitrary extreme aspect ratios or complete UI-state/accessibility coverage.
 Next: retained Create/Delete/inverse contracts and atomic server authority/recovery,
 then exact visible native title/body admission/history and separate geometry Save.
 Mounted controls and a fresh actual two-account acceptance cohort remain required.
+
+## Checked retained lifecycle contracts
+
+Shared remove/restore helpers retain the original note map, Name, XML fragment and
+descendants, rectangle and permanent Screen owner. They validate the exact mixed
+Overlay gap and visible parent before scratch budget preflight and live mutation.
+Strict Create/Delete proposals bind the reviewed revision; inverses bind original
+and latest operation UUIDs without accepting caller-supplied retained prose.
+Immutable receipts validate the exact identity, placement, digest and revision.
+These helpers grant no authorization, persistence or raw native editing admission.
+
+Root independently reviewed the Highlight-pattern adaptation and ran22 focused
+tests/334assertions across4files, all passing. Hidden parents, wrong Overlay types,
+stale gaps, malformed retained XML/ownership and exact encoded overflow are covered.
+Required `bun run check` exits0 in
+`/tmp/ossie-text-note-lifecycle-check-102.log`; existing bundle warnings remain.
+Small local checkpoint `6d3b1c3` contains only the lifecycle/contracts and exports.
+No migration, SQL acceptance, browser cohort or push ran for this checkpoint.
+Server authority, causal tracking, atomic History/Audit/receipt persistence and
+GET-only recovery are next; mounted authoring remains unfinished.
