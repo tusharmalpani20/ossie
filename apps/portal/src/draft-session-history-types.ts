@@ -1,4 +1,5 @@
 import type * as Y from "yjs";
+import type {DemoTextNoteSaveHistory} from "./draft-demo-text-note-save-controller";
 import type { DemoTextNoteHistory } from "./draft-demo-text-note-controller";
 import type { DemoHighlightHistory } from "./draft-demo-highlight-controller";
 import type { DemoHighlightSaveHistory } from "./draft-demo-highlight-save-controller";
@@ -84,6 +85,7 @@ export type SessionHistoryEntry =
   | { type: "demoCtaSave"; save: DemoCtaSaveHistory }
   | { type: "demoHighlight"; highlight: DemoHighlightHistory }
   | { type: "demoHighlightSave"; save: DemoHighlightSaveHistory }
+  | {type: "demoTextNoteSave"; save: DemoTextNoteSaveHistory}
   | { type: "demoTextNote"; note: DemoTextNoteHistory }
   | { type: "header"; header: HeaderHistory }
   | { type: "divider"; divider: DividerHistory }

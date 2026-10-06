@@ -5,7 +5,8 @@ import type { DemoCtaSaveHistory } from "./draft-demo-cta-save-controller";
 import type { DemoCtaHistory } from "./draft-demo-cta-controller";
 import type { DemoGuideHistory } from "./draft-demo-guide-controller";
 import type { DemoGuideDestinationHistory } from "./draft-demo-guide-destination-controller";
-import { DraftDemoMoveReceipts } from "./draft-demo-move-receipts";
+import {DraftDemoHistoryReceipts} from "./draft-demo-history-receipts";
+import type {DemoTextNoteSaveHistory} from "./draft-demo-text-note-save-controller";
 import type { DemoChapterMoveHistory } from "./draft-demo-chapter-move-controller";
 import type {DemoScreenMoveHistory} from "./draft-demo-screen-move-controller";
 import type { DemoChapterHistory } from "./draft-demo-chapter-controller";
@@ -70,16 +71,7 @@ export class DraftSessionHistory {
   private readonly dividerReceipts = new Set<string>();
   private headerRevision = 0;
   private readonly headerReceipts = new Set<string>();
-  private readonly screenMoveReceipts = new DraftDemoMoveReceipts();
-  private readonly chapterMoveReceipts = new DraftDemoMoveReceipts();
-  private readonly guideDestinationReceipts = new DraftDemoMoveReceipts();
-  private readonly screenReplacementReceipts = new DraftDemoMoveReceipts();
-  private readonly guideReceipts = new DraftDemoMoveReceipts();
-  private readonly ctaReceipts = new DraftDemoMoveReceipts();
-  private readonly ctaSaveReceipts = new DraftDemoMoveReceipts();
-  private readonly highlightReceipts = new DraftDemoMoveReceipts();
-  private readonly highlightSaveReceipts = new DraftDemoMoveReceipts();
-  private readonly textNoteReceipts = new DraftDemoMoveReceipts();
+  private readonly demoReceipts = new DraftDemoHistoryReceipts();
   private demoChapterRevision = 0;
   private readonly demoChapterReceipts = new Set<string>();
   private readonly latestOwnChapter = new Map<string, string>();
@@ -156,22 +148,7 @@ export class DraftSessionHistory {
       entry.type === "header" ? [entry.header.sourceOperationId] : []));
     for (const id of this.headerReceipts)
       if (!retainedHeaders.has(id)) this.headerReceipts.delete(id);
-    const moveEntries = [...this.undo, ...this.redo];
-    this.screenReplacementReceipts.prune(moveEntries.flatMap(entry =>
-      entry.type === "demoScreenReplacement" ? [{ sourceOperationId: entry.replacement.sourceOperationId, targetId: entry.replacement.screenId }] : []));
-    this.guideReceipts.prune(moveEntries.flatMap(entry =>
-      entry.type === "demoGuide" ? [{
-        sourceOperationId: entry.guide.sourceOperationId,
-        targetId: entry.guide.guideId,
-      }] : []));
-    this.textNoteReceipts.prune(moveEntries.flatMap(entry => entry.type === "demoTextNote" ? [{sourceOperationId: entry.note.sourceOperationId, targetId: entry.note.noteId}] : []));
-    this.highlightReceipts.prune(moveEntries.flatMap(entry => entry.type === "demoHighlight" ? [{sourceOperationId: entry.highlight.sourceOperationId, targetId: entry.highlight.highlightId}] : []));
-    this.highlightSaveReceipts.prune(moveEntries.flatMap(entry => entry.type === "demoHighlightSave" ? [{sourceOperationId: entry.save.sourceOperationId, targetId: entry.save.highlightId}] : []));
-    this.ctaSaveReceipts.prune(moveEntries.flatMap(entry => entry.type === "demoCtaSave" ? [{sourceOperationId:entry.save.sourceOperationId,targetId:entry.save.ctaId}] : []));
-    this.ctaReceipts.prune(moveEntries.flatMap(entry => entry.type === "demoCta" ? [{ sourceOperationId: entry.cta.sourceOperationId, targetId: entry.cta.ctaId }] : []));
-    this.guideDestinationReceipts.prune(moveEntries.flatMap(e => e.type === "demoGuideDestination" ? [{sourceOperationId: e.destination.sourceOperationId, targetId: e.destination.guideId}] : []));
-    this.screenMoveReceipts.prune(moveEntries.flatMap(e => e.type === "demoScreenMove" ? [{sourceOperationId: e.move.sourceOperationId, targetId: e.move.screenId}] : []));
-    this.chapterMoveReceipts.prune(moveEntries.flatMap(e => e.type === "demoChapterMove" ? [{sourceOperationId: e.move.sourceOperationId, targetId: e.move.chapterId}] : []));
+    this.demoReceipts.prune([...this.undo, ...this.redo]);
     const retainedChapterSources = new Set([...this.undo, ...this.redo].flatMap(entry => entry.type === "demoChapter" ? [entry.chapter.sourceOperationId] : []));
     const retainedChapters = new Set([...this.undo, ...this.redo].flatMap(entry => entry.type === "demoChapter" ? [entry.chapter.chapterId] : []));
     for (const id of this.demoChapterReceipts) if (!retainedChapterSources.has(id)) this.demoChapterReceipts.delete(id);
@@ -263,24 +240,24 @@ export class DraftSessionHistory {
     this.changed();
   }
   confirmDemoScreenMove(operation:import('@ossie/shared').DemoScreenMoveOperation){
-    if(this.screenMoveReceipts.seen(operation.operationId,operation.revision))return;
+    if(this.demoReceipts.screenMoveReceipts.seen(operation.operationId,operation.revision))return;
     if(operation.action!=='move'||operation.sourceOperationId!==null)throw new Error('Only original Screen moves can enter history.');
     this.actor.stopCapturing();this.drop(this.redo.splice(0));
     this.undo.push({type:'demoScreenMove',move:{...structuredClone(operation),sourceOperationId:operation.operationId}});
-    this.screenMoveReceipts.record(operation.operationId, operation.revision, operation.screenId);this.trim();this.unavailable='';this.changed();
+    this.demoReceipts.screenMoveReceipts.record(operation.operationId, operation.revision, operation.screenId);this.trim();this.unavailable='';this.changed();
   }
   confirmDemoChapterMove(operation: import("@ossie/shared").DemoChapterMoveOperation) {
-    if (this.chapterMoveReceipts.seen(operation.operationId, operation.revision)) return;
+    if (this.demoReceipts.chapterMoveReceipts.seen(operation.operationId, operation.revision)) return;
     if (operation.action !== "move" || operation.sourceOperationId !== null)
       throw new Error("Only original Chapter moves can enter history.");
     this.actor.stopCapturing();
     this.drop(this.redo.splice(0));
     this.undo.push({type: "demoChapterMove", move: {...structuredClone(operation), sourceOperationId: operation.operationId}});
-    this.chapterMoveReceipts.record(operation.operationId, operation.revision, operation.chapterId);
+    this.demoReceipts.chapterMoveReceipts.record(operation.operationId, operation.revision, operation.chapterId);
     this.trim(); this.unavailable = ""; this.changed();
   }
   confirmDemoScreenReplacement(operation: import("@ossie/shared").DemoScreenReplacementOperation) {
-    if (this.screenReplacementReceipts.seen(operation.operationId, operation.revision)) return;
+    if (this.demoReceipts.screenReplacementReceipts.seen(operation.operationId, operation.revision)) return;
     if (operation.action !== "replace" || operation.sourceOperationId !== null || !operation.history)
       throw new Error("Only an original Screen replacement can enter history.");
     this.actor.stopCapturing();
@@ -290,11 +267,11 @@ export class DraftSessionHistory {
       sourceOperationId: operation.operationId, operationId: operation.operationId,
       revision: operation.revision,
     } });
-    this.screenReplacementReceipts.record(operation.operationId, operation.revision, operation.screenId);
+    this.demoReceipts.screenReplacementReceipts.record(operation.operationId, operation.revision, operation.screenId);
     this.trim(); this.unavailable = ""; this.changed();
   }
   confirmDemoGuide(operation: import("@ossie/shared").DemoGuideOperation) {
-    if (this.guideReceipts.seen(operation.operationId, operation.revision)) return;
+    if (this.demoReceipts.guideReceipts.seen(operation.operationId, operation.revision)) return;
     if (!["create", "delete"].includes(operation.action) || operation.sourceOperationId !== null)
       throw new Error("Only original Guide creation or deletion can enter history.");
     this.actor.stopCapturing();
@@ -306,7 +283,7 @@ export class DraftSessionHistory {
         sourceOperationId: operation.operationId,
       },
     });
-    this.guideReceipts.record(
+    this.demoReceipts.guideReceipts.record(
       operation.operationId, operation.revision, operation.guideId,
     );
     this.trim();
@@ -314,7 +291,7 @@ export class DraftSessionHistory {
     this.changed();
   }
   confirmDemoCta(operation: import("@ossie/shared").DemoCtaOperation) {
-    if (this.ctaReceipts.seen(operation.operationId, operation.revision)) return;
+    if (this.demoReceipts.ctaReceipts.seen(operation.operationId, operation.revision)) return;
     if (!["create", "delete"].includes(operation.action) || operation.sourceOperationId !== null)
       throw new Error("Only original CTA creation or deletion can enter history.");
     this.actor.stopCapturing();
@@ -326,7 +303,7 @@ export class DraftSessionHistory {
         sourceOperationId: operation.operationId,
       },
     });
-    this.ctaReceipts.record(
+    this.demoReceipts.ctaReceipts.record(
       operation.operationId, operation.revision, operation.ctaId,
     );
     this.trim();
@@ -334,16 +311,16 @@ export class DraftSessionHistory {
     this.changed();
   }
   confirmDemoCtaSave(operation: import("@ossie/shared").DemoCtaSaveOperation) {
-    if (this.ctaSaveReceipts.seen(operation.operationId, operation.revision)) return;
+    if (this.demoReceipts.ctaSaveReceipts.seen(operation.operationId, operation.revision)) return;
     if (operation.action !== "change" || operation.sourceOperationId !== null)
       throw new Error("Only original CTA Saves can enter history.");
     this.actor.stopCapturing(); this.drop(this.redo.splice(0));
     this.undo.push({type:"demoCtaSave",save:{...structuredClone(operation),sourceOperationId:operation.operationId}});
-    this.ctaSaveReceipts.record(operation.operationId,operation.revision,operation.ctaId);
+    this.demoReceipts.ctaSaveReceipts.record(operation.operationId,operation.revision,operation.ctaId);
     this.trim(); this.unavailable=""; this.changed();
   }
   confirmDemoHighlight(operation: import("@ossie/shared").DemoHighlightOperation) {
-    if (this.highlightReceipts.seen(operation.operationId, operation.revision)) return;
+    if (this.demoReceipts.highlightReceipts.seen(operation.operationId, operation.revision)) return;
     if (!["create", "delete"].includes(operation.action) || operation.sourceOperationId !== null)
       throw new Error("Only original Highlight creation or deletion can enter history.");
     this.actor.stopCapturing();
@@ -355,7 +332,7 @@ export class DraftSessionHistory {
         sourceOperationId: operation.operationId,
       },
     });
-    this.highlightReceipts.record(
+    this.demoReceipts.highlightReceipts.record(
       operation.operationId, operation.revision, operation.highlightId,
     );
     this.trim();
@@ -363,7 +340,7 @@ export class DraftSessionHistory {
     this.changed();
   }
   confirmDemoTextNote(operation: import("@ossie/shared").DemoTextNoteOperation) {
-    if (this.textNoteReceipts.seen(operation.operationId, operation.revision)) return;
+    if (this.demoReceipts.textNoteReceipts.seen(operation.operationId, operation.revision)) return;
     if (!["create", "delete"].includes(operation.action) || operation.sourceOperationId !== null)
       throw new Error("Only original Text note creation or deletion can enter history.");
     this.actor.stopCapturing();
@@ -375,15 +352,27 @@ export class DraftSessionHistory {
         sourceOperationId: operation.operationId,
       },
     });
-    this.textNoteReceipts.record(
+    this.demoReceipts.textNoteReceipts.record(
       operation.operationId, operation.revision, operation.noteId,
     );
     this.trim();
     this.unavailable = "";
     this.changed();
   }
+  confirmDemoTextNoteSave(operation: import("@ossie/shared").DemoTextNoteSaveOperation) {
+    if (this.demoReceipts.textNoteSaveReceipts.seen(operation.operationId, operation.revision)) return;
+    if (operation.action !== "change" || operation.sourceOperationId !== null)
+      throw new Error("Only original Text note position Saves can enter history.");
+    this.actor.stopCapturing();
+    this.drop(this.redo.splice(0));
+    this.undo.push({type: "demoTextNoteSave", save: {...structuredClone(operation), sourceOperationId: operation.operationId}});
+    this.demoReceipts.textNoteSaveReceipts.record(operation.operationId, operation.revision, operation.noteId);
+    this.trim();
+    this.unavailable = "";
+    this.changed();
+  }
   confirmDemoHighlightSave(operation: import("@ossie/shared").DemoHighlightSaveOperation) {
-    if (this.highlightSaveReceipts.seen(operation.operationId, operation.revision)) return;
+    if (this.demoReceipts.highlightSaveReceipts.seen(operation.operationId, operation.revision)) return;
     if (operation.action !== "change" || operation.sourceOperationId !== null)
       throw new Error("Only original Highlight Saves can enter history.");
     this.actor.stopCapturing();
@@ -392,19 +381,19 @@ export class DraftSessionHistory {
       type: "demoHighlightSave",
       save: {...structuredClone(operation), sourceOperationId: operation.operationId},
     });
-    this.highlightSaveReceipts.record(operation.operationId, operation.revision, operation.highlightId);
+    this.demoReceipts.highlightSaveReceipts.record(operation.operationId, operation.revision, operation.highlightId);
     this.trim();
     this.unavailable = "";
     this.changed();
   }
   confirmDemoGuideDestination(operation: import("@ossie/shared").DemoGuideDestinationOperation) {
-    if (this.guideDestinationReceipts.seen(operation.operationId, operation.revision)) return;
+    if (this.demoReceipts.guideDestinationReceipts.seen(operation.operationId, operation.revision)) return;
     if (operation.action !== "change" || operation.sourceOperationId !== null)
       throw new Error("Only original Guide destination changes can enter history.");
     this.actor.stopCapturing();
     this.drop(this.redo.splice(0));
     this.undo.push({type: "demoGuideDestination", destination: {...structuredClone(operation), sourceOperationId: operation.operationId}});
-    this.guideDestinationReceipts.record(operation.operationId, operation.revision, operation.guideId);
+    this.demoReceipts.guideDestinationReceipts.record(operation.operationId, operation.revision, operation.guideId);
     this.trim(); this.unavailable = ""; this.changed();
   }
   confirmDemoChapter(operation: import("@ossie/shared").DemoChapterOperation) {
@@ -706,6 +695,7 @@ export class DraftSessionHistory {
     demoHighlight?: (entry: DemoHighlightHistory, direction: HistoryDirection, latestOwnOperation: string) => Promise<import("@ossie/shared").DemoHighlightOperation>,
     demoHighlightSave?: (entry: DemoHighlightSaveHistory, direction: HistoryDirection, latestOwnOperation: string) => Promise<import("@ossie/shared").DemoHighlightSaveOperation>,
     demoTextNote?: (entry: DemoTextNoteHistory, direction: HistoryDirection, latestOwnOperation: string) => Promise<import("@ossie/shared").DemoTextNoteOperation>,
+    demoTextNoteSave?: (entry: DemoTextNoteSaveHistory, direction: HistoryDirection, latestOwnOperation: string) => Promise<import("@ossie/shared").DemoTextNoteSaveOperation>,
   ) {
     if (this.busy) return;
     const from = this[direction],
@@ -716,47 +706,53 @@ export class DraftSessionHistory {
     this.unavailable = "";
     this.changed();
     try {
-      if (entry.type === "demoTextNote") {
+      if (entry.type === "demoTextNoteSave") {
+        if (!demoTextNoteSave) throw new Error("Text note position history is unavailable.");
+        const receipt = await demoTextNoteSave(entry.save, direction, this.demoReceipts.textNoteSaveReceipts.current(entry.save.noteId, entry.save.operationId));
+        this.demoReceipts.textNoteSaveReceipts.advance(receipt.noteId, receipt.operationId);
+        // Inverse receipts reverse rectangles; retain the original source and orientation.
+        entry.save = {...entry.save, operationId: receipt.operationId, revision: receipt.revision};
+      } else if (entry.type === "demoTextNote") {
         if (!demoTextNote) throw new Error("Text note lifecycle history is unavailable.");
-        const receipt = await demoTextNote(entry.note, direction, this.textNoteReceipts.current(entry.note.noteId, entry.note.operationId));
-        this.textNoteReceipts.advance(receipt.noteId, receipt.operationId);
+        const receipt = await demoTextNote(entry.note, direction, this.demoReceipts.textNoteReceipts.current(entry.note.noteId, entry.note.operationId));
+        this.demoReceipts.textNoteReceipts.advance(receipt.noteId, receipt.operationId);
         // Retain the original source, action and rich-body digest through inverse receipts.
         entry.note = { ...entry.note, operationId: receipt.operationId, revision: receipt.revision };
       } else if (entry.type === "demoHighlightSave") {
         if (!demoHighlightSave) throw new Error("Highlight Save history is unavailable.");
         const receipt = await demoHighlightSave(entry.save, direction,
-          this.highlightSaveReceipts.current(entry.save.highlightId, entry.save.operationId));
-        this.highlightSaveReceipts.advance(receipt.highlightId, receipt.operationId);
+          this.demoReceipts.highlightSaveReceipts.current(entry.save.highlightId, entry.save.operationId));
+        this.demoReceipts.highlightSaveReceipts.advance(receipt.highlightId, receipt.operationId);
         // Keep the original source and bundle orientation; inverse receipts reverse them.
         entry.save = {...entry.save, operationId: receipt.operationId, revision: receipt.revision};
       } else if (entry.type === "demoHighlight") {
         if (!demoHighlight) throw new Error("Highlight lifecycle history is unavailable.");
-        const receipt = await demoHighlight(entry.highlight, direction, this.highlightReceipts.current(entry.highlight.highlightId, entry.highlight.operationId));
-        this.highlightReceipts.advance(receipt.highlightId, receipt.operationId);
+        const receipt = await demoHighlight(entry.highlight, direction, this.demoReceipts.highlightReceipts.current(entry.highlight.highlightId, entry.highlight.operationId));
+        this.demoReceipts.highlightReceipts.advance(receipt.highlightId, receipt.operationId);
         entry.highlight = { ...entry.highlight, operationId: receipt.operationId, revision: receipt.revision };
       } else if (entry.type === "demoCtaSave") {
         if (!demoCtaSave) throw new Error("CTA Save history is unavailable.");
-        const receipt=await demoCtaSave(entry.save,direction,this.ctaSaveReceipts.current(entry.save.ctaId,entry.save.operationId));
-        this.ctaSaveReceipts.advance(receipt.ctaId,receipt.operationId);
+        const receipt=await demoCtaSave(entry.save,direction,this.demoReceipts.ctaSaveReceipts.current(entry.save.ctaId,entry.save.operationId));
+        this.demoReceipts.ctaSaveReceipts.advance(receipt.ctaId,receipt.operationId);
         // Keep the original source and bundle orientation; inverse receipts reverse them.
         entry.save={...entry.save,operationId:receipt.operationId,revision:receipt.revision};
       } else if (entry.type === "demoCta") {
         if (!demoCta) throw new Error("CTA lifecycle history is unavailable.");
-        const receipt = await demoCta(entry.cta, direction, this.ctaReceipts.current(entry.cta.ctaId, entry.cta.operationId));
-        this.ctaReceipts.advance(receipt.ctaId, receipt.operationId);
+        const receipt = await demoCta(entry.cta, direction, this.demoReceipts.ctaReceipts.current(entry.cta.ctaId, entry.cta.operationId));
+        this.demoReceipts.ctaReceipts.advance(receipt.ctaId, receipt.operationId);
         entry.cta = { ...entry.cta, operationId: receipt.operationId, revision: receipt.revision };
       } else if (entry.type === "demoScreenReplacement") {
         if (!demoScreenReplacement) throw new Error("Screen replacement history is unavailable.");
         const receipt = await demoScreenReplacement(entry.replacement, direction,
-          this.screenReplacementReceipts.current(entry.replacement.screenId, entry.replacement.operationId));
-        this.screenReplacementReceipts.advance(receipt.screenId, receipt.operationId);
+          this.demoReceipts.screenReplacementReceipts.current(entry.replacement.screenId, entry.replacement.operationId));
+        this.demoReceipts.screenReplacementReceipts.advance(receipt.screenId, receipt.operationId);
         // Inverse receipts describe a transition; the original comparison remains immutable.
         entry.replacement = { ...entry.replacement, operationId: receipt.operationId, revision: receipt.revision };
       } else if (entry.type === "demoGuide") {
         if (!demoGuide) throw new Error("Guide lifecycle history is unavailable.");
         const receipt = await demoGuide(entry.guide, direction,
-          this.guideReceipts.current(entry.guide.guideId, entry.guide.operationId));
-        this.guideReceipts.advance(receipt.guideId, receipt.operationId);
+          this.demoReceipts.guideReceipts.current(entry.guide.guideId, entry.guide.operationId));
+        this.demoReceipts.guideReceipts.advance(receipt.guideId, receipt.operationId);
         entry.guide = {
           ...entry.guide,
           operationId: receipt.operationId,
@@ -764,19 +760,19 @@ export class DraftSessionHistory {
         };
       } else if (entry.type === "demoGuideDestination") {
         if (!demoGuideDestination) throw new Error("Guide destination history is unavailable.");
-        const receipt = await demoGuideDestination(entry.destination, direction, this.guideDestinationReceipts.current(entry.destination.guideId, entry.destination.operationId));
-        this.guideDestinationReceipts.advance(receipt.guideId, receipt.operationId);
+        const receipt = await demoGuideDestination(entry.destination, direction, this.demoReceipts.guideDestinationReceipts.current(entry.destination.guideId, entry.destination.operationId));
+        this.demoReceipts.guideDestinationReceipts.advance(receipt.guideId, receipt.operationId);
         // Preserve original orientation even though inverse receipts reverse before/after.
         entry.destination = {...entry.destination, operationId: receipt.operationId, revision: receipt.revision};
       } else if (entry.type === "demoChapterMove") {
         if (!demoChapterMove) throw new Error("Chapter move history is unavailable.");
-        const receipt = await demoChapterMove(entry.move, direction, this.chapterMoveReceipts.current(entry.move.chapterId, entry.move.operationId));
-        this.chapterMoveReceipts.advance(receipt.chapterId, receipt.operationId);
+        const receipt = await demoChapterMove(entry.move, direction, this.demoReceipts.chapterMoveReceipts.current(entry.move.chapterId, entry.move.operationId));
+        this.demoReceipts.chapterMoveReceipts.advance(receipt.chapterId, receipt.operationId);
         entry.move = {...entry.move, operationId: receipt.operationId, revision: receipt.revision};
       } else if(entry.type==='demoScreenMove'){
         if(!demoScreenMove)throw new Error('Screen move history is unavailable.');
-        const receipt=await demoScreenMove(entry.move,direction,this.screenMoveReceipts.current(entry.move.screenId,entry.move.operationId));
-        this.screenMoveReceipts.advance(receipt.screenId,receipt.operationId);
+        const receipt=await demoScreenMove(entry.move,direction,this.demoReceipts.screenMoveReceipts.current(entry.move.screenId,entry.move.operationId));
+        this.demoReceipts.screenMoveReceipts.advance(receipt.screenId,receipt.operationId);
         entry.move={...entry.move,operationId:receipt.operationId,revision:receipt.revision};
       } else if (entry.type === "demoChapter") {
         if (!demoChapter) throw new Error("Chapter change history is unavailable.");
@@ -955,10 +951,7 @@ export class DraftSessionHistory {
   destroy() {
     this.actor.manager.off("stack-item-added", this.added);
     this.actor.manager.off("stack-item-updated", this.updated);
-    this.screenMoveReceipts.clear(); this.chapterMoveReceipts.clear();
-    this.guideDestinationReceipts.clear(); this.guideReceipts.clear();
-    this.screenReplacementReceipts.clear(); this.ctaReceipts.clear(); this.ctaSaveReceipts.clear();
-    this.highlightReceipts.clear(); this.highlightSaveReceipts.clear(); this.textNoteReceipts.clear();
+    this.demoReceipts.clear();
     this.demoChapterReceipts.clear();
     this.latestOwnChapter.clear();
     this.demoScreenReceipts.clear();
