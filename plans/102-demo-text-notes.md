@@ -163,3 +163,77 @@ Small local checkpoint `6d3b1c3` contains only the lifecycle/contracts and expor
 No migration, SQL acceptance, browser cohort or push ran for this checkpoint.
 Server authority, causal tracking, atomic History/Audit/receipt persistence and
 GET-only recovery are next; mounted authoring remains unfinished.
+
+## Checked server lifecycle source
+
+The dedicated Note command and source-only migration065 retain full initial rich
+Note payloads for both Create and Delete roots. Fresh authorization precedes exact
+actor/UUID replay, which precedes generation, current-room, revision and media
+fences. Inverses require the original literal payload/digest, permanent owner,
+latest own receipt, matching hide orientation/gap and no later foreign operation
+or native causal effect. State, History, Audit, media references, watermark and
+receipt share the existing transaction; lease/session checks finish inside it.
+Project purge source scrubs every private receipt column and watermark, without
+claiming purge acceptance under denied057.
+
+The Note causal tracker includes full XML text/formatting/attributes/descendants,
+Name, rectangle, native membership Item and retained Screen source/container.
+Unrelated sibling edits, parent prose and Chapter/Screen ordering do not fence an
+otherwise valid inverse. Tracking runs before canonical-change detection so equal
+native roundtrips still receive a durable watermark. Its projection-only test run
+exposed29 genuine native-effect failures, separately from one corrected fixture
+error; final focused Note/Highlight tests pass63/131.
+
+HTTP dispatch requires admitted request scope before JSON consumption, exact
+generation/UUID/schema and portal origin. Uncertain saves use the exact GET route
+without reposting. Injected-service tests prove request dispatch and grammar only,
+not SQL authorization or transaction acceptance. Root combined7-file tests pass
+95/329; required `bun run check` exits0 in
+`/tmp/ossie-text-note-server-check-102.log`, with existing bundle warnings only.
+Independent source review found no remaining defects in the adapted guards.
+
+Small local commits: causal tracker `2412cec`, atomic command/schema `1e77cfb`,
+HTTP/room dispatch `b6f21a2`. No migration or SQL/runtime/browser acceptance ran;
+these are verified source checkpoints, not mounted Note authoring acceptance.
+Raw Name/body/geometry remain frozen. Client receipt validation/recovery, session
+history integration, exact visible native prose admission, geometry commands and
+mounted controls/actual two-account acceptance remain required.
+
+## Checked native prose and client recovery source
+
+Visible Note native Name and XML contents now pass the raw boundary in their
+original field Items and root containers. Geometry, identity, lifecycle, owner and
+mixed membership remain frozen. Hidden Note/Screen/Chapter prose, formatting and
+equal-value XML/attribute effects still reject. Rich grammar, unsafe-link rejection
+and retained budgets remain enforced by strict scratch materialization. The new
+explicit mutable-XML signature option defaults empty for every existing caller;
+full causal trackers never use that exemption. Audit summaries add only nonzero
+Note-label counts and existing body counts, never private prose values.
+
+Shared native Name/body access checks exact visible Note/Screen/Chapter ownership
+without decoding temporarily invalid prose, preserving corrective Undo. Name edits
+retain literal whitespace and accept1000Unicode scalars;1001rejects before mutation.
+Independent surrogate-pair and actor title/XML Undo tests preserve peer prose,
+marks and original roots. A meaningful native-admission regression first failed on
+the valid edit, then passed after the scoped guard change. Review additionally
+caught and corrected the initial UTF16/scalar helper mismatch with a failing emoji
+boundary test before the fix.
+
+The dedicated client controller/result validate strict immutable receipts, current
+canonical/native snapshots and retained ownership before room merge. Reviewed
+Delete copies the complete literal rich Note before flushing or hashing; stale
+formatting-only changes prevent POST. Unknown outcomes keep one attempt and use
+GET-only Check. Absence, access loss, old generations, retired/destroyed rooms and
+later peer body changes have focused coverage. The new controller avoids duplicate
+denial notification; existing controllers are unchanged.
+
+Root final8-file tests pass114/409 in
+`/tmp/ossie-text-note-native-client-final-tests-102b.log`; an additional5-file
+Guide/CTA/raw compatibility suite passes26/93. Independent native guard review
+found no unintended widening. Required `bun run check` exits0 in
+`/tmp/ossie-text-note-native-client-final-check-102b.log`; existing bundle warnings
+remain. Shared helpers commit `71c9700`, native guard commit `d4437f5` and client
+recovery commit `63ee01c` are local.
+No SQL migration, actual account/room acceptance or mounted Note control ran.
+Session-history/facade integration, rich editor controls, separate position Save
+and fresh actual two-account acceptance remain next.

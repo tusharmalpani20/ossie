@@ -5,16 +5,21 @@ Updated 2026-10-06. Specifications and Doop frames remain targets unless listed 
 ## Demo Text note foundation — slice102
 
 [Plan102](../plans/102-demo-text-notes.md) records checked strict retained rich notes,
-bounded trusted insertion, independent copies, parent retention/causality, frozen raw
-writes, passive navigation/analytics, readable History and strict immutable JSON
+bounded trusted insertion, independent copies, parent retention/causality, guarded native
+prose, passive navigation/analytics, readable History and strict immutable JSON
 validation. Root163/1,223 and required checks pass. Actual Doop desktop/narrow
 populated targets are reviewed. Synthetic renderer116 checks actual passive captions
 at desktop/narrow/320px, six themes/two source aspects, keyboard scrolling, literal
 text and overlap actions. Its audit reproduced and fixed clipped passive names;
 final scoped audits report24passes/0violations/1qualified contrast incomplete.
 Own browser/listener cleanup completed before the unchanged deadline. Create/Delete
-API, native prose admission/history, position Save, mounted authoring and actual
-account/room acceptance remain pending. This is a checked foundation, not completed
+server source, receipt schema, full XML causal tracking and exact GET recovery are
+checked locally; migration065 has not run. Shared native Name/body access and
+visible-only prose admission preserve original roots, hidden content and geometry.
+Client receipt/controller tests cover rich Delete reviews, peer merges and uncertain
+outcomes; the session facade and mounted controls are not integrated yet. Position
+Save, mounted authoring and actual account/room acceptance remain pending. This is
+a checked foundation, not completed
 Text authoring. No migration, push or full-application completion is claimed.
 
 ## Demo Highlight authoring — slice101
