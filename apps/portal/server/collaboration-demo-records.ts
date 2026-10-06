@@ -1,4 +1,5 @@
 import {assertFrozenDemoCtas} from './collaboration-demo-cta-records';
+import {assertFrozenDemoHighlights} from './collaboration-demo-highlight-records';
 import {changedManagedDemoGuides} from './collaboration-demo-guide-causality';
 import * as Y from 'yjs';
 import type { DemoChapterRecord, DemoScreenRecord } from '@ossie/shared';
@@ -30,6 +31,7 @@ function sameOrder(a: Y.Array<unknown>, b: Y.Array<unknown>) {
 /** Demo native writes may edit labels, never replace their authoring containers. */
 export function assertRawDemoRecords(previous: Saved, current: Saved) {
     assertFrozenDemoCtas(previous,current);
+    assertFrozenDemoHighlights(previous,current);
     const changedGuides = new Set(changedManagedDemoGuides(previous, current));
     const oldChapters = new Map(previous.chapters.map(r=>[r.id,r]));
     if(oldChapters.size !== current.chapters.length)throw invalid();

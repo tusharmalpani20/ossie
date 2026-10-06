@@ -1,6 +1,7 @@
 import type { TransactionSQL } from 'bun';
 import * as Y from 'yjs';
 import { demoScreenRecords } from '@ossie/shared';
+import {frozenNativeFieldSignature} from './collaboration-frozen-native-fields';
 type Saved = {
     state: Uint8Array;
 };
@@ -38,6 +39,9 @@ function native(doc: Y.Doc, id: string) {
     const image = ['assetId', 'width', 'height', 'fit', 'crop'].map(key => ({ key, value: screen.get(key), item: screen._map.get(key)?.id }));
     return JSON.stringify({ membership, image, map: screen._item?.id, retainedGuideFlags: [...overlays].filter(([,g])=>g.get("screenId")===id).map(([id,g])=>({id,owner:g.get("screenId"),deleted:g.get("deleted"),items:["screenId","deleted"].map(k=>g._map.get(k)?.id)})).sort((a,b)=>a.id.localeCompare(b.id)), title: ownership(screen.get('title') as Y.Text), alt: ownership(screen.get('altText') as Y.Text), order: ownership(order), overlays: order.toArray().map(id => {
             const overlay = overlays.get(id as string)!;
+            // Passive visual targets have no point/destination. Full retained
+            // ownership still fences parent Undo after equal-value visual edits.
+            if (overlay.get('type') === 'highlight') return frozenNativeFieldSignature(overlay);
             if (overlay.get('type') === 'cta') {
                 const rect = overlay.get('rect') as Y.Map<number>, destination = overlay.get('destination') as Y.Map<unknown>;
                 return { map: overlay._item?.id, type: 'cta', title: ownership(overlay.get('title') as Y.Text), accessible: ownership(overlay.get('accessibleText') as Y.Text),
