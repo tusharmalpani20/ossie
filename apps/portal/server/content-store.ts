@@ -100,6 +100,8 @@ export async function purgeProjectContents(tx: TransactionSQL, projectId: string
   await tx`DELETE FROM demo_guide_watermarks WHERE content_id IN(SELECT id FROM contents WHERE project_id=${projectId})`;
   await tx`DELETE FROM demo_cta_save_watermarks WHERE content_id IN(SELECT id FROM contents WHERE project_id=${projectId})`;
   await tx`UPDATE demo_cta_save_operations SET project_id=NULL,content_id=NULL,generation=NULL,cta_id=NULL,action=NULL,before_bundle=NULL,after_bundle=NULL,proposal_digest=NULL,revision=NULL,source_operation_id=NULL,causal_anchor=NULL WHERE project_id=${projectId}`;
+  await tx`DELETE FROM demo_text_note_save_watermarks WHERE content_id IN(SELECT id FROM contents WHERE project_id=${projectId})`;
+  await tx`UPDATE demo_text_note_save_operations SET project_id=NULL,content_id=NULL,generation=NULL,note_id=NULL,action=NULL,before_bundle=NULL,after_bundle=NULL,proposal_digest=NULL,revision=NULL,source_operation_id=NULL,causal_anchor=NULL WHERE project_id=${projectId}`;
   await tx`DELETE FROM demo_text_note_watermarks WHERE content_id IN(SELECT id FROM contents WHERE project_id=${projectId})`;
   await tx`UPDATE demo_text_note_operations SET project_id=NULL,content_id=NULL,generation=NULL,note_id=NULL,action=NULL,placement=NULL,note_digest=NULL,proposal_digest=NULL,revision=NULL,source_operation_id=NULL,initial_note=NULL,causal_anchor=NULL WHERE project_id=${projectId}`;
   await tx`DELETE FROM demo_highlight_watermarks WHERE content_id IN(SELECT id FROM contents WHERE project_id=${projectId})`;
