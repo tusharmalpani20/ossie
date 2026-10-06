@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DemoHighlightTarget } from "./DemoHighlightTarget";
+import { DemoTextNoteCaption } from "./DemoTextNoteCaption";
 import { DemoCtaButton } from "./DemoCtaButton";
 import { DemoCtaPlacementTarget } from "./DemoCtaPlacementTarget";
 import { DemoGuideBubble } from "./DemoGuideBubble";
@@ -148,7 +149,9 @@ function ScreenImage({ projectId, publicMediaBase, privatePreviewMediaBase, scre
             // Image failures have no HTTP status; refresh content authority before retaining the fallback.
             void failure.current(new Error("The protected image could not be loaded.")).catch(() => {});
           }} />
-        {loaded && screen.overlays.map((guide, index) => guide.type === "highlight" ? <DemoHighlightTarget key={guide.id}
+        {loaded && screen.overlays.map((guide, index) => guide.type === "text" ? <DemoTextNoteCaption key={guide.id} note={guide}
+          selected={selectedGuideId === guide.id} disabled={positionDisabled || placing}
+          onSelect={!playback && onSelectGuide ? () => onSelectGuide(guide.id) : undefined} /> : guide.type === "highlight" ? <DemoHighlightTarget key={guide.id}
           highlight={highlightPlacement?.editingHighlightId === guide.id ? { ...guide, rect: highlightPlacement.rect } : guide}
           onSelect={!playback && onSelectGuide ? () => onSelectGuide(guide.id) : undefined}
           selected={selectedGuideId === guide.id} disabled={positionDisabled || placing} /> : guide.type === "cta" ? <DemoCtaButton key={guide.id} cta={ctaPlacement?.editingCtaId===guide.id?{...guide,rect:ctaPlacement.rect}:guide}
@@ -207,6 +210,7 @@ function ScreenImage({ projectId, publicMediaBase, privatePreviewMediaBase, scre
       <figcaption>{loaded ? editorZoom && zoom !== "fit" ? `Screenshot shown at ${zoom}% of its original size without cropping.` : "Screenshot fits the stage without cropping." : "Loading screenshot…"}
         {asset.mimeType === "image/gif" && " GIF shown as a still."}
         {loaded && screen.overlays.some(overlay=>overlay.type==="cta") && <span>CTA buttons fit this stage without changing their saved rectangles. {playback ? "Full labels and actions are below the screenshot." : "Full labels are retained in Overlay details."}</span>}
+        {loaded && screen.overlays.some(overlay=>overlay.type==="text") && <span>Text notes fit this stage for readability without changing their saved rectangles. Scroll each caption to read its full body.</span>}
         {loaded && selectedGuideId && !placing && <>
           {appearance?.proposed && <span role="status">Unsaved local appearance.</span>}
           {bubbleFit.adjusted && <span>Bubble adjusted to fit this Screen.</span>}
