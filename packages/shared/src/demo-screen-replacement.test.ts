@@ -113,7 +113,8 @@ test('inverse rejects changed retained payload, altered title and invented membe
     const f = fixture();
     try {
         const original = f.screen(), changed = replaceDemoScreenImage(f.doc, original.id, original, { ...f.next, keepGuides: false }, {}).after;
-        for (const target of [{ ...original, title: 'Overwrite title' }, { ...original, overlays: [{ ...original.overlays[0]!, body: 'Overwrite body' }] }, { ...original, overlays: [{ ...original.overlays[0]!, id: createId() }] }]) {
+        const guide = original.overlays[0]!; if (guide.type !== 'guide') throw Error('Fixture Guide required');
+        for (const target of [{ ...original, title: 'Overwrite title' }, { ...original, overlays: [{ ...guide, body: 'Overwrite body' }] }, { ...original, overlays: [{ ...original.overlays[0]!, id: createId() }] }]) {
             const bytes = Y.encodeStateAsUpdate(f.doc);
             expect(() => restoreDemoScreenImage(f.doc, original.id, changed, target, {})).toThrow();
             expect(Y.encodeStateAsUpdate(f.doc)).toEqual(bytes);

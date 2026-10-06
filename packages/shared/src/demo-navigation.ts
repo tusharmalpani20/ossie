@@ -37,7 +37,7 @@ export function resolveDemoGuideDestination(draft: DemoDraft, guideId: string): 
     if (index < 0)
         throw new Error('This Overlay is unavailable.');
     const { chapter, screen } = sequence[index]!, guide = screen.overlays.find(g => g.id === guideId)!;
-    if (guide.type === 'highlight') throw new Error('This Overlay has no destination.');
+    if (guide.type !== 'guide' && guide.type !== 'cta') throw new Error('This Overlay has no destination.');
     const destination = guide.destination;
     const base = { chapterId: chapter.id, screenId: screen.id, overlayId: guide.id, destination, targetScreenId: null, targetChapterId: null, url: null };
     if (destination.type === 'finish')
@@ -67,7 +67,7 @@ export function resolveDemoGuideDestination(draft: DemoDraft, guideId: string): 
 }
 export function demoNavigation(draft: DemoDraft): DemoNavigation {
     const startScreenId = draft.chapters[0]?.screens[0]?.id ?? null;
-    const destinations = draft.chapters.flatMap(c => c.screens.flatMap(s => s.overlays.filter(g => g.type !== 'highlight').map(g => resolveDemoGuideDestination(draft, g.id))));
+    const destinations = draft.chapters.flatMap(c => c.screens.flatMap(s => s.overlays.filter(g => g.type === 'guide' || g.type === 'cta').map(g => resolveDemoGuideDestination(draft, g.id))));
     const next = destinations.filter(d => d.destination.type === 'next').map(({ chapterId, screenId, overlayId, targetScreenId }) => ({ chapterId, screenId, overlayId, targetScreenId }));
     const issues: DemoNavigationIssue[] = destinations.filter(d => d.issue).map(d => ({ type: d.issue!, chapterId: d.chapterId, screenId: d.screenId, overlayId: d.overlayId }));
     if (!startScreenId)
