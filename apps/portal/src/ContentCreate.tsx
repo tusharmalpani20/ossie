@@ -11,6 +11,7 @@ import {
   DialogFooter,
 } from "@ossie/ui/components/dialog";
 import { api, ApiError } from "./api";
+import "./content.css";
 import {
   contentDenied,
   contentError,
@@ -53,6 +54,8 @@ export function ContentCreate({
   const [absent, setAbsent] = useState(false);
   const [error, setError] = useState("");
   const [fields, setFields] = useState<Record<string, string>>({});
+  const titleInput = useRef<HTMLInputElement>(null),
+    summaryInput = useRef<HTMLTextAreaElement>(null);
   const alive = useRef(false),
     locked = useRef(false),
     epoch = useRef(0);
@@ -90,6 +93,16 @@ export function ContentCreate({
     callbacks.current.onBusy(false);
     callbacks.current.onCreated(content);
   }
+  function focusInvalid(invalid: Record<string, string>) {
+    const input = invalid.title ? titleInput : invalid.summary ? summaryInput : null;
+    if (!input) return;
+    const version = epoch.current;
+    // Let invalid descriptions and enabled controls commit before moving focus.
+    requestAnimationFrame(() => {
+      if (alive.current && version === epoch.current && input.current?.isConnected && !input.current.disabled)
+        input.current.focus();
+    });
+  }
   async function create() {
     if (locked.current || unknown) return;
     const value = attempt ?? {
@@ -104,7 +117,10 @@ export function ContentCreate({
     if (value.summary!.length > 2000)
       invalid.summary = "Use no more than 2,000 characters.";
     setFields(invalid);
-    if (Object.keys(invalid).length) return;
+    if (Object.keys(invalid).length) {
+      focusInvalid(invalid);
+      return;
+    }
     // Persist only the actor-owned operation ID, never Draft titles or content.
     try {
       sessionStorage.setItem(storageKey, value.id);
@@ -146,7 +162,10 @@ export function ContentCreate({
       } else {
         clear();
         setError(contentError(failure));
-        if (failure instanceof ApiError) setFields(failure.fields);
+        if (failure instanceof ApiError) {
+          setFields(failure.fields);
+          focusInvalid(failure.fields);
+        }
       }
     } finally {
       if (alive.current && version === epoch.current) {
@@ -221,8 +240,8 @@ export function ContentCreate({
             : `New blank ${kind === "document" ? "Document" : "Demo"}`}
         </DialogTitle>
         <DialogDescription>
-          A private Draft in this Project. Saved Draft inspection is read-only;
-          editing and publishing are not available yet.
+          Create a private Draft in this Project, then open its editor. Publishing
+          creates a separate immutable copy; creating a Draft does not share it.
         </DialogDescription>
         <form
           onSubmit={(event) => {
@@ -237,6 +256,7 @@ export function ContentCreate({
                 <label htmlFor="content-title">Title</label>
                 <Input
                   id="content-title"
+                  ref={titleInput}
                   value={title}
                   disabled={pending || !!attempt}
                   maxLength={255}
@@ -258,6 +278,7 @@ export function ContentCreate({
                 </label>
                 <Textarea
                   id="content-summary"
+                  ref={summaryInput}
                   value={summary}
                   disabled={pending || !!attempt}
                   maxLength={2000}

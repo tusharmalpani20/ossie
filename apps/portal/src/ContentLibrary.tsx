@@ -635,8 +635,9 @@ export function ContentLibrary({
               New blank {singular}
             </Button>
             <p>
-              Browser capture is not available in the extension yet. This
-              version supports saved Draft inspection.
+              Use the Ossie extension to capture a browser workflow. Connect to
+              this instance, sign in, choose this Organization and Project, then
+              start a new Document or Demo capture.
             </p>
           </div>
         </div>
