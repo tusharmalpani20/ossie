@@ -1,3 +1,4 @@
+import { nativeTextNoteBoundary } from "./draft-demo-text-note-boundary";
 import * as Y from "yjs";
 
 function identity(value: Y.AbstractType<any>) {
@@ -130,7 +131,7 @@ export function nativeDemoBoundary(doc: Y.Doc) {
   )
     return null;
   if (!(chapterOrder instanceof Y.Array)) throw new Error("Invalid Demo order");
-  const visibleCtas=new Set<string>();
+  const visibleNativeOverlays=new Set<string>();
   for(const chapterId of chapterOrder.toArray()){
     const chapter=chapters.get(chapterId);
     if(!(chapter instanceof Y.Map)||chapter.get('deleted')===true||!(chapter.get('screenOrder') instanceof Y.Array))continue;
@@ -139,7 +140,7 @@ export function nativeDemoBoundary(doc: Y.Doc) {
       if(!(screen instanceof Y.Map)||screen.get('deleted')===true||!(screen.get('overlayOrder') instanceof Y.Array))continue;
       for(const id of (screen.get('overlayOrder') as Y.Array<string>).toArray()){
         const overlay=overlays.get(id);
-        if(overlay instanceof Y.Map&&overlay.get('type')==='cta'&&overlay.get('deleted')===false&&overlay.get('screenId')===screenId)visibleCtas.add(id);
+        if(overlay instanceof Y.Map&&(overlay.get('type')==='cta'||overlay.get('type')==='text')&&overlay.get('deleted')===false&&overlay.get('screenId')===screenId)visibleNativeOverlays.add(id);
       }
     }
   }
@@ -238,7 +239,8 @@ export function nativeDemoBoundary(doc: Y.Doc) {
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([id, map]) => {
         if (!(map instanceof Y.Map)) throw new Error("Invalid Guide");
-        if(map.get('type')==='cta')return {id,cta:ctaBoundary(map,!visibleCtas.has(id))};
+        if(map.get('type')==='text')return {id,note:nativeTextNoteBoundary(map,!visibleNativeOverlays.has(id))};
+        if(map.get('type')==='cta')return {id,cta:ctaBoundary(map,!visibleNativeOverlays.has(id))};
         // Active coordinates, body characters and labels support actor Undo; containers,
         // destinations and hidden coordinate ownership remain frozen.
         return {
