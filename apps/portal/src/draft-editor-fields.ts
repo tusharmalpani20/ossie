@@ -148,9 +148,9 @@ export function groups(draft: Draft): Group[] {
         for (const guide of screen.overlays)
           result.push({
             id: guide.id,
-            title: `${guide.type === "highlight" ? "Highlight" : guide.type === "cta" ? "CTA" : "Guide"}: ${guide.title}`,
-            // Highlight fields remain read-only until their dedicated authoring path is admitted.
-            fields: guide.type === "highlight" ? [] : guide.type === "cta" ? [
+            title: `${guide.type === "text" ? "Text note" : guide.type === "highlight" ? "Highlight" : guide.type === "cta" ? "CTA" : "Guide"}: ${guide.title}`,
+            // Passive overlay fields need their dedicated authoring admission.
+            fields: guide.type === "highlight" || guide.type === "text" ? [] : guide.type === "cta" ? [
               {path:{type:"cta",id:guide.id,field:"title"},label:"Button text",value:guide.title,maximum:1000},
               {path:{type:"cta",id:guide.id,field:"accessibleText"},label:"Accessible name",value:guide.accessibleText,maximum:1000},
             ] : [

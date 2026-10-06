@@ -530,7 +530,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
           onCancel={cancelCtaPlacement} onReview={()=>setCtaReview(true)} /> : guidePlacement ? <DemoGuidePlacementPanel point={guidePlacement.point} disabled={moving || !collaboration.connected || !collaboration.synced || loadedScreen !== guidePlacement.screenId}
           onCancel={cancelGuidePlacement} onReview={() => setGuideReview(true)} /> : <section className="workspace-card demo-inspector"><h2>{screen?.id === active?.id ? "Screen details" : active?.id === chapter?.id ? "Chapter details" : active?.title}</h2>
           {cta && <div className="content-note"><strong>CTA · {cta.title}</strong><p>{cta.accessibleText}</p><p>Source rectangle: X {cta.rect.x*100}% · Y {cta.rect.y*100}% · Width {cta.rect.width*100}% · Height {cta.rect.height*100}%</p><p>Style: {cta.style} · {describeDemoGuideDestination(draft,cta.id).choice} · {describeDemoGuideDestination(draft,cta.id).target}</p><p>Button text and accessible name save automatically. Preview follows this button’s saved action.</p></div>}
-          {overlay?.type === "highlight" && <DemoRetainedGuideReview draft={draft} guide={overlay} />}
+          {(overlay?.type === "highlight" || overlay?.type === "text") && <DemoRetainedGuideReview draft={draft} guide={overlay} />}
           {active?.fields.map(field => {
             const key = labelKey(field.path), id = `demo-label-${key.replaceAll(":", "-")}`;
             const nativeValue = collaboration.getLabelValue(field.path);
@@ -561,7 +561,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
           {!guide && guidePosition.error && <p className="form-error" role="alert">{guidePosition.error}</p>}
           {navigation && <DemoNavigationIssues draft={draft} issues={navigation.issues} />}
           {screen && <div className="demo-overlay-summary">{screen.overlays.length ? <><strong>Overlays</strong>
-            <ol>{screen.overlays.map(guide => <li key={guide.id}>{guide.type === "highlight" ? <DemoRetainedGuideReview draft={draft} guide={guide} /> : <>{guide.title} · {describeDemoGuideDestination(draft, guide.id).choice} · {describeDemoGuideDestination(draft, guide.id).target}{guide.type === "guide" ? <DemoGuideBody body={guide.body} /> : <span> · CTA · {guide.style}</span>}</>}</li>)}</ol>
+            <ol>{screen.overlays.map(guide => <li key={guide.id}>{guide.type === "highlight" || guide.type === "text" ? <DemoRetainedGuideReview draft={draft} guide={guide} /> : <>{guide.title} · {describeDemoGuideDestination(draft, guide.id).choice} · {describeDemoGuideDestination(draft, guide.id).target}{guide.type === "guide" ? <DemoGuideBody body={guide.body} /> : <span> · CTA · {guide.style}</span>}</>}</li>)}</ol>
             <p>Select an overlay in Contents to inspect it. Overlay controls also open from the screenshot.</p></> : <><strong>No Overlays on this Screen</strong><p>New Library Screens start with the screenshot only.</p></>}</div>}
           {active?.id === chapter?.id && chapter?.screens.length === 0 && <div className="demo-overlay-summary"><strong>No Screens in this Chapter</strong><p>Add a Screen from the existing Project Media Library.</p></div>}
           {screen && <Button className="demo-insert-narrow" disabled={insertionDisabled} onClick={openInsertion}>Add Screen from Library</Button>}

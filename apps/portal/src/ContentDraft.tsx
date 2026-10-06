@@ -414,14 +414,14 @@ export function ContentDraft({
                     <div key={guide.id} className="content-note">
                       <strong>{guide.title}</strong>
                       {guide.type === "guide" && <DemoGuideBody body={guide.body} />}
-                      {guide.type === "highlight" ? <><p>Highlight · {guide.style} · {guide.intensity} intensity · {guide.color} color</p><p className="demo-guide-body">{guide.tooltip}</p></> : <p>{guide.accessibleText}</p>}
-                      {guide.type !== "highlight" && <p>
+                      {guide.type === "text" ? <DocumentBodyRenderer body={guide.body} /> : guide.type === "highlight" ? <><p>Highlight · {guide.style} · {guide.intensity} intensity · {guide.color} color</p><p className="demo-guide-body">{guide.tooltip}</p></> : <p>{guide.accessibleText}</p>}
+                      {(guide.type === "guide" || guide.type === "cta") && <p>
                         Click destination:{" "}
                         {draft.kind === "demo" && `${describeDemoGuideDestination(draft, guide.id).choice} · ${describeDemoGuideDestination(draft, guide.id).target}`}
                         .
                       </p>}
                       <p>
-                        {guide.type === "guide" ? <>Target: {Math.round(guide.point.x * 100)}% across, {Math.round(guide.point.y * 100)}% down.</> : <>{guide.type === "highlight" ? "Highlight" : "CTA"} rectangle: {guide.rect.x * 100}% across, {guide.rect.y * 100}% down, {guide.rect.width * 100}% wide, {guide.rect.height * 100}% high · {guide.style}.</>} This is saved
+                        {guide.type === "guide" ? <>Target: {Math.round(guide.point.x * 100)}% across, {Math.round(guide.point.y * 100)}% down.</> : <>{guide.type === "text" ? "Text note" : guide.type === "highlight" ? "Highlight" : "CTA"} rectangle: {guide.rect.x * 100}% across, {guide.rect.y * 100}% down, {guide.rect.width * 100}% wide, {guide.rect.height * 100}% high{guide.type !== "text" && ` · ${guide.style}`}.</>} This is saved
                         configuration; playback is unavailable.
                       </p>
                     </div>

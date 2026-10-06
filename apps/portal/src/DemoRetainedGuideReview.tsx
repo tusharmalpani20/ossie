@@ -2,9 +2,16 @@ import type { DemoDraft, DemoOverlay } from "@ossie/shared";
 import { DemoGuideBody } from "./DemoGuideBody";
 import { describeDemoGuideDestination } from "./demo-guide-destination-description";
 import { describeGuideAppearance } from "./demo-guide-appearance-description";
+import { DocumentBodyRenderer } from "./DocumentBodyRenderer";
 
 /** Complete saved payload, shared by Guide and whole-parent destructive reviews. */
 export function DemoRetainedGuideReview({ draft, guide }: { draft: DemoDraft; guide: DemoOverlay }) {
+  if (guide.type === "text") return <div className="demo-retained-guide-review">
+    <p><strong>Text note name:</strong> <span className="demo-guide-body">{guide.title}</span></p>
+    <p><strong>Rectangle:</strong> X {(guide.rect.x * 100).toFixed(1)}% · Y {(guide.rect.y * 100).toFixed(1)}% · Width {(guide.rect.width * 100).toFixed(1)}% · Height {(guide.rect.height * 100).toFixed(1)}%</p>
+    <div><strong>Body:</strong><DocumentBodyRenderer body={guide.body} /></div>
+    <p><strong>Visibility:</strong> {guide.enabled ? "Enabled" : "Disabled"}</p>
+  </div>;
   if (guide.type === "highlight") return <div className="demo-retained-guide-review">
     <p><strong>Highlight name:</strong> <span className="demo-guide-body">{guide.title}</span></p>
     <p><strong>Rectangle:</strong> X {(guide.rect.x * 100).toFixed(1)}% · Y {(guide.rect.y * 100).toFixed(1)}% · Width {(guide.rect.width * 100).toFixed(1)}% · Height {(guide.rect.height * 100).toFixed(1)}%</p>
