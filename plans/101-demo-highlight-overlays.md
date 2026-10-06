@@ -130,3 +130,56 @@ Root inspected all eight recovery Doop frames recorded in design-reference/scree
 Root UI source43 tests/293 assertions pass, covering scalar maximum/literal labels/untouched numeric precision, geometry bounds, renderer selection/default playback, shared rectangle gestures and client lifecycle/Save. Required UI workspace check exits0 at `/tmp/ossie-highlight-authoring-ui-check-101.log` before later style/review fixes. These are source checks, not mounted browser interaction proof. Fresh113 browser acceptance preparation has begun; none of its runtime/SQL/browser has launched. Actual focus, pointer/keyboard, desktop/narrow dialogs, unknown/stale/failure and persisted authoring/history evidence remains required before slice closeout. All old terminal cohorts and denied057/058 remain excluded.
 
 Final source-only UI check exits0 at `/tmp/ossie-highlight-authoring-final-source-check-101.log` after the semantic CSS/fixed-footer review and Cancel focus changes. Local `2f93f9e` stores shared literal fields/geometry validation and `820319d` mounts the dialogs/editor controls. Final focused root26 tests/216 assertions pass. Independent composed UI source review found no blocking defect and identified mounted focus, numeric parent effects, interrupted preparation and peer-proposal retention for actual113 checks. All required code checkpoints remain local; no browser authoring completion is claimed.
+
+
+## Actual mounted editor checkpoint113
+
+Fresh root-only cohort113 launched at 2026-10-06T07:55:23.214Z with the immutable
+20-minute deadline08:15:23.214Z. Only the owned loopback schema
+`ossie_highlight_editor_113_25dbbca21c194ed5873eca02c8fa2db7` executed literal
+migrations001–056+059–064. No057/058, Capture admission, Publication/Link, purge,
+replacement or crop mutation ran. Genuine protected landscape/portrait uploads and
+a mixed Guide/CTA/Highlight seed support the production app/server/provider.
+
+Actual Member UI performed full six-field Save, sequential confirmed Undo and
+Redo, Delete, then Undo Delete. Name `  Reviewed 🐙 project  ` and tooltip
+`<script>literal text</script> 🧭` remain literal, with scrim/high/primary and the
+original rectangle. The fixture replaced one committed Save response with503;
+fields/dismissal stayed locked, fixed-footer Check recovered the exact operation
+without another POST, and focus returned to the selected Edit Highlight button.
+Deletion focused the owning Screen heading; restore recovered the full payload.
+The separate Owner browser received the changed visible label and reported saved.
+Local Add placement cancellation wrote nothing; confirmed Create is still pending.
+
+Actual390×844 and320×568 dialogs fit without horizontal document overflow. Save is
+disabled for a no-op; Width99 at X6 is rejected locally with the named bounds error
+and focus on Width. Cancellation returns to Edit Highlight and writes nothing.
+Screenshots under `/tmp/ossie-highlight-editor-113` were visually reviewed against
+the previously inspected Doop anatomy: purple shared controls, grouped appearance,
+internal body scroll, fixed footer and literal text. The320px scoped axe result is
+24 passes, zero violations, one incomplete contrast rule affecting two nodes.
+Visual inspection does not replace exhaustive contrast/touch/zoom verification.
+
+Independent declarations derive every full intermediate/final Draft and retained
+Highlight from the initial seed and intended literals, with operation metadata
+checked separately. Offline verification passes all five actions: finalrevision6,
+six matching History/Audit records, three Save receipts, two lifecycle receipts,
+14 exact Draft/history media claims, unchanged originals/thumbnails, retained
+native identities, exact inverse roots/latest/digests and one POST per Save UUID.
+Invalid/no-op/review/Check actions add no commit. Observer media checks are settled
+read-only observations; no concurrent media writer was permitted. Evidence:
+`declarations.json`, `final-observation.json`, `verification.json`, screenshots and
+`a11y-invalid-320.json`, all outside Git. No private authentication is recorded here.
+
+Both own browsers closed. Guarded runtime close completed08:08:41.983Z before the
+deadline, launcherexit0/notexpired; server/collaboration/schema/media/privateAuth
+cleanup flags are true with no failures. Cohort113 is terminal and must not be
+reused. Browser snapshot delays recovered; a transient automatic reviewer capacity
+failure did not execute an action or constitute an unsafe-action determination.
+
+Remaining mounted proof: confirmed Create/inverses, peer changes during retained
+local proposal/fresh review, interrupted preparation, permission/generation/media
+loss, touch/zoom/all themes and publication integration. Prior source/final required
+check remains green; this increment changes documentation only. The complete
+application goal continues, all checkpoints remain local and denied boundaries
+remain unchanged.
