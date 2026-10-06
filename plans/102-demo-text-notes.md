@@ -274,3 +274,39 @@ long source/settings regions scroll internally. Frame IDs are recorded in the
 design reference and screen map. These remain static targets. Mounted Create/Delete
 and native rich editing, separate position Save and fresh actual two-account
 authoring acceptance remain required.
+
+## Native editor control source checkpoint
+
+The selected Text note inspector now exposes literal native Name autosave and the
+existing collaborative rich-body editor. Name display/counting follows the1000
+Unicode-scalar contract; the input admits surrogate pairs before shared validation.
+The original XML fragment and actor Undo manager are borrowed unchanged. A shared
+optional accessible label names the Note body without changing Document defaults.
+Offline body editing stays local and carets stop; stale or unresolved semantic
+actions lock editing. A global exact Check remains available for Note history
+uncertainty outside a dialog.
+
+New Create/Delete dialog source reuses shared controls and existing scrolling
+review layouts. Create takes a required Name and a parent-reviewed rectangle, with
+an initially empty body. Delete renders the full literal rich Note and mixed gap,
+keeping original/current sources separate until explicit fresh review. Copied
+review validation checks target identity, current source, gap and revision; render-
+time context epochs retire late reads. Pending locks dismissal; unknown Check uses
+only the request pending flag because the original submission promise remains
+unresolved until its exact GET result. Root review caught and corrected an initial
+working-state gate that would have disabled this recovery.
+
+Actual ProseMirror/ySync binding regressions verify independently declared canonical
+Note rich content, repeated borrowed-view disposal, original XML identities and
+peer prose/formatting preservation across own Undo. Root final6-file checks pass
+27tests/227assertions in `/tmp/ossie-text-note-editor-controls-final-tests-102.log`.
+These are source and native binding checks. Create/Delete dialogs still need their
+stage/selection mounting; editable placement, separate position Save, real browser
+control/focus/recovery verification and actual two-account persistence acceptance
+remain required. No runtime or SQL was launched for this checkpoint.
+
+Required `bun run check` exits0 in
+`/tmp/ossie-text-note-editor-controls-final-check-102.log`, with existing bundle
+size warnings only. Native inspector and dialog source checkpoints are local; their exact IDs are
+recorded in Git history. No push or browser acceptance is
+claimed.

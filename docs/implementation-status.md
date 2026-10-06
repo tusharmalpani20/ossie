@@ -21,7 +21,10 @@ outcomes. Session history, current-room actions, generation cleanup and original
 body binding are integrated; browser native Undo preflight freezes hidden Notes
 while preserving peer prose. Combined67tests/390assertions and required checks pass.
 Dedicated static Create/Delete and recovery designs are reviewed at both widths.
-Position Save, mounted controls and actual account/room acceptance remain pending. This is
+Selected native Name/rich body inspector controls are wired with existing shared
+editor bindings; real PM/Yjs binding checks preserve peer prose and XML identities.
+Create/Delete dialog source is prepared. Dialog stage mounting, position Save,
+browser authoring verification and actual account/room acceptance remain pending. This is
 a checked foundation, not completed
 Text authoring. No migration, push or full-application completion is claimed.
 
