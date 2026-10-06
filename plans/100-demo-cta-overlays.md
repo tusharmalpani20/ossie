@@ -363,3 +363,53 @@ History/Audit/media and purge receipt-scrubbing patterns. Do not execute057/058
 or full-purge acceptance. Add meaningful contract/native and causal tests first;
 client and responsive Save inspector follow reviewed server source. Existing
 CTA creation/label/lifecycle and Guide wire behavior remain compatible.
+
+## CTA Save source checkpoint — 2026-10-06
+
+Separate strict Save bundle/proposal/eight-key receipt and scratch native helpers
+are implemented. Visible CTA ownership, exact shape, literal safe URL/retained
+orphan handling and positive normalized geometry precede any write. Encoded and
+retained canonical overflow leave caller bytes unchanged. Original text, maps,
+orders and unrelated field identities remain intact. Reviewed revision is bounded
+to2147483646, reserving the next PostgreSQL integer revision.
+
+Save-specific signatures exclude CTA labels, include all owned scalar/map/key
+Items and tombstones, and track source image and effective parent lifecycle.
+Chapter parent comparisons use each old/new Chapter's own lifecycle so an
+ordinary active cross-Chapter move stays independent. Foreign hide/restore,
+source-image and native Save round trips remain barriers. Migration062 is prepared
+with active/tombstone receipt constraints and permanent actor/UUID reservations;
+full purge source scrubs every private field but is not executed.
+
+Atomic Save/Undo/Redo and exact GET now share the existing room/lifecycle gate.
+Fresh authority precedes exact replay; original source/full before-after settings,
+latest-own operation and foreign Save-effect watermark guard inverses. Final
+lease/session checks occur after all transaction writes, before fanout. Route
+admission/grammar tests use an injected service and prove no SQL authority.
+Independent review found no concrete source defect.
+
+New native/contract10/85, causality31/49 and coordinator combined134/437 pass.
+The first required check overlapped incomplete exports, and the second found a
+missing service type; both are corrected. Final required bun run check passed
+exit0 (/tmp/ossie-cta-save-source-check-100-final.log), with existing chunk advisory.
+No SQL migration was executed; actual Save persistence/client/UI acceptance
+remains required. Local commits d38c5a2(shared),fa96a59(causality/schema),
+43bd28b(server) and0dbe92c(editor History proposal gate). The106 runtime was
+already terminal before this source/build work.
+
+### Fresh isolated CTA Save acceptance107 scope
+
+Prepare a new source-reviewed literal001–056+059–062 cohort, exact
+/tmp/ossie-cta-save-107-run and ossie_cta_save_107_<uuid> schema on the reviewed
+local database. Use only synthetic owner/member/outsider identities, uploaded
+media and this cohort's CTA/Guide data. Fixed ten-minute deadline, exclusive
+identity reservation, source/migration hashes, exact owned schema/media/listener
+cleanup and terminal receipts are mandatory. No057/058, older runtime, public
+Link/Publication/capture or full-purge write is in scope. Never restart/extend107.
+
+Exercise actual coupled Save/inverses/exact actor recovery, peer native-label
+independence, native-container identity, foreign Save/lifecycle round-trip
+barriers, invalid/stale/hidden/Guide target refusal, raw geometry denial and final
+lease/session rollback. Reconcile History/Audit/receipt/claim counts against
+independent declared actions and full snapshots; hash original and thumbnail
+bytes. Runtime acceptance remains pending until execution and terminal proof.

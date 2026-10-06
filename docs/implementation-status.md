@@ -754,6 +754,11 @@ with successful cleanup. Full purge and existing CTA rectangle/style/destination
 Save remain required. Browser recovery/theme/touch/axe limits are in the plan. Native-label
 compatibility102/268 and root combined tests72/278 pass; required check passes.
 Raw denial transport and thumbnail-byte limits are in the plan.
+Existing CTA Save now has strict coupled settings/native scratch preflight,
+separate label-independent causality, migration062 source, atomic server
+Save/inverses and exact GET recovery. Combined134/437 and required check pass;
+actual database/client/UI acceptance remains pending. No062 migration or full
+purge was executed in this checkpoint.
 Scratch preflight rejects oversized create/remove/restore without changing the
 caller's Draft. No new dependency or permission rule.
 
