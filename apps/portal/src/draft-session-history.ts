@@ -1,3 +1,4 @@
+import type { DemoTextNoteHistory } from "./draft-demo-text-note-controller";
 import type { DemoHighlightHistory } from "./draft-demo-highlight-controller";
 import type { DemoHighlightSaveHistory } from "./draft-demo-highlight-save-controller";
 import type { DemoCtaSaveHistory } from "./draft-demo-cta-save-controller";
@@ -36,7 +37,7 @@ import {
 
 type StackItem = Y.UndoManager["undoStack"][number];
 import type {
-  MoveHistory, SectionMoveHistory, LegacySectionLifecycleHistory, SectionLifecycleHistory,
+  SessionHistoryEntry as Entry, MoveHistory, SectionMoveHistory, LegacySectionLifecycleHistory, SectionLifecycleHistory,
   CalloutHistory, GifHistory, DividerHistory, HeaderHistory,
   StepHistory, TextHistory, RedactionHistory, AttachmentHistory,
   RemovalHistory, ReplacementHistory, AnnotationHistory, ScreenReplacementHistory,
@@ -48,33 +49,6 @@ export type {
   AttachmentHistory, RemovalHistory, ReplacementHistory, AnnotationHistory,
   ScreenReplacementHistory,
 } from "./draft-session-history-types";
-type Entry =
-  | { type: "native"; item: StackItem }
-  | { type: "move"; move: MoveHistory }
-  | { type: "text"; text: TextHistory }
-  | { type: "step"; step: StepHistory }
-  | { type: "demoScreenReplacement"; replacement: ScreenReplacementHistory }
-  | { type: "demoScreen"; screen: DemoScreenHistory }
-  | { type: "demoChapter"; chapter: DemoChapterHistory }
-  | { type: "demoScreenMove"; move: DemoScreenMoveHistory }
-  | { type: "demoChapterMove"; move: DemoChapterMoveHistory }
-  | { type: "demoGuideDestination"; destination: DemoGuideDestinationHistory }
-  | { type: "demoGuide"; guide: DemoGuideHistory }
-  | { type: "demoCta"; cta: DemoCtaHistory }
-  | { type: "demoCtaSave"; save: DemoCtaSaveHistory }
-  | { type: "demoHighlight"; highlight: DemoHighlightHistory }
-  | { type: "demoHighlightSave"; save: DemoHighlightSaveHistory }
-  | { type: "header"; header: HeaderHistory }
-  | { type: "divider"; divider: DividerHistory }
-  | { type: "gif"; gif: GifHistory }
-  | { type: "callout"; callout: CalloutHistory }
-  | { type: "section"; section: SectionMoveHistory }
-  | { type: "sectionLifecycle"; section: SectionLifecycleHistory }
-  | { type: "annotation"; annotation: AnnotationHistory }
-  | { type: "replacement"; replacement: ReplacementHistory }
-  | { type: "removal"; removal: RemovalHistory }
-  | { type: "attachment"; attachment: AttachmentHistory }
-  | { type: "redaction"; redaction: RedactionHistory };
 export type HistoryDirection = "undo" | "redo";
 
 /** One chronology; a native action never crosses an intervening server move. */
@@ -105,6 +79,7 @@ export class DraftSessionHistory {
   private readonly ctaSaveReceipts = new DraftDemoMoveReceipts();
   private readonly highlightReceipts = new DraftDemoMoveReceipts();
   private readonly highlightSaveReceipts = new DraftDemoMoveReceipts();
+  private readonly textNoteReceipts = new DraftDemoMoveReceipts();
   private demoChapterRevision = 0;
   private readonly demoChapterReceipts = new Set<string>();
   private readonly latestOwnChapter = new Map<string, string>();
@@ -189,6 +164,7 @@ export class DraftSessionHistory {
         sourceOperationId: entry.guide.sourceOperationId,
         targetId: entry.guide.guideId,
       }] : []));
+    this.textNoteReceipts.prune(moveEntries.flatMap(entry => entry.type === "demoTextNote" ? [{sourceOperationId: entry.note.sourceOperationId, targetId: entry.note.noteId}] : []));
     this.highlightReceipts.prune(moveEntries.flatMap(entry => entry.type === "demoHighlight" ? [{sourceOperationId: entry.highlight.sourceOperationId, targetId: entry.highlight.highlightId}] : []));
     this.highlightSaveReceipts.prune(moveEntries.flatMap(entry => entry.type === "demoHighlightSave" ? [{sourceOperationId: entry.save.sourceOperationId, targetId: entry.save.highlightId}] : []));
     this.ctaSaveReceipts.prune(moveEntries.flatMap(entry => entry.type === "demoCtaSave" ? [{sourceOperationId:entry.save.sourceOperationId,targetId:entry.save.ctaId}] : []));
@@ -381,6 +357,26 @@ export class DraftSessionHistory {
     });
     this.highlightReceipts.record(
       operation.operationId, operation.revision, operation.highlightId,
+    );
+    this.trim();
+    this.unavailable = "";
+    this.changed();
+  }
+  confirmDemoTextNote(operation: import("@ossie/shared").DemoTextNoteOperation) {
+    if (this.textNoteReceipts.seen(operation.operationId, operation.revision)) return;
+    if (!["create", "delete"].includes(operation.action) || operation.sourceOperationId !== null)
+      throw new Error("Only original Text note creation or deletion can enter history.");
+    this.actor.stopCapturing();
+    this.drop(this.redo.splice(0));
+    this.undo.push({
+      type: "demoTextNote",
+      note: {
+        ...structuredClone(operation),
+        sourceOperationId: operation.operationId,
+      },
+    });
+    this.textNoteReceipts.record(
+      operation.operationId, operation.revision, operation.noteId,
     );
     this.trim();
     this.unavailable = "";
@@ -709,6 +705,7 @@ export class DraftSessionHistory {
     demoCtaSave?: (entry: DemoCtaSaveHistory, direction: HistoryDirection, latestOwnOperation: string) => Promise<import("@ossie/shared").DemoCtaSaveOperation>,
     demoHighlight?: (entry: DemoHighlightHistory, direction: HistoryDirection, latestOwnOperation: string) => Promise<import("@ossie/shared").DemoHighlightOperation>,
     demoHighlightSave?: (entry: DemoHighlightSaveHistory, direction: HistoryDirection, latestOwnOperation: string) => Promise<import("@ossie/shared").DemoHighlightSaveOperation>,
+    demoTextNote?: (entry: DemoTextNoteHistory, direction: HistoryDirection, latestOwnOperation: string) => Promise<import("@ossie/shared").DemoTextNoteOperation>,
   ) {
     if (this.busy) return;
     const from = this[direction],
@@ -719,7 +716,13 @@ export class DraftSessionHistory {
     this.unavailable = "";
     this.changed();
     try {
-      if (entry.type === "demoHighlightSave") {
+      if (entry.type === "demoTextNote") {
+        if (!demoTextNote) throw new Error("Text note lifecycle history is unavailable.");
+        const receipt = await demoTextNote(entry.note, direction, this.textNoteReceipts.current(entry.note.noteId, entry.note.operationId));
+        this.textNoteReceipts.advance(receipt.noteId, receipt.operationId);
+        // Retain the original source, action and rich-body digest through inverse receipts.
+        entry.note = { ...entry.note, operationId: receipt.operationId, revision: receipt.revision };
+      } else if (entry.type === "demoHighlightSave") {
         if (!demoHighlightSave) throw new Error("Highlight Save history is unavailable.");
         const receipt = await demoHighlightSave(entry.save, direction,
           this.highlightSaveReceipts.current(entry.save.highlightId, entry.save.operationId));
@@ -955,7 +958,7 @@ export class DraftSessionHistory {
     this.screenMoveReceipts.clear(); this.chapterMoveReceipts.clear();
     this.guideDestinationReceipts.clear(); this.guideReceipts.clear();
     this.screenReplacementReceipts.clear(); this.ctaReceipts.clear(); this.ctaSaveReceipts.clear();
-    this.highlightReceipts.clear(); this.highlightSaveReceipts.clear();
+    this.highlightReceipts.clear(); this.highlightSaveReceipts.clear(); this.textNoteReceipts.clear();
     this.demoChapterReceipts.clear();
     this.latestOwnChapter.clear();
     this.demoScreenReceipts.clear();
