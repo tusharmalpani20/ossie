@@ -738,15 +738,19 @@ long lists and actual provider recovery remain outside this checkpoint's proof.
 
 [Plan100](../plans/100-demo-cta-overlays.md) adds a strict native CTA model and
 mixed-Overlay compatibility for copying, replacement, retained reviews, readiness
-and player rendering. Existing Guide edits reject CTA IDs. Raw/native CTA writes
-remain frozen. CTA Create/Delete/inverse command source, exact recovery routes,
+and player rendering. Existing Guide edits reject CTA IDs. Structural native CTA
+writes remain frozen; visible title/accessibility contents have guarded native
+autosave/actor Undo in source. CTA Create/Delete/inverse commands, exact recovery routes,
 causality and migration061 are implemented. Isolated cohort105 passes seven
 actual HTTP/provider/SQL tests with179 assertions for durable receipts, atomic
 rollback, actor/Project authority and retained inverses. Its owned schema/media
 and listeners closed successfully;057/058 were excluded. Client controller,
 room gates and actor history pass coordinator regressions37/297; required check
-passes. Full purge, CTA Save/native label paths and stage/inspector authoring
-remain required. Raw denial transport and thumbnail-byte limits are in the plan.
+passes. Create/Delete placement, responsive review dialogs and label controls are
+wired in source; actual editor browser/label persistence acceptance, full purge
+and existing CTA rectangle/style/destination Save remain required. Native-label
+compatibility102/268 and root combined tests72/278 pass; required check passes.
+Raw denial transport and thumbnail-byte limits are in the plan.
 Scratch preflight rejects oversized create/remove/restore without changing the
 caller's Draft. No new dependency or permission rule.
 

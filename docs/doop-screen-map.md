@@ -551,3 +551,11 @@ Root personally inspected all eight actual corrected renders. Both widths pass f
 ### Document block duplication
 
 The twelve desktop/narrow review, confirmed, unknown, stale, pending and definite-rejection frames are indexed in [Document block duplication references](design-reference.md#document-block-duplication-references). Root inspected the actual Doop renders. They are design targets; runtime and database acceptance remain in [plan094](../plans/094-document-block-duplication.md).
+
+### CTA placement and lifecycle review
+
+Local placement `PuJz6-dyFh`/`uGFr2cqR9P`, exact uncertain Check
+`bittNvE3PQ`/`NQLVRkbaiz`, and full retained Delete
+`SRg1Ik0AuL`/`T2Rw4e2krv` are actual-render-reviewed desktop/narrow pairs.
+Narrow placement keeps the stage visible; reviews pin their actions. Details and
+static/runtime boundaries are in [the design reference](design-reference.md#cta-placement-and-lifecycle-review--slice100).

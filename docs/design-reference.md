@@ -1008,3 +1008,19 @@ keep the heading and actions fixed while the review middle scrolls.
 | Document confirmed private copy | `bG6EPV8AsM` / `YJLEYB3-qz` |
 | Demo saved-source review | `tzPZMQxBXz` / `ezsaC-mPvi` |
 | Demo empty source | `mZVB4L-pwK` / `xEm19bXj8Q` |
+
+## CTA placement and lifecycle review — slice100
+
+| State | Desktop / narrow |
+| --- | --- |
+| Local rectangle placement | `PuJz6-dyFh` / `uGFr2cqR9P` |
+| Unconfirmed outcome, exact Check | `bittNvE3PQ` / `NQLVRkbaiz` |
+| Full retained CTA deletion | `SRg1Ik0AuL` / `T2Rw4e2krv` |
+
+Root inspected all six actual renders. Narrow placement was corrected to keep
+the screenshot and44px handles visible above the panel, with reachable fixed
+actions. Desktop placement/unknown Preview and Publish are disabled. Fit,
+spacing, hierarchy, visual contrast, alignment, realistic named content and
+original octopus branding pass. Existing CTA destination/picker/invalid pairs
+remain the inspector references. These are static targets; runtime interaction,
+authorization and persistence acceptance are recorded separately in plan100.

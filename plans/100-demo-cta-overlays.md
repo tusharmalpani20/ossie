@@ -2,7 +2,8 @@
 
 Status: native model, mixed-Overlay compatibility and prepared playback verified;
 CTA lifecycle commands have isolated SQL acceptance and client actor integration.
-CTA Save/native label paths and editor interactions remain incomplete.
+Native labels and Create/Delete editor source are implemented; browser acceptance
+and existing CTA rectangle/style/destination Save remain incomplete.
 
 ## Purpose and contract
 
@@ -86,6 +87,15 @@ Crop-excluded Guide/CTA behavior, capture admission or active capture batch Undo
 Highlight/Text/welcome/finish card authoring remains subsequent full-goal work.
 
 ## Verification and completion
+
+Next editor increment adds one local CTA rectangle mode, reviewed five-destination
+creation and full literal deletion. Placement remains a local proposal until Add;
+stage geometry uses source bounds, with44px move/resize handles, keyboard arrows,
+Escape and cancellation of active gestures on zoom/resize. Save of an existing
+rectangle/style/destination remains a separate semantic path. Native title and
+accessibility edits follow explicit visible CTA targets, retaining all frozen
+winning scalar/container identities and actor-native Undo. Label causality stays
+part of the existing full lifecycle barrier. No Save migration is executed here.
 
 Use tdd for mixed Overlay decoding/retained ownership, legacy canonical bytes,
 Guide API rejection of CTA IDs, duplication/remapping and replacement restoration.
@@ -220,6 +230,35 @@ acceptance is inferred. Required `bun run check` passed (terminal exit0,
 Coordinator client regressions pass37 tests/297 assertions across seven files
 (`/tmp/ossie-cta-client-focused-root-100.log`). Local checkpoints:2bcdeb0
 (controller/receipt validation),98a2abd(room/actor history),fac2b23(SQL tests).
+
+## Editor and native-label source checkpoint — 2026-10-06
+
+Visible native CTA title/accessibility targets now support autosave and actor
+Undo. Full winning scalar Items and map/text identities stay frozen outside
+active label contents; hidden CTA/Screen/Chapter text stays immutable. Native
+history preflight refuses equal-value style/rect/destination ownership rewrites
+without live mutation. Optional nonzero CTA label audit counts preserve legacy
+Guide summary bytes; saved history names CTA text edits without private prose.
+
+Local rectangle placement, reviewed five-destination creation and full retained
+deletion are wired into the editor. Source-bounded44px move/resize handles and
+Arrow/Shift precision preserve source geometry; zoom/resize/image loss cancel
+active gestures. Add focuses Move; cancellation returns to the trigger. Pending,
+unknown and staged proposals fence navigation/order/Preview/Publish/lifecycle.
+Dialogs use shared controls, scrollable review and pinned narrow actions.
+Actual Doop placement/recovery/deletion pairs are indexed in the design reference.
+
+Native-label compatibility tests pass102/268; root combined native/history/context/
+rectangle tests pass72/278 (`/tmp/ossie-cta-authoring-focused-100.log`). The readable
+CTA count regression failed before its mapping fix. Required check passed exit0
+(`/tmp/ossie-cta-authoring-final-check-100.log`); the subsequent focus-only rebuild
+is recorded separately. All source is reviewed; actual editor browser and fresh
+label persistence acceptance are still required.105 is terminal; its immutable
+source hashes describe the earlier raw-label freeze. The retained test source now
+tests forbidden label-container replacement, not permitted active label contents.
+No105 rerun is performed. Existing CTA rectangle/style/destination Save remains
+unimplemented. Local checkpoints:c3fade6(native labels),af85ba4(history copy),
+07e3336(rectangle target),e57add9(review dialogs),b9c0b1f(editor wiring).
 
 ## Client controller and actor integration source checkpoint — 2026-10-06
 
