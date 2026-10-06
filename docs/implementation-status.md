@@ -733,3 +733,20 @@ Actual scoped Chapter-review axe reports24 passes/zero violations/one incomplete
 contrast check. Owned sessions/runtime ended successfully; no app code changed
 since the prior required check. Publication immutability, native input/zoom/themes,
 long lists and actual provider recovery remain outside this checkpoint's proof.
+
+## Demo CTA preparation — slice100 (authoring incomplete)
+
+[Plan100](../plans/100-demo-cta-overlays.md) adds a strict native CTA model and
+mixed-Overlay compatibility for copying, replacement, retained reviews, readiness
+and player rendering. Existing Guide edits reject CTA IDs. Raw/native CTA writes
+remain frozen; CTA commands, durable receipts and stage/inspector authoring remain
+required. Scratch preflight rejects oversized create/remove/restore without
+changing the caller's Draft. No new migration, dependency or permission rule.
+
+The composed production player at desktop/narrow widths and two image aspect
+ratios verifies Next/Chapter/Finish, keyboard Enter, safe explicit URL attributes,
+readable label fitting and unchanged canonical rectangles.21 independent checks
+pass; final scoped stage axe reports19 passes/zero violations/zero incomplete.
+Owned browser and bounded104 runtime ended successfully. This is synthetic
+rendering/callback evidence, not actual persisted CTA authoring, publication or
+analytics acceptance. Full-goal work continues and commits remain local.

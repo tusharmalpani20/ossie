@@ -1,6 +1,7 @@
 # Slice100: Demo CTA authoring and playback
 
-Status: planned; source/design audit completed. CTA does not ship yet.
+Status: native model, mixed-Overlay compatibility and prepared playback verified;
+CTA authoring commands and editor interactions remain incomplete.
 
 ## Purpose and contract
 
@@ -84,3 +85,41 @@ browsers at desktop/narrow widths against Doop. Run bun run check for code chang
 Initial schema/compatibility checkpoint remains preparation until full authoring,
 server commands and actual acceptance are complete. Use small local commits,
 preserve unrelated capture tests and every denied action; no push/deploy claim.
+
+## Preparation checkpoint104 — 2026-10-06
+
+Strict visible/hidden CTA decoding, source rectangle validation, native lifecycle
+helpers, Guide-only edit guards, mixed copying/replacement, readiness and retained
+history rendering are implemented. Raw CTA changes remain frozen; no CTA route,
+migration, authoring tool, placement/resize interaction or durable receipt exists
+yet. The full vertical feature above remains required.
+
+The actual production player composed with synthetic landscape/portrait media
+passed native Next, Chapter and Finish actions at1280×900 and390×844; narrow Next
+also passed focused Enter activation. Explicit outbound anchor attributes were
+inspected without opening an external destination. Browser QA exposed fragmented
+labels in tiny source rectangles; display fitting now measures real label width
+and Button padding, keeps44px targets within the stage, and leaves canonical
+geometry untouched. Long labels wrap at stage width. Authored overlap can still
+overlap another Overlay; this checkpoint does not define overlap avoidance.
+
+Independent evidence checks21 assertions for bounds, horizontal overflow, safe
+anchor attributes, unchanged source rectangles/Drafts and one exact Finish
+callback per journey. Final stage-scoped axe4.12.1 reports19 passes, zero
+violations and zero incomplete checks. This proves composed rendering/callbacks,
+not actual API authorization, SQL History/Audit, publication or analytics writes.
+Artifacts: `/tmp/ossie-demo-cta-composed-104/{verification.json,verify.ts,
+desktop-fixed.png,narrow-fixed.png,*-fixed-geometry.json,*-fixed-finish.json,
+axe-fixed.json,identity.json,terminal.json}`. The source was rebuilt once within
+the same fixed ten-minute runtime after the label fix; the runtime was never
+extended. Owned browser closed; identity-verified guarded runtime close ended
+with exit0. Setup103 failed to bind under the sandbox and was not reused.
+
+Final focused checks pass54 tests/221 assertions across eight model/server/client
+files (`/tmp/ossie-cta-focused-final-100.log`). Removal at the retained canonical
+limit and restore at the encoded-state limit reject without caller mutations.
+The final required `bun run check` passed (terminal exit0), recorded at
+`/tmp/ossie-cta-workspace-check-atomic-final-100.log`. No new dependency was added.
+The existing build chunk-size advisory remains; it does not fail the check.
+Local code checkpoints: f710342 (model/preflight),48655b2 (shared compatibility),
+26ac664 (server guards),b425309 (player),450ab07 (retained/editor decoding).
