@@ -1,3 +1,5 @@
+import type {DemoOverlay} from "./draft-types";
+function requireGuide(overlay:DemoOverlay){if(overlay.type!=="guide")throw Error("Expected captured Guide");return overlay;}
 import { expect, test } from 'bun:test';
 import * as Y from 'yjs';
 import { buildCaptureDraft, createId, decodeDraft } from './index';
@@ -145,7 +147,7 @@ test('hiding a terminal Screen never rewrites an earlier captured Next destinati
         const before = Y.encodeStateAsUpdate(doc);
         expect(() => removeDemoScreen(doc, id, demoScreenPlacement(d, id), {})).toThrow();
         expect(Y.encodeStateAsUpdate(doc)).toEqual(before);
-        expect(d.chapters[0]!.screens[0]!.overlays[0]!.destination).toEqual({ type: 'next' });
+        expect(requireGuide(d.chapters[0]!.screens[0]!.overlays[0]!).destination).toEqual({ type: 'next' });
     }
     finally {
         doc.destroy();

@@ -1,3 +1,5 @@
+import type {DemoOverlay} from "./draft-types";
+function requireGuide(overlay:DemoOverlay){if(overlay.type!=="guide")throw Error("Expected captured Guide");return overlay;}
 import { expect, test } from 'bun:test';
 import * as Y from 'yjs';
 import { buildCaptureDraft, createId, decodeDraft } from './index';
@@ -12,7 +14,7 @@ test('terminal Next is retained structural data for repair rather than silently 
         expect(draft.kind).toBe('demo');
         if (draft.kind !== 'demo')
             throw Error();
-        expect(draft.chapters[0]!.screens[1]!.overlays[0]!.destination).toEqual({ type: 'next' });
+        expect(requireGuide(draft.chapters[0]!.screens[1]!.overlays[0]!).destination).toEqual({ type: 'next' });
     }
     finally {
         doc.destroy();

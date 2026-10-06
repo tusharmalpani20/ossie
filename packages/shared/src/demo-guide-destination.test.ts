@@ -1,3 +1,5 @@
+import type {DemoOverlay} from "./draft-types";
+function requireGuide(overlay:DemoOverlay){if(overlay.type!=="guide")throw Error("Expected captured Guide");return overlay;}
 import { expect, test } from 'bun:test';
 import * as Y from 'yjs';
 import { buildCaptureDraft, createId, decodeDraft, editDraftGuideDestination, getDraftGuideDestination, validateDemoGuideDestination, canonicalDemoGuideDestinationProposal, demoNavigation, resolveDemoGuideDestination, type DemoGuideDestination } from './index';
@@ -15,7 +17,7 @@ test('retained Guide destinations materialize all five variants including orphan
             expect(draft.kind).toBe('demo');
             if (draft.kind !== 'demo')
                 throw Error();
-            expect(draft.chapters[0]!.screens[0]!.overlays[0]!.destination).toEqual(value);
+            expect(requireGuide(draft.chapters[0]!.screens[0]!.overlays[0]!).destination).toEqual(value);
         }
     }
     finally {
@@ -29,7 +31,7 @@ test('retained-map editor couples type/target, preserves labels/point and avoids
         const before = decodeDraft(Y.encodeStateAsUpdate(doc));
         if (before.kind !== 'demo')
             throw Error();
-        const guide = before.chapters[0]!.screens[0]!.overlays[0]!, map = getDraftGuideDestination(doc, guide.id), id = map._item!.id;
+        const guide = requireGuide(before.chapters[0]!.screens[0]!.overlays[0]!), map = getDraftGuideDestination(doc, guide.id), id = map._item!.id;
         expect(editDraftGuideDestination(doc, guide.id, { type: 'url', url: 'https://example.test/path' }, {})).toBe(true);
         expect(map._item!.id).toEqual(id);
         expect(map.toJSON()).toEqual({ type: 'url', url: 'https://example.test/path' });
@@ -41,7 +43,7 @@ test('retained-map editor couples type/target, preserves labels/point and avoids
         const after = decodeDraft(Y.encodeStateAsUpdate(doc));
         if (after.kind !== 'demo')
             throw Error();
-        expect({ ...after.chapters[0]!.screens[0]!.overlays[0]!, destination: guide.destination }).toEqual(guide);
+        expect({ ...requireGuide(after.chapters[0]!.screens[0]!.overlays[0]!), destination: guide.destination }).toEqual(guide);
     }
     finally {
         doc.destroy();
@@ -62,6 +64,7 @@ test('navigation resolves durable targets, broken orphans, empty Chapters and cy
         if (draft.kind !== 'demo')
             throw Error();
         const chapter = draft.chapters[0]!, first = chapter.screens[0]!, last = chapter.screens[1]!, guide = first.overlays[0]!;
+        if(guide.type!=="guide")throw Error("Guide required");
         expect(demoNavigation(draft).reachableFinish).toBe(true);
         guide.destination = { type: 'screen', screenId: first.id };
         expect(resolveDemoGuideDestination(draft, guide.id)).toMatchObject({ status: 'resolved', targetScreenId: first.id });

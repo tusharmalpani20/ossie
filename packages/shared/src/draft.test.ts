@@ -1,3 +1,5 @@
+import type {DemoOverlay} from "./draft-types";
+function requireGuide(overlay:DemoOverlay){if(overlay.type!=="guide")throw Error("Expected captured Guide");return overlay;}
 import { expect, test } from "bun:test";
 import { buildBlankDraft, buildCaptureDraft, decodeDraft } from "./draft";
 import { ulid } from "ulid";
@@ -23,7 +25,7 @@ test("capture maps real Step or Screen structure in reviewed order using intrins
   expect(decodeDraft(result.state)).toEqual(result.canonical);
   if (result.canonical.kind !== "demo") throw new Error("Expected Demo");
   expect(result.canonical.chapters[0]!.screens[0]).toMatchObject({ altText: inputs[0]!.altText, width: 800, height: 600, fit: "contain", overlays: [{ type: "guide", accessibleText: "Open settings", point: { x: 0.25, y: 0.75 }, destination: { type: "next" } }] });
-  expect(result.canonical.chapters[0]!.screens[1]!.overlays[0]!.destination).toEqual({ type: "finish" });
+  expect(requireGuide(result.canonical.chapters[0]!.screens[1]!.overlays[0]!).destination).toEqual({ type: "finish" });
 });
 
 import * as Y from "yjs";

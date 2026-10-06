@@ -29,7 +29,7 @@ test('duplication copies exact payload into independent managed native container
         }
         const original = f.draft().chapters[0]!.screens[0]!, newId = createId(), ids = original.overlays.map(() => createId());
         const result = duplicateDemoScreen(f.doc, newId, original.id, ids, f.placement, {});
-        const expected: DemoScreen = { ...original, id: newId, overlays: original.overlays.map((g, i) => ({ ...g, id: ids[i]!, destination: i === 0 ? { type: 'screen', screenId: newId } : g.destination })) };
+        const expected: DemoScreen = { ...original, id: newId, overlays: original.overlays.map((g, i) => {if(g.type!=="guide")throw Error("Guide required");return ({ ...g, id: ids[i]!, destination: i === 0 ? { type: 'screen' as const, screenId: newId } : g.destination });}) };
         expect(result).toEqual({ screen: expected, placement: f.placement });
         expect(f.draft().chapters[0]!.screens).toEqual([original, expected]);
         const copy = f.screens.get(newId)!;

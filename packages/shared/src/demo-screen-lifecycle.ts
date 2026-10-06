@@ -65,7 +65,7 @@ function hideScreen(doc: Y.Doc, id: string, raw: DemoScreenPlacement, origin: ob
     const value = materializeDemoScreen(id, screen, overlays), order = chapters.get(placement.chapterId)!.get('screenOrder') as Y.Array<string>, index = order.toArray().indexOf(id);
     // Removing a final screen cannot silently make an earlier captured Next terminal.
     const visible = draft.chapters.flatMap(c => c.screens).filter(s => s.id !== id);
-    if (!deletion && visible.at(-1)?.overlays.some(o => o.destination.type === 'next'))
+    if (!deletion && visible.at(-1)?.overlays.some(o => o.type !== 'highlight' && o.destination.type === 'next'))
         throw new DocumentMoveConflict();
     doc.transact(() => { order.delete(index, 1); screen.set('deleted', true); }, origin);
     return { placement, screen: value };
@@ -84,7 +84,7 @@ function restoreScreen(doc: Y.Doc, id: string, raw: DemoScreenPlacement, origin:
     const chapterIndex = draft.chapters.findIndex(chapter => chapter.id === placement.chapterId);
     const chapter = draft.chapters[chapterIndex]!;
     const isTerminal = index === chapter.screens.length && draft.chapters.slice(chapterIndex + 1).every(next => next.screens.length === 0);
-    if (!deletion && isTerminal && value.overlays.some(o => o.destination.type === 'next'))
+    if (!deletion && isTerminal && value.overlays.some(o => o.type !== 'highlight' && o.destination.type === 'next'))
         throw new DocumentMoveConflict();
     doc.transact(() => { screen.set('deleted', false); (chapters.get(placement.chapterId)!.get('screenOrder') as Y.Array<string>).insert(index, [id]); }, origin);
     return { placement, screen: value };

@@ -15,6 +15,8 @@ export function copiedDemoScreen(source: DemoScreen, newScreenId: string, newGui
         id: newScreenId, title: source.title, assetId: source.assetId, altText: source.altText,
         width: source.width, height: source.height, fit: source.fit,
         overlays: source.overlays.map((guide, index): DemoOverlay => {
+            if (guide.type === 'highlight') return { id:newGuideIds[index]!, type:'highlight', title:guide.title, tooltip:guide.tooltip,
+                rect:{...guide.rect}, style:guide.style, intensity:guide.intensity, color:guide.color, enabled:true };
             const destination = guide.destination.type === 'screen' && guide.destination.screenId === source.id
                 ? { type: 'screen' as const, screenId: newScreenId } : { ...guide.destination };
             if (guide.type === 'cta') return { id: newGuideIds[index]!, type: 'cta', title: guide.title,
@@ -30,6 +32,11 @@ export function copiedDemoScreen(source: DemoScreen, newScreenId: string, newGui
     };
 }
 function guideMap(guide: DemoOverlay, screenId: string): Y.Map<unknown> {
+    if (guide.type === 'highlight') return new Y.Map<unknown>([
+        ['id',guide.id], ['type','highlight'], ['title',new Y.Text(guide.title)], ['tooltip',new Y.Text(guide.tooltip)],
+        ['rect',new Y.Map(Object.entries(guide.rect))], ['style',guide.style], ['intensity',guide.intensity], ['color',guide.color],
+        ['enabled',true], ['screenId',screenId], ['deleted',false],
+    ]);
     if (guide.type === 'cta') return new Y.Map<unknown>([
         ['id', guide.id], ['type', guide.type], ['title', new Y.Text(guide.title)],
         ['accessibleText', new Y.Text(guide.accessibleText)], ['rect', new Y.Map(Object.entries(guide.rect))],

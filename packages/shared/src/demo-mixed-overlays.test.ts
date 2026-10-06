@@ -48,7 +48,7 @@ test('mixed Overlay decoding preserves legacy Guide bytes and Guide-only paths r
       previousGuideId: screen.overlays[0]!.id, nextGuideId: null }, {})).toThrow();
     expect(Y.encodeStateAsUpdate(f.doc)).toEqual(before);
     expect(demoNavigation(f.read()).destinations.find(r => r.overlayId === f.cta.id)).toMatchObject({ status: 'resolved', targetScreenId: f.screenId });
-    const invalid = f.read(); invalid.chapters[0]!.screens[0]!.overlays[1]!.accessibleText = ' ';
+    const invalid = f.read(), cta=invalid.chapters[0]!.screens[0]!.overlays[1]!; if(cta.type!=='cta')throw Error('CTA required'); cta.accessibleText = ' ';
     expect(demoPublicationReadiness(invalid).issues).toContainEqual({ code: 'cta-accessible-text-required',
       location: { field: 'accessibleText', chapterId: f.chapterId, screenId: f.screenId, overlayId: f.cta.id } });
   } finally { f.doc.destroy(); }

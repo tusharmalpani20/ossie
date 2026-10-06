@@ -58,3 +58,11 @@ test('mixed Demo review names nonzero CTA counts while legacy reviews keep exact
   expect(validateContentDuplicateReview({ ...mixed, counts: { ...mixed.counts, hidden: 1 } })).toBeNull();
   expect(validateContentDuplicateReview({ ...review, counts: { ...review.counts, ctas: 1 } })).toBeNull();
 });
+test('Demo copy reviews count Highlights separately with strict nonzero omission and one mixed overlay limit',()=>{
+ const demo={...review,kind:'demo' as const,counts:{chapters:1,screens:1,guides:1},mediaCount:1};
+ for(const counts of [{...demo.counts,highlights:2},{...demo.counts,ctas:3,highlights:2},{chapters:1,screens:1,guides:0,highlights:200}])expect(validateContentDuplicateReview({...demo,counts})).toEqual({...demo,counts});
+ expect(JSON.stringify(validateContentDuplicateReview(demo)?.counts)).toBe('{"chapters":1,"screens":1,"guides":1}');
+ for(const highlights of [0,-1,1.5,201,undefined,'2'])expect(validateContentDuplicateReview({...demo,counts:{...demo.counts,highlights}})).toBeNull();
+ expect(validateContentDuplicateReview({...demo,counts:{...demo.counts,ctas:100,highlights:100}})).toBeNull();
+ expect(validateContentDuplicateReview({...demo,counts:{chapters:1,screens:0,guides:0,highlights:1},mediaCount:0})).toBeNull();
+});
