@@ -21,6 +21,7 @@ export type DemoScreenMediaScope =
 type Props = DemoScreenMediaScope & {
   screen: DemoScreen;
   resetKey: string;
+  imageRetryKey?: number;
   onFailure: (reason: unknown) => Promise<boolean>;
   position?: ReturnType<typeof useDemoGuidePosition>;
   selectedGuideId?: string | null;
@@ -45,7 +46,7 @@ export function DemoScreenStage(props: Props) {
   return <ScreenImage key={`${scope}:${props.screen.id}:${props.screen.assetId}:${props.resetKey}`} {...props} />;
 }
 
-function ScreenImage({ projectId, publicMediaBase, privatePreviewMediaBase, screen, onFailure, position, selectedGuideId, onSelectGuide, playback, positionDisabled, appearance, onReady, placement, ctaPlacement, highlightPlacement, textNotePlacement, editorZoom, onReplace, replaceDisabled }: Props) {
+function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePreviewMediaBase, screen, onFailure, position, selectedGuideId, onSelectGuide, playback, positionDisabled, appearance, onReady, placement, ctaPlacement, highlightPlacement, textNotePlacement, editorZoom, onReplace, replaceDisabled }: Props) {
   const [loaded, setLoaded] = useState(false);
   const [zoom, setZoom] = useState<DemoStageZoom>("fit");
   const [availableWidth, setAvailableWidth] = useState(0);
@@ -114,7 +115,7 @@ function ScreenImage({ projectId, publicMediaBase, privatePreviewMediaBase, scre
       if (active) setError(mediaError(reason));
     });
     return () => { active = false; abort.abort(); position?.cancel(); ready.current?.(screen.id, false); };
-  }, [base, attempt, projectId, publicMediaBase, privatePreviewMediaBase, screen.assetId, screen.width, screen.height]);
+  }, [base, attempt, imageRetryKey, projectId, publicMediaBase, privatePreviewMediaBase, screen.assetId, screen.width, screen.height]);
   return <figure className="demo-screen-stage">
     {editorZoom && <div className="demo-stage-zoom-controls">
       <label>Stage zoom<Select value={zoom} onValueChange={value => changeZoom(value as DemoStageZoom)} disabled={!loaded || !!error}>

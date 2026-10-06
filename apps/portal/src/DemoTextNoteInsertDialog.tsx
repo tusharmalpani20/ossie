@@ -8,8 +8,9 @@ import { Input } from '@ossie/ui/components/input';
 import type { StructureView } from './draft-structure-controller';
 import { assertTextNoteInsertionReview, textNoteEndContext, textNoteReviewKey, type DemoTextNoteInsertionReview } from './demo-text-note-dialog-review';
 
-export function DemoTextNoteInsertDialog({draft,screenId,rect,state,stale,connected,onPrepare,onCreate,onCheck,onReview,onClose}: {
-  draft: DemoDraft; screenId: string; rect: DemoTextNoteInput['rect']; state: StructureView; stale: boolean; connected: boolean;
+export function DemoTextNoteInsertDialog({draft,screenId,rect,state,stale,connected,imageReady,onRetryImage,onPrepare,onCreate,onCheck,onReview,onClose}: {
+  draft: DemoDraft; screenId: string; rect: DemoTextNoteInput['rect']; state: StructureView; stale: boolean; connected: boolean; imageReady: boolean;
+  onRetryImage: () => void;
   onPrepare: (placement: DemoTextNotePlacement) => Promise<DemoTextNoteInsertionReview>;
   onCreate: (input: DemoTextNoteInput, placement: DemoTextNotePlacement, revision: number) => Promise<void>;
   onCheck: () => void; onReview: () => void; onClose: (saved?: boolean) => void;
@@ -24,25 +25,25 @@ export function DemoTextNoteInsertDialog({draft,screenId,rect,state,stale,connec
   const heading = useRef<HTMLHeadingElement>(null), input = useRef<HTMLInputElement>(null);
   const trigger = useRef(document.activeElement as HTMLElement|null);
   const current = textNoteEndContext(draft,id), reviewed = textNoteEndContext(snapshot,id);
-  const latest = useRef({draft,screenId,connected,stale,present:!!current.screen});
-  const next = {draft,screenId,connected,stale,present:!!current.screen};
+  const latest = useRef({draft,screenId,connected,imageReady,stale,present:!!current.screen});
+  const next = {draft,screenId,connected,imageReady,stale,present:!!current.screen};
   // Fence disconnect/reconnect and owner retirement during an asynchronous review,
   // including transitions that arrive before React effects run.
-  if (latest.current.screenId!==screenId || latest.current.connected!==connected || latest.current.stale!==stale || latest.current.present!==next.present) epoch.current++;
+  if (latest.current.screenId!==screenId || latest.current.connected!==connected || latest.current.stale!==stale || latest.current.imageReady!==imageReady || latest.current.present!==next.present) epoch.current++;
   latest.current = next;
   const targetChanged = screenId!==id, changed = textNoteReviewKey(snapshot)!==textNoteReviewKey(draft);
   const locked = working || state.pending || state.unknown;
   const needsReview = changed || state.conflict || revision===null || targetChanged;
 
   async function prepare() {
-    if (busy.current || state.pending || state.unknown || stale || !connected || targetChanged || !current.placement) return;
+    if (busy.current || state.pending || state.unknown || stale || !connected || !imageReady || targetChanged || !current.placement) return;
     const started = epoch.current;
     busy.current=true; setWorking(true); setError(''); setRevision(null);
     try {
       const result = structuredClone(await onPrepare({...current.placement}));
       if (!alive.current) return;
       const now = latest.current;
-      if (started!==epoch.current || !now.connected || now.stale || now.screenId!==id || !now.present)
+      if (started!==epoch.current || !now.connected || !now.imageReady || now.stale || now.screenId!==id || !now.present)
         throw Error('The Draft context changed. Review the current Screen before adding a Text note.');
       assertTextNoteInsertionReview(result,now.draft,id);
       setSnapshot(result.draft); setPlacement({...result.placement}); setRevision(result.revision); onReview();
@@ -50,10 +51,10 @@ export function DemoTextNoteInsertDialog({draft,screenId,rect,state,stale,connec
     finally { busy.current=false; if (alive.current) setWorking(false); }
   }
   useEffect(()=>{alive.current=true; void prepare(); return ()=>{alive.current=false; epoch.current++;};},[]);
-  useEffect(()=>{if ((!connected||stale||targetChanged)&&!state.pending&&!state.unknown) setRevision(null);},[connected,stale,targetChanged,state.pending,state.unknown]);
+  useEffect(()=>{if ((!connected||!imageReady||stale||targetChanged)&&!state.pending&&!state.unknown) setRevision(null);},[connected,imageReady,stale,targetChanged,state.pending,state.unknown]);
   useEffect(()=>{if (locked) heading.current?.focus();},[locked]);
   function submit() {
-    if (busy.current || locked || stale || !connected || needsReview || !placement || !current.screen || revision===null) return;
+    if (busy.current || locked || stale || !connected || !imageReady || needsReview || !placement || !current.screen || revision===null) return;
     // A valid unit rectangle isolates the shared Name grammar from placement errors.
     // Creation normalization and Unicode limits remain owned by the shared validator.
     try { validateDemoTextNoteInput({title,rect:{x:0,y:0,width:1,height:1}}); }
@@ -87,16 +88,17 @@ export function DemoTextNoteInsertDialog({draft,screenId,rect,state,stale,connec
         {!current.screen&&<p role="alert" className="form-error">The owning Screen is unavailable. Cancel and choose a visible Screen.</p>}
         {targetChanged&&<p role="alert" className="form-error">The selected Screen changed. Cancel and open a new Text note review.</p>}
         {stale&&<p role="status">This proposal belongs to an earlier Draft. Check any unconfirmed outcome before reopening.</p>}
+        {!imageReady&&!state.unknown&&<div role="status"><p>Load or retry this Screen’s screenshot before reviewing or adding. Your proposed name and rectangle are retained.</p><Button variant="neutral" disabled={locked||stale||!connected||targetChanged||!current.screen} onClick={onRetryImage}>Retry screenshot</Button></div>}
         {!connected&&!state.unknown&&<p role="status">Reconnect and review the current order. Your proposed name and rectangle are retained.</p>}
         {!locked&&current.screen&&needsReview&&<div className="form-error demo-move-stale-review" role="alert"><p>Review the current Draft before adding. Your proposed name and rectangle are retained.</p>
-          {changed&&gap(current,'Current order for fresh review')}<Button variant="neutral" disabled={stale||!connected||targetChanged} onClick={()=>void prepare()}>Review current position</Button></div>}
+          {changed&&gap(current,'Current order for fresh review')}<Button variant="neutral" disabled={stale||!connected||!imageReady||targetChanged} onClick={()=>void prepare()}>Review current position</Button></div>}
         {state.unknown&&<p role="status">Check this exact attempt before continuing. Checking does not send another Add.</p>}
         {(error||state.error)&&<p role="alert" className="form-error">{error||state.error}</p>}
       </div>
       <div className="demo-dialog-actions demo-ordering-actions"><Button variant="neutral" disabled={locked} onClick={()=>onClose(false)}>Cancel</Button>
         {/* The original submission Promise stays open through uncertainty; only a running GET locks Check. */}
         {state.unknown?<Button disabled={state.pending} onClick={onCheck}>{state.pending?'Checking outcome…':'Check Text note outcome'}</Button>:
-          <Button disabled={locked||stale||!connected||needsReview||!current.screen} onClick={submit}>{working||state.pending?revision===null?'Reviewing position…':'Adding Text note…':'Add Text note'}</Button>}
+          <Button disabled={locked||stale||!connected||!imageReady||needsReview||!current.screen} onClick={submit}>{working||state.pending?revision===null?'Reviewing position…':'Adding Text note…':'Add Text note'}</Button>}
       </div>
     </DialogContent>
   </Dialog>;

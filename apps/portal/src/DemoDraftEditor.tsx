@@ -95,6 +95,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
   const [deletingHighlight, setDeletingHighlight] = useState<string|null>(null);
   const addHighlightTrigger = useRef<HTMLButtonElement>(null), editHighlightTrigger = useRef<HTMLButtonElement>(null);
   const ownHighlights = useRef(new Map<string,string>());
+  const [noteImageRetry, setNoteImageRetry] = useState(0);
   const [loadedScreen, setLoadedScreen] = useState<string | null>(null);
   const addGuideTrigger = useRef<HTMLButtonElement>(null);
   const addCtaTrigger = useRef<HTMLButtonElement>(null);
@@ -182,9 +183,9 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     if (collaboration.stale && !collaboration.demoHighlightSave.pending && !collaboration.demoHighlightSave.unknown) { setHighlightSettings(null); setHighlightSettingsReview(false); }
   }, [active?.id, collaboration.stale, collaboration.demoHighlightSave.pending, collaboration.demoHighlightSave.unknown, highlightSettings, highlightSettingsReview]);
   useEffect(() => {
-    if (notePlacement && !noteReview && (active?.id !== notePlacement.screenId || collaboration.stale)) setNotePlacement(null);
-    if (collaboration.stale && !collaboration.demoTextNote.pending && !collaboration.demoTextNote.unknown) { setNotePlacement(null); setNoteReview(false); }
-  }, [active?.id, collaboration.stale, collaboration.demoTextNote.pending, collaboration.demoTextNote.unknown, notePlacement, noteReview]);
+    // Keep the rectangle and any typed review Name reachable until explicit Cancel.
+    if (notePlacement && !noteReview && (active?.id !== notePlacement.screenId || collaboration.stale)) setNoteReview(true);
+  }, [active?.id, collaboration.stale, notePlacement, noteReview]);
   useEffect(() => {
     // A peer deletion or generation replacement must leave the unsent rectangle
     // reachable for explicit Cancel; it cannot authorize saving into another source.
@@ -437,7 +438,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     setNotice(""); collaboration.boundary(); collaboration.dismissDemoChapter(); setDeletingChapter(chapter.id);
   }
   const outline = <VirtualList items={all} getKey={group => group.id} label="Demo Chapters, Screens and overlays" resetKey={`${receipt.content.generation}:${all.map(group => group.id).join(":")}`}
-    renderItem={group => <Button variant="neutral" disabled={destinationDirty || guideAppearance.dirty || moving || !!noteSettings} className="demo-outline-item" aria-current={active?.id === group.id ? "true" : undefined}
+    renderItem={group => <Button variant="neutral" disabled={destinationDirty || guideAppearance.dirty || moving || !!notePlacement || !!noteSettings} className="demo-outline-item" aria-current={active?.id === group.id ? "true" : undefined}
       onClick={() => { collaboration.boundary(); setSelected(group.id); setOutlineOpen(false); }}>{group.title}</Button>} />;
   const status = lifecycleOpen ? "Saved Demo review open · Editing paused" : collaboration.stale ? "Draft generation changed · Local proposals retained"
     : collaboration.demoTextNoteSave.unknown ? "Text note position unverified · Check outcome"
@@ -552,9 +553,9 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
           {screen && <Button variant="danger" disabled={insertionDisabled} onClick={openScreenDeletion}>Delete Screen</Button>}
           {chapter && active?.id !== "draft" && <Button variant="neutral" disabled={orderingUnavailable} onClick={openChapterMove}>Move Chapter</Button>}
           {chapter && active?.id !== "draft" && <Button variant="danger" disabled={insertionDisabled} onClick={openChapterDeletion}>Delete Chapter</Button>}
-          <Button className="demo-outline-toggle" variant="neutral" disabled={destinationDirty || guideAppearance.dirty || moving || !!noteSettings} onClick={() => setOutlineOpen(true)}>Choose Chapter &amp; Screen</Button>
+          <Button className="demo-outline-toggle" variant="neutral" disabled={destinationDirty || guideAppearance.dirty || moving || !!notePlacement || !!noteSettings} onClick={() => setOutlineOpen(true)}>Choose Chapter &amp; Screen</Button>
           </div>
-          {screen ? <DemoScreenStage editorZoom projectId={receipt.content.projectId} screen={screen} resetKey={`${receipt.content.generation}:${collaboration.stale}`} onFailure={mediaFailure} onReplace={openReplacement} replaceDisabled={insertionDisabled}
+          {screen ? <DemoScreenStage editorZoom imageRetryKey={noteImageRetry} projectId={receipt.content.projectId} screen={screen} resetKey={`${receipt.content.generation}:${collaboration.stale}`} onFailure={mediaFailure} onReplace={openReplacement} replaceDisabled={insertionDisabled}
             position={guidePosition} appearance={{value:guideAppearance.values,proposed:guideAppearance.dirty}} selectedGuideId={overlay?.id ?? null} onSelectGuide={setSelected} positionDisabled={moving || collaboration.stale || destinationDirty || guideAppearance.dirty || (!!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings)}
             onReady={(id, ready) => setLoadedScreen(previous => ready ? id : previous === id ? null : previous)}
             textNotePlacement={notePlacement?.screenId===screen.id&&!noteReview&&!collaboration.stale ? {
@@ -592,7 +593,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
             : <div className="workspace-card demo-empty"><EmptyStateIllustration kind="demos" /><h3>{chapter?.screens.length ? "Choose a Screen to view its screenshot" : `Add the first Screen to ${chapter?.title ?? "this Chapter"}`}</h3>
               <p>Choose an image from this Project’s Media Library.</p><Button disabled={insertionDisabled} onClick={openInsertion}>Add Screen from Library</Button></div>}
         </div>
-        {notePlacement ? <DemoCtaPlacementPanel kind="Text note" rect={notePlacement.rect} disabled={moving||!collaboration.connected||!collaboration.synced||loadedScreen!==notePlacement.screenId}
+        {notePlacement ? <DemoCtaPlacementPanel kind="Text note" rect={notePlacement.rect} disabled={moving||collaboration.stale||!collaboration.connected||!collaboration.synced||loadedScreen!==notePlacement.screenId}
           onCancel={cancelNotePlacement} onReview={()=>setNoteReview(true)} /> : highlightSettings ? <DemoCtaPlacementPanel kind="Highlight" rect={highlightSettings.rect} editingTitle={highlight?.title??"Highlight"} disabled={moving||!collaboration.connected||!collaboration.synced||loadedScreen!==highlightSettings.screenId}
           onCancel={cancelHighlightSettings} onReview={()=>setHighlightSettingsReview(true)} /> : highlightPlacement ? <DemoCtaPlacementPanel kind="Highlight" rect={highlightPlacement.rect} disabled={moving||!collaboration.connected||!collaboration.synced||loadedScreen!==highlightPlacement.screenId}
           onCancel={cancelHighlightPlacement} onReview={()=>setHighlightReview(true)} /> : ctaSettings ? <DemoCtaPlacementPanel rect={ctaSettings.rect} editingTitle={cta?.title??"CTA"} disabled={moving||!collaboration.connected||!collaboration.synced||loadedScreen!==ctaSettings.screenId}
@@ -654,7 +655,8 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
       </div>}
     <Dialog open={outlineOpen} onOpenChange={setOutlineOpen}><DialogContent><DialogTitle>Chapters &amp; Screens</DialogTitle><DialogDescription>Choose Draft details, a Chapter, a Screen or an overlay.</DialogDescription>{outline}</DialogContent></Dialog>
     {noteReview&&notePlacement&&draft&&<DemoTextNoteInsertDialog key={`${receipt.content.id}:${receipt.content.generation}:${notePlacement.screenId}`} draft={draft} screenId={notePlacement.screenId} rect={notePlacement.rect} state={collaboration.demoTextNote}
-      stale={collaboration.stale} connected={collaboration.connected&&collaboration.synced&&loadedScreen===notePlacement.screenId}
+      stale={collaboration.stale} connected={collaboration.connected&&collaboration.synced} imageReady={loadedScreen===notePlacement.screenId}
+      onRetryImage={()=>{setLoadedScreen(null);setNoteImageRetry(value=>value+1);}}
       onPrepare={collaboration.reviewDemoTextNoteInsertion}
       onCreate={async(input,anchor,revision)=>{const id=await collaboration.createDemoTextNote(input,anchor,revision);ownNotes.current.set(id,anchor.screenId);setSelected(id);focusInserted.current={id,type:"text-note"};setNotice("Text note added. Edit its name and rich body with autosave.");}}
       onCheck={()=>void collaboration.checkDemoTextNote()} onReview={collaboration.dismissDemoTextNote}
