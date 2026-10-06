@@ -88,3 +88,14 @@ rendering and actual persisted behavior. Use very small local focused commits.
 Initial exclusions: Text notes, welcome/finish cards, new crop semantics, arbitrary
 color/HTML, timed actions, AI, broad release/deployment claims. Continue subsequent
 ordered build after this vertical slice; do not mark the application goal complete.
+
+
+## Initial source checkpoint
+
+The strict visible/hidden Highlight model, trusted bounded insertion helper, mixed-overlay copying, parent lifecycle preservation, navigation exclusion, publication readiness, readable history and passive themed renderer are implemented locally. Raw updates freeze every Highlight field, native container, scalar ownership and deleted text run; parent Screen causality includes equal-value visual round trips. The raw guard regression exposed a parent signature crash and now verifies the real admission boundary. Guide/CTA canonical bytes remain exact.
+
+Replacement snapshots reconstruct literal Highlight labels/geometry without normalizing retained data. Saved-source duplication reviews count only visible Highlights and preserve original media dimensions; the regression first failed because the review omitted its Highlight count, then passed after the optional nonzero field was added. Existing server fixtures narrow to actual Guides before using Guide-only fields; no assertions or database checks were removed.
+
+Root focused verification:89 tests/467 assertions across10 files, covering strict model, raw/native parent fences, mixed duplication, escaped readable rendering, playback/history, inbound replacement review and analytics exclusion. Portal compatibility review additionally reports122 tests/983 assertions and a successful typecheck. The required final workspace check is recorded after completion below. No Highlight authoring API, receipt migration, editor mutation or SQL/browser acceptance is claimed. Tooltip interaction, tiny target reachability and actual desktop/narrow renderer inspection are the next checks; separate fresh synthetic cohort109 preparation has begun. All terminal105–108 cohorts remain closed.
+
+Required `bun run check` completed with exit0 after the final duplication-review change; existing bundle-size warnings remain. Logs: `/tmp/ossie-highlight-foundation-final-check-101.log` and `/tmp/ossie-highlight-foundation-root-final-101.log`. Local focused checkpoints: model `1bf6a28`, native/parent guards `215748d`, shared compatibility `22e5b5f`, saved reviews `8cc3d22`, passive renderer `ee45bf9`, editor/history `4c9b5f6`, parent reviews `888c88b`, explicit Guide boundaries `46da7fe`. The unrelated capture-destination test remains uncommitted. No push, migration or application completion is claimed.

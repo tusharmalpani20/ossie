@@ -559,3 +559,8 @@ Local placement `PuJz6-dyFh`/`uGFr2cqR9P`, exact uncertain Check
 `SRg1Ik0AuL`/`T2Rw4e2krv` are actual-render-reviewed desktop/narrow pairs.
 Narrow placement keeps the stage visible; reviews pin their actions. Details and
 static/runtime boundaries are in [the design reference](design-reference.md#cta-placement-and-lifecycle-review--slice100).
+
+
+### Demo Highlight outline references
+
+Selected outline desktop `JYkZjSPN4_` and narrow `xqws2o6d6_` are actual-screenshot-reviewed populated targets. [Design reference](design-reference.md#demo-highlight-outline-references--slice101) records the corrections and static/runtime boundary. Dedicated authoring and remaining states are pending.

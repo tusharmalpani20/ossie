@@ -2,6 +2,10 @@
 
 Implementation plans for the new Ossie live here. The initial project setup is intentionally small; feature plans will be written against the new product model.
 
+## Demo Highlight foundation — slice101
+
+[Plan101](101-demo-highlight-overlays.md) records strict retained Highlight modeling, frozen native writes, parent causal ownership, mixed copying/navigation, readable history and passive themed rendering. Root focused89/467 and required workspace checks pass. Two populated desktop/narrow Doop targets are screenshot-reviewed. Dedicated Create/Delete/Save/history, remaining states and actual renderer/persistence browser acceptance are pending. Checkpoints are small and local; no SQL migration, push or full-application completion is claimed.
+
 ## Startup configuration — slice089
 
 [Plan089](089-startup-configuration.md) validates production database/public-origin requirements and existing media configuration before database construction/migration. Canonical HTTPS root origins and optional loopback development remain distinct. Pure and actual-entry tests pass19/154; required workspace checks pass. Tests use a synthetic unsupported SQL constructor sentinel and an owned no-database development health/readiness listener, with no PostgreSQL or migration execution. Supported deployment, database/media/proxy acceptance and pending capture choices remain separate.

@@ -2,6 +2,10 @@
 
 Updated 2026-10-05. Specifications and Doop frames remain targets unless listed here with runtime evidence.
 
+## Demo Highlight foundation — slice101
+
+[Plan101](../plans/101-demo-highlight-overlays.md) records strict retained Highlight modeling, frozen native writes, parent causal ownership, mixed copying/navigation, readable history and passive themed rendering. Root focused89/467 and required workspace checks pass. Two populated desktop/narrow Doop targets are screenshot-reviewed. Dedicated Create/Delete/Save/history, remaining states and actual renderer/persistence browser acceptance are pending. Checkpoints are small and local; no SQL migration, push or full-application completion is claimed.
+
 ## Document Step source URL preparation — slice095
 
 [Plan095](../plans/095-document-step-source-url.md) adds a shared validated scalar command, visible-Step native admission, optional count-only history and source Item ownership in Step/Section causal and hidden-history boundaries. Combined shared/native/session checks pass90/511 and `bun run check` exits0. Existing containers and URL grammar remain compatible; production session chronology keeps superseded source Undo unavailable without crossing earlier title actions. Desktop/narrow selected-Step Doop references are inspected, but the mounted source field, dedicated states and real SQL/browser acceptance remain pending. This is local preparation, not a completed editor feature.

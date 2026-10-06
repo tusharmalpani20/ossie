@@ -1024,3 +1024,12 @@ spacing, hierarchy, visual contrast, alignment, realistic named content and
 original octopus branding pass. Existing CTA destination/picker/invalid pairs
 remain the inspector references. These are static targets; runtime interaction,
 authorization and persistence acceptance are recorded separately in plan100.
+
+
+## Demo Highlight outline references — slice101
+
+| State | Desktop1280×800 | Narrow390×844 | Target |
+| --- | --- | --- | --- |
+| Selected outline, local unsaved inspector | `JYkZjSPN4_` | `xqws2o6d6_` | Named Website redesign target; optional plaintext tooltip; outline/emphasis/semantic color; precise geometry; Cancel and Save Highlight. |
+
+Root inspected both actual Doop screenshots after correcting clipped desktop help, the narrow font fallback and the gold stage outline. Fit, spacing, hierarchy, contrast, alignment, realistic content and original octopus branding were reviewed. These populated static references specify future authoring controls; the initial code checkpoint only supports strict retained Highlights and read-only rendering. Loading, failure, stale and unknown authoring variants and persisted browser acceptance remain required. See [plan101](../plans/101-demo-highlight-overlays.md).
