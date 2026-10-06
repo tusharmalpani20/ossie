@@ -143,3 +143,5 @@
   .demo-ordering-actions { flex-direction: row; align-items: stretch; flex-wrap: nowrap; }
   .demo-ordering-actions > button { min-width: 0; }
 }
+
+.demo-position-proposal { display: grid; gap: 12px; border-top: 1px solid var(--border); padding-top: 16px; }
