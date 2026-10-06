@@ -16,7 +16,7 @@ code that is present and mounted. This audit starts no application/SQL/browser.
 | Area | Current evidence | Remaining acceptance limits |
 | --- | --- | --- |
 | Accounts and Organizations | [API](../apps/portal/server/api.ts), [entry UI](../apps/portal/src/Entry.tsx), [app routing](../apps/portal/src/App.tsx): signup/signin/signout, random database sessions, Organization creation/switch, copied invitations | Historical entry/team browser/SQL records plus fresh121 signup/Organization setup; complete fresh cross-state regression remains separate. |
-| Membership and Project management | Organization/Project member routes and mounted management; [Projects](../apps/portal/src/Projects.tsx), [Project settings](../apps/portal/src/ProjectSettings.tsx), [lifecycle routes](../apps/portal/server/project-lifecycle.ts): create/search/pages, role guards, transfer, settings, Project Delete/Restore | Later mixed Content/Publication/Link purge and public recovery need complete acceptance. Home overview gaps are listed below. |
+| Membership and Project management | Organization/Project member routes and mounted management; [Projects](../apps/portal/src/Projects.tsx), [Project settings](../apps/portal/src/ProjectSettings.tsx), [lifecycle routes](../apps/portal/server/project-lifecycle.ts): create/search/pages, role guards, transfer, settings, Project Delete/Restore | Later mixed Content/Publication/Link purge and public recovery need complete acceptance. Home overviews are mounted in106/107 with bounded component checks; actual database acceptance remains limited. |
 | Media and image editing | [Media Library](../apps/portal/src/MediaLibrary.tsx), [media routes](../apps/portal/server/project-media.ts), annotation/redaction/replacement/attachment services; immutable originals and protected references | Actual recent upload097 and Note121 media conservation complement earlier records; broad failure and release disk-health proof remain. |
 | New-content browser capture | Popup/background/controller, immediate media/action persistence, Pause/Resume/restart recovery, [capture review](../apps/extension/src/CaptureReview.tsx), server new-content Finish | Existing-Draft insertion and complete review/recents are missing. Historical native extension acceptance covers a subset, not the entire target. |
 | Document authoring | [DraftEditor](../apps/portal/src/DraftEditor.tsx): all seven block kinds, rich text, Sections, creation/deletion/duplication/order, screenshots/marks/crop/redaction, inline upload, source links, collaboration/actor Undo and retained History/Restore | Complete current mixed-feature, accessibility/theme/zoom/touch and failure acceptance is unfinished; metadata is incomplete. |
@@ -50,12 +50,10 @@ code that is present and mounted. This audit starts no application/SQL/browser.
    tags are empty in [draft types](../packages/shared/src/draft-types.ts). Demo cover
    is also fixed null. Required editing/persistence is absent, beyond working
    title/summary. PDF's title cover-page option is a different implemented feature.
-6. **Project overview completion.** Organization home now mounts authorized Project/
-   Document/Demo/member totals, recent private work and the existing searchable
-   Project collection with New Project (plan106); bounded component verification
-   is separate from actual database acceptance.
-   [ProjectScreen](../apps/portal/src/ProjectScreen.tsx) renders navigation/access cards;
-   required recent activity and a clear create/capture entry remain absent.
+Organization home (plan106) and Project home (plan107) now mount authorized totals,
+recent private work and existing creation/resource paths. Project Capture opens
+explicit extension guidance; it does not launch the extension automatically. Their
+bounded component checks are separate from actual database/creation acceptance.
 
 ## Implemented code that still needs acceptance
 
@@ -79,14 +77,14 @@ code that is present and mounted. This audit starts no application/SQL/browser.
   No remote checkpoint or production-ready release is claimed.
 - **Local database schema:** the fresh plan106 read-only EXPLAIN connected to the
   configured local PostgreSQL but failed with SQLSTATE42703: `contents.deleted_at`
-  is absent. Both plan105 recents and plan106 overview require that lifecycle
+  is absent. Plan105 recents and plan106/107 overviews require that lifecycle
   column. No migration, filter weakening or application write was performed;
   the previously recorded migration restriction still limits actual acceptance.
 
 ## Evidence and ongoing work
 
 Latest required `bun run check` exits 0 in
-/tmp/ossie-overview106-polish-workspace.log; that command runs workspace
+/tmp/ossie-project107-complete-workspace.log; that command runs workspace
 typechecks and builds, not the complete test suite. Selected meaningful test and
 runtime evidence is recorded by each slice. Current source audits are retained in
 /tmp/ossie-progress-audit-2026-10-06. Some older raw browser/SQL artifacts are absent

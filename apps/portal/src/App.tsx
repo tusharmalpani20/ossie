@@ -444,7 +444,7 @@ export function App() {
 
               {projectId ? (
                 <ProjectScreen
-                  key={projectId}
+                  key={`${session.user!.id}:${projectId}`}
                   id={projectId}
                   actorUserId={session.user!.id}
                   onContext={ensureProjectContext}
@@ -498,7 +498,7 @@ export function App() {
             </>
           ) : projectId ? (
             <ProjectScreen
-              key={projectId}
+              key={`${session.user!.id}:${projectId}`}
               id={projectId}
               actorUserId={session.user!.id}
               onContext={ensureProjectContext}

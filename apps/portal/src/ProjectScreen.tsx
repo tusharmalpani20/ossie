@@ -5,6 +5,7 @@ import { api, ApiError } from "./api";
 import type { Project } from "./projects-api";
 import { navigate, useBrowserLocation } from "./navigation";
 import { ProjectSettings } from "./ProjectSettings";
+import { ProjectOverview } from "./ProjectOverview";
 import { ProjectMembers } from "./ProjectMembers";
 import { MediaLibrary } from "./MediaLibrary";
 import { ContentLibrary } from "./ContentLibrary";
@@ -367,71 +368,15 @@ export function ProjectScreen({
         onAccessLost={lifecycleAccessLost}
       />
     );
-  return (
-    <section className="project-overview">
-      <div className="collection-heading">
-        <div>
-          <Button variant="neutral" onClick={onBack}>
-            Back to Projects
-          </Button>
-          <h1>{project.name}</h1>
-          <p>{project.description || "Your team's workflow space."}</p>
-        </div>
-        <Button variant="neutral" onClick={() => detailRoute("settings")}>
-          Project settings
-        </Button>
-      </div>
-      <div className="workspace-card">
-        <h2>Project access</h2>
-        <p>
-          {project.owner.name} is the Project Owner. You have{" "}
-          {project.role === "admin"
-            ? "Organization Admin"
-            : project.role === "owner"
-              ? "Project Owner"
-              : "Project Member"}{" "}
-          access.
-        </p>
-        <p>
-          {project.memberCount} direct member
-          {project.memberCount === 1 ? "" : "s"}. Organization Admins also have
-          inherited access.
-        </p>
-        <Button variant="neutral" onClick={() => detailRoute("members")}>
-          Project members
-        </Button>
-      </div>
-      <div className="workspace-card">
-        <h2>Shared Links</h2>
-        <p>Find public Document and Demo Links, review their immutable targets and manage sharing.</p>
-        <Button onClick={() => detailRoute("links")}>Shared Links</Button>
-      </div>
-      <div className="workspace-card">
-        <h2>Project media</h2>
-        <p>
-          Upload images, edit their metadata and download protected originals.
-        </p>
-        <Button onClick={() => detailRoute("media")}>Media Library</Button>
-      </div>
-      <div className="workspace-card">
-        <h2>Documents and Demos</h2>
-        <p>
-          Create Documents and Demos, edit their Drafts, and publish saved Documents.
-        </p>
-        <div className="flex flex-wrap gap-3">
-          <Button onClick={() => detailRoute("documents")}>Documents</Button>
-          <Button variant="neutral" onClick={() => detailRoute("demos")}>
-            Demos
-          </Button>
-        </div>
-      </div>
-      <div className="workspace-card">
-        <h2>Project analytics</h2>
-        <p>Compare public Document and Demo Link views and completions, including historical Links.</p>
-        <Button variant="neutral" onClick={() => detailRoute("analytics")}>View Project analytics</Button>
-      </div>
-    </section>
-  );
+  return <ProjectOverview project={project} actorUserId={actorUserId} onBack={onBack}
+    onAccessLost={lifecycleAccessLost} onView={view => detailRoute(view)}
+    onOpenContent={selected => {
+      const next = new URLSearchParams(detailParams);
+      next.set("view", selected.kind === "document" ? "documents" : "demos");
+      next.set("contentId", selected.id);
+      navigate(`/projects/${id}?${next}`);
+    }} />;
+
 }
 
 function CollectionState({
