@@ -1,3 +1,4 @@
+import {recentContentRoutes} from './recent-contents';
 import { captureFinishReviewRoutes, readCaptureFinishReview } from './capture-finish-review';
 import { captureFinishRoutes } from "./capture-finish";
 import { capturePreviewRoutes } from "./capture-preview";
@@ -123,6 +124,8 @@ export async function extensionRoutes(db: SQL, storage: MediaStorage, request: R
     const auth = await db.begin(tx => sessionByDigest(tx, credentialDigest, origin));
     const preview = await capturePreviewRoutes(db, storage, request, auth, identity, origin);
     if (preview) { for (const [key, value] of headers) preview.headers.set(key, value); return preview; }
+    const recents = await recentContentRoutes(db, request, auth);
+    if (recents) { for (const [key, value] of headers) recents.headers.set(key, value); return recents; }
     const finish = await captureFinishRoutes(db, storage, request, auth, identity, origin);
     if (finish) { for (const [key, value] of headers) finish.headers.set(key, value); return finish; }
     const finishReview = await captureFinishReviewRoutes(request, auth, (actor, sessionId, signal) => readCaptureFinishReview(db, actor, sessionId, identity, origin, signal));

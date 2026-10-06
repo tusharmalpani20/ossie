@@ -6,7 +6,7 @@ import type { CaptureScope } from "./capture-types";
 import type { ConnectionState, Organization, Project, CollectionPage } from "./extension-types";
 import { instanceHostPermission, normalizeInstanceOrigin } from "./instance-origin";
 import { validateCaptureDestination, validateCaptureDestinationCollection, validateCaptureDestinationReview, validateCaptureFinishDestinationReview,
-  validateCaptureTarget, validateCaptureParentPage, validateCaptureEntryPage,
+  validateCaptureTarget, validateCaptureParentPage, validateCaptureEntryPage, validateRecentContents,
   type CaptureTarget, type CaptureDestination, type CaptureDestinationCollectionQuery } from "@ossie/shared";
 
 type Handoff = { verifier: string; credential: string; challenge: string; credentialDigest: string; exchangeUnknown: boolean };
@@ -106,6 +106,35 @@ function query(args: Record<string, unknown>) {
   const page = Number(args.page || 1), pageSize = Number(args.pageSize || 25);
   if (!Number.isSafeInteger(page) || page < 1 || ![25, 50, 100].includes(pageSize)) throw new BrokerError("Choose a valid result page.");
   return new URLSearchParams({ q: String(args.q || ""), page: String(page), pageSize: String(pageSize) }).toString();
+}
+async function extensionRecentContents(args: Record<string, unknown>) {
+  if ((Object.getPrototypeOf(args) !== Object.prototype && Object.getPrototypeOf(args) !== null) ||
+    Reflect.ownKeys(args).length !== 1 || !Object.hasOwn(args, "action")) {
+    throw new BrokerError("Read recent work from the selected Project without changing its scope.", 422);
+  }
+  const value = await read(), auth = requireSignedIn(value);
+  const validId = (id: unknown): id is string => typeof id === "string" && /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/.test(id);
+  const liveSession = (connection: StoredConnection) => !connection.handoff && !connection.signoutUnknown &&
+    typeof connection.sessionExpiresAt === "string" && Number.isFinite(Date.parse(connection.sessionExpiresAt)) &&
+    Date.parse(connection.sessionExpiresAt) > Date.now();
+  if (!liveSession(value)) throw new BrokerError("Confirm sign-in before reading recent work.", 401);
+  if (!value.organization || !value.project || !validId(value.organization.id) || !validId(value.project.id) ||
+    value.project.organizationId !== value.organization.id) throw new BrokerError("Choose an authorized Project before reading recent work.", 403);
+  let raw: unknown;
+  try {
+    raw = await api(auth.origin, `/api/extension/projects/${value.project.id}/recent-contents`, auth.credential);
+  } catch (failure) {
+    // This read discloses only validated labels; server diagnostics and capture state remain private.
+    throw new BrokerError("Recent work could not be confirmed. Retry this selected Project.", failure instanceof BrokerError ? failure.status : 0);
+  }
+  const result = validateRecentContents(raw, value.project.id);
+  if (!result) throw new BrokerError("Recent work could not be confirmed. Retry this selected Project.");
+  const current = await read();
+  if (current.instance?.origin !== auth.origin || current.instance.id !== value.instance!.id ||
+    current.user?.id !== value.user!.id || current.credential !== auth.credential || !liveSession(current) ||
+    current.organization?.id !== value.organization.id || current.project?.id !== value.project.id ||
+    current.project.organizationId !== value.organization.id) throw new BrokerError("The selected Project scope changed. Refresh recent work.", 403);
+  return result;
 }
 async function captureDestinations(args: Record<string, unknown>) {
   const allowed = ["action", "kind", "q", "page", "pageSize"];
@@ -314,6 +343,7 @@ async function handle(args: Record<string, unknown>) {
     if (args.action !== "signout" || !value.user || value.user.id === pending?.scope.actorId) throw new BrokerError("Resolve or explicitly discard the original capture before changing destination or connection.");
   }
   switch (args.action) {
+    case "extensionRecentContents": return extensionRecentContents(args);
     case "state": return safe(value);
     case "verify": {
       if (value.credential || value.handoff || value.signoutUnknown) throw new BrokerError("Resolve sign-in or sign out before connecting another instance.");
