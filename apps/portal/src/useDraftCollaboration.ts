@@ -1,3 +1,5 @@
+import { createDraftDemoTextNoteSaveActions } from "./draft-demo-text-note-save-actions";
+import type { DraftDemoTextNoteSaveController } from "./draft-demo-text-note-save-controller";
 import { createDraftDemoTextNoteActions } from "./draft-demo-text-note-actions";
 import type { DraftDemoTextNoteController } from "./draft-demo-text-note-controller";
 import { getDemoTextNoteBody } from "@ossie/shared";
@@ -108,6 +110,7 @@ export function useDraftCollaboration(
     demoCtaSaves: DraftDemoCtaSaveController;
     demoHighlights: DraftDemoHighlightController;
     demoTextNotes: DraftDemoTextNoteController;
+    demoTextNoteSaves: DraftDemoTextNoteSaveController;
     demoHighlightSaves: DraftDemoHighlightSaveController;
     dividers: DraftDividerController;
     gifs: DraftGifController;
@@ -159,6 +162,7 @@ export function useDraftCollaboration(
     let demoCtaSaves: DraftDemoCtaSaveController;
     let demoHighlights: DraftDemoHighlightController;
     let demoTextNotes: DraftDemoTextNoteController;
+    let demoTextNoteSaves: DraftDemoTextNoteSaveController;
     let demoHighlightSaves: DraftDemoHighlightSaveController;
     let dividers: DraftDividerController;
     let gifs: DraftGifController;
@@ -184,6 +188,7 @@ export function useDraftCollaboration(
           demoCtaSave: generationOperationView(demoCtaSaves, initial.demoCtaSave),
           demoHighlight: generationOperationView(demoHighlights, initial.demoHighlight),
           demoTextNote: generationOperationView(demoTextNotes, initial.demoTextNote),
+          demoTextNoteSave: generationOperationView(demoTextNoteSaves, initial.demoTextNoteSave),
           demoHighlightSave: generationOperationView(demoHighlightSaves, initial.demoHighlightSave),
           step: steps ? { ...steps.view } : { ...initial.step },
           gif: gifs ? { ...gifs.view } : { ...initial.gif },
@@ -260,6 +265,7 @@ export function useDraftCollaboration(
         demoCtaSave: generationOperationView(demoCtaSaves, initial.demoCtaSave),
           demoHighlight: generationOperationView(demoHighlights, initial.demoHighlight),
           demoTextNote: generationOperationView(demoTextNotes, initial.demoTextNote),
+          demoTextNoteSave: generationOperationView(demoTextNoteSaves, initial.demoTextNoteSave),
           demoHighlightSave: generationOperationView(demoHighlightSaves, initial.demoHighlightSave),
         step: steps ? { ...steps.view } : { ...initial.step },
         gif: gifs ? { ...gifs.view } : { ...initial.gif },
@@ -297,7 +303,7 @@ export function useDraftCollaboration(
       demoScreenMoves?.destroy();
       demoChapterMoves?.destroy();
       demoGuideDestinations?.destroy();
-      demoGuides?.destroy(); demoCtas?.destroy(); demoCtaSaves?.destroy(); demoHighlights?.destroy(); demoTextNotes?.destroy(); demoHighlightSaves?.destroy();
+      demoGuides?.destroy(); demoCtas?.destroy(); demoCtaSaves?.destroy(); demoHighlights?.destroy(); demoTextNotes?.destroy(); demoTextNoteSaves?.destroy(); demoHighlightSaves?.destroy();
       callouts?.destroy();
       headers?.destroy();
       dividers?.destroy();
@@ -350,6 +356,7 @@ export function useDraftCollaboration(
           const demoCtaSave = generationOperationView(demoCtaSaves, initial.demoCtaSave, true);
           const demoHighlight = generationOperationView(demoHighlights, initial.demoHighlight, true);
           const demoTextNote = generationOperationView(demoTextNotes, initial.demoTextNote, true);
+          const demoTextNoteSave = generationOperationView(demoTextNoteSaves, initial.demoTextNoteSave, true);
           const demoHighlightSave = generationOperationView(demoHighlightSaves, initial.demoHighlightSave, true);
           const text = generationOperationView(texts, initial.text, true);
           sectionMoves?.destroy();
@@ -367,7 +374,7 @@ export function useDraftCollaboration(
             demoScreenMove,
             demoChapterMove,
             demoGuideDestination,
-            demoGuide, demoCta, demoCtaSave, demoHighlight, demoHighlightSave, demoTextNote,
+            demoGuide, demoCta, demoCtaSave, demoHighlight, demoHighlightSave, demoTextNote, demoTextNoteSave,
             step: steps ? { ...steps.view } : { ...initial.step },
             gif: gifs ? { ...gifs.view } : { ...initial.gif },
             divider: dividers ? { ...dividers.view } : { ...initial.divider },
@@ -540,7 +547,7 @@ export function useDraftCollaboration(
       screenshotAuthority, screenshotAllowed, () => moves.flush(), api, deny,
       () => active && runtime.current?.doc === doc && !runtime.current.denied && !runtime.current.stale, olderGeneration,
     );
-    ({demoGuideDestinations,demoCtaSaves,demoHighlightSaves}=createDraftDemoSettingsControllers(
+    ({demoGuideDestinations,demoCtaSaves,demoHighlightSaves,demoTextNoteSaves}=createDraftDemoSettingsControllers(
       receipt.content.id, receipt.content.generation, doc, provider, publish,
       screenshotAuthority, screenshotAllowed, () => moves.flush(), deny,
       () => active && runtime.current?.doc === doc && !runtime.current.denied && !runtime.current.stale, olderGeneration,
@@ -566,7 +573,7 @@ export function useDraftCollaboration(
       demoScreenMoves,
       demoChapterMoves,
       demoGuideDestinations,
-      demoGuides, demoCtas, demoCtaSaves, demoHighlights, demoHighlightSaves, demoTextNotes,
+      demoGuides, demoCtas, demoCtaSaves, demoHighlights, demoHighlightSaves, demoTextNotes, demoTextNoteSaves,
       callouts,
       headers,
       dividers,
@@ -607,7 +614,7 @@ export function useDraftCollaboration(
       demoScreenMoves.destroy();
       demoChapterMoves.destroy();
       demoGuideDestinations.destroy();
-      demoGuides.destroy(); demoCtas.destroy(); demoCtaSaves.destroy(); demoHighlights.destroy(); demoTextNotes.destroy(); demoHighlightSaves.destroy();
+      demoGuides.destroy(); demoCtas.destroy(); demoCtaSaves.destroy(); demoHighlights.destroy(); demoTextNotes.destroy(); demoTextNoteSaves.destroy(); demoHighlightSaves.destroy();
       callouts.destroy();
       headers.destroy();
       dividers.destroy();
@@ -724,6 +731,7 @@ export function useDraftCollaboration(
     ...createDraftDemoCtaSaveActions(() => runtime.current),
     ...createDraftDemoHighlightActions(() => runtime.current),
     ...createDraftDemoTextNoteActions(() => runtime.current),
+    ...createDraftDemoTextNoteSaveActions(() => runtime.current),
     ...createDraftDemoHighlightSaveActions(() => runtime.current),
     checkGif: () => runtime.current?.gifs.check(),
     reviewGif: () => runtime.current?.gifs.dismissError(),
@@ -840,7 +848,7 @@ export function useDraftCollaboration(
       current.demoScreenMoves.dismissError();
       current.demoChapterMoves.dismissError();
       current.demoGuideDestinations.dismissError();
-      current.demoGuides.dismissError(); current.demoCtas.dismissError(); current.demoCtaSaves.dismissError(); current.demoHighlights.dismissError(); current.demoTextNotes.dismissError(); current.demoHighlightSaves.dismissError();
+      current.demoGuides.dismissError(); current.demoCtas.dismissError(); current.demoCtaSaves.dismissError(); current.demoHighlights.dismissError(); current.demoTextNotes.dismissError(); current.demoTextNoteSaves.dismissError(); current.demoHighlightSaves.dismissError();
       current.callouts.dismissError();
       current.headers.dismissError();
       current.dividers.dismissError();
@@ -914,6 +922,7 @@ export function useDraftCollaboration(
           (entry, direction, latest) => current.demoHighlights.inverse(entry, direction, latest),
           (entry, direction, latest) => current.demoHighlightSaves.inverse(entry, direction, latest),
           (entry, direction, latest) => current.demoTextNotes.inverse(entry, direction, latest),
+          (entry, direction, latest) => current.demoTextNoteSaves.inverse(entry, direction, latest),
         );
         current.provider.flushPendingUpdates();
       } catch (reason) {
