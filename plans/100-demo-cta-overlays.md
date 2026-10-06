@@ -523,3 +523,29 @@ purple stage selection, shared controls, named destinations, footer hierarchy an
 narrow sheet remain the reference. Numeric Save uses the existing review Dialog
 pattern rather than silently autosaving coupled settings. These are source checks;
 fresh desktop/narrow browser Save acceptance remains pending cohort108.
+
+## Fresh CTA Save editor acceptance scope108
+
+Prepare and review a new private /tmp/ossie-cta-save-editor-108 source cohort;
+root alone launches it once, after source review. Prior105–107 identities remain
+terminal. Use the explicit Save fixture migrations001–056 plus059–062; never run
+denied057/058, migration discovery or the base application schema. One private
+synthetic Organization/Project/Demo generation1 contains two genuinely uploaded
+images, captured Guides and trusted initial CTAs. A fixed ten-minute deadline,
+exclusive launcher/source identities, exact owned schema/media/auth cleanup and
+hash-guarded built assets bound the run. Use production ESM Yjs for observations.
+
+Actual desktop/narrow browser acceptance covers local keyboard rectangle editing,
+numeric invalid/no-op/cancel, Save and actor Undo/Redo, peer native labels and
+explicit stale rereview, focus, option panels, protected original/thumbnail hashes,
+and rendered fit against actual Doop. Run the embedded browser accessibility audit
+where supported. Do not simulate UI changes with script evaluation.
+
+A private bearer-guarded fixture flag may replace only the next own CTA Save POST
+acknowledgement with503 after the real API commit. It records safe method/path/UUID
+metadata only. This explicit delivery fault tests real durable Save and inverse
+GET-only recovery without modifying product code, resending writes, or extending
+the fixed lifetime. Record full baseline/intermediate/final authoring projections,
+native label contents/container IDs, Save receipts/watermarks, history/audit/claims
+and immutable media comparisons. Document remaining paths rather than claiming
+unexercised publication, purge, source replacement or broad multi-theme acceptance.
