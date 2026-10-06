@@ -29,6 +29,7 @@ export type DraftCollaborationView = {
   demoCta: MoveView;
   demoCtaSave: MoveView;
   demoHighlight: MoveView;
+  demoTextNote: MoveView;
   demoHighlightSave: MoveView;
   divider: MoveView;
   gif: MoveView;
@@ -74,6 +75,7 @@ export const initialDraftCollaborationView: DraftCollaborationView = {
   demoCta: { pending: false, unknown: false, conflict: false, error: "" },
   demoCtaSave: { pending: false, unknown: false, conflict: false, error: "" },
   demoHighlight: { pending: false, unknown: false, conflict: false, error: "" },
+  demoTextNote: { pending: false, unknown: false, conflict: false, error: "" },
   demoHighlightSave: { pending: false, unknown: false, conflict: false, error: "" },
   step: { pending: false, unknown: false, conflict: false, error: "" },
   redaction: { pending: false, unknown: false, conflict: false, error: "" },

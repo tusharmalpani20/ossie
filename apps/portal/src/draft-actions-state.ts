@@ -24,6 +24,7 @@ const controllers = [
   "demoCtas",
   "demoCtaSaves",
   "demoHighlights",
+  "demoTextNotes",
   "demoHighlightSaves",
 ] as const;
 type ControllerKey = (typeof controllers)[number];

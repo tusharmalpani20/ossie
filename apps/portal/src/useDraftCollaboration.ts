@@ -1,3 +1,6 @@
+import { createDraftDemoTextNoteActions } from "./draft-demo-text-note-actions";
+import type { DraftDemoTextNoteController } from "./draft-demo-text-note-controller";
+import { getDemoTextNoteBody } from "@ossie/shared";
 import { createDraftDemoHighlightActions } from "./draft-demo-highlight-actions";
 import { createDraftDemoHighlightSaveActions } from "./draft-demo-highlight-save-actions";
 import type { DraftDemoHighlightController } from "./draft-demo-highlight-controller";
@@ -104,6 +107,7 @@ export function useDraftCollaboration(
     demoCtas: DraftDemoCtaController;
     demoCtaSaves: DraftDemoCtaSaveController;
     demoHighlights: DraftDemoHighlightController;
+    demoTextNotes: DraftDemoTextNoteController;
     demoHighlightSaves: DraftDemoHighlightSaveController;
     dividers: DraftDividerController;
     gifs: DraftGifController;
@@ -154,6 +158,7 @@ export function useDraftCollaboration(
     let demoCtas: DraftDemoCtaController;
     let demoCtaSaves: DraftDemoCtaSaveController;
     let demoHighlights: DraftDemoHighlightController;
+    let demoTextNotes: DraftDemoTextNoteController;
     let demoHighlightSaves: DraftDemoHighlightSaveController;
     let dividers: DraftDividerController;
     let gifs: DraftGifController;
@@ -178,6 +183,7 @@ export function useDraftCollaboration(
           demoCta: generationOperationView(demoCtas, initial.demoCta),
           demoCtaSave: generationOperationView(demoCtaSaves, initial.demoCtaSave),
           demoHighlight: generationOperationView(demoHighlights, initial.demoHighlight),
+          demoTextNote: generationOperationView(demoTextNotes, initial.demoTextNote),
           demoHighlightSave: generationOperationView(demoHighlightSaves, initial.demoHighlightSave),
           step: steps ? { ...steps.view } : { ...initial.step },
           gif: gifs ? { ...gifs.view } : { ...initial.gif },
@@ -253,6 +259,7 @@ export function useDraftCollaboration(
         demoCta: generationOperationView(demoCtas, initial.demoCta),
         demoCtaSave: generationOperationView(demoCtaSaves, initial.demoCtaSave),
           demoHighlight: generationOperationView(demoHighlights, initial.demoHighlight),
+          demoTextNote: generationOperationView(demoTextNotes, initial.demoTextNote),
           demoHighlightSave: generationOperationView(demoHighlightSaves, initial.demoHighlightSave),
         step: steps ? { ...steps.view } : { ...initial.step },
         gif: gifs ? { ...gifs.view } : { ...initial.gif },
@@ -290,7 +297,7 @@ export function useDraftCollaboration(
       demoScreenMoves?.destroy();
       demoChapterMoves?.destroy();
       demoGuideDestinations?.destroy();
-      demoGuides?.destroy(); demoCtas?.destroy(); demoCtaSaves?.destroy(); demoHighlights?.destroy(); demoHighlightSaves?.destroy();
+      demoGuides?.destroy(); demoCtas?.destroy(); demoCtaSaves?.destroy(); demoHighlights?.destroy(); demoTextNotes?.destroy(); demoHighlightSaves?.destroy();
       callouts?.destroy();
       headers?.destroy();
       dividers?.destroy();
@@ -342,6 +349,7 @@ export function useDraftCollaboration(
           const demoCta = generationOperationView(demoCtas, initial.demoCta, true);
           const demoCtaSave = generationOperationView(demoCtaSaves, initial.demoCtaSave, true);
           const demoHighlight = generationOperationView(demoHighlights, initial.demoHighlight, true);
+          const demoTextNote = generationOperationView(demoTextNotes, initial.demoTextNote, true);
           const demoHighlightSave = generationOperationView(demoHighlightSaves, initial.demoHighlightSave, true);
           const text = generationOperationView(texts, initial.text, true);
           sectionMoves?.destroy();
@@ -359,7 +367,7 @@ export function useDraftCollaboration(
             demoScreenMove,
             demoChapterMove,
             demoGuideDestination,
-            demoGuide, demoCta, demoCtaSave, demoHighlight, demoHighlightSave,
+            demoGuide, demoCta, demoCtaSave, demoHighlight, demoHighlightSave, demoTextNote,
             step: steps ? { ...steps.view } : { ...initial.step },
             gif: gifs ? { ...gifs.view } : { ...initial.gif },
             divider: dividers ? { ...dividers.view } : { ...initial.divider },
@@ -516,7 +524,7 @@ export function useDraftCollaboration(
       invalidateDraftGeneration(runtime.current, setView);
       publish();
     };
-    ({ texts, steps, headers, dividers, gifs, callouts, sectionCreations, demoScreens, demoScreenReplacements, demoChapters, demoGuides, demoCtas, demoHighlights } = createDraftInsertionControllers(
+    ({ texts, steps, headers, dividers, gifs, callouts, sectionCreations, demoScreens, demoScreenReplacements, demoChapters, demoGuides, demoCtas, demoHighlights, demoTextNotes } = createDraftInsertionControllers(
       receipt.content.id, receipt.content.generation, doc, provider, publish,
       screenshotAuthority, screenshotAllowed, () => moves.flush(), deny,
       () => active && runtime.current?.doc === doc && !runtime.current.denied && !runtime.current.stale,
@@ -558,7 +566,7 @@ export function useDraftCollaboration(
       demoScreenMoves,
       demoChapterMoves,
       demoGuideDestinations,
-      demoGuides, demoCtas, demoCtaSaves, demoHighlights, demoHighlightSaves,
+      demoGuides, demoCtas, demoCtaSaves, demoHighlights, demoHighlightSaves, demoTextNotes,
       callouts,
       headers,
       dividers,
@@ -599,7 +607,7 @@ export function useDraftCollaboration(
       demoScreenMoves.destroy();
       demoChapterMoves.destroy();
       demoGuideDestinations.destroy();
-      demoGuides.destroy(); demoCtas.destroy(); demoCtaSaves.destroy(); demoHighlights.destroy(); demoHighlightSaves.destroy();
+      demoGuides.destroy(); demoCtas.destroy(); demoCtaSaves.destroy(); demoHighlights.destroy(); demoTextNotes.destroy(); demoHighlightSaves.destroy();
       callouts.destroy();
       headers.destroy();
       dividers.destroy();
@@ -693,7 +701,7 @@ export function useDraftCollaboration(
       if (!current || current.denied || !view.draft) return null;
       try {
         return {
-          fragment: getDocumentBody(current.doc, blockId),
+          fragment: current.doc.getMap("draft").get("kind") === "demo" ? getDemoTextNoteBody(current.doc, blockId) : getDocumentBody(current.doc, blockId),
           manager: current.undo.manager,
           awareness: current.provider.awareness,
         };
@@ -715,6 +723,7 @@ export function useDraftCollaboration(
     ...createDraftDemoCtaActions(() => runtime.current),
     ...createDraftDemoCtaSaveActions(() => runtime.current),
     ...createDraftDemoHighlightActions(() => runtime.current),
+    ...createDraftDemoTextNoteActions(() => runtime.current),
     ...createDraftDemoHighlightSaveActions(() => runtime.current),
     checkGif: () => runtime.current?.gifs.check(),
     reviewGif: () => runtime.current?.gifs.dismissError(),
@@ -831,7 +840,7 @@ export function useDraftCollaboration(
       current.demoScreenMoves.dismissError();
       current.demoChapterMoves.dismissError();
       current.demoGuideDestinations.dismissError();
-      current.demoGuides.dismissError(); current.demoCtas.dismissError(); current.demoCtaSaves.dismissError(); current.demoHighlights.dismissError(); current.demoHighlightSaves.dismissError();
+      current.demoGuides.dismissError(); current.demoCtas.dismissError(); current.demoCtaSaves.dismissError(); current.demoHighlights.dismissError(); current.demoTextNotes.dismissError(); current.demoHighlightSaves.dismissError();
       current.callouts.dismissError();
       current.headers.dismissError();
       current.dividers.dismissError();
@@ -904,6 +913,7 @@ export function useDraftCollaboration(
           (entry, direction, latest) => current.demoCtaSaves.inverse(entry, direction, latest),
           (entry, direction, latest) => current.demoHighlights.inverse(entry, direction, latest),
           (entry, direction, latest) => current.demoHighlightSaves.inverse(entry, direction, latest),
+          (entry, direction, latest) => current.demoTextNotes.inverse(entry, direction, latest),
         );
         current.provider.flushPendingUpdates();
       } catch (reason) {
