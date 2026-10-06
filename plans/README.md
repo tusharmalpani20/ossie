@@ -2,15 +2,17 @@
 
 Implementation plans for the new Ossie live here. The initial project setup is intentionally small; feature plans will be written against the new product model.
 
-## Demo Text note foundation — slice102
+## Demo Text notes — slice102 (persistence acceptance pending)
 
-[Plan102](102-demo-text-notes.md) records checked strict rich-note modeling, retained
-native ownership, independent copies, passive navigation/analytics and readable
-History/JSON boundaries. Root163/1,223 and required checks pass. Actual populated
-desktop/narrow Doop targets are inspected; synthetic renderer116 verifies passive
-captions, keyboard scrolling, theme/aspect fit and qualified accessibility, with
-owned cleanup complete. Create/Delete API, native prose/history, separate position
-Save and actual two-account authoring acceptance remain pending. Commits are local.
+[Plan102](102-demo-text-notes.md) records implemented rich-note modeling, retained
+Create/Delete commands and inverses, native Name/body collaboration, actor history,
+rectangle-only Save and mounted editor controls. Focused source/native checks and
+required workspace checks pass. Twenty actual desktop/narrow Doop authoring and
+recovery frames are inspected. Terminal synthetic browsers116–119 verify passive
+rendering, position controls and retained Create/recovery proposals within their
+documented limits. Fresh isolated PostgreSQL/provider acceptance121 is being
+prepared and source reviewed; no SQL or launch has run for121. Full two-account
+editor acceptance and broader distribution checks remain pending. Commits are local.
 
 ## Demo Highlight foundation — slice101
 
