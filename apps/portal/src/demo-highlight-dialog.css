@@ -1,0 +1,13 @@
+.demo-highlight-dialog .demo-highlight-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.demo-highlight-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.demo-highlight-options > label { display: grid; gap: 6px; min-width: 0; }
+.demo-highlight-options [data-slot="select-trigger"] { min-height: 44px; width: 100%; min-width: 0; }
+.demo-highlight-precision > summary { min-height: 44px; padding-block: 12px; cursor: pointer; font-weight: 700; }
+.demo-highlight-precision > summary:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.demo-highlight-dialog .demo-cta-coordinate-fields { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.demo-highlight-state { display: grid; gap: 6px; padding: 12px; border: 1px solid var(--border); border-left-width: 4px; border-radius: var(--radius); background: var(--secondary-background); margin-bottom: 16px; }
+.demo-highlight-literal { white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 359px) {
+  .demo-highlight-options { grid-template-columns: minmax(0, 1fr); }
+  .demo-highlight-dialog .demo-cta-coordinate-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
