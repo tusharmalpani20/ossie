@@ -30,7 +30,11 @@ recovery; desktop/narrow dialog screenshots were inspected and owned cleanup
 completed before its deadline. Fixture transport correction and image-failure,
 background-overflow and full-parent limits are recorded in the plan. Rectangle-only
 shared Save helpers/contracts pass19tests/259assertions and required checks.
-Server/client position Save and actual account/room acceptance remain pending. This is
+Dedicated server/client position Save source and recovery are checked; geometry
+history preserves independent peer prose. History labels/counts distinguish Notes
+from Guides. Final107/494 boundary and34/312 native/history regressions and required
+checks pass. Migration066 remains source only. Session/action/hook and position UI
+integration, actual atomic persistence and account/room acceptance remain pending. This is
 a checked foundation, not completed
 Text authoring. No migration, push or full-application completion is claimed.
 

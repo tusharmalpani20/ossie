@@ -410,3 +410,40 @@ was closed. The exact listener stopped at10:09:34.908Z before the original
 10:09:40.906Z deadline; terminal.json reports serverClosed:true and failure:null.
 Cohort117 is terminal and must not be reused. Actual account/room/database and
 full mounted-editor acceptance remain required.
+
+## Checked position Save command and recovery foundation
+
+Dedicated geometry causality now ignores Name/XML contents while retaining their
+original field/root ownership, rect winning Items/tombstones, own membership and
+owner array, Screen source and Chapter lifecycle barriers. Independent sibling
+insertion/reorder and ordinary Screen/Chapter moves do not fence geometry history.
+The original full Note lifecycle tracker remains unchanged. Forward Save and actor
+inverses use strict rectangle-only bundles, fresh authority before replay, current
+generation/room/revision, original source/latest UUID and foreign-effect guards.
+Collaboration persistence records both causal trackers with Draft/History/Audit/
+media claims; receipt insertion and final lease/session checks share the transaction.
+Migration066 and private-payload purge clearing are source preparation only.
+
+The dedicated client controller validates the complete current canonical/native
+state and retained owner before merge, preserves later peer Name/rich prose and
+retains the original pending promise/UUID through GET-only recovery. Superseded
+generation/room outcomes cannot register old history. It is not yet connected to
+session chronology, action facade, hook or mounted position controls.
+
+History now names Note lifecycle and position Save operations, filters their
+families and reports independent Name/body counts without private prose. Review
+caught the prior Note body counter incorrectly producing a Guide body label;
+two meaningful failing regressions preceded separate Note body counts. Existing
+Guide-only and Document summary bytes remain unchanged.
+
+Root geometry/server affected7-file checks pass143tests/445assertions. Final
+server/client/history boundary7-file checks pass107/494; new client11/87 and
+final native/history3-file regressions34/312 pass. Required `bun run check` exits0
+in /tmp/ossie-note-position-final-check-102b.log, with existing bundle warnings.
+An earlier check encountered concurrently incomplete client files; the final
+check resolves those errors. Two existing SQL History suites could not start
+without DATABASE_URL; no database configuration, SQL migration or acceptance
+retry ran. Actual atomic persistence/final rollback and mounted-editor browser
+acceptance remain required. Local checkpoints: b9a7ba0 causal boundary,9acb936
+source receipt schema,508170f server integration,1592335 client recovery and
+30e366c truthful History. No push ran.
