@@ -23,8 +23,9 @@ while preserving peer prose. Combined67tests/390assertions and required checks p
 Dedicated static Create/Delete and recovery designs are reviewed at both widths.
 Selected native Name/rich body inspector controls are wired with existing shared
 editor bindings; real PM/Yjs binding checks preserve peer prose and XML identities.
-Create/Delete dialog source is prepared. Dialog stage mounting, position Save,
-browser authoring verification and actual account/room acceptance remain pending. This is
+Create/Delete dialogs and local stage placement are mounted in editor source;
+30tests/249assertions and required checks pass. Position Save, browser authoring
+verification and actual account/room acceptance remain pending. This is
 a checked foundation, not completed
 Text authoring. No migration, push or full-application completion is claimed.
 

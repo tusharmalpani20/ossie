@@ -310,3 +310,51 @@ Required `bun run check` exits0 in
 size warnings only. Native inspector and dialog source checkpoints are local; their exact IDs are
 recorded in Git history. No push or browser acceptance is
 claimed.
+
+## Rectangle-only position Save contract
+
+Position Save will carry only `{rect}` through change/undo/redo proposals and
+before/after receipts; Name/body stay independently autosaved and are not part
+of a geometry digest. Preflight uses the existing positive finite normalized CTA
+rectangle contract and preserves the original Note/map/Name/XML/rect identities.
+A separate geometry receipt and native causal watermark are required: the existing
+full Note lifecycle tracker intentionally fingerprints prose, while position Undo
+must preserve later peer prose. Keep the lifecycle tracker unchanged. Geometry
+causality freezes native owner/deleted/enabled, original prose root ownership,
+rect container/coordinate Items and Screen image/parent lifecycle; ordinary
+parent reordering, sibling order edits and prose contents remain independent.
+
+Follow existing atomic Save authority, generation/revision/room/source/latest/
+foreign-effect/final-session guards. Persist Draft, History, Audit, media claims,
+immutable receipt and both causal trackers atomically. New migration066 is source
+only until a fresh owned persistence acceptance is reviewed; no application
+migration or denied057/058 path is authorized by this plan. GET-only recovery and
+trailing session callback preserve existing callback positions. Required
+regressions include peer rich formatting through geometry inverses, equal-value
+foreign geometry/lifecycle/image roundtrips, independent sibling/parent prose,
+invalid/no-op/budget no-mutation and final-authority rollback. Mounted numeric/
+gesture proposals need inspected stale/image/failure frames and new browser proof.
+
+## Checked Create/Delete editor mounting source
+
+The Demo editor now mounts local Note rectangle placement, Create review, selected
+Name/rich body editing and full retained Delete review. Placement uses existing
+rectangle move/resize gestures and keyboard handles; normalized source geometry
+stays local until explicit Create. Pending/unknown and staged proposals participate
+in shared navigation, Preview/publication, other authoring and actor Undo guards.
+Confirmed creation/deletion and inverses restore a surviving selection and focus.
+Unknown lifecycle history retains a global exact Check outside dialogs.
+
+Stage readiness withholds handles while loading/failed; Note-only screenshot Retry
+is enabled and the parent-owned rectangle proposal survives. Source review caught
+and fixed an initial overlap between saved-overlay positionDisabled and the own
+Note handle gate. Own handles use their explicit proposal disabled state, while
+saved sibling controls remain disabled. CTA/Highlight behavior is unchanged.
+
+Actual Create/Delete desktop/narrow Doop screenshots were reinspected before
+mounting. Root focused6-file checks pass30tests/249assertions in
+`/tmp/ossie-text-note-mounted-create-delete-tests-102.log`; required `bun run check`
+exits0 in `/tmp/ossie-text-note-mounted-create-delete-check-102.log`, with existing
+bundle warnings. Stage checkpoint `7fb0c42` and editor checkpoint `58063f6` are
+local. Browser acceptance of these mounted components, actual account/room/SQL
+persistence and existing-note rectangle Save remain required.
