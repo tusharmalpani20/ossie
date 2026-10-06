@@ -37,9 +37,9 @@ test("Ordering and destination originals/inverses have fixed readable mappings, 
     expect(demoHistoryOperationInfo(`content.draft.demo_guide_destination_${suffix}`, { changes: { url: "https://PRIVATE.test", screenId: "PRIVATE", chapterId: "PRIVATE" } })).toEqual({ type: "demo-guide-destination", label, summary: `${label}.` });
 });
 test("Filters expose exactly supported Demo families and each mapped operation has one filter", () => {
-  expect(DEMO_HISTORY_FILTERS.map(filter => filter.value)).toEqual(["all", "creation", "editing", "demo-chapter-insertion", "demo-chapter-deletion", "demo-chapter-order", "demo-screen-insertion", "demo-screen-duplication", "demo-screen-deletion", "demo-screen-replacement", "demo-screen-order", "demo-guide-insertion", "demo-guide-deletion", "demo-guide-destination", "demo-cta-insertion", "demo-cta-deletion", "demo-cta-editing", "restoration", "other"]);
-  expect(DEMO_HISTORY_OPERATIONS).toHaveLength(48);
-  expect(new Set(DEMO_HISTORY_OPERATIONS.map(info => info.operation)).size).toBe(48);
+  expect(DEMO_HISTORY_FILTERS.map(filter => filter.value)).toEqual(["all", "creation", "editing", "demo-chapter-insertion", "demo-chapter-deletion", "demo-chapter-order", "demo-screen-insertion", "demo-screen-duplication", "demo-screen-deletion", "demo-screen-replacement", "demo-screen-order", "demo-guide-insertion", "demo-guide-deletion", "demo-guide-destination", "demo-cta-insertion", "demo-cta-deletion", "demo-cta-editing", "demo-highlight-insertion", "demo-highlight-deletion", "demo-highlight-editing", "restoration", "other"]);
+  expect(DEMO_HISTORY_OPERATIONS).toHaveLength(57);
+  expect(new Set(DEMO_HISTORY_OPERATIONS.map(info => info.operation)).size).toBe(57);
   for (const info of DEMO_HISTORY_OPERATIONS) expect(DEMO_HISTORY_FILTERS.some(filter => filter.value === info.type)).toBe(true);
 });
 
@@ -90,4 +90,27 @@ test('CTA lifecycle and saved editing history use truthful fixed labels without 
 test('coupled CTA Save and actor inverses have readable settings history',()=>{
  for(const [suffix,label] of [['saved','CTA settings saved'],['save_undone','CTA settings change undone'],['save_redone','CTA settings change redone']] as const)
   expect(demoHistoryOperationInfo(`content.draft.demo_cta_${suffix}`,{before:{destination:{url:'PRIVATE'}},after:{rect:{x:.2}}})).toEqual({type:'demo-cta-editing',label,summary:`${label}.`});
+});
+
+
+test('Highlight lifecycle and full settings Save histories name exact server operations without exposing private payloads', () => {
+  const privateSummary = { highlightTitle:'PRIVATE TITLE', highlightId:'PRIVATE ID', placement:{screenId:'PRIVATE SCREEN'},
+    before:{title:'PRIVATE OLD',tooltip:'PRIVATE TOOLTIP',rect:{x:.1},style:'outline'},
+    after:{title:'PRIVATE NEW',tooltip:'<script>PRIVATE</script>',rect:{x:.2},color:'highlight'},
+    sourceOperationId:'PRIVATE UUID', changes:{highlightLabels:7,highlightPositions:8,highlightAppearances:9} };
+  for (const [suffix, family, label] of [
+    ['created','insertion','Highlight added'], ['removed','insertion','Highlight insertion undone'],
+    ['restored','insertion','Highlight insertion restored'], ['deleted','deletion','Highlight deleted'],
+    ['delete_undone','deletion','Highlight deletion undone'], ['delete_redone','deletion','Highlight deletion redone'],
+    ['saved','editing','Highlight settings saved'], ['save_undone','editing','Highlight settings change undone'],
+    ['save_redone','editing','Highlight settings change redone'],
+  ] as const) expect(demoHistoryOperationInfo(`content.draft.demo_highlight_${suffix}`, privateSummary))
+    .toEqual({type:`demo-highlight-${family}`,label,summary:`${label}.`});
+});
+
+test('semantic Highlight Save does not invent raw native label count phrases or change legacy summary bytes', () => {
+  expect(JSON.stringify(demoHistoryOperationInfo('content.draft.edited', {changes:{ctaLabels:2,highlightLabels:3,highlightPositions:2,highlightAppearances:1}})))
+    .toBe('{"type":"editing","label":"Demo edited","summary":"2 CTA texts edited."}');
+  expect(demoHistoryOperationInfo('content.draft.edited',{changes:{highlightLabels:3,highlightPositions:2,highlightAppearances:1}}))
+    .toEqual({type:'editing',label:'Demo edited',summary:'Demo edited.'});
 });

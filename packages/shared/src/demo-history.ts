@@ -4,7 +4,8 @@ export type DemoHistoryType =
   | "demo-chapter-insertion" | "demo-chapter-deletion" | "demo-chapter-order"
   | "demo-screen-insertion" | "demo-screen-deletion" | "demo-screen-replacement" | "demo-screen-order" | "demo-screen-duplication"
   | "demo-guide-insertion" | "demo-guide-deletion" | "demo-guide-destination"
-  | "demo-cta-insertion" | "demo-cta-deletion" | "demo-cta-editing";
+  | "demo-cta-insertion" | "demo-cta-deletion" | "demo-cta-editing"
+  | "demo-highlight-insertion" | "demo-highlight-deletion" | "demo-highlight-editing";
 export type DemoHistoryContext = {
   id: string;
   projectId: string;
@@ -70,6 +71,9 @@ export const DEMO_HISTORY_FILTERS: ReadonlyArray<{ value: DemoHistoryType | "all
   { value: "demo-cta-insertion", label: "CTA insertion" },
   { value: "demo-cta-deletion", label: "CTA deletion" },
   { value: "demo-cta-editing", label: "CTA editing" },
+  { value: "demo-highlight-insertion", label: "Highlight insertion" },
+  { value: "demo-highlight-deletion", label: "Highlight deletion" },
+  { value: "demo-highlight-editing", label: "Highlight editing" },
   { value: "restoration", label: "Restoration" },
   { value: "other", label: "Other changes" },
 ];
@@ -113,6 +117,15 @@ export const DEMO_HISTORY_OPERATIONS: ReadonlyArray<{ operation: string; type: D
   { operation: "content.draft.demo_cta_saved", type: "demo-cta-editing", label: "CTA settings saved" },
   { operation: "content.draft.demo_cta_save_undone", type: "demo-cta-editing", label: "CTA settings change undone" },
   { operation: "content.draft.demo_cta_save_redone", type: "demo-cta-editing", label: "CTA settings change redone" },
+  { operation: "content.draft.demo_highlight_created", type: "demo-highlight-insertion", label: "Highlight added" },
+  { operation: "content.draft.demo_highlight_removed", type: "demo-highlight-insertion", label: "Highlight insertion undone" },
+  { operation: "content.draft.demo_highlight_restored", type: "demo-highlight-insertion", label: "Highlight insertion restored" },
+  { operation: "content.draft.demo_highlight_deleted", type: "demo-highlight-deletion", label: "Highlight deleted" },
+  { operation: "content.draft.demo_highlight_delete_undone", type: "demo-highlight-deletion", label: "Highlight deletion undone" },
+  { operation: "content.draft.demo_highlight_delete_redone", type: "demo-highlight-deletion", label: "Highlight deletion redone" },
+  { operation: "content.draft.demo_highlight_saved", type: "demo-highlight-editing", label: "Highlight settings saved" },
+  { operation: "content.draft.demo_highlight_save_undone", type: "demo-highlight-editing", label: "Highlight settings change undone" },
+  { operation: "content.draft.demo_highlight_save_redone", type: "demo-highlight-editing", label: "Highlight settings change redone" },
   { operation: "content.draft.demo_guide_created", type: "demo-guide-insertion", label: "Guide added" },
   { operation: "content.draft.demo_guide_removed", type: "demo-guide-insertion", label: "Guide insertion undone" },
   { operation: "content.draft.demo_guide_restored", type: "demo-guide-insertion", label: "Guide insertion restored" },

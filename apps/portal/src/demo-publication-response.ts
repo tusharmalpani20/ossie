@@ -1,4 +1,4 @@
-import { DRAFT_MAX_ACTIONS, DRAFT_MAX_CANONICAL_BYTES, DRAFT_BODY_MAX_CHARACTERS, validateDemoGuideDestination, validateDocumentCrop, type DemoDraft } from "@ossie/shared";
+import { DRAFT_MAX_ACTIONS, DRAFT_MAX_CANONICAL_BYTES, DRAFT_BODY_MAX_CHARACTERS, validateDemoGuideDestination, validateDemoHighlightSave, validateDocumentCrop, type DemoDraft } from "@ossie/shared";
 import { ApiError } from "./api";
 
 function exact(value: unknown, keys: string[]): Record<string, unknown> {
@@ -98,6 +98,14 @@ export function validateDemoPublicationDraft(raw: unknown): asserts raw is DemoD
       if (Object.hasOwn(screen, "crop")) validateDocumentCrop(screen.crop);
       for (const item of list(screen.overlays)) {
         if (++overlays > DRAFT_MAX_ACTIONS) throw Error("The saved Demo could not be confirmed.");
+        if (item && typeof item === "object" && "type" in item && item.type === "highlight") {
+          const highlight = exact(item, ["id", "type", "title", "tooltip", "rect", "style", "intensity", "color", "enabled"]);
+          id(highlight.id);
+          if (highlight.enabled !== true) throw Error("The saved Demo could not be confirmed.");
+          exact(highlight.rect, ["x", "y", "width", "height"]);
+          validateDemoHighlightSave({ title: highlight.title, tooltip: highlight.tooltip, rect: highlight.rect, style: highlight.style, intensity: highlight.intensity, color: highlight.color });
+          continue;
+        }
         if (item && typeof item === "object" && "type" in item && item.type === "cta") {
           const cta = exact(item, ["id", "type", "title", "accessibleText", "rect", "trigger", "enabled", "destination", "style"]);
           id(cta.id); label(cta.title, 1000); label(cta.accessibleText, 1000);
@@ -121,4 +129,3 @@ export function validateDemoPublicationDraft(raw: unknown): asserts raw is DemoD
     }
   }
 }
-
