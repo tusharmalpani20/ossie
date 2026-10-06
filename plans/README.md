@@ -10,9 +10,10 @@ rectangle-only Save and mounted editor controls. Focused source/native checks an
 required workspace checks pass. Twenty actual desktop/narrow Doop authoring and
 recovery frames are inspected. Terminal synthetic browsers116–119 verify passive
 rendering, position controls and retained Create/recovery proposals within their
-documented limits. Fresh isolated PostgreSQL/provider acceptance121 is being
-prepared and source reviewed; no SQL or launch has run for121. Full two-account
-editor acceptance and broader distribution checks remain pending. Commits are local.
+documented limits. Fresh isolated HTTP/provider/PostgreSQL acceptance121 passes
+9tests/812assertions with unchanged sealed inputs and verified owned cleanup;
+121 is terminal. Full two-account editor acceptance, multi-Chapter barriers and
+broader distribution checks remain pending. Commits are local.
 
 ## Demo Highlight foundation — slice101
 

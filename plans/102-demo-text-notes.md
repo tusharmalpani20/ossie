@@ -642,3 +642,46 @@ only.002 deferred triggers keep the same controlled path through commit,
 resolve to owned objects. Any broad claim that this set has no dynamic SQL is
 incorrect. Catalog stability/known missing-target guards and actual canaries
 remain requirements for the not-yet-reviewed runnable fixture.
+
+## Actual isolated persistence acceptance121
+
+Root reviewed the complete executable fixture, both independent test modules,
+literal migrations and the explicit private connection adapter before the sole
+seal/launch. The adapter reads only the reviewed existing local DATABASE_URL entry,
+rejects another target/options or duplicate entries, and passes it privately in a
+minimal environment. Runner/child load no dotenv; no URL/password is logged or
+retained. This explicitly chosen connection input does not apply Notes migrations
+to the application schema. Exact001–056+059–066 execute only in the fresh owned
+schema; denied057/058 remain excluded.
+
+Actual HTTP, authenticated two-provider collaboration and PostgreSQL acceptance
+passes9tests/812assertions in /tmp/ossie-text-note-persistence-121/test-output.txt.
+Coverage includes Member Create/remove/restore; full rich ordinary Delete and
+inverses; padded Unicode Name/H2/list/link retention and recursive native container
+identities; independent peer prose surviving rectangle Save Undo/Redo; actor UUID
+POST replay/GET and current access; stale/raw/hidden/malformed/refused effects with
+unchanged authoritative snapshots and media; foreign formatting/lifecycle/Save/
+Screen roundtrip barriers; and reached final lease/session rollback for both
+lifecycle and Save. History/Audit actors, revisions, encoded/projection agreement,
+receipt digests/immutability, watermark families and original/thumbnail bytes are
+checked against independent expectations. Multi-Chapter barriers remain unverified.
+
+Owned namespace/kind, FK/default sequence and public catalog stability checks and
+excluded relation/column/sequence canaries pass before synthetic authoring. These
+are reviewed-source shadow guards, not arbitrary-SQL privilege isolation; the
+documented catalog-change race and trusted ULID prerequisites remain limitations.
+Thirty4003 connection-close warnings accompany teardown of thirty providers. Source
+review supports queued awareness/closed-gate teardown as the cause; logs lack
+frame-level traces, so that explanation is an inference, not an extra assertion.
+
+Sole launch6e98a284-d313-4103-8657-05395922d9f6 (runner915074/child915167) started
+11:39:09.174Z on2026-10-06 and finished11:39:29.483Z before the immutable
+11:49:09.174Z deadline. Exact owned schema
+ossie_text_note_121_948423c78c9b4d248cc9b6efef5d83d7 and media cleanup complete;
+all listener/provider/service close flags pass with no failures. Root confirms
+matching identities, absent owned media, terminal exit0 and all501 sealed inputs/
+Bun executable unchanged.121 is terminal: no restart/reseal/extension/reuse.
+
+This closes the isolated persistence gate. Full mounted two-account editor/browser,
+broader failure/generation/media/distribution acceptance, application migration and
+deployment remain separate and unverified; the complete goal continues.
