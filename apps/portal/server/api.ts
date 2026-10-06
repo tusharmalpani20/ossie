@@ -14,6 +14,7 @@ import { projectAnalyticsRoutes } from './project-analytics-routes';
 import { projectLinkTargetRoutes } from './project-link-target-routes';
 import { projectSharedLinkRoutes } from './project-shared-link-routes';
 import {demoGuideRoutes} from './demo-guide-routes';
+import {demoCtaRoutes} from './demo-cta-routes';
 import {demoGuideDestinationRoutes} from './demo-guide-destination-routes';
 import {demoChapterMoveRoutes} from './demo-chapter-move-routes';
 import {demoScreenMoveRoutes} from './demo-screen-move-routes';
@@ -135,6 +136,8 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
       if(demoScreenMoveResponse)return demoScreenMoveResponse;
       const demoGuideResponse=await demoGuideRoutes(request,auth,documentMoves,configuredOrigin);
       if(demoGuideResponse)return demoGuideResponse;
+      const demoCtaResponse=await demoCtaRoutes(request,auth,documentMoves,configuredOrigin);
+      if(demoCtaResponse)return demoCtaResponse;
       const demoChapterResponse=await demoChapterRoutes(request,auth,documentMoves,configuredOrigin);
       if(demoChapterResponse)return demoChapterResponse;
       const demoReplacementResponse = await demoScreenReplacementRoutes(request, auth, documentMoves, configuredOrigin);

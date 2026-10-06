@@ -6,6 +6,8 @@ import type { ContentRecoveryQuery } from '@ossie/shared';
 import type { DemoScreenReplacementProposal } from '@ossie/shared';
 import type {DemoGuideProposal} from '@ossie/shared';
 import {readDemoGuideOperation,commitDemoGuideOperation} from './demo-guide-operations';
+import type {DemoCtaProposal} from '@ossie/shared';
+import {readDemoCtaOperation,commitDemoCtaOperation} from './demo-cta-operations';
 import {readDemoGuideDestinationOperation,commitDemoGuideDestinationOperation} from './demo-guide-destinations';
 import type {DemoGuideDestinationProposal} from '@ossie/shared';
 import type {DemoChapterMoveProposal} from '@ossie/shared';
@@ -503,6 +505,12 @@ export async function createCollaboration(db: SQL, origin?: string, storageOptio
     },
     async readDemoGuideOperation(auth:Session,contentId:string,generation:number,operationId:string){
       return inRoom(`draft:${contentId}:${generation}`,()=>readDemoGuideOperation(db,auth,contentId,generation,operationId,()=>lease!.check()));
+    },
+    async readDemoCtaOperation(auth:Session,contentId:string,generation:number,operationId:string){
+      return inRoom(`draft:${contentId}:${generation}`,()=>readDemoCtaOperation(db,auth,contentId,generation,operationId,()=>lease!.check()));
+    },
+    async changeDemoCtaOperation(auth:Session,contentId:string,operationId:string,proposal:DemoCtaProposal){
+      return mutateScreenshotRoom(auth,contentId,proposal.generation,revision=>commitDemoCtaOperation(db,auth,contentId,operationId,proposal,revision,()=>lease!.check()));
     },
     async changeDemoGuideOperation(auth:Session,contentId:string,operationId:string,proposal:DemoGuideProposal){
       return mutateScreenshotRoom(auth,contentId,proposal.generation,revision=>commitDemoGuideOperation(db,auth,contentId,operationId,proposal,revision,()=>lease!.check()));
