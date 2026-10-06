@@ -833,3 +833,21 @@ original deadline-bound cleanup successful. All852 source/48 asset hashes remain
 unchanged.124 is terminal. Fresh125 preparation targets the missing lifecycle
 refusal and actual design/accessibility checks, with corrected shutdown handlers;
 other current application/distribution/release gaps remain separate.
+
+
+## Fresh125 targeted preparation — runtime not yet performed
+
+Root reviewed every non-identifier delta from terminal124 and an independent
+reviewer found no material blocker. Fresh125 adds a second trusted rich Note
+for the outstanding older Delete inverse refusal; setup is not UI prose/Create
+proof. The declared sequence ends at revision5 with one Note Delete, one position
+Save and two Chapter lifecycle operations, then both Member inverses must refuse
+without changing the complete authoritative state. Desktop/narrow Doop, keyboard
+and focus checks remain required.
+
+The NEW lifetime is fifteen minutes with ninety seconds reserved for cleanup; no
+prior cohort deadline is extended. Idempotent signal handlers stay installed
+through awaited cleanup and terminal writes, while the hard deadline remains.
+Pure preflight and production private build83247 exit0. Root seals the fresh
+inputs; no SQL/application/browser launch or runtime acceptance is claimed here.
+Artifacts are in /tmp/ossie-text-note-editor-125.
