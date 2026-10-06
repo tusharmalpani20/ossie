@@ -242,3 +242,9 @@ cancellation, failed preparation and unknown review checks pass within modeled
 limits. Scoped axe has24 passes/zero violations/one incomplete; owned101 browser
 and runtime are closed/terminal. Full-editor persistence and broader coverage
 remain pending; existing semantic moves/history stay authoritative.
+
+
+Slice099 actual checkpoint102 now verifies six Screen actions, three Chapter
+actions and one peer Summary in the full editor with156 independent persistence/
+history/media checks. Native touch/zoom, themes, long-list, provider recovery and
+full accessibility remain pending; see the plan for exact evidence and limits.

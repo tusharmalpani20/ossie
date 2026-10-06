@@ -1,7 +1,7 @@
 # Slice099: direct Demo ordering
 
-Status: implemented locally; bounded composed browser checks pass. Actual full-
-editor persistence and broader acceptance remain pending below.
+Status: implemented locally; composed and actual two-account ordering/history
+checks pass. Broader recovery, input and accessibility acceptance remains below.
 
 ## Purpose and references
 
@@ -172,3 +172,63 @@ accounting, original/thumbnail hashes and exact protected media claims. Missing
 proof stays incomplete. Synthetic verifier regressions are not live acceptance.
 Close only owned sessions and identity-matched runtime; never extend or restart.
 This scope is reviewed preparation; actual outcomes remain pending.
+
+
+## Actual two-account checkpoint102
+
+Fresh actual Portal/API/Hocuspocus fixture102 genuinely uploaded one64×48 PNG,
+then created the native Demo with initial Draft/History claims. Member and Owner
+entered full editors, reported All changes saved and showed peer presence.
+Baseline Draft1/Project3 had one History, two Audits and zero move receipts.
+Root selected First Screen1 after First Screen2 through the real desktop handle:
+all ten observed authoritative fields stayed identical before confirmation.
+Explicit Move saved once; native actor Undo/Redo restored/reapplied exact order.
+
+Owner then edited only Summary while Member held a Screen review. That unrelated
+edit preserved the reviewed Screen payload, but advanced the authoritative
+revision. Initial cross-to-empty confirmation was definitely rejected, retaining
+requested destination and requiring Review current position. Refresh then saved
+one cross-Chapter move; native Undo/Redo restored/reapplied it with original Guide
+and explicit Screen destination retained. The final six Screen receipts have
+move/undo/redo/move/undo/redo actions. Root's original status-text wait timed out
+and subsequent native Undo/Redo locators found no matching controls inside the
+retained modal; neither dispatched. Artifact `six-screen-actions.json` therefore
+contains only three Screen receipts and matches `cross-chosen.json`; its filename
+is not evidence of six actions. `chapter-chosen.json` proves the completed six.
+
+At390×844, Owner dragged Workflow after Second populated Chapter, preserving its
+current two Screens. Proposed Chapter gap caused no Chapter receipt; explicit
+Move, Undo and Redo generated exactly three. Both final editors report saved
+state, Owner Workflow Chapter2/two Screens, Member First Screen1 Chapter3/Screen6.
+Actual desktop/narrow captures retain original purple brand, review hierarchy,
+scrollable consequences and fixed actions; root visually inspected both.
+
+Read-only final proof and independent rerun pass156 checks: six Member Screen
+commands, three Owner Chapter commands and one Owner native Summary commit;
+Draft1→11, Project3→13, ten new atomic History/Audit pairs and ten exact original
+asset History claims. Reconstructed canonical source/proposal digests, original
+receipt orientation, effective Undo placement, latest own inverse UUID guards,
+full global Screen/Guide payload conservation and exact Chapter topology pass.
+Original/thumbnail hashes and metadata, baseline History/Audit, upload receipts
+and existing media claims are unchanged. Positive retained Screen causal anchors
+are checked; this does not independently establish watermark/foreign-effect
+history under adversarial concurrency. No Publication was seeded, so existing
+Publication immutability is not established by this fixture's empty claim set.
+
+Evidence: `/tmp/ossie-demo-ordering-live-102/artifacts/final-actions.json`,
+`final-verification.json`, `screen-chosen-desktop.png`,
+`chapter-chosen-narrow.png`, final peer UI text and `chapter-axe.json`.
+Scoped actual Chapter-review axe4.12.1 reports24 passes/zero violations/one
+incomplete contrast check where the partially scrolled position combobox overlaps
+other content. This requires manual verification; it is not full accessibility.
+Synthetic offline verifier regressions pass6 tests/17 assertions. No application
+code changed after the prior successful required workspace check; it was not
+repeated for documentation/acceptance-only work.
+
+Root closed only owned Owner/Member sessions and sent SIGTERM after matching
+identity, live health and process command. Original runtime handle83615 ended
+exit0; identity is terminal without cleanup-incomplete and private media is empty.
+Never restart/extend fixture102. Native touch/zoom, all themes/reduced motion,
+long-list focus/edge scrolling, actual drag-specific offline/unknown/generation
+retirement, provider recovery, full editor readiness matrix and full accessibility
+remain required. Preserve all denied actions and unresolved capture decisions.

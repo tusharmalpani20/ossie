@@ -720,3 +720,16 @@ receipts/history/media, actual provider recovery or actor Undo. Cross-Chapter an
 broader long-list/theme/touch/zoom/accessibility coverage remains required. Owned
 101 browser closed and the original runtime handle ended with exit0. All commits
 remain local; the full application goal continues.
+
+
+Actual two-account Demo ordering checkpoint102 additionally proves six Screen
+move/Undo/Redo commands (within and cross to empty Chapter), three populated
+Chapter commands at narrow width, one peer Summary and definite stale-revision
+rejection with explicit fresh review.156 independent checks verify exact payloads,
+placements, inverse guards/digests, ten atomic History/Audit pairs and protected
+original/thumbnail conservation with exact History claims. Proposal-only Screen
+selection leaves all ten authoritative fields unchanged. Both editors converge.
+Actual scoped Chapter-review axe reports24 passes/zero violations/one incomplete
+contrast check. Owned sessions/runtime ended successfully; no app code changed
+since the prior required check. Publication immutability, native input/zoom/themes,
+long lists and actual provider recovery remain outside this checkpoint's proof.
