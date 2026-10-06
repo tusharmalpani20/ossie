@@ -5,7 +5,8 @@ export type DemoHistoryType =
   | "demo-screen-insertion" | "demo-screen-deletion" | "demo-screen-replacement" | "demo-screen-order" | "demo-screen-duplication"
   | "demo-guide-insertion" | "demo-guide-deletion" | "demo-guide-destination"
   | "demo-cta-insertion" | "demo-cta-deletion" | "demo-cta-editing"
-  | "demo-highlight-insertion" | "demo-highlight-deletion" | "demo-highlight-editing";
+  | "demo-highlight-insertion" | "demo-highlight-deletion" | "demo-highlight-editing"
+  | "demo-text-note-insertion" | "demo-text-note-deletion" | "demo-text-note-editing";
 export type DemoHistoryContext = {
   id: string;
   projectId: string;
@@ -74,6 +75,9 @@ export const DEMO_HISTORY_FILTERS: ReadonlyArray<{ value: DemoHistoryType | "all
   { value: "demo-highlight-insertion", label: "Highlight insertion" },
   { value: "demo-highlight-deletion", label: "Highlight deletion" },
   { value: "demo-highlight-editing", label: "Highlight editing" },
+  { value: "demo-text-note-insertion", label: "Text note insertion" },
+  { value: "demo-text-note-deletion", label: "Text note deletion" },
+  { value: "demo-text-note-editing", label: "Text note editing" },
   { value: "restoration", label: "Restoration" },
   { value: "other", label: "Other changes" },
 ];
@@ -126,6 +130,15 @@ export const DEMO_HISTORY_OPERATIONS: ReadonlyArray<{ operation: string; type: D
   { operation: "content.draft.demo_highlight_saved", type: "demo-highlight-editing", label: "Highlight settings saved" },
   { operation: "content.draft.demo_highlight_save_undone", type: "demo-highlight-editing", label: "Highlight settings change undone" },
   { operation: "content.draft.demo_highlight_save_redone", type: "demo-highlight-editing", label: "Highlight settings change redone" },
+  { operation: "content.draft.demo_text_note_created", type: "demo-text-note-insertion", label: "Text note added" },
+  { operation: "content.draft.demo_text_note_removed", type: "demo-text-note-insertion", label: "Text note insertion undone" },
+  { operation: "content.draft.demo_text_note_restored", type: "demo-text-note-insertion", label: "Text note insertion restored" },
+  { operation: "content.draft.demo_text_note_deleted", type: "demo-text-note-deletion", label: "Text note deleted" },
+  { operation: "content.draft.demo_text_note_delete_undone", type: "demo-text-note-deletion", label: "Text note deletion undone" },
+  { operation: "content.draft.demo_text_note_delete_redone", type: "demo-text-note-deletion", label: "Text note deletion redone" },
+  { operation: "content.draft.demo_text_note_saved", type: "demo-text-note-editing", label: "Text note position saved" },
+  { operation: "content.draft.demo_text_note_save_undone", type: "demo-text-note-editing", label: "Text note position change undone" },
+  { operation: "content.draft.demo_text_note_save_redone", type: "demo-text-note-editing", label: "Text note position change redone" },
   { operation: "content.draft.demo_guide_created", type: "demo-guide-insertion", label: "Guide added" },
   { operation: "content.draft.demo_guide_removed", type: "demo-guide-insertion", label: "Guide insertion undone" },
   { operation: "content.draft.demo_guide_restored", type: "demo-guide-insertion", label: "Guide insertion restored" },
@@ -148,6 +161,8 @@ export const DEMO_HISTORY_EDIT_FIELDS = [
   { key: "guideAppearances", kind: "count", singular: "Guide appearance edited", plural: "Guide appearances edited" },
   { key: "bodies", kind: "count", singular: "Guide body edited", plural: "Guide bodies edited" },
   { key: "ctaLabels", kind: "count", singular: "CTA text edited", plural: "CTA texts edited" },
+  { key: "textNoteLabels", kind: "count", singular: "Text note Name edited", plural: "Text note Names edited" },
+  { key: "textNoteBodies", kind: "count", singular: "Text note body edited", plural: "Text note bodies edited" },
 ] as const;
 export const DEMO_HISTORY_CAPTURE_SUMMARY = "Created from captured Screens.";
 export const DEMO_HISTORY_BLANK_SUMMARY = "Created a blank Demo.";

@@ -11,7 +11,7 @@ test("Native Demo summaries cover current positive fields in stable order withou
   const changes = { title: true, summary: true, chapterLabels: 1, screenLabels: 2, guideLabels: 1, guidePositions: 2, guideAppearances: 1, bodies: 2,
     guideTitle: "PRIVATE", body: "PRIVATE", point: { x: .5, y: .5 }, sectionLabels: 7, addedText: ["PRIVATE"] };
   expect(demoHistoryOperationInfo("content.draft.edited", { changes })).toEqual({ type: "editing", label: "Demo edited", summary: "Title edited; Summary edited; Chapter text edited; 2 Screen texts edited; Guide text edited; 2 Guide positions edited; Guide appearance edited; 2 Guide bodies edited." });
-  expect(DEMO_HISTORY_EDIT_FIELDS.map(field => field.key)).toEqual(["title", "summary", "chapterLabels", "screenLabels", "guideLabels", "guidePositions", "guideAppearances", "bodies", "ctaLabels"]);
+  expect(DEMO_HISTORY_EDIT_FIELDS.map(field => field.key)).toEqual(["title", "summary", "chapterLabels", "screenLabels", "guideLabels", "guidePositions", "guideAppearances", "bodies", "ctaLabels", "textNoteLabels", "textNoteBodies"]);
 });
 test("CTA text edits have readable history without retaining button prose", () => {
   expect(demoHistoryOperationInfo("content.draft.edited", {changes:{ctaLabels:2,titleText:"PRIVATE"}}).summary).toBe("2 CTA texts edited.");
@@ -37,9 +37,9 @@ test("Ordering and destination originals/inverses have fixed readable mappings, 
     expect(demoHistoryOperationInfo(`content.draft.demo_guide_destination_${suffix}`, { changes: { url: "https://PRIVATE.test", screenId: "PRIVATE", chapterId: "PRIVATE" } })).toEqual({ type: "demo-guide-destination", label, summary: `${label}.` });
 });
 test("Filters expose exactly supported Demo families and each mapped operation has one filter", () => {
-  expect(DEMO_HISTORY_FILTERS.map(filter => filter.value)).toEqual(["all", "creation", "editing", "demo-chapter-insertion", "demo-chapter-deletion", "demo-chapter-order", "demo-screen-insertion", "demo-screen-duplication", "demo-screen-deletion", "demo-screen-replacement", "demo-screen-order", "demo-guide-insertion", "demo-guide-deletion", "demo-guide-destination", "demo-cta-insertion", "demo-cta-deletion", "demo-cta-editing", "demo-highlight-insertion", "demo-highlight-deletion", "demo-highlight-editing", "restoration", "other"]);
-  expect(DEMO_HISTORY_OPERATIONS).toHaveLength(57);
-  expect(new Set(DEMO_HISTORY_OPERATIONS.map(info => info.operation)).size).toBe(57);
+  expect(DEMO_HISTORY_FILTERS.map(filter => filter.value)).toEqual(["all", "creation", "editing", "demo-chapter-insertion", "demo-chapter-deletion", "demo-chapter-order", "demo-screen-insertion", "demo-screen-duplication", "demo-screen-deletion", "demo-screen-replacement", "demo-screen-order", "demo-guide-insertion", "demo-guide-deletion", "demo-guide-destination", "demo-cta-insertion", "demo-cta-deletion", "demo-cta-editing", "demo-highlight-insertion", "demo-highlight-deletion", "demo-highlight-editing", "demo-text-note-insertion", "demo-text-note-deletion", "demo-text-note-editing", "restoration", "other"]);
+  expect(DEMO_HISTORY_OPERATIONS).toHaveLength(66);
+  expect(new Set(DEMO_HISTORY_OPERATIONS.map(info => info.operation)).size).toBe(66);
   for (const info of DEMO_HISTORY_OPERATIONS) expect(DEMO_HISTORY_FILTERS.some(filter => filter.value === info.type)).toBe(true);
 });
 
@@ -113,4 +113,19 @@ test('semantic Highlight Save does not invent raw native label count phrases or 
     .toBe('{"type":"editing","label":"Demo edited","summary":"2 CTA texts edited."}');
   expect(demoHistoryOperationInfo('content.draft.edited',{changes:{highlightLabels:3,highlightPositions:2,highlightAppearances:1}}))
     .toEqual({type:'editing',label:'Demo edited',summary:'Demo edited.'});
+});
+
+
+test('Text note lifecycle and rectangle Save history have truthful fixed labels without private rich prose', () => {
+  const privateSummary = {noteId:'PRIVATE', before:{title:'PRIVATE NAME',body:{text:'PRIVATE BODY'},rect:{x:.1}}, after:{rect:{x:.2}}, sourceOperationId:'PRIVATE UUID'};
+  for(const [suffix,family,label] of [
+    ['created','insertion','Text note added'], ['removed','insertion','Text note insertion undone'],
+    ['restored','insertion','Text note insertion restored'], ['deleted','deletion','Text note deleted'],
+    ['delete_undone','deletion','Text note deletion undone'], ['delete_redone','deletion','Text note deletion redone'],
+    ['saved','editing','Text note position saved'], ['save_undone','editing','Text note position change undone'],
+    ['save_redone','editing','Text note position change redone'],
+  ] as const) expect(demoHistoryOperationInfo(`content.draft.demo_text_note_${suffix}`,privateSummary))
+    .toEqual({type:`demo-text-note-${family}`,label,summary:`${label}.`});
+  expect(demoHistoryOperationInfo('content.draft.edited',{changes:{textNoteLabels:2},title:'PRIVATE'}).summary).toBe('2 Text note Names edited.');
+  expect(demoHistoryOperationInfo('content.draft.edited',{changes:{textNoteLabels:1,textNoteBodies:2,bodies:1},body:'PRIVATE'}).summary).toBe('Guide body edited; Text note Name edited; 2 Text note bodies edited.');
 });

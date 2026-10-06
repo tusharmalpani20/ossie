@@ -27,7 +27,7 @@ test('visible Note native Name and rich body edits retain owner, containers and 
         const after = f.saved();
         expect(() => assertRawDraftRecords(before, after)).not.toThrow();
         expect(supportedCollaborationChange(before.draft, after.draft)).toBe(true);
-        expect(collaborationChanges(before.draft, after.draft)).toMatchObject({textNoteLabels:1,bodies:1});
+        expect(collaborationChanges(before.draft, after.draft)).toMatchObject({textNoteLabels:1,textNoteBodies:1,bodies:0});
         expect(f.note.get('title')).toBe(title); expect(f.note.get('body')).toBe(f.body); expect(f.note.get('rect')).toBe(rect);
         expect(changedDemoScreens(before, after)).toEqual([f.screen.get('id') as string]);
     } finally { f.doc.destroy(); }
