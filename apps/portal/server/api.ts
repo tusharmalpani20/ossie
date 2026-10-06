@@ -1,3 +1,4 @@
+import {organizationOverviewRoutes} from './organization-overview';
 import {demoTextNoteSaveRoutes} from './demo-text-note-save-routes';
 import {demoTextNoteRoutes} from './demo-text-note-routes';
 import {demoHighlightSaveRoutes} from './demo-highlight-save-routes';
@@ -209,6 +210,8 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
       if (organizationMemberResponse) return organizationMemberResponse;
       const membershipResponse = await projectMembershipRoutes(db, request, auth, configuredOrigin);
       if (membershipResponse) return membershipResponse;
+      const overviewResponse = await organizationOverviewRoutes(db, request, auth);
+      if (overviewResponse) return overviewResponse;
       const projectResponse = await projectRoutes(db, request, auth, configuredOrigin);
       if (projectResponse) return projectResponse;
       if (request.method === "GET" && path === "/api/session") {

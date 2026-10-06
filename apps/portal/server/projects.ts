@@ -4,7 +4,7 @@ import { ApiError, assertCurrentSession, audit, authenticatedMutation, jsonBody,
 type Db = SQL | TransactionSQL;
 const operationPattern = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9A-HJKMNP-TV-Z]{26})$/i;
 const unavailable = () => new ApiError(404, "This Project is unavailable.");
-const projectSelect = `SELECT p.id::text,p.organization_id::text AS "organizationId",p.name,p.slug,p.description,p.revision,
+export const projectSelect = `SELECT p.id::text,p.organization_id::text AS "organizationId",p.name,p.slug,p.description,p.revision,
  CASE WHEN om.role='admin' THEN 'admin' WHEN p.owner_id=$1::ulid THEN 'owner' ELSE 'member' END AS role,
  json_build_object('id',u.id::text,'name',u.name) AS owner,
  (SELECT count(*)::int FROM project_memberships members WHERE members.project_id=p.id) AS "memberCount",p.updated_at AS "updatedAt",
@@ -18,7 +18,7 @@ export async function readProject(db: Db, auth: Session, id: string, includeDele
   if (!rows[0]) throw unavailable();
   return rows[0];
 }
-async function organizationAccess(tx: TransactionSQL, auth: Session, id: string) {
+export async function organizationAccess(tx: TransactionSQL, auth: Session, id: string) {
   await tx`SELECT id FROM organizations WHERE id=${id} FOR UPDATE`;
   await assertCurrentSession(tx, auth);
   const rows = await tx`SELECT role FROM organization_memberships WHERE organization_id=${id} AND user_id=${auth.user_id} FOR UPDATE`;

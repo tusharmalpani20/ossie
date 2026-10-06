@@ -157,3 +157,4 @@ export * from './demo-text-note-save';
 export * from './demo-text-note-save-operations';
 export {getDemoTextNoteBody} from './demo-text-note-editing';
 export {validateRecentContents,type RecentContent,type RecentContents} from './recent-content';
+export {validateOrganizationOverview,type OrganizationOverview,type OrganizationOverviewRecent} from './organization-overview';
