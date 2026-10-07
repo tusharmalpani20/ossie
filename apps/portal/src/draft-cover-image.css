@@ -1,0 +1,6 @@
+.draft-cover-image { display: grid; gap: .75rem; min-width: 0; margin-block: 1rem; }
+.draft-cover-image > img { display: block; width: 100%; height: auto; max-height: 20rem; object-fit: contain; background: var(--surface); border: 2px solid var(--border); border-radius: var(--radius); }
+.draft-cover-image-error { padding: 1rem; border: 2px solid var(--border); border-radius: var(--radius); background: var(--secondary-background); display: grid; gap: .75rem; }
+.draft-cover-image :is(p,strong,button) { overflow-wrap: anywhere; }
+.draft-cover-image button { min-height: 44px; height: auto; white-space: normal; justify-self: start; }
+@media (max-width: 700px) { .draft-cover-image > img { max-height: 16rem; } }

@@ -332,3 +332,35 @@ Desktop axe reports30passes, zero violations/incomplete. Evidence is in
 /tmp/ossie-cover108-display-oct7/export-{desktop,narrow}.png and export-a11y.json.
 This verifies composed synthetic output, not authenticated export HTTP/SQL access.
 The owned browser and listener were closed normally; this fixture is terminal.
+
+## Shared saved-cover display checkpoint
+
+Document readers and Demo playback now mount one shared fitted original-image
+component using the caller's scoped route. Loading/failure/keyboard Retry retains
+the saved alternative text; decorative covers use empty alt. Source/scope changes
+retire the prior local image/failure state. Document alt uses its saved language;
+English status/control text declares English. Null cover renders no media request.
+The cover adds no reading item, Demo Screen, readiness prerequisite or Finish action.
+
+Root focused display checks pass18tests/128assertions across3files in
+/tmp/ossie-cover108-display-focused.log; required bun run check exits0 in
+/tmp/ossie-cover108-display-workspace.log (existing bundle warning remains).
+Root inspected actual Document desktop and narrow failure/Retry in finite fixture43322.
+The first fixture deliberately disabled application fetch and used a generic media
+base, so it could not confirm Demo Screen readiness. It was closed, not extended.
+Separate finite GET-only synthetic fixture43323 used exact reduced public metadata
+and only two owned originals, no auth/database/application writes. Its actual
+Demo Screen remains ready and Finish enabled through cover failure, keyboard Retry,
+Clear-equivalent null source and restored source; completion stayed0. Root inspected
+styled desktop1280x800/narrow390x844 loaded/failure screenshots; no overflow.
+Initial fixture omitted production Demo styles, producing oversized Guide SVGs;
+including the existing shell styles corrected the fixture before visual acceptance.
+Final screenshots: /tmp/ossie-cover109-demo-readiness/{desktop-styled,narrow-styled,
+failure-narrow-styled}.png. Scoped cover failure axe reports9passes, zero
+violations/incomplete; this narrow component scan is not whole-app acceptance.
+Both owned browser/listener cohorts closed normally and are terminal.
+
+Agent inspected12 actual Doop reader/editor populated/empty/failure desktop/narrow
+frames. Existing reader/image/error anatomy was followed; no dedicated cover frame
+exists, so this addition has a reference gap. Actual protected HTTP/auth/SQL,
+authoring Replace/Clear/Undo/peer preservation and all themes/zoom/touch remain.

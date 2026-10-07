@@ -3,6 +3,7 @@ import { resolveDemoGuideDestination, type DemoDraft } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ossie/ui/components/select";
+import { DraftCoverImage } from "./DraftCoverImage";
 import { DemoScreenStage, type DemoScreenMediaScope } from "./DemoScreenStage";
 import { beginDemoPlayback, transitionDemoPlayback, type DemoPlaybackAction } from "./demo-playback";
 import { usePublicationAppearanceScope } from "./PublicationAppearanceScope";
@@ -77,6 +78,11 @@ function Playback(props: Props) {
   return <>
     <div className="demo-preview-title">{!historical && <div><h1 ref={heading} tabIndex={-1}>{draft.title}</h1><p>{draft.summary}</p></div>}
       <span>{result.state.complete ? `Finish reached · ${sourceLabel}` : `Screen ${index >= 0 ? index + 1 : 0} of ${sequence.length} · ${sourceLabel}`}</span></div>
+    <DraftCoverImage cover={draft.cover} onMediaFailure={onFailure} mediaUrl={assetId => {
+      const base = props.publicMediaBase !== undefined ? props.publicMediaBase
+        : props.privatePreviewMediaBase !== undefined ? props.privatePreviewMediaBase : `/api/projects/${encodeURIComponent(props.projectId)}/media`;
+      return `${base}/${encodeURIComponent(assetId)}/original`;
+    }} />
     {result.error && <p className="form-error" role="alert">{result.error}</p>}
     {result.state.complete ? <div className="demo-preview-complete workspace-card">
       {readOnly && <EmptyStateIllustration kind="demos" />}

@@ -3,6 +3,7 @@ import type { DocumentDraft, DocumentPublication } from '@ossie/shared';
 import { Button } from '@ossie/ui/components/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@ossie/ui/components/dialog';
 import { EmptyStateIllustration } from '@ossie/ui/components/empty-state-illustration';
+import { DraftCoverImage } from './DraftCoverImage';
 import { DocumentBodyRenderer } from './DocumentBodyRenderer';
 import { DocumentCallout } from './DocumentCallout';
 import { DocumentDivider } from './DocumentDivider';
@@ -167,6 +168,7 @@ export function DocumentReader({draft,context,publication,mediaUrl,onMediaFailur
             {context==='publication'&&publication&&<p className="document-reader-summary">Published {new Date(publication.publishedAt).toLocaleString()} by {publication.publishedBy.name}.</p>}</div>
             <div className="document-reader-actions">{context!=='public-link'&&onBack&&<Button variant="neutral" onClick={onBack}>{context==='draft-preview'?'Back to editor':'Back'}</Button>}{context!=='public-link'&&onReview&&<Button onClick={onReview}>Review &amp; publish</Button>}</div>
         </div>
+        <DraftCoverImage cover={draft.cover} contentLanguage={draft.locale} mediaUrl={mediaUrl} onMediaFailure={onMediaFailure} />
         <div className="document-reader-toolbar viewer-chrome" data-embed-chrome={chrome}><div role="group" aria-label="Reading mode"><Button variant="neutral" aria-pressed={mode==='scroll'} onClick={()=>switchMode('scroll')}>Scroll</Button><Button variant="neutral" aria-pressed={mode==='slides'} onClick={()=>switchMode('slides')}>Slides</Button></div>
             <Button className="document-reader-contents-open" variant="neutral" onClick={openContents}>Contents · {draft.sections.length} Section{draft.sections.length===1?'':'s'}</Button>
             <p role="status">{mode==='slides'?`Item ${active?items.indexOf(active)+1:0} of ${items.length} · `:''}{progress.total?`Step ${progress.current} of ${progress.total}`:`${items.length} content ${items.length===1?'item':'items'}`}</p>

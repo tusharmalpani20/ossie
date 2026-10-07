@@ -61,9 +61,11 @@ code that is present and mounted. This audit starts no application/SQL/browser.
    records it without changing literal guide/media bytes. These bounded checks
    do not prove full release acceptance. Cover model/protection/copy/Publish/Restore collections now include strict
    image references, with raw cover edits still frozen. Cover/icon
-   authoring, rendered covers/exports, named repair and actual SQL acceptance
-   remain unfinished. Working title/summary already exist. PDF's
-   title cover-page option is a different implemented feature.
+   authoring, named repair and actual SQL acceptance remain unfinished. Saved
+   covers now render in shared Document/Demo readers and HTML/Markdown/PDF exports.
+   Focused checks and synthetic desktop/narrow browser evidence pass, including
+   Demo readiness independent of cover failure; protected delivery and full release
+   acceptance remain unverified. Working title/summary already exist.
 Organization home (plan106) and Project home (plan107) now mount authorized totals,
 recent private work and existing creation/resource paths. Project Capture opens
 explicit extension guidance; it does not launch the extension automatically. Their
