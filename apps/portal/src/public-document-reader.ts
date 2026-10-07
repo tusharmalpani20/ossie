@@ -1,4 +1,4 @@
-import { DRAFT_MAX_ACTIONS, DRAFT_MAX_CANONICAL_BYTES, DRAFT_BODY_MAX_CHARACTERS, DRAFT_BODY_MAX_NODES, DRAFT_BODY_MAX_DEPTH, draftBodyLink, documentPublicationReadiness, validateDocumentAnnotations, validateDocumentCrop, type DocumentDraft } from '@ossie/shared';
+import { DRAFT_MAX_ACTIONS, DRAFT_MAX_CANONICAL_BYTES, DRAFT_BODY_MAX_CHARACTERS, DRAFT_BODY_MAX_NODES, DRAFT_BODY_MAX_DEPTH, draftBodyLink, documentPublicationReadiness, validateDocumentAnnotations, validateDocumentCrop, validateDocumentMetadata, validateDraftCover, type DocumentDraft } from '@ossie/shared';
 import { appearancePresetIds, validateAppearanceChoice, type AppearanceFontPairId } from '@ossie/shared';
 export const publicDocumentThemes = appearancePresetIds;
 export type PublicDocumentPayload={draft:DocumentDraft;publicationTheme:typeof publicDocumentThemes[number];publicationFontPair:AppearanceFontPairId};
@@ -13,7 +13,8 @@ function list(value:unknown,max:number):unknown[]{if(!Array.isArray(value)||valu
 export function validatePublishedDocumentDraft(raw:unknown):DocumentDraft {
     if(new TextEncoder().encode(JSON.stringify(raw)).byteLength>DRAFT_MAX_CANONICAL_BYTES)return failure();
     const d=object(raw,['schemaVersion','kind','title','summary','locale','cover','icon','tags','sections']);
-    if(d.schemaVersion!==1||d.kind!=='document'||d.locale!=='en'||d.cover!==null||d.icon!==null||list(d.tags,0).length)return failure();
+    if(d.schemaVersion!==1||d.kind!=='document'||d.icon!==null)return failure();
+    validateDocumentMetadata({locale:d.locale,tags:d.tags});validateDraftCover(d.cover);
     text(d.title,255,1);text(d.summary,2000);
     const ids=new Set<string>();let blocks=0;
     const id=(value:unknown)=>{const result=draftId(value);if(ids.has(result))return failure();ids.add(result);return result;};

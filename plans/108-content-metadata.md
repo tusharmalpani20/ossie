@@ -294,3 +294,19 @@ proves the blocker/count only; actual SQL cross-Project/missing original Publish
 atomic claims, Replace/Clear/Undo/peer preservation and end-to-end release
 acceptance remain unexecuted. No application/runtime/browser/SQL/migration was
 started for this cover prerequisite. All commits remain local; no push claimed.
+
+## Publication response metadata integration
+
+A fresh review found that the canonical public/selected-copy Document parser still
+required en/empty tags. Its regression rejected a newly valid saved hi-IN Document
+before rendering. Both Document locale/tags and Document/Demo covers now use shared
+strict validators without relaxing block IDs, body/Overlay shape, readiness, byte
+bounds or the unsupported null-only icon. Returned payloads remain independent
+copies and mounted immutable readers still reject changed metadata or cover IDs.
+
+Root public/neutral response suite passes27tests/188assertions in
+/tmp/ossie-cover108-response-root.log after meaningful pre-fix valid-response
+failures. Required bun run check exits0 in
+/tmp/ossie-cover108-delivery-workspace.log (existing bundle warnings remain).
+No database, HTTP fixture or browser was started for this response checkpoint;
+actual delivery/rendering, Cover authoring and emoji icons remain separate work.

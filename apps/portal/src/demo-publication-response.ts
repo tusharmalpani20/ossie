@@ -1,4 +1,4 @@
-import { DRAFT_MAX_ACTIONS, DRAFT_MAX_CANONICAL_BYTES, DRAFT_BODY_MAX_CHARACTERS, validateCanonicalDraftBody, validateDemoTextNoteInput, validateDemoGuideDestination, validateDemoHighlightSave, validateDocumentCrop, type DemoDraft } from "@ossie/shared";
+import { DRAFT_MAX_ACTIONS, DRAFT_MAX_CANONICAL_BYTES, DRAFT_BODY_MAX_CHARACTERS, validateCanonicalDraftBody, validateDemoTextNoteInput, validateDemoGuideDestination, validateDemoHighlightSave, validateDocumentCrop, validateDraftCover, type DemoDraft } from "@ossie/shared";
 import { ApiError } from "./api";
 
 function exact(value: unknown, keys: string[]): Record<string, unknown> {
@@ -71,8 +71,9 @@ export async function demoPublicationRequest<T>(path: string, body?: unknown, op
 }
 export function validateDemoPublicationDraft(raw: unknown): asserts raw is DemoDraft {
   const draft = exact(raw, ["schemaVersion", "kind", "title", "summary", "cover", "chapters"]);
-  if (draft.schemaVersion !== 1 || draft.kind !== "demo" || draft.cover !== null ||
+  if (draft.schemaVersion !== 1 || draft.kind !== "demo" ||
     new TextEncoder().encode(JSON.stringify(raw)).byteLength > DRAFT_MAX_CANONICAL_BYTES) throw Error("The saved Demo could not be confirmed.");
+  validateDraftCover(draft.cover);
   const label = (value: unknown, maximum: number, minimum = 1, unicode = true) => {
     if (typeof value !== "string" || value.length < minimum || value.length > maximum || value.includes("\0") ||
       minimum > 0 && !value.trim() || unicode && /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(value)) throw Error("The saved Demo could not be confirmed.");
