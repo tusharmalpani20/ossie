@@ -4,6 +4,13 @@ This inventory connects product specs to **Doop design frames**. A frame is a st
 
 ## Shared state set
 
+Capture True Redaction confirmation, created-but-unselected, unknown/exact Check,
+and confirmed rejection now have eight root-inspected420/320 references in
+[the design index](design-reference.md#capture-true-redaction-references--slice111).
+Both widths retain visible actions, original branding and upload-retention copy.
+These remain static targets; mounted review and installed capture acceptance are
+tracked separately in [plan111](../plans/111-capture-true-redaction.md).
+
 For each collection or route, check: populated, true empty, filtered empty, loading, fetch error/retry, permission denied, and narrow. Populated collections must show search, result range, and pagination; long search results and pickers require a virtualized implementation as defined in [collection navigation](collection-navigation.md). For every form: pristine, focused, invalid, pending, success, server/network error, and narrow. For every destructive action: entry, confirmation with named target/consequence, pending, failure, and completion. For editor: blank, populated, selected item, add, reorder, media edit, unsaved/save failed, history, preview, publish validation, and narrow. For public surfaces: available, expired, revoked, unavailable, and embed error. Use visible labels and specific synthetic data. Remove decorative eyebrow text from wireframes; put context in useful headings, breadcrumbs, and status.
 
 ## Map

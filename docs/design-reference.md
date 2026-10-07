@@ -1138,3 +1138,21 @@ semantic purple-led styling and original octopus branding remain aligned.
 Static frames do not prove navigation or analytics. Plan109 records mounted
 component checks, disabled/readiness behavior and remaining authenticated,
 theme/device and distribution acceptance limits.
+
+## Capture True Redaction references — slice111
+
+| State | 420×800 | 320×844 |
+| --- | --- | --- |
+| Confirm reviewed region | `b0KeISSIo0` | `BYs4rN8u4U` |
+| Created copy awaiting explicit selection | `BqSXVQabv5` | `Qw3e1SSVb9` |
+| Unknown outcome / exact Check | `38jC8Eca2R` | `GWhZzwRBZi` |
+| Confirmed rejection / explicit retry | `UymB2HFzkA` | `5hciiVXjdQ` |
+
+Root inspected all eight actual renders. Both widths pass fit, spacing, hierarchy,
+visual contrast, alignment, realistic content and original octopus branding.
+The source region and black-pixel result remain distinct; creating never selects
+the copy or finishes the Draft. Unknown locks the region, closing and Finish,
+with GET-only Check and separate offline whole-capture Discard semantics.
+Original-upload retention and visual Blur limitations remain explicit. Existing
+review frames `TwL6wYsiqf`/`ZnfBexRmB-` and Document redaction anatomy guide these
+adaptations. Static references establish no pixel removal or runtime authority.
