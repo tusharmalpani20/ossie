@@ -74,3 +74,65 @@ broker/UI checks prove fresh geometry, late/unknown outcomes and frozen recovery
 these do not substitute for native installed capture acceptance. Run affected
 tests and `bun run check`; record cleanup and remaining limits. Use small local
 commits and preserve the unrelated destination-choice test edit.
+
+## Server foundation result — 2026-10-08
+
+Shared protocol tests first fail from the intended missing module, then pass with
+strict fixed intent, exact receipt scope, copied values, geometry and private-field
+checks. Finish parser regressions first refuse the unsupported operation field,
+then pass for both new/existing Document/Demo proposals, preserving legacy bytes
+and normalizing UUIDs. Final root affected native/source run passes38 tests/517
+assertions in `/tmp/ossie-capture-redaction111-native-settled.log`.
+
+The real authenticated HTTP/PostgreSQL fixture first fails at the unmounted route
+with404 (all baseline sign-in/capture setup succeeds). Final run passes11 tests/422
+assertions in `/tmp/ossie-capture-redactions-final.log`. Two valid extension logins
+concurrently create one derivative/receipt/Audit. Exact checks/replay do not render
+or write new state; changed intent conflicts. All64 independently known source
+pixels verify opaque selected black pixels and identical outside pixels; full
+original Asset/action rows and original bytes stay exact. Private derived thumbnail
+uses removed pixels, source dimensions and protected headers. Foreign actors and
+expired current credentials cannot read the receipt.
+
+Actual new Document/Demo Finish chooses the derivative for its original action and
+an unchanged original for the legacy action. Native encoded Draft/projection/GET
+agree; wrong actor/session/action receipts, absent receipts and arbitrary asset
+overrides reject without partial Content creation. Exact Finish replay returns the
+same encoded state without another asset or Audit. A deliberately missing chosen
+derivative refuses with409 and retains staging protection.
+
+Paused review permits creation. Discard releases temporary claims without immediate
+Library erasure and rejects new copies. Twenty-six real derivatives plus their
+source require two bounded expiry batches (25 then2); private receipts are scrubbed
+before the second batch, and all54 files enter/drain durable cleanup. A separately
+created HTTP Content with an explicitly synthetic Draft-ledger reference protects
+its derivative during expiry; this tests retention independently of actual Finish.
+Real Library deletion of either source or derivative scrubs its related receipt;
+source deletion retains the derivative's minimal expiry identity.
+
+An owned fixture trigger rejects the real Audit insert after both derivative files
+are written. All database changes roll back; exactly two files remain covered by
+durable cleanup reservations and the ordinary worker removes them. This establishes
+transaction/file cleanup, not arbitrary native request interruption timing.
+
+Root existing capture-maintenance/preview PostgreSQL regressions pass10 tests/438
+assertions in `/tmp/ossie-capture-redaction111-existing-postgres.log`. Read-only peer
+review finds no concrete authority, replay, lock, FK or retention defect. The new
+fixture's portal typecheck passes. Independent root cleanup confirms zero matching
+schemas and media directories; local main migration ledger remains70. Migration071
+is exercised only in owned fresh schemas. No public navigation, Publication,
+deployment, remote push or main-schema migration occurs.
+
+Final required `bun run check` exits0 in
+`/tmp/ossie-capture-redaction111-workspace-settled.log`, with existing bundle-size
+advisories. Final code/test source is settled before this check; subsequent changes
+only record this evidence. Local focused commits are `c1b97a0` (plan), `2b08030`
+(shared contract) and `1526dfe` (derivative persistence/preview/retention); the
+Finish/acceptance checkpoint is `dd487c6`.
+
+Existing-Draft redaction resolution is wired through shared Finish inputs and its
+proposal parsing passes, but redaction-specific live-service insertion, retained
+batch Undo, Project-purge FK acceptance and broader cancellation/timing cases remain
+pending. Extension broker/UI, frozen restart recovery, actual desktop/narrow Doop
+comparison and installed-extension capture acceptance remain. Retake is separate.
+This is a server foundation checkpoint, not completed extension redaction or Ossie.

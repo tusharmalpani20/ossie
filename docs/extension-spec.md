@@ -17,6 +17,14 @@ image review/recents and existing-Draft Finish remain separate.
 
 ## Purpose and boundaries
 
+[Slice111](../plans/111-capture-true-redaction.md) adds a server boundary for
+confirmed-action True Redaction. Actor-owned exact receipts bind one original
+Capture Session/action/source and a pixel-removing derivative. Private derivative
+thumbnails and both new/existing Finish input resolution accept only that receipt,
+with original action/media identities preserved. The installed extension broker,
+review controls and frozen restart recovery do not yet select these copies. This
+server foundation does not complete review-time redaction or retake.
+
 [Slice110](../plans/110-capture-review-annotations.md) carries ordered Document
 Highlight/Box/Arrow/visual Blur annotations through strict Finish parsing,
 verified original screenshot inputs, native Draft bootstrap and protected frozen

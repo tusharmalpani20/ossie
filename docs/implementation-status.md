@@ -1,6 +1,22 @@
 # Implemented behavior
 
-Updated 2026-10-06. Specifications and Doop frames remain targets unless listed here with runtime evidence.
+Updated 2026-10-08. Specifications and Doop frames remain targets unless listed here with runtime evidence.
+
+## Capture True Redaction server foundation — slice111
+
+Source-bound canonical proposals and strict receipt validation are implemented.
+The extension-authenticated server creates an immutable pixel-removing capture
+derivative, recovers the same actor/UUID outcome and serves its protected thumbnail.
+New Document/Demo Finish selects only the exact original-action receipt; existing
+Finish shares that guarded resolution. Original capture associations stay unchanged.
+Discard/expiry, explicit asset deletion and Project purge include derivative claims,
+private receipt scrubbing and minimal cleanup identities. Real HTTP/SQL pixel,
+replay, retention and rollback evidence is recorded in [plan111](../plans/111-capture-true-redaction.md).
+Extension broker/review UI and protected frozen restart recovery remain pending,
+as do redaction-specific existing-Draft live-service and wider release acceptance.
+Migration071 has disposable-schema evidence; no deployment or full-application
+completion is claimed. Earlier True Redaction target statements still apply to
+the installed extension review flow.
 
 The [current requirement/code audit](implementation-audit-2026-10-06.md) separates
 built paths, missing functionality and pending acceptance. It supersedes informal

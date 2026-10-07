@@ -2,6 +2,17 @@
 
 Implementation plans for the new Ossie live here. The initial project setup is intentionally small; feature plans will be written against the new product model.
 
+## Capture True Redaction server foundation — slice111
+
+[Plan111](111-capture-true-redaction.md) records strict source-bound proposals,
+actor-owned derivative receipts, protected preview, Finish input resolution and
+capture-owned bounded retention. Real authenticated HTTP/PostgreSQL tests verify
+new Document/Demo selection, exact replay, pixels, immutable source conservation,
+rollback file cleanup and expiry/protected asset behavior. Existing-Draft resolution
+is wired through shared inputs; its redaction-specific live-service acceptance is
+pending. Extension broker/UI, frozen recovery and installed capture remain targets.
+Migration071 is tested only in disposable schemas; commits remain local.
+
 ## Demo Text notes — slice102 (persistence acceptance pending)
 
 [Plan102](102-demo-text-notes.md) records implemented rich-note modeling, retained
