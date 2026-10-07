@@ -477,3 +477,34 @@ Required bun run check exits0 on38264 in
 /tmp/ossie-card109-root-workspace.log with existing bundle warnings. The full
 authenticated publication and browser cohorts are continuing; populated local
 database remains at069 at this checkpoint.
+
+### Real authenticated card server acceptance
+
+Fresh-schema complete HTTP/collaboration/socket/PostgreSQL acceptance now passes
+5 tests/154 assertions in /tmp/ossie-cards-live-109-diagnostic.log. Both card
+kinds create with exact receipt replay and GET, reject a changed proposal under
+the same UUID, and retain native Screen/body/action identities through inverses.
+A distinct Project Member's prose survives actor body Undo/Redo and action
+Save/inverses. Copy creates fresh identities; delete inverse retains them.
+Raw kind/body-root/geometry/style and semantic Finish/geometry changes refuse
+without changing pinned authoring state, History/Audit, receipts or media.
+
+The full path now publishes a first-position Welcome leading to Finish with zero
+originals, reads private/public immutable sources, then preserves the Publication
+across later Draft body work and real Restore. Exact historical Draft returns at
+generation2; card-only Project assets and claims remain zero. Count-bound SQL
+assertions reach the named CHECK. Portal typecheck and diff checks pass. All six
+owned attempt schemas/media/listeners are independently removed; providers and
+service close. Later diagnostic timeout was a lazy SQL test matcher, corrected
+with eagerly awaited SQL; it is not a production failure. This cohort does not
+claim a full card authorization-loss matrix or native browser/public analytics.
+Root affected receipt/controller/readiness checks pass45/420 across five files.
+
+The approved populated local database is now at070. Before applying only070,
+pg_dump creates and pg_restore validates private0600 archive
+/tmp/ossie-local-upgrade-088-GKQzmz/before-migration.dump (directory0700).
+The guarded explicit runner /tmp/ossie-local-upgrade-070.ts verifies exactly one
+pending migration and equal original row hashes after the transactional upgrade:
+Contents56, Drafts56, History942, Audit1550, media references1538 and Demo
+Publications0. No application maintenance or deployment ran. The earlier069
+statement describes the previous checkpoint.
