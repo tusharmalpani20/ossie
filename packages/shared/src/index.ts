@@ -164,3 +164,4 @@ export {validateProjectOverview,type ProjectOverview} from './project-overview';
 
 export { editDraftCover } from "./draft-cover-editing";
 export { editDocumentIcon } from "./document-icon-editing";
+export { validateDemoCardInput, initialDemoCard, createDemoCardNative, materializeDemoCardScreen, type DemoCardKind, type DemoCardActionInput, type DemoCardInput, type DemoCardScreen } from './demo-card-model';

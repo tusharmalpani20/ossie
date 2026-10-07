@@ -10,6 +10,15 @@ A Demo belongs to exactly one Project and has a mutable Draft, zero or more immu
 
 The editor must show **what will happen to a viewer**. The selected Screen and Overlay have one source of truth for stage geometry and inspector values. Updating either updates the other; there is no hidden second set of coordinates. Target geometry is relative to the source image bounds, clamped on resize/crop changes, and preserved across editor zoom. A viewer at a different viewport must see the hotspot attached to the same captured target rather than a fixed page pixel.
 
+Authored Welcome/Finish cards use a media-free ordered Screen with a title, safe
+rich body and one explicit accessible CTA. The action appears in normal flow;
+it has no screenshot geometry controls. Entering a Finish card alone does not
+complete playback: its Finish action does. A Welcome is the start only when it
+occupies the first Screen of the first Chapter. Creating a card does not rewrite
+existing captured destinations. [Plan109](../plans/109-demo-authored-cards.md)
+records the standalone contract prerequisite; saved Draft admission, editor and
+distribution integration remain unfinished.
+
 ## Ways to begin
 
 | Start path | First state | Result |

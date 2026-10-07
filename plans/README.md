@@ -285,3 +285,14 @@ peer labels, invalid/no-op/cancel, stale rereview and exact GET-only lost-respon
 recovery. All three cohorts are terminal with successful owned cleanup. Required
 checks pass. Full purge, publication integration and broader acceptance remain;
 the current plan separates each checkpoint's exact scope and limits.
+
+## Authored Demo card preparation — slice109
+
+[Plan109](109-demo-authored-cards.md) defines ordinary ordered media-free Welcome/
+Finish Screens with safe rich body and one explicit owned CTA. Standalone copied
+input/native constructors and strict decoding have49test/352assertion acceptance
+and required workspace checks. Actual authored Doop references are in review.
+Full Draft admission remains closed until lifecycle/history/media/publication/
+editor/playback paths integrate; this prerequisite does not claim card authoring
+ships. Existing capture/crop Open decisions and prior denied actions remain scoped
+out. The complete application goal continues with local-only commits.
