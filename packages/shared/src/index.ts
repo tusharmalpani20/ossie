@@ -15,6 +15,7 @@ export { getDraftGuideAppearanceMap, getDraftGuideAppearance, editDraftGuideAppe
 export { buildBlankDraft, buildCaptureDraft, decodeDraft, DraftValidationError, DRAFT_MAX_ACTIONS, DRAFT_MAX_STATE_BYTES, DRAFT_MAX_CANONICAL_BYTES } from "./draft";
 
 export { prepareDocumentCaptureInsertion, prepareDemoCaptureInsertion, type DocumentCaptureInsertion, type DemoCaptureInsertion } from './capture-draft-insertion';
+export { validateCaptureBatchSource, type CaptureBatchSource } from './capture-batch-source';
 
 export type OssieId = string;
 

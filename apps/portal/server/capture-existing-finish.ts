@@ -1,6 +1,6 @@
 import type { SQL } from 'bun';
 import * as Y from 'yjs';
-import { DraftValidationError, DocumentMoveConflict, prepareDocumentCaptureInsertion, prepareDemoCaptureInsertion } from '@ossie/shared';
+import { DraftValidationError, DocumentMoveConflict, prepareDocumentCaptureInsertion, prepareDemoCaptureInsertion, validateCaptureBatchSource } from '@ossie/shared';
 import { ApiError, assertCurrentSession, authenticatedMutation, type Session } from './core';
 import { captureAccess, captureReceipt, requireLiveCapture, expiredCapture } from './capture-store';
 import { contentOperationLock, readContent } from './content-store';
@@ -37,9 +37,18 @@ export async function commitExistingCaptureFinish(db: SQL, storage: MediaStorage
         throw new ApiError(409, 'This Finish operation already has another proposal. Check its saved outcome.');
       if (prior.content_id !== proposal.destination.contentId || captureSession.state !== 'finished' || captureSession.contentId !== prior.content_id)
         throw new ApiError(503, 'The original capture batch could not be confirmed.');
+      let batchSource;
+      try { batchSource = validateCaptureBatchSource(prior.batch_source); }
+      catch { throw new ApiError(503, 'The retained capture batch could not be confirmed.'); }
+      if (batchSource.actorId !== auth.user_id || batchSource.contentId !== prior.content_id
+        || batchSource.captureSessionId !== scope.sessionId || batchSource.operationId !== proposal.operationId
+        || batchSource.kind !== proposal.destination.kind || batchSource.generation !== proposal.destination.expectedGeneration
+        || batchSource.revision !== proposal.destination.expectedRevision + 1
+        || JSON.stringify(batchSource.placement) !== JSON.stringify(proposal.destination.placement))
+        throw new ApiError(503, 'The retained capture batch has another scope.');
       const content = await readContent(tx, prior.content_id);
       await assertOwner(); await assertCurrentSession(tx, auth); captureReadNotAborted(signal);
-      return { content, captureSession, batchSource: prior.batch_source, recovered: true, update: null };
+      return { content, captureSession, batchSource, recovered: true, update: null };
     }
     await requireLiveCapture(tx, scope.sessionId);
     if (!['active', 'paused'].includes(captureSession.state) || captureSession.revision !== proposal.revision)
@@ -83,11 +92,12 @@ export async function commitExistingCaptureFinish(db: SQL, storage: MediaStorage
           ON s.content_id=w.content_id AND s.generation=w.generation AND s.step_id=w.step_id AND s.actor_id=w.actor_id
           WHERE w.content_id=${target.contentId} AND w.generation=${row.generation} AND w.actor_id=${auth.user_id}`
       : await tx`SELECT screen_id::text AS id,sequence::text FROM demo_screen_watermarks WHERE content_id=${target.contentId} AND generation=${row.generation} AND actor_id=${auth.user_id}`;
-    const batchSource = { actorId: auth.user_id, contentId: target.contentId, captureSessionId: scope.sessionId,
+    const batchSource = validateCaptureBatchSource({ actorId: auth.user_id, contentId: target.contentId, captureSessionId: scope.sessionId,
       operationId: proposal.operationId, kind: target.kind, generation: row.generation, revision: committed.revision,
       placement: target.placement, insertedIds: prepared.insertedIds,
       insertedGuideIds: 'insertedGuideIds' in prepared ? prepared.insertedGuideIds : [], units,
-      anchors: anchors.filter((a: { id: string }) => prepared.insertedIds.includes(a.id)) };
+      // SQL row order is unspecified; retained anchors follow reviewed unit order.
+      anchors: prepared.insertedIds.map(id => anchors.find((a: { id: string }) => a.id === id)) });
     if (batchSource.anchors.length !== prepared.insertedIds.length) throw new ApiError(503, 'The capture batch history could not be retained.');
     const finished = await tx`UPDATE capture_sessions SET state='finished',finished_content_id=${target.contentId},finished_at=clock_timestamp(),revision=revision+1,updated_at=clock_timestamp()
       WHERE id=${scope.sessionId} AND state IN ('active','paused') AND recovery_deadline>clock_timestamp() RETURNING id`;

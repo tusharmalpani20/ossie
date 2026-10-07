@@ -77,7 +77,7 @@ for (const kind of ['document', 'demo'] as const) test(`${kind}: existing captur
   const saved = await capture(projectId, credential, kind, 2, started.captureSession.id as string);
   const scope = { sessionId: saved.id!, instanceId, origin: fixture.origin }, base = finishProposal(saved, kind);
   const marks = [{ id: createId(), type: 'highlight' as const, label: 'Retained annotation', x: .1, y: .2, width: .3, height: .2 }];
-  const proposal = { operationId: base.operationId, revision: base.revision, destination,
+  const proposal = { operationId: kind === 'demo' ? base.operationId.toUpperCase() : base.operationId, revision: base.revision, destination,
     actions: base.actions.map((action, index) => kind === 'document' ? { ...action, annotations: index ? [] : marks, includeSourceLink: false } : action) };
   const pins = async () => ({
     content: await db`SELECT to_jsonb(c) row FROM contents c WHERE project_id=${projectId}`,
@@ -91,7 +91,7 @@ for (const kind of ['document', 'demo'] as const) test(`${kind}: existing captur
       .flatMap((row: { original_key: string; thumbnail_key: string }) => [row.original_key, row.thumbnail_key])
       .map(async (key: string) => createHash('sha256').update(Buffer.from(await Bun.file(`${root}/${key}`).arrayBuffer())).digest('hex'))),
     capture: await db`SELECT to_jsonb(s) row FROM capture_sessions s WHERE id=${saved.id}`,
-    receipts: await db`SELECT to_jsonb(o) row FROM capture_finish_operations o WHERE project_id=${projectId}`,
+    receipts: await db`SELECT to_jsonb(o) row FROM capture_finish_operations o WHERE project_id=${projectId} ORDER BY operation_id`,
     watermarks: kind === 'document' ? await db`SELECT to_jsonb(w) row FROM document_step_watermarks w WHERE content_id=${contentId} ORDER BY step_id`
       : await db`SELECT to_jsonb(w) row FROM demo_screen_watermarks w WHERE content_id=${contentId} ORDER BY screen_id`,
     relatedWatermarks: kind === 'document' ? await db`SELECT to_jsonb(w) row FROM document_screenshot_watermarks w WHERE content_id=${contentId} ORDER BY step_id`
@@ -120,10 +120,24 @@ for (const kind of ['document', 'demo'] as const) test(`${kind}: existing captur
   expect(sealed.assets).toEqual(before.assets); expect(sealed.actions).toEqual(before.actions); expect(sealed.files).toEqual(before.files);
   expect(sealed.history[0]).toEqual(before.history[0]);
   expect(result.batchSource.anchors).toHaveLength(2);
-  if (kind === 'document') expect(result.batchSource.anchors.every((a: { screenshotSequence?: string }) => Number(a.screenshotSequence) > 0)).toBe(true);
+  if (result.batchSource.kind === 'document') expect(result.batchSource.anchors.every(a => Number(a.screenshotSequence) > 0)).toBe(true);
   expect(await db`SELECT asset_id FROM media_references WHERE reference_kind='capture' AND reference_id=${saved.id}`).toHaveLength(0);
   const replay = await commit(async () => {});
   expect(replay.recovered).toBe(true); expect(replay.update).toBeNull(); expect(replay.batchSource).toEqual(result.batchSource);
+  expect(await pins()).toEqual(sealed);
+  // Scope CHECKs cannot prove the entire retained JSON grammar. Refuse malformed
+  // recovery rather than admitting an incomplete batch into future actor Undo.
+  for (const malformed of [{ ...result.batchSource, anchors: [] },
+    { ...result.batchSource, generation: result.batchSource.generation + 1 },
+    { ...result.batchSource, revision: result.batchSource.revision + 1 }]) {
+    await db`UPDATE capture_finish_operations SET batch_source=${JSON.stringify(malformed)}::text::jsonb
+      WHERE actor_id=${auth.user_id} AND operation_id=${proposal.operationId}`;
+    const corrupt = await pins();
+    await expect(commit(async () => {})).rejects.toMatchObject({ status: 503 });
+    expect(await pins()).toEqual(corrupt);
+  }
+  await db`UPDATE capture_finish_operations SET batch_source=${JSON.stringify(result.batchSource)}::text::jsonb
+    WHERE actor_id=${auth.user_id} AND operation_id=${proposal.operationId}`;
   expect(await pins()).toEqual(sealed);
   // The new retained payload must not survive a stripped Project tombstone.
   await expect((async () => {
