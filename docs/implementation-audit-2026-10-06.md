@@ -6,6 +6,14 @@ through commit `08eb870`, with Note acceptance updated through `5ecf6c5`. Plans 
 Older “scaffold”, “source only” and “still required” paragraphs sometimes describe
 historical checkpoints. No overall percentage is substantiated by this audit.
 
+2026-10-07 authorization/evidence update: the user authorizes local database
+creation, migrations and synthetic tests. That supersedes the earlier local
+database restriction described below; remote/external actions remain separate.
+Actual isolated PostgreSQL migration/constraint acceptance now passes4 tests/110
+assertions after fixing migration067's guessed CHECK names; see plan087. This
+does not establish lifecycle HTTP/socket/purge or release acceptance, and the
+configured main/public schema has not yet been migrated.
+
 Card authoring and lifecycle rows below were refreshed against slice109 code and
 verification through `a10c9c7`. This is a bounded update; it does not refresh the
 database or release evidence for other areas.

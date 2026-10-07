@@ -11,6 +11,34 @@ review or authorize remote push or external publication. Verify retained fixture
 ownership/existence before rerunning setup, and record actual integration results
 separately from permission. No new database test has run at this checkpoint.
 
+## Authorized PostgreSQL schema acceptance — 2026-10-07
+
+Read-only preflight confirmed the previously proposed fixed schema was absent.
+The authorized test then reached actual PostgreSQL and reproduced migration067
+failure (SQLSTATE42704): migrations049/053 create unnamed multi-column checks,
+whose generated names differ from the guessed media-count constraint names.
+Migration067 now resolves the single media-count CHECK through catalog column
+dependencies, fails on missing/ambiguous matches, and installs named broader
+cover bounds. Independent read-only review accepts that scoped replacement.
+
+The failed fixture is retained. Test invocations now allocate unique owned schemas
+so subsequent checks cannot overwrite retained evidence. Final actual test run
+passes4 tests/110 assertions in
+`/tmp/ossie-lifecycle-schema-087-authorized-final.log`: production migration from
+056 through current files, unchanged private Document/Demo source/history/Audit
+pins, legacy deletion-marker conservation, exact managed lifecycle constraints,
+sealed receipt constraints/rollback, and both-kind cover-count upper/lower bounds.
+Publication inserts in these checks are rolled back; this is not real Publish or
+populated pre-migration Publication conservation evidence. The final schema is
+`ossie_lifecycle_test_087_35993aa788014f3483a32ecacc2adef0`; its0600 ownership
+locator and owned media root are retained. Test listeners and SQL handles close.
+
+Required `bun run check` exits0 in
+`/tmp/ossie-database-migration-067-workspace.log`, with existing bundle advisories.
+No main/public-schema migration, public Link, purge, remote push or deployment ran.
+This clears schema/constraint acceptance only. Actual lifecycle HTTP/store/room
+transitions, authority/races and public recovery/purge acceptance remain required.
+
 Status: partial local implementation and bounded client evidence. Slice086 has checked local implementation and bounded read-only browser evidence; two synthetic public-Link writes and fixture cleanup await explicit authorization. Strict portal request dispatch is checked locally; lifecycle stores and room integration remain prepared source, with no accepted end-to-end mutation or UI claim.
 
 ## Purpose and settled rules
