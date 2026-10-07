@@ -296,3 +296,8 @@ Full Draft admission remains closed until lifecycle/history/media/publication/
 editor/playback paths integrate; this prerequisite does not claim card authoring
 ships. Existing capture/crop Open decisions and prior denied actions remain scoped
 out. The complete application goal continues with local-only commits.
+
+
+## Existing capture admission — slice088 continuation
+
+[Plan088](088-existing-draft-capture.md) now connects checked existing Document/Demo Start/Finish, immutable worker proposals and exact GET-only uncertain recovery with the mounted guarded actor batch history. Local server `88939bd`, worker `25ffd91` and controls `0db817a` pass real HTTP/SQL/socket10/326, extension148/1237 and required workspace checks. Desktop/narrow production-component browser checks and original-destination confirmation pass. Installed native recording-to-existing-Finish remains separate; these checkpoints do not claim full extension acceptance or complete application delivery. All commits remain local.
