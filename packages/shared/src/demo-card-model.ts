@@ -46,6 +46,8 @@ export function initialDemoCard(id:string,actionId:string,input:DemoCardInput):D
  draftId(id);draftId(actionId);if(id===actionId)return invalidDraft();const value=validateDemoCardInput(input);
  return {id,title:value.title,cardKind:value.cardKind,body:value.body,overlays:[{id:actionId,type:'cta',title:value.action.title,accessibleText:value.action.accessibleText,rect:{...rect},trigger:'click',enabled:true,destination:value.action.destination,style:value.action.style}]};
 }
+/** Recovery uses the IDs saved by the original creation receipt, never new allocation. */
+export function canonicalInitialDemoCard(id:string,actionId:string,input:DemoCardInput):string{return JSON.stringify(initialDemoCard(id,actionId,input));}
 /** Detached native maps must be inserted together by a guarded semantic operation. */
 export function createDemoCardNative(value:DemoCardScreen):{screen:Y.Map<unknown>;action:Y.Map<unknown>}{
  const raw=exact(value,['id','title','cardKind','body','overlays']);

@@ -1,5 +1,7 @@
 import type { DemoDraft, DemoScreenInput } from './draft-types';
 import { draftId, invalidDraft, validateDemoScreenInput } from './draft-validation';
+import {validateDemoCardInput,type DemoCardInput,type DemoCardKind} from './demo-card-model';
+export type DemoScreenCreationInput = DemoScreenInput | DemoCardInput;
 export type DemoScreenPlacement = {
     chapterId: string;
     previousScreenId: string | null;
@@ -9,7 +11,7 @@ export type DemoScreenProposal = {
     generation: number;
     action: 'create' | 'duplicate' | 'delete' | 'remove' | 'restore';
     screenId: string | null;
-    screen: DemoScreenInput | null;
+    screen: DemoScreenCreationInput | null;
     placement: DemoScreenPlacement;
     expectedRevision: number | null;
     sourceOperationId: string | null;
@@ -20,6 +22,8 @@ export type DemoScreenOperation = {
     operationId: string;
     action: DemoScreenProposal['action'];
     duplicateSource?: DemoScreenDuplicateSource;
+    /** Original card creation retains the durable CTA ID for recovery validation. */
+    cardSource?: {cardKind:DemoCardKind;actionId:string};
     screenId: string;
     placement: DemoScreenPlacement;
     screenDigest: string;
@@ -68,7 +72,7 @@ export function canonicalDemoScreenProposal(value: DemoScreenProposal & {
         return invalidDraft();
     const contentId = draftId(value.contentId), placement = validateDemoScreenPlacement(value.placement);
     if (value.action === 'create' && value.screenId === null && value.screen !== null && Number.isSafeInteger(value.expectedRevision) && value.expectedRevision! >= 1 && value.sourceOperationId === null && value.expectedOperationId === null)
-        return JSON.stringify({ contentId, generation: value.generation, action: value.action, screenId: null, screen: validateDemoScreenInput(value.screen), placement, expectedRevision: value.expectedRevision, sourceOperationId: null, expectedOperationId: null });
+        return JSON.stringify({ contentId, generation: value.generation, action: value.action, screenId: null, screen: value.screen && typeof value.screen === 'object' && 'cardKind' in value.screen ? validateDemoCardInput(value.screen) : validateDemoScreenInput(value.screen), placement, expectedRevision: value.expectedRevision, sourceOperationId: null, expectedOperationId: null });
     if ((value.action === 'delete' || value.action === 'duplicate') && value.screen === null && Number.isSafeInteger(value.expectedRevision) && value.expectedRevision! >= 1 && value.sourceOperationId === null && value.expectedOperationId === null)
         return JSON.stringify({ contentId, generation: value.generation, action: value.action, screenId: draftId(value.screenId), screen: null, placement, expectedRevision: value.expectedRevision, sourceOperationId: null, expectedOperationId: null });
     if ((value.action === 'remove' || value.action === 'restore') && value.screen === null && value.expectedRevision === null)

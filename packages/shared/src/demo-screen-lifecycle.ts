@@ -1,6 +1,7 @@
 import * as Y from 'yjs';
 import type { DemoDraft, DemoScreen, DemoScreenshotScreen, DemoScreenInput } from './draft-types';
-import { draftId, draftDimension, invalidDraft, materializeDraft, materializeDemoScreen, validateDemoScreenInput, DRAFT_MAX_ACTIONS } from './draft-validation';
+import { draftId, draftDimension, invalidDraft, materializeDraft, materializeDemoScreen, validateDemoScreenInput, DRAFT_MAX_ACTIONS, DRAFT_MAX_STATE_BYTES } from './draft-validation';
+import {initialDemoCard,createDemoCardNative,type DemoCardInput,type DemoCardScreen} from './demo-card-model';
 import { DocumentMoveConflict } from './document-ordering';
 import { validateDemoScreenPlacement, type DemoScreenPlacement } from './demo-screen-operations';
 export type DemoScreenRecord = {
@@ -57,6 +58,30 @@ export function createDemoScreen(doc: Y.Doc, id: string, input: DemoScreenInput,
         (chapters.get(placement.chapterId)!.get('screenOrder') as Y.Array<string>).insert(index, [id]);
     }, origin);
     return { placement, screen };
+}
+function insertCard(doc:Y.Doc,screen:DemoCardScreen,placement:DemoScreenPlacement,index:number,origin:object){
+    const root=doc.getMap('draft'),native=createDemoCardNative(screen);
+    doc.transact(()=>{
+        (root.get('screens') as Y.Map<unknown>).set(screen.id,native.screen);
+        (root.get('overlays') as Y.Map<unknown>).set(screen.overlays[0].id,native.action);
+        ((root.get('chapters') as Y.Map<Y.Map<unknown>>).get(placement.chapterId)!.get('screenOrder') as Y.Array<string>).insert(index,[screen.id]);
+    },origin);
+}
+/** Preflight the complete retained state before inserting the owned body and CTA together. */
+export function createDemoCardScreen(doc:Y.Doc,id:string,actionId:string,input:DemoCardInput,raw:DemoScreenPlacement,origin:object):{screen:DemoCardScreen;placement:DemoScreenPlacement}{
+    const screen=initialDemoCard(id,actionId,input),{draft,screens,chapters,overlays}=state(doc,origin);
+    if([id,actionId].some(key=>screens.has(key)||chapters.has(key)||overlays.has(key))||screens.size>=DRAFT_MAX_ACTIONS||overlays.size>=DRAFT_MAX_ACTIONS)return invalidDraft();
+    const {placement,index}=gap(draft,raw),candidate=new Y.Doc({gc:doc.gc,gcFilter:doc.gcFilter});
+    try{
+        Y.applyUpdate(candidate,Y.encodeStateAsUpdate(doc));
+        // Matching allocation preserves the encoded-byte budget of the live insertion.
+        candidate.clientID=doc.clientID;
+        insertCard(candidate,screen,placement,index,origin);
+        if(Y.encodeStateAsUpdate(candidate).byteLength>DRAFT_MAX_STATE_BYTES)return invalidDraft();
+        materializeDraft(candidate);
+    }finally{candidate.destroy();}
+    insertCard(doc,screen,placement,index,origin);
+    return {screen,placement};
 }
 function hideScreen(doc: Y.Doc, id: string, raw: DemoScreenPlacement, origin: object, deletion: boolean) {
     const { draft, screens, chapters, overlays } = state(doc, origin), placement = validateDemoScreenPlacement(raw), screen = screens.get(draftId(id));
