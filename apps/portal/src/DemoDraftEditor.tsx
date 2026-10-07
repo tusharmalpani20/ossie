@@ -1,3 +1,5 @@
+import { DraftCoverEditor } from "./DraftCoverEditor";
+import { useDraftCover } from "./useDraftCover";
 import { DemoTextNoteSaveDialog } from "./DemoTextNoteSaveDialog";
 import { DemoTextNoteInsertDialog } from "./DemoTextNoteInsertDialog";
 import { DemoTextNoteDeleteDialog } from "./DemoTextNoteDeleteDialog";
@@ -66,6 +68,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
   lifecycleOpen?: boolean;
 }) {
   const collaboration = useDraftCollaboration(receipt, onAccessLost);
+  const cover = useDraftCover(collaboration, { scopeKey: `${actorUserId}:${receipt.content.projectId}` });
   const acceptedRoute = useBrowserLocation();
   const acceptedRouteRef = useRef(acceptedRoute);
   acceptedRouteRef.current = acceptedRoute;
@@ -124,7 +127,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
   const heading = useRef<HTMLHeadingElement>(null);
   const focusInserted = useRef<{ id: string; type: "screen" | "chapter" | "guide" | "cta" | "highlight" | "text-note" } | null>(null);
   const moving = lifecycleOpen || collaboration.demoTextNoteSave.pending || collaboration.demoTextNoteSave.unknown || collaboration.demoTextNote.pending || collaboration.demoTextNote.unknown || collaboration.demoHighlight.pending || collaboration.demoHighlight.unknown || collaboration.demoHighlightSave.pending || collaboration.demoHighlightSave.unknown || collaboration.demoCtaSave.pending || collaboration.demoCtaSave.unknown || collaboration.demoCta.pending || collaboration.demoCta.unknown || collaboration.demoScreenReplacement.pending || collaboration.demoScreenReplacement.unknown || collaboration.demoGuide.pending || collaboration.demoGuide.unknown || collaboration.demoGuideDestination.pending || collaboration.demoGuideDestination.unknown || collaboration.demoScreen.pending || collaboration.demoScreen.unknown || collaboration.demoChapter.pending || collaboration.demoChapter.unknown || collaboration.demoScreenMove.pending || collaboration.demoScreenMove.unknown || collaboration.demoChapterMove.pending || collaboration.demoChapterMove.unknown || collaboration.historyBusy;
-  const unresolved = moving || collaboration.stale || collaboration.pending > 0 || collaboration.invalidLabels || Object.keys(proposals).length > 0;
+  const unresolved = cover.pending || moving || collaboration.stale || collaboration.pending > 0 || collaboration.invalidLabels || Object.keys(proposals).length > 0;
   const guarded = useRef(unresolved);
   guarded.current = unresolved;
   useEffect(() => {
@@ -132,15 +135,15 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     const guard = (event: Event) => {
       if (lifecycleOpenRef.current) return;
       collaboration.boundary();
-      if (isDemoPreviewTransition(acceptedRouteRef.current, (event as NavigationRequest).detail.destination, receipt.content.id)) return;
-      if (guarded.current || collaboration.hasUnconfirmedChanges()) {
+      if (!cover.hasProposals() && isDemoPreviewTransition(acceptedRouteRef.current, (event as NavigationRequest).detail.destination, receipt.content.id)) return;
+      if (guarded.current || cover.hasProposals() || collaboration.hasUnconfirmedChanges()) {
         event.preventDefault();
         setNotice("Your changes are not confirmed. Correct incomplete labels and reconnect before leaving.");
       }
     };
     const unload = (event: BeforeUnloadEvent) => {
       if (lifecycleOpenRef.current) return;
-      if (guarded.current || collaboration.hasUnconfirmedChanges()) { event.preventDefault(); event.returnValue = ""; }
+      if (guarded.current || cover.hasProposals() || collaboration.hasUnconfirmedChanges()) { event.preventDefault(); event.returnValue = ""; }
     };
     window.addEventListener(beforeNavigateEvent, guard);
     window.addEventListener("beforeunload", unload);
@@ -234,12 +237,12 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
   }
   const insertionDisabled = (!!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings) || unresolved || guidePosition.dirty || guideAppearance.dirty || destinationDirty || !collaboration.connected || !collaboration.synced;
   const preview = useDemoPreview({ receipt, eligible: !insertionDisabled && !collaboration.error,
-    canEnter: () => !guarded.current && !collaboration.hasUnconfirmedChanges(),
+    canEnter: () => !cover.hasProposals() && !guarded.current && !collaboration.hasUnconfirmedChanges(),
     onDenied: onAccessLost, onGenerationChanged: () => { setPreviewGenerationChanged(true); collaboration.retry(); }, boundary: collaboration.boundary });
   const publication = useDemoPublicationFlow({ actorUserId, contentId: receipt.content.id, projectId: receipt.content.projectId,
     generation: receipt.content.generation, draft, connected: collaboration.connected && collaboration.synced,
     // Publication's own pending/unknown state must not invalidate its frozen source.
-    savedSafe: () => !guarded.current && !collaboration.hasUnconfirmedChanges() && collaboration.synced && !collaboration.error,
+    savedSafe: () => !cover.hasProposals() && !guarded.current && !collaboration.hasUnconfirmedChanges() && collaboration.synced && !collaboration.error,
     currentDraft: collaboration.currentDraft, onAccessLost, onSelect: setSelected,
     boundary: collaboration.boundary, onNotice: setNotice });
   const stagedDialogOpen = outlineOpen || discard || guideReview || !!placement || !!chapterPlacement
@@ -255,13 +258,13 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
   const orderingReady = useRef(false); orderingReady.current = !orderingUnavailable;
   function beginOrdering() {
     collaboration.boundary();
-    return orderingReady.current && !collaboration.hasUnconfirmedChanges();
+    return !cover.hasProposals() && orderingReady.current && !collaboration.hasUnconfirmedChanges();
   }
   const deleteDisabled = !draft || insertionDisabled || guideBodyPreparing() || !!collaboration.error || publication.blocked
     || publication.overlayOpen || preview.requested || previewGenerationChanged || stagedDialogOpen;
   function readyToDelete() {
     // Flushing collaboration must not discard any direct Guide or staged proposal.
-    return !deleteDisabled && !lifecycleOpen && !guidePosition.dirty && !guideAppearance.dirty
+    return !cover.hasProposals() && !deleteDisabled && !lifecycleOpen && !guidePosition.dirty && !guideAppearance.dirty
       && !destinationDirty && !guidePlacement && !ctaPlacement && !ctaSettings && !highlightPlacement && !highlightSettings && !notePlacement && !noteSettings && collaboration.connected && collaboration.synced
       && !guideBodyPreparing() && !collaboration.hasUnconfirmedChanges();
   }
@@ -369,6 +372,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     collaboration.boundary(); collaboration.dismissDemoTextNote(); setNotice(""); setDeletingNote(textNote.id);
   }
   async function runHistory(direction: "undo" | "redo") {
+    if (cover.hasProposals()) return;
     if (lifecycleOpen || noteSettings || notePlacement) return;
     const before = collaboration.currentDraft();
     await collaboration.runHistory(direction);
@@ -454,6 +458,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     : collaboration.demoScreenMove.unknown ? "Screen order unverified · Check move outcome"
     : moving ? "Draft action awaiting confirmation · Editing paused"
     : collaboration.demoTextNoteSave.error || collaboration.demoTextNote.error || collaboration.demoHighlight.error || collaboration.demoHighlightSave.error || collaboration.historyUnavailable || collaboration.demoCtaSave.error || collaboration.demoCta.error || collaboration.demoScreenReplacement.error || collaboration.demoGuide.error || collaboration.demoScreen.error || collaboration.demoChapter.error || collaboration.demoScreenMove.error || collaboration.demoChapterMove.error || collaboration.demoGuideDestination.error ? "Draft action not applied · Review before retrying"
+    : cover.pending ? "Unapplied cover · Not saved"
     : Object.keys(proposals).length || collaboration.invalidLabels ? "Text needs correction · Not saved"
     : destinationDirty ? "Destination proposal · Not applied"
     : noteSettings ? "Text note position proposal · Caption autosaves separately"
@@ -527,10 +532,11 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     <div className="draft-editor-presence"><span>{collaboration.presence.length ? collaboration.presence.map(person => `${person.name} · ${person.field ? "editing a label" : "here"}`).join("; ")
       : collaboration.connected && collaboration.synced ? "No other editors connected" : "Presence unavailable until connected"}</span>
       <div>{(["undo", "redo"] as const).map(direction => <Button key={direction} variant="neutral"
-        disabled={moving || !draft || collaboration.stale || !collaboration[direction] || Object.keys(proposals).length > 0 || guidePosition.dirty || guideAppearance.dirty || destinationDirty || (!!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings)}
+        disabled={cover.pending || moving || !draft || collaboration.stale || !collaboration[direction] || Object.keys(proposals).length > 0 || guidePosition.dirty || guideAppearance.dirty || destinationDirty || (!!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings)}
         onClick={() => { setNotice(""); setHistoryDirection(direction); void runHistory(direction); }}>{direction === "undo" ? "Undo" : "Redo"}</Button>)}</div>
       <small>Your Undo: {collaboration.undo}/100 grouped actions. Only your edits; held in this browser’s memory.</small>
     </div>
+    {cover.pending && active?.id !== "draft" && <div className="draft-editor-status" role="status"><p>Cover proposal · Not saved</p><Button variant="neutral" onClick={() => setSelected("draft")}>Review cover proposal</Button><Button variant="neutral" onClick={cover.discard}>Discard cover proposal</Button></div>}
     {!draft ? <div className="workspace-card" aria-busy="true"><p>Waiting for the authorized shared Draft…</p><div className="content-skeleton"><div /><div /><div /></div></div>
       : <div className="demo-editor-layout">
         <aside className="workspace-card demo-outline"><h2>Chapters &amp; Screens</h2>{outline}
@@ -600,6 +606,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
           onCancel={cancelCtaSettings} onReview={()=>setCtaSettingsReview(true)} /> : ctaPlacement ? <DemoCtaPlacementPanel rect={ctaPlacement.rect} disabled={moving||!collaboration.connected||!collaboration.synced||loadedScreen!==ctaPlacement.screenId}
           onCancel={cancelCtaPlacement} onReview={()=>setCtaReview(true)} /> : guidePlacement ? <DemoGuidePlacementPanel point={guidePlacement.point} disabled={moving || !collaboration.connected || !collaboration.synced || loadedScreen !== guidePlacement.screenId}
           onCancel={cancelGuidePlacement} onReview={() => setGuideReview(true)} /> : <section className="workspace-card demo-inspector"><h2>{screen?.id === active?.id ? "Screen details" : active?.id === chapter?.id ? "Chapter details" : active?.title}</h2>
+          {active?.id === "draft" && <DraftCoverEditor saved={collaboration.getCover()} cover={cover} projectId={receipt.content.projectId} disabled={moving || collaboration.stale || collaboration.invalidLabels || collaboration.pending > 0 || Object.keys(proposals).length > 0 || guidePosition.dirty || guideAppearance.dirty || destinationDirty || !!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings || !collaboration.sourceReady || !!collaboration.error || publication.blocked || publication.overlayOpen || stagedDialogOpen} onFailure={mediaFailure} />}
           {cta && <div className="content-note"><strong>CTA · {cta.title}</strong><p>{cta.accessibleText}</p><p>Source rectangle: X {cta.rect.x*100}% · Y {cta.rect.y*100}% · Width {cta.rect.width*100}% · Height {cta.rect.height*100}%</p><p>Style: {cta.style} · {describeDemoGuideDestination(draft,cta.id).choice} · {describeDemoGuideDestination(draft,cta.id).target}</p><p>Button text and accessible name save automatically. Preview follows this button’s saved action.</p></div>}
           {(overlay?.type === "highlight" || overlay?.type === "text") && <DemoRetainedGuideReview draft={draft} guide={overlay} />}
           {active?.fields.map(field => {
@@ -625,13 +632,13 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
             onUndo={() => { if (!Object.keys(proposals).length) { setHistoryDirection("undo"); void runHistory("undo"); } }}
             onRedo={() => { if (!Object.keys(proposals).length) { setHistoryDirection("redo"); void runHistory("redo"); } }} />
             : <p role="status">Waiting for the Text note body editor to connect…</p>)}
-          {guide && <DemoGuidePositionFields guide={guide} position={guidePosition} disabled={moving || collaboration.stale || destinationDirty || guideAppearance.dirty} />}
+          {guide && <DemoGuidePositionFields guide={guide} position={guidePosition} disabled={cover.pending || moving || collaboration.stale || destinationDirty || guideAppearance.dirty} />}
           {guide && <DemoGuideDestinationFields key={`${receipt.content.generation}:${guide.id}`} draft={draft} guide={guide}
             state={collaboration.demoGuideDestination} connected={collaboration.connected && collaboration.synced}
-            disabled={moving || collaboration.stale || guidePosition.dirty || guideAppearance.dirty || collaboration.invalidLabels || Object.keys(proposals).length > 0}
+            disabled={cover.pending || moving || collaboration.stale || guidePosition.dirty || guideAppearance.dirty || collaboration.invalidLabels || Object.keys(proposals).length > 0}
             onReview={collaboration.reviewDemoGuideDestination} onApply={collaboration.changeDemoGuideDestination}
             onCheck={() => void collaboration.checkDemoGuideDestination()} onDismiss={collaboration.dismissDemoGuideDestination} onDirty={setDestinationDirty} />}
-          {guide && <DemoGuideAppearanceFields appearance={guideAppearance} disabled={moving||collaboration.stale||guidePosition.dirty||destinationDirty||(!!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings)} connected={collaboration.connected&&collaboration.synced} />}
+          {guide && <DemoGuideAppearanceFields appearance={guideAppearance} disabled={cover.pending || moving||collaboration.stale||guidePosition.dirty||destinationDirty||(!!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings)} connected={collaboration.connected&&collaboration.synced} />}
           {guide && <Button variant="danger" disabled={insertionDisabled} onClick={openGuideDeletion}>Delete Guide</Button>}
           {noteSettings && textNote && <div className="demo-note-position-proposal">
             <DemoCtaPlacementPanel embedded kind="Text note" rect={noteSettings.rect} editingTitle={textNote.title} disabled={moving||!collaboration.connected||!collaboration.synced||loadedScreen!==noteSettings.screenId}
@@ -795,7 +802,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
       }} onFailure={mediaFailure} onCheck={() => void collaboration.checkDemoChapter()} onReview={collaboration.dismissDemoChapter}
       onClose={() => { collaboration.dismissDemoChapter(); setDeletingChapter(null); }} />}
     <Dialog open={discard} onOpenChange={setDiscard}><DialogContent><DialogTitle>Discard local proposals?</DialogTitle><DialogDescription>This discards the old proposals retained in this page and reopens the current saved Draft. It does not overwrite the newer Draft.</DialogDescription>
-      <Button variant="neutral" onClick={() => setDiscard(false)}>Keep local proposals</Button><Button variant="danger" disabled={moving || publication.blocked} onClick={() => { if (moving || publication.blocked) return; guarded.current = false; onBack(); }}>Discard and reopen</Button>
+      <Button variant="neutral" onClick={() => setDiscard(false)}>Keep local proposals</Button><Button variant="danger" disabled={moving || publication.blocked} onClick={() => { if (moving || publication.blocked) return; cover.discard(); guarded.current = false; onBack(); }}>Discard and reopen</Button>
     </DialogContent></Dialog>
     {publication.dialog}
     {publication.reader}

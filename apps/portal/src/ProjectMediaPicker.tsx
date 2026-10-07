@@ -41,7 +41,7 @@ export function ProjectMediaPicker({
   selected: MediaAsset | null;
   onChoose: (asset: MediaAsset) => void;
   onFailure: (reason: unknown) => Promise<boolean>;
-  targetName?: "Step" | "Screen";
+  targetName?: "Step" | "Screen" | "Cover";
   disabled?: boolean;
   refreshKey?: number;
   onMetadata?: (metadata: { projectId: string; maxFileBytes: number } | null) => void;
@@ -275,7 +275,7 @@ export function ProjectMediaPicker({
                     </span>
                     <span>
                       {asset.id === currentAssetId
-                        ? "Current screenshot · Choose a different image"
+                        ? `${targetName === "Cover" ? "Current cover image" : "Current screenshot"} · Choose a different image`
                         : selected?.id === asset.id
                           ? "Selected"
                           : mode === "gif" ? "Choose this GIF" : "Choose this image"}

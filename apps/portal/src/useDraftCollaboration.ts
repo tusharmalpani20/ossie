@@ -14,6 +14,7 @@ import { DraftDemoCtaController } from "./draft-demo-cta-controller";
 import { createDraftDemoCtaActions } from "./draft-demo-cta-actions";
 import { DraftDemoScreenReplacementController } from "./draft-demo-screen-replacement-controller";
 import { createDraftStepSourceActions } from "./draft-step-source-actions";
+import { createDraftCoverActions } from "./draft-cover-actions";
 import { createDraftMetadataActions } from "./draft-metadata-actions";
 import { createDraftDemoScreenReplacementActions } from "./draft-demo-screen-replacement-actions";
 import { createDraftDemoGuideActions } from "./draft-demo-guide-actions";
@@ -35,7 +36,7 @@ import { draftActionsUnresolved } from "./draft-actions-state";
 import { generationOperationView } from "./draft-generation-operation-view";
 import { createDraftInsertionControllers } from "./draft-insertion-controllers";
 import { DraftGifController } from "./draft-gif-controller";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { HocuspocusProvider } from "@hocuspocus/provider";
 import * as Y from "yjs";
 import { ySyncPluginKey } from "@tiptap/y-tiptap";
@@ -127,6 +128,8 @@ export function useDraftCollaboration(
     nativeSourceReady: () => boolean;
     nativeMetadataReady: () => boolean;
   } | null>(null);
+  // Preserve room identity tokens across renders, including identical-byte room replacements.
+  const coverActions = useMemo(() => createDraftCoverActions(() => runtime.current), []);
   const access = useRef(onAccessLost);
   access.current = onAccessLost;
   useEffect(() => {
@@ -722,6 +725,7 @@ export function useDraftCollaboration(
     ...createDraftCreationActions(() => runtime.current),
     ...createDraftStepSourceActions(() => runtime.current),
     ...createDraftMetadataActions(() => runtime.current),
+    ...coverActions,
     ...createDraftDemoScreenActions(() => runtime.current),
     ...createDraftDemoScreenReplacementActions(() => runtime.current),
     ...createDraftDemoChapterActions(() => runtime.current),
