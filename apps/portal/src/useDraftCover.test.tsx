@@ -77,3 +77,55 @@ test('authorized form masks all private proposal controls when the room becomes 
   const html=renderToStaticMarkup(<Harness/>);expect(html).toContain('unavailable until the authorized Draft is ready');expect(html).not.toContain('Private staged cover');expect(html).not.toContain('/api/projects/');expect(html).not.toContain('Apply cover');expect(f.flushes()).toBe(0);
  }finally{f.close();}
 });
+
+for (const mode of ['actor', 'project', 'content', 'room'] as const) test(`${mode} replacement refuses held cover callbacks and protects the replacement proposal`, () => {
+ const f=fixture(),replacement=new Y.Doc(),oldAsset=createId(),newAsset=createId();let renders=0,old:ReturnType<typeof useDraftCover>|null=null;
+ Y.applyUpdate(replacement,Y.encodeStateAsUpdate(f.doc));
+ try {
+  function Harness(){
+   renders++;if(renders===2){if(mode==='content')f.room.content.id=createId();if(mode==='room')f.room.doc=replacement;}
+   const cover=useDraftCover(f.actions,{scopeKey:(mode==='actor'||mode==='project')&&renders>1?'replacement':'original'}),ran=useRef(false);
+   if(!ran.current){ran.current=true;old=cover;cover.selectAsset(oldAsset);cover.changeAltText('Private old description');}
+   if(renders===2){
+    expect(cover.hasProposals()).toBe(false);old!.selectAsset(oldAsset);old!.changeAltText('Old callback');old!.reviewCurrent();
+    expect(cover.hasProposals()).toBe(false);
+    cover.selectAsset(newAsset);cover.changeAltText('Replacement description');
+    expect(old!.apply(newAsset)).toBe(false);old!.discard();expect(cover.hasProposals()).toBe(true);
+   }
+   return <span>{cover.proposal?.value?.altText}</span>;
+  }
+  expect(renderToStaticMarkup(<Harness/>)).toContain('Replacement description');expect(f.flushes()).toBe(0);expect(f.actions.getCover()!.value).toBeNull();
+ }finally{replacement.destroy();f.close();}
+});
+test('room replacement before another render refuses an old cover picker selection and Apply',()=>{
+ const f=fixture(),replacement=new Y.Doc(),id=createId();Y.applyUpdate(replacement,Y.encodeStateAsUpdate(f.doc));
+ try{exercise(f.actions,cover=>{f.room.doc=replacement;cover.selectAsset(id);cover.changeAltText('Wrong room description');expect(cover.hasProposals()).toBe(false);expect(cover.apply(id)).toBe(false);});expect(f.flushes()).toBe(0);}finally{replacement.destroy();f.close();}
+});
+test('a generation replacement retains the original cover until the current handler explicitly discards it',()=>{
+ const f=fixture(),id=createId();let renders=0;try{
+  function Harness(){renders++;if(renders===2)f.room.content.generation=2;const cover=useDraftCover(f.actions),ran=useRef(false);
+   if(!ran.current){ran.current=true;cover.selectAsset(id);cover.changeAltText('Original local description');}
+   if(renders===2){expect(cover.proposal?.review.generation).toBe(1);cover.changeAltText('Rebased description');cover.reviewCurrent();expect(cover.apply(id)).toBe(false);expect(cover.hasProposals()).toBe(true);cover.discard();expect(cover.hasProposals()).toBe(false);}
+   return <span>{cover.proposal?.value?.altText??'No proposal'}</span>;
+  }expect(renderToStaticMarkup(<Harness/>)).toContain('No proposal');expect(f.flushes()).toBe(0);
+ }finally{f.close();}
+});
+
+test('held cover Discard cannot erase a newly created replacement actor proposal',()=>{
+ const f=fixture(),id=createId();let renders=0,old:ReturnType<typeof useDraftCover>|null=null;try{
+  function Harness(){renders++;const cover=useDraftCover(f.actions,{scopeKey:renders===1?'old actor':'new actor'}),ran=useRef(false);
+   if(!ran.current){ran.current=true;old=cover;cover.selectAsset(createId());cover.changeAltText('Private old');}
+   if(renders===2){cover.selectAsset(id);cover.changeAltText('New actor description');old!.discard();expect(cover.hasProposals()).toBe(true);}
+   return <span>{cover.proposal?.value?.altText}</span>;
+  }expect(renderToStaticMarkup(<Harness/>)).toContain('New actor description');expect(f.flushes()).toBe(0);
+ }finally{f.close();}
+});
+test('held cover Apply cannot commit a valid newly created replacement actor proposal',()=>{
+ const f=fixture(),id=createId();let renders=0,old:ReturnType<typeof useDraftCover>|null=null;try{
+  function Harness(){renders++;const cover=useDraftCover(f.actions,{scopeKey:renders===1?'old actor':'new actor'}),ran=useRef(false);
+   if(!ran.current){ran.current=true;old=cover;cover.selectAsset(createId());cover.changeAltText('Private old');}
+   if(renders===2){cover.selectAsset(id);cover.changeAltText('New actor description');expect(old!.apply(id)).toBe(false);expect(cover.hasProposals()).toBe(true);}
+   return <span>{cover.proposal?.value?.altText}</span>;
+  }expect(renderToStaticMarkup(<Harness/>)).toContain('New actor description');expect(f.flushes()).toBe(0);
+ }finally{f.close();}
+});

@@ -18,17 +18,18 @@ export function DraftIconEditor({ saved, icon, disabled }: {
   const stale = !!proposal && !sameIconReview(proposal.review, saved);
   const retired = !!proposal && (proposal.review.generation !== saved.generation || proposal.review.roomIdentity !== saved.roomIdentity);
   const help = 'Paste one complete emoji, such as 🐙 or 👩🏽‍💻, using your device’s emoji input. Spaces and additional text are not allowed. Apply saves it; Clear removes it.';
+  function current() { return scope === currentScope.current && icon.isCurrentScope(); }
   function focusInput() {
     requestAnimationFrame(() => {
-      if (scope !== currentScope.current) return;
+      if (!current()) return;
       if (input.current?.isConnected && !input.current.disabled) input.current.focus();
       else heading.current?.focus();
     });
   }
-  function discard() { icon.discard(); focusInput(); }
+  function discard() { if (!current()) return; icon.discard(); focusInput(); }
   return <form className="draft-metadata-editor workspace-card" noValidate onSubmit={event => {
     event.preventDefault();
-    if (disabled || stale || retired || !proposal) return;
+    if (!current() || disabled || stale || retired || !proposal) return;
     if (!icon.apply()) focusInput();
   }}>
     <h2 ref={heading} tabIndex={-1}>Document icon</h2>

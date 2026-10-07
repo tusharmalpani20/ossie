@@ -17,19 +17,30 @@ export function useDraftIcon(actions: Actions, { scopeKey = '' }: { scopeKey?: s
   const [stored, setStored] = useState<DraftIconProposal | null>(null);
   const current = useRef(stored), live = useRef(true), owner = useRef(scopeKey);
   const saved = actions.getIcon();
+  const bindingKey = JSON.stringify([scopeKey, saved?.contentId, saved?.kind, saved?.generation, saved?.roomIdentity]);
+  const binding = useRef({ key: bindingKey });
+  if (binding.current.key !== bindingKey) binding.current = { key: bindingKey };
+  const renderBinding = binding.current;
   const retired = owner.current !== scopeKey || !!stored && !!saved &&
     (stored.review.contentId !== saved.contentId || stored.review.kind !== saved.kind ||
       stored.review.generation === saved.generation && stored.review.roomIdentity !== saved.roomIdentity);
   if (retired) current.current = null;
-  useEffect(() => { if (retired) { owner.current = scopeKey; setStored(null); } }, [retired, scopeKey]);
+  useEffect(() => { if (retired && binding.current === renderBinding) { owner.current = scopeKey; setStored(null); } }, [retired, scopeKey, renderBinding]);
   useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
+  function isCurrentScope() {
+    const fresh = actions.getIcon();
+    return live.current && binding.current === renderBinding && !!fresh && !!saved &&
+      fresh.contentId === saved.contentId && fresh.kind === saved.kind &&
+      fresh.generation === saved.generation && fresh.roomIdentity === saved.roomIdentity;
+  }
   function write(next: DraftIconProposal | null) {
-    if (!live.current) return;
+    if (!isCurrentScope()) return;
+    owner.current = scopeKey;
     current.current = next; setStored(next);
   }
   function propose(value: string | null) {
     const fresh = actions.getIcon(), prior = current.current;
-    if (!live.current || !fresh) return;
+    if (!isCurrentScope() || !fresh) return;
     if (prior && (prior.review.contentId !== fresh.contentId || prior.review.kind !== fresh.kind ||
       prior.review.generation !== fresh.generation || prior.review.roomIdentity !== fresh.roomIdentity)) return;
     const review = prior?.review ?? fresh;
@@ -37,19 +48,21 @@ export function useDraftIcon(actions: Actions, { scopeKey = '' }: { scopeKey?: s
     write({ review, value, error: '', notice: '' });
   }
   return {
-    scopeKey, proposal: retired ? null : stored, pending: !retired && !!stored,
+    scopeKey, isCurrentScope, proposal: retired ? null : stored, pending: !retired && !!stored,
     hasProposals: () => !!current.current, discard: () => write(null),
     change: (raw: string) => propose(raw), clear: () => propose(null),
     reviewCurrent() {
       const fresh = actions.getIcon(), proposal = current.current;
-      if (!live.current || !fresh || !proposal || fresh.contentId !== proposal.review.contentId ||
+      if (!isCurrentScope() || !fresh || !proposal || fresh.contentId !== proposal.review.contentId ||
         fresh.kind !== proposal.review.kind || fresh.generation !== proposal.review.generation ||
         fresh.roomIdentity !== proposal.review.roomIdentity) return;
       write({ ...proposal, review: fresh, error: '', notice: 'Current icon reviewed. Apply replaces it with your local proposal.' });
     },
     apply(): boolean {
       const proposal = current.current, fresh = actions.getIcon();
-      if (!live.current || !proposal || !fresh) return false;
+      if (!isCurrentScope() || !proposal || !fresh || proposal.review.contentId !== fresh.contentId ||
+        proposal.review.kind !== fresh.kind || proposal.review.generation !== fresh.generation ||
+        proposal.review.roomIdentity !== fresh.roomIdentity) return false;
       if (!sameIconReview(proposal.review, fresh)) {
         write({ ...proposal, error: '', notice: 'The Document icon changed. Review the current emoji before applying your proposal.' });
         return false;

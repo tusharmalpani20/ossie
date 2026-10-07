@@ -32,7 +32,8 @@ export function DraftCoverEditor({saved,cover,projectId,disabled,onFailure,conte
   const original=(assetId:string)=>`/api/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(assetId)}/original`;
   const chosen=candidate?.scope===scope&&candidate.asset.id===value?.assetId?candidate.asset:null;
   const purpose=[{value:'informative',label:'Informative cover'},{value:'decorative',label:'Decorative cover'}];
-  function discard(){cover.discard();requestAnimationFrame(()=>{if(currentScope.current===scope)chooser.current?.focus();});}
+  function current(){return currentScope.current===scope&&cover.isCurrentScope();}
+  function discard(){if(!current())return;cover.discard();requestAnimationFrame(()=>{if(current())chooser.current?.focus();});}
   return <section className="draft-metadata-editor workspace-card" aria-label="Draft cover">
     <h2>Cover</h2><p>{proposal?'Unapplied cover · Not saved':'Optional full image from this Project’s Media Library. No crop.'}</p>
     {proposal&&<div className="draft-metadata-current" role="status">
@@ -44,17 +45,17 @@ export function DraftCoverEditor({saved,cover,projectId,disabled,onFailure,conte
       <Button type="button" variant="neutral" onClick={discard}>Use current cover</Button>
     </div>}
     <div className="draft-metadata-actions">
-      <Button type="button" ref={chooser} data-cover-control="choose" variant="neutral" disabled={locked} onClick={()=>{chosenFocus.current=false;setPicker(scope);}}>Choose cover from Library</Button>
+      <Button type="button" ref={chooser} data-cover-control="choose" variant="neutral" disabled={locked} onClick={()=>{if(!current()||locked)return;chosenFocus.current=false;setPicker(scope);}}>Choose cover from Library</Button>
       {value&&<Button type="button" variant="neutral" disabled={locked} onClick={cover.clear}>Clear cover</Button>}
     </div>
     {value?<>
       {!imageFailed&&<div className="replacement-image" aria-busy={!imageReady}>
         <img key={imageKey} src={`${original(value.assetId)}?v=${retry}`} alt={value.decorative?'':value.altText} lang={value.decorative?undefined:contentLanguage} referrerPolicy="no-referrer"
-          onLoad={()=>{if(currentImage.current!==imageKey)return;setLoaded(imageKey);setFailed('');}}
-          onError={()=>{if(currentImage.current!==imageKey)return;setLoaded('');setFailed(imageKey);void onFailure(new Error('The cover image is unavailable.')).catch(()=>{});}}/>
+          onLoad={()=>{if(currentImage.current!==imageKey||!current())return;setLoaded(imageKey);setFailed('');}}
+          onError={()=>{if(currentImage.current!==imageKey||!current())return;setLoaded('');setFailed(imageKey);void onFailure(new Error('The cover image is unavailable.')).catch(()=>{});}}/>
       </div>}
       {!imageReady&&<div role={imageFailed?'alert':'status'}><p>{imageFailed?'Cover image unavailable. Your proposal is retained.':'Loading original cover image…'}</p>
-        {imageFailed&&<Button type="button" variant="neutral" disabled={locked} onClick={()=>setRetry(n=>n+1)}>Retry cover image</Button>}</div>}
+        {imageFailed&&<Button type="button" variant="neutral" disabled={locked} onClick={()=>{if(current()&&!locked)setRetry(n=>n+1);}}>Retry cover image</Button>}</div>}
       {chosen&&<p>Selected image: {chosen.title} · {chosen.width} × {chosen.height}</p>}
       <Field id={`${id}-purpose`} label="Image purpose" help="Mark decorative only when the cover conveys no information.">
         <Select items={purpose} value={value.decorative?'decorative':'informative'} disabled={locked} onValueChange={next=>cover.changeDecorative(next==='decorative')}>
@@ -69,15 +70,16 @@ export function DraftCoverEditor({saved,cover,projectId,disabled,onFailure,conte
     </>:<p>{proposal?'Your proposal removes the cover. Apply to confirm.':'No cover selected.'}</p>}
     {proposal?.notice&&<p className="error-banner" role="status">{proposal.notice}</p>}
     <div className="draft-metadata-actions"><Button type="button" disabled={locked||stale||!proposal||!!value&&!imageReady} onClick={()=>{
-      if(!cover.apply(imageReady?value?.assetId:undefined))requestAnimationFrame(()=>{if(currentScope.current===scope)description.current?.focus();});
+      if(!current()||locked)return;
+      if(!cover.apply(imageReady?value?.assetId:undefined))requestAnimationFrame(()=>{if(current())description.current?.focus();});
     }}>Apply cover</Button>{proposal&&<Button type="button" variant="neutral" onClick={discard}>Discard cover proposal</Button>}</div>
     {disabled&&<p>Wait until the Draft is connected and saved and other actions are complete.</p>}
-    <Dialog open={picker===scope&&!locked} onOpenChange={open=>{if(!open)setPicker(null);}}>
-      <DialogContent className="screenshot-replacement-dialog" finalFocus={()=>currentScope.current!==scope?false:chosenFocus.current&&description.current?.isConnected?description.current:chooser.current}><DialogTitle>Choose cover from Project Library</DialogTitle><DialogDescription>Selection is a local proposal. Review the original image and its description before applying.</DialogDescription>
-        <ProjectMediaPicker key={scope} projectId={projectId} mode="image" targetName="Cover" currentAssetId={value?.assetId??null} selected={chosen} disabled={locked} onFailure={onFailure}
-          onChoose={asset=>{if(locked||asset.projectId!==projectId||!['image/png','image/jpeg','image/webp','image/gif'].includes(asset.mimeType))return;
+    <Dialog open={picker===scope&&!locked} onOpenChange={open=>{if(!open&&current())setPicker(null);}}>
+      <DialogContent className="screenshot-replacement-dialog" finalFocus={()=>!current()?false:chosenFocus.current&&description.current?.isConnected?description.current:chooser.current}><DialogTitle>Choose cover from Project Library</DialogTitle><DialogDescription>Selection is a local proposal. Review the original image and its description before applying.</DialogDescription>
+        <ProjectMediaPicker key={scope} projectId={projectId} mode="image" targetName="Cover" currentAssetId={value?.assetId??null} selected={chosen} disabled={locked} onFailure={reason=>current()?onFailure(reason):Promise.resolve(false)}
+          onChoose={asset=>{if(!current()||locked||asset.projectId!==projectId||!['image/png','image/jpeg','image/webp','image/gif'].includes(asset.mimeType))return;
             setCandidate({scope,asset});cover.selectAsset(asset.id);chosenFocus.current=true;setPicker(null);}}/>
-        <Button type="button" variant="neutral" onClick={()=>setPicker(null)}>Cancel image selection</Button>
+        <Button type="button" variant="neutral" onClick={()=>{if(current())setPicker(null);}}>Cancel image selection</Button>
       </DialogContent>
     </Dialog>
   </section>;

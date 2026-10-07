@@ -104,3 +104,48 @@ test('returning to saved emoji or discarding invalid text leaves no proposal and
     expect(f.actions.getIcon()!.value).toBe('🐙'); expect(f.flushes()).toBe(1);
   } finally { f.close(); }
 });
+
+for (const mode of ['actor', 'project', 'content', 'room'] as const) test(`${mode} replacement refuses held icon callbacks and protects the replacement proposal`, () => {
+ const f=fixture(),replacement=new Y.Doc();let renders=0,old:ReturnType<typeof useDraftIcon>|null=null;Y.applyUpdate(replacement,Y.encodeStateAsUpdate(f.doc));
+ try{
+  function Harness(){renders++;if(renders===2){if(mode==='content')f.room.content.id=createId();if(mode==='room')f.room.doc=replacement;}
+   const icon=useDraftIcon(f.actions,{scopeKey:(mode==='actor'||mode==='project')&&renders>1?'replacement':'original'}),ran=useRef(false);
+   if(!ran.current){ran.current=true;old=icon;icon.change('🐙');}
+   if(renders===2){expect(icon.hasProposals()).toBe(false);old!.change('📚');old!.reviewCurrent();expect(icon.hasProposals()).toBe(false);
+    icon.change('🇮🇳');expect(old!.apply()).toBe(false);old!.discard();expect(icon.hasProposals()).toBe(true);}
+   return <span>{icon.proposal?.value}</span>;
+  }expect(renderToStaticMarkup(<Harness/>)).toContain('🇮🇳');expect(f.flushes()).toBe(0);expect(f.actions.getIcon()!.value).toBeNull();
+ }finally{replacement.destroy();f.close();}
+});
+test('room replacement before another render refuses held icon typing and Apply',()=>{
+ const f=fixture(),replacement=new Y.Doc();Y.applyUpdate(replacement,Y.encodeStateAsUpdate(f.doc));
+ try{exercise(f.actions,icon=>{f.room.doc=replacement;icon.change('🐙');expect(icon.hasProposals()).toBe(false);expect(icon.apply()).toBe(false);});expect(f.flushes()).toBe(0);}finally{replacement.destroy();f.close();}
+});
+test('a generation replacement retains the original icon until the current handler explicitly discards it',()=>{
+ const f=fixture();let renders=0;try{
+  function Harness(){renders++;if(renders===2)f.room.content.generation=2;const icon=useDraftIcon(f.actions),ran=useRef(false);
+   if(!ran.current){ran.current=true;icon.change('🐙');}
+   if(renders===2){expect(icon.proposal?.review.generation).toBe(1);icon.change('📚');icon.reviewCurrent();expect(icon.apply()).toBe(false);expect(icon.hasProposals()).toBe(true);icon.discard();expect(icon.hasProposals()).toBe(false);}
+   return <span>{icon.proposal?.value??'No proposal'}</span>;
+  }expect(renderToStaticMarkup(<Harness/>)).toContain('No proposal');expect(f.flushes()).toBe(0);
+ }finally{f.close();}
+});
+
+test('held icon Discard cannot erase a newly created replacement actor proposal',()=>{
+ const f=fixture();let renders=0,old:ReturnType<typeof useDraftIcon>|null=null;try{
+  function Harness(){renders++;const icon=useDraftIcon(f.actions,{scopeKey:renders===1?'old actor':'new actor'}),ran=useRef(false);
+   if(!ran.current){ran.current=true;old=icon;icon.change('🐙');}
+   if(renders===2){icon.change('📚');old!.discard();expect(icon.hasProposals()).toBe(true);}
+   return <span>{icon.proposal?.value}</span>;
+  }expect(renderToStaticMarkup(<Harness/>)).toContain('📚');expect(f.flushes()).toBe(0);
+ }finally{f.close();}
+});
+test('held icon Apply cannot commit a valid newly created replacement actor proposal',()=>{
+ const f=fixture();let renders=0,old:ReturnType<typeof useDraftIcon>|null=null;try{
+  function Harness(){renders++;const icon=useDraftIcon(f.actions,{scopeKey:renders===1?'old actor':'new actor'}),ran=useRef(false);
+   if(!ran.current){ran.current=true;old=icon;icon.change('🐙');}
+   if(renders===2){icon.change('📚');expect(old!.apply()).toBe(false);expect(icon.hasProposals()).toBe(true);}
+   return <span>{icon.proposal?.value}</span>;
+  }expect(renderToStaticMarkup(<Harness/>)).toContain('📚');expect(f.flushes()).toBe(0);
+ }finally{f.close();}
+});
