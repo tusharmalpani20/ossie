@@ -35,7 +35,7 @@ test('Demo recovery metadata preserves literal title/source and independent coun
 test('wrong-kind, extra appearance, impossible counts and malformed attribution cannot confirm Publish', () => {
   for (const bad of [
     { kind: 'document' }, { theme: 'quiet-current' }, { chapterCount: 0 }, { screenCount: 0 },
-    { overlayCount: 0 }, { mediaCount: 6 }, { mediaCount: 0 }, { screenCount: 1.5 },
+    { overlayCount: 0 }, { mediaCount: 6 }, { mediaCount: -1 }, { screenCount: 1.5 },
     { title: '\t ' }, { summary: '\0' }, { publishedAt: '2026-10-04' },
     { source: { ...source, revision: -1 } }, { publishedBy: { id: contentId, name: ' ' } },
     { publishedBy: { id: contentId, name: 'Owner', email: 'private@example.test' } },
@@ -47,4 +47,13 @@ test('confirmed Demo counts allow one distinct cover original beyond Screen imag
   const value = operation(); value.publication.mediaCount = 5;
   expect(validateDemoPublicationOperation(value).publication.mediaCount).toBe(5);
   expect(() => validateDemoPublicationOperation({ ...value, publication: { ...value.publication, mediaCount: 6 } })).toThrow();
+});
+
+test('card-only publication recovery accepts zero originals while retaining positive Screen and action counts', () => {
+  const value = operation();
+  value.publication.mediaCount = 0;
+  expect(validateDemoPublicationOperation(value).publication).toEqual(value.publication);
+  for (const bad of [{ screenCount: 0 }, { overlayCount: 0 }, { mediaCount: -1 }, { mediaCount: 0.5 }]) {
+    expect(() => validateDemoPublicationOperation({ ...value, publication: { ...value.publication, ...bad } })).toThrow();
+  }
 });

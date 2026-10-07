@@ -457,3 +457,23 @@ Previous goal turn made progress: scoped metadata callback correction and real e
 Real server path: guarded Welcome/Finish creation and exact receipt/recovery/inverse, safe body autosave, action Save/inverses preserving peer prose, copy/delete/history retention, raw identity/body-root/action/kind/geometry refusal, first-Screen navigation, immutable Publish/Restore/public-source parsing and zero media claims for card-only sources. Missing/inbound destinations remain repairable and block Publish. A card's explicit Finish action controls completion and analytics; arrival alone never completes. Test actual atomic state/projection/History/Audit/receipts/claims and original identities. No new protocol, dependency or migration is planned; add a forward migration only if a demonstrated actual existing schema constraint requires it, with root review.
 
 Actual browser path: full Demo editor with real cookies/HTTP/socket/SQL, desktop/narrow creation fields/review, local typing/Cancel, explicit Create, body/action updates, actor Undo/Redo around peer work, copy/delete, exact GET-only lost-response recovery where practical, and real saved Preview/public playback. Verify card-only playback has no image requests, keyboard action, explicit Finish and correct public analytics. Reuse existing shared controls/styles and inspect actual populated/empty/narrow/failure/authored-card Doop frames before UI fixes. App shell, all themes, native zoom/touch limits must remain explicit if excluded; do not claim synthetic callbacks as database/public proof. Small focused local commits and required workspace checks follow any production corrections.
+
+### Card-only Publish count correction
+
+Real authenticated acceptance reproduces ready=true review followed by a failed
+card-only Publish. Migration067 still requires media_count > 0; after widening
+that bound in a fresh schema, the shared receipt decoder separately rejects zero.
+Forward migration070 permits zero while preserving the Screen-plus-cover upper
+bound. The decoder uses the same lower bound; Screens/actions remain positive.
+No immutable snapshot or media reference is rewritten.
+
+The focused receipt regression fails before the decoder change (4 pass/1 fail)
+and passes afterward (5/35). An isolated real PostgreSQL DDL fixture verifies
+existing nonzero rows remain exact, zero succeeds and negative/above-bound counts
+fail the named CHECK (1/5). This reduced table test is migration-bound evidence,
+not full application acceptance. Logs: /tmp/ossie-card070-receipt-red.log,
+/tmp/ossie-card070-receipt-green.log and /tmp/ossie-card070-migration-final.log.
+Required bun run check exits0 on38264 in
+/tmp/ossie-card109-root-workspace.log with existing bundle warnings. The full
+authenticated publication and browser cohorts are continuing; populated local
+database remains at069 at this checkpoint.
