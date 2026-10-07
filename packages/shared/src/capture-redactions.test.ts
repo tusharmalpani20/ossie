@@ -1,10 +1,18 @@
 import {expect,test} from 'bun:test';
-import {canonicalCaptureRedactionProposal,validateCaptureRedactionOperation,type CaptureRedactionProposal} from './capture-redactions';
+import {canonicalCaptureRedactionProposal,validateCaptureRedactionProposal,validateCaptureRedactionOperation,type CaptureRedactionProposal} from './capture-redactions';
 const session='01K6M000000000000000000001',action='01K6M000000000000000000002',source='01K6M000000000000000000003',asset='01K6M000000000000000000004';
 const operation='abcdef01-2345-0000-0000-123456789abc',digest='a'.repeat(64);
 const proposal=():CaptureRedactionProposal&{captureSessionId:string}=>({captureSessionId:session,actionId:action,sourceAssetId:source,region:{x:.123456789,y:.2,width:.3,height:.4},confirmation:true});
 const scope=()=>({operationId:operation,captureSessionId:session,actionId:action,sourceAssetId:source,proposalDigest:digest});
 const receipt=()=>({...scope(),assetId:asset,width:800,height:600,createdAt:'2026-10-08T09:00:00.000Z'});
+
+test('transient redaction review intent is a strict independent copy before queued recovery work',()=>{
+ const {captureSessionId:_session,...value}=proposal(),result=validateCaptureRedactionProposal(value);
+ expect(result).toEqual(value);value.region.x=.5;expect(result.region.x).toBe(.123456789);
+ for(const extra of [{captureSessionId:session},{operationId:operation},{assetId:asset}])expect(()=>validateCaptureRedactionProposal({...value,...extra})).toThrow();
+ let called=false;const getter={...value};Object.defineProperty(getter,'sourceAssetId',{enumerable:true,get(){called=true;return source;}});
+ expect(()=>validateCaptureRedactionProposal(getter)).toThrow();expect(called).toBe(false);
+});
 
 test('capture redaction binds one explicit original-source region in fixed canonical order without changing inputs',()=>{
  const value=proposal(),before=structuredClone(value),reordered={confirmation:true as const,region:{height:.4,width:.3,y:.2,x:.123456789},sourceAssetId:source,actionId:action,captureSessionId:session};

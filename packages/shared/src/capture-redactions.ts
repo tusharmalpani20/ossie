@@ -48,13 +48,19 @@ function instant(value: unknown): string {
   return value;
 }
 
+/** Copy transient review intent before any asynchronous storage or network work. */
+export function validateCaptureRedactionProposal(value: unknown): CaptureRedactionProposal {
+  const p = exact(value, ['actionId', 'sourceAssetId', 'region', 'confirmation']);
+  if (p.confirmation !== true) return invalidDraft();
+  const region = validateDocumentCrop(exact(p.region, ['x', 'y', 'width', 'height']));
+  return { actionId: draftId(p.actionId), sourceAssetId: draftId(p.sourceAssetId), region, confirmation: true };
+}
+
 /** Fixed intent binds the immutable confirmed action; no replacement asset is admitted. */
 export function canonicalCaptureRedactionProposal(value: CaptureRedactionProposal & { captureSessionId: string }): string {
   const p = exact(value, ['captureSessionId', 'actionId', 'sourceAssetId', 'region', 'confirmation']);
-  if (p.confirmation !== true) return invalidDraft();
-  const region = validateDocumentCrop(exact(p.region, ['x', 'y', 'width', 'height']));
-  return JSON.stringify({ captureSessionId: draftId(p.captureSessionId), actionId: draftId(p.actionId),
-    sourceAssetId: draftId(p.sourceAssetId), region, confirmation: true });
+  const proposal = validateCaptureRedactionProposal({ actionId: p.actionId, sourceAssetId: p.sourceAssetId, region: p.region, confirmation: p.confirmation });
+  return JSON.stringify({ captureSessionId: draftId(p.captureSessionId), ...proposal });
 }
 
 /** A receipt is selectable only after every frozen actor-held scope fact matches. */
