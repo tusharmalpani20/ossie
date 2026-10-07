@@ -267,3 +267,42 @@ revisions are1–5 with two inverse receipts and one redaction receipt per cohor
 All owned providers/services/schemas/media are cleaned. Test checkpoint: `626289e`.
 These use synthetic PNG uploads and actual service inverses, not mounted editor
 Undo or installed browser capture authority. Main database remains unmigrated071.
+
+## Mounted copy workbench and saved diagnostic correction
+
+Local `1b19a19` mounts a source-relative shared region stage, explicit Create
+confirmation, exact unknown-outcome Check and separately verified copy selection.
+The original remains selected until Use redacted copy. A pending UUID locks the
+area and close/Finish actions; whole-capture Discard remains separate. Restart
+recovery does not require downloading the original. Checked fit-inside thumbnail
+rounding preserves source dimensions and source-pixel keyboard increments.
+Receipt, preview and callback guards retire replacement contexts; definite401/403
+immediately hide private pixels before metadata recovery/connection refresh.
+Distinct outcome headings receive focus without repeated preview-load focus.
+
+Root actual-component Chromium regressions pass15 tests/70 assertions in
+`/tmp/ossie-redaction111-final-mounted.log`. The browser broker is synthetic;
+these do not prove installed Chrome permissions or actual HTTP/SQL integration.
+Required `bun run check` exits0 in
+`/tmp/ossie-redaction111-final-workspace-check.log`, with existing bundle-size
+advisories. Test-owned browser/listener/temporary files close and are removed.
+
+Local `6752de7` fixes a reproduced saved-diagnostic leak: a modeled private server
+error was withheld in the first broker reply but persisted in later captureState.
+The controller now saves fixed recovery text rather than raw server/storage
+diagnostics, retaining intentional response status and pending intent. The real
+background/controller modeled cohort first fails the private saved-state assertion,
+then passes48 tests/363 assertions (`/tmp/ossie-redaction-privacy-green.log`).
+
+## Approved local database readiness
+
+The populated local `ossie_rebuild` database is now at071. Before applying only
+the additive capture-redaction migration, pg_dump creates and pg_restore validates
+the private0600 archive
+`/tmp/ossie-local-upgrade-088-0utaBa/before-migration.dump` (directory0700).
+The guarded explicit runner `/tmp/ossie-local-upgrade-071.ts` checks the exact
+pending ledger, migrates transactionally and verifies identical row hashes across
+every original public application table. New receipt/derivative tables are empty.
+Evidence: `/tmp/ossie-redaction111-local-backup.log` and
+`/tmp/ossie-redaction111-local-upgrade.log`. No application maintenance, deployment
+or media deletion ran. Earlier main-ledger70 statements describe prior checkpoints.
