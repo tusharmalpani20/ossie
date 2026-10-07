@@ -184,3 +184,51 @@ bundle advisories. Browser127 closes; finite listener35031 ends with actual exit
 files retained. No production listener/SQL/public action ran. True Redaction,
 retake, existing-Draft capture and authenticated extension-to-database annotation
 acceptance remain required. No remote push or full-application completion claim.
+
+## Real annotation Finish acceptance plan — 2026-10-07
+
+Extend the existing contents HTTP fixture instead of introducing another harness.
+Use fresh owned schema/media, real extension authorization/exchange, actual PNG
+capture actions and private Document Finish. Pin original Media Asset/action facts
+and source bytes, then review ordered mixed marks with action reorder/exclusion.
+Verify native Draft, projection, initial History/Audit, retained media protection,
+cleared temporary capture claims and exact GET/identical POST recovery across a
+second login. Changed mark intent must conflict without duplicate writes; malformed
+marks/Demo admission must reject before any content writes. Exercise actual private
+preview source-size/CORS headers independently of viewport/thumbnail pixels. Close
+the owned listener/schema/media using existing fixture teardown. No public Link,
+Publish or unrelated migration/cleanup. This proves authenticated HTTP/SQL behavior,
+not a complete installed-browser-extension capture/restart flow. Run relevant tests
+and required workspace checks; record observed setup failures separately.
+
+## Real annotation Finish acceptance result — 2026-10-07
+
+The existing real HTTP/PostgreSQL fixture passes seven selected tests/156 assertions
+in `/tmp/ossie-annotation-finish-110-postgres-accepted.log`. Real extension
+authorization/exchange and three PNG captures feed concurrent identical Finish
+requests from two logins: one Content, initial History and receipt are created.
+Four ordered marks, including literal padded Unicode labels and a reverse Arrow,
+persist in native encoded Draft and its projection/history. Reordered/excluded
+actions preserve identity; selected images retain Draft/history references while
+temporary capture claims clear. Action/Media Asset rows and original-file SHA256
+remain identical. GET recovery and identical POST return the same full Content and
+capture-session fields. Changed mark intent conflicts; all Draft, Content, History,
+media-reference, Project, receipt, capture-session and Audit pins remain unchanged.
+Invalid labels/bounds/IDs/types and Demo annotation admission reject without any
+Content/history/receipt writes. Existing unannotated Document/Demo Finish and
+concurrent exact Finish regressions pass in the same run.
+
+Real private preview serves480×360 WebP with800×600 intrinsic source headers even
+when recorded viewport is1024×768. The allowed extension origin receives only the
+two declared geometry exposed headers. This establishes source geometry separately
+from thumbnail and viewport dimensions; the installed extension remains untested.
+
+Initial test expectations incorrectly queried Step dimensions and a nonexistent
+media-reference id; corrected to the actual Media Asset/composite-key model.
+No production defect was demonstrated. A sandboxed retry could not open the local
+PostgreSQL socket; the authorized escalated run above succeeds. Each owned fixture
+tears down its listener, random schema and temporary media using existing cleanup.
+No public Link/Publish, main-schema migration or external action was performed.
+Required `bun run check` exits0 in
+`/tmp/ossie-annotation-finish-110-workspace-accepted.log`. The final contents media
+root `/tmp/ossie-draft-b2Cfpp` is independently confirmed absent after teardown.

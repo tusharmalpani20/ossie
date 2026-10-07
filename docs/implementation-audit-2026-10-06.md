@@ -26,7 +26,11 @@ Plan110 additionally mounts Document annotation tools in extension CaptureReview
 with explicit local Apply/Cancel, Undo/Redo, labels, checked resized-preview/source
 geometry and copied Finish payload. Scoped synthetic mounted browser checks,
 42 focused tests/306 assertions and workspace checks pass. Installed extension to
-PostgreSQL annotation acceptance, true redaction and retake remain unfinished.
+PostgreSQL annotation acceptance now also passes real authenticated HTTP capture,
+ordered native Draft/history persistence, exact Finish recovery and original media
+conservation (7 tests/156 assertions including existing Finish/preview regressions).
+This closes the isolated server integration gap; a complete installed-extension
+capture/restart flow, true redaction and retake remain unfinished.
 
 Card authoring and lifecycle rows below were refreshed against slice109 code and
 verification through `a10c9c7`. This is a bounded update; it does not refresh the
