@@ -138,3 +138,13 @@ Fresh isolated checks on7October pass66tests/344assertions in
 /tmp/ossie-metadata108-resume-workspace.log. No old fixture or SQL acceptance was
 restarted. Independent read-only review found no material source gate/history/
 identity issue; browser-visible metadata authoring is still pending.
+
+## Packaged HTML language checkpoint
+
+Packaged HTML now declares the saved Document locale in its escaped root lang
+attribute rather than always en. Author text remains literal escaped content;
+this does not translate content. The regression failed before the change and the
+fresh HTML archive suite passes9tests/53assertions in
+/tmp/ossie-metadata108-html-current.log. Required bun run check exits0 in
+/tmp/ossie-metadata108-current-workspace.log (existing bundle warnings remain).
+Reader/PDF/Markdown language presentation and cover/icon remain separate work.

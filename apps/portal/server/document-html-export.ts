@@ -168,7 +168,7 @@ export async function buildDocumentHtmlFiles(input: DocumentHtmlExportInput, lim
   const contents = input.options.includeContents ? `<nav aria-label="Contents"><h2>Contents</h2><ol>${input.draft.sections.map((s, i) => `<li><a href="#section-${i + 1}">${escape(s.title || `Section ${i + 1}`)}</a></li>`).join("")}</ol></nav>` : "";
   const html = [
     '<!doctype html>',
-    `<html lang="en" data-ossie-theme="${input.theme}" data-ossie-font-pair="${input.fontPair}" data-export-colors="${input.options.themeColors}">`,
+    `<html lang="${escape(input.draft.locale)}" data-ossie-theme="${input.theme}" data-ossie-font-pair="${input.fontPair}" data-export-colors="${input.options.themeColors}">`,
     '<head><meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width,initial-scale=1">',
     '<meta name="referrer" content="no-referrer">',

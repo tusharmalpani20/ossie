@@ -315,3 +315,12 @@ test("disabling theme colors neutralizes theme tokens while preserving screensho
   expect(colors.every(([, color]) => color!.slice(0, 2) === color!.slice(2, 4) && color!.slice(2, 4) === color!.slice(4, 6))).toBe(true);
   expect(Array.from(archive["media/asset-1.gif"]!)).toEqual(Array.from(input.assets[0]!.bytes));
 });
+
+test('packaged HTML declares the chosen saved Document language without changing literal author text', async () => {
+  const fixture = {...input, draft:{...input.draft, locale:'hi-IN', title:'प्रक्रिया <guide>'}};
+  const zip = unzipSync((await buildDocumentHtmlArchive(fixture)).bytes);
+  const html = strFromU8(zip['index.html']!);
+  expect(html).toContain('<html lang="hi-IN"');
+  expect(html).toContain('<h1>प्रक्रिया &lt;guide&gt;</h1>');
+  expect(input.draft.locale).toBe('en');
+});
