@@ -840,3 +840,7 @@ Scoped narrow axe22/0/0; input hashes and owned terminal cleanup match. Existing
 playback10/49 and required workspace check pass. This verifies client presentation,
 not authenticated/publication/server/analytics or release behavior. Plan100 records
 long-page, narrow overlap and other proof limits. Full goal remains active.
+
+### Mounted existing-capture actor history checkpoint
+
+Local `52abd44`/`2addbe2` mount actor-specific capture batch intake, one guarded chronological Undo/Redo action and explicit source/exact-inverse recovery in both actual editors. Source reads allow typing; uncertain inverses block overlapping edits; removed selection repairs to a visible entry. Local `3cd4736` verifies both kinds through real React, Chromium, authenticated collaboration and disposable PostgreSQL:4 tests/126 assertions pass, including lost-response recovery without repost, native chronology, peer/durable equality and desktop/narrow controls. Required workspace checks pass and owned fixtures are independently confirmed removed. These editor-only checks exclude the App shell, full theme/keyboard audit and installed extension. Existing capture Start/Finish admission remains gated; [plan088](../plans/088-existing-draft-capture.md) records evidence and the remaining vertical path. All commits remain local under the recorded remote-write boundary.
