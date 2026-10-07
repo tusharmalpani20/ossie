@@ -328,6 +328,18 @@ HTTP/extension admission remain required. These service/socket checks are not na
 portal/installed-extension UI acceptance or complete lease-loss/loading/disconnect
 race coverage. No UI/public Link/publication/push/deployment change occurs here.
 
+## Actor-owned batch receipt read plan — 2026-10-07
+
+Expose a serialized original-room service read of the retained Finish batch for the authenticated inserting actor, after current Content/Project authority and exact active generation checks. Return null for a missing actor-owned eligible batch; never return another actor's receipt. Validate all retained scope bindings and kind, preserve UUID spelling, and return the current authoritative state alongside the copied batch. Recheck session and exclusive lease before disclosure. This read does not grant inverse authority or automatically add historical batches to an editor.
+
+Extend the real both-kind room acceptance tests to check own receipt, authorized peer absence, random UUID absence, stale generation refusal and no persistence change. Keep HTTP admission and editor chronology gated until their separate integration is verified. Run focused PostgreSQL/socket checks and required workspace check; record local-only evidence.
+
+## Actor-owned batch receipt verification — 2026-10-07
+
+The original-room service now reads an inserting actor's retained existing-Draft Finish batch, serialized with the original actor/UUID Finish lock and current room tail. Current portal/Project/Content authority and active generation precede disclosure; strict retained scope/kind/revision checks and final lease/session checks remain required. Missing actor-owned eligible receipts return null. The read returns current saved state and copied source, with no persistence change and no inverse authority. HTTP notification/routes and chronological editor intake remain pending.
+
+The new receipt regression first fails for the missing service method in both loaded cases (`/tmp/ossie-capture-receipt-red.log`). Final real PostgreSQL/two-socket tests pass4 tests/214 assertions (`/tmp/ossie-capture-receipt-final.log`), covering own receipt, peer absence, random UUID absence, stale generation and malformed Content/generation/UUID refusal, alongside previous atomic room delivery and inverse checks. Independent review finds an invalid Content ID could reach PostgreSQL casting; command-boundary validation fixes it. Required final-source `bun run check` exits0 on handle70811 (`/tmp/ossie-capture-receipt-final-check.log`); existing bundle advisories remain. All three owned schemas/media roots are independently confirmed absent. No UI, HTTP admission, public write, push or deployment change is claimed.
+
 ## First independent checkpoint
 
 Implement a shared Document capture insertion preparation kernel on encoded scratch state. Validate all1..200 reviewed inputs and exact visible Section previous/next gap before adding anything. Reuse captured Step payload grammar, add fresh managed nodes and ordered IDs together, preserve all pre-existing native identity/source, include hidden records in aggregate limits and validate final encoded/canonical bounds. Return the prepared state and inserted identities for the later atomic server receipt, not a claimed persisted outcome. No SQL/API/UI is wired by this checkpoint. Meaningful tests cover middle/end/empty gaps, rich native data preservation, changed/hidden gaps, malformed capture geometry/source and aggregate retained limits.

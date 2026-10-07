@@ -3,8 +3,9 @@ import * as Y from 'yjs';
 import { canonicalCaptureBatchProposal, validateCaptureBatchSource, prepareCaptureBatchInverse, DocumentMoveConflict,
   type CaptureBatchProposal, type CaptureBatchOperation, type CaptureBatchSource } from '@ossie/shared';
 import { ApiError, authenticatedMutation, assertCurrentSession, type Session } from './core';
-import { contentAccess } from './content-store';
-import { contentOperation } from './content-validation';
+import { contentAccess, contentOperationLock } from './content-store';
+import { contentOperation, requiredDraftId } from './content-validation';
+import { moveGeneration } from './document-moves';
 import { collaborationScratch, lockedDraft, persistCollaborationDraft, type LockedCollaborationDraft } from './collaboration-store';
 import { verifiedLibraryScreenshot } from './document-screenshot';
 import type { MediaStorage } from './media-storage';
@@ -47,11 +48,14 @@ function current(row: LockedCollaborationDraft, id: string) {
   return { content: { id, projectId: row.project_id, kind: row.kind, title: draft.title, generation: row.generation, revision: row.revision },
     draft, stateBase64: Buffer.from(row.encoded_state).toString('base64') };
 }
-async function original(tx: TransactionSQL, auth: Session, id: string, proposal: CaptureBatchProposal): Promise<CaptureBatchSource> {
+async function original(tx: TransactionSQL, auth: Session, id: string, proposal: CaptureBatchProposal): Promise<CaptureBatchSource | null> {
   const saved = (await tx`SELECT content_id::text,session_id::text,batch_source FROM capture_finish_operations
     WHERE actor_id=${auth.user_id} AND operation_id=${proposal.sourceOperationId}`)[0];
   if (saved && !saved.content_id) throw new ApiError(410, 'This capture batch is no longer available.');
-  if (!saved || saved.content_id !== id || !saved.batch_source) throw captureBatchConflict();
+  if (!saved) return null;
+  if (saved.content_id !== id) throw captureBatchConflict();
+  // New-Draft and older Finish receipts have no existing-Draft batch eligibility.
+  if (!saved.batch_source) return null;
   let batch;
   try { batch = validateCaptureBatchSource(saved.batch_source); }
   catch { throw new ApiError(503, 'The retained capture batch could not be confirmed.'); }
@@ -74,6 +78,24 @@ export async function readCaptureBatchOperation(db: SQL, auth: Session, id: stri
     return { operation: saved ? receipt(saved) : null, ...current(row, id) };
   });
 }
+/** Private eligibility read; only the original actor can retrieve this batch. */
+export async function readCaptureBatchSource(db: SQL, auth: Session, id: string, rawGeneration: number,
+  rawOperationId: string, assertOwner: () => Promise<void>) {
+  requiredDraftId(id);
+  const operationId = contentOperation(rawOperationId), generation = moveGeneration(rawGeneration);
+  return authenticatedMutation(db, auth, async tx => {
+    // Serialize with original Finish, including exact retries, before tenant locks.
+    await contentOperationLock(tx, auth.user_id, operationId, 'finish');
+    const row = await authority(tx, auth, id);
+    if (row.generation !== generation) throw captureBatchConflict();
+    const batchSource = await original(tx, auth, id, { generation, sourceOperationId: operationId,
+      expectedOperationId: operationId, action: 'remove' });
+    if (batchSource && (batchSource.kind !== row.kind || batchSource.revision > row.revision))
+      throw new ApiError(503, 'The retained capture batch could not be confirmed.');
+    await finish(tx, auth, assertOwner);
+    return { batchSource, ...current(row, id) };
+  });
+}
 /** Caller reserves the original room tail; durable commit precedes live fanout. */
 export async function commitCaptureBatchOperation(db: SQL, storage: MediaStorage, auth: Session, id: string,
   rawOperationId: string, rawProposal: CaptureBatchProposal, roomRevision: number | null, assertOwner: () => Promise<void>) {
@@ -91,7 +113,7 @@ export async function commitCaptureBatchOperation(db: SQL, storage: MediaStorage
     if (row.generation !== proposal.generation) throw captureBatchConflict();
     if (roomRevision === null || roomRevision !== row.revision) throw new ApiError(503, 'Reconnect before changing this capture batch.');
     const batch = await original(tx, auth, id, proposal);
-    if (batch.kind !== row.kind) throw captureBatchConflict();
+    if (!batch || batch.kind !== row.kind) throw captureBatchConflict();
     const latest = (await tx`SELECT operation_id,action FROM capture_batch_operations WHERE actor_id=${auth.user_id}
       AND content_id=${id} AND generation=${proposal.generation} AND source_operation_id=${proposal.sourceOperationId} ORDER BY revision DESC LIMIT 1`)[0];
     if ((latest?.operation_id ?? batch.operationId) !== proposal.expectedOperationId

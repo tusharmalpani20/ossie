@@ -1,6 +1,6 @@
 import { validateCaptureDestination, type CaptureBatchProposal } from '@ossie/shared';
 import { commitExistingCaptureFinish } from './capture-existing-finish';
-import { captureBatchProposal, commitCaptureBatchOperation, readCaptureBatchOperation } from './capture-batch-operations';
+import { captureBatchProposal, commitCaptureBatchOperation, readCaptureBatchOperation, readCaptureBatchSource } from './capture-batch-operations';
 import type {DemoTextNoteSaveProposal} from '@ossie/shared';
 import {readDemoTextNoteSaveOperation,commitDemoTextNoteSaveOperation} from './demo-text-note-saves';
 import type {DemoTextNoteProposal} from '@ossie/shared';
@@ -581,6 +581,10 @@ export async function createCollaboration(db: SQL, origin?: string, storageOptio
       } catch { throw new ApiError(422, 'Review the original existing Draft destination.'); }
       return mutateScreenshotRoom(auth, destination.contentId, destination.expectedGeneration, revision =>
         commitExistingCaptureFinish(db, storage, auth, scope, input, revision, () => lease!.check(), signal));
+    },
+    readCaptureBatchSource(auth: Session, contentId: string, generation: number, operationId: string) {
+      return inRoom(`draft:${contentId}:${generation}`, () =>
+        readCaptureBatchSource(db, auth, contentId, generation, operationId, () => lease!.check()));
     },
     readCaptureBatchOperation(auth: Session, contentId: string, generation: number, operationId: string) {
       return inRoom(`draft:${contentId}:${generation}`, () =>

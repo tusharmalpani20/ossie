@@ -144,6 +144,17 @@ for (const kind of ['document', 'demo'] as const) test(`${kind}: loaded room ato
     expect(canonical(a.doc)).toEqual(canonical(b.doc)); expect(units(canonical(a.doc))[0]).toEqual(units(s.draft)[0]);
     expect(decodeDraft((await durable(s.id)).state)).toEqual(canonical(a.doc));
     expect((await fixture.db`SELECT batch_source FROM capture_finish_operations WHERE actor_id=${s.actor.userId} AND operation_id=${s.proposal.operationId}`)[0].batch_source).toEqual(finished.batchSource);
+    const receiptPins = await counts(s.id), receiptState = (await durable(s.id)).state;
+    const ownBatch = await service.readCaptureBatchSource(s.portalAuth, s.id, 1, s.proposal.operationId);
+    expect(ownBatch.batchSource).toEqual(finished.batchSource);
+    expect(decodeDraft(Buffer.from(ownBatch.stateBase64, 'base64'))).toEqual(canonical(a.doc));
+    expect((await service.readCaptureBatchSource(await auth(s.peer.userId, 'portal'), s.id, 1, s.proposal.operationId)).batchSource).toBeNull();
+    expect((await service.readCaptureBatchSource(s.portalAuth, s.id, 1, crypto.randomUUID())).batchSource).toBeNull();
+    await expect(service.readCaptureBatchSource(s.portalAuth, s.id, 2, s.proposal.operationId)).rejects.toMatchObject({ status: 409 });
+    await expect(service.readCaptureBatchSource(s.portalAuth, 'invalid', 1, s.proposal.operationId)).rejects.toMatchObject({ status: 404 });
+    await expect(service.readCaptureBatchSource(s.portalAuth, s.id, 0, s.proposal.operationId)).rejects.toMatchObject({ status: 422 });
+    await expect(service.readCaptureBatchSource(s.portalAuth, s.id, 1, 'invalid')).rejects.toMatchObject({ status: 422 });
+    expect(await counts(s.id)).toEqual(receiptPins); expect((await durable(s.id)).state).toEqual(receiptState);
     const rootMap = a.doc.getMap('draft'), records = rootMap.get(kind === 'document' ? 'blocks' : 'screens') as Y.Map<Y.Map<unknown>>;
     const retained = finished.batchSource.insertedIds.map(id => records.get(id)!);
     const keys = kind === 'document' ? ['title', 'body', 'annotations'] : ['title', 'overlayOrder'];
