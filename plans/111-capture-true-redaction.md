@@ -347,3 +347,23 @@ browser closes and server handle90192 terminates exit130; root independently
 confirms listener43872 absent. The user browser is untouched. Native installed
 recording/permissions/restart, full theme/zoom/touch/accessibility and broader
 release acceptance remain required. All checkpoints remain local.
+
+## Six-theme workbench follow-on
+
+A fresh actual-component matrix covers all six Organization themes at420 and320:
+12 cells/48 phase renders with loaded expected body/display fonts and no horizontal
+overflow. Actual Doop theme comparison `vDZBVt6gLB` is inspected. Twenty-four
+scoped confirmation/rejection axe scans report zero violations/incomplete checks;
+normal text/control contrast minimum is4.961:1. Twelve source-focus cases verify
+3px outlines with minimum5.211:1, native Enter/Arrow/Shift/Alt behavior and exact
+Check without another Create. Disabled controls and screenshot content are outside
+the measured normal-text contrast set.
+
+Root reviews actual theme contact sheets and verifies current component/CSS hashes
+against `/tmp/ossie-redaction-six-theme-111-audit/evidence/manifest.json`. Settled
+unknown sheets supersede transient-opacity initial captures. Production stays
+unchanged. Main/focus runners exit0, named browser closes, and root independently
+confirms ports40409/46817 absent. Ephemeral fixture/bundle files are removed;
+credential-free reports/metrics/screenshots remain. This is synthetic UI broker
+evidence, with full-scroll layouts, not server authority, screen-reader, browser
+zoom, forced-color/reduced-motion, Organization settings or whole-app WCAG proof.
