@@ -1,0 +1,9 @@
+.demo-screen-type-dialog { width: min(540px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; display: grid; gap: 16px; }
+.demo-screen-type-dialog [data-slot="dialog-title"] { font-family: var(--font-display); font-size: 28px; line-height: 1.15; font-weight: 700; }
+.demo-screen-type-dialog [data-slot="dialog-description"] { color: var(--muted-ink); font-weight: 400; }
+.demo-screen-type-dialog .demo-dialog-actions { border-top: 1px solid var(--border); padding-top: 16px; }
+.demo-screen-type-options { display: grid; gap: 14px; }
+.demo-screen-type-option { display: grid; justify-items: start; justify-content: stretch; text-align: left; white-space: normal; height: auto; min-height: 86px; padding: 16px; gap: 6px; }
+.demo-screen-type-option strong { font-size: 1rem; }
+.demo-screen-type-option span, .demo-screen-type-dialog small { color: var(--muted-ink); font-size: .85rem; line-height: 1.5; }
+@media (max-width: 640px) { .demo-screen-type-option { min-height: 100px; } .demo-screen-type-dialog .demo-dialog-actions > button { width: 100%; } }

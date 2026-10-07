@@ -24,6 +24,7 @@ export function DocumentBodyEditor({
   disabled,
   focusInitially,
   accessibleLabel = "Document block body",
+  helpText = "Paragraphs, headings, lists and links. Changes save automatically.",
   onBoundary,
   onFocus,
   onUndo,
@@ -37,6 +38,7 @@ export function DocumentBodyEditor({
   disabled: boolean;
   focusInitially: boolean;
   accessibleLabel?: string;
+  helpText?: string;
   onBoundary: () => void;
   onUndo: () => void;
   onRedo: () => void;
@@ -202,9 +204,7 @@ export function DocumentBodyEditor({
         </Button>
       </div>
       <EditorContent editor={editor} />
-      <small>
-        Paragraphs, headings, lists and links. Changes save automatically.
-      </small>
+      <small>{helpText}</small>
       <Dialog open={linkOpen} onOpenChange={setLinkOpen}>
         <DialogContent>
           <DialogTitle>Add a link</DialogTitle>
