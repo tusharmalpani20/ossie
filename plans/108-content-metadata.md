@@ -695,3 +695,18 @@ Focused combined suite122tests/741assertions passes in
 /tmp/ossie-icon111-focused.log; required final bun run check exits0 in
 /tmp/ossie-icon111-final-workspace.log with existing bundle warnings. No denied
 cohort was restarted and no migration, production write or push was attempted.
+
+## Native icon admission checkpoint
+
+After reader/export/control/history integration, canonical collaboration admits
+strict Document icon changes and retains every existing structural comparison.
+Fresh native materialization rejects malformed literals. The temporary winning-
+Item freeze is removed: equal-value and away/back writes can update native ownership
+without inventing a canonical icon edit summary; actor Apply/Undo still refuses
+stale peer ownership. Audit changes emit only documentIcon:true when changed,
+with the readable summary “Document icon edited.” No literal emoji/private value
+is added to Audit summary. Existing room authorization/atomic persistence paths
+remain in use; icon editing adds no media claims, SQL schema or migration.
+Focused admission/history tests are included in the122test suite and final check.
+Actual PostgreSQL commit/ACK acceptance remains unverified. Fixture111 is terminal
+once its owned browser and finite listener close; do not restart it as live-room QA.

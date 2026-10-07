@@ -8,6 +8,10 @@ Use the **original Ossie purple octopus** supplied by the previous project for t
 
 Empty states use **separate SVG illustrations**, never the mascot as filler. Illustrations are named by meaning (`empty-projects`, `empty-documents`, `empty-demos`, `empty-media`, `empty-links`, `offline`, `permission`) and rendered with semantic SVG variables or preset-specific assets. A theme changes their colors, line weight, texture, and framing. Decorative SVGs get empty alt; informative illustrations get concise text alternatives. Keep product icons from one consistent icon set per theme; no emoji icons.
 
+An optional user-authored Document emoji is metadata beside its title, separate
+from product controls and branding. Its surrounding card uses the theme's semantic
+highlight, border and radius tokens; the literal emoji remains unchanged.
+
 ## Six presets
 
 | Preset | Mood and use | Palette roles | Typography | Shape, depth, icons, illustration | Motion character |

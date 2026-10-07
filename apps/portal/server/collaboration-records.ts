@@ -120,11 +120,6 @@ function assertIntegratedIdentities(previous: Records, current: Records) {
   try {
     Y.applyUpdate(before, previous.state);
     Y.applyUpdate(after, current.state);
-    // Icon stays frozen until reviewed native editing/history and presentation are integrated.
-    if (before.getMap("draft").get("kind") === "document") {
-      const oldIcon = before.getMap("draft")._map.get("icon"), nextIcon = after.getMap("draft")._map.get("icon");
-      if (!oldIcon || !nextIcon || oldIcon.id.client !== nextIcon.id.client || oldIcon.id.clock !== nextIcon.id.clock) throw invalid();
-    }
     // Language and string tags are mutable native metadata. Keep the original
     // list container so replacement cannot sever actor history or peer ownership.
     if (previous.sections.length) sameIntegratedType(before.getMap("draft").get("tags"), after.getMap("draft").get("tags"));

@@ -42,6 +42,14 @@ One chronological actor history combines native label/body edits with semantic T
 
 A Document has title, summary, cover/icon, optional tags, ordered sections, ordered blocks, locale, draft status, latest Publication, creator/editor timestamps, and audit history. Sections drive the Contents rail. Blocks: heading, explanatory text, numbered step, tip, warning/alert, screenshot/capture, GIF, and divider. A Step may include instruction title, body, source URL, screenshot asset, ordered annotations, and alt text. Reader step numbering is computed from order, never handwritten into titles.
 
+Accepted cover/icon formats: a cover references an image in the same Project Media
+Library; a Document icon is optional authored emoji metadata. One exact fully
+qualified sequence from pinned Unicode17.0 is retained literally, without trimming
+or normalization. Apply, Clear and Discard are explicit; typing remains local.
+The icon appears decoratively beside the title and does not replace product icons
+or Ossie branding. [Plan108](../plans/108-content-metadata.md) records implementation,
+bounded verification and remaining authenticated persistence acceptance.
+
 Library: list/grid toggle if useful, search, status Draft/Published, sort newest/name, create blank, open/edit, preview, share, duplicate, and delete where allowed. True empty state leads to Capture or New Document. Filtered empty state clears filters. Show owner/editor and modified time; do not show opaque IDs as user-facing labels.
 
 The initial Document-library request shows bounded result-shaped skeletons and withholds counts and pagination until the authorized response arrives. A Project with no Documents shows first-action Capture and New blank Document choices, plus a note that captures become Project Media Assets; it does not show a search no-match message. A failed list request shows a persistent Retry and no invented zero count, stale range, or false empty state. If Project access is removed, replace the list and Project context with a generic restricted screen, omit Document titles and Project identity, and route to available Projects. The same distinctions and reachable actions apply at narrow widths.

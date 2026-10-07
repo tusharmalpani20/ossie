@@ -64,7 +64,11 @@ code that is present and mounted. This audit starts no application/SQL/browser.
    persistence; reviewed Apply/Clear, actor Undo and shared Library controls are
    mounted for both kinds. Publish repair focuses the chooser. Focused native/model
    checks and synthetic desktop/narrow browser checks pass; full authenticated
-   editor/database acceptance and emoji icon authoring remain unfinished.
+   editor/database acceptance remains unfinished. Reviewed Document emoji icon
+   Apply/Clear/Discard, guarded native Undo/Redo, strict public/review validation,
+   reader and HTML/Markdown/PDF presentation are locally implemented. Focused
+   native/model suites, desktop/narrow synthetic component checks and native PDF
+   rendering pass; full authenticated persistence and release coverage remain.
    Authorized Publish review now names missing cover images with strict client
    validation and blocked Publish; scoped synthetic dialog evidence passes. Saved
    covers now render in shared Document/Demo readers and HTML/Markdown/PDF exports.

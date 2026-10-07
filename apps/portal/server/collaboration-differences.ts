@@ -1,4 +1,4 @@
-import {validateDraftCover, type Draft, type DocumentDraft} from "@ossie/shared";
+import {validateDraftCover, validateDocumentIcon, type Draft, type DocumentDraft} from "@ossie/shared";
 
 function textPositions(draft: DocumentDraft) {
   return draft.sections.flatMap(section => section.blocks.flatMap((block, position) =>
@@ -9,7 +9,7 @@ function textPositions(draft: DocumentDraft) {
 function structure(draft: Draft, excludedTextIds: Set<string>) {
   const copy = structuredClone(draft);
   copy.title = ""; copy.summary = ""; copy.cover = null;
-  if (copy.kind === "document") { copy.locale = ""; copy.tags = []; }
+  if (copy.kind === "document") { copy.locale = ""; copy.tags = []; copy.icon = null; }
   if (copy.kind === "document") for (const section of copy.sections) {
     section.title = "";
     section.blocks = section.blocks.filter(block => block.type !== "text" || !excludedTextIds.has(block.id));
@@ -29,7 +29,11 @@ function structure(draft: Draft, excludedTextIds: Set<string>) {
 }
 
 export function supportedCollaborationChange(before: Draft, after: Draft) {
-  try { validateDraftCover(before.cover); validateDraftCover(after.cover); } catch { return false; }
+  try {
+    validateDraftCover(before.cover); validateDraftCover(after.cover);
+    if (before.kind === "document") validateDocumentIcon(before.icon);
+    if (after.kind === "document") validateDocumentIcon(after.icon);
+  } catch { return false; }
   const excluded = new Set<string>();
   if (before.kind === "document" && after.kind === "document") {
     const previous = new Set(textPositions(before).map(block => block.id));
@@ -90,6 +94,7 @@ export function collaborationChanges(before: Draft, after: Draft) {
   // Optional counts preserve older summary bytes; never retain private URL values.
   const documentLocale = before.kind === "document" && after.kind === "document" && before.locale !== after.locale;
   const documentTags = before.kind === "document" && after.kind === "document" && JSON.stringify(before.tags) !== JSON.stringify(after.tags);
+  const documentIcon = before.kind === "document" && after.kind === "document" && before.icon !== after.icon;
   const cover = JSON.stringify(before.cover) !== JSON.stringify(after.cover);
-  return { ...result, ...(cover ? {cover:true} : {}), ...(documentLocale ? { documentLocale: true } : {}), ...(documentTags ? { documentTags: true } : {}), ...(guideAppearances ? { guideAppearances } : {}), ...(sourceLinks ? { sourceLinks } : {}), ...(ctaLabels ? { ctaLabels } : {}), ...(textNoteLabels ? { textNoteLabels } : {}), ...(textNoteBodies ? { textNoteBodies } : {}) };
+  return { ...result, ...(cover ? {cover:true} : {}), ...(documentIcon ? { documentIcon: true } : {}), ...(documentLocale ? { documentLocale: true } : {}), ...(documentTags ? { documentTags: true } : {}), ...(guideAppearances ? { guideAppearances } : {}), ...(sourceLinks ? { sourceLinks } : {}), ...(ctaLabels ? { ctaLabels } : {}), ...(textNoteLabels ? { textNoteLabels } : {}), ...(textNoteBodies ? { textNoteBodies } : {}) };
 }
