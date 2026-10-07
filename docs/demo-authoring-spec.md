@@ -49,6 +49,15 @@ Reordering Screens updates displayed step numbering and **validates** explicit d
 
 The [Demo ordering flow](demo-ordering-flow.md) defines the cross-Chapter move chooser, destination consequences, save recovery, audit meaning, and keyboard path. Live co-editing and presence are accepted; its older unresolved undo/concurrency notes are superseded by the [2026-10-01 decisions](accepted-decisions-2026-10-01.md).
 
+**Accepted Crop clarification (2026-10-08):** a crop that excludes a Guide's target
+point preserves that source-relative point in the repairable Draft. Require its
+correction before Publish; do not move it to a crop edge or remove the Guide.
+This supersedes the older general crop-clamping statement for Guide points.
+Original pixels and existing Publications remain unchanged. See the
+[accepted decision](accepted-decisions-2026-10-08.md) and
+[plan070](../plans/070-demo-screen-crop.md); save/editor/player implementation
+remains required.
+
 ## Overlay types and inspector
 
 | Type | Stage treatment | Inspector fields and validation |

@@ -29,7 +29,14 @@ Read product.md, product-spec.md, authoring-spec.md, demo-authoring-spec.md, dis
 
 ## Decision pending before persistence or UI
 
-The Demo specification says targets are source-relative and clamped on crop changes, while also requiring out-of-bounds repair before Publish. An asynchronous question asks whether excluded Guide points retain their original position with explicit repair, or move to the nearest crop edge. Do not silently choose either rule or implement dependent save/player behavior before the answer. Independent compatibility and coordinate research can proceed. Record the answer in the governing specification and adapt frames accordingly.
+The user resolves the Guide-point choice on2026-10-08: preserve the original point
+when Crop excludes it and require correction before Publish; never clamp it to a
+crop edge or silently remove the Guide. See
+[accepted decision](../docs/accepted-decisions-2026-10-08.md). This supersedes the
+older generic crop-clamping wording. Record retained/excluded targets explicitly
+in the crop review and adapt the matching frames before UI implementation.
+Rectangle Overlay consequences need current-spec review; this answer names Guide
+points only and does not settle clipping/visibility for other Overlay kinds.
 
 Image replacement owns image identity/dimensions, alt text and the explicitly reviewed Guide membership only. Preserve an existing normalized crop literally in replacement and its inverses; do not reset it implicitly or let image Undo add/clear/change independent presentation state. The full comparison must eventually show the preserved crop against each image. This scope clarification permits retained snapshot compatibility work independently of the pending excluded-target crop-save choice.
 

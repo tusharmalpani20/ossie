@@ -77,4 +77,10 @@ Verification on 2026-10-01: 56 questionnaire IDs have exactly one trace row; 217
 
 ## Later authoring clarification
 
+On2026-10-08, the user chose to preserve a Guide point excluded by Demo Crop and
+require correction before Publish. [Accepted decision](accepted-decisions-2026-10-08.md)
+→ [Demo target](demo-authoring-spec.md#overlay-types-and-inspector) →
+[plan070](../plans/070-demo-screen-crop.md). This resolves the Guide-point crop
+choice; it does not claim implementation or settle other Overlay clipping rules.
+
 On 2026-10-03, the user chose populated Section deletion with its blocks retained for Undo/history. [Accepted decision](accepted-decisions-2026-10-03.md) → [authoring target](authoring-spec.md#editor). Dedicated Doop and implementation acceptance are pending in the next slice; the existing last-active-Section invariant remains. This is separate from the 56 original questionnaire answers.
