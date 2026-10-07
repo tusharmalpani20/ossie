@@ -118,3 +118,31 @@ test('hidden retained Screen and Guide original IDs are excluded through real vi
     expect(Y.encodeStateAsUpdate(doc)).toEqual(before);
   } finally { doc.destroy(); }
 });
+
+
+test('crop excludes each literal Guide target with its exact repair location and leaves source bytes untouched', () => {
+  const doc = new Y.Doc();
+  try {
+    Y.applyUpdate(doc, seed().state);
+    const root = doc.getMap('draft');
+    const screen = [...(root.get('screens') as Y.Map<Y.Map<unknown>>).values()][0]!;
+    screen.set('crop', { x: .25, y: .25, width: .5, height: .5 });
+    const native = Y.encodeStateAsUpdate(doc);
+    const source = decodeDraft(native) as DemoDraft;
+    const target = guide(source);
+    for (const point of [{x:.249,y:.5},{x:.751,y:.5},{x:.5,y:.249},{x:.5,y:.751}]) {
+      target.point = point;
+      const before = JSON.stringify(source);
+      expect(demoPublicationReadiness(source).issues).toEqual([{code:'guide-outside-crop',location:{field:'point',chapterId:source.chapters[0]!.id,screenId:first(source).id,overlayId:target.id}}]);
+      expect(demoPublicationReadiness(source).ready).toBe(false);
+      expect(JSON.stringify(source)).toBe(before);
+    }
+    for (const point of [{x:.25,y:.25},{x:.75,y:.75},{x:.25,y:.75},{x:.75,y:.25},{x:.5,y:.5}]) {
+      target.point = point;
+      expect(demoPublicationReadiness(source).ready).toBe(true);
+    }
+    delete first(source).crop; target.point = {x:0,y:1};
+    expect(demoPublicationReadiness(source).ready).toBe(true);
+    expect(Y.encodeStateAsUpdate(doc)).toEqual(native);
+  } finally { doc.destroy(); }
+});

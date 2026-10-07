@@ -162,8 +162,8 @@ async function reviewMedia(tx: TransactionSQL, storage: MediaStorage, scope: Sco
     if (!asset) issues.push({ code: 'media-unavailable', location: { field: 'image', chapterId: chapter.id, screenId: screen.id }, assetId });
     else if (asset.width !== screen.width || asset.height !== screen.height)
       issues.push({ code: 'image-dimensions-mismatch', location: { field: 'image', chapterId: chapter.id, screenId: screen.id }, assetId });
-    // Slice070 retains literal crop, but its excluded-Guide policy and renderer
-    // are unresolved. Never strip or certify that copy as currently playable.
+    // Guide exclusion is checked by shared readiness. Crop rendering and rectangle
+    // presentation remain unfinished; never certify this copy as playable yet.
     if (screen.crop) issues.push({ code: 'presentation-unavailable', location: { field: 'crop', chapterId: chapter.id, screenId: screen.id }, assetId });
   }
   return issues;

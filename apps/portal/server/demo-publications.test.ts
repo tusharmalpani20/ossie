@@ -363,3 +363,31 @@ test('deleted Demo with retained Publication denies review, publishing, private 
   expect((await fixture.request(`/api/contents/${s.id}/publication-operations/${uuid}`, s.actor.client)).status).toBe(404);
   expect((await fixture.db`SELECT count(*)::int AS n FROM demo_publications WHERE content_id=${s.id}`)[0].n).toBe(1);
 });
+
+
+test('excluded Crop Guide review names its exact point repair and Publish preserves all retained data on refusal', async () => {
+ const base = await setup('demo-crop-guide-repair');
+ const crop = {x:.6,y:.2,width:.3,height:.6};
+ const s = await seedContent(base, mutateSeed(base, (doc,d)=>screenMap(doc,d).set('crop',crop)));
+ const screen = s.draft.chapters[0]!.screens[0]!;
+ const expected = {code:'guide-outside-crop',location:{field:'point',chapterId:s.draft.chapters[0]!.id,screenId:screen.id,overlayId:screen.overlays[0]!.id}};
+ const beforeDraft = await fixture.db`SELECT encoded_state,projection,generation,revision FROM content_drafts WHERE content_id=${s.id}`;
+ const beforeHistory = await fixture.db`SELECT * FROM content_history WHERE content_id=${s.id} ORDER BY id`;
+ const beforeAudit = await fixture.db`SELECT * FROM audit_events WHERE target_id=${s.id} ORDER BY id`;
+ const beforeMedia = await fixture.db`SELECT * FROM media_references WHERE reference_id=${s.id} ORDER BY asset_id,reference_kind,reference_id`;
+ const review = await fixture.request(`/api/contents/${s.id}/publication-review`,s.actor.client);
+ expect(review.status).toBe(200);
+ expect(review.data.readiness.issues).toContainEqual(expected);
+ expect(review.data.readiness.ready).toBe(false);
+ expect(review.data.draft).toEqual(s.draft);
+ const operationId=crypto.randomUUID();
+ const refused = await fixture.request(`/api/contents/${s.id}/publication-operations/${operationId}`,s.actor.client,proposal(s));
+ expect(refused.status).toBe(422);
+ expect(await fixture.db`SELECT encoded_state,projection,generation,revision FROM content_drafts WHERE content_id=${s.id}`).toEqual(beforeDraft);
+ expect(await fixture.db`SELECT * FROM content_history WHERE content_id=${s.id} ORDER BY id`).toEqual(beforeHistory);
+ expect(await fixture.db`SELECT * FROM audit_events WHERE target_id=${s.id} ORDER BY id`).toEqual(beforeAudit);
+ expect(await fixture.db`SELECT * FROM media_references WHERE reference_id=${s.id} ORDER BY asset_id,reference_kind,reference_id`).toEqual(beforeMedia);
+ expect((await fixture.db`SELECT count(*)::int AS n FROM demo_publication_operations WHERE actor_id=${s.actor.userId} AND operation_id=${operationId}::uuid`)[0].n).toBe(0);
+ expect((await fixture.db`SELECT count(*)::int AS n FROM demo_publications WHERE content_id=${s.id}`)[0].n).toBe(0);
+ expect(await Bun.file(join(storage.storageRoot,s.key)).bytes()).toEqual(new Uint8Array(s.bytes));
+});

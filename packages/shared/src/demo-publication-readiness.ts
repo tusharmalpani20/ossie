@@ -3,6 +3,7 @@ import { demoNavigation, type DemoNavigationIssue } from './demo-navigation';
 
 export type DemoPublicationReadinessIssue =
   | { code: 'title-required'; location: { field: 'title' } }
+  | { code: 'guide-outside-crop'; location: { field: 'point'; chapterId: string; screenId: string; overlayId: string } }
   | { code: 'screen-alt-required'; location: { field: 'altText'; chapterId: string; screenId: string } }
   | { code: 'guide-title-required' | 'guide-accessible-text-required' | 'cta-title-required' | 'cta-accessible-text-required' | 'highlight-title-required' | 'text-title-required'; location: { field: 'title' | 'accessibleText'; chapterId: string; screenId: string; overlayId: string } }
   | { code: DemoNavigationIssue['type']; location: { field: 'chapters' | 'destination'; chapterId: string; screenId: string | null; overlayId: string | null } };
@@ -16,8 +17,8 @@ export type DemoPublicationReadiness = {
 };
 
 /** Accepts the strict decoded visible Demo projection (at least one Chapter).
- * Retained hidden native units are absent. Crop is preserved by the caller and
- * deliberately neither interpreted nor certified as playable by this helper. */
+ * Retained hidden native units are absent. Excluded Guide points require repair;
+ * rectangle presentation and player capability need separate review. */
 export function demoPublicationReadiness(draft: DemoDraft): DemoPublicationReadiness {
   const issues: DemoPublicationReadinessIssue[] = [];
   const counts = { chapterCount: draft.chapters.length, screenCount: 0, overlayCount: 0, mediaCount: 0 };
@@ -34,6 +35,13 @@ export function demoPublicationReadiness(draft: DemoDraft): DemoPublicationReadi
       for (const overlay of screen.overlays) {
         counts.overlayCount++;
         const target = { chapterId: chapter.id, screenId: screen.id, overlayId: overlay.id };
+        // Crop is presentation geometry. Preserve the source point and name its
+        // exact repair location instead of moving it or concealing the Guide.
+        if (overlay.type === 'guide' && !('cardKind' in screen) && screen.crop) {
+          const { x, y, width, height } = screen.crop;
+          if (overlay.point.x < x || overlay.point.x > x + width || overlay.point.y < y || overlay.point.y > y + height)
+            issues.push({ code: 'guide-outside-crop', location: { field: 'point', ...target } });
+        }
         if (overlay.type === 'text') {
           if (!overlay.title.trim()) issues.push({code:'text-title-required',location:{field:'title', ...target}});
           continue;

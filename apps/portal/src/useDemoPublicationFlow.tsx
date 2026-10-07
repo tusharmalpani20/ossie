@@ -84,6 +84,8 @@ export function useDemoPublicationFlow(inputs: Inputs) {
       } else if (location.field === 'title' || location.field === 'altText' || location.field === 'accessibleText') {
         const kind = overlayId ? 'guide' : screenId ? 'screen' : 'draft';
         target = document.getElementById(`demo-label-${kind}-${overlayId ?? screenId ?? ''}-${location.field}`);
+      } else if (location.field === 'point' && overlayId) {
+        target = document.getElementById('demo-guide-x');
       } else if (location.field === 'image') {
         target = Array.from(document.querySelectorAll<HTMLButtonElement>('.demo-draft-editor button'))
           .find(button => button.textContent?.trim() === 'Replace screenshot') ?? null;

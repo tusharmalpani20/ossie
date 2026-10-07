@@ -240,3 +240,23 @@ test('known GET403 stalled body clears private unknown recovery instead of prese
   expect(f.controller.view.accessDenied).toBe(true);expect(f.controller.view.review).toBeNull();expect(f.controller.view.operation).toBeNull();expect(cancelled).toBe(1);expect(await f.controller.check()).toBeNull();
  }finally{f.controller.destroy();globalThis.fetch=original;}
 });
+
+
+test('excluded crop Guide needs the exact locally derived point repair before Publish', async () => {
+ const f=await fixture(d=>{const s=requireScreenshot(d.chapters[0]!.screens[0]!);s.crop={x:.6,y:.2,width:.3,height:.6};});
+ const expected={code:'guide-outside-crop',location:{field:'point',chapterId:f.review.draft.chapters[0]!.id,screenId:f.review.draft.chapters[0]!.screens[0]!.id,overlayId:f.review.draft.chapters[0]!.screens[0]!.overlays[0]!.id}} as const;
+ expect(f.review.readiness.issues).toContainEqual(expected);
+ expect(await f.controller.review()).toEqual(f.review);
+ expect(await f.controller.publish()).toBeNull();
+ for(const kind of ['omit','wrong-target','wrong-field'] as const){
+  const bad=structuredClone(f.review);
+  const issue=bad.readiness.issues.find(i=>i.code==='guide-outside-crop')!;
+  if(kind==='omit')bad.readiness.issues=bad.readiness.issues.filter(i=>i.code!=='guide-outside-crop');
+  if(kind==='wrong-target')Object.assign(issue.location,{overlayId:createId()});
+  if(kind==='wrong-field')Object.assign(issue.location,{field:'crop'});
+  f.setHandler(async()=>bad);
+  expect(await f.controller.review()).toBeNull();
+  expect(await f.controller.publish()).toBeNull();
+ }
+ expect(f.calls.every(c=>c.body===undefined)).toBe(true);
+});
