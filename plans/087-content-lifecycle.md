@@ -1,5 +1,16 @@
 # Whole Document and Demo Delete/Restore — slice087
 
+## Local database authorization — 2026-10-07
+
+The user explicitly authorizes local database creation, schema migrations and
+synthetic test records, including future local database tests needed for Ossie.
+This supersedes the earlier pending local database authorization recorded below.
+Preserve unrelated data and keep connection credentials outside Git. This is
+standing authorization for this scope; it does not disable automatic approval
+review or authorize remote push or external publication. Verify retained fixture
+ownership/existence before rerunning setup, and record actual integration results
+separately from permission. No new database test has run at this checkpoint.
+
 Status: partial local implementation and bounded client evidence. Slice086 has checked local implementation and bounded read-only browser evidence; two synthetic public-Link writes and fixture cleanup await explicit authorization. Strict portal request dispatch is checked locally; lifecycle stores and room integration remain prepared source, with no accepted end-to-end mutation or UI claim.
 
 ## Purpose and settled rules
