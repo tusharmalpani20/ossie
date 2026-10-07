@@ -1,4 +1,4 @@
-import { validateCaptureDestination, validateCaptureFinishDestinationReview, type CaptureDestination, type CaptureFinishDestinationReview } from "@ossie/shared";
+import { canonicalCaptureRedactionProposal, validateCaptureRedactionProposal, validateCaptureRedactionOperation, validateCaptureDestination, validateCaptureFinishDestinationReview, type CaptureDestination, type CaptureFinishDestinationReview } from "@ossie/shared";
 import { CaptureStorage, CaptureStorageError } from './capture-storage';
 import type { CaptureRecord, CaptureScope, ServerCaptureReceipt, PageBinding, CapturePageEvent, PageSnapshot } from './capture-types';
 import type { CaptureState, CaptureFinishProposal, CaptureActionPage } from './capture-ui-types';
@@ -15,7 +15,7 @@ function bindingNonce() { return btoa(String.fromCharCode(...crypto.getRandomVal
 const errorMessage = (error: unknown) => error instanceof CaptureError || error instanceof CaptureStorageError || error instanceof CapturePageError ? error.message.slice(0, 1000) : 'Browser capture could not be confirmed. Check access to the original tab and instance.';
 const sessionPath = (record: CaptureRecord) => `/api/extension/capture-sessions/${record.serverReceipt!.id}`;
 function receipt(record: CaptureRecord, value: ServerCaptureReceipt) {
-    if (!value || !captureId(value.id) || value.instanceId !== record.scope.instanceId || value.origin !== record.scope.origin || value.organizationId !== record.scope.organizationId || value.projectId !== record.scope.projectId || value.kind !== record.scope.kind || !Number.isSafeInteger(value.revision) || value.revision < 1 || !Number.isSafeInteger(value.confirmedCount) || value.confirmedCount < 0)
+    if (!value || !captureId(value.id) || record.serverReceipt && value.id !== record.serverReceipt.id || value.instanceId !== record.scope.instanceId || value.origin !== record.scope.origin || value.organizationId !== record.scope.organizationId || value.projectId !== record.scope.projectId || value.kind !== record.scope.kind || !Number.isSafeInteger(value.revision) || value.revision < 1 || !Number.isSafeInteger(value.confirmedCount) || value.confirmedCount < 0)
         throw new CaptureError('The original Capture Session could not be confirmed.');
     let original: CaptureDestination, received: CaptureDestination;
     try { original = validateCaptureDestination(record.scope.destination ?? { type: 'new', kind: record.scope.kind });
@@ -63,7 +63,8 @@ export class CaptureController {
         const value = await this.read();
         if (!value)
             return null;
-        return { scope: value.scope, session: value.serverReceipt, status: value.finish ? 'finalizing' : !value.serverReceipt ? 'starting' : this.recording ? 'recording' : value.localState === 'recording' ? 'paused' : value.localState, pending: !!value.pendingAction, finishUnknown: !!value.finish, error: value.error, shortcut: this.shortcut, saved: value.saved };
+        return { scope: value.scope, session: value.serverReceipt, status: value.finish ? 'finalizing' : !value.serverReceipt ? 'starting' : this.recording ? 'recording' : value.localState === 'recording' ? 'paused' : value.localState, pending: !!value.pendingAction, finishUnknown: !!value.finish, error: value.error, shortcut: this.shortcut, saved: value.saved,
+            ...(Object.hasOwn(value, 'redaction') ? { redaction: structuredClone(value.redaction!) } : {}) };
     }
     private stopLocal() {
         this.recording = false;
@@ -111,7 +112,7 @@ export class CaptureController {
         const epoch = this.epoch, binding = this.binding;
         try {
             const value = await this.read();
-            if (!value?.serverReceipt || value.pendingAction || value.finish)
+            if (!value?.serverReceipt || value.pendingAction || value.finish || value.redaction?.pending)
                 throw new CaptureError('Resolve the pending capture before recording another action.');
             if (value.serverReceipt.confirmedCount >= 200)
                 throw new CaptureError('This capture reached 200 actions. Review and Finish before starting another.');
@@ -207,7 +208,7 @@ export class CaptureController {
         await this.patch(value.createOperationId, record => { record.localState = 'paused'; record.error = null; });
         return this.queue(async () => {
             const fresh = await this.read();
-            if (!fresh?.serverReceipt || fresh.pendingAction || fresh.finish)
+            if (!fresh?.serverReceipt || fresh.pendingAction || fresh.finish || fresh.redaction?.pending)
                 return this.state();
             try {
                 await this.transition(fresh, 'pause');
@@ -278,6 +279,8 @@ export class CaptureController {
             try {
                 if (value.finish)
                     return this.checkFinishNow(value);
+                if (value.redaction?.pending)
+                    return await this.checkRedactionNow(value);
                 if (!value.serverReceipt) {
                     const path = `/api/extension/projects/${value.scope.projectId}`;
                     let response = await this.transport.json<{
@@ -301,7 +304,8 @@ export class CaptureController {
                 return this.state();
             }
             catch (error) {
-                await this.interrupt(errorMessage(error));
+                if (value.redaction?.pending) await this.redactionError(value, error);
+                else await this.interrupt(errorMessage(error));
                 throw error;
             }
         });
@@ -309,7 +313,7 @@ export class CaptureController {
     async resume() {
         return this.queue(async () => {
             let value = await this.read();
-            if (!value?.serverReceipt || value.pendingAction || value.finish || value.saved)
+            if (!value?.serverReceipt || value.pendingAction || value.finish || value.saved || value.redaction?.pending)
                 throw new CaptureError('Check pending work before Resume.');
             if (!this.target)
                 throw new CaptureError('Recording authority ended when the browser worker restarted. Review and Finish recovered steps, or discard and start a new capture on this tab.');
@@ -338,7 +342,7 @@ export class CaptureController {
             }
         });
     }
-    async review() { await this.pause(); const value = await this.read(); if (!value?.serverReceipt || value.pendingAction || value.finish)
+    async review() { if ((await this.read())?.redaction?.pending) throw new CaptureError('Check the pending redaction before review.'); await this.pause(); const value = await this.read(); if (!value?.serverReceipt || value.pendingAction || value.finish || value.redaction?.pending)
         throw new CaptureError('Check the pending action before review.'); await this.patch(value.createOperationId, record => { record.localState = 'reviewing'; }); return this.state(); }
     async actions(page: unknown) {
         const value = await this.read();
@@ -370,8 +374,96 @@ export class CaptureController {
         });
         return { items, total: result.total, totalAll: result.totalAll, page: result.page, pageSize: 25 };
     }
-    async preview(actionId: unknown) { const value = await this.read(); if (!value?.serverReceipt || !captureId(actionId))
-        throw new CaptureError('Choose a confirmed screenshot.'); return this.transport.preview(value.scope, value.serverReceipt.id, actionId); }
+    async preview(actionId: unknown, redactionOperationId?: unknown) {
+        const value = await this.read();
+        if (!value?.serverReceipt || !captureId(actionId)) throw new CaptureError('Choose a confirmed screenshot.');
+        if (redactionOperationId !== undefined) {
+            const result = value.redaction?.results.find(row => row.operationId === redactionOperationId && row.actionId === actionId && row.captureSessionId === value.serverReceipt!.id);
+            if (!result) throw new CaptureError('Choose a confirmed redaction for this screenshot.', 422);
+            return this.transport.preview(value.scope, value.serverReceipt.id, actionId, result.operationId);
+        }
+        return this.transport.preview(value.scope, value.serverReceipt.id, actionId);
+    }
+    async createRedaction(expectedSessionId: unknown, proposal: unknown): Promise<CaptureState> {
+        if (!captureId(expectedSessionId)) throw new CaptureError('Check the original Capture Session.', 422);
+        let reviewed;
+        try { reviewed = validateCaptureRedactionProposal(proposal); }
+        catch { throw new CaptureError('Review a valid confirmed redaction region.', 422); }
+        return this.queue(async () => {
+            let value = await this.read();
+            if (!value?.serverReceipt || value.serverReceipt.id !== expectedSessionId || value.localState !== 'reviewing' || this.recording
+                || value.pendingAction || value.finish || value.saved || value.redaction?.pending)
+                throw new CaptureError('Resolve pending work and review the original capture before creating a redaction.', 409);
+            value = await this.loadSession(value);
+            if (!['active', 'paused'].includes(value.serverReceipt!.state) || Date.parse(value.serverReceipt!.recoveryDeadline) <= Date.now())
+                throw new CaptureError('The original Capture Session can no longer create redactions.', 410);
+            this.stopLocal();
+            const pending = { operationId: crypto.randomUUID(), proposal: reviewed };
+            value = await this.patch(value.createOperationId, record => {
+                if (record.serverReceipt?.id !== expectedSessionId || record.redaction?.pending || record.finish || record.pendingAction || record.saved || record.localState !== 'reviewing')
+                    throw new CaptureError('The original capture review changed.', 409);
+                record.redaction = { pending, results: record.redaction?.results ?? [] }; record.error = null;
+            });
+            let response;
+            try {
+                response = await this.transport.createRedaction(value.scope, expectedSessionId, pending.operationId, structuredClone(pending.proposal));
+            } catch (error) {
+                if (error instanceof CaptureError && [409, 422].includes(error.status)) {
+                    try { return await this.checkRedactionNow(value); }
+                    catch (checkError) { await this.redactionError(value, checkError); throw checkError; }
+                }
+                await this.redactionError(value, error); throw error;
+            }
+            try { await this.acceptRedaction(value, response.operation); return this.state(); }
+            catch (error) { await this.redactionError(value, error); throw error; }
+        });
+    }
+    private async redactionError(value: CaptureRecord, error: unknown) {
+        await this.patch(value.createOperationId, record => {
+            if (JSON.stringify(record.redaction?.pending) !== JSON.stringify(value.redaction?.pending)) throw new CaptureError('This redaction recovery changed.', 409);
+            record.error = errorMessage(error);
+        });
+    }
+    private async acceptRedaction(value: CaptureRecord, operation: unknown) {
+        const pending = value.redaction!.pending!, sessionId = value.serverReceipt!.id;
+        const canonical = canonicalCaptureRedactionProposal({ captureSessionId: sessionId, ...pending.proposal });
+        const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonical));
+        const proposalDigest = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
+        const result = validateCaptureRedactionOperation(operation, { operationId: pending.operationId, captureSessionId: sessionId,
+            actionId: pending.proposal.actionId, sourceAssetId: pending.proposal.sourceAssetId, proposalDigest });
+        if (!result) throw new CaptureError('The exact redaction result could not be confirmed.');
+        return this.patch(value.createOperationId, record => {
+            if (record.serverReceipt?.id !== sessionId || JSON.stringify(record.redaction?.pending) !== JSON.stringify(pending))
+                throw new CaptureError('This redaction recovery changed.', 409);
+            record.redaction = { pending: null, results: [...record.redaction!.results.filter(row => row.actionId !== result.actionId), result] };
+            record.localState = 'reviewing'; record.error = null;
+        });
+    }
+    private async checkRedactionNow(value: CaptureRecord): Promise<CaptureState> {
+        const pending = value.redaction?.pending;
+        if (!pending || !value.serverReceipt) return this.state();
+        const response = await this.transport.checkRedaction(value.scope, value.serverReceipt.id, pending.operationId, structuredClone(pending.proposal));
+        if (response.operation === null) {
+            await this.patch(value.createOperationId, record => {
+                if (record.serverReceipt?.id !== value.serverReceipt!.id || JSON.stringify(record.redaction?.pending) !== JSON.stringify(pending))
+                    throw new CaptureError('This redaction recovery changed.', 409);
+                record.redaction!.pending = null; record.localState = 'reviewing';
+                record.error = 'This redaction was not created. Review the region before another explicit Create.';
+            });
+        } else await this.acceptRedaction(value, response.operation);
+        return this.state();
+    }
+    async checkRedaction(expectedSessionId: unknown): Promise<CaptureState> {
+        if (!captureId(expectedSessionId)) throw new CaptureError('Check the original Capture Session.', 422);
+        return this.queue(async () => {
+            const value = await this.read();
+            if (!value?.serverReceipt || value.serverReceipt.id !== expectedSessionId) throw new CaptureError('Check the original Capture Session.', 409);
+            if (!value.redaction?.pending) return this.state();
+            this.stopLocal();
+            try { return await this.checkRedactionNow(value); }
+            catch (error) { await this.redactionError(value, error); throw error; }
+        });
+    }
     private acceptFinish(value: CaptureRecord, response: {
         content: {
             id: string;
@@ -387,7 +479,7 @@ export class CaptureController {
         if (value.scope.destination?.type === 'existing' && content.id !== value.scope.destination.contentId)
             throw new CaptureError('The Finish result does not belong to the original Draft.');
         return this.patch(value.createOperationId, record => { if (response.captureSession)
-            record.serverReceipt = receipt(record, response.captureSession); record.saved = { id: content.id, kind: record.scope.kind, title: content.title, portalPath: `/projects/${record.scope.projectId}?view=${record.scope.kind === 'document' ? 'documents' : 'demos'}&contentId=${content.id}` }; record.finish = null; record.pendingAction = null; record.localState = 'saved'; record.error = null; });
+            record.serverReceipt = receipt(record, response.captureSession); record.saved = { id: content.id, kind: record.scope.kind, title: content.title, portalPath: `/projects/${record.scope.projectId}?view=${record.scope.kind === 'document' ? 'documents' : 'demos'}&contentId=${content.id}` }; record.finish = null; record.pendingAction = null; delete record.redaction; record.localState = 'saved'; record.error = null; });
     }
     async finish(proposal: CaptureFinishProposal) {
         // Runtime callers cannot revise nested marks while queued reads or device
@@ -400,7 +492,7 @@ export class CaptureController {
             throw new CaptureError('Review the exact capture Finish fields before submitting.', 422);
         return this.queue(async () => {
             let value = await this.read();
-            if (!value?.serverReceipt || value.pendingAction || value.finish || value.saved)
+            if (!value?.serverReceipt || value.pendingAction || value.finish || value.saved || value.redaction?.pending)
                 throw new CaptureError('Check pending work before Finish.');
             value = await this.loadSession(value);
             let destination: CaptureDestination = { type: 'new', kind: value.scope.kind };
