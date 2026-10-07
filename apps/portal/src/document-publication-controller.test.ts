@@ -8,7 +8,7 @@ import {
 import { ApiError } from "./api";
 import { DocumentPublicationController } from "./document-publication-controller";
 
-async function fixture() {
+async function fixture(icon: string | null = null) {
   const contentId = createId(),
     projectId = createId();
   const draft: DocumentDraft = {
@@ -18,7 +18,7 @@ async function fixture() {
     summary: "",
     locale: "en",
     cover: null,
-    icon: null,
+    icon,
     tags: [],
     sections: [
       {
@@ -488,4 +488,31 @@ test("an initial interrupted review does not infer Publish denial from an unknow
   expect(controller.view.accessDenied).toBe(false);
   expect(controller.view.stale).toBe(true);
   controller.destroy();
+});
+
+
+test("emoji icon review preserves exact literal, matching source digest and readiness", async () => {
+  for (const icon of ["🐙", "👩🏽‍💻", "🇮🇳", "1️⃣"]) {
+    const f = await fixture(icon);
+    try {
+      const reviewed = await f.controller.review();
+      expect(reviewed?.draft.icon).toBe(icon);
+      expect(reviewed?.source).toEqual(f.review.source);
+      expect(reviewed?.readiness).toEqual(f.review.readiness);
+      expect(f.controller.view.stale).toBe(false);
+      expect(f.calls).toHaveLength(1);
+    } finally { f.controller.destroy(); }
+  }
+});
+test("malformed icon with an otherwise exact matching source digest never authorizes Publish", async () => {
+  for (const icon of ["", "project", "🐙🐙", " 🐙 ", "❤", "\uD800"]) {
+    const f = await fixture(icon);
+    try {
+      expect(await f.controller.review()).toBeNull();
+      expect(f.controller.view.review).toBeNull();
+      expect(f.controller.view.error).toBeTruthy();
+      expect(await f.controller.publish()).toBeNull();
+      expect(f.calls).toHaveLength(1);
+    } finally { f.controller.destroy(); }
+  }
 });

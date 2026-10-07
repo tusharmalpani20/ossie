@@ -630,3 +630,23 @@ passes in /tmp/ossie-icon108-core-final.log; required bun run check exits0 in
 /tmp/ossie-icon108-core-workspace-final.log with existing bundle warnings. These are
 native and modeled/synthetic checks, not PostgreSQL persistence or full editor
 acceptance. Public response and Unicode notice delivery are separate checkpoints.
+
+## Strict icon delivery and distribution notices
+
+Public/selected-copy Document validation and publication review now validate the
+icon through the shared pinned grammar. Before the fix, public reading rejected a
+valid emoji and a malformed icon with a recomputed matching source digest passed
+Publish review; both meaningful regressions fail first and then pass. The two
+focused delivery suites pass31tests/274assertions. Exact response keys, source
+identity/digest and readiness stay strict; Demo cannot acquire an icon field.
+
+Shared build-only data notices now accompany both portal and extension outputs.
+Both Unicode files are emitted byte-identically under data-licenses/, independently
+of minifier comment policy. The portal serves only these two exact build filenames
+for GET/HEAD with bounded regular-file reads, symlink refusal, literal path/no query
+admission and text/nosniff headers. The existing font notice behavior is preserved
+through the same private read helper. Focused notice suites fail first, then pass
+8tests/134assertions; final root core suite/check includes them. Actual production
+build outputs in both apps were compared against both source files with cmp; all
+four comparisons exit0. No live HTTP server, credentials, private content, application
+SQL or migration was needed. Icon title/browser/export acceptance remains pending.

@@ -9,6 +9,7 @@ import { createCollaboration } from "./collaboration";
 import { portalShellHeaders } from "./portal-shell-headers";
 import { readinessResponse } from "./readiness-response";
 import { fontNoticeResponse } from "./font-notice-response";
+import { dataNoticeResponse } from "./data-notice-response";
 import { startupConfiguration, startupPort } from "./startup-config";
 
 const port = startupPort(Bun.env.PORT);
@@ -32,6 +33,7 @@ const server = Bun.serve({
     "/assets/*": { dir: `${distPath}/assets` },
     "/brand/*": { dir: `${distPath}/brand` },
     "/font-licenses/*": (request) => fontNoticeResponse(request, `${distPath}/font-licenses`),
+    "/data-licenses/*": (request) => dataNoticeResponse(request, `${distPath}/data-licenses`),
   },
   async fetch(request, upgradeServer) {
     if (request.headers.get("upgrade")?.toLowerCase() === "websocket") {

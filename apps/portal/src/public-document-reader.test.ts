@@ -42,3 +42,9 @@ test('default transport calls native fetch with the global receiver',async()=>{
   const controller=new PublicDocumentReaderController('/public',()=>{});await controller.refresh();expect(receiver===globalThis).toBe(true);expect(controller.view.payload).not.toBeNull();expect(controller.view.error).toBe('');controller.dispose();
  }finally {globalThis.fetch=original;}
 });
+
+
+test('public Document emoji literals roundtrip unchanged while malformed icon shapes never partially render',()=>{
+ for(const icon of ['🐙','👩🏽‍💻','🇮🇳','1️⃣']){const value=payload();value.draft.icon=icon;const accepted=validatePublicDocumentPayload(value);expect(accepted.draft.icon).toBe(icon);expect(accepted.draft).toEqual(value.draft);expect(accepted.draft).not.toBe(value.draft);}
+ for(const icon of ['', 'prose', '🐙🐙', ' 🐙 ', '❤', '\uD800', {emoji:'🐙'}, ['🐙']]){const value=payload();Object.assign(value.draft,{icon});expect(()=>validatePublicDocumentPayload(value)).toThrow();}
+});

@@ -3,6 +3,7 @@ import {
   documentPublicationReadiness,
   validateDocumentPublicationOperation,
   validateDraftCover,
+  validateDocumentIcon,
   type DocumentPublicationOperation,
   type DocumentPublicationProposal,
   type DocumentPublicationReview,
@@ -239,6 +240,7 @@ export class DocumentPublicationController {
     ]);
     const review = structuredClone(raw) as DocumentPublicationReview;
     validateDraftCover(review.draft.cover);
+    validateDocumentIcon(review.draft.icon);
     canonicalDocumentPublicationProposal({
       contentId: this.contentId,
       ...review.source,
