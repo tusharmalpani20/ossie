@@ -2,6 +2,7 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { createHash, randomBytes } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import sharp from "sharp";
+import * as Y from 'yjs';
 import type { SQL } from "bun";
 import { createId, decodeDraft, type DocumentAnnotation } from "@ossie/shared";
 import { createHttpFixture, type Client } from "./http-test-fixture";
@@ -11,6 +12,8 @@ import { purgeExpiredProjects } from "./project-maintenance";
 import { authenticatedMutation, type Session } from './core';
 import { startCaptureInTransaction } from './capture-start';
 import { commitExistingCaptureFinish } from './capture-existing-finish';
+import { commitCaptureBatchOperation, readCaptureBatchOperation } from './capture-batch-operations';
+import { commitCollaborationUpdate } from './collaboration-store';
 import { mediaStorageConfig } from './media-storage';
 
 let fixture: ReturnType<typeof createHttpFixture>; let db: SQL; let root: string;
@@ -58,7 +61,7 @@ async function capture(projectId: string, credential: string, kind = "document",
 }
 
 for (const kind of ['document', 'demo'] as const) test(`${kind}: existing capture Finish atomically inserts one batch and late owner failure rolls back every write`, async () => {
-  const { actor, projectId } = await setup(`existing-finish-${kind}`), credential = await login(actor.client);
+  const { actor, org, projectId } = await setup(`existing-finish-${kind}`), credential = await login(actor.client);
   const originalCapture = await capture(projectId, credential, kind, 1);
   const originalFinish = await extension(`/capture-sessions/${originalCapture.id}/finish`, credential,
     { ...finishProposal(originalCapture, kind), title: `Existing ${kind}` });
@@ -92,6 +95,7 @@ for (const kind of ['document', 'demo'] as const) test(`${kind}: existing captur
       .map(async (key: string) => createHash('sha256').update(Buffer.from(await Bun.file(`${root}/${key}`).arrayBuffer())).digest('hex'))),
     capture: await db`SELECT to_jsonb(s) row FROM capture_sessions s WHERE id=${saved.id}`,
     receipts: await db`SELECT to_jsonb(o) row FROM capture_finish_operations o WHERE project_id=${projectId} ORDER BY operation_id`,
+    batchReceipts: await db`SELECT to_jsonb(o) row FROM capture_batch_operations o WHERE project_id=${projectId} ORDER BY operation_id`,
     watermarks: kind === 'document' ? await db`SELECT to_jsonb(w) row FROM document_step_watermarks w WHERE content_id=${contentId} ORDER BY step_id`
       : await db`SELECT to_jsonb(w) row FROM demo_screen_watermarks w WHERE content_id=${contentId} ORDER BY screen_id`,
     relatedWatermarks: kind === 'document' ? await db`SELECT to_jsonb(w) row FROM document_screenshot_watermarks w WHERE content_id=${contentId} ORDER BY step_id`
@@ -139,12 +143,74 @@ for (const kind of ['document', 'demo'] as const) test(`${kind}: existing captur
   await db`UPDATE capture_finish_operations SET batch_source=${JSON.stringify(result.batchSource)}::text::jsonb
     WHERE actor_id=${auth.user_id} AND operation_id=${proposal.operationId}`;
   expect(await pins()).toEqual(sealed);
+  const portal = (await db`SELECT s.id::text,s.user_id::text,s.active_organization_id::text,u.name,u.email
+    FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.user_id=${actor.userId} AND s.kind='portal' ORDER BY s.expires_at DESC LIMIT 1`)[0] as Session;
+  const undoId = crypto.randomUUID(), undoProposal = { generation: 1, action: 'remove' as const,
+    sourceOperationId: proposal.operationId, expectedOperationId: proposal.operationId };
+  const inverse = (operationId: string, input: typeof undoProposal | Omit<typeof undoProposal, 'action'> & { action: 'restore' },
+    revision: number | null, owner: () => Promise<void> = async () => {}) =>
+    commitCaptureBatchOperation(db, mediaStorageConfig({ storageRoot: root }), portal, contentId, operationId, input, revision, owner);
+  expect((await readCaptureBatchOperation(db, portal, contentId, 1, undoId, async () => {})).operation).toBeNull();
+  await expect(inverse(undoId, undoProposal, null)).rejects.toMatchObject({ status: 503 });
+  await expect(inverse(crypto.randomUUID(), { ...undoProposal, action: 'restore' }, 2)).rejects.toMatchObject({ status: 409 });
+  await expect(inverse(crypto.randomUUID(), { ...undoProposal, expectedOperationId: crypto.randomUUID() }, 2)).rejects.toMatchObject({ status: 409 });
+  let inverseOwnerChecks = 0;
+  await expect(inverse(undoId, undoProposal, 2, async () => {
+    if (++inverseOwnerChecks === 2) throw Error('Lost inverse room owner after all writes');
+  })).rejects.toThrow('Lost inverse room owner after all writes');
+  expect(inverseOwnerChecks).toBe(2); expect(await pins()).toEqual(sealed);
+  const undone = await inverse(undoId, undoProposal, 2);
+  expect(undone.recovered).toBe(false); expect(undone.content.revision).toBe(3); expect(undone.draft).toEqual(draft);
+  const undoPins = await pins();
+  expect(undoPins.history).toHaveLength(3); expect(undoPins.batchReceipts).toHaveLength(1);
+  expect(undoPins.files).toEqual(sealed.files); expect(undoPins.assets).toEqual(sealed.assets);
+  const undoReplay = await inverse(undoId, undoProposal, null);
+  expect(undoReplay.recovered).toBe(true); expect(undoReplay.update).toBeNull(); expect(undoReplay.operation).toEqual(undone.operation);
+  expect((await readCaptureBatchOperation(db, portal, contentId, 1, undoId, async () => {})).operation).toEqual(undone.operation);
+  await expect(inverse(undoId, { ...undoProposal, expectedOperationId: crypto.randomUUID() }, null)).rejects.toMatchObject({ status: 409 });
+  expect(await pins()).toEqual(undoPins);
+  const redoId = crypto.randomUUID(), redoProposal = { ...undoProposal, action: 'restore' as const, expectedOperationId: undoId };
+  await expect(inverse(crypto.randomUUID(), { ...redoProposal, expectedOperationId: proposal.operationId }, 3)).rejects.toMatchObject({ status: 409 });
+  expect(await pins()).toEqual(undoPins);
+  const concurrentRedo = await Promise.all([inverse(redoId, redoProposal, 3), inverse(redoId, redoProposal, 3)]);
+  expect(concurrentRedo.map(result => result.recovered).sort()).toEqual([false, true]);
+  expect(concurrentRedo[0]!.operation).toEqual(concurrentRedo[1]!.operation);
+  const redone = concurrentRedo.find(result => !result.recovered)!;
+  expect(redone.content.revision).toBe(4); expect(redone.recovered).toBe(false); expect(redone.draft).toEqual(detail.data.draft);
+  const redoPins = await pins();
+  expect(redoPins.history).toHaveLength(4); expect(redoPins.batchReceipts).toHaveLength(2);
+  expect(redoPins.files).toEqual(sealed.files); expect(redoPins.assets).toEqual(sealed.assets);
+  expect((await inverse(redoId, redoProposal, null)).operation).toEqual(redone.operation);
+  expect(await pins()).toEqual(redoPins);
+  // A currently authorized peer rewrites equal title characters through the
+  // production native commit. Canonical equality must not erase causal ownership.
+  const peer = await fixture.signup(`existing-inverse-peer-${kind}`), guardedUnit = result.batchSource.insertedIds[1]!;
+  await db`INSERT INTO organization_memberships(organization_id,user_id,role) VALUES(${org},${peer.userId},'member')`;
+  expect((await fixture.request(`/api/projects/${projectId}/members`, actor.client, { userId: peer.userId })).status).toBe(200);
+  const peerAuth = (await db`SELECT s.id::text,s.user_id::text,s.active_organization_id::text,u.name,u.email
+    FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.user_id=${peer.userId} AND s.kind='portal'`)[0] as Session;
+  const admissionPins = await pins();
+  await expect(commitCaptureBatchOperation(db, mediaStorageConfig({ storageRoot: root }), peerAuth, contentId, crypto.randomUUID(),
+    { ...undoProposal, expectedOperationId: redoId }, 4, async () => {})).rejects.toMatchObject({ status: 409 });
+  expect(await pins()).toEqual(admissionPins);
+  const nativePeer = new Y.Doc();
+  try {
+    Y.applyUpdate(nativePeer, (await db`SELECT encoded_state FROM content_drafts WHERE content_id=${contentId}`)[0].encoded_state);
+    const vector = Y.encodeStateVector(nativePeer), nodes = nativePeer.getMap('draft').get(kind === 'document' ? 'blocks' : 'screens') as Y.Map<Y.Map<unknown>>;
+    const title = nodes.get(guardedUnit)!.get('title') as Y.Text, originalTitle = title.toString();
+    nativePeer.transact(() => { title.delete(0, title.length); title.insert(0, originalTitle); });
+    const peerResult = await commitCollaborationUpdate(db, peerAuth, contentId, 1, Y.encodeStateAsUpdate(nativePeer, vector), 4, async () => {});
+    expect(peerResult.changed).toBe(false); expect(peerResult.revision).toBe(4); expect(peerResult.draft).toEqual(redone.draft);
+  } finally { nativePeer.destroy(); }
+  const peerPins = await pins();
+  await expect(inverse(crypto.randomUUID(), { ...undoProposal, expectedOperationId: redoId }, 4)).rejects.toMatchObject({ status: 409 });
+  expect(await pins()).toEqual(peerPins);
   // The new retained payload must not survive a stripped Project tombstone.
   await expect((async () => {
     await db`UPDATE capture_finish_operations SET project_id=NULL,session_id=NULL,content_id=NULL,proposal_digest=NULL
       WHERE actor_id=${auth.user_id} AND operation_id=${proposal.operationId}`;
   })()).rejects.toThrow();
-  expect(await pins()).toEqual(sealed);
+  expect(await pins()).toEqual(peerPins);
   const review = await fixture.request(`/api/projects/${projectId}/lifecycle`, actor.client);
   expect((await fixture.request(`/api/projects/${projectId}/delete`, actor.client,
     { revision: review.data.project.revision, dependencies: review.data.dependencies, confirmationName: review.data.project.name })).status).toBe(200);
@@ -152,6 +218,11 @@ for (const kind of ['document', 'demo'] as const) test(`${kind}: existing captur
   expect(await purgeExpiredProjects(db)).toEqual({ purged: 1, failed: 0 });
   expect((await db`SELECT project_id,session_id,content_id,proposal_digest,batch_source FROM capture_finish_operations
     WHERE actor_id=${auth.user_id} AND operation_id=${proposal.operationId}`)[0]).toEqual({ project_id: null, session_id: null, content_id: null, proposal_digest: null, batch_source: null });
+  const strippedBatchReceipts = await db`SELECT project_id,content_id,generation,action,source_operation_id,expected_operation_id,proposal_digest,revision
+    FROM capture_batch_operations WHERE actor_id=${portal.user_id} AND operation_id IN(${undoId},${redoId})`;
+  expect(strippedBatchReceipts).toEqual([
+      { project_id: null, content_id: null, generation: null, action: null, source_operation_id: null, expected_operation_id: null, proposal_digest: null, revision: null },
+      { project_id: null, content_id: null, generation: null, action: null, source_operation_id: null, expected_operation_id: null, proposal_digest: null, revision: null }]);
 });
 function finishProposal(saved: Awaited<ReturnType<typeof capture>>, kind = "document") {
   return { operationId: crypto.randomUUID(), revision: saved.revision, destination: { type: "new", kind }, title: "Reviewed capture", summary: "Reviewed synthetic instructions", actions: saved.actions.map((item, i) => ({ actionId: item.action.id, instruction: `Reviewed action ${i + 1}`, altText: `Synthetic screenshot with button ${i + 1}` })) };

@@ -17,6 +17,7 @@ export { buildBlankDraft, buildCaptureDraft, decodeDraft, DraftValidationError, 
 export { prepareDocumentCaptureInsertion, prepareDemoCaptureInsertion, type DocumentCaptureInsertion, type DemoCaptureInsertion } from './capture-draft-insertion';
 export { validateCaptureBatchSource, type CaptureBatchSource } from './capture-batch-source';
 export { prepareCaptureBatchInverse } from './capture-batch-inverse';
+export { canonicalCaptureBatchProposal, type CaptureBatchProposal, type CaptureBatchOperation } from './capture-batch-operations';
 
 export type OssieId = string;
 

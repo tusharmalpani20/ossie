@@ -101,7 +101,10 @@ export async function persistDemoScreenCausality(tx: TransactionSQL, actorId: st
     const changed = new Set(changedDemoScreens(previous, current));
     for (const chapterId of changedChapterLifecycles(previous, current)) {
         // A hidden Screen is no longer in screenOrder; its immutable original gap identifies its parent.
-        const originals = await tx `SELECT screen_id::text FROM demo_screen_operations WHERE content_id=${contentId} AND generation=${generation} AND action IN('create','delete','duplicate') AND placement->>'chapterId'=${chapterId} UNION SELECT screen_id::text FROM demo_screen_move_operations WHERE content_id=${contentId} AND generation=${generation} AND action='move' AND (from_placement->>'chapterId'=${chapterId} OR to_placement->>'chapterId'=${chapterId})`;
+        const originals = await tx `SELECT screen_id::text FROM demo_screen_operations WHERE content_id=${contentId} AND generation=${generation} AND action IN('create','delete','duplicate') AND placement->>'chapterId'=${chapterId} UNION SELECT screen_id::text FROM demo_screen_move_operations WHERE content_id=${contentId} AND generation=${generation} AND action='move' AND (from_placement->>'chapterId'=${chapterId} OR to_placement->>'chapterId'=${chapterId})
+          UNION SELECT jsonb_array_elements_text(batch_source->'insertedIds') AS screen_id FROM capture_finish_operations
+          WHERE content_id=${contentId} AND batch_source->>'kind'='demo' AND batch_source->>'generation'=${String(generation)}
+          AND batch_source->'placement'->>'chapterId'=${chapterId}`;
         for (const original of originals)
             changed.add(original.screen_id);
     }
