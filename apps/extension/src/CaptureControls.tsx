@@ -47,6 +47,19 @@ export function CaptureControls({
     [pausing, setPausing] = useState(false),
     [uncertain, setUncertain] = useState(false);
   const [panelWindowId, setPanelWindowId] = useState<number | null>(null);
+  const [, expireConnection] = useState(0);
+  useEffect(() => {
+    const expiry = Date.parse(connection?.sessionExpiresAt ?? '');
+    if (!Number.isFinite(expiry) || expiry <= Date.now()) return;
+    let timer: number;
+    function checkExpiry() {
+      const remaining = expiry - Date.now();
+      if (remaining <= 0) expireConnection(value => value + 1);
+      else timer = window.setTimeout(checkExpiry, Math.min(2147483647, remaining + 1));
+    }
+    checkExpiry();
+    return () => window.clearTimeout(timer);
+  }, [connection?.sessionExpiresAt]);
   const [destinationMode, setDestinationMode] = useState<"new" | "existing">("new");
   const [startBinding, setStartBinding] = useState("");
   const [checkedStart, setCheckedStart] = useState<{ context: string; kind: CaptureKind; destination: Extract<CaptureDestination, { type: "existing" }> } | null>(null);
@@ -289,7 +302,9 @@ export function CaptureControls({
     !!capture &&
     connection?.user?.id === capture.scope.actorId &&
     connection.instance?.id === capture.scope.instanceId &&
-    connection.instance?.origin === capture.scope.origin;
+    connection.instance?.origin === capture.scope.origin &&
+    !!connection.sessionExpiresAt && Date.parse(connection.sessionExpiresAt) > Date.now() &&
+    !connection.pendingSignIn && !connection.exchangeUnknown && !connection.signoutUnknown;
   const unresolved = !!capture && capture.status !== "saved",
     kind = capture?.scope.kind === "demo" ? "Demo" : "Document";
   const finalFocus = () =>
@@ -508,6 +523,13 @@ export function CaptureControls({
                 <p role="status">
                   Finishing the reviewed Draft… Another Finish is disabled.
                 </p>
+              ) : capture.redaction?.pending ? (
+                <div className="extension-status">
+                  <p>The redaction outcome is unconfirmed. Check the exact attempt before changing review or finishing. Check does not create another copy.</p>
+                  <Button disabled={busy || !actorMatches} onClick={() => void act("captureCheckRedaction", { captureSessionId: capture.session?.id })}>
+                    {busy ? "Checking…" : "Check exact redaction attempt"}
+                  </Button>
+                </div>
               ) : capture.pending ||
                 capture.status === "interrupted" ||
                 uncertain ? (
@@ -539,6 +561,10 @@ export function CaptureControls({
                     onFinish={finish}
                     onBack={() => setReview(false)}
                     onError={() => callbacks.current.onRefreshConnection()}
+                    onState={value => {
+                      if (!alive.current || locked.current || !current.current || value.session?.id !== current.current.session?.id || JSON.stringify(value.scope) !== JSON.stringify(current.current.scope)) return;
+                      reads.current++; accept(value);
+                    }}
                   />
                 </div>
               )}
@@ -563,6 +589,7 @@ export function CaptureControls({
                   <Button
                     disabled={
                       reviewDisabled ||
+                      !!capture.redaction?.pending ||
                       !actorMatches ||
                       !capture.session?.confirmedCount ||
                       capture.session.state === "expired"
@@ -578,6 +605,7 @@ export function CaptureControls({
                     disabled={
                       busy ||
                       capture.pending ||
+                      !!capture.redaction?.pending ||
                       capture.finishUnknown ||
                       capture.status === "interrupted" ||
                       capture.session?.state === "expired" ||
@@ -649,8 +677,8 @@ export function CaptureControls({
             <div className={dialog !== "discard" ? "capture-destination-dialog-body" : undefined}>
             <DialogDescription>
               {dialog === "discard"
-                ? "Discard clears unconfirmed local recovery, including any pending screenshot. Already confirmed screenshots remain in the Project Media Library. If the original instance cannot be reached or access is lost, server staging may remain until its original recovery deadline. No Draft is created by discarding."
-                : "Every accepted click and screenshot uploads immediately to your selected Ossie instance. Pause before opening sensitive pages or entering private information. Later editing cannot erase the uploaded original; redaction is not available here."}
+                ? "Discard clears unconfirmed local recovery, including any pending screenshot or redaction attempt. Already confirmed images and redacted copies remain in the Project Media Library. If the original instance cannot be reached or access is lost, server staging may remain until its original recovery deadline. No Draft is created by discarding."
+                : "Every accepted click and screenshot uploads immediately to your selected Ossie instance. Pause before opening sensitive pages or entering private information. True Redaction creates a separate copy; it cannot erase the uploaded original."}
             </DialogDescription>
             <div className="capture-scope">
               <strong>

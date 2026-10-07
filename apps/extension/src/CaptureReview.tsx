@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { CaptureFinishDestinationReview } from "@ossie/shared";
+import type { CaptureFinishDestinationReview, CaptureRedactionOperation } from "@ossie/shared";
 import { checkedCaptureFinishReview } from "./capture-review-guards";
 import { ArrowUp, ArrowDown, X } from "lucide-react";
 import { Button } from "@ossie/ui/components/button";
@@ -18,6 +18,7 @@ import {
 import { request } from "./runtime-client";
 import { CaptureFinishDestination } from "./CaptureFinishDestination";
 import { CaptureAnnotations } from "./CaptureAnnotations";
+import { CaptureRedaction } from "./CaptureRedaction";
 import { AnnotationOverlay } from "@ossie/ui/components/annotation-overlay";
 import { annotationImageMatchesSource } from "@ossie/ui/lib/annotation-geometry";
 import { connectionError, type ConnectionState } from "./extension-types";
@@ -37,6 +38,7 @@ export function CaptureReview({
   onFinish,
   onBack,
   onError,
+  onState,
 }: {
   capture: CaptureSnapshot;
   connection: ConnectionState | null;
@@ -44,6 +46,7 @@ export function CaptureReview({
   onFinish: (proposal: CaptureFinishProposal) => void;
   onBack: () => void;
   onError: (message: string) => void;
+  onState: (value: CaptureSnapshot) => void;
 }) {
   const [items, setItems] = useState<Reviewed[]>([]),
     [removed, setRemoved] = useState<Reviewed[]>([]),
@@ -53,25 +56,30 @@ export function CaptureReview({
     [loading, setLoading] = useState(true),
     [error, setError] = useState(""),
     [fields, setFields] = useState<Record<string, string>>({}),
-    [preview, setPreview] = useState<{ dataUrl: string; source?: { width: number; height: number }; actionId: string; retry: number; request: number; context: string } | null>(null),
+    [preview, setPreview] = useState<{ dataUrl: string; source?: { width: number; height: number }; actionId: string; redactionOperationId?: string; retry: number; request: number; context: string } | null>(null),
     [previewLoading, setPreviewLoading] = useState(false),
     [previewError, setPreviewError] = useState(""),
     [retry, setRetry] = useState(0),
     [previewRetry, setPreviewRetry] = useState(0);
   const [proposal, setProposal] = useState<CaptureFinishProposal | null>(null);
   const [destinationReview, setDestinationReview] = useState<{ context: string; review: CaptureFinishDestinationReview } | null>(null);
+  const [destinationEpoch, setDestinationEpoch] = useState(0);
   const checkedDestination = useRef<{ context: string; review: CaptureFinishDestinationReview } | null>(null);
   const [proposalContext, setProposalContext] = useState<string | null>(null);
   const [loadedPreview, setLoadedPreview] = useState<number | null>(null);
   const [previewDimensions, setPreviewDimensions] = useState<{ width: number; height: number } | null>(null);
   const [annotationEdit, setAnnotationEdit] = useState<{ actionId: string; context: string } | null>(null);
-  const reviewLocked = disabled || annotationEdit !== null;
+  const [redactionEdit, setRedactionEdit] = useState<{ actionId: string; context: string; receipt?: CaptureRedactionOperation } | null>(null);
+  const reviewLocked = disabled || annotationEdit !== null || redactionEdit !== null || !!capture.redaction?.pending;
+  const redactionDisabled = disabled || !connection?.sessionExpiresAt || !(Date.parse(connection.sessionExpiresAt) > Date.now())
+    || connection.pendingSignIn || connection.exchangeUnknown || connection.signoutUnknown;
   const alive = useRef(false),
     epoch = useRef(0),
     previewReads = useRef(0),
     heading = useRef<HTMLHeadingElement>(null),
     finishButton = useRef<HTMLButtonElement>(null),
-    annotationButton = useRef<HTMLButtonElement>(null);
+    annotationButton = useRef<HTMLButtonElement>(null),
+    redactionButton = useRef<HTMLButtonElement>(null);
   const onErrorRef = useRef(onError);
   onErrorRef.current = onError;
   const sessionId = capture.session?.id;
@@ -89,7 +97,7 @@ export function CaptureReview({
     checkedDestination.current = value; setDestinationReview(value);
     if (!value) setProposal(null);
   }
-  useEffect(() => { setProposal(null); setProposalContext(null); setAnnotationEdit(null); }, [finishContext]);
+  useEffect(() => { setProposal(null); setProposalContext(null); setAnnotationEdit(null); setRedactionEdit(null); }, [finishContext]);
   useEffect(() => {
     alive.current = true;
     const version = ++epoch.current;
@@ -136,7 +144,8 @@ export function CaptureReview({
         }));
         setItems(reviewed);
         setRemoved([]);
-        setSelected(reviewed[0]?.actionId ?? null);
+        const pendingAction = currentInputs.current.capture.redaction?.pending?.proposal.actionId;
+        setSelected(reviewed.find(row => row.actionId === pendingAction)?.actionId ?? reviewed[0]?.actionId ?? null);
         window.requestAnimationFrame(() => heading.current?.focus());
       } catch (failure) {
         if (!alive.current || version !== epoch.current) return;
@@ -156,6 +165,10 @@ export function CaptureReview({
   }, [sessionId, retry]);
   const active = items.find((item) => item.actionId === selected) ?? items[0],
     index = active ? items.indexOf(active) : -1;
+  const currentAction = useRef(active?.actionId); currentAction.current = active?.actionId;
+  const confirmedRedaction = capture.redaction?.results.find(value => value.captureSessionId === sessionId && value.actionId === active?.actionId && value.sourceAssetId === active?.source.assetId);
+  const pendingRedaction = !!capture.redaction?.pending && !!active && capture.redaction.pending.proposal.actionId === active.actionId && capture.redaction.pending.proposal.sourceAssetId === active.source.assetId;
+  const redactionOpen = !!active && (pendingRedaction || redactionEdit?.actionId === active.actionId && redactionEdit.context === finishContext);
   useEffect(() => {
     const sequence = ++previewReads.current;
     setPreview(null);
@@ -166,6 +179,7 @@ export function CaptureReview({
     setPreviewLoading(true);
     void request<{ dataUrl: string; source?: { width: number; height: number } }>("capturePreview", {
       actionId: active.actionId,
+      ...(active.redactionOperationId ? { captureSessionId: sessionId, redactionOperationId: active.redactionOperationId } : {}),
     })
       .then((result) => {
         if (!alive.current || sequence !== previewReads.current) return;
@@ -176,7 +190,7 @@ export function CaptureReview({
           throw new Error(
             "This screenshot preview could not be safely displayed.",
           );
-        setPreview({ dataUrl: result.dataUrl, source: result.source, actionId: active.actionId, retry: previewRetry, request: sequence, context: finishContext });
+        setPreview({ dataUrl: result.dataUrl, source: result.source, actionId: active.actionId, redactionOperationId: active.redactionOperationId, retry: previewRetry, request: sequence, context: finishContext });
       })
       .catch((failure) => {
         if (alive.current && sequence === previewReads.current)
@@ -186,13 +200,51 @@ export function CaptureReview({
         if (alive.current && sequence === previewReads.current)
           setPreviewLoading(false);
       });
-  }, [active?.actionId, previewRetry, finishContext]);
+  }, [active?.actionId, active?.redactionOperationId, previewRetry, finishContext]);
   // Selection can render before its effect clears the previous image. Never pair
   // another event's screenshot (or late image callback) with this event's point.
-  const currentPreview = preview?.actionId === active?.actionId && preview?.retry === previewRetry && preview?.context === finishContext ? preview : null;
+  const currentPreview = preview?.actionId === active?.actionId && preview?.redactionOperationId === active?.redactionOperationId && preview?.retry === previewRetry && preview?.context === finishContext ? preview : null;
+  function closeRedaction() {
+    if (disabled || capture.redaction?.pending || currentContext.current !== finishContext) return;
+    const actionId = active?.actionId;
+    setRedactionEdit(null);
+    requestAnimationFrame(() => {
+      if (alive.current && currentContext.current === finishContext && currentInputs.current.capture.session?.id === sessionId && actionId === currentAction.current)
+        redactionButton.current?.focus();
+    });
+  }
+  function selectRedaction(value: CaptureRedactionOperation) {
+    if (redactionDisabled || !active || currentContext.current !== finishContext || capture.redaction?.pending
+      || value.captureSessionId !== sessionId || value.actionId !== active.actionId || value.sourceAssetId !== active.source.assetId
+      || !capture.redaction?.results.some(row => JSON.stringify(row) === JSON.stringify(value))) return;
+    invalidateImageChoice();
+    setItems(rows => rows.map(row => row.actionId === active.actionId ? { ...row, redactionOperationId: value.operationId } : row));
+    closeRedaction();
+  }
+  function invalidateImageChoice() {
+    setProposal(null); setProposalContext(null);
+    if (existing) {
+      checkedDestination.current = null; setDestinationReview(null);
+      setDestinationEpoch(value => value + 1);
+    }
+  }
   function closeAnnotations() {
     setAnnotationEdit(null);
-    requestAnimationFrame(() => annotationButton.current?.focus());
+    const actionId = active?.actionId;
+    requestAnimationFrame(() => {
+      if (alive.current && currentContext.current === finishContext && currentAction.current === actionId)
+        annotationButton.current?.focus();
+    });
+  }
+  function redactionAccessLost() {
+    if (!alive.current || currentContext.current !== finishContext) return;
+    previewReads.current++;
+    setPreview(null); setPreviewDimensions(null); setLoadedPreview(null);
+    setItems([]); setRemoved([]); setSelected(null); setTitle(''); setSummary('');
+    setProposal(null); setProposalContext(null); setRedactionEdit(null); setAnnotationEdit(null);
+    checkedDestination.current = null; setDestinationReview(null);
+    setError('Access to the original capture could not be confirmed. Check recovery, then reload review after access is restored.');
+    onErrorRef.current('Check access to the original capture.');
   }
   function edit(field: "instruction" | "altText", value: string) {
     if (reviewLocked || !active) return;
@@ -258,10 +310,11 @@ export function CaptureReview({
     setProposalContext(finishContext);
     setProposal({
       ...(existing && reviewedDestination ? { destination: structuredClone(reviewedDestination.destination) } : { title: title.trim(), summary: summary.trim() }),
-      actions: items.map(({ actionId, instruction, altText, includeSourceLink, annotations, source }) => ({
+      actions: items.map(({ actionId, instruction, altText, includeSourceLink, annotations, redactionOperationId, source }) => ({
         actionId,
         instruction: instruction.trim(),
         altText: altText.trim(),
+        ...(redactionOperationId ? { redactionOperationId } : {}),
         ...(capture.scope.kind === "document" ? { includeSourceLink: !!source.sourceUrl && includeSourceLink !== false } : {}),
         ...(capture.scope.kind === "document" && annotations !== undefined ? { annotations: structuredClone(annotations) } : {}),
       })),
@@ -278,7 +331,7 @@ export function CaptureReview({
         {existing ? "adding to the original private Draft" : "creating a new private Draft"}.
         Original images are already in the Project Media Library.
       </p>
-      {existing && <CaptureFinishDestination connection={connection} capture={capture} disabled={reviewLocked || proposal !== null} onChecked={acceptDestination}
+      {existing && <CaptureFinishDestination key={destinationEpoch} connection={connection} capture={capture} disabled={reviewLocked || proposal !== null} onChecked={acceptDestination}
         onAccessLost={() => onErrorRef.current("Check access to the original capture destination.")} />}
       {loading ? (
         <p role="status">Loading all confirmed actions in pages of 25…</p>
@@ -312,6 +365,7 @@ export function CaptureReview({
                 fields.title,
               )}
               onChange={(event) => {
+                if (reviewLocked) return;
                 setTitle(event.target.value);
                 setFields((current) => ({ ...current, title: "" }));
               }}
@@ -333,7 +387,7 @@ export function CaptureReview({
                 undefined,
                 fields.summary,
               )}
-              onChange={(event) => setSummary(event.target.value)}
+              onChange={(event) => { if (!reviewLocked) setSummary(event.target.value); }}
             />
           </Field>
           </>}
@@ -372,12 +426,26 @@ export function CaptureReview({
                 {capture.scope.kind === "document" ? "Step" : "Screen"}{" "}
                 {index + 1}
               </h3>
-              {annotationEdit?.actionId === active.actionId && annotationEdit.context === finishContext && currentPreview?.source && previewDimensions ? (
+              {redactionOpen ? (
+                <CaptureRedaction key={`${finishContext}:${active.actionId}`} binding={`${finishContext}:${active.actionId}:${active.source.assetId}`}
+                  capture={capture} action={{ actionId: active.actionId, sourceAssetId: active.source.assetId, altText: active.altText }}
+                  original={!active.redactionOperationId && currentPreview?.source && previewDimensions && loadedPreview === currentPreview.request
+                    ? { dataUrl: currentPreview.dataUrl, source: currentPreview.source, previewDimensions } : null}
+                  initialReceipt={redactionEdit?.receipt} disabled={redactionDisabled} onState={value => {
+                    if (!alive.current || currentContext.current !== finishContext || value.session?.id !== sessionId || JSON.stringify(value.scope) !== JSON.stringify(capture.scope)) return;
+                    const recovering = capture.redaction?.pending;
+                    const recovered = recovering && !value.redaction?.pending && value.redaction?.results.find(row => row.operationId === recovering.operationId
+                      && row.captureSessionId === sessionId && row.actionId === active.actionId && row.sourceAssetId === active.source.assetId);
+                    if (recovering && !value.redaction?.pending) setRedactionEdit({ actionId: active.actionId, context: finishContext,
+                      ...(recovered ? { receipt: structuredClone(recovered) } : {}) });
+                    onState(value);
+                  }} onSelect={selectRedaction} onCancel={closeRedaction} onAccessLost={redactionAccessLost} />
+              ) : annotationEdit?.actionId === active.actionId && annotationEdit.context === finishContext && currentPreview?.source && previewDimensions ? (
                 <CaptureAnnotations key={`${finishContext}:${active.actionId}`} src={currentPreview.dataUrl}
                   source={currentPreview.source} previewDimensions={previewDimensions} altText={active.altText}
                   annotations={active.annotations ?? []} disabled={disabled}
                   onCancel={closeAnnotations} onApply={marks => {
-                    if (disabled || annotationEdit.context !== finishContext) return;
+                    if (disabled || !alive.current || currentContext.current !== finishContext || annotationEdit.context !== finishContext) return;
                     setItems(rows => rows.map(row => row.actionId === active.actionId ? { ...row, annotations: structuredClone(marks) } : row));
                     closeAnnotations();
                   }} />
@@ -433,7 +501,24 @@ export function CaptureReview({
                   </Button>
                 </div>
               )}
-              {capture.scope.kind === "document" && !annotationEdit && <>
+              {!redactionOpen && !annotationEdit && <div className="capture-reorder">
+                <Button ref={redactionButton} variant="neutral" disabled={redactionDisabled || reviewLocked || !!active.redactionOperationId || !currentPreview?.source || !previewDimensions || loadedPreview !== currentPreview?.request}
+                  onClick={() => {
+                    if (redactionDisabled || reviewLocked || active.redactionOperationId || !currentPreview?.source || !previewDimensions || loadedPreview !== currentPreview.request) return;
+                    setRedactionEdit({ actionId: active.actionId, context: finishContext });
+                  }}>True Redaction</Button>
+                {confirmedRedaction && !active.redactionOperationId && <Button variant="neutral" disabled={redactionDisabled || reviewLocked}
+                  onClick={() => { if (!redactionDisabled && !reviewLocked) setRedactionEdit({ actionId: active.actionId, context: finishContext, receipt: structuredClone(confirmedRedaction) }); }}>
+                  Review redacted copy
+                </Button>}
+                {active.redactionOperationId && <Button variant="neutral" disabled={reviewLocked} onClick={() => {
+                  if (reviewLocked) return;
+                  invalidateImageChoice();
+                  setItems(rows => rows.map(row => { if (row.actionId !== active.actionId) return row; const next = { ...row }; delete next.redactionOperationId; return next; }));
+                }}>Use original screenshot</Button>}
+              </div>}
+              {!redactionOpen && <p>{active.redactionOperationId ? "Redacted copy selected. Choose the original before creating another copy." : "Original screenshot selected. Creating a copy does not select it for Finish."}</p>}
+              {capture.scope.kind === "document" && !annotationEdit && !redactionOpen && <>
                 <Button ref={annotationButton} variant="neutral" disabled={reviewLocked || !currentPreview?.source || !previewDimensions || loadedPreview !== currentPreview?.request}
                   onClick={() => {
                     if (reviewLocked || !currentPreview?.source || !previewDimensions || loadedPreview !== currentPreview.request) return;
@@ -525,7 +610,7 @@ export function CaptureReview({
                       disabled={reviewLocked || !active.source.sourceUrl}
                       aria-describedby="capture-source-help"
                       onCheckedChange={(checked) => {
-                        if (disabled || !active.source.sourceUrl) return;
+                        if (reviewLocked || !active.source.sourceUrl) return;
                         setItems((rows) => rows.map((row) => row.actionId === active.actionId
                           ? { ...row, includeSourceLink: checked === true } : row));
                       }}
@@ -552,6 +637,7 @@ export function CaptureReview({
                 variant="neutral"
                 disabled={reviewLocked}
                 onClick={() => {
+                  if (reviewLocked) return;
                   setItems((rows) => [...rows, ...removed]);
                   setRemoved([]);
                 }}
@@ -571,7 +657,7 @@ export function CaptureReview({
             </p>
           )}
           <p>
-            Redaction and retake are not available here. Existing publications stay unchanged.
+            True Redaction creates a separate image; the original stays stored. Retake is not available here. Existing publications stay unchanged.
           </p>
         </>
       )}
