@@ -554,3 +554,60 @@ Final required bun run check exits0 in
 /tmp/ossie-cover110-ui-workspace-final-mounted.log after the final inspector guards
 and persistent facade fix (existing bundle-size warnings remain). All changes are
 local commits; no push or application database mutation is claimed.
+
+## Document emoji icon integration plan
+
+The user-approved optional emoji is authored Document metadata, separate from
+product/action icons and the octopus brand. Preserve the literal null/string field
+through saved-native decoding, independent duplication, retained History/Restore,
+immutable Publication responses, readers and HTML/Markdown/PDF exports before
+admitting live selection. Demo has no icon field. No media claim/count or migration
+is needed. Default null remains compatible with existing drafts.
+
+Use a pinned Unicode17.0 fully-qualified emoji sequence membership set, generated
+from the official emoji-test data with provenance/hash and its Unicode LicenseV3.
+This keeps accepted literals consistent between Bun and browsers; engine RGI regex
+membership depends on engine Unicode version and v-flag support. Null or one exact
+listed sequence, at most64 UTF-16 units, is accepted without normalization/trim;
+prose, multiple emoji, bare digits and malformed sequences fail. Font glyph support
+is separate from validation and must be checked on visible/export paths.
+
+Implement reviewed expected-value native command and isolated actor group with
+scratch retained-byte preflight; capture Content/generation/room/native winning
+Item in a persistent facade. Peer equal/away-back writes stale proposals. Shared
+local input/Apply/Clear/discard and invalid focus follow metadata controls in Draft
+details; all proposal/navigation/History/Publish guards apply. Readers/title export
+show the icon as a decorative visual beside the real title. Publication fixes do
+not need new icon readiness issues. During the saved-contract prerequisite, keep
+canonical changes unsupported and freeze icon winning identity, including equal
+writes, until native Save/Undo/admission are integrated.
+
+Meaningful tests cover emoji sequence families and invalid literals, saved/native
+round trips and independent copies, strict matched Publication responses, frozen
+raw admission, peer ownership, no-op/grouping/retained-byte and native inverse
+behavior. Run focused checks and bun run check; inspect actual Doop title/inspector
+populated/empty/narrow/failure anatomy before UI and actual owned browser/PDF
+behavior. Existing SQL/runtime/push restrictions and unrelated Capture changes stay
+intact; do not invoke denied cohorts or apply migration067.
+
+## Pinned emoji data prerequisite
+
+The shared predicate uses3,944 exact fully-qualified Unicode17.0 sequences from
+https://www.unicode.org/Public/17.0.0/emoji/emoji-test.txt, source SHA256
+1d8a944f88d7952f7ef7c5167fef3c67995bcae24543949710231b03a201acda.
+Components/minimally-qualified/unqualified forms are excluded. Generator checks
+version/hash/count/duplicates/64UTF16 limit and preserves every literal code point.
+Repeated generation matches output SHA256
+53ef7942fb38cba9e2293314dbed28383fcacb24cc8083c8911a1810b519b1d1.
+Copyright/provenance and the unchanged Unicode LicenseV3 accompany the data. This
+is authored metadata data, not an icon library or replacement for product icons.
+
+Meaningful shared/server saved-contract regressions initially fail5/6, including
+valid emoji rejection and canonical-equal winning identity rewrites. Their focused
+suite then passes18tests/254assertions with round trips/copies and the temporary
+raw admission freeze. Required initial bun run check exits0 in
+/tmp/ossie-icon108-contract-workspace.log. Production minification strips the
+source legal comment, so data-license build assets/GET notice delivery are being
+integrated before distribution acceptance. Saved contract/native command and
+strict delivery changes are separate checkpoints; title presentation, authoring
+controls/native admission and actual browser/PDF acceptance remain unfinished.
