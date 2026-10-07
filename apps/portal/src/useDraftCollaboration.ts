@@ -132,6 +132,7 @@ export function useDraftCollaboration(
   // Preserve room identity tokens across renders, including identical-byte room replacements.
   const coverActions = useMemo(() => createDraftCoverActions(() => runtime.current), []);
   const iconActions = useMemo(() => createDraftIconActions(() => runtime.current), []);
+  const metadataActions = useMemo(() => createDraftMetadataActions(() => runtime.current), []);
   const access = useRef(onAccessLost);
   access.current = onAccessLost;
   useEffect(() => {
@@ -726,7 +727,7 @@ export function useDraftCollaboration(
     },
     ...createDraftCreationActions(() => runtime.current),
     ...createDraftStepSourceActions(() => runtime.current),
-    ...createDraftMetadataActions(() => runtime.current),
+    ...metadataActions,
     ...coverActions,
     ...iconActions,
     ...createDraftDemoScreenActions(() => runtime.current),

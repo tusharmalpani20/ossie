@@ -24,7 +24,7 @@ test('reviewed metadata Apply uses one actor group and does not stale on unrelat
     expect(current.value).toEqual({locale:'hi-IN', tags:['प्रक्रिया']});
     expect(review.value).toEqual({locale:'en', tags:[]});
     expect(f.actions.editMetadata(current, current.value)).toBe(true);
-    expect(f.undo.manager.undoStack).toHaveLength(1);
+    expect(f.undo.manager.undoStack).toHaveLength(1); expect(f.flushes()).toBe(1);
   } finally {f.close();}
 });
 
@@ -60,4 +60,25 @@ test('metadata Apply enforces room, generation, pending/unknown, native save and
     f.retire(); expect(f.actions.getMetadata()).toBeNull(); expect(f.actions.editMetadata(review, review.value)).toBe(false);
     expect(Y.encodeStateAsUpdate(f.doc)).toEqual(before); expect(f.flushes()).toBe(0);
   } finally {f.close();}
+});
+
+test.each(['room','doc'] as const)('identical-byte replacement %s requires its own metadata review', mode => {
+  const first=fixture();
+  try {
+    // A restored room can have exactly the same Content, generation and native Items.
+    const replacement=new Y.Doc();Y.applyUpdate(replacement,Y.encodeStateAsUpdate(first.doc));
+    const replacementUndo=new ActorDraftUndo(replacement);
+    const other={...first.room,doc:replacement,undo:replacementUndo};
+    let current=first.room;
+    const actions=createDraftMetadataActions(()=>current),review=actions.getMetadata()!;
+    if(mode==='room') current=other;
+    else {current.doc=replacement;current.undo=replacementUndo;}
+    const before=Y.encodeStateAsUpdate(replacement);
+    try {
+      expect(()=>actions.editMetadata(review,{locale:'hi-IN',tags:['Own']})).toThrow('changed');
+      expect(Y.encodeStateAsUpdate(replacement)).toEqual(before);expect(first.flushes()).toBe(0);
+      expect(replacementUndo.manager.undoStack).toHaveLength(0);
+      expect(actions.editMetadata(actions.getMetadata()!,{locale:'hi-IN',tags:['Own']})).toBe(true);
+    } finally {replacementUndo.destroy();replacement.destroy();}
+  } finally {first.close();}
 });

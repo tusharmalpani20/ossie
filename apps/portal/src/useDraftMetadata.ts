@@ -12,6 +12,7 @@ export type DraftMetadataProposal = {
 };
 export function sameMetadataReview(a: DraftMetadataReview, b: DraftMetadataReview) {
   return a.contentId === b.contentId && a.generation === b.generation &&
+    a.roomIdentity === b.roomIdentity &&
     JSON.stringify(a.value) === JSON.stringify(b.value) && JSON.stringify(a.identity) === JSON.stringify(b.identity);
 }
 function values(locale: string, tagsText: string): DocumentMetadata {
@@ -29,28 +30,42 @@ function errorsFor(locale: string, tagsText: string): DraftMetadataProposal["err
 }
 
 /** Local metadata proposals survive outline and generation changes; typing sends nothing. */
-export function useDraftMetadata(actions: Actions) {
+export function useDraftMetadata(actions: Actions, {scopeKey = ''}: {scopeKey?: string} = {}) {
   const [stored, setStored] = useState<DraftMetadataProposal | null>(null);
-  const current = useRef(stored), live = useRef(true);
+  const current = useRef(stored), live = useRef(true), proposalScope = useRef(scopeKey);
   const saved = actions.getMetadata();
-  // A different Content must never inherit another Content's local proposal.
-  const retired = !!stored && !!saved && stored.review.contentId !== saved.contentId;
+  const bindingKey = JSON.stringify([scopeKey, saved?.contentId, saved?.generation, saved?.roomIdentity]);
+  const binding = useRef({key:bindingKey});
+  if (binding.current.key !== bindingKey) binding.current = {key:bindingKey};
+  const renderBinding = binding.current;
+  // Keep changed-generation proposals for explicit discard; an equal-generation
+  // replacement room or actor/Project switch must hide private proposals immediately.
+  const retired = proposalScope.current !== scopeKey || !!stored && !!saved &&
+    (stored.review.contentId !== saved.contentId || stored.review.generation === saved.generation && stored.review.roomIdentity !== saved.roomIdentity);
   if (retired) current.current = null;
-  useEffect(() => { if (retired) setStored(null); }, [retired]);
+  useEffect(() => { if (retired && binding.current === renderBinding) {proposalScope.current = scopeKey; setStored(null);} }, [retired, scopeKey, renderBinding]);
   useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
+  function isCurrentScope() {
+    const fresh = actions.getMetadata();
+    return live.current && binding.current === renderBinding && !!fresh && !!saved &&
+      fresh.contentId === saved.contentId && fresh.generation === saved.generation && fresh.roomIdentity === saved.roomIdentity;
+  }
   function write(next: DraftMetadataProposal | null) {
-    if (!live.current) return;
+    if (!isCurrentScope()) return;
+    proposalScope.current = scopeKey;
     current.current = next; setStored(next);
   }
   return {
+    scopeKey, isCurrentScope,
     proposal: retired ? null : stored,
     pending: !retired && !!stored,
     hasProposals: () => !!current.current,
     discard: () => write(null),
     change(field: "locale" | "tagsText", raw: string) {
       const fresh = actions.getMetadata();
-      if (!live.current || !fresh) return;
+      if (!isCurrentScope() || !fresh) return;
       const prior = current.current?.review.contentId === fresh.contentId ? current.current : null;
+      if (prior && (prior.review.generation !== fresh.generation || prior.review.roomIdentity !== fresh.roomIdentity)) return;
       const review = prior?.review ?? fresh;
       const locale = field === "locale" ? raw : prior?.locale ?? fresh.value.locale;
       const tagsText = field === "tagsText" ? raw : prior?.tagsText ?? fresh.value.tags.join("\n");
@@ -59,12 +74,12 @@ export function useDraftMetadata(actions: Actions) {
     },
     reviewCurrent() {
       const fresh = actions.getMetadata(), proposal = current.current;
-      if (!live.current || !fresh || !proposal || proposal.review.contentId !== fresh.contentId || proposal.review.generation !== fresh.generation) return;
+      if (!isCurrentScope() || !fresh || !proposal || proposal.review.contentId !== fresh.contentId || proposal.review.generation !== fresh.generation || proposal.review.roomIdentity !== fresh.roomIdentity) return;
       write({ ...proposal, review: fresh, notice: "Current metadata reviewed. Apply your proposal to replace these current values." });
     },
     apply(): boolean {
       const proposal = current.current, fresh = actions.getMetadata();
-      if (!live.current || !proposal || !fresh) return false;
+      if (!isCurrentScope() || !proposal || !fresh || proposal.review.generation !== fresh.generation || proposal.review.roomIdentity !== fresh.roomIdentity) return false;
       const errors = errorsFor(proposal.locale, proposal.tagsText);
       if (Object.keys(errors).length) { write({ ...proposal, errors, notice: "" }); return false; }
       if (!sameMetadataReview(proposal.review, fresh)) {

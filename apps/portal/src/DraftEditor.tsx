@@ -69,7 +69,7 @@ function DocumentDraftEditor({
 }: DraftEditorProps) {
   const collaboration = useDraftCollaboration(receipt, onAccessLost);
   const source = useDraftStepSource(collaboration);
-  const metadata = useDraftMetadata(collaboration);
+  const metadata = useDraftMetadata(collaboration, { scopeKey: `${actorUserId}:${receipt.content.projectId}` });
   const cover = useDraftCover(collaboration, { scopeKey: `${actorUserId}:${receipt.content.projectId}` });
   const icon = useDraftIcon(collaboration, { scopeKey: `${actorUserId}:${receipt.content.projectId}` });
   const lifecycleOpenRef = useRef(lifecycleOpen); lifecycleOpenRef.current = lifecycleOpen;

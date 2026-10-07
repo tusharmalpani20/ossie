@@ -710,3 +710,38 @@ remain in use; icon editing adds no media claims, SQL schema or migration.
 Focused admission/history tests are included in the122test suite and final check.
 Actual PostgreSQL commit/ACK acceptance remains unverified. Fixture111 is terminal
 once its owned browser and finite listener close; do not restart it as live-room QA.
+
+## Metadata room scope follow-up
+
+Fresh post-icon source inspection finds language/tag reviews bind Content,
+generation/value/native Items but not the current room/doc. An identical-byte
+replacement can therefore accept an old proposal. A native facade regression
+reproduces old acceptance (6pass/1fail, old review returns true) in
+/tmp/ossie-metadata108-room-red.log. Bind review to a persistent facade room/doc
+identity, add actor/Project scope masking to the local hook, and fence obsolete
+handlers/focus. Keep changed-generation proposals explicitly retired until
+Discard; unchanged values must produce no transport flush. No SQL, schema,
+permission, retention or public policy changes. Native/hook regressions, bounded
+actual form browser tests and required workspace checks remain the acceptance path.
+
+Follow-up acceptance: persistent metadata facade now fences both replacement room
+objects and replacement documents on the same room, even with identical encoded
+state. No-op metadata returns success without a provider flush. Hook scope includes
+actor/Project; old callbacks cannot mutate, apply or discard a replacement proposal.
+Changed-generation proposals remain retained and disabled until explicit discard.
+Every form focus path checks current scope; root review additionally fixes direct
+Discard/Use-current/error-link focus, beyond deferred invalid focus.
+
+Final six-file focused suite passes56tests/412assertions in
+/tmp/ossie-metadata112-final-focused.log. Required final bun run check exits0 on
+handle37683 in /tmp/ossie-metadata112-final-workspace.log, existing bundle warnings.
+Owned finite GET-only fixture43327 imports actual metadata form/hook/facade with
+synthetic room controls, no database/auth/application routes. Browser confirms room
+and actor/Project replacement clears private proposals without a flush, same-room
+peer edit requires Review then Apply, and invalid language keeps literal text and
+focuses the current field. Root inspects desktop/narrow screenshots; narrow has
+no horizontal overflow. Scoped invalid form axe has22passes/0violations/0incomplete.
+Final rebuilt form is reloaded on the same confirmed-live handle; observable wait
+for the scheduled animation frame confirms current invalid focus. An immediate
+pre-frame focus observation is excluded. Browser/listener close after verification;
+fixture112 becomes terminal. Full authenticated editor/SQL acceptance is unchanged.
