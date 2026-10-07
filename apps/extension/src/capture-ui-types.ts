@@ -1,4 +1,4 @@
-import type { CaptureDestination } from '@ossie/shared';
+import type { CaptureDestination, DocumentAnnotation } from '@ossie/shared';
 
 /** Safe controller responses; no credentials or authenticated URLs reach the UI. */
 export type CaptureKind = "document" | "demo";
@@ -68,6 +68,8 @@ export type CaptureSelection = {
   altText: string;
   /** Document only; omission retains legacy inclusion. */
   includeSourceLink?: boolean;
+  /** Document only; staged marks are frozen when Finish is submitted. */
+  annotations?: DocumentAnnotation[];
 };
 export type CaptureFinishProposal = {
   title: string;

@@ -184,6 +184,31 @@ function finishRecord(): CaptureRecord {
  const value=record();
  return {...value,localState:'finalizing',finish:{operationId:uuid,proposal:{operationId:uuid,revision:1,destination:{type:'new',kind:'document'},title:'Reviewed steps',summary:'',actions:[{actionId:id,instruction:'Open references',altText:'References page'}]}}};
 }
+test('ordered annotation Finish proposals survive restart and cannot change during unknown recovery',async()=>{
+ const marks=[{id:targetId(21),type:'arrow',x:.8,y:.1,endX:.2,endY:.9,label:'  Follow <this> 🐙  '},
+  {id:targetId(22),type:'blur',x:.4,y:.4,width:.2,height:.1,label:'Visual blur'}];
+ for(const annotations of [undefined,[],marks]){
+  const f=fake(),store=new CaptureStorage(f.adapter),value=finishRecord();
+  if(annotations!==undefined)Object.assign(value.finish!.proposal.actions[0]!,{annotations});
+  const original=JSON.stringify(value);await store.save(value,null);
+  const restart=await new CaptureStorage(f.adapter).read({restart:true});expect(JSON.stringify(restart)).toBe(original);
+  expect(Object.hasOwn(restart!.finish!.proposal.actions[0]!,'annotations')).toBe(annotations!==undefined);
+  Object.assign(restart!.finish!.proposal.actions[0]!,{annotations:[{...marks[0]!,label:'Changed'}]});
+  await expect(store.save(restart!,uuid)).rejects.toThrow('Resolve the original pending operation');
+  expect(JSON.stringify(await store.read())).toBe(original);
+ }
+});
+test('malformed annotations and Demo annotations reject before device persistence',async()=>{
+ const mark={id:targetId(21),type:'box',x:0,y:0,width:1,height:1,label:'Whole image'};
+ for(const annotations of [undefined,null,[{...mark,width:0}],[mark,mark],[{...mark,label:'\uD800'}],[{...mark,type:'redaction'}]]){
+  const f=fake(),store=new CaptureStorage(f.adapter),value=finishRecord();Object.assign(value.finish!.proposal.actions[0]!,{annotations});
+  await expect(store.save(value,null)).rejects.toThrow();expect(f.writes).toHaveLength(0);
+ }
+ const value=finishRecord();value.scope.kind='demo';value.finish!.proposal.destination.kind='demo';
+ for(const annotations of [[],[mark]]){
+  Object.assign(value.finish!.proposal.actions[0]!,{annotations});expect(()=>validateCaptureRecord(value)).toThrow();
+ }
+});
 test('Finish source-link choice preserves absent legacy bytes and exact true/false across immutable save and restart', async()=>{
  for(const flag of [undefined,true,false]){
   const f=fake(),store=new CaptureStorage(f.adapter),value=finishRecord();

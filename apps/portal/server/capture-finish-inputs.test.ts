@@ -36,6 +36,47 @@ async function fixture(){
   close:()=>rm(root,{recursive:true,force:true})};
 }
 const reviewed=()=>[6,4].map(n=>({actionId:id(n),instruction:'  Reviewed '+n+'  ',altText:'  Accessible '+n+'  '}));
+test('reviewed Document marks survive verified original inputs and native Finish without changing captured pixels',async()=>{
+ const f=await fixture();try{
+  const marks=[
+   {id:id(21),type:'highlight' as const,x:.1,y:.2,width:.3,height:.2,label:'  Choose <Workspace> 🐙  '},
+   {id:id(22),type:'arrow' as const,x:.8,y:.1,endX:.2,endY:.9,label:'Follow this arrow'},
+   {id:id(23),type:'box' as const,x:0,y:0,width:1,height:1,label:'Whole screenshot'},
+   {id:id(24),type:'blur' as const,x:.4,y:.4,width:.2,height:.1,label:'Visual obscuring only'},
+  ];
+  const body={operationId:'1ea64a2c-5564-4e83-916f-5ef9a4c67268',revision:1,destination:{type:'new',kind:'document'},title:'Reviewed',summary:'',actions:reviewed()};
+  const legacy=JSON.stringify(finishProposal(body));
+  const raw=reviewed().map((row,index)=>({...row,annotations:index===0?marks:[]}));
+  const proposal=finishProposal({...body,actions:raw}),original=JSON.stringify([...f.actions]);
+  const inputs=await readCaptureFinishInputs(f.tx,f.storage,projectId,sessionId,proposal.actions,new AbortController().signal);
+  raw[0]!.annotations[0]!.label='Changed caller';
+  const result=buildCaptureDraft('document','Annotated','',inputs),draft=decodeDraft(result.state);
+  if(draft.kind!=='document')throw Error('Document required');
+  const first=draft.sections[0]!.blocks[0]!;if(first.type!=='step')throw Error('Step required');
+  expect(first.annotations).toEqual([{...marks[0]!,label:'  Choose <Workspace> 🐙  '},...marks.slice(1)]);
+  expect(first.assetId).toBe(id(3));expect(first.sourceUrl).toBe('https://example.test/action-6');
+  expect(draft.sections[0]!.blocks[1]).toMatchObject({annotations:[]});
+  expect(decodeDraft(result.state)).toEqual(result.canonical);
+  expect(JSON.stringify([...f.actions])).toBe(original);expect(await readMediaFile(f.storage,f.key,f.bytes.length)).toEqual(f.bytes);
+  expect(JSON.stringify(finishProposal(body))).toBe(legacy);
+  expect(JSON.stringify(proposal)).not.toBe(legacy);
+  expect(JSON.stringify(finishProposal({...body,actions:reviewed().map(row=>({...row,annotations:[]}))}))).not.toBe(legacy);
+  expect(()=>finishProposal({...body,destination:{type:'new',kind:'demo'},actions:proposal.actions})).toThrow(ApiError);
+  expect(()=>buildCaptureDraft('demo','Wrong kind','',inputs)).toThrow();
+ }finally{await f.close();}
+});
+
+test('invalid reviewed marks reject before screenshot reads rather than being silently dropped',async()=>{
+ const f=await fixture();try{
+  const mark={id:id(21),type:'highlight',x:.1,y:.2,width:.3,height:.2,label:'Choose workspace'};
+  for(const annotations of [undefined,null,{},[{...mark,width:0}],[{...mark,x:.9}],[{...mark,label:' '}],
+   [{...mark,label:'\uD800'}],[{...mark,type:'redaction'}],[{...mark,assetId:id(99)}],[mark,mark],
+   [{...mark,type:'arrow',endX:.3,endY:.4}],Array.from({length:201},()=>mark)]){
+   await rejects(()=>readCaptureFinishInputs(f.tx,f.storage,projectId,sessionId,reviewed().map(row=>({...row,annotations})),new AbortController().signal),422);
+   expect(f.calls).toEqual([]);
+  }
+ }finally{await f.close();}
+});
 test('source-link inclusion changes only the saved Document source, preserving immutable capture and legacy proposals',async()=>{
  const f=await fixture();try{
   const rows=JSON.stringify([...f.actions]),input=reviewed().map((row,index)=>({...row,includeSourceLink:index===1}));

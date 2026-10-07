@@ -81,5 +81,7 @@ export type Draft = DocumentDraft | DemoDraft;
 export type CaptureDraftInput = {
   assetId: string; width: number; height: number; instruction: string;
   altText: string; sourceUrl: string | null; click: { x: number; y: number };
+  /** Document only; supplied marks retain reviewed identity and source geometry. */
+  annotations?: DocumentAnnotation[];
 };
 export type DraftBootstrap = { state: Uint8Array; canonical: Draft };

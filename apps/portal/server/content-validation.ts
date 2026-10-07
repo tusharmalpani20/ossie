@@ -1,4 +1,5 @@
 import { ApiError } from "./core";
+import { DraftValidationError, validateDocumentAnnotations } from "@ossie/shared";
 import { captureOperationPattern, exactFields } from "./capture-validation";
 
 export const draftIdPattern = /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/;
@@ -57,15 +58,24 @@ export function reviewedCaptureActions(value: unknown) {
   if (!Array.isArray(value) || value.length < 1 || value.length > 200) throw new ApiError(422, "Review 1–200 confirmed actions.");
   const ids = new Set<string>();
   return value.map(raw => {
-    exactFields(raw, ["actionId", "instruction", "altText", "includeSourceLink"]);
+    exactFields(raw, ["actionId", "instruction", "altText", "includeSourceLink", "annotations"]);
     if (typeof raw.actionId !== "string" || !draftIdPattern.test(raw.actionId) || ids.has(raw.actionId)) throw new ApiError(422, "Review distinct confirmed actions from this capture.");
     ids.add(raw.actionId);
     if (typeof raw.instruction !== "string" || typeof raw.altText !== "string") throw new ApiError(422, "Review instruction and image accessibility text.");
     const instruction = raw.instruction.trim(), altText = raw.altText.trim();
     if (!instruction || instruction.length > 1000 || !altText || altText.length > 1000 || instruction.includes("\0") || altText.includes("\0")) throw new ApiError(422, "Use instruction and alt text of 1–1,000 characters.");
     if (Object.hasOwn(raw, "includeSourceLink") && typeof raw.includeSourceLink !== "boolean") throw new ApiError(422, "Choose whether to include the source link.");
+    let annotations;
+    if (Object.hasOwn(raw, "annotations")) {
+      try { annotations = validateDocumentAnnotations(raw.annotations); }
+      catch (error) {
+        if (error instanceof DraftValidationError) throw new ApiError(422, "Review valid source-relative screenshot annotations.");
+        throw error;
+      }
+    }
     // Legacy omission must stay absent: existing Finish receipts hash this exact shape.
-    return { actionId: raw.actionId, instruction, altText, ...(Object.hasOwn(raw, "includeSourceLink") ? { includeSourceLink: raw.includeSourceLink as boolean } : {}) };
+    return { actionId: raw.actionId, instruction, altText, ...(Object.hasOwn(raw, "includeSourceLink") ? { includeSourceLink: raw.includeSourceLink as boolean } : {}),
+      ...(Object.hasOwn(raw, "annotations") ? { annotations: annotations! } : {}) };
   });
 }
 export function finishProposal(body: Record<string, unknown>) {
@@ -78,5 +88,6 @@ export function finishProposal(body: Record<string, unknown>) {
   const kind = contentKind(body.destination.kind);
   const actions = reviewedCaptureActions(body.actions);
   if (kind === "demo" && actions.some(action => Object.hasOwn(action, "includeSourceLink"))) throw new ApiError(422, "Source links are supported for captured Document Steps.");
+  if (kind === "demo" && actions.some(action => Object.hasOwn(action, "annotations"))) throw new ApiError(422, "Screenshot annotations are supported for captured Document Steps.");
   return { operationId, revision: Number(body.revision), destination: { type: "new" as const, kind }, ...identity, actions };
 }

@@ -1,4 +1,4 @@
-import type { CaptureDestination } from '@ossie/shared';
+import type { CaptureDestination, DocumentAnnotation } from '@ossie/shared';
 export type CaptureKind = "document" | "demo";
 export type CaptureScope = {
   instanceId: string; origin: string; actorId: string; organizationId: string; projectId: string; kind: CaptureKind;
@@ -22,7 +22,7 @@ export type CaptureMetadata = {
 export type PendingCaptureAction = { operationId: string; metadata: CaptureMetadata; pngDataUrl: string };
 export type CaptureFinishProposal = {
   operationId: string; revision: number; destination: { type: "new"; kind: CaptureKind };
-  title: string; summary: string; actions: { actionId: string; instruction: string; altText: string; includeSourceLink?: boolean }[];
+  title: string; summary: string; actions: { actionId: string; instruction: string; altText: string; includeSourceLink?: boolean; annotations?: DocumentAnnotation[] }[];
 };
 export type CaptureRecord = {
   version: 1; scope: CaptureScope; createOperationId: string; serverReceipt: ServerCaptureReceipt | null;

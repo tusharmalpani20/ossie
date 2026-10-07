@@ -34,6 +34,27 @@ const captureInputs = () => [
   { assetId: ulid(), width: 800, height: 600, instruction: "First", altText: "First screen", sourceUrl: null, click: { x: 0, y: 1 } },
   { assetId: ulid(), width: 1200, height: 400, instruction: "Second", altText: "Second screen", sourceUrl: null, click: { x: 1, y: 0 } },
 ];
+test('capture bootstrap validates supplied Document marks and keeps ordered native annotation containers',()=>{
+ const marks=[{id:ulid(),type:'box' as const,x:0,y:0,width:1,height:1,label:'  Full source 🐙  '}];
+ const inputs=captureInputs().map(action=>({...action,annotations:marks}));
+ const result=buildCaptureDraft('document','Annotations','',inputs),doc=load(result.state);
+ try{
+  const blocks=doc.getMap('draft').get('blocks') as Y.Map<Y.Map<unknown>>;
+  const arrays=[...blocks.values()].map(block=>block.get('annotations'));
+  expect(arrays.every(array=>array instanceof Y.Array)).toBe(true);expect(arrays[0]).not.toBe(arrays[1]);
+  marks[0]!.label='Changed after bootstrap';
+  const canonical=decodeDraft(result.state);if(canonical.kind!=='document')throw Error('Expected Document');
+  expect(canonical.sections[0]!.blocks).toHaveLength(2);
+  for(const block of canonical.sections[0]!.blocks){
+   expect(block).toMatchObject({annotations:[{...marks[0]!,label:'  Full source 🐙  '}]});
+  }
+  for(const annotations of [undefined,null,[{...marks[0]!,width:0}],[{...marks[0]!,x:.5}],[marks[0],marks[0]]]){
+   expect(()=>buildCaptureDraft('document','Invalid','',[{...captureInputs()[0]!,annotations} as never])).toThrow(DraftValidationError);
+  }
+  expect(()=>buildCaptureDraft('demo','Invalid','',inputs)).toThrow(DraftValidationError);
+  expect(()=>buildCaptureDraft('demo','Invalid','',[{...captureInputs()[0]!,annotations:[]}])).toThrow(DraftValidationError);
+ }finally{doc.destroy();}
+});
 function load(state: Uint8Array) { const doc = new Y.Doc(); Y.applyUpdate(doc, state); return doc; }
 function record(root: Y.Map<unknown>, name: string, id?: string): Y.Map<unknown> {
   const records = root.get(name) as Y.Map<unknown>;
