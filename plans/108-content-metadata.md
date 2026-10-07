@@ -257,3 +257,40 @@ bun run check exits0 in /tmp/ossie-metadata108-reader-workspace.log; existing bu
 warnings remain. Owned browser ossie-reader-language108-oct7 and listener43321
 were closed normally. This is composed local semantic/render proof, not actual
 public Link/HTTP/SQL or all theme/zoom/touch acceptance. Cover/icon remains separate.
+
+## Cover model and protection prerequisite
+
+Optional Document/Demo covers now decode as strict copied plain image references
+{assetId, altText, decorative?:true}; IDs remain ULIDs and accessible nondecorative
+images require a nonblank literal description (maximum1000 UTF-16 units, no NUL or
+malformed Unicode). Extra/inherited/accessor/symbol/native-container fields are
+rejected. Null defaults, schema version and canonical null payloads remain
+unchanged. Native duplication preserves cover payload independently.
+
+Covers enter retainedDraftAssets (Draft/history), duplicateMedia (verified-original
+copy/create claims) and both publication-readiness asset sets. Document Restore
+collects cover-only/reused originals with a named Document cover location; Demo
+Restore also counts and names Demo cover. Existing retained-claim/hash/full-image
+verification is reused. Both Publish reviewMedia paths require the cover's exact
+same-Project Draft claim and verified immutable original before proceeding, with
+an existing generic422 failure while selection remains unavailable.
+
+Canonical comparison still refuses changed covers. Native raw comparison now
+also freezes cover winning Item identity for both kinds, including null/equal
+rewrite and away/back. Locale/tag admission remains supported and existing tests
+pass. This is deliberately a prerequisite: no cover setter/selection controls,
+emoji icon, reader/publication-response parser, rendered cover/export or named
+Publish cover issue/repair UI is enabled here. Those paths must be integrated
+before allowing an author to select a cover. No migration is needed for existing
+Draft/history/publication media reference kinds.
+
+Meaningful model decoding, asset-collector and canonical-equal native-ownership
+regressions failed before the corresponding changes. Root fresh8-file focused
+suite passes45tests/358assertions in /tmp/ossie-cover108-root-focused.log; required
+bun run check exits0 in /tmp/ossie-cover108-root-workspace.log with existing bundle
+warnings. Source review checked mandatory claim/original verification and root
+reviewed changes. The Demo missing-claim test uses a modeled absent SQL row and
+proves the blocker/count only; actual SQL cross-Project/missing original Publish,
+atomic claims, Replace/Clear/Undo/peer preservation and end-to-end release
+acceptance remain unexecuted. No application/runtime/browser/SQL/migration was
+started for this cover prerequisite. All commits remain local; no push claimed.

@@ -39,6 +39,7 @@ export function documentPublicationReadiness(
     substantiveBlockCount: 0,
   };
   const assets = new Set<string>();
+  if (draft.cover) assets.add(draft.cover.assetId);
   for (const section of draft.sections) {
     for (const block of section.blocks) {
       counts.blockCount++;

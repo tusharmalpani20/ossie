@@ -131,6 +131,20 @@ async function latest(tx: TransactionSQL, scope: Scope) {
 async function reviewMedia(tx: TransactionSQL, storage: MediaStorage, scope: Scope, draft: DemoDraft) {
   const issues: DemoPublicationReviewIssue[] = [];
   const cache = new Map<string, Awaited<ReturnType<typeof verifiedLibraryScreenshot>> | null>();
+  // Covers are not authorable yet, but trusted saved sources must never Publish
+  // an unclaimed or unreadable original merely because blocks/Screens verify.
+  if (draft.cover) {
+    const assetId = draft.cover.assetId;
+    const claim = (await tx`SELECT asset_id FROM media_references WHERE asset_id=${assetId} AND project_id=${scope.projectId}
+      AND reference_kind='draft' AND reference_id=${scope.id}`)[0];
+    try {
+      if (!claim) throw new ApiError(422, 'Demo cover image is unavailable.');
+      cache.set(assetId, await verifiedLibraryScreenshot(tx, storage, scope.projectId, assetId));
+    } catch (error) {
+      if (!(error instanceof ApiError)) throw error;
+      throw new ApiError(422, 'Demo cover image is unavailable. Review its source before publishing.');
+    }
+  }
   for (const chapter of draft.chapters) for (const screen of chapter.screens) {
     const { assetId } = screen;
     if (!cache.has(assetId)) {

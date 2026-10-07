@@ -18,6 +18,7 @@ export async function verifyDemoRestoreMedia(tx: TransactionSQL, storage: MediaS
     return `Chapter “${chapter.chapter.title}” (record ${chapters.indexOf(chapter) + 1}) · Screen ${position}: ${title}${record.deleted || chapter.deleted ? " · retained hidden" : ""}`;
   }
   const locations = new Map<string, typeof snapshot.screens>();
+  if (snapshot.draft.cover) locations.set(snapshot.draft.cover.assetId, []);
   // Native retained records include hidden Screens and hidden Chapter children.
   // Each distinct original is decoded once, but every recorded geometry is checked.
   for (const record of snapshot.screens)
@@ -34,7 +35,7 @@ export async function verifyDemoRestoreMedia(tx: TransactionSQL, storage: MediaS
         available = screens.every(record => record.screen.width === original.width && record.screen.height === original.height);
       } catch { /* Return only authorized Screen labels, never storage paths. */ }
     }
-    if (!available) missing.push({ assetId, screenTitles: screens.map(label) });
+    if (!available) missing.push({ assetId, screenTitles: [...(snapshot.draft.cover?.assetId === assetId ? ["Demo cover"] : []), ...screens.map(label)] });
   }
   return { required: locations.size, available: locations.size - missing.length, missing };
 }

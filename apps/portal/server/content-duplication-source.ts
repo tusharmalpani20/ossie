@@ -27,6 +27,7 @@ export function duplicateMedia(draft: Draft) {
     if (dimensions) asset.dimensions.push(dimensions);
     assets.set(id, asset);
   };
+  if (draft.cover) add(draft.cover.assetId, false);
   if (draft.kind === 'document') for (const section of draft.sections) for (const block of section.blocks) {
     if (block.type === 'step' && block.assetId !== null) add(block.assetId, false);
     if (block.type === 'gif') add(block.assetId, true);

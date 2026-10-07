@@ -1,3 +1,4 @@
+import { documentRestoreMediaLocations } from "./document-restore-media-locations";
 import { retainedDraftAssets } from "./draft-media-references";
 import { verifiedLibraryScreenshot } from "./document-screenshot";
 import type { SQL, TransactionSQL } from "bun";
@@ -94,17 +95,7 @@ async function verifyOriginals(tx: TransactionSQL, storage: MediaStorage, row: R
   if (row.kind === "demo") return verifyDemoRestoreMedia(tx, storage, row.projectId, sourceHistoryId, snapshot);
   const requested = snapshot.draft;
   if (requested.kind !== "document") throw unavailableContent();
-  const titles = new Map<string, string[]>();
-  for (const record of snapshot.steps) {
-    if (record.step.assetId === null) continue;
-    titles.set(record.step.assetId, [...(titles.get(record.step.assetId) ?? []), record.step.title]);
-  }
-  const gifAssets = new Set(snapshot.gifs.map(record => record.gif.assetId));
-  for (const record of snapshot.gifs) {
-    const section = requested.sections.find(section => section.blocks.some(block => block.id === record.id));
-    const label = section ? `GIF in ${section.title}` : 'Retained GIF';
-    titles.set(record.gif.assetId, [...(titles.get(record.gif.assetId) ?? []), label]);
-  }
+  const {titles, gifAssets} = documentRestoreMediaLocations(snapshot);
   const missing: DocumentRestoreMedia["missing"] = [];
   // Read sequentially under the Project lock. Immutable retained originals use
   // their durable size, not today's potentially lowered upload allowance.
@@ -117,9 +108,9 @@ async function verifyOriginals(tx: TransactionSQL, storage: MediaStorage, row: R
       try {
         const bytes = await readMediaFile(storage, asset.original_key, asset.size);
         available = bytes.byteLength === asset.size && createHash("sha256").update(bytes).digest("hex") === asset.sha256.toLowerCase();
-        if (available && gifAssets.has(assetId)) {
+        if (available && (gifAssets.has(assetId) || requested.cover?.assetId === assetId)) {
           const verified = await verifiedLibraryScreenshot(tx, storage, row.projectId, assetId);
-          available = verified.mimeType === "image/gif";
+          available = !gifAssets.has(assetId) || verified.mimeType === "image/gif";
         }
       }
       catch { /* Saved Step/GIF locations identify the authorized recovery blocker. */ }

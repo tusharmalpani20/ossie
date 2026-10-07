@@ -22,6 +22,7 @@ export function demoPublicationReadiness(draft: DemoDraft): DemoPublicationReadi
   const issues: DemoPublicationReadinessIssue[] = [];
   const counts = { chapterCount: draft.chapters.length, screenCount: 0, overlayCount: 0, mediaCount: 0 };
   const assets = new Set<string>();
+  if (draft.cover) assets.add(draft.cover.assetId);
   if (!draft.title.trim()) issues.push({ code: 'title-required', location: { field: 'title' } });
   for (const chapter of draft.chapters) {
     for (const screen of chapter.screens) {

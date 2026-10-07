@@ -59,8 +59,10 @@ code that is present and mounted. This audit starts no application/SQL/browser.
    runtime acceptance remain unfinished. Reader authored text/alt and portaled presentation now use saved locale with
    English interface labels. HTML and native tagged PDF preserve it; Markdown
    records it without changing literal guide/media bytes. These bounded checks
-   do not prove full release acceptance. Cover/icon
-   and Demo cover authoring remain unfinished. Working title/summary already exist. PDF's
+   do not prove full release acceptance. Cover model/protection/copy/Publish/Restore collections now include strict
+   image references, with raw cover edits still frozen. Cover/icon
+   authoring, rendered covers/exports, named repair and actual SQL acceptance
+   remain unfinished. Working title/summary already exist. PDF's
    title cover-page option is a different implemented feature.
 Organization home (plan106) and Project home (plan107) now mount authorized totals,
 recent private work and existing creation/resource paths. Project Capture opens

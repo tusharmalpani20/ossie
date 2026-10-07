@@ -55,6 +55,21 @@ function text(value: unknown, min: number, max: number): string {
   return result;
 }
 function literal(value: unknown, expected: unknown) { if (value !== expected) invalidDraft(); }
+/** A cover is a copied plain image reference, never a URL or native container. */
+export function validateDraftCover(value: unknown): import("./draft-types").DraftCover | null {
+  if (value === null) return null;
+  if (!value || typeof value !== "object" || Array.isArray(value) || Object.getPrototypeOf(value) !== Object.prototype) return invalidDraft();
+  const keys = Reflect.ownKeys(value);
+  if (keys.some(key => typeof key !== "string" || !["assetId", "altText", "decorative"].includes(key)) ||
+    !Object.hasOwn(value, "assetId") || !Object.hasOwn(value, "altText") ||
+    keys.some(key => !Object.hasOwn(Object.getOwnPropertyDescriptor(value, key)!, "value"))) return invalidDraft();
+  const input = value as Record<string, unknown>;
+  const assetId = draftId(input.assetId), altText = input.altText;
+  if (typeof altText !== "string" || altText.length > 1000 || altText.includes("\0") || /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(altText)) return invalidDraft();
+  if (Object.hasOwn(input, "decorative") && input.decorative !== true || input.decorative !== true && !altText.trim()) return invalidDraft();
+  return {assetId, altText, ...(input.decorative === true ? {decorative:true as const} : {})};
+}
+
 /** Saved language tags are canonical and never treated as executable locale data. */
 function documentLocale(value: unknown): string {
   if (typeof value !== "string" || !value.length || value.length > 80 || !/^[A-Za-z0-9-]+$/.test(value)) return invalidDraft();
@@ -300,7 +315,7 @@ export function materializeDraft(doc: Y.Doc): Draft {
   map(root, kind === "document"
     ? ["schemaVersion", "kind", "title", "summary", "locale", "cover", "icon", "tags", "sectionOrder", "sections", "blocks"]
     : ["schemaVersion", "kind", "title", "summary", "cover", "chapterOrder", "chapters", "screens", "overlays"]);
-  literal(root.get("schemaVersion"), 1); literal(root.get("cover"), null);
+  literal(root.get("schemaVersion"), 1); const cover = validateDraftCover(root.get("cover"));
   const title = text(root.get("title"), 1, 255), summary = text(root.get("summary"), 0, 2000);
   if (!title.trim()) return invalidDraft();
   const used = new Set<string>();
@@ -410,7 +425,7 @@ export function materializeDraft(doc: Y.Doc): Draft {
       return { id, title: text(section.get("title"), 1, 255), blocks };
     });
     ensureUsed(sectionRecords, usedSections); ensureUsed(blockRecords, usedBlocks);
-    result = { schemaVersion: 1, kind, title, summary, locale, cover: null, icon: null, tags, sections };
+    result = { schemaVersion: 1, kind, title, summary, locale, cover, icon: null, tags, sections };
   } else {
     const chapterRecords = records(root.get("chapters")), screenRecords = records(root.get("screens")), overlayRecords = records(root.get("overlays"));
     const chapterIds = ordered(root.get("chapterOrder"), chapterRecords);
@@ -468,7 +483,7 @@ export function materializeDraft(doc: Y.Doc): Draft {
     });
     ensureUsed(chapterRecords, usedChapters); ensureUsed(screenRecords, usedScreens); ensureUsed(overlayRecords, usedOverlays);
 
-    result = { schemaVersion: 1, kind, title, summary, cover: null, chapters };
+    result = { schemaVersion: 1, kind, title, summary, cover, chapters };
   }
   const encoder = new TextEncoder();
   const inactiveBytes = (inactiveGuides.length ? encoder.encode(JSON.stringify(inactiveGuides)).byteLength : 0) + (inactiveChapters.length ? encoder.encode(JSON.stringify(inactiveChapters)).byteLength : 0) + (inactiveScreens.length ? encoder.encode(JSON.stringify(inactiveScreens)).byteLength : 0) + (inactiveGifs.length ? encoder.encode(JSON.stringify(inactiveGifs)).byteLength : 0) + (inactiveDividers.length ? encoder.encode(JSON.stringify(inactiveDividers)).byteLength : 0) + (inactiveHeaders.length ? encoder.encode(JSON.stringify(inactiveHeaders)).byteLength : 0) + (inactiveText.length ? encoder.encode(JSON.stringify(inactiveText)).byteLength : 0)
