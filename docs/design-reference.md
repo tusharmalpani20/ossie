@@ -1121,3 +1121,20 @@ current/proposed comparison and fixed Cancel/Save or unavailable-Cancel/Check
 follow shared dialog/control anatomy. These are static references; native synthetic
 component and controller acceptance and its limits are in plan109. Runtime uses
 larger shared controls and internal scrolling instead of shrinking comparison text.
+
+## Card lifecycle and outbound playback — slice109
+
+Duplicate desktop `0GqtUPx1Vv` / narrow `DvVcROtbtH`; Delete desktop
+`ycDO6_RONH` / narrow `9mSntBvQ8R` were personally screenshot reviewed by root.
+Full rich body and owned button remain visible in the review; self-Screen copy
+remaps to the copy, changed start and missing inbound destinations stay explicit,
+and retained Undo/history is separate from unchanged Publications. Mounted
+reviews keep title and action/recovery rows fixed around a scrolling full payload.
+
+Outbound Welcome playback desktop `1vhN0f1VXr` / narrow `42Mo6O7fR8` were
+personally screenshot reviewed by root. Readable URL and visible new-tab cue
+precede the single owned action, with existing player navigation. Current fonts,
+semantic purple-led styling and original octopus branding remain aligned.
+Static frames do not prove navigation or analytics. Plan109 records mounted
+component checks, disabled/readiness behavior and remaining authenticated,
+theme/device and distribution acceptance limits.

@@ -395,3 +395,56 @@ warnings). Final fixture build35484 exits0 and diff check passes. No new tests
 mirror the layout; actual mounted browser inspection covers this reversible UI
 increment. PostgreSQL, authenticated lifecycle and broader acceptance boundaries
 above remain unchanged. No database mutation, migration, push or deployment.
+
+### Outbound card playback disclosure
+
+Source audit identifies a mounted card playback gap: its one outbound action
+becomes an anchor, but the full URL and visible new-tab indication are omitted
+when the generic Screenshot instruction panel is skipped. The custom aria-label
+also overrides the hidden new-tab text. Existing Demo authoring requires readable
+outbound destination and a clear external-link indication. Add those disclosures
+in the shared card stage only when its playback resolver supplies an external
+URL; include the new-tab cue in the accessible name. Keep one explicit action,
+safe URL resolution, disabled/readiness behavior, normal-flow card layout and
+existing safe rel/referrer policy. Do not change routing, data, roles, publication
+or analytics semantics. Inspect matching desktop/narrow Doop references first,
+then verify the rendered disclosure/anchor and native narrow playback without
+opening the external destination. No SQL or application writes.
+
+Root inspects supporting published-player `7kLrK0qqke` / `V_P_Ui8sU0`, then the
+dedicated outbound card desktop `1vhN0f1VXr` / narrow `42Mo6O7fR8` actual Doop
+screenshots. Dedicated frames show readable destination/new-tab copy before one
+owned action, current fonts/tokens and original branding. Static sources are in
+`/tmp/ossie-card109-external-playback-design/`; they do not prove interaction.
+
+Rendered regression first fails two actual component cases for absent visible
+disclosure; its accessible label also lacks the new-tab cue. Shared DemoCardStage
+now adds the destination paragraph and names the new tab in that action's label.
+Disabled playback retains disclosure without href; retained reviews and internal
+actions do not invent outbound links. Focused rendered/playback/public grammar
+checks pass9tests/62assertions. Additional actual client controller/history tests
+cover both card kinds through copy/delete/native body Undo/Redo, retained exact
+object identity and prior peer prose. Modeled inverse409 followed by explicit Skip
+does not permit hidden-body Undo or consume native history. Root strengthened
+identity assertions to `toBe`; combined suite passes31tests/400assertions across
+seven files in `/tmp/ossie-card109-outbound-history-root.log`. Modeled receipts and
+409 do not establish PostgreSQL inverse authorization.
+
+Fresh finite GET-only fixture122 at43337 mounts actual DemoPlayback. Root inspects
+desktop1280×800/narrow390×844 renders: literal URL wraps with no horizontal
+overflow, exactly one outbound anchor exposes the authored accessible name plus
+new-tab cue, `_blank`, `noopener noreferrer`, `no-referrer`; no image is fetched.
+No outbound destination was opened. Withheld verification removes href and
+disables the action while retaining readable disclosure. Native Skip arrives at
+Finish with completionfalse/callbacks0; keyboard activation of its owned Finish
+sets completiontrue/callbacks1. This verifies component callbacks, not persisted
+public analytics. Narrow outbound axe reports32passes/0violations/0incomplete;
+errors are empty and final live fixture API requests0. Owned browser closes and
+listener9198 stops0; no terminal fixture was restarted or extended. Captures and
+scan live in `/tmp/ossie-card122-outbound/`. Authenticated Publish/Link/embed/media,
+broader editor/theme/zoom/touch and durable analytics acceptance remain pending.
+
+Required final `bun run check` exits0 on88024 in
+`/tmp/ossie-card109-outbound-workspace-final.log`; existing bundle-size warnings
+remain. Final fixture build63486 exits0. Diff check passes. This checkpoint adds
+no database mutation, migration, outbound activation, push or deployment.
