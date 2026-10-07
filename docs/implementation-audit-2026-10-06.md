@@ -19,8 +19,12 @@ Plan087 now additionally passes actual both-kind lifecycle HTTP/socket/SQL check
 same blank Draft/history and permits reconnect, exact recovery separates historical
 receipt/current state, management fences refuse invalid writes, and an injected
 late owner failure rolls back all transition writes. This supersedes earlier
-source-only claims for those specific paths. Populated media/public/purge/expiry
-and concurrent edit/authority races remain outside that bounded evidence.
+source-only claims for those specific paths. Populated media now additionally has
+actual both-kind capture→Delete→Restore acceptance: Draft/history, Media Asset/
+reference rows and original/thumbnail hashes remain unchanged, referenced assets
+refuse removal and restored rooms reconnect. The combined suite passes6 tests/136
+assertions. Public/purge/expiry and concurrent edit/authority races remain outside
+that bounded evidence.
 
 Plan110 additionally mounts Document annotation tools in extension CaptureReview,
 with explicit local Apply/Cancel, Undo/Redo, labels, checked resized-preview/source

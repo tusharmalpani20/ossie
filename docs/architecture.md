@@ -456,7 +456,17 @@ Migration056 gives both fixed-kind Link rows a latest-state Audit pointer withou
 
 [Slice087](../plans/087-content-lifecycle.md) separates managed deletion metadata from ordinary active Draft authority. Checked shared/request/client boundaries preserve one exact operation UUID, separate saved outcomes from current state, and clear private editor/recovery facts on denial. Active-only SQL prerequisites have isolated regression evidence; management Delete/Restore libraries have bounded memory-only browser evidence.
 
-Lifecycle migration, atomic state/Audit/receipt stores, recovery collection SQL and room retirement remain prepared source with runtime acceptance pending. Recovery descriptors use a common timestamp, literal query, requested/effective pagination and managed-marker counts; returned rows require sealed state and predecessor checks. Counts never grant Restore. Actual database authority, source conservation, races, rollback and distribution pause/reactivation remain required. The plan records owned fixture closeout and narrower UI/pager/accessibility limits; this is not whole lifecycle or deployment acceptance.
+Lifecycle migration and private Delete/Restore now have bounded actual PostgreSQL,
+HTTP and collaboration acceptance in plan087. Blank and capture-populated
+Document/Demo transitions retain native Draft/history and protected original/
+thumbnail media, retire loaded rooms and permit reconnect after Restore. Exact
+historical recovery separates the saved receipt from current state; injected late
+owner failure rolls back state/Audit/receipt/Project writes. Recovery descriptors
+use a common timestamp, literal query, requested/effective pagination and managed
+marker counts; returned rows require sealed state and predecessor checks. Counts
+never grant Restore. Public pause/reactivation, expiry/purge, queued edits and real
+lease/session races remain unverified. This is not whole lifecycle or deployment
+acceptance; the plan records exact fixture cleanup and bounded UI coverage.
 
 
 ## Existing-Draft capture choice preparation — slice088

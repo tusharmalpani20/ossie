@@ -83,7 +83,36 @@ or remote push occurs. These are blank private Drafts: populated media, immutabl
 Publications/public recovery, expiry, purge/stripped receipts and actual queued
 edit/Delete or concurrent session/lease races remain required acceptance.
 
-Status: partial local implementation and bounded client evidence. Slice086 has checked local implementation and bounded read-only browser evidence; two synthetic public-Link writes and fixture cleanup await explicit authorization. Strict portal request dispatch is checked locally; lifecycle stores and room integration remain prepared source, with no accepted end-to-end mutation or UI claim.
+## Populated media acceptance plan — 2026-10-07
+
+Extend the real lifecycle HTTP/socket fixture with an owned temporary media root.
+Use real extension authorization, PNG capture and new-content Finish for both
+kinds. Pin native Draft/history/metadata, Media Asset rows, original/thumbnail hashes
+and Draft/history references. Delete must retire the loaded room, deny ordinary
+Content reads and retain every pin; the retained asset must refuse Library removal.
+Restore and historical Delete recovery must preserve the same pins and allow a
+new provider. Close all owned listeners/providers/schema/media. No Publication,
+public Link, purge, external write or unrelated fixture cleanup. This closes a
+private populated-media gap, not public recovery, expiry or concurrent-edit races.
+
+The final combined runtime suite passes6 tests/136 assertions in
+`/tmp/ossie-lifecycle-media-087-runtime-final.log`. Both populated cases create actual
+capture images/typed Drafts, then preserve full Draft/history rows, author metadata,
+Media Asset/reference rows and original/thumbnail hashes through Delete, Restore
+and historical recovery. Fresh asset revision1 is asserted before reference-
+protected Library removal returns409, distinguishing it from a stale revision.
+Actual loaded providers close4004 and restored providers sync. Independent read-only
+review finds no blocking fixture or assertion issue; its protection observation is
+addressed by the revision assertion. Publication/Link/capture-row conservation,
+expiry/purge and queued-edit/authority races are outside this evidence.
+Required `bun run check` exits0 in `/tmp/ossie-lifecycle-media-087-workspace.log`;
+the final affected portal typecheck also exits0. Both runs close owned resources.
+Final media root `/tmp/ossie-lifecycle-media-087-T22Ce3` and schema
+`ossie_lifecycle_http_087_be5f4ee14cae40098dbe36a2530dd60c` are independently confirmed
+absent after teardown. No main-schema/public/external action or unrelated cleanup.
+
+Status: partial local implementation with bounded real HTTP/socket/database and
+client evidence. Public distribution, purge and broader race acceptance remain.
 
 ## Purpose and settled rules
 
