@@ -82,7 +82,12 @@ export class CaptureTransport {
         if (preview && response.ok) {
             if (response.headers.get('content-type')?.split(';')[0] !== 'image/webp')
                 throw new CaptureError('The screenshot preview could not be confirmed.');
-            return boundedBytes(response, 512 * 1024);
+            const width = response.headers.get('X-Ossie-Source-Width'), height = response.headers.get('X-Ossie-Source-Height');
+            const dimension = (value: string | null) => value !== null && /^[1-9][0-9]{0,4}$/.test(value) && Number(value) <= 32768;
+            if ((width !== null || height !== null) && (!dimension(width) || !dimension(height)))
+                throw new CaptureError('The screenshot source geometry could not be confirmed.');
+            return { bytes: await boundedBytes(response, 512 * 1024),
+                ...(width !== null && height !== null ? { source: { width: Number(width), height: Number(height) } } : {}) };
         }
         const bytes = await boundedBytes(response, 512 * 1024);
         let data: Record<string, unknown>;
@@ -100,10 +105,11 @@ export class CaptureTransport {
     async preview(scope: CaptureScope, sessionId: string, actionId: string) {
         if (!captureId(sessionId) || !captureId(actionId))
             throw new CaptureError('Choose a confirmed action.');
-        const bytes = await this.response(scope, `/api/extension/capture-sessions/${sessionId}/actions/${actionId}/thumbnail`, undefined, true) as Uint8Array;
+        const preview = await this.response(scope, `/api/extension/capture-sessions/${sessionId}/actions/${actionId}/thumbnail`, undefined, true) as { bytes: Uint8Array; source?: { width: number; height: number } };
+        const bytes = preview.bytes;
         let text = '';
         for (let offset = 0; offset < bytes.length; offset += 8192)
             text += String.fromCharCode(...bytes.subarray(offset, offset + 8192));
-        return { dataUrl: 'data:image/webp;base64,' + btoa(text) };
+        return { dataUrl: 'data:image/webp;base64,' + btoa(text), ...(preview.source ? { source: preview.source } : {}) };
     }
 }

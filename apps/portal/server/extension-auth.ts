@@ -123,7 +123,11 @@ export async function extensionRoutes(db: SQL, storage: MediaStorage, request: R
     }
     const auth = await db.begin(tx => sessionByDigest(tx, credentialDigest, origin));
     const preview = await capturePreviewRoutes(db, storage, request, auth, identity, origin);
-    if (preview) { for (const [key, value] of headers) preview.headers.set(key, value); return preview; }
+    if (preview) {
+      for (const [key, value] of headers) preview.headers.set(key, value);
+      if (headers.has('Access-Control-Allow-Origin')) preview.headers.set('Access-Control-Expose-Headers', 'X-Ossie-Source-Width, X-Ossie-Source-Height');
+      return preview;
+    }
     const recents = await recentContentRoutes(db, request, auth);
     if (recents) { for (const [key, value] of headers) recents.headers.set(key, value); return recents; }
     const finish = await captureFinishRoutes(db, storage, request, auth, identity, origin);

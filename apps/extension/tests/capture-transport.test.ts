@@ -13,6 +13,19 @@ function setup(fetcher: typeof fetch) { (globalThis as unknown as {
     chrome: unknown;
 }).chrome = { permissions: { contains: async () => true } }; globalThis.fetch = fetcher; return new CaptureTransport(async () => ({ scope, credential: 'synthetic-independent-credential' })); }
 const discovery = () => Response.json({ instance: { id: scope.instanceId, origin: scope.origin }, protocol: { major: 1 } });
+test('private preview carries original geometry independently of thumbnail bytes and rejects partial or invalid geometry',async()=>{
+ for(const values of [['1600','900'],['32768','1'],[null,null],['800',null],[null,'600'],['0','600'],['1.5','600'],['0800','600'],['32769','600']]){
+  let requests=0;const headers=new Headers({'Content-Type':'image/webp'});
+  if(values[0]!==null)headers.set('X-Ossie-Source-Width',values[0]!);
+  if(values[1]!==null)headers.set('X-Ossie-Source-Height',values[1]!);
+  const transport=setup((async()=>++requests===1?discovery():new Response(new Uint8Array([1,2,3]),{headers})) as typeof fetch);
+  try{
+   if(values[0]===null&&values[1]===null)expect(await transport.preview(scope,'00000000000000000000000005','00000000000000000000000006')).toEqual({dataUrl:'data:image/webp;base64,AQID'});
+   else if(values[0]==='1600'||values[0]==='32768')expect(await transport.preview(scope,'00000000000000000000000005','00000000000000000000000006')).toEqual({dataUrl:'data:image/webp;base64,AQID',source:{width:Number(values[0]),height:Number(values[1])}});
+   else await expect(transport.preview(scope,'00000000000000000000000005','00000000000000000000000006')).rejects.toThrow('geometry');
+  }finally{restore();}
+ }
+});
 test('same-origin replacement instance never receives a pending credential or proposal', async () => {
     const seen: string[] = [];
     const transport = setup((async (input, options) => { seen.push(String(input)); expect(new Headers(options?.headers).has('Authorization')).toBe(false); return Response.json({ instance: { id: '00000000000000000000000099', origin: scope.origin }, protocol: { major: 1 } }); }) as typeof fetch);
