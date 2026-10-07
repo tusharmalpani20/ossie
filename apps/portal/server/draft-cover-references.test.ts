@@ -29,7 +29,7 @@ test('cover originals enter distinct Draft/history, visible copy and Publication
   }
 });
 
-test('valid cover payload stays forbidden in raw collaboration for both kinds', () => {
+test('valid cover payload passes shape admission while save verifies its original', () => {
   for (const kind of ['document','demo'] as const) {
     const doc=new Y.Doc();
     try {
@@ -37,7 +37,7 @@ test('valid cover payload stays forbidden in raw collaboration for both kinds', 
       const before=collaborationScratch(initial.state);
       doc.getMap('draft').set('cover',{assetId:coverId,altText:'Cover image'});
       const after=collaborationScratch(Y.encodeStateAsUpdate(doc));
-      expect(supportedCollaborationChange(before.draft, after.draft)).toBe(false);
+      expect(supportedCollaborationChange(before.draft, after.draft)).toBe(true);
     } finally {doc.destroy();}
   }
 });
@@ -63,7 +63,7 @@ test('Restore includes cover-only originals and independently names a reused scr
   }finally{doc.destroy();}
 });
 
-test('raw canonical-equal cover rewrite and away/back cannot change native ownership', () => {
+test('native cover metadata may rewrite ownership; reviewed client proposals fence stale Items', () => {
   for(const kind of ['document','demo'] as const) for(const covered of [false,true]) for(const mode of ['same','roundtrip']) {
     const doc=new Y.Doc();
     try {
@@ -75,7 +75,7 @@ test('raw canonical-equal cover rewrite and away/back cannot change native owner
       doc.getMap('draft').set('cover',original);
       const after=collaborationScratch(Y.encodeStateAsUpdate(doc));
       expect(after.draft).toEqual(before.draft);
-      expect(()=>assertRawDraftRecords(before,after)).toThrow();
+      expect(()=>assertRawDraftRecords(before,after)).not.toThrow();
     }finally{doc.destroy();}
   }
 });

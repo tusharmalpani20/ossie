@@ -3,8 +3,9 @@ import * as Y from "yjs";
 import { draftId, draftString, invalidDraft, validateDemoHighlightText } from "./draft-validation";
 import { editDocumentStepSource } from "./document-step-source";
 import { getVisibleDemoTextNote } from "./demo-text-note-editing";
+import { editDraftCover } from "./draft-cover-editing";
 import { editDocumentMetadata } from "./document-metadata-editing";
-import type { DocumentMetadata } from "./draft-types";
+import type { DocumentMetadata, DraftCover } from "./draft-types";
 
 export type DraftLabelPath =
   | { type: "draft"; field: "title" | "summary" }
@@ -145,6 +146,11 @@ export class ActorDraftUndo {
   editDocumentMetadata(expected: DocumentMetadata, value: DocumentMetadata) {
     this.stopCapturing();
     try { return editDocumentMetadata(this.doc, expected, value, this.origin); }
+    finally { this.stopCapturing(); }
+  }
+  editCover(expected: DraftCover | null, value: DraftCover | null) {
+    this.stopCapturing();
+    try { return editDraftCover(this.doc, expected, value, this.origin); }
     finally { this.stopCapturing(); }
   }
   undo() { this.stopCapturing(); return this.manager.undo(); }

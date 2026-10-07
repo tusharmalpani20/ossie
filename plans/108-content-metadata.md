@@ -447,3 +447,56 @@ contrast acceptance is not claimed. Evidence under
 /tmp/ossie-cover108-publish-dialog-oct7/{document,demo}-{desktop,narrow-settled}.png
 and {document,demo}-a11y.json. The owned browser/listener closed normally; cohort
 is terminal. Actual SQL/publication POST and full-editor repair remain unverified.
+
+## Cover authoring save/history integration plan
+
+Implement Document/Demo cover edits as isolated native metadata transactions,
+like reviewed locale/tags, rather than adding a second operation-receipt family
+for one scalar field. Expected saved cover, Content/kind/generation and winning
+native Item fence proposals; explicit Apply/Clear is one actor group. Scratch
+preflight preserves aggregate limits before local mutation. Existing actor Undo
+must preserve unrelated peer labels and refuse conflicting cover ownership.
+
+Server admission will permit strict cover references only after adding full
+same-Project original verification inside the existing authorized room transaction,
+before any state/history/Audit/media write. Storage is passed explicitly from the
+owned collaboration service; absent storage cannot authorize a non-null cover
+change. Null Clear needs no image read. Saved history keeps previous cover originals
+protected; current cover enters existing Draft/history claims. The Audit summary
+records only cover change, not alt text/asset IDs. Published content stays immutable.
+
+Use one shared Project Library chooser and alt/decorative/local proposal form in
+both Draft inspectors, with peer/generation review, disconnected/pending locking,
+invalid focus, explicit discard and existing navigation/history/Publish guards.
+Cover repair review links focus this control after it mounts. Use existing shared
+UI controls; no crop/editor is added. Actual SQL/browser co-edit acceptance remains
+separate from modeled row/native and client-only tests, within the standing runtime
+permission boundary. Do not apply migration067 or run previously denied cohorts.
+
+## Native cover save/history checkpoint
+
+Shared reviewed Apply/Clear now uses one isolated actor Undo group, strict copied
+cover values and scratch retained-byte preflight. The client facade fences Content,
+kind, generation, room identity and the winning native Item, and refuses unresolved,
+unready, denied or unsynced rooms. Different, equal and away/back peer cover writes
+stale the proposal; real native inverse preflight preserves unrelated peer text and
+refuses cover supersession without consuming history. No-op writes emit no flush.
+
+Native server admission now permits this metadata field. Inside the existing
+session/tenant/Project/Content transaction it verifies the selected same-Project
+original's retained byte size, SHA and complete decoded oriented dimensions before
+reference/state/history/Audit persistence. Clear null requires no original read.
+Absent storage or unavailable originals cannot authorize a changed non-null cover.
+Audit history names a cover edit without storing asset IDs or descriptions in the
+summary; existing saved history protects prior originals.
+
+Focused root suite43tests/333assertions passes in
+/tmp/ossie-cover108-native-root-final.log. Owned temporary original tests exercise
+hash, dimensions and truncated-byte rejection and a valid original larger than the
+current upload cap, stopping at retained-reference validation; these are modeled
+row/native and real file/decode checks, not PostgreSQL transaction acceptance.
+Required bun run check exits0 in /tmp/ossie-cover108-native-workspace-final.log.
+An earlier check ran while the UI agent's hook file was unfinished and failed its
+missing import; the final check passes. No application SQL, migration, authenticated
+runtime or push was attempted. Cover chooser and mounted browser acceptance remain
+a separate checkpoint; emoji icon remains unimplemented.

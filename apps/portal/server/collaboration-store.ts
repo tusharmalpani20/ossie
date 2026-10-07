@@ -21,6 +21,8 @@ import { ApiError, assertCurrentSession, authenticatedMutation, type Session } f
 import { contentAccess } from "./content-store";
 import { unavailableContent } from "./content-validation";
 import { protectMediaReference } from "./media-assets";
+import { verifiedLibraryScreenshot } from "./document-screenshot";
+import type { MediaStorage } from "./media-storage";
 import { assertRawDraftRecords } from "./collaboration-records";
 import { supportedCollaborationChange, collaborationChanges } from "./collaboration-differences";
 
@@ -100,7 +102,7 @@ export async function loadCollaborationDraft(db: SQL, auth: Session, contentId: 
     return { ...current, revision: row.revision, changed: false, identity: who };
   });
 }
-export async function commitCollaborationUpdate(db: SQL, auth: Session, contentId: string, generation: number, update: Uint8Array, expectedRevision: number, assertOwner?: () => Promise<void>): Promise<CollaborationDraft> {
+export async function commitCollaborationUpdate(db: SQL, auth: Session, contentId: string, generation: number, update: Uint8Array, expectedRevision: number, assertOwner?: () => Promise<void>, storage?: MediaStorage): Promise<CollaborationDraft> {
   checkScope(contentId, generation);
   if (!(update instanceof Uint8Array) || !update.byteLength) throw invalid();
   if (update.byteLength > DRAFT_MAX_STATE_BYTES) throw new ApiError(413, "This Draft update exceeds the supported size.");
@@ -111,6 +113,16 @@ export async function commitCollaborationUpdate(db: SQL, auth: Session, contentI
     const previous = collaborationScratch(new Uint8Array(row.encoded_state)), current = collaborationScratch(previous.state, update);
     assertRawDraftRecords(previous,current);
     if (current.draft.kind !== row.kind || current.draft.schemaVersion !== row.schema_version || !supportedCollaborationChange(previous.draft, current.draft)) throw invalid();
+    // Cover selection and native inverses must verify a scoped original before
+    // any state/history/Audit write. Clearing a broken cover remains possible.
+    if (current.draft.cover && JSON.stringify(previous.draft.cover) !== JSON.stringify(current.draft.cover)) {
+      if (!storage) throw new ApiError(422, "Cover image could not be verified. Choose an available Project image.");
+      try { await verifiedLibraryScreenshot(tx, storage, row.project_id, current.draft.cover.assetId); }
+      catch (error) {
+        if (!(error instanceof ApiError)) throw error;
+        throw new ApiError(422, "Cover image could not be verified. Choose an available Project image.");
+      }
+    }
     const receipt = await persistCollaborationDraft(tx, auth, contentId, generation, row, previous, current,
       "content.draft.edited", collaborationChanges(previous.draft, current.draft));
     // Ownership may be lost while tenant/content locks or SQL writes wait. Keep

@@ -182,6 +182,7 @@ export const DOCUMENT_HISTORY_EDIT_FIELDS = [
   { key: "guidePositions", kind: "count", singular: "Guide position edited", plural: "Guide positions edited" },
   { key: "title", kind: "boolean", singular: "Title edited", plural: "Title edited" },
   { key: "summary", kind: "boolean", singular: "Summary edited", plural: "Summary edited" },
+  { key: "cover", kind: "boolean", singular: "Cover image edited", plural: "Cover image edited" },
   { key: "documentLocale", kind: "boolean", singular: "Document language edited", plural: "Document language edited" },
   { key: "documentTags", kind: "boolean", singular: "Document tags edited", plural: "Document tags edited" },
   { key: "sectionLabels", kind: "count", singular: "Section title edited", plural: "Section titles edited" },

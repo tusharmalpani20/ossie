@@ -120,9 +120,6 @@ function assertIntegratedIdentities(previous: Records, current: Records) {
   try {
     Y.applyUpdate(before, previous.state);
     Y.applyUpdate(after, current.state);
-    // Covers remain unsupported native edits, including canonical-equal rewrites.
-    const oldCover = before.getMap("draft")._map.get("cover"), nextCover = after.getMap("draft")._map.get("cover");
-    if (!oldCover || !nextCover || oldCover.id.client !== nextCover.id.client || oldCover.id.clock !== nextCover.id.clock) throw invalid();
     // Language and string tags are mutable native metadata. Keep the original
     // list container so replacement cannot sever actor history or peer ownership.
     if (previous.sections.length) sameIntegratedType(before.getMap("draft").get("tags"), after.getMap("draft").get("tags"));

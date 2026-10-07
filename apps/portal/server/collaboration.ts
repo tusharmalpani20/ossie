@@ -307,7 +307,7 @@ export async function createCollaboration(db: SQL, origin?: string, storageOptio
       try {
         await lease!.check();
         const receipt = await commitCollaborationUpdate(db, context.auth, context.contentId, context.generation, payload,
-          entry.revision, () => liveConnectionOwner(context));
+          entry.revision, () => liveConnectionOwner(context), storage);
         entry.revision = receipt.revision;
       } catch { throw denied(); }
     },
