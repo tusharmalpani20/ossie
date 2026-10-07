@@ -323,6 +323,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     if (!cta || !screen || insertionDisabled || loadedScreen !== screen.id) return;
     collaboration.boundary(); collaboration.dismissDemoCtaSave(); setNotice("");
     setCtaSettings({ctaId:cta.id,screenId:screen.id,rect:{...cta.rect}});
+    if ('cardKind' in screen) setCtaSettingsReview(true);
   }
   function openCtaDeletion() {
     if(!cta||insertionDisabled)return;
@@ -608,7 +609,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
         {notePlacement ? <DemoCtaPlacementPanel kind="Text note" rect={notePlacement.rect} disabled={moving||collaboration.stale||!collaboration.connected||!collaboration.synced||loadedScreen!==notePlacement.screenId}
           onCancel={cancelNotePlacement} onReview={()=>setNoteReview(true)} /> : highlightSettings ? <DemoCtaPlacementPanel kind="Highlight" rect={highlightSettings.rect} editingTitle={highlight?.title??"Highlight"} disabled={moving||!collaboration.connected||!collaboration.synced||loadedScreen!==highlightSettings.screenId}
           onCancel={cancelHighlightSettings} onReview={()=>setHighlightSettingsReview(true)} /> : highlightPlacement ? <DemoCtaPlacementPanel kind="Highlight" rect={highlightPlacement.rect} disabled={moving||!collaboration.connected||!collaboration.synced||loadedScreen!==highlightPlacement.screenId}
-          onCancel={cancelHighlightPlacement} onReview={()=>setHighlightReview(true)} /> : ctaSettings ? <DemoCtaPlacementPanel rect={ctaSettings.rect} editingTitle={cta?.title??"CTA"} disabled={moving||!collaboration.connected||!collaboration.synced||loadedScreen!==ctaSettings.screenId}
+          onCancel={cancelHighlightPlacement} onReview={()=>setHighlightReview(true)} /> : ctaSettings && screen && !('cardKind' in screen) ? <DemoCtaPlacementPanel rect={ctaSettings.rect} editingTitle={cta?.title??"CTA"} disabled={moving||!collaboration.connected||!collaboration.synced||loadedScreen!==ctaSettings.screenId}
           onCancel={cancelCtaSettings} onReview={()=>setCtaSettingsReview(true)} /> : ctaPlacement ? <DemoCtaPlacementPanel rect={ctaPlacement.rect} disabled={moving||!collaboration.connected||!collaboration.synced||loadedScreen!==ctaPlacement.screenId}
           onCancel={cancelCtaPlacement} onReview={()=>setCtaReview(true)} /> : guidePlacement ? <DemoGuidePlacementPanel point={guidePlacement.point} disabled={moving || !collaboration.connected || !collaboration.synced || loadedScreen !== guidePlacement.screenId}
           onCancel={cancelGuidePlacement} onReview={() => setGuideReview(true)} /> : <section className="workspace-card demo-inspector"><h2>{screen?.id === active?.id ? "Screen details" : active?.id === chapter?.id ? "Chapter details" : active?.title}</h2>
@@ -661,7 +662,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
           {textNote && <Button variant="danger" disabled={insertionDisabled} onClick={openNoteDeletion}>Delete Text note</Button>}
           {highlight && <Button id={`demo-edit-highlight-${highlight.id}`} ref={editHighlightTrigger} variant="neutral" disabled={insertionDisabled||loadedScreen!==screen?.id} onClick={openHighlightSettings}>Edit Highlight</Button>}
           {highlight && <Button variant="danger" disabled={insertionDisabled} onClick={openHighlightDeletion}>Delete Highlight</Button>}
-          {cta && screen && !('cardKind' in screen) && <Button ref={editCtaTrigger} variant="neutral" disabled={insertionDisabled||loadedScreen!==screen?.id} onClick={openCtaSettings}>Edit position &amp; action</Button>}
+          {cta && screen && <Button ref={editCtaTrigger} variant="neutral" disabled={insertionDisabled||loadedScreen!==screen?.id} onClick={openCtaSettings}>{'cardKind' in screen?'Edit action':'Edit position & action'}</Button>}
           {cta && screen && !('cardKind' in screen) && <Button variant="danger" disabled={insertionDisabled} onClick={openCtaDeletion}>Delete CTA</Button>}
           {!guide && guidePosition.error && <p className="form-error" role="alert">{guidePosition.error}</p>}
           {navigation && <DemoNavigationIssues draft={draft} issues={navigation.issues} />}
@@ -718,7 +719,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
       onRect={rect=>setCtaSettings(previous=>previous?{...previous,rect}:null)} onPrepare={collaboration.reviewDemoCtaSave}
       onSave={async(id,before,after,revision)=>{
         await collaboration.changeDemoCtaSave(id,before,after,revision);
-        setSelected(id);focusInserted.current={id,type:"cta"};setNotice("CTA position, style and action saved.");
+        setSelected(id);focusInserted.current={id,type:"cta"};setNotice(screen && 'cardKind' in screen?'Card button style and action saved.':'CTA position, style and action saved.');
       }} onCheck={()=>void collaboration.checkDemoCtaSave()} onReview={collaboration.dismissDemoCtaSave}
       onClose={saved=>{
         if (!saved) { cancelCtaSettings(); return; }
