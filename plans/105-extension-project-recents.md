@@ -82,3 +82,11 @@ then the20-second UI deadline returns error/Retry while both capture controls re
 usable. Final browser/static close normally; runner49842 exits0. Independent review
 confirms authority/late-scope/UI retirement boundaries; the millisecond ordering
 issue was corrected before the final required check. Scoped diff check passes.
+
+Actual PostgreSQL/HTTP follow-on is now verified in
+[plan113](113-overview-recents-database-acceptance.md), local `a73bd98`: real Bearer
+exchange, cookie-only denial, minimal six-row mixed-kind receipts, publication
+truth, millisecond/ID ordering and tenant/member/lifecycle/session denial pass.
+Root combined10/231 and required workspace checks pass. Owned schema/media are
+removed; main remains071. This supersedes the missing actual query proof above;
+installed extension and full App-shell/browser acceptance remain separate.

@@ -1,6 +1,6 @@
 # Home overview and extension recents database acceptance
 
-Status: bounded acceptance in progress; no new UI or permission rule.
+Status: bounded PostgreSQL/HTTP acceptance verified; no new UI or permission rule.
 
 ## Purpose
 
@@ -44,3 +44,36 @@ on every path. Root reruns affected tests and bun run check, independently verif
 cleanup/main ledger and reviews results before small local commits. Do not claim
 full App shell, installed extension, native browser permission/restart, all themes/
 zoom/touch, concurrent authority races or release readiness from this SQL slice.
+
+## Verified result — 8 October 2026
+
+Local `a73bd98` adds the actual-route cohort, passing1 test/111 assertions; root independently runs
+it plus the three existing modeled boundary files, passing10 tests/231 assertions.
+Required bun run check and portal typecheck pass. No product defect, production
+edit, dependency or migration is needed.
+
+Two Organizations and four declared access roles verify inherited Admin access
+without a direct Project row, direct Member access, Organization-only empty scope,
+foreign tenant/Project generic denial and post-removal denial. All three actual
+queries return correct minimal DTOs, including both published kinds and blank
+counts. Seven active target rows produce exactly six; explicitly owned reversed
+microsecond timestamps verify wire-millisecond ordering with descending-ID ties.
+Declared target totals are4 Documents/3 Demos/2 retained assets/2 active Links;
+Admin Organization totals are2 Projects/5 Documents/4 Demos/4 members. Managed
+deleted Content/Project and revoked/actually expired Links are excluded. Real
+extension authorization/exchange admits Bearer reads and refuses cookie-only
+access; explicit owned session expiry denies both portal and extension reads.
+
+Read-only checks preserve exact rows across19 selected application tables,
+including native Draft/History/Audit, media, Publications/Links and capture state/
+operations. Session last-seen and collaboration lease are outside these pins.
+Root independently confirms all owned schemas/media directories absent and main
+ledger71 unchanged. Logs: `/tmp/ossie-overview-recents-root-113.log`,
+`/tmp/ossie-overview-recents-workspace-113.log` and
+`/tmp/ossie-overview-recents-cleanup-113.log`. Agent final evidence is
+`/tmp/ossie-overview-recents-settled.log`.
+
+This supersedes the missing actual query/schema acceptance in plans105–107.
+Full App-shell creation/recovery, installed extension, native permission/restart,
+lock-wait authority races and broader design/accessibility/release gates remain
+separate. All checkpoints are local; the complete goal continues.

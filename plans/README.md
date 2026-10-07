@@ -358,3 +358,11 @@ analytics and old/fresh extension server credentials pass. All four disposable
 databases/private env/archive/media roots are removed; main remains071. This does
 not establish TLS/proxy, clean installation or installed extension acceptance.
 The complete application goal continues with small local checkpoints.
+
+## Actual home/recents queries — slice113
+
+[Plan113](113-overview-recents-database-acceptance.md), local `a73bd98`, now passes
+real PostgreSQL/HTTP authority/totals/minimal mixed-kind receipts for105–107.
+Root10/231 and required workspace checks pass; owned schema/media are removed and
+main stays071. Full App-shell creation/recovery, native extension and broader
+design/release acceptance remain separate. The complete goal continues.

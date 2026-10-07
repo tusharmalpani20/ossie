@@ -81,6 +81,13 @@ The main ledger071 and prior unchanged original row hashes supersede the histori
 missing lifecycle-column/migration restriction below. Local migration/test authority
 is resolved; native acceptance and remote checkpoint boundaries remain separate.
 
+Plan113 now closes the actual SQL/query acceptance gap for105–107: real cookie
+Organization/Project overviews and bearer extension recents, declared role/tenant/
+lifecycle totals, six-row millisecond/ID ordering, minimal DTOs and19-table read-only
+pins pass. Root combined10/231, workspace checks and independent cleanup pass,
+local `a73bd98`. Full App-shell creation/recovery and installed extension remain
+separate; successful schema migration is no longer the only database evidence.
+
 | Area | Current evidence | Remaining acceptance limits |
 | --- | --- | --- |
 | Accounts and Organizations | [API](../apps/portal/server/api.ts), [entry UI](../apps/portal/src/Entry.tsx), [app routing](../apps/portal/src/App.tsx): signup/signin/signout, random database sessions, Organization creation/switch, copied invitations | Historical entry/team browser/SQL records plus fresh121 signup/Organization setup; complete fresh cross-state regression remains separate. |
@@ -197,8 +204,8 @@ bounded component checks are separate from actual database/creation acceptance.
   No remote checkpoint or production-ready release is claimed.
 - **Local database schema:** the approved main upgrade now reaches071 with private
   validated backups and unchanged original row hashes. The lifecycle columns are
-  present. Fresh actual recents/home query/browser acceptance remains separate
-  from successful schema migration.
+  present. Plan113 now verifies actual recents/home queries and HTTP authority;
+  full App-shell/browser creation/recovery remains separate.
 
 ## Evidence and ongoing work
 

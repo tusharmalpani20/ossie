@@ -946,3 +946,13 @@ and archive/media roots are removed, with main ledger71 unchanged. This is local
 synthetic restore evidence; TLS/proxy, clean installation/upgrade/rollback and
 installed extension/browser release acceptance remain separate. No backup UI or
 online-backup capability was added. The complete goal continues with local commits.
+
+Home/recents actual database follow-on [plan113](../plans/113-overview-recents-database-acceptance.md)
+now passes real Organization/Project overview and bearer extension recents queries:
+local `a73bd98`, root10/231, required workspace checks and independent cleanup.
+Inherited Admin/direct Member/Organization-only access, active-only totals,
+mixed canonical counts, publication truth, minimal six-row millisecond/ID ordering,
+generic tenant/lifecycle/member/session denials and19-table read-only pins pass.
+The old missing lifecycle-column/actual SQL gate in105–107 is superseded. Full
+App-shell creation/recovery, native extension and broader design/release acceptance
+remain separate; main stays071 and all owned schemas/media are absent.

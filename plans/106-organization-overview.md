@@ -97,3 +97,10 @@ ossie-overview106-final closed normally; no live fixture or SQL resource remains
 Project overview activity/create-capture, richer capture review, existing-content
 capture, Demo crop/cards and metadata remain in the feature audit. No push or full
 release acceptance is claimed.
+
+Actual PostgreSQL/HTTP follow-on in [plan113](113-overview-recents-database-acceptance.md)
+now passes inherited Admin/direct Member/Organization-only/foreign/deleted scopes
+and exact active totals/minimal recent labels. Local `a73bd98`, root combined10/231
+and required workspace checks pass; owned schema/media are removed, main071.
+This supersedes the historical missing-column/SQL acceptance restriction above.
+Full App-shell creation/recovery and broader design/release checks remain separate.

@@ -109,3 +109,11 @@ The final delayed Project switch settled with six Studio-only recent titles and
 no retained Website Redesign rows, with zero refused write attempts. All three
 owned browser sessions and finite static listeners were closed normally; no SQL
 resources were started for this slice.
+
+Actual PostgreSQL/HTTP follow-on in [plan113](113-overview-recents-database-acceptance.md)
+now verifies empty/mixed active totals, canonical counts/publication truth, six-row
+ordering, retained media, eligible Link counts and lifecycle/member/session/tenant
+denials. Local `a73bd98`, root combined10/231 and required workspace checks pass.
+Owned schemas/media are removed; main071. The historical missing-column/SQL gate
+above is superseded. Full ProjectScreen creation/recovery, installed extension,
+lock-wait authority races and wider design/release acceptance remain separate.
