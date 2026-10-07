@@ -53,9 +53,12 @@ code that is present and mounted. This audit starts no application/SQL/browser.
    Apply and native admission now integrate with the collaboration hook and existing
    atomic history/Audit persistence. Original tags container and other structure
    remain guarded; native ownership reviews reject peer changes, including equal
-   values and round trips. Actual database/socket acceptance and the metadata form
-   remain unfinished; cover/icon
-   and Demo cover are still fixed null. Working title/summary already exist. PDF's
+   values and round trips. The mounted metadata form now retains local proposals, requires peer review,
+   validates literal values, and guards navigation/Publish/history. Client-only
+   desktop/narrow browser acceptance passes; actual database/socket and full-editor
+   runtime acceptance remain unfinished. Packaged HTML declares the saved locale;
+   other reader/export language presentation, cover/icon
+   and Demo cover remain unfinished (covers/icons are still fixed null). Working title/summary already exist. PDF's
    title cover-page option is a different implemented feature.
 Organization home (plan106) and Project home (plan107) now mount authorized totals,
 recent private work and existing creation/resource paths. Project Capture opens

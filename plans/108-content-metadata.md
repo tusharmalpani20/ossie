@@ -148,3 +148,48 @@ fresh HTML archive suite passes9tests/53assertions in
 /tmp/ossie-metadata108-html-current.log. Required bun run check exits0 in
 /tmp/ossie-metadata108-current-workspace.log (existing bundle warnings remain).
 Reader/PDF/Markdown language presentation and cover/icon remain separate work.
+
+## Mounted metadata proposals and client-only browser acceptance
+
+The Document editor now mounts shared Language/Tags controls above its outline.
+Typing stays local; explicit Apply validates canonical language and literal tag
+lines. Blank/trailing lines and duplicate tags remain visible invalid proposals.
+Proposals survive outline changes, disable navigation/Publish/history/lifecycle
+and structural actions, and cannot be reported as saved. Existing explicit leave
+and discard paths clear them. Peer metadata changes show current values separately
+and require explicit review before Apply. A changed generation disables the old
+proposal; another Content clears it. Null authorized context masks saved/proposed
+values. Existing native facade readiness/pending/history gates still apply.
+
+Actual Doop screenshot inspection covered populated desktop HGF9FFFsKF and narrow
+7U4aSl2lFF, empty 5uM2q_lH5L/bm8FgbAFrB, failed save acToprI-fy/VBzrUZgPYU,
+and invalid control atlas e3GY5vueEQ/MUEFjDlK-F. No dedicated metadata frame is
+present; the form uses the shared control, theme, invalid and narrow anatomy.
+The multi-field summary was added after browser verification exposed its absence.
+It links to both invalid fields, supports keyboard Enter and preserves submit's
+first-invalid focus without changing URL/history.
+
+Fresh bounded client-only fixture /tmp/ossie-metadata108-oct7 used the actual
+component, hook, reviewed facade and actor command against in-memory Yjs. It had
+no application routes, authentication, database, socket or proxy, and rejected
+application fetches. Owned GET-only listener43320 and named browser
+ossie-metadata108-oct7 were closed normally after checks; no old cohort restarted.
+Normal browser input showed zero native updates/flushes on typing. A peer change
+preserved proposals and disabled Apply; explicit review then Apply produced one
+metadata transaction/one provider flush and preserved literal Unicode/punctuation.
+Invalid two-field input produced no native updates/flushes, retained raw input and
+focused Language. The summary Tags link focused Tags by keyboard with no hash
+change. Outline-switch and navigation guards were modeled fixture controls, not
+proof of the full DraftEditor navigation path. Disconnect preserved proposals and
+disabled Apply; retired room removed private form values; another Content removed
+the proposal; generation change disabled old input/Apply.
+
+Screenshots summary-desktop.png (1280x800 viewport) and summary-narrow.png
+(390x844 viewport) were actually inspected under the fixture directory. Narrow
+DOM overflow was false. Read-only axe checks report zero violations/incomplete at
+both widths (a11y-desktop.json/a11y-narrow.json). Required bun run check exits0 in
+/tmp/ossie-metadata108-ui-workspace.log; existing bundle warnings remain.
+Source review covered mounted guards and readiness. These component and in-memory
+checks are not authoritative socket/SQL, full-editor inverse/Skip, immutable
+Publication, all themes/zoom/touch or release acceptance. Cover/icon/Demo cover and
+other reader/export language presentation remain outstanding.
