@@ -136,3 +136,80 @@ batch Undo, Project-purge FK acceptance and broader cancellation/timing cases re
 pending. Extension broker/UI, frozen restart recovery, actual desktop/narrow Doop
 comparison and installed-extension capture acceptance remain. Retake is separate.
 This is a server foundation checkpoint, not completed extension redaction or Ossie.
+
+## Protected extension recovery continuation — 2026-10-08
+
+Extend frozen Finish with an optional receipt UUID for both kinds/destinations,
+preserving exact legacy absence and already persisted UUID casing. Introduce an
+optional capture-local redaction record with one immutable pending UUID/proposal
+and at most200 latest confirmed results, distinct by original action. Persist no
+additional pixels. Pending copies are separate from unconfirmed screenshots and
+Finish; creation cannot start while either is unresolved. Strict local shape,
+copied storage reads and bounded quotas do not establish server asset ownership.
+Every network outcome/selection must still resolve exact server scope/digest.
+
+Fixed transport methods canonicalize and copy intent before asynchronous work,
+hash it with WebCrypto, validate exact receipt envelopes and recheck the original
+current credential after successful bounded JSON/image reads. Credentials and
+arbitrary fetch paths stay out of UI messages. A timeout or malformed success is
+unknown; exact GET never silently resends POST. Retain pending bytes on failure,
+and restore original actor/instance authority before recovery. Review selections
+are explicit and separate from immutable created Library copies.
+
+Before mounting broker/controllers, add admission regression for a status GET
+while its original POST body is still being streamed. The actor/UUID lock must
+cover body consumption before tenant locks, so Check cannot report false absence.
+Use the current capture-action lock order and durable reservation strategy.
+
+Actual UI references inspected by the bounded read-only agent: capture review
+`TwL6wYsiqf`/`ZnfBexRmB-`, Document confirmation `9EaSdrcNaZ`/`kmkfKgQujj`,
+definite failure `OzKYslh8QH`/`D8s8ik4QEb`, and shared state atlas
+`a6GKor2wn8`/`Dc6xm_pXb_`. Document-specific Step-save copy cannot describe capture
+creation/selection or unknown outcomes. Capture-specific confirmation/result/Check
+adaptations are still required before UI implementation. Shared single-region
+source geometry must additionally support downscaled capture thumbnails without
+treating thumbnail size as source geometry. No browser/UI acceptance is claimed yet.
+
+## Protected extension primitives result — 2026-10-08
+
+The streamed Request regression first fails for the intended false absence:
+actual API body reading begins, the second login's real HTTP Check returns200/null,
+and the first request later creates201. Actor/UUID serialization now starts before
+body consumption and before tenant locks, following capture upload admission.
+The corrected test returns the same committed receipt only after the held body
+finishes. This uses a modeled Request stream and real authorization/API/PostgreSQL;
+it does not establish native network cancellation timing. Final full server cohort
+passes12 tests/433 assertions in `/tmp/ossie-capture-redaction-stream-green.log`.
+The source defect/fix checkpoint is `596ec52`.
+
+Shared transient intent validation copies strict data before asynchronous work
+without invoking accessors; canonical bytes remain exact. Protected recovery storage
+keeps one pending proposal and a bounded unique result map, rejects simultaneous
+unconfirmed screenshot/Finish and freezes pending bytes/results during recovery.
+Stored result shape cannot independently attest original ownership or proposal
+digest; fresh server resolution remains mandatory. Frozen Finish now round-trips
+redaction references for new/existing Document/Demo and refuses replacement of an
+unknown proposal. Legacy absence and already saved UUID casing remain exact.
+
+Fixed transport Create/Check and operation-bound preview methods validate copied
+intent, compute WebCrypto digests, check strict response envelopes and recheck
+the captured original credential after bounded successful JSON/WebP reads.
+Credential replacement withholds the result; explicit authority failures retain
+their status. Malformed/unconfirmable successes remain unknown. GET never
+automatically resends POST. Existing original preview/JSON authority lookup behavior
+is unchanged. These tests model Chrome permissions/fetch, not installed capture.
+
+Final root client/shared native run passes81 tests/947 assertions across8files in
+`/tmp/ossie-capture-redaction111-client-native.log`. Required `bun run check` exits0
+in `/tmp/ossie-capture-redaction111-client-workspace.log`, with existing bundle
+advisories. Independent cleanup confirms no owned redaction schema/media remains;
+main ledger stays70. Local checkpoints: `e409a6e` (intent copying), `07e7c54`
+(storage/frozen Finish), `df931dd` (transport). The unrelated destination-choice
+test edit remains unstaged. No deployment or remote push occurs.
+
+The production CaptureController/background do not yet invoke these primitives or
+expose redaction state. The next step is to compose pending persistence before POST,
+GET-only Check, exact result acceptance, action/session/auth retirement, derivative
+preview selection and Finish/Resume gating, then mount Doop-reviewed capture
+controls. Do not treat the storage grammar as an active runtime recovery flow or
+as authority to select a Library image. UI and native acceptance remain incomplete.

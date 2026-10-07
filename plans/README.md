@@ -13,6 +13,13 @@ is wired through shared inputs; its redaction-specific live-service acceptance i
 pending. Extension broker/UI, frozen recovery and installed capture remain targets.
 Migration071 is tested only in disposable schemas; commits remain local.
 
+The continuation prepares strict bounded recovery storage, immutable Finish
+references and fixed redaction transport with late authority checks. Root native
+client checks pass81/947; required checks pass. A reproduced streamed-body false
+absence is corrected and the full server cohort passes12/433. These primitives
+remain unmounted in the production controller/broker/UI; plan111 records exact
+scope and the next runtime composition. Main migration ledger remains70.
+
 ## Demo Text notes — slice102 (persistence acceptance pending)
 
 [Plan102](102-demo-text-notes.md) records implemented rich-note modeling, retained

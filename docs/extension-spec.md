@@ -25,6 +25,14 @@ with original action/media identities preserved. The installed extension broker,
 review controls and frozen restart recovery do not yet select these copies. This
 server foundation does not complete review-time redaction or retake.
 
+The same slice now prepares strict optional capture-local redaction recovery,
+frozen Finish references and fixed Create/Check/private-preview transport methods.
+Modeled tests cover copied pending intent, bounded unique receipts, legacy bytes,
+exact response scope and late credential changes. The production controller/broker
+does not yet invoke these methods or gate pending redactions; no review control
+can select a copy. The server additionally serializes exact Check behind its
+original streamed request body, with a reproduced real SQL regression and fix.
+
 [Slice110](../plans/110-capture-review-annotations.md) carries ordered Document
 Highlight/Box/Arrow/visual Blur annotations through strict Finish parsing,
 verified original screenshot inputs, native Draft bootstrap and protected frozen
