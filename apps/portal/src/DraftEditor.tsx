@@ -336,7 +336,9 @@ function DocumentDraftEditor({
     : screenshotFlow.preparing
       ? "Preparing screenshot review · Wait before deleting this Document"
     : moving
-      ? collaboration.gif.pending || collaboration.gif.unknown
+      ? collaboration.captureBatch.pending || collaboration.captureBatch.unknown
+        ? "Capture history awaiting confirmation · Editing paused"
+        : collaboration.gif.pending || collaboration.gif.unknown
         ? gifDeletion.preparing ? "Reviewing GIF position" : "GIF change awaiting confirmation"
         : collaboration.divider.pending || collaboration.divider.unknown
         ? dividerDeletion.preparing ? "Reviewing Divider position" : "Divider change awaiting confirmation"
