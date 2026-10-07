@@ -1,3 +1,6 @@
+import { createDraftSectionHistoryActions } from "./draft-section-history-actions";
+import { DraftCaptureBatchController } from "./draft-capture-batch-controller";
+import { DraftCaptureBatchIntake } from "./draft-capture-batch-intake";
 import { createDraftDemoTextNoteSaveActions } from "./draft-demo-text-note-save-actions";
 import type { DraftDemoTextNoteSaveController } from "./draft-demo-text-note-save-controller";
 import { createDraftDemoTextNoteActions } from "./draft-demo-text-note-actions";
@@ -47,7 +50,6 @@ import {
   decodeDraft,
   getDraftLabel,
   getDocumentBody,
-  documentSectionRecords,
   type DocumentSectionPlacement,
   type DocumentBlockPlacement,
   type Draft,
@@ -57,7 +59,6 @@ import { api, ApiError } from "./api";
 import {
   DraftSessionHistory,
   type HistoryDirection,
-  type SectionLifecycleHistory,
 } from "./draft-session-history";
 import { DraftModernSectionController } from "./draft-modern-section-controller";
 import { DraftSectionController } from "./draft-section-controller";
@@ -86,6 +87,7 @@ export function labelKey(path: DraftLabelPath) {
 export function useDraftCollaboration(
   receipt: ContentReceipt,
   onAccessLost: () => void,
+  actorUserId: string,
 ) {
   const [view, setView] = useState<View>(initial);
   const runtime = useRef<{
@@ -94,6 +96,8 @@ export function useDraftCollaboration(
     provider: HocuspocusProvider;
     undo: ActorDraftUndo;
     history: DraftSessionHistory;
+    captureBatches: DraftCaptureBatchController;
+    captureBatchIntake: DraftCaptureBatchIntake;
     redactions: DraftRedactionController;
     attachments: DraftAttachmentController;
     removals: DraftRemovalController;
@@ -157,6 +161,8 @@ export function useDraftCollaboration(
     let replacements: DraftReplacementController;
     let annotations: DraftAnnotationController;
     let moves: DraftMoveController;
+    let captureBatches: DraftCaptureBatchController;
+    let captureBatchIntake: DraftCaptureBatchIntake;
     let texts: DraftTextController;
     let steps: DraftStepController;
     let demoScreens: DraftDemoScreenController;
@@ -185,6 +191,8 @@ export function useDraftCollaboration(
         setView(previous => ({
           ...previous,
           sourceReady: false,
+          captureBatch: generationOperationView(captureBatches, initial.captureBatch),
+          captureBatchSource: { ...initial.captureBatchSource },
           demoScreen: generationOperationView(demoScreens, initial.demoScreen),
           demoScreenReplacement: generationOperationView(demoScreenReplacements, initial.demoScreenReplacement),
           demoChapter: generationOperationView(demoChapters, initial.demoChapter),
@@ -255,6 +263,8 @@ export function useDraftCollaboration(
         redo: history.redo.length,
         historyBusy: history.busy,
         historyUnavailable: history.unavailable,
+        captureBatch: generationOperationView(captureBatches, initial.captureBatch),
+        captureBatchSource: captureBatchIntake ? { ...captureBatchIntake.view } : { ...initial.captureBatchSource },
         redaction: redactions ? { ...redactions.view } : { ...initial.redaction },
         attachment: attachments ? { ...attachments.view } : { ...initial.attachment },
         removal: removals ? { ...removals.view } : { ...initial.removal },
@@ -298,6 +308,8 @@ export function useDraftCollaboration(
       // Retire already-started reads before they can publish a generation change.
       authoritySequence++;
       if (runtime.current) runtime.current.denied = true;
+      captureBatchIntake?.destroy();
+      captureBatches?.destroy();
       redactions?.destroy();
       attachments?.destroy();
       removals?.destroy();
@@ -340,6 +352,8 @@ export function useDraftCollaboration(
           deny();
         } else if (current.content.generation !== receipt.content.generation) {
           if (runtime.current) runtime.current.stale = true;
+          captureBatchIntake?.destroy();
+          const captureBatch = generationOperationView(captureBatches, initial.captureBatch, true);
           // An unresolved screenshot inverse retains its exact identity after Restore.
           // Its eventual receipt can confirm the old write without applying old bytes.
           if (!redactions?.view.pending && !redactions?.view.unknown) redactions?.destroy();
@@ -376,6 +390,7 @@ export function useDraftCollaboration(
             sourceReady: false,
             stale: true,
             presence: [],
+            captureBatch, captureBatchSource: { ...initial.captureBatchSource },
             demoScreen,
             demoScreenReplacement,
             demoChapter,
@@ -452,6 +467,9 @@ export function useDraftCollaboration(
           error = "";
         }
         publish();
+      },
+      onStateless: ({ payload }) => {
+        try { captureBatchIntake?.notify(JSON.parse(payload)); } catch { /* Ignore unrelated or malformed stateless messages. */ }
       },
       onUnsyncedChanges: () => publish(),
       onAwarenessChange: () => publish(),
@@ -536,6 +554,7 @@ export function useDraftCollaboration(
     );
     const olderGeneration = () => {
       if (!active || runtime.current?.doc !== doc || runtime.current.denied) return;
+      captureBatchIntake?.destroy();
       invalidateDraftGeneration(runtime.current, setView);
       publish();
     };
@@ -560,6 +579,16 @@ export function useDraftCollaboration(
       screenshotAuthority, screenshotAllowed, () => moves.flush(), deny,
       () => active && runtime.current?.doc === doc && !runtime.current.denied && !runtime.current.stale, olderGeneration,
     ));
+    const roomCurrent = () => active && runtime.current?.doc === doc && !runtime.current.denied && !runtime.current.stale;
+    captureBatches = new DraftCaptureBatchController(receipt.content.id, receipt.content.generation,
+      doc, provider, publish, screenshotAuthority,
+      () => screenshotAllowed() && !!runtime.current && !draftActionsUnresolved(runtime.current, ["captureBatches"]),
+      () => moves.flush(), api, deny, roomCurrent, olderGeneration);
+    captureBatchIntake = new DraftCaptureBatchIntake({ actorId: actorUserId, contentId: receipt.content.id,
+      projectId: receipt.content.projectId, kind: receipt.content.kind, generation: receipt.content.generation,
+      baselineRevision: receipt.content.revision }, history, publish, roomCurrent, api, deny, screenshotAuthority,
+      id => [...history.undo, ...history.redo].some(entry => entry.type === "captureBatch" &&
+        entry.batch.notice.operationId === id && entry.batch.source === null));
     runtime.current = {
       nativeSourceReady: () => active && connected && synced && authorityConfirmed && !invalidLabels && !error,
       nativeMetadataReady: () => active && connected && synced && authorityConfirmed && !invalidLabels && !error,
@@ -567,7 +596,7 @@ export function useDraftCollaboration(
       doc,
       provider,
       undo,
-      history,
+      history, captureBatches, captureBatchIntake,
       redactions,
       attachments,
       removals,
@@ -610,6 +639,8 @@ export function useDraftCollaboration(
       window.removeEventListener("focus", fresh);
       clearInterval(timer);
       runtime.current = null;
+      captureBatchIntake.destroy();
+      captureBatches.destroy();
       redactions.destroy();
       attachments.destroy();
       removals.destroy();
@@ -636,50 +667,11 @@ export function useDraftCollaboration(
       provider.destroy();
       doc.destroy();
     };
-  }, [receipt.content.id, receipt.content.generation]);
-  async function submitSection(
-    current: NonNullable<typeof runtime.current>,
-    move: DocumentSectionMove,
-    expectedMoveOperationId: string | null = null,
-  ) {
-    const draft = decodeDraft(Y.encodeStateAsUpdate(current.doc));
-    if (draft.kind !== "document")
-      throw new Error("Section moves require a Document.");
-    const title = (id: string | null) =>
-      draft.sections.find((section) => section.id === id)?.title ??
-      "the reviewed Section";
-    const gap =
-      move.destination.previousSectionId === null
-        ? "at the start"
-        : `after “${title(move.destination.previousSectionId)}”`;
-    current.sectionProposal = `Proposed move for Section “${title(move.sectionId)}”: ${gap}${move.destination.nextSectionId === null ? ", at the end" : `, before “${title(move.destination.nextSectionId)}”`}.`;
-    try {
-      return await current.sectionMoves.move(move, expectedMoveOperationId);
-    } finally {
-      current.sectionProposal = "";
-      if (runtime.current === current && !current.denied && !current.stale)
-        setView((previous) => ({ ...previous, sectionProposal: "" }));
-    }
-  }
-  async function inverseSection(
-    current: NonNullable<typeof runtime.current>,
-    entry: SectionLifecycleHistory,
-    direction: HistoryDirection,
-    latest: string,
-  ) {
-    const records = documentSectionRecords(current.doc);
-    const name = (id: string | null) =>
-      records.find((section) => section.id === id)?.title ??
-      "the reviewed Section";
-    current.sectionCreationProposal = `Proposed ${(direction === "undo") !== (entry.action === "delete") ? "removal" : "restoration"} of your retained Section “${name(entry.sectionId)}” ${entry.placement.previousSectionId ? `after “${name(entry.placement.previousSectionId)}”` : "at the start"}${entry.placement.nextSectionId ? `, before “${name(entry.placement.nextSectionId)}”` : ", at the end"}.`;
-    try {
-      return await current.sectionCreations.inverse(entry, direction, latest);
-    } finally {
-      current.sectionCreationProposal = "";
-      if (runtime.current === current && !current.denied && !current.stale)
-        setView((previous) => ({ ...previous, sectionCreationProposal: "" }));
-    }
-  }
+  }, [receipt.content.id, receipt.content.generation, actorUserId]);
+  const { submitSection, inverseSection } = createDraftSectionHistoryActions((current, field) => {
+    if (runtime.current === current && !runtime.current.denied && !runtime.current.stale)
+      setView(previous => ({ ...previous, [field]: "" }));
+  });
   return {
     ...view,
     currentDraft() {
@@ -745,6 +737,9 @@ export function useDraftCollaboration(
     ...createDraftDemoTextNoteActions(() => runtime.current),
     ...createDraftDemoTextNoteSaveActions(() => runtime.current),
     ...createDraftDemoHighlightSaveActions(() => runtime.current),
+    checkCaptureBatch: () => runtime.current?.captureBatches.check(),
+    checkCaptureBatchSource: () => runtime.current?.captureBatchIntake.check(),
+    dismissCaptureBatchError: () => runtime.current?.captureBatches.dismissError(),
     checkGif: () => runtime.current?.gifs.check(),
     reviewGif: () => runtime.current?.gifs.dismissError(),
     checkDivider: () => runtime.current?.dividers.check(),
@@ -853,6 +848,7 @@ export function useDraftCollaboration(
       if (!current || current.history.busy || !current.history.unavailable)
         return;
       current.history.skip(direction);
+      current.captureBatches.dismissError();
       current.steps.dismissError();
       current.demoScreens.dismissError();
       current.demoScreenReplacements.dismissError();
@@ -884,6 +880,8 @@ export function useDraftCollaboration(
         draftActionsUnresolved(current)
       )
         return;
+      const top = (direction === "undo" ? current.history.undo : current.history.redo).at(-1);
+      if (top?.type === "captureBatch" && top.batch.source === null && current.captureBatchIntake.view.pending) return;
       try {
         current.undo.stopCapturing();
         current.provider.flushPendingUpdates();
@@ -935,6 +933,7 @@ export function useDraftCollaboration(
           (entry, direction, latest) => current.demoHighlightSaves.inverse(entry, direction, latest),
           (entry, direction, latest) => current.demoTextNotes.inverse(entry, direction, latest),
           (entry, direction, latest) => current.demoTextNoteSaves.inverse(entry, direction, latest),
+          (source, direction, latest) => current.captureBatches.inverse(source, direction, latest),
         );
         current.provider.flushPendingUpdates();
       } catch (reason) {

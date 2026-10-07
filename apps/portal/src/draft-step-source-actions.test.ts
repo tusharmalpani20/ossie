@@ -15,6 +15,7 @@ function fixture() {
   const room = { content: { id: createId(), generation: 1 }, doc, undo, history, denied: false, stale: false,
     nativeSourceReady: () => readiness.connected && readiness.synced && readiness.authorized,
     provider: { unsyncedChanges: 0, flushPendingUpdates() { flushes++; } },
+    captureBatches: { view: { pending: false, unknown: false, conflict: false, error: "" } },
     steps: { view: { pending: false, unknown: false, conflict: false, error: "" } },
     annotations: { view: { pending: false, unknown: false, conflict: false, error: "" } } };
   let current: typeof room | null = room;
@@ -81,7 +82,7 @@ test("retirement, connection, native save and lifecycle gates never dispatch a s
     f.room.provider.unsyncedChanges = 1;
     expect(f.actions.editStepSource(review, null)).toBe(false);
     f.room.provider.unsyncedChanges = 0;
-    for (const controller of [f.room.steps, f.room.annotations])
+    for (const controller of [f.room.captureBatches, f.room.steps, f.room.annotations])
       for (const field of ["pending", "unknown"] as const) {
         controller.view[field] = true;
         expect(f.actions.editStepSource(review, null)).toBe(false);

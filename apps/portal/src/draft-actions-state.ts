@@ -1,5 +1,6 @@
 import type { StructureView } from "./draft-structure-controller";
 const controllers = [
+  "captureBatches",
   "texts",
   "steps",
   "headers",

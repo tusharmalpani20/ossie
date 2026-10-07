@@ -1,3 +1,4 @@
+import { DraftCaptureBatchHistoryStatus } from "./DraftCaptureBatchHistoryStatus";
 import { DraftCoverEditor } from "./DraftCoverEditor";
 import { useDraftCover } from "./useDraftCover";
 import { DemoTextNoteSaveDialog } from "./DemoTextNoteSaveDialog";
@@ -70,7 +71,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
   onDuplicate?: (invoker: HTMLButtonElement) => void;
   lifecycleOpen?: boolean;
 }) {
-  const collaboration = useDraftCollaboration(receipt, onAccessLost);
+  const collaboration = useDraftCollaboration(receipt, onAccessLost, actorUserId);
   const cover = useDraftCover(collaboration, { scopeKey: `${actorUserId}:${receipt.content.projectId}` });
   const acceptedRoute = useBrowserLocation();
   const acceptedRouteRef = useRef(acceptedRoute);
@@ -130,7 +131,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
   const [historyDirection, setHistoryDirection] = useState<"undo" | "redo">("undo");
   const heading = useRef<HTMLHeadingElement>(null);
   const focusInserted = useRef<{ id: string; type: "screen" | "chapter" | "guide" | "cta" | "highlight" | "text-note" } | null>(null);
-  const moving = lifecycleOpen || collaboration.demoTextNoteSave.pending || collaboration.demoTextNoteSave.unknown || collaboration.demoTextNote.pending || collaboration.demoTextNote.unknown || collaboration.demoHighlight.pending || collaboration.demoHighlight.unknown || collaboration.demoHighlightSave.pending || collaboration.demoHighlightSave.unknown || collaboration.demoCtaSave.pending || collaboration.demoCtaSave.unknown || collaboration.demoCta.pending || collaboration.demoCta.unknown || collaboration.demoScreenReplacement.pending || collaboration.demoScreenReplacement.unknown || collaboration.demoGuide.pending || collaboration.demoGuide.unknown || collaboration.demoGuideDestination.pending || collaboration.demoGuideDestination.unknown || collaboration.demoScreen.pending || collaboration.demoScreen.unknown || collaboration.demoChapter.pending || collaboration.demoChapter.unknown || collaboration.demoScreenMove.pending || collaboration.demoScreenMove.unknown || collaboration.demoChapterMove.pending || collaboration.demoChapterMove.unknown || collaboration.historyBusy;
+  const moving = lifecycleOpen || collaboration.captureBatch.pending || collaboration.captureBatch.unknown || collaboration.demoTextNoteSave.pending || collaboration.demoTextNoteSave.unknown || collaboration.demoTextNote.pending || collaboration.demoTextNote.unknown || collaboration.demoHighlight.pending || collaboration.demoHighlight.unknown || collaboration.demoHighlightSave.pending || collaboration.demoHighlightSave.unknown || collaboration.demoCtaSave.pending || collaboration.demoCtaSave.unknown || collaboration.demoCta.pending || collaboration.demoCta.unknown || collaboration.demoScreenReplacement.pending || collaboration.demoScreenReplacement.unknown || collaboration.demoGuide.pending || collaboration.demoGuide.unknown || collaboration.demoGuideDestination.pending || collaboration.demoGuideDestination.unknown || collaboration.demoScreen.pending || collaboration.demoScreen.unknown || collaboration.demoChapter.pending || collaboration.demoChapter.unknown || collaboration.demoScreenMove.pending || collaboration.demoScreenMove.unknown || collaboration.demoChapterMove.pending || collaboration.demoChapterMove.unknown || collaboration.historyBusy;
   const unresolved = cover.pending || moving || collaboration.stale || collaboration.pending > 0 || collaboration.invalidLabels || Object.keys(proposals).length > 0;
   const guarded = useRef(unresolved);
   guarded.current = unresolved;
@@ -156,6 +157,9 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
   const draft = collaboration.draft?.kind === "demo" ? collaboration.draft : null;
   const all = draft ? groups(draft) : [];
   const active = all.find(group => group.id === selected) ?? all[0];
+  useEffect(() => {
+    if (active && selected !== active.id) setSelected(active.id);
+  }, [active?.id, selected]);
   const chapter = draft?.chapters.find(chapter => chapter.id === active?.id || chapter.screens.some(screen => screen.id === active?.id || screen.overlays.some(guide => guide.id === active?.id))) ?? draft?.chapters[0];
   const screen = chapter?.screens.find(screen => screen.id === active?.id || screen.overlays.some(guide => guide.id === active?.id));
   const overlay = screen?.overlays.find(overlay => overlay.id === active?.id) ?? null;
@@ -534,8 +538,10 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     {collaboration.demoScreenMove.error && !movingScreen && !collaboration.historyUnavailable && <div role="alert" className="form-error"><p>{collaboration.demoScreenMove.error}</p>{!moving && <Button variant="neutral" onClick={collaboration.dismissDemoScreenMove}>Dismiss Screen move error</Button>}</div>}
     {collaboration.demoChapterMove.error && !movingChapter && !collaboration.historyUnavailable && <div role="alert" className="form-error"><p>{collaboration.demoChapterMove.error}</p>{!moving && <Button variant="neutral" onClick={collaboration.dismissDemoChapterMove}>Dismiss Chapter move error</Button>}</div>}
     {collaboration.demoGuideDestination.error && !guide && !collaboration.historyUnavailable && <p role="alert" className="form-error">{collaboration.demoGuideDestination.error}</p>}
-    {collaboration.historyUnavailable && <div className="form-error" role="alert"><p>{collaboration.historyUnavailable}</p>
-      <Button variant="neutral" disabled={moving} onClick={() => collaboration.skipHistory(historyDirection)}>Skip unavailable {historyDirection === "undo" ? "Undo" : "Redo"}</Button></div>}
+    <DraftCaptureBatchHistoryStatus source={collaboration.captureBatchSource} inverse={collaboration.captureBatch}
+        checkSource={collaboration.checkCaptureBatchSource} checkInverse={collaboration.checkCaptureBatch}
+        dismissInverse={collaboration.dismissCaptureBatchError} unavailable={collaboration.historyUnavailable}
+        direction={historyDirection} busy={moving} skip={() => collaboration.skipHistory(historyDirection)} />
     <div className="draft-editor-presence"><span>{collaboration.presence.length ? collaboration.presence.map(person => `${person.name} · ${person.field ? "editing a label" : "here"}`).join("; ")
       : collaboration.connected && collaboration.synced ? "No other editors connected" : "Presence unavailable until connected"}</span>
       <div>{(["undo", "redo"] as const).map(direction => <Button key={direction} variant="neutral"

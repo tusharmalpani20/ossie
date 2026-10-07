@@ -1,3 +1,4 @@
+import { DraftCaptureBatchHistoryStatus } from "./DraftCaptureBatchHistoryStatus";
 import { useDraftBlockDuplication } from "./useDraftBlockDuplication";
 import { DraftCoverEditor } from "./DraftCoverEditor";
 import { DraftIconEditor } from "./DraftIconEditor";
@@ -67,7 +68,7 @@ function DocumentDraftEditor({
   onAccessLost,
   onHistory, onDelete, onDuplicate, lifecycleOpen = false,
 }: DraftEditorProps) {
-  const collaboration = useDraftCollaboration(receipt, onAccessLost);
+  const collaboration = useDraftCollaboration(receipt, onAccessLost, actorUserId);
   const source = useDraftStepSource(collaboration);
   const metadata = useDraftMetadata(collaboration, { scopeKey: `${actorUserId}:${receipt.content.projectId}` });
   const cover = useDraftCover(collaboration, { scopeKey: `${actorUserId}:${receipt.content.projectId}` });
@@ -80,7 +81,7 @@ function DocumentDraftEditor({
     "undo",
   );
   const moving =
-    lifecycleOpen || collaboration.redaction.pending || collaboration.redaction.unknown ||
+    lifecycleOpen || collaboration.captureBatch.pending || collaboration.captureBatch.unknown || collaboration.redaction.pending || collaboration.redaction.unknown ||
     collaboration.attachment.pending || collaboration.attachment.unknown ||
     collaboration.removal.pending || collaboration.removal.unknown ||
     collaboration.replacement.pending ||
@@ -158,6 +159,10 @@ function DocumentDraftEditor({
   }, []);
   const all = collaboration.draft ? groups(collaboration.draft) : [];
   const active = all.find((group) => group.id === selected) ?? all[0];
+
+  useEffect(() => {
+    if (active && selected !== active.id) setSelected(active.id);
+  }, [active?.id, selected]);
   const ready = !!collaboration.draft;
   const body = active?.blockId && active.headerTitle === undefined && !active.divider && !active.gif
     ? collaboration.bodyBinding(active.blockId)
@@ -587,18 +592,10 @@ function DocumentDraftEditor({
       {collaboration.annotation.error && !collaboration.annotation.unknown && !collaboration.historyUnavailable && (
         <p className="form-error" role="alert">{collaboration.annotation.error}</p>
       )}
-      {collaboration.historyUnavailable && (
-        <div role="alert" className="form-error">
-          <p>{collaboration.historyUnavailable}</p>
-          <Button
-            variant="neutral"
-            disabled={moving}
-            onClick={() => collaboration.skipHistory(historyDirection)}
-          >
-            Skip unavailable {historyDirection} action
-          </Button>
-        </div>
-      )}
+      <DraftCaptureBatchHistoryStatus source={collaboration.captureBatchSource} inverse={collaboration.captureBatch}
+        checkSource={collaboration.checkCaptureBatchSource} checkInverse={collaboration.checkCaptureBatch}
+        dismissInverse={collaboration.dismissCaptureBatchError} unavailable={collaboration.historyUnavailable}
+        direction={historyDirection} busy={moving} skip={() => collaboration.skipHistory(historyDirection)} />
       {collaboration.move.unknown && !moveBlock && (
         <Button
           disabled={collaboration.move.pending}

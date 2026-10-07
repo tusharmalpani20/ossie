@@ -16,6 +16,8 @@ export type DraftCollaborationView = {
   invalidLabels: boolean;
   historyBusy: boolean;
   historyUnavailable: string;
+  captureBatch: MoveView;
+  captureBatchSource: MoveView;
   move: MoveView;
   text: MoveView;
   step: MoveView;
@@ -60,6 +62,8 @@ export const initialDraftCollaborationView: DraftCollaborationView = {
   invalidLabels: false,
   historyBusy: false,
   historyUnavailable: "",
+  captureBatch: { pending: false, unknown: false, conflict: false, error: "" },
+  captureBatchSource: { pending: false, unknown: false, conflict: false, error: "" },
   move: { pending: false, unknown: false, conflict: false, error: "" },
   text: { pending: false, unknown: false, conflict: false, error: "" },
   gif: { pending: false, unknown: false, conflict: false, error: "" },
