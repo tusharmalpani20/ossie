@@ -7,7 +7,7 @@ import {CAPTURE_RETENTION_DAYS} from './capture-validation';
 import {captureReadNotAborted,readCaptureDestinationSourceInTransaction} from './capture-destination-source';
 import {prepareCaptureDestinationFreeze} from './capture-destination-freeze';
 
-/** Caller owns the authenticated transaction. Mounted Start still admits only the legacy new body. */
+/** Caller owns the authenticated transaction; existing admission requires the complete room Finish service. */
 export async function startCaptureInTransaction(tx:TransactionSQL,auth:Session,rawScope:CaptureStartScope,
  rawProposal:CaptureStartProposal,signal:AbortSignal):Promise<{captureSession:Record<string,unknown>;recovered?:true}>{
  const scope={projectId:rawScope.projectId,instanceId:rawScope.instanceId,origin:rawScope.origin};

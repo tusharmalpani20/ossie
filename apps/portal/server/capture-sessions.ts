@@ -7,10 +7,11 @@ import { actionReceipt, captureAccess, captureOperationLock, captureReceipt, exp
 import { releaseCaptureReferences } from "./capture-maintenance";
 import { saveCaptureAction } from "./capture-actions";
 import type { MediaStorage } from "./media-storage";
-import { newCaptureStartProposal } from "./capture-start-validation";
+import { captureStartProposal } from "./capture-start-validation";
 import { startCaptureInTransaction } from "./capture-start";
+import type { CaptureFinishService } from "./capture-finish";
 
-export async function captureRoutes(db: SQL, storage: MediaStorage, request: Request, auth: Session, instanceId: string, origin: string): Promise<Response | null> {
+export async function captureRoutes(db: SQL, storage: MediaStorage, request: Request, auth: Session, instanceId: string, origin: string, finishService?: Partial<CaptureFinishService> | null): Promise<Response | null> {
   const url = new URL(request.url);
   const creation = /^\/api\/extension\/projects\/([^/]+)\/(capture-sessions|capture-operations(?:\/([^/]+))?)$/.exec(url.pathname);
   const route = /^\/api\/extension\/capture-sessions\/([^/]+)(?:\/(actions(?:\/([^/]+))?|pause|resume|discard))?$/.exec(url.pathname);
@@ -18,26 +19,32 @@ export async function captureRoutes(db: SQL, storage: MediaStorage, request: Req
   const respond = (data: unknown, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
   if (creation) {
     const projectId = requiredId(creation[1]!);
-    if (creation[3] && request.method === "GET") {
-      const operationId = creation[3];
-      if (!captureOperationPattern.test(operationId)) throw unavailableCapture();
-      return respond(await authenticatedMutation(db, auth, async tx => {
-        await captureOperationLock(tx, auth.user_id, operationId, "create");
-        await assertCurrentSession(tx, auth);
-        await projectAccess(tx, auth, projectId);
-        const prior = await tx`SELECT project_id::text,session_id::text FROM capture_create_operations WHERE actor_id=${auth.user_id} AND operation_id=${operationId}`;
-        if (prior[0] && !prior[0].session_id) throw expiredCapture();
-        if (!prior[0] || prior[0].project_id !== projectId) return { captureSession: null };
-        const current = await captureAccess(tx, auth, prior[0].session_id, instanceId, origin);
-        if (current.captureSession.state === "expired") throw expiredCapture();
-        return { captureSession: current.captureSession };
-      }));
-    }
-    if (request.method !== "POST" || creation[2] !== "capture-sessions") throw unavailableCapture();
-    const proposal = newCaptureStartProposal(await extensionBody(request));
-    const result = await authenticatedMutation(db, auth, tx => startCaptureInTransaction(tx, auth,
-      { projectId, instanceId, origin }, proposal, request.signal));
-    return respond(result, "recovered" in result ? 200 : 201);
+    const dispatch = async () => {
+      if (creation[3] && request.method === "GET") {
+        const operationId = creation[3];
+        if (!captureOperationPattern.test(operationId)) throw unavailableCapture();
+        return respond(await authenticatedMutation(db, auth, async tx => {
+          await captureOperationLock(tx, auth.user_id, operationId, "create");
+          await assertCurrentSession(tx, auth);
+          await projectAccess(tx, auth, projectId);
+          const prior = await tx`SELECT project_id::text,session_id::text FROM capture_create_operations WHERE actor_id=${auth.user_id} AND operation_id=${operationId}`;
+          if (prior[0] && !prior[0].session_id) throw expiredCapture();
+          if (!prior[0] || prior[0].project_id !== projectId) return { captureSession: null };
+          const current = await captureAccess(tx, auth, prior[0].session_id, instanceId, origin);
+          if (current.captureSession.state === "expired") throw expiredCapture();
+          return { captureSession: current.captureSession };
+        }));
+      }
+      if (request.method !== "POST" || creation[2] !== "capture-sessions") throw unavailableCapture();
+      const proposal = captureStartProposal(await extensionBody(request));
+      if (proposal.destination.type === "existing" && (!finishService?.moveRequest || !finishService.finishExistingCapture))
+        throw new ApiError(503, "Capture into an existing Draft is temporarily unavailable.");
+      const result = await authenticatedMutation(db, auth, tx => startCaptureInTransaction(tx, auth,
+        { projectId, instanceId, origin }, proposal, request.signal));
+      return respond(result, "recovered" in result ? 200 : 201);
+    };
+    // Start and its exact Check share actor/Project admission before body reading.
+    return finishService?.moveRequest ? finishService.moveRequest(auth, `capture-start:${projectId}`, dispatch) : dispatch();
   }
   const sessionId = requiredId(route![1]!); const action = route![2]; const operationId = route![3];
   if (operationId) {

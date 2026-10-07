@@ -90,7 +90,9 @@ test('mounted legacy new Start returns private created/recovered HTTP receipts a
   expect(first?.status).toBe(201);expect(first?.headers.get('Cache-Control')).toBe('no-store');
   const created=await first!.json();expect(created.captureSession.kind).toBe(kind);expect(created.captureSession.destination).toBeUndefined();
   const writes=structuredClone(a.state.writes);
-  const second=await captureRoutes(a.db,{} as MediaStorage,request(),auth,scope.instanceId,scope.origin);
+  const explicitNew=new Request(`${scope.origin}/api/extension/projects/${scope.projectId}/capture-sessions`,
+   {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({operationId,destination:{type:'new',kind}})});
+  const second=await captureRoutes(a.db,{} as MediaStorage,explicitNew,auth,scope.instanceId,scope.origin);
   expect(second?.status).toBe(200);expect(await second!.json()).toEqual({...created,recovered:true});expect(a.state.writes).toEqual(writes);
   a.state.receipt!.instanceId=id(99);
   await rejects(()=>captureRoutes(a.db,{} as MediaStorage,request(),auth,scope.instanceId,scope.origin),404);

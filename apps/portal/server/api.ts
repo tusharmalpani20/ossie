@@ -1,3 +1,4 @@
+import type { CaptureFinishService } from './capture-finish';
 import { captureBatchRoutes, type CaptureBatchService } from './capture-batch-routes';
 import {projectOverviewRoutes} from './project-overview';
 import {organizationOverviewRoutes} from './organization-overview';
@@ -72,7 +73,7 @@ function cookie(request: Request, credential: string, clear = false, publicOrigi
   const secure = new URL(publicOrigin || request.url).protocol === "https:";
   return `${cookieName}=${credential}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${clear ? 0 : 2592000}${secure ? "; Secure" : ""}`;
 }
-export function createApi(db: SQL, publicOrigin?: string, storageOptions?: MediaStorageOptions, documentMoves?: (DocumentMoveService & Partial<ContentLifecycleService> & Partial<ContentRecoveryService> & Partial<ContentDuplicateService> & Partial<CaptureBatchService>) | null) {
+export function createApi(db: SQL, publicOrigin?: string, storageOptions?: MediaStorageOptions, documentMoves?: (DocumentMoveService & Partial<ContentLifecycleService> & Partial<ContentRecoveryService> & Partial<ContentDuplicateService> & Partial<CaptureBatchService> & Partial<CaptureFinishService>) | null) {
   const configuredOrigin = publicOrigin ? new URL(publicOrigin).origin : undefined;
   const storage = mediaStorageConfig(storageOptions);
   async function state(auth: Session | null, queryDb: SQL | TransactionSQL = db) {
@@ -126,7 +127,7 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
       if (demoPreviewResponse) return demoPreviewResponse;
       const linkResponse = await documentLinkRoutes(db, request, auth, configuredOrigin);
       if (linkResponse) return linkResponse;
-      const extensionResponse = await extensionRoutes(db, storage, request, auth, configuredOrigin);
+      const extensionResponse = await extensionRoutes(db, storage, request, auth, configuredOrigin, documentMoves);
       if (extensionResponse) return extensionResponse;
       const contentDuplicationResponse = await contentDuplicationRoutes(request,auth,documentMoves,configuredOrigin);
       if(contentDuplicationResponse)return contentDuplicationResponse;

@@ -21,13 +21,6 @@ export function captureStartProposal(body: unknown): CaptureStartProposal {
     throw error;
   }
 }
-/** The mounted Start contract stays legacy new-only until server freeze and existing Finish are integrated. */
-export function newCaptureStartProposal(body: unknown): CaptureStartProposal & { destination: Extract<CaptureDestination,{type:'new'}> } {
-  exactFields(body, ['operationId', 'kind']);
-  const parsed = captureStartProposal(body);
-  if (parsed.destination.type !== 'new') throw new ApiError(422, 'Choose a valid capture kind and operation.');
-  return { operationId: parsed.operationId, destination: parsed.destination };
-}
 export function captureStartDigest(scope: CaptureStartScope, proposal: CaptureStartProposal): string {
   const { destination } = captureStartProposal({ operationId: proposal.operationId, destination: proposal.destination });
   const bound = { projectId: scope.projectId, instanceId: scope.instanceId, origin: scope.origin };

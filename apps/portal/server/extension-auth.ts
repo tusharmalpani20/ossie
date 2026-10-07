@@ -1,6 +1,6 @@
 import {recentContentRoutes} from './recent-contents';
 import { captureFinishReviewRoutes, readCaptureFinishReview } from './capture-finish-review';
-import { captureFinishRoutes } from "./capture-finish";
+import { captureFinishRoutes, type CaptureFinishService } from "./capture-finish";
 import { capturePreviewRoutes } from "./capture-preview";
 import { captureDestinationCollectionRoutes } from "./capture-destinations";
 import { captureDestinationReviewRoutes, readCaptureReviewSource } from "./capture-destination-review";
@@ -87,7 +87,7 @@ async function organizations(db: SQL, auth: ExtensionSession, url: URL) {
     return rows[0];
   });
 }
-export async function extensionRoutes(db: SQL, storage: MediaStorage, request: Request, portalAuth: Session | null, configuredOrigin?: string): Promise<Response | null> {
+export async function extensionRoutes(db: SQL, storage: MediaStorage, request: Request, portalAuth: Session | null, configuredOrigin?: string, finishService?: Partial<CaptureFinishService> | null): Promise<Response | null> {
   const url = new URL(request.url);
   const discovery = url.pathname === "/.well-known/ossie";
   if (!discovery && !url.pathname.startsWith("/api/extension/")) return null;
@@ -130,11 +130,11 @@ export async function extensionRoutes(db: SQL, storage: MediaStorage, request: R
     }
     const recents = await recentContentRoutes(db, request, auth);
     if (recents) { for (const [key, value] of headers) recents.headers.set(key, value); return recents; }
-    const finish = await captureFinishRoutes(db, storage, request, auth, identity, origin);
+    const finish = await captureFinishRoutes(db, storage, request, auth, identity, origin, finishService);
     if (finish) { for (const [key, value] of headers) finish.headers.set(key, value); return finish; }
     const finishReview = await captureFinishReviewRoutes(request, auth, (actor, sessionId, signal) => readCaptureFinishReview(db, actor, sessionId, identity, origin, signal));
     if (finishReview) { for (const [key, value] of headers) finishReview.headers.set(key, value); return finishReview; }
-    const capture = await captureRoutes(db, storage, request, auth, identity, origin);
+    const capture = await captureRoutes(db, storage, request, auth, identity, origin, finishService);
     if (capture) { for (const [key, value] of headers) capture.headers.set(key, value); return capture; }
     const destinations = await captureDestinationCollectionRoutes(request, auth, (target, actor) => contentRoutes(db, target, actor, origin));
     if (destinations) { for (const [key, value] of headers) destinations.headers.set(key, value); return destinations; }
