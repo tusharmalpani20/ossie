@@ -222,7 +222,30 @@ controller/storage/Finish cohort passes58 tests/769 assertions in
 `/tmp/ossie-redaction-controller-111-stale-check.log`; root controller checks pass29
 tests/306 assertions in `/tmp/ossie-redaction-controller-root-review.log`. These
 use the real controller/storage with modeled browser/transport, not installed
-Chrome or SQL. Broker dispatch, Doop-reviewed controls and native acceptance remain
-incomplete; stored receipt shape alone cannot grant media authority.
+Chrome or SQL. At this controller checkpoint broker dispatch, Doop-reviewed
+controls and native acceptance remain incomplete; stored receipt shape alone cannot
+grant media authority.
 Required `bun run check` exits0 in
 `/tmp/ossie-redaction111-controller-check.log`. Controller checkpoint: `778d927`.
+
+## Production broker and shared region stage
+
+The broker copies strict messages synchronously before readiness yields, retains
+the original actor/instance/Project and reads authority plus the protected record
+together before dispatch and before reply. Controller mutations are allowed only
+when their returned state matches the newly saved record; derived preview requires
+an unchanged record. Private diagnostics are withheld while deliberate HTTP status
+is retained. The production-background cohort passes86 tests/258 assertions in
+`/tmp/ossie-redaction-broker-final.log`. Chrome storage/permissions and HTTP are
+modeled; this is no installed-extension or SQL claim.
+
+The existing portal CropStage, its stage styles and collapsed-drag helper now live
+in shared UI with portal compatibility re-exports. Checked thumbnail dimensions
+reuse the existing source/preview matcher; source-relative pointer and keyboard
+geometry is retained. Root combined controller/background/crop checks pass58
+tests/443 assertions in `/tmp/ossie-redaction111-runtime-root.log`. Capture-specific
+Doop references, mounted review controls and composed browser acceptance remain
+the next integration work.
+Required `bun run check` exits0 in `/tmp/ossie-redaction111-runtime-check.log`,
+with existing bundle-size advisories. Local focused checkpoints: `3770943`
+(broker) and `448d163` (shared stage). No remote push or deployment occurs.

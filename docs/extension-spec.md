@@ -21,8 +21,8 @@ image review/recents and existing-Draft Finish remain separate.
 confirmed-action True Redaction. Actor-owned exact receipts bind one original
 Capture Session/action/source and a pixel-removing derivative. Private derivative
 thumbnails and both new/existing Finish input resolution accept only that receipt,
-with original action/media identities preserved. The installed extension broker,
-review controls and frozen restart recovery do not yet select these copies. This
+with original action/media identities preserved. The installed extension review
+controls do not yet select these copies. This
 server foundation does not complete review-time redaction or retake.
 
 The same slice now prepares strict optional capture-local redaction recovery,
@@ -31,8 +31,11 @@ Modeled tests cover copied pending intent, bounded unique receipts, legacy bytes
 exact response scope and late credential changes. The production controller now
 persists pending intent before Create, accepts only the exact digest-bound receipt,
 recovers with GET-only Check and gates recording/Finish while pending. Stale Check
-cannot stop a replacement recording. Broker dispatch and review controls remain
-unfinished; no review control can select a copy. The server additionally serializes exact Check behind its
+cannot stop a replacement recording. Production broker dispatch accepts only exact
+popup/side-panel messages, pairs authority with protected capture reads before and
+after work, and withholds results after credential or capture replacement. The
+original capture Project remains authoritative even when the chooser changes.
+Review controls remain unfinished; no review control can select a copy. The server additionally serializes exact Check behind its
 original streamed request body, with a reproduced real SQL regression and fix.
 
 [Slice110](../plans/110-capture-review-annotations.md) carries ordered Document

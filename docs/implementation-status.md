@@ -15,7 +15,8 @@ replay, retention and rollback evidence is recorded in [plan111](../plans/111-ca
 Protected storage/transport and controller restart recovery are implemented with
 modeled tests: durable intent before POST, exact GET-only recovery, receipt/digest
 acceptance, pending-work gates and selected Finish reference cleanup. The extension
-broker and review UI remain pending,
+broker now dispatches exact trusted Create/Check/derived-preview messages with
+paired authority/record fences. Review UI remains pending,
 as do redaction-specific existing-Draft live-service and wider release acceptance.
 Migration071 has disposable-schema evidence; no deployment or full-application
 completion is claimed. Earlier True Redaction target statements still apply to
