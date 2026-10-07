@@ -28,9 +28,11 @@ server foundation does not complete review-time redaction or retake.
 The same slice now prepares strict optional capture-local redaction recovery,
 frozen Finish references and fixed Create/Check/private-preview transport methods.
 Modeled tests cover copied pending intent, bounded unique receipts, legacy bytes,
-exact response scope and late credential changes. The production controller/broker
-does not yet invoke these methods or gate pending redactions; no review control
-can select a copy. The server additionally serializes exact Check behind its
+exact response scope and late credential changes. The production controller now
+persists pending intent before Create, accepts only the exact digest-bound receipt,
+recovers with GET-only Check and gates recording/Finish while pending. Stale Check
+cannot stop a replacement recording. Broker dispatch and review controls remain
+unfinished; no review control can select a copy. The server additionally serializes exact Check behind its
 original streamed request body, with a reproduced real SQL regression and fix.
 
 [Slice110](../plans/110-capture-review-annotations.md) carries ordered Document

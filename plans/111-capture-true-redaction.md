@@ -207,9 +207,22 @@ main ledger stays70. Local checkpoints: `e409a6e` (intent copying), `07e7c54`
 (storage/frozen Finish), `df931dd` (transport). The unrelated destination-choice
 test edit remains unstaged. No deployment or remote push occurs.
 
-The production CaptureController/background do not yet invoke these primitives or
-expose redaction state. The next step is to compose pending persistence before POST,
-GET-only Check, exact result acceptance, action/session/auth retirement, derivative
-preview selection and Finish/Resume gating, then mount Doop-reviewed capture
-controls. Do not treat the storage grammar as an active runtime recovery flow or
-as authority to select a Library image. UI and native acceptance remain incomplete.
+The production CaptureController now invokes these primitives and exposes copied
+redaction recovery state. It persists immutable UUID/proposal intent before POST,
+checks its own canonical digest and exact receipt scope, and recovers by GET only.
+Confirmed absence requires another explicit Create. Pending intent gates capture
+events, Resume, Review and Finish; explicit offline whole-capture Discard remains
+available. Derived preview requires a known same-action receipt. Successful Finish
+clears staging recovery for both kinds and destination types.
+
+Review caught a stale explicit Check stopping replacement recording before session
+validation. Its regression first fails on the heartbeat, then passes after moving
+the stop behind exact session validation and pending-work detection. The affected
+controller/storage/Finish cohort passes58 tests/769 assertions in
+`/tmp/ossie-redaction-controller-111-stale-check.log`; root controller checks pass29
+tests/306 assertions in `/tmp/ossie-redaction-controller-root-review.log`. These
+use the real controller/storage with modeled browser/transport, not installed
+Chrome or SQL. Broker dispatch, Doop-reviewed controls and native acceptance remain
+incomplete; stored receipt shape alone cannot grant media authority.
+Required `bun run check` exits0 in
+`/tmp/ossie-redaction111-controller-check.log`. Controller checkpoint: `778d927`.

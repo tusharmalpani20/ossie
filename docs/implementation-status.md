@@ -12,7 +12,10 @@ Finish shares that guarded resolution. Original capture associations stay unchan
 Discard/expiry, explicit asset deletion and Project purge include derivative claims,
 private receipt scrubbing and minimal cleanup identities. Real HTTP/SQL pixel,
 replay, retention and rollback evidence is recorded in [plan111](../plans/111-capture-true-redaction.md).
-Extension broker/review UI and protected frozen restart recovery remain pending,
+Protected storage/transport and controller restart recovery are implemented with
+modeled tests: durable intent before POST, exact GET-only recovery, receipt/digest
+acceptance, pending-work gates and selected Finish reference cleanup. The extension
+broker and review UI remain pending,
 as do redaction-specific existing-Draft live-service and wider release acceptance.
 Migration071 has disposable-schema evidence; no deployment or full-application
 completion is claimed. Earlier True Redaction target statements still apply to
