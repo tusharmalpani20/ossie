@@ -418,10 +418,12 @@ export class CaptureController {
             catch (error) { await this.redactionError(value, error); throw error; }
         });
     }
-    private async redactionError(value: CaptureRecord, error: unknown) {
+    private async redactionError(value: CaptureRecord, _error: unknown) {
         await this.patch(value.createOperationId, record => {
             if (JSON.stringify(record.redaction?.pending) !== JSON.stringify(value.redaction?.pending)) throw new CaptureError('This redaction recovery changed.', 409);
-            record.error = errorMessage(error);
+            // Server or device diagnostics can contain private credentials/URLs. Only
+            // fixed recovery guidance is persisted and projected to later state reads.
+            record.error = 'The redaction result could not be confirmed. Check the original capture and your access before creating another copy.';
         });
     }
     private async acceptRedaction(value: CaptureRecord, operation: unknown) {

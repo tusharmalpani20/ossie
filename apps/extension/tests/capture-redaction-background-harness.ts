@@ -52,6 +52,7 @@ if(scenario==='valid'){
  loseResponse=true;failure(await dispatch(create()));lastReceipt=null;const reply=await dispatch(check());assert.equal(reply.ok,true);assert.equal(posts,1);assert.equal(checks,1);assert.equal((reply.data as {redaction:CaptureRecord['redaction']}).redaction?.pending,null);assert.deepEqual((storage['ossie.capture'] as CaptureRecord).redaction?.results,[]);
 }else if(scenario==='http-error'){
  httpStatus=403;const reply=await dispatch(create());failure(reply);assert.equal(reply.status,403);assert.equal(posts,1);
+ const state=await dispatch({action:'captureState'});assert.equal(state.ok,true);assert(!JSON.stringify(state).includes(credential),'saved state must not expose the credential');assert(!JSON.stringify(state).includes('/secret'),'saved state must not expose authenticated URLs');assert(!JSON.stringify(state).includes('private rejected'));assert((state.data as {redaction:CaptureRecord['redaction']}).redaction?.pending);
 }else if(scenario==='preview'){
  known();const before=JSON.stringify(storage),reply=await dispatch(preview());assert.equal(reply.ok,true);assert.deepEqual(reply.data,{dataUrl:'data:image/webp;base64,AQID',source:{width:800,height:600}});assert.equal(JSON.stringify(storage),before);assert.equal(paired,2);assert.equal(writes,0);
  const count=requests;for(const message of [{...preview(),redactionOperationId:'3b749df4-2b8a-45b1-89e4-a11f9ce4e614'},{...preview(),actionId:id(30)}])failure(await dispatch(message));assert.equal(requests,count);
