@@ -67,7 +67,7 @@ import { mediaStorageConfig, type MediaStorageOptions } from "./media-storage";
 import type { SQL } from "bun";
 import * as Y from "yjs";
 import { removeAwarenessStates } from "y-protocols/awareness";
-import { Hocuspocus, IncomingMessage, type Connection, type WebSocketLike } from "@hocuspocus/server";
+import { Hocuspocus, IncomingMessage, type Connection, type Document, type WebSocketLike } from "@hocuspocus/server";
 import crossws from "crossws/adapters/bun";
 import type { Peer } from "crossws";
 import { ApiError, assertCurrentSession, authenticatedMutation, requirePortalOrigin, type Session } from "./core";
@@ -182,7 +182,8 @@ export async function createCollaboration(db: SQL, origin?: string, storageOptio
   }
   /** Screenshot actions share lifecycle pinning; stores decide cold replay vs new mutation. */
   async function mutateScreenshotRoom<T extends { content: { revision: number }; update: Uint8Array | null }>(
-    auth: Session, contentId: string, generation: number, commit: (revision: number | null) => Promise<T>) {
+    auth: Session, contentId: string, generation: number, commit: (revision: number | null) => Promise<T>,
+    afterApply?: (document: Document, result: T) => void) {
     const name = `draft:${contentId}:${generation}`;
     return inRoom(name, async entry => {
       // Settle public lifecycle before SQL locks; pin through durable commit and
@@ -197,6 +198,7 @@ export async function createCollaboration(db: SQL, origin?: string, storageOptio
         if (update && document) {
           entry.revision = result.content.revision;
           Y.applyUpdate(document, update, { source: "local", context: { auth }, skipStoreHooks: true });
+          afterApply?.(document, result);
         }
         return outcome;
       } finally {
@@ -580,7 +582,19 @@ export async function createCollaboration(db: SQL, origin?: string, storageOptio
         if (destination.type !== 'existing') throw Error();
       } catch { throw new ApiError(422, 'Review the original existing Draft destination.'); }
       return mutateScreenshotRoom(auth, destination.contentId, destination.expectedGeneration, revision =>
-        commitExistingCaptureFinish(db, storage, auth, scope, input, revision, () => lease!.check(), signal));
+        commitExistingCaptureFinish(db, storage, auth, scope, input, revision, () => lease!.check(), signal),
+        (document, result) => {
+          if (result.recovered) return;
+          const batch = result.batchSource;
+          // The native delta is already enqueued. This event carries no private
+          // capture data or Undo authority; editors fetch the actor-owned receipt.
+          document.broadcastStateless(JSON.stringify({ type: 'capture-batch-committed', contentId: batch.contentId,
+            generation: batch.generation, operationId: batch.operationId, revision: batch.revision }), connection => {
+            const context = connection.context as Scope;
+            return context?.auth?.user_id === batch.actorId && context.name === document.name
+              && [...gates].some(gate => gate.scope.connectionId === context.connectionId && !gate.closed);
+          });
+        });
     },
     readCaptureBatchSource(auth: Session, contentId: string, generation: number, operationId: string) {
       return inRoom(`draft:${contentId}:${generation}`, () =>

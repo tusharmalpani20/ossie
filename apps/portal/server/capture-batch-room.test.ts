@@ -41,10 +41,11 @@ function connect(client: Client, id: string) {
   }
   const websocket = new HocuspocusProviderWebsocket({ url: `${server.url.origin.replace('http:', 'ws:')}/api/collaboration/${id}/1`,
     WebSocketPolyfill: AuthSocket, maxAttempts: 1, delay: 10, minDelay: 10, jitter: false, onClose: closed });
-  const doc = new Y.Doc();
-  const provider = new HocuspocusProvider({ websocketProvider: websocket, name: `draft:${id}:1`, document: doc, token: '', flushDelay: false, onClose: closed });
+  const doc = new Y.Doc(), notices: { payload: unknown; unitCount: number }[] = [];
+  const provider = new HocuspocusProvider({ websocketProvider: websocket, name: `draft:${id}:1`, document: doc, token: '', flushDelay: false, onClose: closed,
+    onStateless({ payload }) { notices.push({ payload: JSON.parse(payload), unitCount: units(canonical(doc)).length }); } });
   provider.attach();
-  return { doc, provider, async ready() { await waitFor(() => provider.isSynced && !provider.hasUnsyncedChanges, 'authenticated room sync'); },
+  return { doc, provider, notices, async ready() { await waitFor(() => provider.isSynced && !provider.hasUnsyncedChanges, 'authenticated room sync'); },
     assertConnected() {
       expect(websocket.status).toBe(WebSocketStatus.Connected); expect(provider.isSynced).toBe(true);
       expect(provider.isAuthenticated).toBe(true); expect(provider.hasUnsyncedChanges).toBe(false); expect(prematureCloses).toBe(0);
@@ -135,12 +136,16 @@ function inverse(sourceOperationId: string, expectedOperationId: string, action:
 }
 
 for (const kind of ['document', 'demo'] as const) test(`${kind}: loaded room atomically delivers capture batch and guarded Undo/Redo to both authenticated peers`, async () => {
-  const s = await setup(kind, 'loaded'), a = connect(s.actor.client, s.id), b = connect(s.peer.client, s.id);
+  const s = await setup(kind, 'loaded'), a = connect(s.actor.client, s.id), b = connect(s.peer.client, s.id), otherTab = connect(s.actor.client, s.id);
   try {
-    await a.ready(); await b.ready();
+    await a.ready(); await b.ready(); await otherTab.ready();
     const finished = await service.finishExistingCapture(s.extensionAuth, s.scope, s.proposal, new AbortController().signal);
     expect(finished.content.id).toBe(s.id); expect(finished.content.revision).toBe(2); expect(finished.recovered).toBe(false);
     await waitFor(() => units(canonical(a.doc)).length === 3 && units(canonical(b.doc)).length === 3, 'both peers receive capture Finish');
+    await waitFor(() => a.notices.length === 1 && otherTab.notices.length === 1, 'only inserting actor receives batch notices');
+    expect(a.notices).toEqual([{ payload: { type: 'capture-batch-committed', contentId: s.id, generation: 1,
+      operationId: s.proposal.operationId, revision: 2 }, unitCount: 3 }]);
+    expect(otherTab.notices).toEqual(a.notices); expect(b.notices).toEqual([]);
     expect(canonical(a.doc)).toEqual(canonical(b.doc)); expect(units(canonical(a.doc))[0]).toEqual(units(s.draft)[0]);
     expect(decodeDraft((await durable(s.id)).state)).toEqual(canonical(a.doc));
     expect((await fixture.db`SELECT batch_source FROM capture_finish_operations WHERE actor_id=${s.actor.userId} AND operation_id=${s.proposal.operationId}`)[0].batch_source).toEqual(finished.batchSource);
@@ -196,8 +201,9 @@ for (const kind of ['document', 'demo'] as const) test(`${kind}: loaded room ato
     const peerAuth = await auth(s.peer.userId, 'portal');
     expect((await service.readCaptureBatchOperation(peerAuth, s.id, 1, redoId)).operation).toBeNull();
     await expect(service.changeCaptureBatchOperation(peerAuth, s.id, crypto.randomUUID(), inverse(s.proposal.operationId, redoId, 'remove'))).rejects.toMatchObject({ status: 409 });
-    a.assertConnected(); b.assertConnected();
-  } finally { await a.close(); await b.close(); }
+    expect(a.notices.length).toBe(1); expect(otherTab.notices.length).toBe(1); expect(b.notices).toEqual([]);
+    a.assertConnected(); b.assertConnected(); otherTab.assertConnected();
+  } finally { await a.close(); await b.close(); await otherTab.close(); }
 }, 20000);
 
 for (const kind of ['document', 'demo'] as const) test(`${kind}: cold Finish loads later, new inverse requires a room, and exact inverse survives room loss`, async () => {
@@ -225,10 +231,10 @@ for (const kind of ['document', 'demo'] as const) test(`${kind}: cold Finish loa
   const a = connect(s.actor.client, s.id);
   let saved;
   try {
-    await a.ready(); expect(units(canonical(a.doc))).toHaveLength(3);
+    await a.ready(); expect(units(canonical(a.doc))).toHaveLength(3); expect(a.notices).toEqual([]);
     saved = await service.changeCaptureBatchOperation(s.portalAuth, s.id, undoId, proposal);
     await waitFor(() => units(canonical(a.doc)).length === 1, 'loaded room receives cold batch Undo');
-    a.assertConnected();
+    expect(a.notices).toEqual([]); a.assertConnected();
   } finally { await a.close(); }
   // Only this test suite's newly owned service is replaced. SQL/schema and media remain the same.
   await service.close(); server.stop(true); await openService();
@@ -237,6 +243,6 @@ for (const kind of ['document', 'demo'] as const) test(`${kind}: cold Finish loa
   expect(replayed.recovered).toBe(true); expect(replayed.operation).toEqual(saved!.operation);
   expect(await counts(s.id)).toEqual(pins); expect((await durable(s.id)).state).toEqual(state);
   const b = connect(s.peer.client, s.id);
-  try { await b.ready(); expect(units(canonical(b.doc))).toHaveLength(1); expect(units(canonical(b.doc))[0]).toEqual(units(s.draft)[0]); b.assertConnected(); }
+  try { await b.ready(); expect(b.notices).toEqual([]); expect(units(canonical(b.doc))).toHaveLength(1); expect(units(canonical(b.doc))[0]).toEqual(units(s.draft)[0]); b.assertConnected(); }
   finally { await b.close(); }
 }, 20000);
