@@ -17,6 +17,16 @@ image review/recents and existing-Draft Finish remain separate.
 
 ## Purpose and boundaries
 
+[Slice110](../plans/110-capture-review-annotations.md) prepares ordered Document
+Highlight/Box/Arrow/visual Blur annotations through strict Finish parsing,
+verified original screenshot inputs, native Draft bootstrap and protected frozen
+restart recovery. Legacy omission retains its receipt shape; Demo and unmounted
+existing-Draft Finish refuse the field. Finish snapshots nested proposals before
+queued reads and sends a separate copy of the durable proposal. Focused native,
+server-input and recovery checks pass; review drawing controls are not mounted,
+and actual extension/PostgreSQL acceptance, True Redaction and retake remain.
+This transport checkpoint does not complete extension image review.
+
 The extension records a browser journey for a Document or screenshot Demo. Each accepted click/capture action is saved immediately to the connected instance and its Project Media Library; Finish finalizes the Draft. A user may point the extension at any compatible Ossie deployment, including a self-hosted one, but it holds **one connected instance at a time**. Sign out before connecting to another origin. One capture session belongs to **one instance, one Organization, and one Project** from start to finish or discard. Changing connection must never move pending capture data.
 
 The popup is for fast capture controls. The side panel keeps context, recent work, capture review, and recovery available while the user browses. The portal remains the place for full Document/Demo editing, publication, links, analytics, and Organization/Project administration.
