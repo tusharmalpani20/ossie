@@ -78,12 +78,15 @@ export function useDocumentPublicationFlow(inputs: Inputs) {
     setSnapshot({ draft: structuredClone(draft), context: "draft-preview", returnToReview: reviewed });
   }
   function fix(issue: DocumentPublicationReviewIssue) {
+    const owner = {contentId:inputs.contentId,projectId:inputs.projectId,generation:inputs.generation};
     setOpen(false);
     const blockId = "blockId" in issue.location ? issue.location.blockId : null;
     inputs.onSelect(blockId ?? "draft");
     // Selection mounts the field before focus is moved out of the review dialog.
     requestAnimationFrame(() => requestAnimationFrame(() => {
-      const target = issue.code === "title-required" ? document.getElementById("draft-label-draft--title")
+      if (!alive.current || callbacks.current.contentId !== owner.contentId || callbacks.current.projectId !== owner.projectId || callbacks.current.generation !== owner.generation) return;
+      const target = issue.location.field === "cover" ? document.querySelector<HTMLElement>("[data-cover-control]")
+        : issue.code === "title-required" ? document.getElementById("draft-label-draft--title")
         : blockId ? Array.from(document.querySelectorAll<HTMLButtonElement>(".draft-screenshot-panel button")).find(button =>
           button.textContent?.trim() === (issue.code === "crop-unpreviewable" ? "Annotate image" : "Replace screenshot")) : null;
       (target ?? document.getElementById("draft-selected-heading"))?.focus();

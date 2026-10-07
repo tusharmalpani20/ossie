@@ -66,6 +66,7 @@ export function useDemoPublicationFlow(inputs: Inputs) {
   }
   function fix(issue: DemoPublicationReviewIssue) {
     if (!belongs(identity) || publication.blocked) return;
+    const generation = inputs.generation;
     setOpened(null);
     const location = issue.location;
     const overlayId = 'overlayId' in location ? location.overlayId : null;
@@ -76,9 +77,11 @@ export function useDemoPublicationFlow(inputs: Inputs) {
       'This Screen retains its crop. Cropped publication playback is unavailable; the crop has not been changed.');
     // Selection mounts the exact inspector before focus leaves the review sheet.
     requestAnimationFrame(() => requestAnimationFrame(() => {
-      if (!belongs(identity)) return;
+      if (!belongs(identity) || callbacks.current.generation !== generation) return;
       let target: HTMLElement | null = null;
-      if (location.field === 'title' || location.field === 'altText' || location.field === 'accessibleText') {
+      if (location.field === 'cover') {
+        target = document.querySelector<HTMLElement>('[data-cover-control]');
+      } else if (location.field === 'title' || location.field === 'altText' || location.field === 'accessibleText') {
         const kind = overlayId ? 'guide' : screenId ? 'screen' : 'draft';
         target = document.getElementById(`demo-label-${kind}-${overlayId ?? screenId ?? ''}-${location.field}`);
       } else if (location.field === 'image') {

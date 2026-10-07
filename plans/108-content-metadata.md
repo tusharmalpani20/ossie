@@ -500,3 +500,57 @@ An earlier check ran while the UI agent's hook file was unfinished and failed it
 missing import; the final check passes. No application SQL, migration, authenticated
 runtime or push was attempted. Cover chooser and mounted browser acceptance remain
 a separate checkpoint; emoji icon remains unimplemented.
+
+## Shared cover authoring and repair controls
+
+Both editors now mount the same Library chooser and explicit local Apply/Clear
+form in Draft details. Parent-global proposals survive outline selection; a dirty
+banner returns to cover review or discards. Actor/Project/Content/room changes mask
+retired private fields, original-loading callbacks are scope-fenced, and access
+loss hides the control. Literal descriptions are retained; informative covers need
+nonblank alt text and decorative covers use empty image alt without discarding the
+stored description. Applying requires the candidate original to load; Retry retains
+the proposal. Clear null needs no old original. Typing/selection sends no mutation.
+
+Mounted navigation/unload, history, Undo/Redo, ordering, lifecycle, duplicate,
+Publish and Demo preview eligibility include cover proposals. Both Publish issue
+repair actions select Draft details and focus the stable chooser trigger after
+mount, rechecking Content/generation. No crop, upload control, emoji icon or new
+primitive was introduced; shared metadata/replacement CSS and controls are reused.
+
+Actual Doop populated/empty/failure/invalid-field frames were inspected by the UI
+agent (Document HGF9FFFsKF/7U4aSl2lFF,5uM2q_lH5L/bm8FgbAFrB,
+acToprI-fy/VBzrUZgPYU; Demo w-6mmqzx3Q/RCUXPbjq_w,
+J2uVMzYGvy/6yfE-vtokJ,I996E9IQYN/gigdG3XG1l; atlas
+ e3GY5vueEQ/MUEFjDlK-F). Root freshly viewed HGF9FFFsKF and RCUXPbjq_w.
+Repair agent inspected blockers vW1aFWnhJK/ASPsfUcdoB and return frames
+F3L2K4Qdia/TR_20p30PM. There is no dedicated cover chooser frame; existing
+inspector/field/validation anatomy governs this adaptation.
+
+Focused client suite60tests/581assertions passes in
+/tmp/ossie-cover110-ui-focused-final.log. Owned finite GET fixture43325 exercised
+real shared native command/facade, local hook, controls and publication flows with
+synthetic authority responses, never authentication/database/application writes.
+Root inspected desktop1280x800 and narrow390x844 renders, invalid focus/error
+association, literal description/one actor group, peer review gating, decorative
+empty alt with retained text, failed original/Retry, Clear and Undo, and both Fix
+chooser focus with zero horizontal overflow. A native broken-image icon was
+removed from failure presentation and the corrected render rechecked. Scoped
+Document, Demo and corrected failure axe scans each report23passes/zero violations/
+zero incomplete categories. Evidence is /tmp/ossie-cover110-authoring/ (desktop,
+narrow and demo-failure-narrow-final PNGs and three a11y JSONs). Browser and listener
+closed normally; this cohort is terminal. These checks do not establish full mounted
+editor/live room, SQL save, all themes/zoom/touch or release acceptance. Final
+required workspace check is recorded separately after final parent guards.
+
+Final parent review also caught that constructing the cover facade on every React
+render reset its room token sequence. The collaboration hook now retains one
+facade for its mounted lifetime, so an identical-byte replacement room still
+retires the prior review as the focused facade tests require. Document cover
+controls are restricted to Draft details, matching the outline/inspector anatomy;
+its parent-global proposal banner remains reachable from another selected block.
+
+Final required bun run check exits0 in
+/tmp/ossie-cover110-ui-workspace-final-mounted.log after the final inspector guards
+and persistent facade fix (existing bundle-size warnings remain). All changes are
+local commits; no push or application database mutation is claimed.
