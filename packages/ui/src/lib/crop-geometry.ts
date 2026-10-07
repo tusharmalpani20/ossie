@@ -55,7 +55,7 @@ export function cropHandlePositions(crop: Rectangle, viewport: Dimensions) {
     };
 }
 export function beginCropGesture(client: Point, bounds: Bounds, source: Dimensions, src: string, crop: Rectangle | null, kind: "draw" | "move" | CropCorner) {
-    return { start: sourcePoint(client, bounds), bounds: { ...bounds }, source: { ...source }, src, crop: crop && { ...crop }, kind };
+    return { start: sourcePoint(client, bounds), bounds: { left: bounds.left, top: bounds.top, width: bounds.width, height: bounds.height }, source: { ...source }, src, crop: crop && { ...crop }, kind };
 }
 export type CropGesture = ReturnType<typeof beginCropGesture>;
 /** Undefined requests cancellation: never reinterpret an in-flight gesture after layout/source changes. */

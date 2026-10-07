@@ -73,3 +73,18 @@ test("subpixel source-edge crops never extend beyond their available anchored sp
     expect(tiny).toEqual({ x, y, width: .0001, height: .0001 });
   }
 });
+
+test('native DOMRect prototype getters are captured as frozen coordinates, so pointer updates do not falsely cancel', () => {
+  // getBoundingClientRect returns these fields through the DOMRect prototype,
+  // unlike the plain-object bounds in the other independently worked examples.
+  class BrowserBounds {
+    get left() { return 10; }
+    get top() { return 20; }
+    get width() { return 200; }
+    get height() { return 100; }
+  }
+  const bounds = new BrowserBounds(), source={width:1000,height:500};
+  const gesture=beginCropGesture({x:50,y:50},bounds,source,'original',rectangle,'nw');
+  expect(gesture.bounds).toEqual({left:10,top:20,width:200,height:100});
+  near(updateCropGesture(gesture,{x:70,y:60},bounds,source,'original')!,{x:.3,y:.4,width:.4,height:.3});
+});
