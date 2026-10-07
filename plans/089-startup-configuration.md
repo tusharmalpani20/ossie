@@ -2,6 +2,49 @@
 
 Status: startup configuration checks verified locally; not a supported deployment or release claim.
 
+## Actual PostgreSQL startup follow-on — 2026-10-08
+
+The explicit local database authorization supersedes the old no-real-database
+verification boundary below for this bounded follow-on. A dedicated opt-in test
+now starts unchanged production-config `index.ts` against an entirely separate
+operator-provisioned local database, never the populated main database or a
+schema/public fallback. Dedicated URL/name/loopback/query and empty-table guards
+precede automatic migration/maintenance; absent dedicated configuration skips.
+
+The existing peer-authenticated local PostgreSQL operator provisions UTF8/C from
+template0, assigns the configured app role and enables the documented ulid
+extension. Private connection files are0600 in0700 directories and remain outside
+Git. This demonstrates available local prerequisites, not a supported operator
+installer or fresh-machine extension installation.
+
+Actual startup applies the complete71 migration ledger, probes private media,
+initializes collaboration/maintenance and serves health/readiness200 with the
+existing built portal index. Media root permissions are0700; probe files and
+cleanup reservations are absent, and tenant tables remain empty. The exact child
+is stopped/awaited and its listener refuses requests. A second actual startup
+against an owned regular-file media path rejects before listening. Independent
+bounded observation checks PostgreSQL backend retirement after closing the test
+pool. Nested cleanup runs even if an assertion fails.
+
+The first cohort passed functional checks but failed an instantaneous backend
+assertion before closing its test pool; the verifier/cleanup ordering was corrected
+without a production edit. Final agent1/21 and independent fresh-database root1/21
+pass (`/tmp/ossie-startup-postgres-root-089.log`). Required workspace checks exit0
+in `/tmp/ossie-startup-postgres-workspace-089.log`; portal typecheck passes. The
+pre-execution plan and credential-free evidence are
+`/tmp/ossie-startup-live-plan-089.md` and `/tmp/ossie-startup-live-proof-089.md`.
+
+Both exact disposable databases and private connection files are removed with
+plain dropdb after confirming empty tenant tables/no other backends; no force is
+used. Root independently confirms zero startup-test databases remain. Owned media
+directories and child listeners are retired; main ledger71 is preserved. Existing
+operator-postgres collation warning is not changed by this test.
+
+HTTPS public-origin configuration is exercised through local HTTP; TLS/proxy,
+complete asset rendering, ongoing disk capacity/permissions, operator backup/
+restore, production upgrade and supported release acceptance remain required.
+Earlier paragraphs describe the previous modeled/no-database checkpoints.
+
 ## Purpose and governing rules
 
 The current entry point connects/migrates before checking media configuration or the public origin, and production without a database starts the development scaffold. The existing self-hosting contract requires clear startup failure for invalid public URL/configuration and no insecure production defaults. Validate configuration before connection, migrations, maintenance or listener creation. Preserve optional database/origin development mode and existing localhost HTTP exception. Do not select a proxy/operator access model or introduce packaging, backup, migration execution or tenant UI.

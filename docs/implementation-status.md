@@ -51,6 +51,16 @@ Project's full rows/receipts/bytes/public copy stay unchanged. Deadline advancem
 is explicit fixture setup. Required checks and independent cleanup pass; plan087
 qualifies remaining semantic-family/socket/resource/release coverage.
 
+## Actual configured startup acceptance — slice089
+
+An opt-in test now starts the unchanged production-config entry against an entirely
+separate local PostgreSQL database with documented ULID prerequisites. Real71
+migrations, private media probe, health/readiness200, invalid media-root refusal
+and child/backend cleanup pass (independent root1/21). Required workspace checks
+pass; both exact disposable databases/private connection files are removed and
+main071 is preserved. [Plan089](../plans/089-startup-configuration.md) distinguishes
+this from TLS/proxy, full assets, ongoing storage, backup/restore and release proof.
+
 ## Demo Text note authoring — slice102
 
 [Plan102](../plans/102-demo-text-notes.md) records implemented strict rich notes,
