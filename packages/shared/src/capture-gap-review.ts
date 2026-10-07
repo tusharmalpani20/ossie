@@ -1,8 +1,8 @@
 import { decodeDraft } from './draft';
-import type { DraftKind, DocumentDraft, DocumentBlock } from './draft-types';
+import type { DraftKind, DocumentDraft, DocumentBlock, DemoDraft } from './draft-types';
 import { invalidDraft } from './draft-validation';
 import { DocumentMoveConflict, validateDocumentBlockPlacement, type DocumentBlockPlacement } from './document-ordering';
-import { validateDemoScreenPlacement } from './demo-screen-operations';
+import { validateDemoScreenPlacement, type DemoScreenPlacement } from './demo-screen-operations';
 import { captureGapGeometry } from './capture-gap-geometry';
 
 export type CaptureGapNeighbor = { id: string; type: DocumentBlock['type'] | 'screen'; title: string | null; position: number; ordinal: number | null };
@@ -11,6 +11,14 @@ function gapIndex(ids: string[], previous: string | null, next: string | null) {
   const index = next === null ? ids.length : ids.indexOf(next);
   if (index < 0 || (ids[index-1] ?? null) !== previous || (ids[index] ?? null) !== next) throw new DocumentMoveConflict();
   return index;
+}
+
+/** Internal canonical-state helper shared by Demo review and scratch insertion. */
+export function demoCaptureGap(draft: DemoDraft, raw: DemoScreenPlacement) {
+  const placement = validateDemoScreenPlacement(raw), parentIndex = draft.chapters.findIndex(c => c.id === placement.chapterId);
+  if (parentIndex < 0) throw new DocumentMoveConflict('The destination Chapter is no longer available. Review the current Demo.');
+  const chapter = draft.chapters[parentIndex]!;
+  return { placement, chapter, parentIndex, index: gapIndex(chapter.screens.map(s => s.id), placement.previousScreenId, placement.nextScreenId) };
 }
 /** Internal canonical-state helper shared by Document review and scratch insertion. */
 export function documentCaptureGap(draft: DocumentDraft, raw: DocumentBlockPlacement) {
@@ -29,9 +37,7 @@ export function describeCaptureGap(state: Uint8Array, kind: DraftKind, raw: unkn
     const { parentIndex, index } = documentCaptureGap(draft, raw as DocumentBlockPlacement), selected = geometry[parentIndex]!;
     return { kind, parent: selected.parent, position: index + 1, previous: selected.entries[index - 1] ?? null, next: selected.entries[index] ?? null };
   }
-  const placement = validateDemoScreenPlacement(raw), parentIndex = draft.chapters.findIndex(c => c.id === placement.chapterId);
-  if (parentIndex < 0) throw new DocumentMoveConflict('The destination Chapter is no longer available. Review the current Demo.');
-  const chapter = draft.chapters[parentIndex]!, index = gapIndex(chapter.screens.map(s => s.id), placement.previousScreenId, placement.nextScreenId);
+  const { parentIndex, index } = demoCaptureGap(draft, raw as DemoScreenPlacement);
   const selected = geometry[parentIndex]!;
   return { kind, parent: selected.parent, position: index + 1, previous: selected.entries[index - 1] ?? null, next: selected.entries[index] ?? null };
 }
