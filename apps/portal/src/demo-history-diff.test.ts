@@ -170,3 +170,42 @@ test('Text note formatting-only history retains both rich bodies and honest pass
   expect(added.find(change => change.label.endsWith(' · body'))?.richBody?.before).toBeNull();
   expect(added.find(change => change.label.endsWith(' · body'))?.richBody?.after).toEqual(originalNote.body);
 });
+
+const cropText = 'Source image fractions (0–1): left 0.1; top 0.2; width 0.5; height 0.6';
+test('literal crop addition, creation and removal expose geometry separately from image fit', () => {
+  const before = fixture(), cropped = structuredClone(before);
+  requireScreenshot(cropped.chapters[0]!.screens[0]!).crop = {x:.1,y:.2,width:.5,height:.6};
+  const added = demoHistoryChanges(before, cropped);
+  expect(added).toHaveLength(1);
+  expect(added[0]).toMatchObject({before:null,after:cropText});
+  expect(added[0]!.label).toEndWith(' · retained crop');
+  const creation = demoHistoryChanges(null, cropped);
+  expect(creation.find(change => change.label.endsWith(' · retained crop'))).toMatchObject({before:null,after:cropText});
+  expect(creation.filter(change => change.label.endsWith(' · image fit')).every(change => change.after === 'Contain')).toBe(true);
+  expect(demoHistoryChanges(cropped, before)).toEqual([{...added[0]!,before:cropText,after:null}]);
+  expect(requireScreenshot(before.chapters[0]!.screens[0]!).crop).toBeUndefined();
+});
+
+test('literal crop changes remain visible without rounding tiny saved differences', () => {
+  const before = fixture();
+  requireScreenshot(before.chapters[0]!.screens[0]!).crop = {x:.1,y:.2,width:.5,height:.6};
+  const after = structuredClone(before);
+  requireScreenshot(after.chapters[0]!.screens[0]!).crop!.x = .10000000000000002;
+  const changes = demoHistoryChanges(before, after);
+  expect(changes).toHaveLength(1);
+  expect(changes[0]).toMatchObject({before:cropText,after:'Source image fractions (0–1): left 0.10000000000000002; top 0.2; width 0.5; height 0.6'});
+  expect(demoHistoryChanges(before, structuredClone(before))).toEqual([]);
+});
+
+test('legacy screenshots and screenshot-free Welcome/Finish cards have no crop history row', () => {
+  const legacy = fixture();
+  expect(demoHistoryChanges(null, legacy).some(change => change.label.endsWith(' · retained crop'))).toBe(false);
+  expect(demoHistoryChanges(legacy, structuredClone(legacy))).toEqual([]);
+  for (const cardKind of ['welcome','finish'] as const) {
+    const draft = fixture();
+    draft.chapters[0]!.screens = [{id:'card',title:'Card',cardKind,body:{type:'doc',content:[{type:'paragraph',content:[]}]},overlays:[{id:'action',type:'cta',title:'Continue',accessibleText:'Continue',rect:{x:.1,y:.2,width:.5,height:.2},trigger:'click',enabled:true,destination:{type:'finish'},style:'primary'}]}];
+    const creation = demoHistoryChanges(null, draft);
+    expect(creation.filter(change => change.label.includes('“Card”')).some(change => /retained crop|image fit/.test(change.label))).toBe(false);
+    expect(demoHistoryChanges(draft, structuredClone(draft))).toEqual([]);
+  }
+});

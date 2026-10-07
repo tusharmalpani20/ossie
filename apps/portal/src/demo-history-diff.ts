@@ -92,7 +92,13 @@ export function demoHistoryChanges(before: DemoDraft | null, after: DemoDraft): 
     field("title", s => s.title); field("alt text", s => 'cardKind' in s ? null : s.altText);
     field("recorded screenshot", s => 'cardKind' in s ? null : `Recorded Media Asset: ${s.assetId}`);
     field("source dimensions", s => 'cardKind' in s ? null : `${s.width} × ${s.height} pixels`);
-    field("image fit", s => 'cardKind' in s ? null : s.fit === "contain" ? "Contain (uncropped)" : s.fit);
+    field("image fit", s => 'cardKind' in s ? null : s.fit === "contain" ? "Contain" : s.fit);
+    field("retained crop", s => {
+      if ('cardKind' in s || !s.crop) return null;
+      // Literal source fractions keep even tiny retained geometry changes visible.
+      const { x, y, width, height } = s.crop;
+      return `Source image fractions (0–1): left ${x}; top ${y}; width ${width}; height ${height}`;
+    });
     field("card kind", s => 'cardKind' in s ? s.cardKind === 'welcome' ? 'Welcome card' : 'Finish card' : null);
     const oldCardBody = previous && 'cardKind' in previous.screen ? previous.screen.body : null;
     const newCardBody = next && 'cardKind' in next.screen ? next.screen.body : null;
