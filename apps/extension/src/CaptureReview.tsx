@@ -15,6 +15,9 @@ import {
 } from "@ossie/ui/components/dialog";
 import { request } from "./runtime-client";
 import { CaptureFinishDestination } from "./CaptureFinishDestination";
+import { CaptureAnnotations } from "./CaptureAnnotations";
+import { AnnotationOverlay } from "@ossie/ui/components/annotation-overlay";
+import { annotationImageMatchesSource } from "@ossie/ui/lib/annotation-geometry";
 import { connectionError, type ConnectionState } from "./extension-types";
 import type {
   CaptureAction,
@@ -48,7 +51,7 @@ export function CaptureReview({
     [loading, setLoading] = useState(true),
     [error, setError] = useState(""),
     [fields, setFields] = useState<Record<string, string>>({}),
-    [preview, setPreview] = useState<{ dataUrl: string; actionId: string; retry: number; request: number } | null>(null),
+    [preview, setPreview] = useState<{ dataUrl: string; source?: { width: number; height: number }; actionId: string; retry: number; request: number; context: string } | null>(null),
     [previewLoading, setPreviewLoading] = useState(false),
     [previewError, setPreviewError] = useState(""),
     [retry, setRetry] = useState(0),
@@ -56,11 +59,15 @@ export function CaptureReview({
   const [proposal, setProposal] = useState<CaptureFinishProposal | null>(null);
   const [proposalContext, setProposalContext] = useState<string | null>(null);
   const [loadedPreview, setLoadedPreview] = useState<number | null>(null);
+  const [previewDimensions, setPreviewDimensions] = useState<{ width: number; height: number } | null>(null);
+  const [annotationEdit, setAnnotationEdit] = useState<{ actionId: string; context: string } | null>(null);
+  const reviewLocked = disabled || annotationEdit !== null;
   const alive = useRef(false),
     epoch = useRef(0),
     previewReads = useRef(0),
     heading = useRef<HTMLHeadingElement>(null),
-    finishButton = useRef<HTMLButtonElement>(null);
+    finishButton = useRef<HTMLButtonElement>(null),
+    annotationButton = useRef<HTMLButtonElement>(null);
   const onErrorRef = useRef(onError);
   onErrorRef.current = onError;
   const sessionId = capture.session?.id;
@@ -68,7 +75,7 @@ export function CaptureReview({
   const finishContext = JSON.stringify([capture.scope, capture.session,
     connection?.instance?.id, connection?.instance?.origin, connection?.user?.id,
     connection?.sessionExpiresAt, connection?.pendingSignIn, connection?.exchangeUnknown, connection?.signoutUnknown]);
-  useEffect(() => { setProposal(null); setProposalContext(null); }, [finishContext]);
+  useEffect(() => { setProposal(null); setProposalContext(null); setAnnotationEdit(null); }, [finishContext]);
   useEffect(() => {
     alive.current = true;
     const version = ++epoch.current;
@@ -139,10 +146,11 @@ export function CaptureReview({
     const sequence = ++previewReads.current;
     setPreview(null);
     setLoadedPreview(null);
+    setPreviewDimensions(null);
     setPreviewError("");
     if (!active) return;
     setPreviewLoading(true);
-    void request<{ dataUrl: string }>("capturePreview", {
+    void request<{ dataUrl: string; source?: { width: number; height: number } }>("capturePreview", {
       actionId: active.actionId,
     })
       .then((result) => {
@@ -154,7 +162,7 @@ export function CaptureReview({
           throw new Error(
             "This screenshot preview could not be safely displayed.",
           );
-        setPreview({ dataUrl: result.dataUrl, actionId: active.actionId, retry: previewRetry, request: sequence });
+        setPreview({ dataUrl: result.dataUrl, source: result.source, actionId: active.actionId, retry: previewRetry, request: sequence, context: finishContext });
       })
       .catch((failure) => {
         if (alive.current && sequence === previewReads.current)
@@ -164,12 +172,16 @@ export function CaptureReview({
         if (alive.current && sequence === previewReads.current)
           setPreviewLoading(false);
       });
-  }, [active?.actionId, previewRetry]);
+  }, [active?.actionId, previewRetry, finishContext]);
   // Selection can render before its effect clears the previous image. Never pair
   // another event's screenshot (or late image callback) with this event's point.
-  const currentPreview = preview?.actionId === active?.actionId && preview?.retry === previewRetry ? preview : null;
+  const currentPreview = preview?.actionId === active?.actionId && preview?.retry === previewRetry && preview?.context === finishContext ? preview : null;
+  function closeAnnotations() {
+    setAnnotationEdit(null);
+    requestAnimationFrame(() => annotationButton.current?.focus());
+  }
   function edit(field: "instruction" | "altText", value: string) {
-    if (disabled || !active) return;
+    if (reviewLocked || !active) return;
     setItems((rows) =>
       rows.map((row) =>
         row.actionId === active.actionId ? { ...row, [field]: value } : row,
@@ -179,7 +191,7 @@ export function CaptureReview({
   }
   function move(delta: number) {
     if (
-      disabled ||
+      reviewLocked ||
       !active ||
       index + delta < 0 ||
       index + delta >= items.length
@@ -190,14 +202,14 @@ export function CaptureReview({
     setItems(next);
   }
   function remove() {
-    if (disabled || !active) return;
+    if (reviewLocked || !active) return;
     setRemoved((rows) => [...rows, active]);
     const next = items.filter((row) => row.actionId !== active.actionId);
     setItems(next);
     setSelected(next[Math.min(index, next.length - 1)]?.actionId ?? null);
   }
   function finish() {
-    if (disabled || loading || error || existing) return;
+    if (reviewLocked || loading || error || existing) return;
     const invalid: Record<string, string> = {};
     if (!title.trim() || title.trim().length > 255)
       invalid.title = "Enter a title from 1 to 255 characters.";
@@ -233,11 +245,12 @@ export function CaptureReview({
     setProposal({
       title: title.trim(),
       summary: summary.trim(),
-      actions: items.map(({ actionId, instruction, altText, includeSourceLink, source }) => ({
+      actions: items.map(({ actionId, instruction, altText, includeSourceLink, annotations, source }) => ({
         actionId,
         instruction: instruction.trim(),
         altText: altText.trim(),
         ...(capture.scope.kind === "document" ? { includeSourceLink: !!source.sourceUrl && includeSourceLink !== false } : {}),
+        ...(capture.scope.kind === "document" && annotations !== undefined ? { annotations: structuredClone(annotations) } : {}),
       })),
     });
   }
@@ -252,7 +265,7 @@ export function CaptureReview({
         {existing ? "adding to the original private Draft" : "creating a new private Draft"}.
         Original images are already in the Project Media Library.
       </p>
-      {existing && <CaptureFinishDestination connection={connection} capture={capture} disabled={disabled}
+      {existing && <CaptureFinishDestination connection={connection} capture={capture} disabled={reviewLocked}
         onAccessLost={() => onErrorRef.current("Check access to the original capture destination.")} />}
       {loading ? (
         <p role="status">Loading all confirmed actions in pages of 25…</p>
@@ -261,7 +274,7 @@ export function CaptureReview({
           {error}
           <Button
             variant="neutral"
-            disabled={disabled}
+            disabled={reviewLocked}
             onClick={() => setRetry((value) => value + 1)}
           >
             Reload review
@@ -277,7 +290,7 @@ export function CaptureReview({
             <Input
               id="capture-review-title"
               value={title}
-              disabled={disabled}
+              disabled={reviewLocked}
               maxLength={255}
               aria-invalid={!!fields.title}
               aria-describedby={fieldDescription(
@@ -299,7 +312,7 @@ export function CaptureReview({
             <Textarea
               id="capture-review-summary"
               value={summary}
-              disabled={disabled}
+              disabled={reviewLocked}
               maxLength={2000}
               aria-invalid={!!fields.summary}
               aria-describedby={fieldDescription(
@@ -328,7 +341,7 @@ export function CaptureReview({
                     row.actionId === active?.actionId ? "default" : "neutral"
                   }
                   className="capture-order-choice"
-                  disabled={disabled}
+                  disabled={reviewLocked}
                   aria-current={
                     row.actionId === active?.actionId ? "step" : undefined
                   }
@@ -346,7 +359,16 @@ export function CaptureReview({
                 {capture.scope.kind === "document" ? "Step" : "Screen"}{" "}
                 {index + 1}
               </h3>
-              {currentPreview ? (
+              {annotationEdit?.actionId === active.actionId && annotationEdit.context === finishContext && currentPreview?.source && previewDimensions ? (
+                <CaptureAnnotations key={`${finishContext}:${active.actionId}`} src={currentPreview.dataUrl}
+                  source={currentPreview.source} previewDimensions={previewDimensions} altText={active.altText}
+                  annotations={active.annotations ?? []} disabled={disabled}
+                  onCancel={closeAnnotations} onApply={marks => {
+                    if (disabled || annotationEdit.context !== finishContext) return;
+                    setItems(rows => rows.map(row => row.actionId === active.actionId ? { ...row, annotations: structuredClone(marks) } : row));
+                    closeAnnotations();
+                  }} />
+              ) : currentPreview ? (
                 <div className="capture-preview-frame">
                   <img
                     key={currentPreview.request}
@@ -356,8 +378,11 @@ export function CaptureReview({
                       "Captured screenshot awaiting a description"
                     }
                     className="capture-preview"
-                    onLoad={() => {
-                      if (currentPreview.request === previewReads.current) setLoadedPreview(currentPreview.request);
+                    onLoad={(event) => {
+                      if (currentPreview.request !== previewReads.current) return;
+                      setLoadedPreview(currentPreview.request);
+                      const dimensions = { width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight };
+                      setPreviewDimensions(currentPreview.source && annotationImageMatchesSource(currentPreview.source, dimensions, dimensions) ? dimensions : null);
                     }}
                     onError={() => {
                       if (currentPreview.request !== previewReads.current) return;
@@ -365,6 +390,11 @@ export function CaptureReview({
                       setPreviewError("This screenshot preview could not be displayed.");
                     }}
                   />
+                  {loadedPreview === currentPreview.request && active.annotations && <AnnotationOverlay
+                    annotations={active.annotations} src={currentPreview.dataUrl} onImageError={() => {
+                      if (currentPreview.request !== previewReads.current) return;
+                      setPreview(null); setPreviewError("This screenshot preview could not be displayed.");
+                    }} />}
                   {loadedPreview === currentPreview.request && (
                     <div className="capture-click-layer" aria-hidden="true">
                       <span className="capture-click-marker" style={{
@@ -383,13 +413,22 @@ export function CaptureReview({
                   </p>
                   <Button
                     variant="neutral"
-                    disabled={disabled}
+                    disabled={reviewLocked}
                     onClick={() => setPreviewRetry((value) => value + 1)}
                   >
                     Retry preview
                   </Button>
                 </div>
               )}
+              {!existing && capture.scope.kind === "document" && !annotationEdit && <>
+                <Button ref={annotationButton} variant="neutral" disabled={reviewLocked || !currentPreview?.source || !previewDimensions || loadedPreview !== currentPreview?.request}
+                  onClick={() => {
+                    if (reviewLocked || !currentPreview?.source || !previewDimensions || loadedPreview !== currentPreview.request) return;
+                    setAnnotationEdit({ actionId: active.actionId, context: finishContext });
+                  }}>Annotate screenshot</Button>
+                <p>{active.annotations?.length ?? 0} marks applied to this review.
+                  {currentPreview && !currentPreview.source && " Annotation editing requires original image dimensions from the instance."}</p>
+              </>}
               <div className="capture-event-metadata">
                 <p>Captured action {active.source.sequence} · Confirmed saved</p>
                 <p>Captured: <time dateTime={active.source.capturedAt}>
@@ -401,7 +440,7 @@ export function CaptureReview({
               <div className="capture-reorder">
                 <Button
                   variant="neutral"
-                  disabled={disabled || index === 0}
+                  disabled={reviewLocked || index === 0}
                   aria-label="Move selected action earlier"
                   onClick={() => move(-1)}
                 >
@@ -410,14 +449,14 @@ export function CaptureReview({
                 </Button>
                 <Button
                   variant="neutral"
-                  disabled={disabled || index === items.length - 1}
+                  disabled={reviewLocked || index === items.length - 1}
                   aria-label="Move selected action later"
                   onClick={() => move(1)}
                 >
                   <ArrowDown aria-hidden="true" />
                   Later
                 </Button>
-                <Button variant="neutral" disabled={disabled} onClick={remove}>
+                <Button variant="neutral" disabled={reviewLocked} onClick={remove}>
                   <X aria-hidden="true" />
                   Exclude
                 </Button>
@@ -430,7 +469,7 @@ export function CaptureReview({
                 <Textarea
                   id="capture-review-instruction"
                   value={active.instruction}
-                  disabled={disabled}
+                  disabled={reviewLocked}
                   maxLength={1000}
                   aria-invalid={!!fields.instruction}
                   aria-describedby={fieldDescription(
@@ -450,7 +489,7 @@ export function CaptureReview({
                 <Textarea
                   id="capture-review-altText"
                   value={active.altText}
-                  disabled={disabled}
+                  disabled={reviewLocked}
                   maxLength={1000}
                   aria-invalid={!!fields.altText}
                   aria-describedby={fieldDescription(
@@ -470,7 +509,7 @@ export function CaptureReview({
                   <label className="capture-source-choice">
                     <Checkbox
                       checked={!!active.source.sourceUrl && active.includeSourceLink !== false}
-                      disabled={disabled || !active.source.sourceUrl}
+                      disabled={reviewLocked || !active.source.sourceUrl}
                       aria-describedby="capture-source-help"
                       onCheckedChange={(checked) => {
                         if (disabled || !active.source.sourceUrl) return;
@@ -498,7 +537,7 @@ export function CaptureReview({
               </p>
               <Button
                 variant="neutral"
-                disabled={disabled}
+                disabled={reviewLocked}
                 onClick={() => {
                   setItems((rows) => [...rows, ...removed]);
                   setRemoved([]);
@@ -520,22 +559,22 @@ export function CaptureReview({
           )}
           <p>
             {existing ? "Adding to this existing Draft is unavailable. Keep this capture for recovery."
-              : "Annotations, redaction, retake and adding to an existing Draft are not available here."}
+              : "Redaction, retake and adding to an existing Draft are not available here."}
           </p>
         </>
       )}
-      <div className="capture-review-footer">
-        <Button variant="neutral" disabled={disabled} onClick={onBack}>
+      {!annotationEdit && <div className="capture-review-footer">
+        <Button variant="neutral" disabled={reviewLocked} onClick={onBack}>
           Back to capture
         </Button>
         <Button
           ref={finishButton}
-          disabled={disabled || loading || !!error || !items.length || existing}
+          disabled={reviewLocked || loading || !!error || !items.length || existing}
           onClick={finish}
         >
           {existing ? `Add ${items.length} ${capture.scope.kind === "document" ? "Steps" : "Screens"}` : "Finish new Draft"}
         </Button>
-      </div>
+      </div>}
       {proposal && !existing && proposalContext === finishContext && (
         <Dialog
           open
@@ -566,16 +605,20 @@ export function CaptureReview({
             {capture.scope.kind === "document" && <p>
               Source links included for {proposal.actions.filter(action => action.includeSourceLink === true).length} of {proposal.actions.length} Steps.
             </p>}
+            {capture.scope.kind === "document" && <p>
+              {proposal.actions.reduce((count, action) => count + (action.annotations?.length ?? 0), 0)} reviewed screenshot marks included.
+              Original Project images stay unchanged.
+            </p>}
             <DialogFooter>
               <Button
                 variant="neutral"
-                disabled={disabled}
+                disabled={reviewLocked}
                 onClick={() => setProposal(null)}
               >
                 Back to review
               </Button>
               <Button
-                disabled={disabled}
+                disabled={reviewLocked}
                 onClick={() => {
                   if (disabled || existing || proposalContext !== finishContext) return;
                   const reviewed = proposal;

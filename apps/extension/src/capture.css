@@ -136,6 +136,37 @@
 .capture-preview-frame {
   position: relative;
 }
+.capture-preview-frame > svg {
+  position: absolute;
+  inset: 2px;
+  width: calc(100% - 4px);
+  height: calc(100% - 4px);
+  pointer-events: none;
+  overflow: hidden;
+}
+.capture-annotations {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: 12px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--secondary-background);
+}
+.capture-annotation-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.capture-annotation-list button {
+  height: auto;
+  min-height: 44px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
 .capture-click-layer {
   position: absolute;
   /* Match the image content, excluding its two-pixel border. Edge clicks clip
