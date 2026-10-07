@@ -317,3 +317,11 @@ explicit public Finish analytics. Local `7be70f2` fixes zero-media count admissi
 pass. Main local schema70 preserves existing rows; owned fixtures are removed.
 Private Preview, broader Welcome settings, App shell/themes/native zoom/touch
 and wider release work remain. The complete goal continues with local commits.
+
+Follow-on private card Preview/Welcome checks now pass: `7014fbe` validates saved
+source structure/counts/revisions without Publish readiness (7/64 plus18/114),
+`661ea91` retires disposed hook callbacks (6/17), and actual Welcome/editor/private
+Preview1/71 preserves peer prose, selection/Undo and zero public requests/events.
+Required settled workspace checks pass; fixtures are independently removed.
+This supersedes the private Preview/Welcome pending status above; App shell/themes/
+native zoom/touch and wider release remain. Full goal stays active with local commits.

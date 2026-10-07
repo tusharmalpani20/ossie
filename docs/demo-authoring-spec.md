@@ -19,8 +19,10 @@ existing captured destinations. [Plan109](../plans/109-demo-authored-cards.md)
 records locally verified saved-model, guarded creation/recovery, authenticated
 body/action/history, media-free immutable Publish/public reading/Restore and
 explicit public Finish analytics. Desktop/narrow native editor acceptance passes;
-private card Preview and complete Welcome settings are being verified next.
-These checkpoints do not establish complete release readiness.
+private card Preview and Welcome destination/style settings also pass native
+authenticated checks, including retained editor selection/Undo and zero public
+analytics. Broader App-shell/theme/zoom/touch and release acceptance remain;
+these checkpoints do not establish complete release readiness.
 
 ## Ways to begin
 

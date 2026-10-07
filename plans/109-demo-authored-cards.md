@@ -646,3 +646,44 @@ after retirement cannot act, and replacement navigation stays intact. Synthetic
 responses prove hook lifetime, separately from the real source/access tests.
 Owned manual and automated browsers/listeners/temp roots are closed. Root reviews
 the final hook diff; no visual redesign, public analytics or protocol change.
+
+### Authenticated Welcome settings and built-in private Preview
+
+The new native fixture mounts the unchanged actual DraftEditor at a Content-bound
+private URL; DemoDraftEditor owns its production useDemoPreview. No fake Preview
+callback or surrounding App shell is used. Settled run3732 passes1/71 in
+/tmp/ossie-welcome-mounted-final.log, portal typecheck25130 exits0 in
+/tmp/ossie-welcome-types-final.log, and diff check passes.
+
+Welcome saves actual Screen, Chapter, Next, Finish and URL destinations and
+Neutral style. Missing target and unsafe URL focus the relevant controls;
+local proposals/Cancel do not mutate the saved action. Peer body/Summary invalidate
+the review, retain the URL and require explicit rereview. A discarded successful
+Save response recovers with one POST/one exact GET, then actor inverses preserve
+peer prose and original rect/destination container identity.
+
+Built-in private Preview displays readable outbound URL/new-tab disclosure and
+the exact safe href/rel/referrer policy without navigating externally. Keyboard
+Welcome activation arrives at Finish without completion; its owned action then
+completes. Peer changes mark the held snapshot outdated; explicit reload starts
+the refreshed saved journey. Back retains selected Welcome and actor Undo/Redo
+while preserving later peer Summary. Actual public-fetch counter delta0 and
+SQL events0 prove analytics isolation during this private path; media reads/claims
+also remain0. Final revision15/15 History snapshots match decoded projections,
+with10 CTA receipts and both visible cards equal the durable source.
+
+Final viewport screenshots use /tmp/ossie-welcome-549815e5-. Root directly
+inspects narrow peer-stale review and desktop outbound Preview against actual
+Doop action/private-player references: readable comparisons and status, fixed
+reachable review/Cancel/Save, normal-flow action, safe URL and no horizontal
+overflow. Intermediate harness attempts used retained option refs or edited
+before initial Prepare unlocked; final gestures wait current controls/focus and
+verify selected radios. These were harness failures, not product defects.
+
+Providers/service/browser/listener close; root independently confirms all owned
+Preview/Welcome schemas/media absent and main ledger70. No database migration or
+main-row write is needed. App shell, full themes/accessibility/native zoom/touch,
+installed capture and wider release acceptance remain; private card Preview and
+Welcome destination/style checks above supersede their earlier pending status.
+Required settled workspace check85478 exits0 in
+/tmp/ossie-welcome-preview-109-workspace-settled.log (existing bundle warnings).

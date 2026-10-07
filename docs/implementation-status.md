@@ -870,3 +870,14 @@ keyboard Cancel return and explicit Finish analytics. Required workspace checks
 pass; fixtures are independently removed. [Plan109](../plans/109-demo-authored-cards.md)
 records remaining Private Preview/Welcome-settings/App-shell/theme/zoom/touch
 and wider release checks. All commits remain local; the complete goal continues.
+
+Private Preview/Welcome follow-on: local `7014fbe` validates saved Demo structure,
+existing counts/revisions and safe card bodies while retaining repairable private
+Drafts (real/modeled7/64, focused18/114). `661ea91` retires held Preview callbacks
+(mounted6/17). Authenticated Welcome/native Preview1/71 verifies five destinations,
+validation focus, peer rereview, exact recovery, style/history inverses, private
+completion/reload, selection/Undo preservation and zero public requests/events.
+Required settled workspace checks pass; owned fixtures are independently removed.
+These checks supersede pending private card Preview/Welcome settings above.
+App-shell/all-theme/accessibility/native zoom/touch and wider release remain;
+all checkpoints are local. See plan109 for exact evidence.
