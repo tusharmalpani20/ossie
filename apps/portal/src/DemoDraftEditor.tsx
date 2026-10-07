@@ -289,7 +289,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     });
   }
   function openGuidePlacement() {
-    if (!screen || insertionDisabled || loadedScreen !== screen.id) return;
+    if (!screen || 'cardKind' in screen || insertionDisabled || loadedScreen !== screen.id) return;
     collaboration.boundary(); collaboration.dismissDemoGuide(); setNotice("");
     setSelected(screen.id); setGuidePlacement({ screenId: screen.id, point: { x: 0.5, y: 0.5 } });
   }
@@ -306,7 +306,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     });
   }
   function openCtaPlacement() {
-    if(!screen||insertionDisabled||loadedScreen!==screen.id)return;
+    if(!screen||'cardKind' in screen||insertionDisabled||loadedScreen!==screen.id)return;
     collaboration.boundary();collaboration.dismissDemoCta();setNotice("");
     setSelected(screen.id);setCtaPlacement({screenId:screen.id,rect:{x:.4,y:.6,width:.25,height:.12}});
   }
@@ -335,7 +335,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     requestAnimationFrame(() => {const target=addHighlightTrigger.current;if(target?.isConnected&&!target.disabled)target.focus();else document.getElementById("demo-selected-heading")?.focus();});
   }
   function openHighlightPlacement() {
-    if(!screen||insertionDisabled||loadedScreen!==screen.id)return;
+    if(!screen||'cardKind' in screen||insertionDisabled||loadedScreen!==screen.id)return;
     collaboration.boundary();collaboration.dismissDemoHighlight();setNotice("");setSelected(screen.id);
     setHighlightPlacement({screenId:screen.id,rect:{x:.3,y:.3,width:.3,height:.2}});
   }
@@ -359,7 +359,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     requestAnimationFrame(() => { const target = addNoteTrigger.current; if (target?.isConnected && !target.disabled) target.focus(); else document.getElementById("demo-selected-heading")?.focus(); });
   }
   function openNotePlacement() {
-    if (!screen || insertionDisabled || loadedScreen !== screen.id) return;
+    if (!screen || 'cardKind' in screen || insertionDisabled || loadedScreen !== screen.id) return;
     collaboration.boundary(); collaboration.dismissDemoTextNote(); setNotice(""); setSelected(screen.id);
     setNotePlacement({screenId:screen.id,rect:{x:.3,y:.3,width:.4,height:.3}});
   }
@@ -556,10 +556,10 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
           {screen && <p className="content-meta">Chapter {(draft.chapters.indexOf(chapter!) + 1)} · Screen {orderedScreens.findIndex(candidate => candidate.id === screen.id) + 1} of {orderedScreens.length} · {'cardKind' in screen ? `${screen.cardKind === 'welcome' ? 'Welcome' : 'Finish'} card · No image` : `Screenshot ${screen.width} × ${screen.height}`}</p>}
           {active?.id === chapter?.id && <p className="content-meta">Chapter {draft.chapters.indexOf(chapter!) + 1} of {draft.chapters.length} · {chapter!.screens.length ? `${chapter!.screens.length} Screens` : "No Screens"}</p>}
           <div className="demo-stage-actions">
-          {screen && <Button ref={addGuideTrigger} disabled={insertionDisabled || loadedScreen !== screen.id} onClick={openGuidePlacement}>Add Guide</Button>}
-          {screen && <Button ref={addHighlightTrigger} disabled={insertionDisabled||loadedScreen!==screen.id} onClick={openHighlightPlacement}>Add Highlight</Button>}
-          {screen && <Button ref={addNoteTrigger} disabled={insertionDisabled || loadedScreen !== screen.id} onClick={openNotePlacement}>Add Text note</Button>}
-          {screen && <Button ref={addCtaTrigger} disabled={insertionDisabled || loadedScreen !== screen.id} onClick={openCtaPlacement}>Add CTA</Button>}
+          {screen && !('cardKind' in screen) && <Button ref={addGuideTrigger} disabled={insertionDisabled || loadedScreen !== screen.id} onClick={openGuidePlacement}>Add Guide</Button>}
+          {screen && !('cardKind' in screen) && <Button ref={addHighlightTrigger} disabled={insertionDisabled||loadedScreen!==screen.id} onClick={openHighlightPlacement}>Add Highlight</Button>}
+          {screen && !('cardKind' in screen) && <Button ref={addNoteTrigger} disabled={insertionDisabled || loadedScreen !== screen.id} onClick={openNotePlacement}>Add Text note</Button>}
+          {screen && !('cardKind' in screen) && <Button ref={addCtaTrigger} disabled={insertionDisabled || loadedScreen !== screen.id} onClick={openCtaPlacement}>Add CTA</Button>}
           {screen && !('cardKind' in screen) && <Button variant="neutral" disabled={insertionDisabled} onClick={openReplacement}>Replace screenshot</Button>}
           {screen && <Button variant="neutral" disabled={insertionDisabled} onClick={openDuplication}>Duplicate Screen</Button>}
           {screen && <Button variant="neutral" disabled={orderingUnavailable} onClick={openMove}>Move Screen</Button>}
