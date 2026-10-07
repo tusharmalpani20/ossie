@@ -49,6 +49,12 @@ An operator prepares PostgreSQL, a durable media directory, the public origin, a
 
 On upgrade, verify the new binary/schema compatibility before switching traffic. Database and media files must be backed up as one consistent recovery point because Drafts, Publications, and Links refer to media IDs. A migration failure should stop startup or enter a safe maintenance state rather than serve mixed schema behavior. Do not report “healthy” merely because the HTTP port responds.
 
+Actual isolated PostgreSQL entry acceptance in slice089 now verifies all71
+migrations, a private0700 media root with completed write/remove probes, and
+health/readiness responses. A regular file configured as the media root prevents
+listening. This verifies the local startup path, not ongoing disk capacity,
+complete asset delivery, deployed TLS/proxy or a supported release.
+
 ## Deferred backup and restore preparation
 
 Future operator backup instructions must include PostgreSQL data, local media originals and derived assets, configuration needed to reproduce public URLs, and any implemented signing secrets under operator custody. Opaque session records are database data; no separate session-signing key is required. Never package secrets into a convenience download exposed to an Organization Admin. Restore verification uses synthetic data to confirm:
