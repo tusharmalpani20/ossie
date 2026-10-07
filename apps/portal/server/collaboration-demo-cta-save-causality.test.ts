@@ -1,9 +1,25 @@
 import { expect, test } from 'bun:test';
 import * as Y from 'yjs';
-import { buildBlankDraft, createId, decodeDraft, createDemoScreen, createDemoGuide, createDemoCta, removeDemoCta, restoreDemoCta, createDemoChapter, deleteDemoChapter, restoreDeletedDemoChapter, editDraftLabel, editDraftGuidePoint, moveDemoScreen, moveDemoChapter } from '@ossie/shared';
+import { buildBlankDraft, createId, decodeDraft, createDemoScreen, createDemoCardScreen, createDemoGuide, createDemoCta, removeDemoCta, restoreDemoCta, createDemoChapter, deleteDemoChapter, restoreDeletedDemoChapter, editDraftLabel, editDraftGuidePoint, moveDemoScreen, moveDemoChapter } from '@ossie/shared';
 import { changedDemoCtaSaves } from './collaboration-demo-cta-save-causality';
 
 const saved = (doc: Y.Doc) => ({ state: Y.encodeStateAsUpdate(doc) });
+function cardFixture(){
+ const doc=new Y.Doc({gc:false});Y.applyUpdate(doc,buildBlankDraft('demo','Demo','').state);const root=doc.getMap('draft'),chapterId=[...(root.get('chapters') as Y.Map<unknown>).keys()][0]!,screenId=createId(),id=createId();
+ createDemoCardScreen(doc,screenId,id,{cardKind:'welcome',title:'Welcome',body:{type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'Read the walkthrough.'}]}]},action:{title:'Finish',accessibleText:'Finish walkthrough',style:'primary',destination:{type:'finish'}}},{chapterId,previousScreenId:null,nextScreenId:null},{});
+ return {doc,screen:(root.get('screens') as Y.Map<Y.Map<unknown>>).get(screenId)!,cta:(root.get('overlays') as Y.Map<Y.Map<unknown>>).get(id)!,id};
+}
+test.each(['equal','away-back'] as const)('card kind %s native ownership fences action Save',mode=>{
+ const f=cardFixture();try{const before=saved(f.doc);if(mode==='away-back')f.screen.set('cardKind','finish');f.screen.set('cardKind','welcome');const after=saved(f.doc);
+ expect(decodeDraft(after.state)).toEqual(decodeDraft(before.state));expect(changedDemoCtaSaves(before,after)).toEqual([f.id]);
+ }finally{f.doc.destroy();}
+});
+test('card and action prose remain independent of CTA Save causality',()=>{
+ const f=cardFixture();try{const before=saved(f.doc),body=f.screen.get('body') as Y.XmlFragment,text=(body.get(0) as Y.XmlElement).get(0) as Y.XmlText;
+ text.insert(0,'Peer ');text.format(0,4,{bold:{}});(f.screen.get('title') as Y.Text).insert(0,'Peer ');(f.cta.get('title') as Y.Text).insert(0,'Peer ');(f.cta.get('accessibleText') as Y.Text).insert(0,'Peer ');
+ expect(changedDemoCtaSaves(before,saved(f.doc))).toEqual([]);
+ }finally{f.doc.destroy();}
+});
 function fixture(withCta = true) {
     const doc = new Y.Doc(); Y.applyUpdate(doc, buildBlankDraft('demo', 'Demo', '').state);
     const root = doc.getMap('draft'), chapterId = [...(root.get('chapters') as Y.Map<unknown>).keys()][0]!;

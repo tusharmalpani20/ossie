@@ -16,7 +16,9 @@ function signature(doc:Y.Doc,id:string,screenId:string){
     return JSON.stringify({map:cta._item?.id,fields:fields(cta,['id','type','screenId','deleted','trigger','enabled','style']),
         rect:{map:rect._item?.id,keys:fields(rect,[...rect._map.keys()].sort())},
         destination:{map:destination._item?.id,keys:fields(destination,[...destination._map.keys()].sort())},
-        parent:{map:screen._item?.id,context:fields(screen,['assetId','width','height','fit','crop','deleted'])}});
+        // Card kind determines the action contract (Finish remains Finish).
+        // Include its winning Item, while independent card prose stays outside Save.
+        parent:{map:screen._item?.id,context:fields(screen,['assetId','width','height','fit','crop','deleted','cardKind'])}});
 }
 function chapterContexts(doc:Y.Doc,screenId:string){
     const root=doc.getMap('draft'),chapters=root.get('chapters') as Y.Map<Y.Map<unknown>>,order=root.get('chapterOrder') as Y.Array<string>;
