@@ -1,6 +1,6 @@
 # Mixed screenshot Overlay publication, Embed and analytics acceptance
 
-Status: bounded acceptance in progress; no new Overlay or analytics behavior.
+Status: bounded real browser/database acceptance passed; no new Overlay or analytics behavior.
 
 ## Distinct gap
 
@@ -44,3 +44,32 @@ source, reruns meaningful acceptance and bun run check, verifies cleanup and mak
 small local commits. This does not establish all journeys, installed capture,
 full App shell/accessibility/themes/zoom/touch, concurrent authority races,
 TLS/proxy or supported release. Pending Crop rules remain outside this path.
+
+## Verified result — 8 October 2026
+
+Local `b2d5012` adds the opt-in actual capture/semantic-operation/Publish/Link/
+responsive-Embed test. Fresh independent root execution passes1 test/58 assertions
+(`/tmp/ossie-mixed-embed-root-114.log`); required bun run check exits0
+(`/tmp/ossie-mixed-embed-workspace-114.log`). Default execution explicitly skips
+the native test without opening fixtures. No production defect was reproduced.
+
+The unchanged responsive snippet mounts the actual public reader at1280×800 and
+390×844. All four screenshot Overlay kinds retain their exact published payload;
+public original delivery matches the capture SHA-256. Native Tab/Enter/Escape/
+scrolling on passive Highlight/Text does not complete the visit. At the240px
+narrow iframe minimum, ordinary ArrowDown exposes the focused CTA's final border;
+Enter then produces exactly one reached and one completed event for one actual
+visit, the correct Screen/CTA/Publication and successful collector responses.
+Repeating the actual accepted Finish HTTP body remains idempotent; this is not a
+second UI activation after the CTA disappears. Draft/History/Audit/Publication/
+media rows and original bytes remain unchanged. Anonymous private access refuses.
+
+Matching actual Doop Embed UfpbECISjN/7WL7ofkn1K, published7kLrK0qqke/V_P_Ui8sU0
+and completedHUhquYwZaT/3hF_pd6RKF are inspected. Root reviews fresh desktop,
+focused narrow CTA and completed screenshots in
+`/tmp/ossie-mixed-embed-evidence-114-2T4uFK`, with proof.json retained. Independent
+cleanup reports zero owned schemas/media fixture directories and no collaboration
+lease holder. Browser/providers/servers are retired; shutdown's4003 message is
+not evidence of a tested authorization-loss race. App/Share shell, remote iframe
+hosts/TLS, all themes/accessibility/zoom/touch and installed capture remain outside
+this bounded acceptance. The complete goal continues; commits remain local.

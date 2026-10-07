@@ -366,3 +366,13 @@ real PostgreSQL/HTTP authority/totals/minimal mixed-kind receipts for105–107.
 Root10/231 and required workspace checks pass; owned schema/media are removed and
 main stays071. Full App-shell creation/recovery, native extension and broader
 design/release acceptance remain separate. The complete goal continues.
+
+## Mixed screenshot Overlay Embed — slice114
+
+[Plan114](114-mixed-overlay-embed-acceptance.md), local `b2d5012`, verifies actual
+capture/semantic saves/immutable Publish/Link and responsive public Embed with all
+four screenshot Overlay types. Fresh root1/58 and required workspace checks pass;
+native passive interaction records no Finish, explicit CTA completes once, and
+original bytes/private rows remain unchanged. Owned SQL/media/browser/lease
+resources are retired. Full App shell, remote hosts/TLS and wider design/release
+acceptance remain separate. The complete goal continues with local checkpoints.

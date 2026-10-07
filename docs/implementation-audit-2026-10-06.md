@@ -210,7 +210,7 @@ bounded component checks are separate from actual database/creation acceptance.
 ## Evidence and ongoing work
 
 Latest required `bun run check` exits 0 in
-/tmp/ossie-backup-restore-workspace-112.log; that command runs workspace
+/tmp/ossie-mixed-embed-workspace-114.log; that command runs workspace
 typechecks and builds, not the complete test suite. Selected meaningful test and
 runtime evidence is recorded by each slice. Current source audits are retained in
 /tmp/ossie-progress-audit-2026-10-06. Some older raw browser/SQL artifacts are absent
@@ -222,3 +222,12 @@ close the actual gaps above, with small commits and distinct source, runtime and
 release evidence. AI, video/DOCX export, password Links, profile/password reset,
 email delivery, operator/backup UI, analytics CSV and persistent visitor identity
 remain intentionally outside initial scope and are not counted as unfinished.
+
+Plan114 now closes the bounded newer mixed-Overlay screenshot publication/public
+Embed gap: fresh root1/58 verifies real capture, semantic saves, immutable copy,
+original delivery, native passive interaction and explicit CTA Finish analytics.
+All four Overlay kinds survive; repeated collector Finish is idempotent and
+private rows/bytes stay unchanged. Desktop/narrow actual Doop comparison and owned
+cleanup pass. Full App/Share shell, remote iframe hosts/TLS, broader authority races
+and complete cross-product design/release acceptance remain unfinished. This
+supersedes the newer-Overlay public-playback pending claim only for that path.
