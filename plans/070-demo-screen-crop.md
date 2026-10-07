@@ -12,7 +12,8 @@ rounding that hides small changes; legacy absent crop stays full screenshot and
 cards stay screenshot-free. Add focused failing-first regression cases for
 addition/change/removal, creation, unchanged geometry and legacy/card behavior.
 Do not add crop controls, persistence, clipping, clamping, Guide visibility or
-Publish admission. The excluded-target decision remains pending.
+Publish admission. The Guide decision was pending when this correction was scoped;
+it is now accepted below. Rectangle consequences remain separately under review.
 
 Inspect matching actual History before/after desktop/narrow Doop anatomy and
 verify visible production History rows in a bounded read-only component fixture,
@@ -20,6 +21,25 @@ including long labels/values. No database writes or new style primitive are need
 Root reviews the change, reruns affected tests and bun run check, then records
 bounded results in a small local commit. Broader crop save/player work remains
 separate from this truthful description of an already valid retained snapshot.
+
+### Literal History result
+
+Local `a6d5579` now reports crop addition/change/removal and retained cropped
+creation separately from fit. Exact source-image fractions avoid rounding away
+small changes; fit says Contain without claiming an image is uncropped. Legacy
+absent crop and screenshot-free cards add no false geometry rows. Two focused
+regressions fail before the fix; final14/89 and root related27/133 pass. Required
+bun run check exits0 (`/tmp/ossie-crop-history-workspace-070.log`).
+
+Actual production DemoHistoryDetail with synthetic fetch receipts passes1280/320
+layout, loaded fonts, two/one comparison columns, no horizontal overflow, native
+scroll reachability for long labels/exact values and Enter Back/Preview. Matching
+actual Doop History references W-XY1ylWNW/ql9CZnaE85 are inspected; root reviews
+final desktop/narrow screenshots. The named browser/listener close, runner55477
+exits0 and ephemeral fixture/bundle files are removed. Evidence:
+`/tmp/ossie-crop-history-ui-070/evidence/report.md`. This is literal read-only
+component evidence, not authenticated History, Crop save/player or full App-shell/
+theme/accessibility/zoom/touch acceptance. The complete goal remains active.
 
 ## Purpose and governing references
 

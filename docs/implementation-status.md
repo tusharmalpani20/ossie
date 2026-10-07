@@ -956,3 +956,11 @@ generic tenant/lifecycle/member/session denials and19-table read-only pins pass.
 The old missing lifecycle-column/actual SQL gate in105–107 is superseded. Full
 App-shell creation/recovery, native extension and broader design/release acceptance
 remain separate; main stays071 and all owned schemas/media are absent.
+
+Demo Crop remains a prepared format, but literal retained Crop History is now
+truthful: local `a6d5579`, root27/133, required workspace check and actual
+desktop/narrow History component checks pass. Crop changes no longer disappear
+from the diff or claim contain means uncropped. [Plan070](../plans/070-demo-screen-crop.md)
+records the synthetic browser limits. The user now accepts preserving excluded
+Guide points and requiring correction before Publish; rectangle consequences and
+Crop save/editor/player implementation remain separate.
