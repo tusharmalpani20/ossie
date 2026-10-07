@@ -1,0 +1,118 @@
+.annotation-stage-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.annotation-stage-area {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.annotation-stage-scroll {
+  overflow: auto;
+  border: 2px solid var(--border);
+  background: var(--secondary-background);
+  max-height: 65vh;
+}
+.annotation-stage {
+  position: relative;
+  min-width: 0;
+  touch-action: none;
+  outline-offset: -4px;
+}
+.annotation-stage-drawing {
+  cursor: crosshair;
+}
+.annotation-stage > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+}
+.annotation-mark {
+  position: absolute;
+  pointer-events: none;
+}
+.annotation-mark-hit {
+  position: absolute;
+  inset: 0;
+  border: 2px solid transparent;
+  background: transparent;
+  width: 100%;
+  height: 100%;
+  pointer-events: auto;
+  cursor: move;
+}
+.annotation-mark-selected .annotation-mark-hit {
+  border-color: var(--main);
+  border-style: dashed;
+  box-shadow: 0 0 0 2px var(--background);
+}
+.annotation-mark-hit:focus-visible,
+.annotation-resize-handle:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+.annotation-resize-handle {
+  position: absolute;
+  right: -12px;
+  bottom: -12px;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  pointer-events: auto;
+  cursor: nwse-resize;
+}
+.annotation-resize-handle::after {
+  content: "";
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  width: 14px;
+  height: 14px;
+  background: var(--main);
+  border: 2px solid var(--border);
+}
+@media (max-width: 760px) {
+  .annotation-stage-scroll {
+    max-height: 55vh;
+  }
+}
+
+.annotation-arrow-hit,
+.annotation-arrow-endpoint {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+  border: 0;
+  background: transparent;
+  cursor: move;
+}
+.annotation-arrow-endpoint {
+  display: grid;
+  place-items: center;
+  z-index: 2;
+}
+.annotation-arrow-endpoint span {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--foreground);
+  background: var(--main);
+  color: var(--main-foreground);
+  font-weight: 700;
+  font-size: 12px;
+}
+.annotation-arrow-endpoint-start span {
+  border-radius: 50%;
+}
+.annotation-arrow-hit:focus-visible,
+.annotation-arrow-endpoint:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: -3px;
+}
