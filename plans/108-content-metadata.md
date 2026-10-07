@@ -745,3 +745,12 @@ Final rebuilt form is reloaded on the same confirmed-live handle; observable wai
 for the scheduled animation frame confirms current invalid focus. An immediate
 pre-frame focus observation is excluded. Browser/listener close after verification;
 fixture112 becomes terminal. Full authenticated editor/SQL acceptance is unchanged.
+
+
+## Authenticated metadata acceptance continuation — 8 October
+
+Previous goal turn made progress: existing capture admission/control commits and a preserved local schema upgrade to069 are verified. This continuation completes the metadata vertical path's distinct missing live proof. Use new disposable synthetic schemas/media and real authenticated collaboration, never restart terminal client-only fixtures110–112 or inject simulated persistence.
+
+Exercise actual Document language/tags/icon and both-kind covers in the mounted editors at desktop/narrow widths: typing/selection is local; explicit Apply persists; actor Undo/Redo preserves peer title/summary; peer metadata changes require rereview; failed original blocks cover Apply and Retry recovers; navigation respects dirty proposals. Verify durable encoded state/projections/History/Audit, exact retained media claims and original hashes. Cover-only originals must stay protected through clear/history and immutable Publication; cross-Project/missing original Save/Publish must reject atomically. Existing publication/default-null compatibility and no-op behavior remain unchanged.
+
+Reuse existing shared controls/styles and actual Doop populated/empty/failure/invalid anatomy. No dedicated metadata frame exists; record that limitation rather than claiming one. Native browser tests may exclude the App shell only if stated; full authenticated editor is required. No migration/dependency/security decision is planned. Fix only failures revealed in this path, with focused failing regressions and required workspace check. Record scoped acceptance and remaining native touch/zoom/theme/release limits; small local commits, remote-write boundary unchanged.
