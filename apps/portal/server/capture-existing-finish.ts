@@ -64,7 +64,7 @@ export async function commitExistingCaptureFinish(db: SQL, storage: MediaStorage
     checkedCaptureSource(source, project.id, target);
     if (roomRevision !== null && roomRevision !== source.content.revision)
       throw new ApiError(503, 'The saved Draft and collaboration room differ. Reconnect before Finish.');
-    const inputs = await readCaptureFinishInputs(tx, storage, project.id, scope.sessionId, proposal.actions, signal);
+    const inputs = await readCaptureFinishInputs(tx, storage, project.id, scope.sessionId, proposal.actions, signal, auth.user_id);
     await assertCurrentSession(tx, auth); await requireLiveCapture(tx, scope.sessionId); await assertOwner();
     const previous = collaborationScratch(source.state);
     let prepared;

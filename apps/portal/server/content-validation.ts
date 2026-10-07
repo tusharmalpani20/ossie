@@ -58,13 +58,14 @@ export function reviewedCaptureActions(value: unknown) {
   if (!Array.isArray(value) || value.length < 1 || value.length > 200) throw new ApiError(422, "Review 1–200 confirmed actions.");
   const ids = new Set<string>();
   return value.map(raw => {
-    exactFields(raw, ["actionId", "instruction", "altText", "includeSourceLink", "annotations"]);
+    exactFields(raw, ["actionId", "instruction", "altText", "includeSourceLink", "annotations", "redactionOperationId"]);
     if (typeof raw.actionId !== "string" || !draftIdPattern.test(raw.actionId) || ids.has(raw.actionId)) throw new ApiError(422, "Review distinct confirmed actions from this capture.");
     ids.add(raw.actionId);
     if (typeof raw.instruction !== "string" || typeof raw.altText !== "string") throw new ApiError(422, "Review instruction and image accessibility text.");
     const instruction = raw.instruction.trim(), altText = raw.altText.trim();
     if (!instruction || instruction.length > 1000 || !altText || altText.length > 1000 || instruction.includes("\0") || altText.includes("\0")) throw new ApiError(422, "Use instruction and alt text of 1–1,000 characters.");
     if (Object.hasOwn(raw, "includeSourceLink") && typeof raw.includeSourceLink !== "boolean") throw new ApiError(422, "Choose whether to include the source link.");
+    if (Object.hasOwn(raw, "redactionOperationId") && (typeof raw.redactionOperationId !== "string" || !captureOperationPattern.test(raw.redactionOperationId))) throw new ApiError(422, "Review a valid screenshot redaction operation.");
     let annotations;
     if (Object.hasOwn(raw, "annotations")) {
       try { annotations = validateDocumentAnnotations(raw.annotations); }
@@ -75,7 +76,8 @@ export function reviewedCaptureActions(value: unknown) {
     }
     // Legacy omission must stay absent: existing Finish receipts hash this exact shape.
     return { actionId: raw.actionId, instruction, altText, ...(Object.hasOwn(raw, "includeSourceLink") ? { includeSourceLink: raw.includeSourceLink as boolean } : {}),
-      ...(Object.hasOwn(raw, "annotations") ? { annotations: annotations! } : {}) };
+      ...(Object.hasOwn(raw, "annotations") ? { annotations: annotations! } : {}),
+      ...(Object.hasOwn(raw, "redactionOperationId") ? { redactionOperationId: (raw.redactionOperationId as string).toLowerCase() } : {}) };
   });
 }
 export function finishProposal(body: Record<string, unknown>) {

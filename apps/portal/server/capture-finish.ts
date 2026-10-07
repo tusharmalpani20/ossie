@@ -98,7 +98,7 @@ export async function captureFinishRoutes(db: SQL, storage: MediaStorage, reques
       }
       await requireLiveCapture(tx, sessionId);
       if (!["active", "paused"].includes(captureSession.state) || captureSession.revision !== proposal.revision || captureSession.kind !== proposal.destination.kind) throw new ApiError(409, "This Capture Session changed. Review its current state.", undefined, { captureSession });
-      const inputs = await readCaptureFinishInputs(tx, storage, project.id, sessionId, proposal.actions, request.signal);
+      const inputs = await readCaptureFinishInputs(tx, storage, project.id, sessionId, proposal.actions, request.signal, auth.user_id);
       await assertCurrentSession(tx, auth); await requireLiveCapture(tx, sessionId);
       let bootstrap;
       try { bootstrap = buildCaptureDraft(proposal.destination.kind, proposal.title, proposal.summary, inputs); }

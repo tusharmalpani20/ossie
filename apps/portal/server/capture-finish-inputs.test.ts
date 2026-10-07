@@ -8,8 +8,46 @@ import {mediaStorageConfig,newStorageKey,writeMediaFile,readMediaFile} from './m
 import {readCaptureFinishInputs} from './capture-finish-inputs';
 import {buildCaptureDraft,decodeDraft} from '@ossie/shared';
 import {finishProposal,reviewedCaptureActions} from './content-validation';
+import {existingCaptureFinishProposal} from './capture-existing-validation';
 const id=(n:number)=>'01M42KX1QWGDZ4426A3X'+String(n).padStart(6,'0');
 const projectId=id(1),sessionId=id(2),hash=(bytes:Buffer)=>createHash('sha256').update(bytes).digest('hex');
+const redactionOperationId='ABCDEF12-3456-7890-ABCD-EF1234567890';
+test('new and existing Document/Demo Finish preserve legacy bytes and normalize optional redaction receipts',()=>{
+ for(const kind of ['document','demo'] as const){
+  const action={actionId:id(4),instruction:'  Reviewed  ',altText:'  Accessible  '};
+  const operationId='1ea64a2c-5564-4e83-916f-5ef9a4c67268';
+  const destination=kind==='document'
+   ?{type:'existing' as const,kind,contentId:id(7),expectedGeneration:1,expectedRevision:2,placement:{sectionId:id(8),previousBlockId:null,nextBlockId:null}}
+   :{type:'existing' as const,kind,contentId:id(7),expectedGeneration:1,expectedRevision:2,placement:{chapterId:id(8),previousScreenId:null,nextScreenId:null}};
+  const parseNew=(actions:unknown)=>finishProposal({operationId,revision:3,destination:{type:'new',kind},title:'Capture',summary:'',actions});
+  const parseExisting=(actions:unknown)=>existingCaptureFinishProposal({operationId,revision:3,destination,actions},destination);
+  for(const parse of [parseNew,parseExisting]){
+   const legacy=parse([action]).actions;
+   expect(JSON.stringify(legacy)).toBe(`[{"actionId":"${id(4)}","instruction":"Reviewed","altText":"Accessible"}]`);
+   expect(Object.hasOwn(legacy[0]!,'redactionOperationId')).toBe(false);
+   const parsed=parse([{...action,redactionOperationId}]).actions;
+   expect(parsed).toEqual([{actionId:id(4),instruction:'Reviewed',altText:'Accessible',redactionOperationId:redactionOperationId.toLowerCase()}]);
+   expect(hash(Buffer.from(JSON.stringify(parsed)))).not.toBe(hash(Buffer.from(JSON.stringify(legacy))));
+  }
+ }
+});
+test('redaction selection copies Document annotations without accepting asset authority or invalid operation references',()=>{
+ const annotations=[{id:id(9),type:'box' as const,x:0,y:0,width:.5,height:.5,label:'Source region'}];
+ const action={actionId:id(4),instruction:'Reviewed',altText:'Accessible',includeSourceLink:false,annotations,redactionOperationId};
+ const parsed=reviewedCaptureActions([action]);
+ expect(parsed[0]!.annotations).toEqual(annotations);
+ expect(parsed[0]!.annotations).not.toBe(annotations);
+ expect(parsed[0]!.annotations![0]).not.toBe(annotations[0]);
+ annotations[0]!.label='Changed after parsing';
+ expect(parsed[0]!.annotations![0]!.label).toBe('Source region');
+ expect(action.redactionOperationId).toBe(redactionOperationId);
+ for(const value of [null,undefined,'',1,{},'not-a-uuid','abcdef12-3456-7890-abcd-ef1234567890-extra']){
+  expect(()=>reviewedCaptureActions([{...action,redactionOperationId:value}])).toThrow(ApiError);
+ }
+ for(const extra of [{assetId:id(3)},{sourceAssetId:id(3)},{proposalDigest:'a'.repeat(64)},{region:{x:0,y:0,width:1,height:1}},{captureSessionId:sessionId}]){
+  expect(()=>reviewedCaptureActions([{...action,...extra}])).toThrow(ApiError);
+ }
+});
 async function fixture(){
  const root=await mkdtemp('/tmp/ossie-capture-original-check-088-'),storage=mediaStorageConfig({storageRoot:root,maxFileBytes:1});
  const bytes=await sharp({create:{width:20,height:12,channels:4,background:'purple'}}).png().toBuffer(),key=newStorageKey();

@@ -8,7 +8,7 @@ import type {MediaStorage} from './media-storage';
 
 /** Caller holds current actor/Project/live Capture Session authority and its session row lock. */
 export async function readCaptureFinishInputs(tx:TransactionSQL,storage:MediaStorage,projectId:string,sessionId:string,
- rawActions:unknown,signal:AbortSignal):Promise<CaptureDraftInput[]>{
+ rawActions:unknown,signal:AbortSignal,actorId?:string):Promise<CaptureDraftInput[]>{
  const actions=reviewedCaptureActions(rawActions),inputs:CaptureDraftInput[]=[];
  captureReadNotAborted(signal);
  for(const reviewed of actions){
@@ -20,7 +20,26 @@ export async function readCaptureFinishInputs(tx:TransactionSQL,storage:MediaSto
      AND r.reference_kind='capture' AND r.reference_id=${sessionId})`)[0];
   captureReadNotAborted(signal);
   if(!row)throw new ApiError(422,'Review existing confirmed actions from this capture.');
-  inputs.push({assetId:row.asset_id,width:row.width,height:row.height,sourceUrl:reviewed.includeSourceLink===false?null:row.source_url,
+  let assetId=row.asset_id;
+  if(Object.hasOwn(reviewed,'redactionOperationId')){
+   if(!actorId)throw new ApiError(422,'Review an authorized redacted copy for this capture.');
+   // The caller cannot choose arbitrary media. Resolve only an exact initiating
+   // actor receipt tied to this immutable action and its original source image.
+   const derivative=(await tx`SELECT m.id::text,m.width,m.height FROM capture_redaction_operations r
+    JOIN media_assets m ON m.id=r.asset_id AND m.project_id=r.project_id
+    WHERE r.actor_id=${actorId} AND r.operation_id=${reviewed.redactionOperationId!}::uuid
+     AND r.project_id=${projectId} AND r.session_id=${sessionId} AND r.action_id=${reviewed.actionId}
+     AND r.source_asset_id=${row.asset_id} AND m.source_asset_id=r.source_asset_id AND m.source_type='derivative'
+     AND m.width=r.width AND m.height=r.height
+     AND EXISTS(SELECT 1 FROM capture_derivative_assets c WHERE c.session_id=${sessionId} AND c.project_id=${projectId} AND c.asset_id=m.id)
+     AND EXISTS(SELECT 1 FROM media_references p WHERE p.asset_id=m.id AND p.project_id=${projectId}
+      AND p.reference_kind='capture' AND p.reference_id=${sessionId})`)[0];
+   captureReadNotAborted(signal);
+   if(!derivative||derivative.width!==row.width||derivative.height!==row.height)
+    throw new ApiError(422,'Review a confirmed redacted copy for this original capture action.');
+   assetId=derivative.id;
+  }
+  inputs.push({assetId,width:row.width,height:row.height,sourceUrl:reviewed.includeSourceLink===false?null:row.source_url,
    click:{x:row.click_x,y:row.click_y},instruction:reviewed.instruction,altText:reviewed.altText,
    ...(Object.hasOwn(reviewed,'annotations')?{annotations:reviewed.annotations!}:{})});
  }
