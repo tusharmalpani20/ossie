@@ -8,7 +8,7 @@ import { finishBody } from './content-validation';
 import { extensionDigest } from './extension-protocol';
 import { renderRedaction } from './media-redaction';
 import { ensureMediaRoot, newStorageKey, readMediaFile, writeMediaFile, type MediaStorage } from './media-storage';
-import { projectAudit } from './projects';
+import { projectAudit, readProject } from './projects';
 
 type ReceiptRow = CaptureRedactionOperation & { projectId: string | null };
 async function operation(tx: TransactionSQL, actorId: string, operationId: string): Promise<ReceiptRow | undefined> {
@@ -69,20 +69,25 @@ export async function captureRedactionRoutes(db: SQL, storage: MediaStorage, req
    return { operation: prior ? receipt(prior) : null };
   }));
  }
- // Freeze the validated proposal before waiting for SQL/rendering. No arbitrary
- // asset override, client pixels or mutable annotation arrays cross this boundary.
- const raw = await finishBody(request, 16384);
- exactFields(raw, ['actionId','sourceAssetId','region','confirmation']);
- let canonical: string;
- try { canonical = canonicalCaptureRedactionProposal({ ...raw, captureSessionId: sessionId } as never); }
- catch (error) { if (error instanceof DraftValidationError) throw new ApiError(422, 'Review a valid source image and redaction region, then confirm.'); throw error; }
- const proposal = JSON.parse(canonical), digest = extensionDigest(canonical);
  const keys = [newStorageKey(), newStorageKey()];
  // Reservations survive rollback/crash; never acquire another pool transaction
  // after holding the actor/tenant locks during a long render or fsync.
  await db.begin(async tx => { for (const key of keys) await tx`INSERT INTO media_file_cleanup(storage_key) VALUES (${key})`; });
  const outcome = await authenticatedMutation(db, auth, async tx => {
   await lockOperation(tx, auth.user_id, operationId);
+  // Check must wait behind the original attempt while its body is arriving,
+  // not report absence before that attempt acquires its actor/UUID lock.
+  // Match upload admission: authorize scope, read bounded JSON, then take tenant locks.
+  const scope = (await tx`SELECT project_id::text FROM capture_sessions
+   WHERE id=${sessionId} AND actor_id=${auth.user_id} AND instance_id=${instanceId} AND origin=${origin}`)[0];
+  if (!scope) throw unavailableCapture();
+  await readProject(tx, auth, scope.project_id);
+  const raw = await finishBody(request, 16384);
+  exactFields(raw, ['actionId','sourceAssetId','region','confirmation']);
+  let canonical: string;
+  try { canonical = canonicalCaptureRedactionProposal({ ...raw, captureSessionId: sessionId } as never); }
+  catch (error) { if (error instanceof DraftValidationError) throw new ApiError(422, 'Review a valid source image and redaction region, then confirm.'); throw error; }
+  const proposal = JSON.parse(canonical), digest = extensionDigest(canonical);
   const { project, captureSession } = await captureAccess(tx, auth, sessionId, instanceId, origin);
   await requireLiveCapture(tx, sessionId);
   const prior = await operation(tx, auth.user_id, operationId);

@@ -2,7 +2,8 @@ import {afterAll,beforeAll,expect,test} from 'bun:test';
 import {createHash,randomBytes} from 'node:crypto';
 import {mkdtemp,rm,readdir,unlink} from 'node:fs/promises';
 import sharp from 'sharp';
-import {decodeDraft} from '@ossie/shared';
+import {canonicalCaptureRedactionProposal,decodeDraft} from '@ossie/shared';
+import {createApi} from './api';
 import {createHttpFixture,type Client} from './http-test-fixture';
 import {readMediaFile,cleanupMediaFiles,mediaStorageConfig} from './media-storage';
 import {cleanupExpiredCaptures} from './capture-maintenance';
@@ -26,7 +27,7 @@ async function setup(label:string,kind='document'){
  const bytes=await sharp(pixels,{raw:{width:8,height:8,channels:4}}).png().toBuffer(),form=new FormData();
  form.set('metadata',JSON.stringify({instruction:'Open synthetic button',pageTitle:'Synthetic capture',sourceUrl:'https://example.test/capture',viewport:{width:800,height:600},click:{x:.25,y:.75},target:{tag:'button',role:'button'},capturedAt:new Date().toISOString()}));form.set('screenshot',new File([new Uint8Array(bytes)],'capture.png',{type:'image/png'}));
  const response=await fetch(`${fixture.origin}/api/extension/capture-sessions/${sessionId}/actions/${crypto.randomUUID()}`,{method:'POST',headers:{Authorization:`Bearer ${credential}`},body:form});expect(response.status).toBe(201);const saved=await response.json();
- const body={actionId:saved.action.id,sourceAssetId:saved.asset.id,region:{x:.25,y:.25,width:.5,height:.5},confirmation:true};
+ const body={actionId:saved.action.id,sourceAssetId:saved.asset.id,region:{x:.25,y:.25,width:.5,height:.5},confirmation:true as const};
  return{actor,org,project,credential,sessionId,action:saved.action,asset:saved.asset,body,bytes,pixels};
 }
 function path(sessionId:string,operationId:string){return `/capture-sessions/${sessionId}/redactions/${operationId}`;}
@@ -146,3 +147,34 @@ test('explicit original deletion scrubs related receipt but retains the independ
  expect((await extension(`/capture-sessions/${s.sessionId}/discard`,s.credential,{revision:2})).status).toBe(200);expect((await fixture.request(`/api/projects/${s.project}/media/${s.asset.id}/delete`,s.actor.client,{revision:1})).status).toBe(200);await tombstone(operationId);
  expect((await fixture.db`SELECT asset_id FROM capture_actions WHERE id=${s.action.id}`)[0].asset_id).toBeNull();expect(await fixture.db`SELECT asset_id FROM capture_derivative_assets WHERE session_id=${s.sessionId} AND asset_id=${assetId}`).toHaveLength(1);expect(await fixture.db`SELECT id FROM media_assets WHERE id=${assetId}`).toHaveLength(1);expect(await fixture.db`SELECT id FROM media_assets WHERE id=${s.asset.id}`).toHaveLength(0);
 });
+
+// Modeled Request streaming, real extension authority/route/SQL: an exact Check
+// must serialize behind the original attempt even while its JSON is arriving.
+test('exact redaction Check waits for the original streamed POST body across actor logins',async()=>{
+ const s=await setup('capture-redact-stream'),second=await login(s.actor.client),operationId=crypto.randomUUID();
+ const encoded=new TextEncoder().encode(JSON.stringify(s.body)),half=Math.floor(encoded.length/2);
+ let sawBody!:()=>void,release!:()=>void;
+ const bodyRead=new Promise<void>(resolve=>{sawBody=resolve;}),held=new Promise<void>(resolve=>{release=resolve;});
+ let first=true;
+ const body=new ReadableStream<Uint8Array>({
+  async pull(controller){
+   if(first){first=false;controller.enqueue(encoded.subarray(0,half));sawBody();return;}
+   await held;controller.enqueue(encoded.subarray(half));controller.close();
+  },
+ },{highWaterMark:0});
+ const api=createApi(fixture.db,fixture.origin,mediaStorageConfig({storageRoot:root}));
+ const post=api(new Request(`${fixture.origin}/api/extension${path(s.sessionId,operationId)}`,{
+  method:'POST',headers:{Authorization:`Bearer ${s.credential}`,'Content-Type':'application/json'},body,
+ }));
+ let check:ReturnType<typeof extension>|undefined,premature=false;
+ try{
+  await Promise.race([bodyRead,Bun.sleep(5000).then(()=>{throw Error('The actual API did not start reading the held body.');})]);
+  const proposalDigest=digest(canonicalCaptureRedactionProposal({captureSessionId:s.sessionId,...s.body}));
+  check=extension(statusPath(s.sessionId,operationId,s.body,proposalDigest),second);
+  premature=await Promise.race([check.then(()=>true),Bun.sleep(100).then(()=>false)]);
+ }finally{release();}
+ const response=await post,result=await response.json(),status=await check;
+ expect({premature,postStatus:response.status,checkStatus:status?.status,found:status?.data.operation!==null}).toEqual({premature:false,postStatus:201,checkStatus:200,found:true});
+ expect(status?.data.operation).toEqual(result.operation);
+ expect(await fixture.db`SELECT operation_id FROM capture_redaction_operations WHERE session_id=${s.sessionId}`).toHaveLength(1);
+},15000);
