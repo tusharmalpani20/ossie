@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { readinessResponse } from "./readiness-response";
+import { databaseReadinessProbe, readinessResponse } from "./readiness-response";
 
 test("readiness withholds ready when the portal shell cannot be served", async () => {
   const directory = await mkdtemp(join(tmpdir(), "ossie-readiness-089-"));
@@ -35,4 +35,69 @@ test("readiness preserves database failure priority and omits private failures",
   const unavailable = await readinessResponse(async () => { throw new Error("synthetic-private-connection"); }, index);
   expect(unavailable.status).toBe(503);
   expect(await unavailable.json()).toEqual({ status: "database_unavailable" });
+});
+
+test("a stalled database readiness check returns unavailable and aborts its probe", async () => {
+  let signal: AbortSignal | undefined;
+  const query = deferredQuery(), probe = databaseReadinessProbe(() => query.query);
+  const pending = readinessResponse((received: AbortSignal) => {
+    signal = received;
+    return probe(received);
+  }, "/synthetic-private-installation/missing-index.html");
+  let timer: ReturnType<typeof setTimeout>;
+  const expired = new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), 3500); });
+  try {
+    const response = await Promise.race([pending, expired]);
+    expect(response).not.toBeNull();
+    expect(response!.status).toBe(503);
+    expect(await response!.json()).toEqual({ status: "database_unavailable" });
+    expect(signal?.aborted).toBe(true);
+    expect(query.cancellations).toBe(1);
+  } finally { clearTimeout(timer!); query.resolve(); }
+}, 5000);
+
+function deferredQuery() {
+  let resolve!: () => void, reject!: (reason: Error) => void, cancellations = 0;
+  const query = Object.assign(new Promise<void>((yes, no) => { resolve = yes; reject = no; }), {
+    cancel() { cancellations++; },
+  });
+  return { query, resolve, reject, get cancellations() { return cancellations; } };
+}
+
+test("concurrent probes share one query and retain a timed-out slot until actual late settlement", async () => {
+  const first = deferredQuery(), next = deferredQuery();
+  let starts = 0;
+  const probe = databaseReadinessProbe(() => (++starts === 1 ? first : next).query);
+  const own = new AbortController(), peer = new AbortController();
+  const a = probe(own.signal), b = probe(peer.signal);
+  // Attach rejection handlers before testing late success of the timed-out query.
+  const outcomes = [a, b].map(result => result.then(() => null, reason => reason));
+  expect(starts).toBe(1);
+  own.abort(); peer.abort();
+  expect(first.cancellations).toBe(1);
+  await expect(probe(new AbortController().signal)).rejects.toThrow('unavailable');
+  expect(starts).toBe(1);
+  first.resolve();
+  for (const outcome of await Promise.all(outcomes)) {
+    expect(outcome).toBeInstanceOf(Error); expect(outcome.message).toContain('unavailable');
+  }
+  const recovered = probe(new AbortController().signal);
+  expect(starts).toBe(2); next.resolve(); await recovered;
+});
+
+test("late query rejection and cancellation errors do not release a still-pending slot", async () => {
+  const query = deferredQuery();
+  query.query.cancel = () => { throw new Error('synthetic-private-cancellation'); };
+  let starts = 0;
+  const probe = databaseReadinessProbe(() => { starts++; return query.query; });
+  const controller = new AbortController(), pending = probe(controller.signal);
+  const outcome = pending.then(() => null, reason => reason);
+  expect(() => controller.abort()).not.toThrow();
+  await expect(probe(new AbortController().signal)).rejects.toThrow('unavailable');
+  expect(starts).toBe(1);
+  query.reject(new Error('synthetic-private-query'));
+  const rejection = await outcome; expect(rejection).toBeInstanceOf(Error); expect(rejection.message).toBe('synthetic-private-query');
+  const cancelled = new AbortController(); cancelled.abort();
+  await expect(probe(cancelled.signal)).rejects.toThrow();
+  expect(starts).toBe(1);
 });

@@ -7,7 +7,7 @@ import { mediaStorageConfig, verifyMediaStorage } from "./media-storage";
 import { CAPTURE_TRANSPORT_ALLOWANCE } from "./capture-validation";
 import { createCollaboration } from "./collaboration";
 import { portalShellHeaders } from "./portal-shell-headers";
-import { readinessResponse } from "./readiness-response";
+import { databaseReadinessProbe, readinessResponse } from "./readiness-response";
 import { fontNoticeResponse } from "./font-notice-response";
 import { dataNoticeResponse } from "./data-notice-response";
 import { startupConfiguration, startupPort } from "./startup-config";
@@ -23,13 +23,14 @@ if (db) await migrate(db);
 if (db && storage) { await verifyMediaStorage(db, storage); startProjectMaintenance(db, storage); }
 const collaboration = db ? await createCollaboration(db, config.publicOrigin, storage || undefined) : null;
 const api = db ? createApi(db, config.publicOrigin, storage || undefined, collaboration) : null;
+const readinessProbe = db ? databaseReadinessProbe(() => db`SELECT 1`) : null;
 const server = Bun.serve({
   port,
   maxRequestBodySize: Math.max(storage ? storage.maxFileBytes + CAPTURE_TRANSPORT_ALLOWANCE : 0, FINISH_BODY_BYTES),
   websocket: collaboration ? { ...collaboration.adapter.websocket, maxPayloadLength: 2 * 1024 * 1024 + 8192, backpressureLimit: 4 * 1024 * 1024, closeOnBackpressureLimit: true } : { message() {} },
   routes: {
     "/api/health": () => Response.json({ status: "ok" }),
-    "/api/ready": () => readinessResponse(db ? () => db`SELECT 1` : null, portalIndexPath),
+    "/api/ready": () => readinessResponse(readinessProbe, portalIndexPath),
     "/assets/*": { dir: `${distPath}/assets` },
     "/brand/*": { dir: `${distPath}/brand` },
     "/font-licenses/*": (request) => fontNoticeResponse(request, `${distPath}/font-licenses`),

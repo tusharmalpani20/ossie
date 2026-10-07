@@ -1,11 +1,51 @@
 import { constants } from "node:fs";
 import { open } from "node:fs/promises";
 
+type ReadinessQuery = Promise<unknown> & { cancel(): unknown };
+
+/** Keep one actual query until settlement, even if cancellation is noncooperative. */
+export function databaseReadinessProbe(start: () => ReadinessQuery) {
+  let pending: { query: ReadinessQuery; expired: boolean } | null = null;
+  return async (signal: AbortSignal) => {
+    signal.throwIfAborted();
+    const probe = pending ??= { query: start(), expired: false };
+    if (probe.expired) throw new Error("Database readiness probe unavailable");
+    const cancel = () => {
+      if (probe.expired) return;
+      probe.expired = true;
+      // A cancellation failure must not escape an abort listener into the server.
+      try { probe.query.cancel(); } catch { /* The response deadline still withholds readiness. */ }
+    };
+    signal.addEventListener("abort", cancel, { once: true });
+    try {
+      await probe.query;
+      if (probe.expired) throw new Error("Database readiness probe unavailable");
+    }
+    finally {
+      signal.removeEventListener("abort", cancel);
+      if (pending === probe) pending = null;
+    }
+  };
+}
+
 /** Service readiness only: database reachability and the portal shell we serve. */
-export async function readinessResponse(databaseProbe: (() => Promise<unknown>) | null, portalIndex: string) {
+export async function readinessResponse(databaseProbe: ((signal: AbortSignal) => Promise<unknown>) | null, portalIndex: string) {
   if (!databaseProbe) return Response.json({ status: "missing_database_config" }, { status: 503 });
-  try { await databaseProbe(); }
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      Promise.resolve().then(() => databaseProbe(controller.signal)),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          reject(new Error("Database readiness deadline exceeded"));
+          controller.abort();
+        }, 3000);
+      }),
+    ]);
+  }
   catch { return Response.json({ status: "database_unavailable" }, { status: 503 }); }
+  finally { clearTimeout(timer); }
   try {
     // A directory/empty artifact cannot serve the portal. Read one byte only;
     // nonblocking open prevents an accidentally installed FIFO from hanging.
