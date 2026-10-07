@@ -10,6 +10,12 @@ export async function tombstoneCaptureOperations(tx: TransactionSQL, projectId: 
   const values = sessionId ? [projectId, sessionId] : [projectId];
   await tx.unsafe(`UPDATE capture_create_operations SET project_id=NULL,session_id=NULL,proposal_digest=NULL WHERE project_id=$1::ulid${clause}`, values);
   await tx.unsafe(`UPDATE capture_action_operations SET project_id=NULL,session_id=NULL,action_id=NULL,proposal_digest=NULL WHERE project_id=$1::ulid${clause}`, values);
+  await tombstoneCaptureRedactions(tx, projectId, sessionId);
+}
+async function tombstoneCaptureRedactions(tx: TransactionSQL, projectId: string, sessionId?: string) {
+  const clause = sessionId ? ' AND session_id=$2::ulid' : '';
+  await tx.unsafe(`UPDATE capture_redaction_operations SET project_id=NULL,session_id=NULL,action_id=NULL,source_asset_id=NULL,
+    asset_id=NULL,proposal_digest=NULL,width=NULL,height=NULL WHERE project_id=$1::ulid${clause}`, sessionId ? [projectId,sessionId] : [projectId]);
 }
 export async function detachCaptureAssets(tx: TransactionSQL, projectId: string, assetId?: string) {
   const clause = assetId ? " AND asset_id=$2::ulid" : "";
@@ -20,6 +26,21 @@ export async function detachCaptureAssets(tx: TransactionSQL, projectId: string,
   await tx.unsafe(`UPDATE capture_action_operations SET project_id=NULL,session_id=NULL,action_id=NULL,proposal_digest=NULL
     WHERE action_id IN (SELECT id FROM capture_actions WHERE project_id=$1::ulid${clause})`, values);
   await tx.unsafe(`UPDATE capture_actions SET asset_id=NULL WHERE project_id=$1::ulid${clause}`, values);
+  await tx.unsafe(`UPDATE capture_redaction_operations SET project_id=NULL,session_id=NULL,action_id=NULL,source_asset_id=NULL,
+    asset_id=NULL,proposal_digest=NULL,width=NULL,height=NULL WHERE project_id=$1::ulid${assetId ? ' AND (source_asset_id=$2::ulid OR asset_id=$2::ulid)' : ''}`, values);
+  await tx.unsafe(`DELETE FROM capture_derivative_assets WHERE project_id=$1::ulid${clause}`, values);
+}
+
+async function expiredCaptureAssets(tx: TransactionSQL, sessionId: string, limit: number) {
+  // The association outlives private operation receipts across bounded retries.
+  // Never sweep an unrelated derivative or an image retained by another use.
+  return tx`SELECT a.id::text FROM media_assets a JOIN (
+    SELECT asset_id FROM capture_actions WHERE session_id=${sessionId} AND asset_id IS NOT NULL
+    UNION SELECT asset_id FROM capture_derivative_assets WHERE session_id=${sessionId}
+   ) captured ON captured.asset_id=a.id WHERE a.source_type IN ('capture','derivative')
+   AND NOT EXISTS(SELECT 1 FROM media_references refs WHERE refs.asset_id=a.id)
+   AND NOT EXISTS(SELECT 1 FROM media_upload_operations manual WHERE manual.asset_id=a.id)
+   ORDER BY a.id::text LIMIT ${limit}`;
 }
 export async function purgeCaptureProject(tx: TransactionSQL, projectId: string) {
   await tx`UPDATE capture_finish_operations SET project_id=NULL,session_id=NULL,content_id=NULL,proposal_digest=NULL,batch_source=NULL WHERE project_id=${projectId}`;
@@ -32,7 +53,8 @@ export async function purgeCaptureProject(tx: TransactionSQL, projectId: string)
 export async function cleanupExpiredCaptures(db: SQL, limit = 25) {
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > 25) throw new Error("Choose a capture cleanup batch of 1–25.");
   const due = await db`SELECT id::text,project_id::text,organization_id::text FROM capture_sessions WHERE recovery_deadline<=clock_timestamp()
-    AND (state<>'finished' OR cleanup_attempted_at IS NULL OR EXISTS(SELECT 1 FROM capture_actions WHERE session_id=capture_sessions.id))
+    AND (state<>'finished' OR cleanup_attempted_at IS NULL OR EXISTS(SELECT 1 FROM capture_actions WHERE session_id=capture_sessions.id)
+      OR EXISTS(SELECT 1 FROM capture_derivative_assets WHERE session_id=capture_sessions.id))
     ORDER BY cleanup_attempted_at NULLS FIRST,recovery_deadline,id LIMIT ${limit}`;
   let expired = 0; let removedAssets = 0; let failed = 0;
   for (const session of due) {
@@ -54,16 +76,13 @@ export async function cleanupExpiredCaptures(db: SQL, limit = 25) {
           // Keep the minimal finished/create receipt while content lives. Only
           // staging action identities lose their private result at the deadline.
           await tx`UPDATE capture_action_operations SET project_id=NULL,session_id=NULL,action_id=NULL,proposal_digest=NULL WHERE session_id=${session.id}`;
+          await tombstoneCaptureRedactions(tx, session.project_id, session.id);
         } else await tombstoneCaptureOperations(tx, session.project_id, session.id);
         // Immediately erase private event metadata while identities/asset links
         // remain only for bounded retryable cleanup. Expired events are not read.
         if (current[0].state !== "expired") await tx`UPDATE capture_actions SET instruction='Expired capture',page_title='',source_url=NULL,viewport_width=1,viewport_height=1,
           click_x=0,click_y=0,target_tag='other',target_role=NULL,captured_at=${current[0].started_at} WHERE session_id=${session.id}`;
-        const assets = await tx`SELECT DISTINCT a.id::text FROM media_assets a JOIN capture_actions actions ON actions.asset_id=a.id
-          WHERE actions.session_id=${session.id} AND a.source_type='capture'
-          AND NOT EXISTS(SELECT 1 FROM media_references refs WHERE refs.asset_id=a.id)
-          AND NOT EXISTS(SELECT 1 FROM media_upload_operations manual WHERE manual.asset_id=a.id)
-          ORDER BY a.id::text LIMIT 25`;
+        const assets = await expiredCaptureAssets(tx, session.id, 25);
         for (const asset of assets) {
           await enqueueAssetFiles(tx, session.project_id, asset.id);
           await detachCaptureAssets(tx, session.project_id, asset.id);
@@ -72,11 +91,9 @@ export async function cleanupExpiredCaptures(db: SQL, limit = 25) {
         }
         // Retain only expired session/asset cleanup identities while further
         // bounded batches have eligible assets; private metadata is already gone.
-        const remaining = await tx`SELECT a.id FROM media_assets a JOIN capture_actions actions ON actions.asset_id=a.id
-          WHERE actions.session_id=${session.id} AND a.source_type='capture'
-          AND NOT EXISTS(SELECT 1 FROM media_references refs WHERE refs.asset_id=a.id)
-          AND NOT EXISTS(SELECT 1 FROM media_upload_operations manual WHERE manual.asset_id=a.id) LIMIT 1`;
+        const remaining = await expiredCaptureAssets(tx, session.id, 1);
         if (!remaining[0]) {
+          await tx`DELETE FROM capture_derivative_assets WHERE session_id=${session.id}`;
           await tx`DELETE FROM capture_actions WHERE session_id=${session.id}`;
           if (!finished) await tx`DELETE FROM capture_sessions WHERE id=${session.id}`;
         }
