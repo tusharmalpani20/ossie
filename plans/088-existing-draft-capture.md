@@ -2,15 +2,56 @@
 
 Status: implementation in progress; no existing-Draft capture UI/server Finish is accepted yet. The full application goal, including both Document and Demo destinations, remains unchanged.
 
+## Authorized original destination SQL acceptance plan — 2026-10-07
+
+Run the prepared production Start transaction against a fresh owned schema/current
+migrations with real account/Project/blank target creation and extension sign-in.
+For both kinds, concurrent identical Start must freeze one exact original, one
+receipt/Audit and one Project increment without changing native authoring/history.
+Change only fixture authoring fences: exact original recovery must precede today's
+source checks, while new stale Starts and changed UUID intent must refuse writes.
+Check foreign Content, wrong kind, missing exact gap, cancelled requests and expired
+sessions, with full source/write pins. Existing Start HTTP/UI stays gated until
+Finish and the pending navigation/Undo choices integrate. Close owned listener/SQL
+and remove only its fresh schema; no media/public Links/Publish or unrelated cleanup.
+This tests real SQL locks/persistence for the command, not mounted existing capture.
+
+The accepted actual PostgreSQL run passes3 tests/84 assertions in
+`/tmp/ossie-capture-start-088-postgres-accepted.log`. Two separate extension logins
+concurrently create/recover exactly one original for each kind. Native Content,
+Draft and History rows remain unchanged; one receipt/Start Audit and Project
+increment persist. Migration058's trigger refuses replacing the frozen destination.
+After fixture-only revision changes, exact recovery still returns the original,
+whereas a new stale Start or changed intent under the same UUID refuses writes.
+Foreign Content, wrong kind, missing gap, entry cancellation and expired session
+also refuse without changing source/session/receipt/Audit/Project pins.
+
+The first assertion omitted baseline `project.created`; corrected to actual setup.
+An unnecessary widened test cast initially fails typecheck and is removed. Direct
+`expect(SQLQuery).rejects` then hangs: the query must be awaited inside a real Promise.
+That run times out, teardown removes its schema, and the remaining verified owned
+process is stopped with terminal143. The corrected Promise assertion passes. Catalog
+checks confirm the stopped and accepted schemas absent; no fixture is restarted.
+These are command tests on empty target Chapters/Sections. Genuine authoring/gap
+races, late cancellation/session/lease loss, HTTP/UI Start, media capture/Finish,
+batch history/Undo and installed extension remain required.
+Required `bun run check` exits0 in
+`/tmp/ossie-capture-start-088-workspace-accepted.log`; only test indentation follows.
+
 ## Purpose and rules
 
 Finish reviewed confirmed capture actions into an existing authorized same-Project Draft of the originally selected kind. Freeze the Content and Section/Chapter gap before Start; Finish requires a current explicit review of that destination, authoring generation/revision and neighbors. Deleted/hidden/moved/stale destinations never silently become append, another Project or new Content. Keep capture recovery until the original operation is confirmed or explicitly discarded. Existing title/summary, native labels/bodies, images, annotations, Overlays, immutable Publications and Links remain intact.
 
 Governing documents: product/product-spec, authoring-spec17 and capture rules, extension-spec destination/recovery, demo-authoring-spec start paths/navigation, distribution-spec immutable snapshots and architecture capture/room persistence. Current capture-finish.ts/createContent and extension capture types/controller only support new destinations; content-validation rejects an existing destination. Existing shared placement validators, captured payload construction and semantic creation/history boundaries are the reuse points. This scope does not change privacy, retention or permissions.
 
-## Decisions pending
+## Decisions resolved — 2026-10-07
 
-New questions ask whether the last inserted Demo Guide continues to a following Screen (Finish only at the end), and whether the batch enters an active editor's Undo as one action or saved History only. Do not implement dependent Demo destination defaults or Undo admission before resolution. Each reviewed batch is all-or-nothing in durable persistence, independently of the Undo choice. Stale destination requires explicit re-review; existing labels and Guide destinations are not rewritten.
+The user chose continuation to the following existing Screen, with Finish only at
+the end of the Demo, and one guarded batch Undo action for the inserting author.
+See [the accepted clarification](../docs/accepted-decisions-2026-10-07.md). Historical
+pending statements below describe earlier checkpoints. Each reviewed batch remains
+all-or-nothing in durable persistence. Stale destination requires explicit re-review;
+existing labels and Guide destinations are not rewritten.
 
 ## First independent checkpoint
 
