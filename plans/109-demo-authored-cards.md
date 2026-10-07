@@ -534,3 +534,35 @@ Settled focused native regression passes7/15 on42864 in
 listener and temporary fixture close in afterAll. Initial red evidence is
 /tmp/ossie-dialog-lifetime-red.log. Required workspace verification of final
 source continues separately.
+
+### Actual editor and public playback acceptance
+
+Opt-in authenticated native fixture now passes1 test/76 assertions on4601 in
+/tmp/ossie-cards-mounted-final.log; portal typecheck39121 exits0 in
+/tmp/ossie-cards-mounted-final-types.log. It mounts the production Demo editor
+and PublicLinkReader with real cookies/API/Hocuspocus/PostgreSQL and production
+CSS. Welcome and Finish creation start locally; discarded successful Finish
+Create and action Save responses each resolve with one exact GET and no repost.
+Body autosave and actor Undo/Redo, peer body/Summary preservation, action inverses
+and copy/delete inverses pass. The original native body/rect/destination containers
+survive;14 History states decode to their exact projections, with6 Screen and3
+action receipts. Card-only assets/claims and protected media GET counts remain0.
+
+Anonymous public Skip reaches Finish with0 completion rows. Keyboard Enter on
+its owned Finish button persists exactly1 completion with the matching Screen
+and CTA. At390px, action/copy/delete Cancel by keyboard returns to the real
+opening controls. Final screenshots use /tmp/ossie-cards-7eb010b4-; settled ready
+controls are captured. Root directly reviews desktop saved editor and narrow
+copy review, plus prior final-same-layout narrow Finish creation/public arrival
+against actual Doop creation/authored references. Shared hierarchy, purple-led
+controls, readable body and scrolling reviews fit with no horizontal overflow.
+
+Required settled-source bun run check77944 exits0 in
+/tmp/ossie-card109-root-workspace-settled.log with existing bundle-size warnings.
+Root independently confirms all owned card-server/browser/migration schemas and
+media directories absent, and main ledger70. Browsers/providers/listeners close.
+Private Preview, complete Welcome destination-settings coverage, surrounding App
+shell, all-theme accessibility/native zoom/touch and wider release acceptance
+remain separate. This is authenticated card authoring/public playback evidence,
+not complete application delivery. Commits remain local under the recorded
+remote-write boundary.

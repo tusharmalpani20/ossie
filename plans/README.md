@@ -306,3 +306,14 @@ out. The complete application goal continues with local-only commits.
 ## Authenticated content metadata — slice108 continuation
 
 [Plan108](108-content-metadata.md) now verifies live Document language/tags/emoji and both-kind cover Apply/history through actual full editors, cookies, sockets and PostgreSQL. `bcd5596` rejects retired cover/icon events; `c4117b4` covers media/immutable Publication protection8/191; `e692d24` covers native browser/database authoring2/102. Root affected checks83/574 and required workspace checks pass. Original bytes, exact History/Audit and retained media reconcile; owned fixtures are removed. App shell, full theme/accessibility/native zoom/touch and wider release integration remain separately scoped. All commits remain local and the complete goal continues.
+
+## Authenticated authored Demo cards — slice109 continuation
+
+[Plan109](109-demo-authored-cards.md) now verifies actual media-free Welcome/Finish
+authoring, peer-preserving history, immutable Publish/public read/Restore and
+explicit public Finish analytics. Local `7be70f2` fixes zero-media count admission,
+`def99ba` records real server5/154, and `8d9625d` retires held dialog callbacks
+(mounted7/15). Full-editor/public-reader browser1/76 and required workspace checks
+pass. Main local schema70 preserves existing rows; owned fixtures are removed.
+Private Preview, broader Welcome settings, App shell/themes/native zoom/touch
+and wider release work remain. The complete goal continues with local commits.

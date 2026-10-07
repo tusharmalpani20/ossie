@@ -857,3 +857,16 @@ Local integration readiness: the configured populated `ossie_rebuild` database i
 ### Authenticated metadata checkpoint
 
 Local `bcd5596` fixes reproduced stale cover/icon callbacks across editor scope replacement. `c4117b4` verifies real SQL/HTTP media and immutable Publication protection (8/191); `e692d24` verifies actual full editor/cookies/socket/database Apply, peer rereview, actor history, failed-original Retry, Clear, keyboard chooser return and desktop/narrow rendering (2/102). Root affected83/574 and required workspace checks pass. Final retained History/media/original hashes match, and owned fixtures are independently removed. Plan108 records exact scope: App shell, full themes/accessibility/native zoom/touch and broader release integration remain outside this checkpoint. Earlier metadata SQL-unverified statements describe previous preparation and are superseded here; no complete-application or push claim.
+
+### Authenticated authored Demo cards
+
+Local `7be70f2` corrects the demonstrated card-only Publish schema/receipt zero-media
+bounds; approved local database is now at070 with original rows unchanged.
+`def99ba` verifies real card creation/history/inverses/media-free Publish/public
+read/Restore (5/154); `8d9625d` blocks reproduced retired card/action callbacks
+with mounted regression7/15. Actual full-editor/public-reader acceptance passes
+1/76, including exact GET-only lost-response recovery, peer-safe history, narrow
+keyboard Cancel return and explicit Finish analytics. Required workspace checks
+pass; fixtures are independently removed. [Plan109](../plans/109-demo-authored-cards.md)
+records remaining Private Preview/Welcome-settings/App-shell/theme/zoom/touch
+and wider release checks. All commits remain local; the complete goal continues.
