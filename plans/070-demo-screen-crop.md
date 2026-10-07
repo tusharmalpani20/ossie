@@ -62,6 +62,33 @@ Image replacement owns image identity/dimensions, alt text and the explicitly re
 
 ## Small implementation checkpoints
 
+### First operation prerequisite after the Guide decision
+
+Add a strict shared Crop proposal and pure native set/clear helper before server
+admission. Canonical proposal binds Content/generation/Screen, full reviewed Screen
+digest and current revision; save carries a validated source-relative rectangle
+or explicit null to clear. Undo/Redo carry immutable source/expected UUIDs and
+cannot submit replacement geometry. Reuse the existing normalized Crop validator.
+Reject unknown/mixed fields. Copy caller values and preserve literal optional
+absence; do not synthesize a full-image rectangle.
+
+The pure helper changes only the existing native Screen's crop field, after full
+source equality and candidate schema/byte-budget preflight. It preserves native
+maps/text/order, all four screenshot Overlay kinds and their geometry/payload,
+original image/alt/dimensions and unrelated Summary. Cards/hidden/stale/no-op/
+invalid requests refuse without changing encoded bytes. Semantic authorization,
+causal ownership, receipt recovery and actor history remain caller responsibilities
+until their server/client checkpoint integrates; this prerequisite is unmounted.
+
+Use the existing conservative whole-Screen structural guard for the eventual
+server inverse, consistent with full-source Screen operations. Refuse affected
+Screen peer changes instead of overwriting them; unrelated Summary remains
+preserved. Do not create a narrower independent watermark in this checkpoint or
+extend image-replacement receipts to own Crop. Both pending rectangle options
+preserve source geometry, so this format/helper path chooses neither clipping nor
+Publish behavior. Add meaningful failing-first tests and required workspace check,
+review and commit this small step before the server/room/actor/UI path.
+
 1. Settle excluded-target behavior and screenshot replacement's crop consequence explicitly. Define a strict normalized rectangle and minimum previewable geometry using existing source-coordinate patterns. Legacy absent crop must preserve canonical bytes and existing receipt hashes; no implicit full-image crop is stored. Removing crop omits it again. Draft validation accepts valid presentation geometry without rewriting unrelated data.
 2. Add a narrowly scoped semantic crop operation with full reviewed source/revision, source-linked actor Undo/Redo, frozen exact UUID GET recovery and current authorization before recovery. Migration constraints, replacement snapshots, duplication, native source ownership, room validation, causal fences and readable history must understand optional crop together. Raw collaborative updates cannot bypass the semantic crop boundary. Successful crop and Audit/History/reference updates commit atomically with final session/lease checks. Preserve existing immutable receipt and History payloads.
 3. Reuse shared Dialog/sheet, Button, Field and Input controls. Draw/resize only in an explicit crop mode, with keyboard/numeric alternatives, Escape cancellation and one stage mode active. Review source/result, retained Guide consequences and original-media preservation. Cancel changes no Draft or actor history; confirmation is one meaningful action. Handle loading/image Retry, invalid geometry, stale peer edits, offline reconnect requiring fresh review, unknown Check without resend, generation retirement and access clearing.
