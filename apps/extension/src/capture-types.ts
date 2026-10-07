@@ -22,8 +22,12 @@ export type CaptureMetadata = {
 export type PendingCaptureAction = { operationId: string; metadata: CaptureMetadata; pngDataUrl: string };
 export type CaptureFinishProposal = {
   operationId: string; revision: number; destination: { type: "new"; kind: CaptureKind };
-  title: string; summary: string; actions: { actionId: string; instruction: string; altText: string; includeSourceLink?: boolean; annotations?: DocumentAnnotation[] }[];
+  title: string; summary: string; actions: CaptureFinishAction[];
+} | {
+  operationId: string; revision: number; destination: Extract<CaptureDestination, { type: "existing" }>;
+  actions: CaptureFinishAction[];
 };
+export type CaptureFinishAction = { actionId: string; instruction: string; altText: string; includeSourceLink?: boolean; annotations?: DocumentAnnotation[] };
 export type CaptureRecord = {
   version: 1; scope: CaptureScope; createOperationId: string; serverReceipt: ServerCaptureReceipt | null;
   localState: "paused" | "recording" | "interrupted" | "reviewing" | "finalizing" | "saved";

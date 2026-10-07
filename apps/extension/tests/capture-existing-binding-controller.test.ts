@@ -26,7 +26,7 @@ function fixture(kind: 'document' | 'demo') {
  return {storage,controller,calls,tabs,writes:()=>writes};
 }
 
-test('live new-only Start refuses an existing scope before tab access, device writes or legacy creation', async()=>{
+test('Start without an explicit target refuses an unexpected existing scope before tab access or device writes', async()=>{
  for(const kind of ['document','demo'] as const){
   const f=fixture(kind);await expect(f.controller.start(kind)).rejects.toThrow();
   expect(f.tabs).toEqual([]);expect(f.calls).toEqual([]);expect(f.writes()).toBe(0);expect(await f.storage.read()).toBeNull();

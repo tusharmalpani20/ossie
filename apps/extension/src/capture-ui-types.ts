@@ -75,4 +75,7 @@ export type CaptureFinishProposal = {
   title: string;
   summary: string;
   actions: CaptureSelection[];
+} | {
+  destination: Extract<CaptureDestination, { type: "existing" }>;
+  actions: CaptureSelection[];
 };

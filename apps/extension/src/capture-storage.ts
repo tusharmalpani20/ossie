@@ -82,13 +82,17 @@ export function validateCaptureRecord(raw: unknown): CaptureRecord {
     metadata(raw.pendingAction.metadata); pngByteSize(raw.pendingAction.pngDataUrl);
   }
   if (raw.finish !== null) {
-    // The live Finish proposal is still new-only; an existing capture cannot fall back to it.
-    if (originalDestination.type === 'existing') throw invalid();
     object(raw.finish, ["operationId", "proposal"]);
-    object(raw.finish.proposal, ["operationId", "revision", "destination", "title", "summary", "actions"]);
+    object(raw.finish.proposal, originalDestination.type === "existing" ? ["operationId", "revision", "destination", "actions"] : ["operationId", "revision", "destination", "title", "summary", "actions"]);
     const proposal = raw.finish.proposal;
-    object(proposal.destination, ["type", "kind"]);
-    if (!uuid(raw.finish.operationId) || proposal.operationId !== raw.finish.operationId || !integer(proposal.revision) || proposal.destination.type !== "new" || proposal.destination.kind !== scope.kind || !text(proposal.title, 255, true) || !text(proposal.summary, 2000) || !Array.isArray(proposal.actions) || proposal.actions.length < 1 || proposal.actions.length > 200 || new TextEncoder().encode(JSON.stringify(proposal)).byteLength > 512 * 1024) throw invalid();
+    let finishDestination: CaptureDestination;
+    try { finishDestination = validateCaptureDestination(proposal.destination); } catch { throw invalid(); }
+    if (finishDestination.kind !== scope.kind || finishDestination.type !== originalDestination.type) throw invalid();
+    if (originalDestination.type === 'existing') {
+      if (finishDestination.type !== 'existing' || finishDestination.contentId !== originalDestination.contentId
+        || JSON.stringify(finishDestination.placement) !== JSON.stringify(originalDestination.placement)) throw invalid();
+    } else if (!text(proposal.title, 255, true) || !text(proposal.summary, 2000)) throw invalid();
+    if (!uuid(raw.finish.operationId) || proposal.operationId !== raw.finish.operationId || !integer(proposal.revision) || !Array.isArray(proposal.actions) || proposal.actions.length < 1 || proposal.actions.length > 200 || new TextEncoder().encode(JSON.stringify(proposal)).byteLength > 512 * 1024) throw invalid();
     const ids = new Set<string>();
     for (const action of proposal.actions) {
       object(action, ["actionId", "instruction", "altText"], ["includeSourceLink", "annotations"]);

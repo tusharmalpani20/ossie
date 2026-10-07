@@ -320,7 +320,7 @@ async function captureAction(args: Record<string, unknown>, sender: chrome.runti
     case "captureParents": return captureChoices(args, "parents");
     case "captureEntries": return captureChoices(args, "entries");
     case "captureState": await refreshCaptureShortcut(); return capture.state();
-    case "captureStart": return capture.start(args.kind);
+    case "captureStart": return capture.start(args.kind, args.destination);
     case "capturePause": return capture.pause();
     case "captureResume": return capture.resume();
     case "captureCheck": return capture.check();
@@ -328,7 +328,10 @@ async function captureAction(args: Record<string, unknown>, sender: chrome.runti
     case "captureDiscard": return capture.discard();
     case "captureActions": return capture.actions(args.page);
     case "capturePreview": return capture.preview(args.actionId);
-    case "captureFinish": return capture.finish(args as unknown as import("./capture-ui-types").CaptureFinishProposal);
+    case "captureFinish": {
+      const { action: _action, ...proposal } = args;
+      return capture.finish(proposal as unknown as import("./capture-ui-types").CaptureFinishProposal);
+    }
     case "captureCheckFinish": return capture.checkFinish();
     case "captureClearSaved": return capture.clearSaved();
     default: throw new CaptureError("This capture action is unavailable.");
