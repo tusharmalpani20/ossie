@@ -16,8 +16,9 @@ it has no screenshot geometry controls. Entering a Finish card alone does not
 complete playback: its Finish action does. A Welcome is the start only when it
 occupies the first Screen of the first Chapter. Creating a card does not rewrite
 existing captured destinations. [Plan109](../plans/109-demo-authored-cards.md)
-records the standalone contract prerequisite; saved Draft admission, editor and
-distribution integration remain unfinished.
+records locally verified saved-model, playback and guarded creation/recovery
+checkpoints. The mounted creation/body editor and authenticated persistence
+acceptance remain unfinished; these checkpoints do not establish release readiness.
 
 ## Ways to begin
 

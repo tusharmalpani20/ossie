@@ -6,6 +6,46 @@ inside Chapters using existing reviewed exact-gap/actor-history boundaries.
 Owner/Admin Publish remains separate and Publications immutable. Cards do not
 upload dummy images or change retained screenshot assets.
 
+## Guarded creation checkpoint
+
+Shared semantic insertion now accepts literal Welcome/Finish input through the
+existing create proposal. It preflights exact Chapter gaps, all retained record ID
+collisions, Screen/Overlay caps and encoded/canonical budgets on a scratch Doc;
+one actor transaction inserts the Screen, rich body and durable owned CTA. Prior
+captured destinations remain unchanged. Hide/restore retains those native objects.
+
+Server creation uses the existing state/history/Audit/receipt transaction and
+allocates the action ID only after exact replay checks. Original card receipts add
+strict cardSource kind/action identity derived from their immutable initial_screen
+snapshot and canonical digest. JSONB key order does not change that digest; legacy
+Screenshot creation retains its canonical grammar and receipt shape. Inverse
+receipts omit cardSource; browser history retains its original copied receipt.
+The actual route now consumes at most the canonical Draft byte budget so safe
+rich bodies above the old16KiB Screenshot limit can reach semantic validation.
+The regression fails with413 before this fix and passes afterward; oversized
+streams, hybrids, unauthenticated and foreign-origin requests still reject.
+
+Client createDemoCard freezes the reviewed body/action and exact placement before
+asynchronous work. It validates current revision/gap, original receipt digest and
+durable identity, and uses GET-only uncertain recovery. A newer peer snapshot is
+checked separately from the original receipt; no POST replay is introduced.
+Actor Undo/Redo tests preserve body/action containers, durable IDs and peer text.
+
+Root focused checks pass59tests/351assertions across8 shared/server/client files in
+`/tmp/ossie-card109-creation-root-focused.log`. Required final bun run check exits0
+on handle82195 in `/tmp/ossie-card109-creation-workspace.log`, with existing bundle
+warnings. No SQL, migration, authenticated application write or browser cohort ran
+for this boundary checkpoint. Raw card insertion/body mutation remain denied;
+the mounted creation dialog, guarded body editing and full acceptance remain next.
+
+Root personally inspects Add Screen chooser desktop5XGwEC9aeq/narrowgmDlXV6rQW
+and Welcome creation desktop-Sh4qg0u9-/narrowrxf0gFwE84. Fit, spacing, hierarchy,
+contrast, alignment, realistic copy and original octopus branding pass. Desktop
+shows fields with the named exact gap, rich preview and resolved Next destination;
+narrow review keeps Back to fields and Add reachable. These are static targets,
+not mounted interaction evidence. Source references are in
+`/tmp/ossie-card109-create-design/`.
+
 Accepted decision16 preserves first Screen of first Chapter as start, including a
 Welcome card in that position. A card is an ordered Screen, not a global automatic
 intro/outro. Welcome uses an explicit durable CTA action with an author-reviewed

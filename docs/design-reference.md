@@ -1102,3 +1102,11 @@ Media-free rich body and one explicit CTA fit desktop and narrow layouts; Finish
 requires activation. Fit, spacing, hierarchy, contrast, alignment, realistic copy
 and original octopus branding pass. These static references guide
 [plan109](../plans/109-demo-authored-cards.md); mounted behavior remains pending.
+
+Add Screen chooser desktop `5XGwEC9aeq` / narrow `gmDlXV6rQW`, and Welcome
+creation review desktop `-Sh4qg0u9-` / narrow `rxf0gFwE84` were personally
+screenshot reviewed by root. Fit, spacing, hierarchy, contrast, alignment,
+realistic workspace copy and original octopus branding pass. Explicit named
+Chapter/gap, rich body/action preview and resolved Next destination precede Add;
+narrow review keeps Back to fields and Add reachable. These static targets do
+not establish mounted authoring or database acceptance.
