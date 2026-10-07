@@ -649,8 +649,10 @@ intake; peers receive the shared Draft delta without another author's receipt or
 notification. Exact retry and cold reconnect do not create duplicate notifications.
 Portal receipt/inverse HTTP now passes composed real database/socket acceptance.
 One-entry chronology and exact GET-only inverse recovery are implemented and tested
-with real Yjs/modelled transport. Provider receipt intake and recovery controls are
-still unmounted; existing capture HTTP/extension admission and actual portal/
+with real Yjs/modelled transport. Private intake now validates actor/baseline/scope and preserves chronology while
+its GET waits. Actual provider/HTTP/SQL composition verifies receipt intake, native
+and batch history order, and GET-only recovery after committed response loss.
+React hook receipt intake and recovery controls are still unmounted; existing capture HTTP/extension admission and actual portal/
 installed-extension acceptance remain pending. [Plan088](../plans/088-existing-draft-capture.md)
 records bounded evidence; earlier preparation statements below are historical.
 

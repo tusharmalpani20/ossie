@@ -492,8 +492,13 @@ body/status serialization. One batch chronology entry can be reserved before its
 private source arrives; it retains the original source and latest own inverse UUID,
 deduplicates notices and preserves native action order and the100-action bound.
 The two-kind inverse controller performs one frozen POST and exact GET-only unknown
-recovery with strict receipt/saved-state checks. Provider intake and recovery
-controls are not mounted yet. Existing capture Start/Finish HTTP/UI admission
+recovery with strict receipt/saved-state checks. A private intake class now reserves
+chronology before reading the actor-bound source, filters opening-revision baselines,
+serializes bounded GET work and never merges its snapshot into the live Draft.
+Retirement and chronology eviction clear observable receipt state. Both-kind actual
+provider/HTTP/SQL composition verifies typing during a held read and exact recovery
+of a committed inverse whose response is lost. These classes are not bound to the
+mounted React editor hook or recovery controls yet. Existing capture Start/Finish HTTP/UI admission
 remains gated pending that integration and native acceptance.
 The shared batch inverse preparer now validates original contiguous gaps, full
 retained payloads and managed Screen/Guide ownership, then hides/restores the whole
