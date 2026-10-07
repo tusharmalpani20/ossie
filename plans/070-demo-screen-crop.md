@@ -89,6 +89,25 @@ preserve source geometry, so this format/helper path chooses neither clipping no
 Publish behavior. Add meaningful failing-first tests and required workspace check,
 review and commit this small step before the server/room/actor/UI path.
 
+Shared prerequisite result: local `dc9d68a` defines the strict copied nine-field
+Save/Clear/inverse proposal; `b8f3ab3` adds native set/clear/inverse helpers and
+coordinated exports. New helper regressions first fail at missing mutation; initial
+invalid test color is corrected before intended red evidence. Root five-file
+checks pass31 tests/529 assertions and required bun run check exits0. Logs:
+`/tmp/ossie-crop-prerequisite-root-070.log` and
+`/tmp/ossie-crop-prerequisite-workspace-070.log`.
+
+Mixed real native Guide/CTA/Highlight/Text containers, rich bodies, geometry,
+image fields and unrelated Summary survive. Inputs/returned rectangles cannot
+mutate the stored field. Full-source, legacy omission, no-op/card/hidden/invalid/
+schema rejection and independently established near2MiB candidate overflow leave
+caller bytes unchanged without a caller transaction. Geometry uses the existing
+normalized format validator; source-pixel previewability belongs to later server/
+UI admission with authoritative image dimensions. No geometry clipping or target
+repair policy is selected here. The helpers are unmounted; server authorization,
+causal receipts, migration/room/actor Undo, UI and player/Publish integration
+remain required. No SQL/listeners/browser fixtures are used for this prerequisite.
+
 1. Settle excluded-target behavior and screenshot replacement's crop consequence explicitly. Define a strict normalized rectangle and minimum previewable geometry using existing source-coordinate patterns. Legacy absent crop must preserve canonical bytes and existing receipt hashes; no implicit full-image crop is stored. Removing crop omits it again. Draft validation accepts valid presentation geometry without rewriting unrelated data.
 2. Add a narrowly scoped semantic crop operation with full reviewed source/revision, source-linked actor Undo/Redo, frozen exact UUID GET recovery and current authorization before recovery. Migration constraints, replacement snapshots, duplication, native source ownership, room validation, causal fences and readable history must understand optional crop together. Raw collaborative updates cannot bypass the semantic crop boundary. Successful crop and Audit/History/reference updates commit atomically with final session/lease checks. Preserve existing immutable receipt and History payloads.
 3. Reuse shared Dialog/sheet, Button, Field and Input controls. Draw/resize only in an explicit crop mode, with keyboard/numeric alternatives, Escape cancellation and one stage mode active. Review source/result, retained Guide consequences and original-media preservation. Cancel changes no Draft or actor history; confirmation is one meaningful action. Handle loading/image Retry, invalid geometry, stale peer edits, offline reconnect requiring fresh review, unknown Check without resend, generation retirement and access clearing.
