@@ -9,14 +9,19 @@ import { createHttpFixture, type Client } from './http-test-fixture';
 import { createCollaboration } from './collaboration';
 import { authenticatedMutation, type Session } from './core';
 import { startCaptureInTransaction } from './capture-start';
+import { createApi } from './api';
 
 let root: string, fixture: ReturnType<typeof createHttpFixture>;
 let service: Awaited<ReturnType<typeof createCollaboration>>, server: ReturnType<typeof Bun.serve>;
 const Socket = WebSocket as unknown as new (url: string, options: { headers: Record<string, string> }) => WebSocket;
 async function openService() {
   service = await createCollaboration(fixture.db, fixture.origin, { storageRoot: root });
+  const api = createApi(fixture.db, fixture.origin, { storageRoot: root }, service);
   server = Bun.serve({ hostname: '127.0.0.1', port: 0, websocket: service.adapter.websocket,
-    fetch(req, listener) { return service.adapter.handleUpgrade(req, listener); } });
+    fetch(req, listener) {
+      return new URL(req.url).pathname.startsWith('/api/collaboration/')
+        ? service.adapter.handleUpgrade(req, listener) : api(req);
+    } });
 }
 beforeAll(async () => {
   root = await mkdtemp('/tmp/ossie-capture-room-088-');
@@ -134,6 +139,16 @@ async function counts(id: string) {
 function inverse(sourceOperationId: string, expectedOperationId: string, action: 'remove' | 'restore'): CaptureBatchProposal {
   return { generation: 1, sourceOperationId, expectedOperationId, action };
 }
+async function batchHttp(path: string, client: Client, body?: CaptureBatchProposal) {
+  const response = await fetch(new URL(path, server.url), {
+    method: body ? 'POST' : 'GET', headers: { cookie: client.cookie,
+      ...(body ? { Origin: fixture.origin, 'Content-Type': 'application/json' } : {}) },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+  expect(response.headers.get('cache-control')).toBe('no-store, private');
+  expect(response.status).toBe(200);
+  return response.json();
+}
 
 for (const kind of ['document', 'demo'] as const) test(`${kind}: loaded room atomically delivers capture batch and guarded Undo/Redo to both authenticated peers`, async () => {
   const s = await setup(kind, 'loaded'), a = connect(s.actor.client, s.id), b = connect(s.peer.client, s.id), otherTab = connect(s.actor.client, s.id);
@@ -150,10 +165,10 @@ for (const kind of ['document', 'demo'] as const) test(`${kind}: loaded room ato
     expect(decodeDraft((await durable(s.id)).state)).toEqual(canonical(a.doc));
     expect((await fixture.db`SELECT batch_source FROM capture_finish_operations WHERE actor_id=${s.actor.userId} AND operation_id=${s.proposal.operationId}`)[0].batch_source).toEqual(finished.batchSource);
     const receiptPins = await counts(s.id), receiptState = (await durable(s.id)).state;
-    const ownBatch = await service.readCaptureBatchSource(s.portalAuth, s.id, 1, s.proposal.operationId);
+    const ownBatch = await batchHttp(`/api/contents/${s.id}/capture-batches/${s.proposal.operationId}?generation=1`, s.actor.client);
     expect(ownBatch.batchSource).toEqual(finished.batchSource);
     expect(decodeDraft(Buffer.from(ownBatch.stateBase64, 'base64'))).toEqual(canonical(a.doc));
-    expect((await service.readCaptureBatchSource(await auth(s.peer.userId, 'portal'), s.id, 1, s.proposal.operationId)).batchSource).toBeNull();
+    expect((await batchHttp(`/api/contents/${s.id}/capture-batches/${s.proposal.operationId}?generation=1`, s.peer.client)).batchSource).toBeNull();
     expect((await service.readCaptureBatchSource(s.portalAuth, s.id, 1, crypto.randomUUID())).batchSource).toBeNull();
     await expect(service.readCaptureBatchSource(s.portalAuth, s.id, 2, s.proposal.operationId)).rejects.toMatchObject({ status: 409 });
     await expect(service.readCaptureBatchSource(s.portalAuth, 'invalid', 1, s.proposal.operationId)).rejects.toMatchObject({ status: 404 });
@@ -172,7 +187,7 @@ for (const kind of ['document', 'demo'] as const) test(`${kind}: loaded room ato
     await waitFor(() => !b.provider.hasUnsyncedChanges && canonical(a.doc).summary.startsWith('Peer preserved. '), 'peer prose settles before batch inverse');
     const before = await counts(s.id);
     const undoId = crypto.randomUUID(), undoProposal = inverse(s.proposal.operationId, s.proposal.operationId, 'remove');
-    const undone = await service.changeCaptureBatchOperation(s.portalAuth, s.id, undoId, undoProposal);
+    const undone = await batchHttp(`/api/contents/${s.id}/capture-batch-operations/${undoId}`, s.actor.client, undoProposal);
     expect(undone.operation.action).toBe('remove'); expect(undone.content.revision).toBe(4);
     await waitFor(() => units(canonical(a.doc)).length === 1 && units(canonical(b.doc)).length === 1, 'both peers receive batch Undo');
     const redoId = crypto.randomUUID(), redoProposal = inverse(s.proposal.operationId, undoId, 'restore');
@@ -195,7 +210,7 @@ for (const kind of ['document', 'demo'] as const) test(`${kind}: loaded room ato
     const pins = await counts(s.id), bytes = (await durable(s.id)).state;
     expect((await service.changeCaptureBatchOperation(s.portalAuth, s.id, redoId, redoProposal)).recovered).toBe(true);
     expect((await service.finishExistingCapture(s.extensionAuth, s.scope, s.proposal, new AbortController().signal)).recovered).toBe(true);
-    expect((await service.readCaptureBatchOperation(s.portalAuth, s.id, 1, redoId)).operation).toEqual(redone.operation);
+    expect((await batchHttp(`/api/contents/${s.id}/capture-batch-operations/${redoId}?generation=1`, s.actor.client)).operation).toEqual(redone.operation);
     await Bun.sleep(60); expect(incoming).toBe(0); expect(await counts(s.id)).toEqual(pins); expect((await durable(s.id)).state).toEqual(bytes);
     a.doc.off('update', observed); b.doc.off('update', observed);
     const peerAuth = await auth(s.peer.userId, 'portal');

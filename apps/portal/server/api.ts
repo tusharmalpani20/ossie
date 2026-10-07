@@ -1,3 +1,4 @@
+import { captureBatchRoutes, type CaptureBatchService } from './capture-batch-routes';
 import {projectOverviewRoutes} from './project-overview';
 import {organizationOverviewRoutes} from './organization-overview';
 import {demoTextNoteSaveRoutes} from './demo-text-note-save-routes';
@@ -71,7 +72,7 @@ function cookie(request: Request, credential: string, clear = false, publicOrigi
   const secure = new URL(publicOrigin || request.url).protocol === "https:";
   return `${cookieName}=${credential}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${clear ? 0 : 2592000}${secure ? "; Secure" : ""}`;
 }
-export function createApi(db: SQL, publicOrigin?: string, storageOptions?: MediaStorageOptions, documentMoves?: (DocumentMoveService & Partial<ContentLifecycleService> & Partial<ContentRecoveryService> & Partial<ContentDuplicateService>) | null) {
+export function createApi(db: SQL, publicOrigin?: string, storageOptions?: MediaStorageOptions, documentMoves?: (DocumentMoveService & Partial<ContentLifecycleService> & Partial<ContentRecoveryService> & Partial<ContentDuplicateService> & Partial<CaptureBatchService>) | null) {
   const configuredOrigin = publicOrigin ? new URL(publicOrigin).origin : undefined;
   const storage = mediaStorageConfig(storageOptions);
   async function state(auth: Session | null, queryDb: SQL | TransactionSQL = db) {
@@ -167,6 +168,8 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
       if(dividerResponse)return dividerResponse;
       const headerResponse = await documentHeaderRoutes(request,auth,documentMoves,configuredOrigin);
       if(headerResponse)return headerResponse;
+      const captureBatchResponse = await captureBatchRoutes(request,auth,documentMoves,configuredOrigin);
+      if (captureBatchResponse) return captureBatchResponse;
       const stepResponse = await documentStepRoutes(request,auth,documentMoves,configuredOrigin);
       if(stepResponse)return stepResponse;
       const redactionHistoryResponse = await documentRedactionHistoryRoutes(request,auth,documentMoves,configuredOrigin);
