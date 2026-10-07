@@ -28,6 +28,7 @@ export function DemoScreenDuplicateDialog({ projectId, draft, screenId, state, s
     const heading = useRef<HTMLHeadingElement>(null), trigger = useRef(document.activeElement as HTMLElement | null);
     const previewIds = useRef({ screen: createId(), guides: [] as string[] });
     const selected = snapshot.chapters.flatMap(chapter => chapter.screens).find(screen => screen.id === screenId)!;
+    const cardKind = 'cardKind' in selected ? selected.cardKind : null;
     const current = draft.chapters.flatMap(chapter => chapter.screens).find(screen => screen.id === screenId);
     const changed = demoScreenDuplicationReviewKey(snapshot, screenId) !== demoScreenDuplicationReviewKey(draft, screenId);
     const locked = working || state.pending || state.unknown, needsReview = changed || state.conflict;
@@ -59,7 +60,7 @@ export function DemoScreenDuplicateDialog({ projectId, draft, screenId, state, s
                 onReady={trackReady ? (_id, ready) => setLoadedKey(previous => ready ? key : previous === key ? null : previous) : undefined} />
                 {!("cardKind" in screen) && <div><p>Same original image · {screen.width} × {screen.height} · Fit: contain</p><p><strong>Screenshot description:</strong> <span className="demo-guide-body">{screen.altText}</span></p></div>}</div>
             {screen.overlays.length ? <><strong>{screen.overlays.length} visible {screen.overlays.length === 1 ? 'Overlay' : 'Overlays'}, copied in order</strong>
-                <ol>{screen.overlays.map(guide => <li key={guide.id}><DemoRetainedGuideReview draft={value} guide={guide} /></li>)}</ol></> : <p>No visible Overlays to copy. The new Screen will contain the screenshot only.</p>}
+                <ol>{screen.overlays.map(guide => <li key={guide.id}><DemoRetainedGuideReview draft={value} guide={guide} cardAction={"cardKind" in screen} /></li>)}</ol></> : <p>No visible Overlays to copy. The new Screen will contain the screenshot only.</p>}
         </div>;
     }
     async function prepare(refresh: boolean) {
@@ -87,8 +88,8 @@ export function DemoScreenDuplicateDialog({ projectId, draft, screenId, state, s
     return <Dialog open onOpenChange={open => { if (!open && !locked && !busy.current) onClose(); }}>
         <DialogContent className="demo-screen-move-dialog demo-screen-delete-dialog" initialFocus={heading} showCloseButton={!locked}
             finalFocus={() => confirmed.current ? false : trigger.current?.isConnected && trigger.current.getClientRects().length ? trigger.current : document.getElementById('demo-selected-heading')}>
-            <DialogTitle ref={heading} tabIndex={-1}>{state.unknown ? 'Copy not confirmed' : needsReview ? 'Source or position changed' : 'Duplicate Screen?'}</DialogTitle>
-            <DialogDescription>{state.unknown ? 'The retained proposal may already be saved. Check its exact outcome before continuing.' : 'Copy this Screen and its visible Overlays into a reviewed Chapter position.'}</DialogDescription>
+            <DialogTitle ref={heading} tabIndex={-1}>{state.unknown ? 'Copy not confirmed' : needsReview ? 'Source or position changed' : cardKind?`Duplicate ${cardKind === 'welcome' ? 'Welcome' : 'Finish'} card?`:'Duplicate Screen?'}</DialogTitle>
+            <DialogDescription>{state.unknown ? 'The retained proposal may already be saved. Check its exact outcome before continuing.' : cardKind?'Copy this card and its owned action into a reviewed Chapter position.':'Copy this Screen and its visible Overlays into a reviewed Chapter position.'}</DialogDescription>
             <div className="demo-move-positions">{describeGap(snapshot, to, 'Reviewed destination')}{!locked && needsReview && candidate && describeGap(draft, candidate, 'Current position for fresh review')}</div>
             <div className="demo-move-controls"><label>Destination Chapter<Select value={to.chapterId} items={snapshot.chapters.map(chapter => ({ value: chapter.id, label: chapter.title }))}
                 disabled={locked || stale || needsReview || !connected} onValueChange={id => { if (id) choose(demoScreenDuplicationGap(snapshot, id, 0)); }}>
@@ -107,18 +108,18 @@ export function DemoScreenDuplicateDialog({ projectId, draft, screenId, state, s
                 <p>{before.startScreenId === after.startScreenId ? `Demo start stays ${name(snapshot, before.startScreenId)}.` : `Demo start changes from ${name(snapshot, before.startScreenId)} to ${name(preview, after.startScreenId)}.`}</p>
                 <DemoNavigationIssues draft={preview} issues={after.issues} />
             </div>
-            <p>The source stays in order. The copy keeps its exact title and visible Overlay names, text, geometry, appearance and actions. Independently hidden Overlays are excluded.</p>
-            <p>The copy shares the same immutable original image; no new file is created. Explicit self-Screen links point to the copy. Other explicit destinations, inbound source links and Publications stay unchanged.</p>
+            <p>{cardKind?"The source stays in order. The copy keeps its exact title, rich body and owned button labels, style and action in independent records.":"The source stays in order. The copy keeps its exact title and visible Overlay names, text, geometry, appearance and actions. Independently hidden Overlays are excluded."}</p>
+            <p>{cardKind?"This card uses no image. Explicit self-Screen actions point to the copy.":"The copy shares the same immutable original image; no new file is created. Explicit self-Screen links point to the copy."} Other explicit destinations, inbound source links and Publications stay unchanged.</p>
             {!locked && unavailable && <p className="form-error" role="alert">The source, destination Chapter or position anchor is unavailable. Cancel and choose again.</p>}
             {!locked && !unavailable && (needsReview || revision === null) && <div className="demo-move-stale-review"><p>{needsReview ? 'Your original source and position remain above. Review the current source and position before confirming.' : 'Review the full source and this adjacent position before duplicating.'}</p>
                 <Button variant="neutral" disabled={stale || !connected} onClick={() => void prepare(needsReview)}>Review current source and position</Button></div>}
             {!connected && <p role="status">Reconnect before reviewing or duplicating. Any unknown outcome keeps its exact Check recovery.</p>}
-            {!mediaReady && !locked && <p role="status">The original screenshot is not ready. Use its Retry action above; duplication needs an available image.</p>}
+            {!mediaReady && !locked && <p role="status">{cardKind?"Waiting for the full card preview before duplicating.":"The original screenshot is not ready. Use its Retry action above; duplication needs an available image."}</p>}
             {stale && <p role="status">This review belongs to an earlier Draft. Resolve any unknown outcome before reopening.</p>}
             {(error || state.error) && <p className="form-error" role="alert">{error || state.error}</p>}
             {state.unknown && <Button disabled={state.pending} onClick={onCheck}>Check duplication status</Button>}
             <div className="demo-dialog-actions"><Button variant="neutral" disabled={locked} onClick={onClose}>Cancel</Button>
-                <Button disabled={locked || stale || !connected || needsReview || revision === null || unavailable || !mediaReady} onClick={submit}>{preparing ? 'Reviewing source…' : state.unknown ? state.pending ? 'Checking duplication…' : 'Duplicate Screen' : state.pending || working ? 'Duplicating Screen…' : 'Duplicate Screen'}</Button></div>
+                <Button disabled={locked || stale || !connected || needsReview || revision === null || unavailable || !mediaReady} onClick={submit}>{preparing ? 'Reviewing source…' : state.unknown ? state.pending ? 'Checking duplication…' : cardKind?'Duplicate card':'Duplicate Screen' : state.pending || working ? cardKind?'Duplicating card…':'Duplicating Screen…' : cardKind?'Duplicate card':'Duplicate Screen'}</Button></div>
         </DialogContent>
     </Dialog>;
 }
