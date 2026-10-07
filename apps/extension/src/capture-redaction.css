@@ -1,0 +1,11 @@
+.capture-redaction { border: 2px solid var(--border); border-radius: var(--radius); padding: 16px; background: var(--surface); display: grid; gap: 12px; }
+.capture-redaction h3 { font-family: var(--font-display); font-weight: var(--font-weight-heading); font-size: 1.35rem; line-height: 1.15; margin: 0; }
+.capture-redaction p { margin: 0; line-height: 1.45; }
+.capture-redaction-notice { padding: 10px; background: color-mix(in srgb, var(--highlight) 18%, var(--surface)); border-left: 4px solid var(--highlight); }
+.capture-redaction-preview { width: 100%; height: auto; border: 2px solid var(--border); border-radius: var(--radius); }
+.capture-redaction-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.capture-redaction-actions button { flex: 1 1 130px; min-height: 44px; white-space: normal; height: auto; }
+.capture-redaction button, .capture-redaction .crop-stage { scroll-margin-block: 80px 110px; }
+@media (max-width: 360px) { .capture-redaction { padding: 12px; } .capture-redaction-actions { flex-direction: column; } .capture-redaction-actions button { flex-basis: auto; width: 100%; } }
+
+.capture-redaction-area { font-size: .8rem; color: var(--muted-ink); }
