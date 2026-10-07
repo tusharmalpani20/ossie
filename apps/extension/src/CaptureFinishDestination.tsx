@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {Check,RefreshCw} from 'lucide-react';
 import {Button} from '@ossie/ui/components/button';
-import type {CaptureGapNeighbor} from '@ossie/shared';
+import type {CaptureGapNeighbor,CaptureFinishDestinationReview} from '@ossie/shared';
 import type {CaptureSnapshot} from './capture-ui-types';
 import type {ConnectionState} from './extension-types';
 import {CaptureFinishReviewClient,type CaptureFinishReviewView} from './capture-finish-review-client';
@@ -13,19 +13,26 @@ function neighborLabel(neighbor:CaptureGapNeighbor){
  return {header:'Header',text:'Text',tip:'Tip',alert:'Alert',divider:'Divider',gif:'GIF'}[neighbor.type];
 }
 const unavailable:CaptureFinishReviewView={status:'unavailable',review:null,error:''};
-export function CaptureFinishDestination({connection,capture,disabled,onAccessLost}: {
- connection:ConnectionState|null;capture:CaptureSnapshot;disabled:boolean;onAccessLost:()=>void;
+export function CaptureFinishDestination({connection,capture,disabled,onAccessLost,onChecked}: {
+ connection:ConnectionState|null;capture:CaptureSnapshot;disabled:boolean;onAccessLost:()=>void;onChecked:(review:CaptureFinishDestinationReview|null)=>void;
 }){
  const key=JSON.stringify([connection,capture]);
  const [bound,setBound]=useState<{key:string;client:CaptureFinishReviewClient}|null>(null);
  const [,redraw]=useState(0);
  const callback=useRef(onAccessLost);callback.current=onAccessLost;
+ const checked=useRef(onChecked);checked.current=onChecked;
+ const currentKey=useRef(key);currentKey.current=key;
  useEffect(()=>{
+  checked.current(null);
   if(!connection)return;
   let retired=false;
-  const client=new CaptureFinishReviewClient(connection,capture,()=>{if(!retired)redraw(value=>value+1);},()=>callback.current());
+  const client=new CaptureFinishReviewClient(connection,capture,()=>{if(!retired&&currentKey.current===key){const view=client.view;checked.current(view.status==='ready'?view.review:null);redraw(value=>value+1);}},()=>callback.current());
   setBound({key,client});void client.check();
-  return()=>{retired=true;client.dispose();};
+  const expires=Date.parse(connection.sessionExpiresAt??'');
+  let timer:number;
+  function expire(){const remaining=expires-Date.now();if(remaining<=0){checked.current(null);redraw(value=>value+1);}else timer=window.setTimeout(expire,Math.min(2147483647,remaining+1));}
+  if(Number.isFinite(expires))expire();
+  return()=>{retired=true;window.clearTimeout(timer);checked.current(null);client.dispose();};
   // A new render must withhold previous context before effects run; value identity
   // avoids restarting checks on the parent's unchanged polling snapshots.
  },[key]);
@@ -33,7 +40,7 @@ export function CaptureFinishDestination({connection,capture,disabled,onAccessLo
  const review=view.review?.review,kind=capture.scope.kind;
  const loading=view.status==='loading'||(!bound&&!!connection);
  const heading=review?'Current destination':'Check the original destination';
- function check(){if(!disabled&&bound?.key===key)void bound.client.check();}
+ function check(){if(!disabled&&currentKey.current===key&&bound?.key===key)void bound.client.check();}
  return <section className="capture-finish-destination" aria-labelledby="capture-finish-destination-heading" aria-busy={loading}>
   <h3 id="capture-finish-destination-heading">{heading}</h3>
   {review?<>

@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import type { CaptureFinishDestinationReview } from "@ossie/shared";
+import { checkedCaptureFinishReview } from "./capture-review-guards";
 import { ArrowUp, ArrowDown, X } from "lucide-react";
 import { Button } from "@ossie/ui/components/button";
 import { Input } from "@ossie/ui/components/input";
@@ -57,6 +59,8 @@ export function CaptureReview({
     [retry, setRetry] = useState(0),
     [previewRetry, setPreviewRetry] = useState(0);
   const [proposal, setProposal] = useState<CaptureFinishProposal | null>(null);
+  const [destinationReview, setDestinationReview] = useState<{ context: string; review: CaptureFinishDestinationReview } | null>(null);
+  const checkedDestination = useRef<{ context: string; review: CaptureFinishDestinationReview } | null>(null);
   const [proposalContext, setProposalContext] = useState<string | null>(null);
   const [loadedPreview, setLoadedPreview] = useState<number | null>(null);
   const [previewDimensions, setPreviewDimensions] = useState<{ width: number; height: number } | null>(null);
@@ -75,6 +79,16 @@ export function CaptureReview({
   const finishContext = JSON.stringify([capture.scope, capture.session,
     connection?.instance?.id, connection?.instance?.origin, connection?.user?.id,
     connection?.sessionExpiresAt, connection?.pendingSignIn, connection?.exchangeUnknown, connection?.signoutUnknown]);
+  const currentContext = useRef(finishContext); currentContext.current = finishContext;
+  const currentInputs = useRef({ capture, connection }); currentInputs.current = { capture, connection };
+  const reviewedDestination = destinationReview?.context === finishContext ? checkedCaptureFinishReview(destinationReview.review, connection, capture) : null;
+  function acceptDestination(review: CaptureFinishDestinationReview | null) {
+    if (currentContext.current !== finishContext) return;
+    const checked = review && checkedCaptureFinishReview(review, currentInputs.current.connection, currentInputs.current.capture);
+    const value = checked ? { context: finishContext, review: checked } : null;
+    checkedDestination.current = value; setDestinationReview(value);
+    if (!value) setProposal(null);
+  }
   useEffect(() => { setProposal(null); setProposalContext(null); setAnnotationEdit(null); }, [finishContext]);
   useEffect(() => {
     alive.current = true;
@@ -209,11 +223,11 @@ export function CaptureReview({
     setSelected(next[Math.min(index, next.length - 1)]?.actionId ?? null);
   }
   function finish() {
-    if (reviewLocked || loading || error || existing) return;
+    if (currentContext.current !== finishContext || reviewLocked || loading || error || (existing && !reviewedDestination)) return;
     const invalid: Record<string, string> = {};
-    if (!title.trim() || title.trim().length > 255)
+    if (!existing && (!title.trim() || title.trim().length > 255))
       invalid.title = "Enter a title from 1 to 255 characters.";
-    if (summary.trim().length > 2000)
+    if (!existing && summary.trim().length > 2000)
       invalid.summary = "Use no more than 2,000 characters.";
     const bad = items.find(
       (row) =>
@@ -243,8 +257,7 @@ export function CaptureReview({
     }
     setProposalContext(finishContext);
     setProposal({
-      title: title.trim(),
-      summary: summary.trim(),
+      ...(existing && reviewedDestination ? { destination: structuredClone(reviewedDestination.destination) } : { title: title.trim(), summary: summary.trim() }),
       actions: items.map(({ actionId, instruction, altText, includeSourceLink, annotations, source }) => ({
         actionId,
         instruction: instruction.trim(),
@@ -265,7 +278,7 @@ export function CaptureReview({
         {existing ? "adding to the original private Draft" : "creating a new private Draft"}.
         Original images are already in the Project Media Library.
       </p>
-      {existing && <CaptureFinishDestination connection={connection} capture={capture} disabled={reviewLocked}
+      {existing && <CaptureFinishDestination connection={connection} capture={capture} disabled={reviewLocked || proposal !== null} onChecked={acceptDestination}
         onAccessLost={() => onErrorRef.current("Check access to the original capture destination.")} />}
       {loading ? (
         <p role="status">Loading all confirmed actions in pages of 25…</p>
@@ -420,7 +433,7 @@ export function CaptureReview({
                   </Button>
                 </div>
               )}
-              {!existing && capture.scope.kind === "document" && !annotationEdit && <>
+              {capture.scope.kind === "document" && !annotationEdit && <>
                 <Button ref={annotationButton} variant="neutral" disabled={reviewLocked || !currentPreview?.source || !previewDimensions || loadedPreview !== currentPreview?.request}
                   onClick={() => {
                     if (reviewLocked || !currentPreview?.source || !previewDimensions || loadedPreview !== currentPreview.request) return;
@@ -504,7 +517,7 @@ export function CaptureReview({
                 Captured page: {active.source.pageTitle}
                 {active.source.sourceUrl && <> · {active.source.sourceUrl}</>}
               </p>
-              {!existing && capture.scope.kind === "document" && (
+              {capture.scope.kind === "document" && (
                 <>
                   <label className="capture-source-choice">
                     <Checkbox
@@ -558,8 +571,7 @@ export function CaptureReview({
             </p>
           )}
           <p>
-            {existing ? "Adding to this existing Draft is unavailable. Keep this capture for recovery."
-              : "Redaction, retake and adding to an existing Draft are not available here."}
+            Redaction and retake are not available here. Existing publications stay unchanged.
           </p>
         </>
       )}
@@ -569,13 +581,13 @@ export function CaptureReview({
         </Button>
         <Button
           ref={finishButton}
-          disabled={reviewLocked || loading || !!error || !items.length || existing}
+          disabled={reviewLocked || loading || !!error || !items.length || (existing && !reviewedDestination)}
           onClick={finish}
         >
           {existing ? `Add ${items.length} ${capture.scope.kind === "document" ? "Steps" : "Screens"}` : "Finish new Draft"}
         </Button>
       </div>}
-      {proposal && !existing && proposalContext === finishContext && (
+      {proposal && proposalContext === finishContext && (!("destination" in proposal) || (reviewedDestination && JSON.stringify(reviewedDestination.destination) === JSON.stringify(proposal.destination))) && (
         <Dialog
           open
           onOpenChange={(open) => {
@@ -591,17 +603,23 @@ export function CaptureReview({
                 : heading.current
             }
           >
-            <DialogTitle>Create this new Draft?</DialogTitle>
+            <DialogTitle>{"destination" in proposal ? "Add to this original Draft?" : "Create this new Draft?"}</DialogTitle>
             <DialogDescription>
               Confirm that you have reviewed the order, instructions and
               screenshot descriptions for all {proposal.actions.length} selected
-              actions. This creates a private{" "}
+              actions. {"destination" in proposal ? "This adds them to the original private" : "This creates a private"}{" "}
               {capture.scope.kind === "document" ? "Document" : "Demo"} Draft.
               No publication or public Link is created.
             </DialogDescription>
             <p>
-              <strong>{proposal.title}</strong>
+              <strong>{"destination" in proposal ? reviewedDestination?.review.content.title : proposal.title}</strong>
             </p>
+            {"destination" in proposal && reviewedDestination && <div className="capture-scope">
+              <span>{capture.scope.kind === "document" ? "Section" : "Chapter"}: {reviewedDestination.review.gap.parent.title}</span>
+              <span>{reviewedDestination.review.gap.previous ? `After “${reviewedDestination.review.gap.previous.title ?? reviewedDestination.review.gap.previous.type}”` : "At the start"}</span>
+              <span>{reviewedDestination.review.gap.next ? `Before “${reviewedDestination.review.gap.next.title ?? reviewedDestination.review.gap.next.type}”` : "At the end"}</span>
+              <p>Existing title, summary and publications stay unchanged.</p>
+            </div>}
             {capture.scope.kind === "document" && <p>
               Source links included for {proposal.actions.filter(action => action.includeSourceLink === true).length} of {proposal.actions.length} Steps.
             </p>}
@@ -620,13 +638,18 @@ export function CaptureReview({
               <Button
                 disabled={reviewLocked}
                 onClick={() => {
-                  if (disabled || existing || proposalContext !== finishContext) return;
+                  if (disabled || currentContext.current !== finishContext || proposalContext !== finishContext) return;
+                  if ("destination" in proposal) {
+                    const value = checkedDestination.current;
+                    const fresh = value?.context === finishContext && checkedCaptureFinishReview(value.review, currentInputs.current.connection, currentInputs.current.capture);
+                    if (!fresh || JSON.stringify(fresh.destination) !== JSON.stringify(proposal.destination)) return;
+                  }
                   const reviewed = proposal;
                   setProposal(null);
                   onFinish(reviewed);
                 }}
               >
-                Create reviewed Draft
+                {"destination" in proposal ? `Add ${proposal.actions.length} reviewed ${capture.scope.kind === "document" ? "Steps" : "Screens"}` : "Create reviewed Draft"}
               </Button>
             </DialogFooter>
           </DialogContent>

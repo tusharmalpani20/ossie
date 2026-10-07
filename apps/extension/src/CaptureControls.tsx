@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { validateCaptureDestination, type CaptureDestination } from "@ossie/shared";
+import { captureReviewCurrent } from "./capture-review-guards";
 import { Pause, Play, PanelRightOpen } from "lucide-react";
 import { Button } from "@ossie/ui/components/button";
 import {
@@ -47,6 +49,9 @@ export function CaptureControls({
   const [panelWindowId, setPanelWindowId] = useState<number | null>(null);
   const [destinationMode, setDestinationMode] = useState<"new" | "existing">("new");
   const [startBinding, setStartBinding] = useState("");
+  const [checkedStart, setCheckedStart] = useState<{ context: string; kind: CaptureKind; destination: Extract<CaptureDestination, { type: "existing" }> } | null>(null);
+  const checkedStartNow = useRef(checkedStart); checkedStartNow.current = checkedStart;
+  const connectionNow = useRef(connection); connectionNow.current = connection;
   const startContext = JSON.stringify(connection);
   const startGuard = useRef({ binding: "", context: "", mode: "new" as "new" | "existing", dialog: null as typeof dialog, ready: false, expiresAt: 0 });
   const alive = useRef(false),
@@ -162,8 +167,7 @@ export function CaptureControls({
       (!connection?.user ||
         connection.user.id !== capture.scope.actorId ||
         connection.instance?.id !== capture.scope.instanceId ||
-        connection.organization?.id !== capture.scope.organizationId ||
-        connection.project?.id !== capture.scope.projectId)
+        connection.instance?.origin !== capture.scope.origin)
     ) {
       setReview(false);
       setDialog(null);
@@ -171,14 +175,18 @@ export function CaptureControls({
   }, [
     connection?.user?.id,
     connection?.instance?.id,
-    connection?.organization?.id,
-    connection?.project?.id,
+    connection?.instance?.origin,
     capture?.scope.actorId,
   ]);
   async function act(action: string, args: Record<string, unknown> = {}) {
     if (action === "captureStart") {
       const guard = startGuard.current;
-      if (!guard.ready || guard.expiresAt <= Date.now() || guard.binding !== guard.context || guard.mode !== "new" || (guard.dialog !== "document" && guard.dialog !== "demo") || args.kind !== guard.dialog) return;
+      if (!guard.ready || guard.expiresAt <= Date.now() || guard.binding !== guard.context || (guard.dialog !== "document" && guard.dialog !== "demo") || args.kind !== guard.dialog) return;
+      if (guard.mode === "existing") {
+        const checked = checkedStartNow.current;
+        if (!checked || checked.context !== guard.context || checked.kind !== guard.dialog ||
+          JSON.stringify(args.destination) !== JSON.stringify(checked.destination)) return;
+      } else if (Object.hasOwn(args, "destination")) return;
     }
     if (locked.current) return;
     locked.current = true;
@@ -237,6 +245,13 @@ export function CaptureControls({
     }
   }
   function finish(proposal: CaptureFinishProposal) {
+    const capture = current.current;
+    if (!capture || !captureReviewCurrent(connectionNow.current, capture)) return;
+    const original = capture.scope.destination;
+    if (original?.type === "existing") {
+      if (!("destination" in proposal) || proposal.destination.kind !== original.kind ||
+        proposal.destination.contentId !== original.contentId || JSON.stringify(proposal.destination.placement) !== JSON.stringify(original.placement)) return;
+    } else if ("destination" in proposal) return;
     void act("captureFinish", proposal);
   }
   async function signOutDifferentAccount() {
@@ -274,8 +289,7 @@ export function CaptureControls({
     !!capture &&
     connection?.user?.id === capture.scope.actorId &&
     connection.instance?.id === capture.scope.instanceId &&
-    connection.organization?.id === capture.scope.organizationId &&
-    connection.project?.id === capture.scope.projectId;
+    connection.instance?.origin === capture.scope.origin;
   const unresolved = !!capture && capture.status !== "saved",
     kind = capture?.scope.kind === "demo" ? "Demo" : "Document";
   const finalFocus = () =>
@@ -296,6 +310,7 @@ export function CaptureControls({
   const startDialogCurrent = dialog === "discard" || (startBinding === startContext && canStart);
   startGuard.current = { binding: startBinding, context: startContext, mode: destinationMode, dialog, ready: canStart && !busy && !readError && !uncertain && !loading, expiresAt: Date.parse(connection?.sessionExpiresAt ?? "") || 0 };
   function openCaptureDialog(kind: CaptureKind) {
+    checkedStartNow.current = null; setCheckedStart(null);
     setDestinationMode("new"); setStartBinding(startContext); setDialog(kind);
   }
   if (loading && !capture)
@@ -329,7 +344,7 @@ export function CaptureControls({
             <div className="capture-start">
               <h2>Capture this tab</h2>
               <p>
-                Choose a new Draft. Only clicks in the starting tab are
+                Choose a new or existing Draft. Only clicks in the starting tab are
                 recorded.
               </p>
               <div className="extension-actions">
@@ -370,11 +385,11 @@ export function CaptureControls({
             {capture.status === "saved"
               ? "Capture saved"
               : capture.finishUnknown
-                ? "Draft creation needs checking"
+                ? "Finish outcome needs checking"
                 : capture.status === "recording"
                   ? "Recording this tab"
                   : capture.status === "finalizing"
-                    ? "Creating your Draft"
+                    ? "Finishing your Draft"
                     : capture.status === "interrupted"
                       ? "Capture interrupted"
                       : capture.status === "starting"
@@ -387,7 +402,7 @@ export function CaptureControls({
               <span>
                 {capture.scope.organizationName} / {capture.scope.projectName}
               </span>
-              <small>Fixed destination · New {kind}</small>
+              <small>Fixed destination · {capture.scope.destination?.type === "existing" ? `Existing ${kind}` : `New ${kind}`}</small>
             </div>
           ) : (
             <div className="extension-status">
@@ -439,12 +454,12 @@ export function CaptureControls({
                 {actorMatches ? capture.saved.title : "Saved Draft receipt"}
               </h2>
               <p>
-                A private {kind} Draft is confirmed saved. Selected screenshots
+                The private {kind} Draft is confirmed saved. Selected screenshots
                 are linked from the Project Media Library. No public Link was
                 created.
               </p>
               <p>
-                The portal currently offers read-only saved Draft inspection.
+                Open the Draft to continue editing, preview or publish.
               </p>
               <div className="extension-actions">
                 {actorMatches && (
@@ -480,13 +495,13 @@ export function CaptureControls({
                   <p>
                     The original Finish proposal is frozen. Check its outcome
                     before changing selection, retrying or starting another
-                    Draft.
+                    capture.
                   </p>
                   <Button
                     disabled={busy}
                     onClick={() => void act("captureCheckFinish")}
                   >
-                    {busy ? "Checking…" : "Check Draft status"}
+                    {busy ? "Checking…" : "Check Finish status"}
                   </Button>
                 </div>
               ) : capture.status === "finalizing" ? (
@@ -677,6 +692,7 @@ export function CaptureControls({
                 <RadioGroup value={destinationMode} onValueChange={value => {
                   if (value !== "new" && value !== "existing") return;
                   if (startGuard.current.context !== startContext || startGuard.current.binding !== startContext || startGuard.current.dialog !== dialog) return;
+                  checkedStartNow.current = null; setCheckedStart(null);
                   startGuard.current.mode = value;
                   setDestinationMode(value);
                 }}>
@@ -684,7 +700,12 @@ export function CaptureControls({
                   <label><RadioGroupItem value="existing" />Existing {dialog === "demo" ? "Demo" : "Document"}</label>
                 </RadioGroup>
               </fieldset>
-              {destinationMode === "existing" && connection && <CaptureExistingDestinationChooser kind={dialog} connection={connection} disabled={busy || uncertain} onAuthorityLost={() => callbacks.current.onRefreshConnection()} onChooseNew={() => { if (startGuard.current.context !== startContext || startGuard.current.binding !== startContext || startGuard.current.dialog !== dialog) return; startGuard.current.mode = "new"; setDestinationMode("new"); }} />}
+              {destinationMode === "existing" && connection && <CaptureExistingDestinationChooser kind={dialog} connection={connection} disabled={busy || uncertain} onAuthorityLost={() => callbacks.current.onRefreshConnection()} onChecked={destination => {
+                if (startGuard.current.context !== startContext || startGuard.current.binding !== startContext || startGuard.current.dialog !== dialog || startGuard.current.mode !== "existing") return;
+                let checked: typeof checkedStart = null;
+                try { const value = destination && validateCaptureDestination(destination); if (value?.type === "existing" && value.kind === dialog) checked = { context: startContext, kind: dialog, destination: value }; } catch { /* Invalid review cannot admit Start. */ }
+                checkedStartNow.current = checked; setCheckedStart(checked);
+              }} onChooseNew={() => { if (startGuard.current.context !== startContext || startGuard.current.binding !== startContext || startGuard.current.dialog !== dialog) return; checkedStartNow.current = null; setCheckedStart(null); startGuard.current.mode = "new"; setDestinationMode("new"); }} />}
             </>}
             {error && (
               <p role="alert" className="field-error">
@@ -703,12 +724,12 @@ export function CaptureControls({
               <Button
                 variant={dialog === "discard" ? "danger" : "default"}
                 disabled={
-                  busy || uncertain || (dialog !== "discard" && (!canStart || !!readError || destinationMode !== "new"))
+                  busy || uncertain || (dialog !== "discard" && (!canStart || !!readError || (destinationMode === "existing" && (!checkedStart || checkedStart.context !== startContext || checkedStart.kind !== dialog))))
                 }
                 onClick={() =>
                   void act(
                     dialog === "discard" ? "captureDiscard" : "captureStart",
-                    dialog === "discard" ? {} : { kind: dialog as CaptureKind },
+                    dialog === "discard" ? {} : { kind: dialog as CaptureKind, ...(destinationMode === "existing" && checkedStart ? { destination: structuredClone(checkedStart.destination) } : {}) },
                   )
                 }
               >

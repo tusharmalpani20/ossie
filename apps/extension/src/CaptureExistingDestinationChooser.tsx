@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import type { CaptureGapNeighbor, CaptureGapReview, DraftKind } from "@ossie/shared";
+import type { CaptureDestination, CaptureGapNeighbor, CaptureGapReview, DraftKind } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
 import { Input } from "@ossie/ui/components/input";
 import { Field } from "@ossie/ui/components/field";
@@ -22,9 +22,9 @@ function gapLabel(gap: CaptureGapReview) {
   return `${before} — ${after}`;
 }
 
-/** Read-only preparation. No checked destination can admit existing capture yet. */
-export function CaptureExistingDestinationChooser({ kind, connection, disabled, onAuthorityLost, onChooseNew }: {
-  kind: DraftKind; connection: ConnectionState; disabled: boolean; onAuthorityLost(): void; onChooseNew(): void;
+/** An explicit checked review supplies Start; every selection change retires it. */
+export function CaptureExistingDestinationChooser({ kind, connection, disabled, onAuthorityLost, onChooseNew, onChecked }: {
+  kind: DraftKind; connection: ConnectionState; disabled: boolean; onAuthorityLost(): void; onChooseNew(): void; onChecked(destination: Extract<CaptureDestination, { type: "existing" }> | null): void;
 }) {
   const id = useId();
   const contentName = kind === "demo" ? "Demo" : "Document";
@@ -40,6 +40,9 @@ export function CaptureExistingDestinationChooser({ kind, connection, disabled, 
   const [composing, setComposing] = useState(false);
   const composition = useRef(false);
   const client = useRef<CaptureDestinationChooser | null>(null);
+  const checked = useRef(onChecked); checked.current = onChecked;
+  const searchNow = useRef(search); searchNow.current = search;
+  const disabledNow = useRef(disabled); disabledNow.current = disabled;
   const lost = useRef(onAuthorityLost);
   const resultsHeading = useRef<HTMLParagraphElement>(null);
   const reviewHeading = useRef<HTMLHeadingElement>(null);
@@ -50,12 +53,18 @@ export function CaptureExistingDestinationChooser({ kind, connection, disabled, 
   useEffect(() => {
     let active = true;
     const current = new CaptureDestinationChooser(connection, kind, () => {
-      if (active && currentKey.current === key) redraw(value => value + 1);
+      if (active && currentKey.current === key) {
+        const state = current.view;
+        checked.current(!disabledNow.current && !composition.current && searchNow.current.trim() === state.query.q &&
+          state.available && !state.denied && !state.loading && !state.error && state.review ? state.destination : null);
+        redraw(value => value + 1);
+      }
     }, () => { if (active && currentKey.current === key) lost.current(); });
+    checked.current(null);
     client.current = current;
     setSearch(""); setComposing(false); composition.current = false; focusPage.current = false; focusReview.current = false; setSnapshot({ key, client: current });
     void current.loadContents();
-    return () => { active = false; current.dispose(); if (client.current === current) client.current = null; };
+    return () => { active = false; checked.current(null); current.dispose(); if (client.current === current) client.current = null; };
   }, [key]);
   useEffect(() => {
     const expires = Date.parse(connection.sessionExpiresAt ?? "");
@@ -65,7 +74,7 @@ export function CaptureExistingDestinationChooser({ kind, connection, disabled, 
     function schedule() {
       if (retired) return;
       const remaining = expires - Date.now();
-      if (remaining <= 0) { redraw(value => value + 1); return; }
+      if (remaining <= 0) { checked.current(null); redraw(value => value + 1); return; }
       timer = window.setTimeout(schedule, Math.min(2147483647, remaining + 1));
     }
     schedule();
@@ -105,7 +114,7 @@ export function CaptureExistingDestinationChooser({ kind, connection, disabled, 
       <Button variant="neutral" onClick={() => { if (currentKey.current === key) onAuthorityLost(); }} disabled={disabled}>Refresh connection</Button>
     </div> : <>
       <Field id={`${id}-search`} label={`Search ${contentName}s in this Project`}>
-        <div className="extension-search"><Search aria-hidden="true" /><Input id={`${id}-search`} type="search" maxLength={2000} value={search} disabled={disabled} onChange={event => { if (currentClient()) setSearch(event.target.value); }} onCompositionStart={() => { if (!currentClient()) return; composition.current = true; setComposing(true); }} onCompositionEnd={event => { if (!currentClient()) return; composition.current = false; setComposing(false); setSearch(event.currentTarget.value); }} onKeyDown={event => {
+        <div className="extension-search"><Search aria-hidden="true" /><Input id={`${id}-search`} type="search" maxLength={2000} value={search} disabled={disabled} onChange={event => { if (currentClient()) { searchNow.current = event.target.value; checked.current(null); setSearch(event.target.value); } }} onCompositionStart={() => { if (!currentClient()) return; composition.current = true; checked.current(null); setComposing(true); }} onCompositionEnd={event => { if (!currentClient()) return; composition.current = false; setComposing(false); setSearch(event.currentTarget.value); }} onKeyDown={event => {
           if (currentClient() && event.key === "Enter" && !composition.current && !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229) { event.preventDefault(); searchContents(); }
         }} /></div>
       </Field>
@@ -158,6 +167,6 @@ export function CaptureExistingDestinationChooser({ kind, connection, disabled, 
         <p>This is a read-only destination review. It does not reserve the position or add captured {capturedName}.</p>
       </div>}
     </>}
-    <p className="capture-existing-unavailable">Capturing into an existing {contentName} is unavailable. Choose New {contentName} to continue.</p>
+    <p>The checked {contentName}, {parentName} and gap stay fixed during capture. Finish checks that original destination again.</p>
   </section>;
 }
