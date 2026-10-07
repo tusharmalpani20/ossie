@@ -566,3 +566,33 @@ shell, all-theme accessibility/native zoom/touch and wider release acceptance
 remain separate. This is authenticated card authoring/public playback evidence,
 not complete application delivery. Commits remain local under the recorded
 remote-write boundary.
+
+## Private Preview and Welcome settings continuation — 8 October
+
+Previous goal turn made concrete progress: four focused commits corrected real
+card-only Publish and retired dialog dispatch, verified authenticated server and
+native editor/public playback, upgraded approved local database070 without row
+changes, and independently cleaned owned fixtures. The current remaining card
+path is private Preview and full Welcome action settings, before broader release
+acceptance. Preserve unrelated capture-choice tests and existing main branch.
+
+Private Preview reads the same authorized saved Content route, retains the editor
+runtime/selection/actor Undo, plays the first ordered Screen, explicitly completes
+only on Finish, and never emits public analytics. Verify real media-free card
+reads, same-Project Member access and foreign/nonmember/session-loss refusal,
+unchanged Draft/History/Audit/claims, peer refresh and callback retirement across
+actor/Project/Content/generation replacement. Do not invent a Publication receipt
+or new Preview protocol; correct only demonstrated gaps in current boundaries.
+
+Welcome action settings use the existing reviewed CTA Save and fixed card rect.
+Verify local destination/style proposal, named Screen/Chapter/Next/Finish/URL
+choices, invalid URL/target error focus, explicit peer rereview, exact GET-only
+unknown Save, actor inverses preserving peer prose and outbound disclosure.
+Native Preview should preserve selection/Undo after Back and reload the saved
+snapshot explicitly after peer work. Reuse shared primitives and inspect actual
+Doop action/stale/unknown/private-player desktop/narrow frames before UI fixes.
+No new dependency, migration or public external navigation is planned. Actual
+cookies/API/collaboration/PostgreSQL and owned fresh fixtures prove persistence;
+synthetic deferred callbacks remain separately labeled. Required workspace
+checks and small local commits follow corrections. App-shell/all-theme/zoom/touch
+and remaining complete release work stay in scope as later acceptance.
