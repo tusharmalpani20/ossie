@@ -6,6 +6,10 @@ through commit `08eb870`, with Note acceptance updated through `5ecf6c5`. Plans 
 Older “scaffold”, “source only” and “still required” paragraphs sometimes describe
 historical checkpoints. No overall percentage is substantiated by this audit.
 
+Card authoring and lifecycle rows below were refreshed against slice109 code and
+verification through `a10c9c7`. This is a bounded update; it does not refresh the
+database or release evidence for other areas.
+
 “Built” below means the principal path is implemented, with the stated bounded
 checks. It does not mean all states, themes, integrations or deployment are accepted.
 Missing historical artifacts reduce confidence in verification; they do not erase
@@ -20,7 +24,7 @@ code that is present and mounted. This audit starts no application/SQL/browser.
 | Media and image editing | [Media Library](../apps/portal/src/MediaLibrary.tsx), [media routes](../apps/portal/server/project-media.ts), annotation/redaction/replacement/attachment services; immutable originals and protected references | Actual recent upload097 and Note121 media conservation complement earlier records; broad failure and release disk-health proof remain. |
 | New-content browser capture | Popup/background/controller, immediate media/action persistence, Pause/Resume/restart recovery, [capture review](../apps/extension/src/CaptureReview.tsx), server new-content Finish | Existing-Draft insertion and complete review/recents are missing. Historical native extension acceptance covers a subset, not the entire target. |
 | Document authoring | [DraftEditor](../apps/portal/src/DraftEditor.tsx): all seven block kinds, rich text, Sections, creation/deletion/duplication/order, screenshots/marks/crop/redaction, inline upload, source links, collaboration/actor Undo and retained History/Restore | Complete current mixed-feature, accessibility/theme/zoom/touch and failure acceptance is unfinished; metadata is incomplete. |
-| Demo authoring | [DemoDraftEditor](../apps/portal/src/DemoDraftEditor.tsx): Chapters/Screens, upload/library/duplication/replacement/order, Guides, CTA, Highlight, Text notes, geometry controls, collaboration/history/Undo, preview/player | Mounted Note editor124 has partial two-account acceptance; fresh125 verifies both older inverse refusals and normal cleanup, with bounded desktop/narrow and keyboard checks; fresh Doop comparison, broader failures and mixed-overlay distribution remain. User-authored crop and cards are missing; cover controls are locally implemented with scoped client browser verification, while authenticated persistence acceptance remains unfinished. |
+| Demo authoring | [DemoDraftEditor](../apps/portal/src/DemoDraftEditor.tsx): Chapters/Screens, upload/library/duplication/replacement/order, Guides, CTA, Highlight, Text notes, geometry controls, collaboration/history/Undo, preview/player; [slice109](../plans/109-demo-authored-cards.md) adds Welcome/Finish creation, rich body editing, owned action settings and card-aware lifecycle reviews | Mounted Note editor124 has partial two-account acceptance; fresh125 verifies both older inverse refusals and normal cleanup, with bounded desktop/narrow and keyboard checks. Cards have native model/controller tests and synthetic mounted component evidence, but authenticated card persistence/history/distribution acceptance remains unfinished. User-authored crop remains incomplete. Cover controls have scoped client browser verification; fresh Doop comparison, broader failures and mixed-overlay distribution acceptance remain. |
 | Publish, Links and Embed | Publication services, shared Share dialog, immutable snapshots, public/private media/readers, Link create/expiry/revoke/rename/duplicate, Project collection | Existing085/086 acceptance is incomplete under recorded restrictions. Latest Overlay Publish→Link/Embed→player/analytics still needs actual integrated proof. |
 | Document exports | [export routes](../apps/portal/server/document-export-routes.ts) and HTML/Markdown/PDF builders: selected source, packaged media, limits/cancel, authorized explicit Download | Current full export pipeline/release validation remains; fresh Markdown entity-like URL regression passes 17 tests / 82 assertions. |
 | Analytics | Both-kind Link/Content/Project collectors and reports, weighted completion, filters/pages, private read permissions | Historical bounded records; fresh current mixed-overlay/public/embed and purge-retention acceptance remain. No extra visitor metrics are required. |
@@ -44,8 +48,15 @@ code that is present and mounted. This audit starts no application/SQL/browser.
 3. **User-authored Demo crop/fit.** Optional geometry/coordinate compatibility exists;
    semantic Save/Undo/recovery, controls and playback are incomplete. The excluded-
    target behavior remains an unresolved decision in plan070.
-4. **Demo welcome/finish card authoring.** Generic Finish playback exists; an authored
-   optional card model and ordinary editor creation controls do not.
+4. **Demo welcome/finish card acceptance.** Slice109 now implements optional
+   authored card Screens, rich body creation/editing on original shared XML,
+   Welcome action settings and fixed Finish actions. Screen copy confirmation
+   accepts the actual native types; deletion/restore retains card bodies/actions.
+   Mounted duplicate/delete reviews show the full payload with fixed title and
+   confirmation/recovery rows. Native model/controller tests and synthetic browser
+   checks pass. Authenticated PostgreSQL lifecycle/Undo/History, publication and
+   public playback integration, full-editor and broader theme/zoom/touch acceptance
+   remain unverified. These limits replace the earlier missing-code claim.
 5. **Content metadata.** Slice108 adds bounded saved-native Document locale/tag
    decoding and independent duplication, retaining defaults `en`/empty tags.
    Atomic local expected-source editing and actor grouping now have native inverse
