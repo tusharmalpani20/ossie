@@ -25,13 +25,14 @@ function issueCopy(issue: DemoPublicationReviewIssue) {
     case "missing-chapter": return { text: "This Guide’s destination Chapter no longer exists.", action: "Fix Guide destination" };
     case "empty-chapter": return { text: "This Guide’s destination Chapter has no Screen.", action: "Fix Guide destination" };
     case "no-reachable-finish": return { text: "The Demo’s starting Screen needs a path to a Guide with a Finish destination.", action: "Review Finish navigation" };
-    case "media-unavailable": return { text: "This Screen’s original image is unavailable. Repair the image, then review again.", action: "Fix Screen image" };
+    case "media-unavailable": return issue.location.field === "cover" ? { text: "The Demo cover image is unavailable.", action: "Review Demo cover" } : { text: "This Screen’s original image is unavailable. Repair the image, then review again.", action: "Fix Screen image" };
     case "image-dimensions-mismatch": return { text: "This Screen’s dimensions do not match its original image.", action: "Review Screen image" };
     case "presentation-unavailable": return { text: "This cropped Screen cannot be played in the published copy.", action: "Review Screen crop" };
   }
 }
 
 function issueTarget(review: DemoPublicationReview, issue: DemoPublicationReviewIssue): string {
+  if (issue.location.field === "cover") return "Demo · cover";
   if (!("chapterId" in issue.location)) return "Demo · title";
   const location = issue.location;
   const chapterIndex = review.draft.chapters.findIndex(chapter => chapter.id === location.chapterId);
@@ -138,7 +139,7 @@ export function DemoPublicationDialog({
                     const copy = issueCopy(issue), target = issueTarget(review, issue);
                     return <li key={index}>
                       <div><strong>{target}</strong><p>{copy.text}</p></div>
-                      <Button variant="neutral" disabled={locked} aria-label={`${copy.action}: ${target}`} onClick={() => onFix(issue)}>{copy.action}</Button>
+                      {issue.location.field !== "cover" && <Button variant="neutral" disabled={locked} aria-label={`${copy.action}: ${target}`} onClick={() => onFix(issue)}>{copy.action}</Button>}
                     </li>;
                   })}</ul>
                 </section>

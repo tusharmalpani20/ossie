@@ -130,8 +130,8 @@ async function recoveredPublication(tx: TransactionSQL, scope: Scope, saved: Ope
 async function reviewMedia(tx: TransactionSQL, storage: MediaStorage, scope: Scope, draft: DocumentDraft) {
   const issues: DocumentPublicationReviewIssue[] = [];
   const cache = new Map<string, Awaited<ReturnType<typeof verifiedLibraryScreenshot>> | null>();
-  // Covers are not authorable yet, but trusted saved sources must never Publish
-  // an unclaimed or unreadable original merely because blocks/Screens verify.
+  // The cover shares verification with reused content images, while naming its
+  // own repair location in an authorized review.
   if (draft.cover) {
     const assetId = draft.cover.assetId;
     const claim = (await tx`SELECT asset_id FROM media_references WHERE asset_id=${assetId} AND project_id=${scope.projectId}
@@ -141,7 +141,8 @@ async function reviewMedia(tx: TransactionSQL, storage: MediaStorage, scope: Sco
       cache.set(assetId, await verifiedLibraryScreenshot(tx, storage, scope.projectId, assetId));
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
-      throw new ApiError(422, 'Document cover image is unavailable. Review its source before publishing.');
+      cache.set(assetId, null);
+      issues.push({ code: 'media-unavailable', location: { field: 'cover' }, assetId });
     }
   }
   for (const section of draft.sections) for (const block of section.blocks) {

@@ -9,7 +9,7 @@ function issueText(issue: DocumentPublicationReviewIssue) {
   switch (issue.code) {
     case "title-required": return "Add a Document title.";
     case "content-required": return "Add an instruction, heading, body text or GIF.";
-    case "media-unavailable": return "Repair this block’s unavailable image.";
+    case "media-unavailable": return issue.location.field === "cover" ? "The Document cover image is unavailable." : "Repair this block’s unavailable image.";
     case "crop-unpreviewable": return "Adjust this Step’s crop so readers can view its screenshot.";
   }
 }
@@ -92,7 +92,7 @@ export function DocumentPublicationDialog({
                 <ul>{issues.map((issue, index) => (
                   <li key={index}>
                     <span>{issueText(issue)}</span>
-                    <Button variant="neutral" disabled={locked} onClick={() => onFix(issue)}>Fix issue {index + 1}</Button>
+                    {issue.location.field !== "cover" && <Button variant="neutral" disabled={locked} onClick={() => onFix(issue)}>Fix issue {index + 1}</Button>}
                   </li>
                 ))}</ul>
               </section>

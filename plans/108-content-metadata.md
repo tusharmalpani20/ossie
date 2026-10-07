@@ -396,3 +396,54 @@ cover selection/Undo and emoji icon remain pending.
 Required bun run check exits0 in /tmp/ossie-cover108-copy-count-workspace.log after
 correcting a new test fixture's widened TypeScript kind literal. Existing bundle
 warnings remain. No database or runtime was started for this count checkpoint.
+
+## Next integration: named cover Publish review
+
+Authorized reviews should return a media-unavailable issue at field cover for an
+unclaimed/unverified saved original, rather than abort the entire review with a
+cover-specific422. Existing authority/session/source fences remain before and
+after review; unexpected infrastructure errors still fail the request. Reused
+cover/Step/Screen originals share one verification cache and report each named
+location. Client accepts only the exact saved cover asset, strict keys and one
+cover issue; blocked Publish remains unchanged. UI must not offer a cover repair
+control until guarded cover selection exists. No database migration or live SQL
+will run for this bounded response integration. Tests use real entry/controller
+logic with explicitly modeled missing media rows; they are not SQL acceptance.
+
+## Named cover review contract checkpoint
+
+Both authorized server reviews now accumulate a cover media-unavailable issue at
+{field:cover} for missing exact Draft claims or expected verified-original ApiErrors.
+They cache the failed original so a reused Step/Screen reports its own image issue
+without rereading it. Unexpected infrastructure errors propagate. Authorization
+and final session fences, immutable Publish proposals and nonempty-issue rejection
+are unchanged. Both controllers require exact issue/location keys, exact saved
+cover asset and one cover issue; wrong scope/count/digest, malformed cover, widened
+keys and duplicate issues cannot confirm a review. Document now validates cover
+grammar at this boundary too. Existing Demo crop completeness remains mandatory.
+
+Root missing-cover entry tests failed at the expected whole-review422 before the
+change. Agent reproduced4client acceptance failures against original controllers.
+Fresh root combined5file suite passes56tests/633assertions in
+/tmp/ossie-cover108-review-root-focused.log. Required bun run check exits0 in
+/tmp/ossie-cover108-review-workspace.log with existing bundle warnings. Server
+entry tests model absent claim/asset rows through the real review function and
+check exact scoped query parameters, cached reuse, access rejection before media
+reads and infrastructure propagation; they do not prove SQL isolation or commit.
+No database/migration/application write was performed.
+
+Dialogs identify Document cover and Demo cover rather than a block/Screen/title.
+The ordinary Back to editor remains reachable. No cover Fix button is shown until
+the guarded setter/repair target exists; this is an integration prerequisite, not
+completed cover authoring. Root inspected actual Doop jU8bQm7Jq8/Ox6ykoKkzA and
+jgR2wEgIuU/gigdG3XG1l desktop/narrow media failure references; no dedicated cover
+repair frame exists. Finite client-only GET fixture43324 rendered both real dialogs
+at1280x800/390x844, with named cover issue, no Publish action, no false Fix action,
+no settled overflow and Escape restoring Open review focus. Initial viewport/
+dialog-transition screenshots looked clipped; settled DOM and replacement screenshots
+prove correct bounds, so no product CSS change was needed. Both scoped narrow axe
+scans report22passes/zero violations/one incomplete contrast category; automated
+contrast acceptance is not claimed. Evidence under
+/tmp/ossie-cover108-publish-dialog-oct7/{document,demo}-{desktop,narrow-settled}.png
+and {document,demo}-a11y.json. The owned browser/listener closed normally; cohort
+is terminal. Actual SQL/publication POST and full-editor repair remain unverified.

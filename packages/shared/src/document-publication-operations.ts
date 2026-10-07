@@ -12,6 +12,10 @@ export type DocumentPublication = {
 export type DocumentPublicationOperation = { operationId: string; publication: DocumentPublication };
 export type DocumentPublicationStatus = { operation: DocumentPublicationOperation | null };
 export type DocumentPublicationReviewIssue = DocumentPublicationReadinessIssue | {
+  code: 'media-unavailable';
+  location: { field: 'cover' };
+  assetId: string;
+} | {
   code: 'media-unavailable' | 'crop-unpreviewable';
   location: { field: 'image' | 'crop'; sectionId: string; blockId: string };
   assetId: string;

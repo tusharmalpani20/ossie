@@ -11,6 +11,10 @@ export type DemoPublication = {
 export type DemoPublicationOperation = { operationId: string; publication: DemoPublication };
 export type DemoPublicationStatus = { operation: DemoPublicationOperation | null };
 export type DemoPublicationReviewIssue = DemoPublicationReadinessIssue | {
+  code: 'media-unavailable';
+  location: { field: 'cover' };
+  assetId: string;
+} | {
   code: 'media-unavailable' | 'image-dimensions-mismatch';
   location: { field: 'image'; chapterId: string; screenId: string };
   assetId: string;

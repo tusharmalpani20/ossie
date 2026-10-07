@@ -2,6 +2,7 @@ import {
   canonicalDocumentPublicationProposal,
   documentPublicationReadiness,
   validateDocumentPublicationOperation,
+  validateDraftCover,
   type DocumentPublicationOperation,
   type DocumentPublicationProposal,
   type DocumentPublicationReview,
@@ -237,6 +238,7 @@ export class DocumentPublicationController {
       "revision",
     ]);
     const review = structuredClone(raw) as DocumentPublicationReview;
+    validateDraftCover(review.draft.cover);
     canonicalDocumentPublicationProposal({
       contentId: this.contentId,
       ...review.source,
@@ -279,7 +281,16 @@ export class DocumentPublicationController {
       )
     )
       throw new Error("The publication readiness could not be confirmed.");
+    const coverIssues = new Set<string>();
     for (const issue of review.readiness.issues) {
+      if (issue.location?.field === "cover") {
+        exact(issue, ["code", "location", "assetId"]);
+        exact(issue.location, ["field"]);
+        if (issue.code !== "media-unavailable" || !review.draft.cover || issue.assetId !== review.draft.cover.assetId || coverIssues.has(issue.assetId))
+          throw new Error("The publication issue could not be confirmed.");
+        coverIssues.add(issue.assetId);
+        continue;
+      }
       if (
         issue.code === "title-required" ||
         issue.code === "content-required"

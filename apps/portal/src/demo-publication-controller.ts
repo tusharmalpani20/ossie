@@ -306,6 +306,14 @@ export class DemoPublicationController {
         seen.add(key); continue;
       }
       const value = exact(issue, ["code", "location", "assetId"]);
+      if (issue.location?.field === "cover") {
+        exact(issue.location, ["field"]);
+        if (issue.code !== "media-unavailable" || !review.draft.cover || value.assetId !== review.draft.cover.assetId)
+          throw new Error("The publication issue could not be confirmed.");
+        const key = JSON.stringify({code:issue.code,field:"cover",assetId:value.assetId});
+        if (seen.has(key)) throw new Error("The publication issue could not be confirmed.");
+        seen.add(key); continue;
+      }
       const location = exact(issue.location, ["field", "chapterId", "screenId"]);
       const screen = review.draft.chapters.find(chapter => chapter.id === location.chapterId)?.screens.find(screen => screen.id === location.screenId);
       const crop = issue.code === "presentation-unavailable";
@@ -320,7 +328,7 @@ export class DemoPublicationController {
     // exact target. A same-code issue elsewhere cannot conceal a broken route.
     if ([...localKeys].some(key => !seen.has(key)) ||
       review.draft.chapters.some(chapter => chapter.screens.some(screen => screen.crop &&
-        !review.readiness.issues.some(issue => issue.code === "presentation-unavailable" && issue.location.chapterId === chapter.id && issue.location.screenId === screen.id))) ||
+        !review.readiness.issues.some(issue => issue.code === "presentation-unavailable" && "chapterId" in issue.location && issue.location.chapterId === chapter.id && issue.location.screenId === screen.id))) ||
       review.readiness.ready !== (local.ready && review.readiness.issues.length === 0))
       throw new Error("The publication readiness could not be confirmed.");
     if (review.latestPublication !== null) {
