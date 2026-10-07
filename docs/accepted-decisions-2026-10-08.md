@@ -1,6 +1,6 @@
 # Accepted Demo Crop clarification — 2026-10-08
 
-Status: accepted rule; local Crop server Save/inverses preserve the point. Editor/player and Publish correction integration remain required.
+Status: accepted rule; local Crop server Save/inverses preserve the point. Exact excluded-Guide Publish issues and position-field repair focus are locally verified; Crop controls/player and full editor acceptance remain required.
 
 The user explicitly chose: if a Demo crop excludes a Guide's target point, keep
 the original point and require correction before Publish. Do not move it to the

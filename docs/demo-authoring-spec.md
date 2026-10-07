@@ -57,7 +57,7 @@ Original pixels and existing Publications remain unchanged. See the
 [accepted decision](accepted-decisions-2026-10-08.md) and
 [plan070](../plans/070-demo-screen-crop.md); local server Save/Clear and guarded
 inverses now preserve all source geometry with real PostgreSQL/live-room checks.
-Editor/player and Publish correction integration remain required.
+Shared Publish readiness now names excluded Guides at their exact point repair location; the private review selects that Guide and focuses its position field. Crop controls/player and full editor acceptance remain required.
 
 ## Overlay types and inspector
 

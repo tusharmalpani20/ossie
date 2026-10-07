@@ -1001,3 +1001,12 @@ parent permissions at `/tmp/ossie-local-upgrade-072-hn0SAO/before-migration.dump
 credentials remain outside Git. This is local development schema readiness,
 not a fresh restore proof or production deployment. Crop UI/player/Publish and
 browser acceptance remain unfinished; the complete goal continues.
+
+
+Crop follow-on `e6a4fd3` implements the accepted excluded-Guide Publish issue and
+exact position repair; shared/client25/300, real publication SQL13/164 and required
+workspace checks pass. `1f1c9d1` adds fresh actual client/controller/history/HTTP/SQL
+live-room acceptance3/136, including native interleave, GET-only lost-response
+recovery and peer inverse refusal. Owned fixtures/lease are retired and main072
+remains unchanged. Crop controls/player, full mounted editor/browser acceptance
+and rectangular Overlay policy remain pending. Plan070 records exact limitations.

@@ -326,3 +326,79 @@ parent permissions at `/tmp/ossie-local-upgrade-072-hn0SAO/before-migration.dump
 credentials remain outside Git. This is local development schema readiness,
 not a fresh restore proof or production deployment. Crop UI/player/Publish and
 browser acceptance remain unfinished; the complete goal continues.
+
+
+## Next checkpoint: exact excluded-Guide Publish repair
+
+Implement the accepted point rule in shared publication readiness, deriving an
+exact Chapter/Screen/Guide `point` repair location for every visible target outside
+its literal crop. Include crop edges, retain source/native bytes and unchanged
+uncropped behavior. Keep rectangle policy untouched and retain the current
+server-wide cropped-presentation refusal until player support is verified. Existing
+strict client review must independently derive the same issues and refuse missing
+or forged locations; shared publication Dialog uses its existing repair anatomy.
+Read and inspect actual publication blockers desktop/narrow before UI copy changes.
+Focused readiness/controller and real publication SQL checks, workspace check and
+small local commit are required. In parallel, a separate disposable full-room test
+will exercise real Crop controller/history/HTTP commits and exact recovery; no
+real application rows or ambient browser changes.
+
+
+## Verified excluded Guide Publish repair and live client chronology
+
+Local `e6a4fd3` derives every visible Guide point outside its literal crop as
+`guide-outside-crop`, with exact Chapter/Screen/Overlay `point` location. Crop
+edges remain valid and uncropped behavior remains unchanged. It preserves source
+geometry/native bytes and selects no rectangular Overlay rule. Strict client
+review independently requires the same issue and refuses omitted/forged targets.
+The production review names the Guide and Fix focuses its existing X position
+field after selection. Cropped-presentation refusal remains until rendering is
+verified; correcting a point alone does not currently enable cropped Publish.
+
+A meaningful new shared regression failed with the old readiness helper. Final
+shared/client25 tests/300 assertions and actual publication SQL13/164 pass. Refused
+Publish preserves complete Draft, History, Audit, claims and original bytes, with
+no Publication or operation receipt. Root cleanup observer finds no disposable
+publication schemas/media. Logs: `/tmp/ossie-crop-guide-readiness-red-070.log`,
+`/tmp/ossie-crop-guide-readiness-green-070.log`,
+`/tmp/ossie-crop-guide-publication-sql-070.log` and
+`/tmp/ossie-crop-guide-publication-cleanup-070.log`. The initial new SQL assertion
+used a nonexistent media-reference `id`; it was corrected to the actual composite
+key before the passing run.
+
+Local `1f1c9d1` verifies the real controller, actor chronology, HTTP, SQL and
+live providers: fresh root3 tests/136 assertions pass. Ten declared History
+revisions reconcile six exact Crop receipts/Audits through Save/Clear and
+interleaved native Summary Undo/Redo. Retained maps/text/XML, all four Overlay
+payloads and originals survive. Discarding a successful committed response
+recovers by one exact GET after a real peer Summary edit, without resending. A
+peer Crop round trip refuses an older own inverse and leaves chronology/durable
+state intact until Skip. Root observer confirms no owned schemas/media, lease0
+and main072. Logs: `/tmp/ossie-crop-client-sql-root-070.log` and
+`/tmp/ossie-crop-client-sql-root-cleanup-070.log`. Connection-close warnings in
+passing teardown do not establish an access-loss race. This is actual client/server
+acceptance, without the full mounted browser editor/hook/control journey.
+
+Required `bun run check` passes at `/tmp/ossie-crop-guide-workspace-070.log`;
+existing Vite chunk-size warnings remain. The first check overlapped unfinished
+new test typing; both narrow type errors were fixed before the final green run.
+All commits remain local and the complete goal stays active.
+
+
+Production `useDemoPublicationFlow`, controller, Dialog and Guide position fields
+pass a composed native browser check at1280×800/390×844/320×844. Actual Doop
+blocker frames `XbmBsMZM_J`/`jvh7Dg-yyS` were inspected first. Root reviewed the
+rendered desktop/narrow warning, focused inspector and narrow scrolled state.
+Native Enter selects exactly the retained Guide, dismisses review and focuses
+`demo-guide-x`. Complete canonical Draft stays unchanged, including point20%/40%
+and crop30%/10%/60%/75%. Three synthetic GET reads and zero POST occur per run.
+Fonts load, horizontal overflow is absent and footer remains inside narrow844px;
+inner scrolling reaches the secondary presentation issue and policy. The existing
+blocked review omits Publish instead of showing the design's disabled button.
+
+Evidence: `/tmp/ossie-crop-publish-repair-070/evidence/report.md` and
+`/tmp/ossie-crop-publish-repair-070/run-final.log`. Named browser/listener and
+ephemeral bundle/fixture are retired. Protected responses and outer selection
+state are synthetic; this proves production repair selection/focus, not full
+authenticated editor/server repair, applying coordinates, six themes or touch/zoom.
+No Crop controls/player acceptance is inferred.
