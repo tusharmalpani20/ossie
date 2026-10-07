@@ -2,7 +2,7 @@ import { requireGuide } from "../../../packages/shared/src/test-demo-guide";
 import { expect, test } from 'bun:test';
 import * as Y from 'yjs';
 import type { HocuspocusProvider } from '@hocuspocus/provider';
-import { buildCaptureDraft, createId, decodeDraft, createDemoGuide, deleteDemoGuide, type DemoDraft } from '@ossie/shared';
+import { buildCaptureDraft, createId, decodeDraft, createDemoGuide, createDemoCardScreen, createDemoCta, createDemoHighlight, createDemoTextNote, deleteDemoGuide, type DemoDraft, type DemoScreenOperation } from '@ossie/shared';
 import { duplicateDemoScreen } from '../../../packages/shared/src/demo-screen-duplication';
 import { DraftDemoScreenController } from './draft-demo-screen-controller';
 import { api, ApiError } from './api';
@@ -95,6 +95,36 @@ test('Screen duplication freezes complete source and gap before flush and checks
         c.destroy();
         f.doc.destroy();
     }
+});
+test.each(['welcome','finish','mixed-screenshot'] as const)('%s duplicate confirms actual copied native Overlays without assuming every kind has a Guide body',async(kind)=>{
+ const f=fixture(),server=new Y.Doc({gc:false});
+ const read=()=>{const draft=decodeDraft(Y.encodeStateAsUpdate(f.doc));if(draft.kind!=='demo')throw Error('Expected Demo');return draft;};
+ let sourceId=f.source.id;
+ if(kind==='mixed-screenshot'){
+  const ctaId=createId(),highlightId=createId(),noteId=createId(),rect={x:.1,y:.2,width:.3,height:.2};
+  createDemoCta(f.doc,ctaId,{title:'CTA',accessibleText:'Open target',rect,style:'primary',destination:{type:'finish'}},{screenId:sourceId,previousOverlayId:f.source.overlays[0]!.id,nextOverlayId:null},{});
+  createDemoHighlight(f.doc,highlightId,{title:'Highlight',tooltip:'Read target',rect,style:'outline',intensity:'medium',color:'primary'},{screenId:sourceId,previousOverlayId:ctaId,nextOverlayId:null},{});
+  createDemoTextNote(f.doc,noteId,{title:'Text note',rect},{screenId:sourceId,previousOverlayId:highlightId,nextOverlayId:null},{});
+  const body=((f.doc.getMap('draft').get('overlays') as Y.Map<Y.Map<unknown>>).get(noteId)!.get('body') as Y.XmlFragment),text=new Y.XmlText();text.insert(0,'Literal rich prose',{bold:{}});(body.get(0) as Y.XmlElement).insert(0,[text]);
+ }else{
+  sourceId=createId();createDemoCardScreen(f.doc,sourceId,createId(),{cardKind:kind,title:' Literal card ',body:{type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'Literal rich card prose',marks:[{type:'bold'}]}]}]},action:{title:' Continue ',accessibleText:' Continue walkthrough ',style:'primary',destination:kind==='welcome'?{type:'screen',screenId:sourceId}:{type:'finish'}}},{chapterId:f.placement.chapterId,previousScreenId:f.source.id,nextScreenId:null},{});
+ }
+ const source=structuredClone(read().chapters[0]!.screens.find(screen=>screen.id===sourceId)!),target=createId(),ids=source.overlays.map(()=>createId()),placement={chapterId:f.placement.chapterId,previousScreenId:sourceId,nextScreenId:null};
+ Y.applyUpdate(server,Y.encodeStateAsUpdate(f.doc));const serverResult:{copied:ReturnType<typeof duplicateDemoScreen>|null}={copied:null};let posts=0;
+ const c=f.controller((async(path:string,body?:unknown)=>{
+  if(!body)return {...f.current(),draft:read()};posts++;const copied=duplicateDemoScreen(server,target,sourceId,ids,placement,{});serverResult.copied=copied;
+  const operation:DemoScreenOperation={operationId:path.split('/').at(-1)!,action:'duplicate',screenId:target,placement,screenDigest:await sha(JSON.stringify(copied.screen)),sourceOperationId:null,generation:1,revision:4,duplicateSource:{screenId:sourceId,screenDigest:await sha(JSON.stringify(source)),guideIds:ids}};
+  return {...f.current(),content:{...f.content,revision:4},draft:decodeDraft(Y.encodeStateAsUpdate(server)),stateBase64:Buffer.from(Y.encodeStateAsUpdate(server)).toString('base64'),operation};
+ }) as typeof api);
+ const pending=c.duplicate(sourceId,placement,3,source);
+ try{
+  await until(()=>!c.view.pending);expect(c.view.unknown).toBe(false);const receipt=await pending;expect(posts).toBe(1);expect(receipt.duplicateSource?.guideIds).toEqual(ids);
+  if(!serverResult.copied)throw Error('Expected native copy');expect(read().chapters[0]!.screens.find(screen=>screen.id===target)).toEqual(serverResult.copied.screen);
+  const root=f.doc.getMap('draft'),screens=root.get('screens') as Y.Map<Y.Map<unknown>>,overlays=root.get('overlays') as Y.Map<Y.Map<unknown>>,copy=screens.get(target)!,original=screens.get(sourceId)!;
+  expect(copy.get('overlayOrder')).not.toBe(original.get('overlayOrder'));expect((copy.get('overlayOrder') as Y.Array<string>).toArray()).toEqual(ids);
+  for(const [index,id] of ids.entries()){const overlay=overlays.get(id)!,old=overlays.get(source.overlays[index]!.id)!;expect(overlay.get('screenId')).toBe(target);expect(overlay.get('deleted')).toBe(false);expect(overlay).not.toBe(old);expect(overlay.get('title')).not.toBe(old.get('title'));if(overlay.get('type')==='text')expect(overlay.get('body')).not.toBe(old.get('body'));}
+  if(kind!=='mixed-screenshot'){expect(copy.get('body')).not.toBe(original.get('body'));expect(copy.has('assetId')).toBe(false);expect(copy.has('width')).toBe(false);if(kind==='welcome')expect((overlays.get(ids[0]!)!.get('destination') as Y.Map<unknown>).toJSON()).toEqual({type:'screen',screenId:target});}
+ }finally{c.destroy();await pending.catch(()=>{});server.destroy();f.doc.destroy();}
 });
 test('Screen duplication rejects forged immutable source/copy identity before any room merge', async () => {
     for (const bad of ['source', 'sourceDigest', 'targetDigest', 'guideIds', 'collision', 'extra']) {

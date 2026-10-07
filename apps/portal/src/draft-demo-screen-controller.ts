@@ -13,6 +13,7 @@ import {
   demoScreenPlacement,
   decodeDraft,
   type DemoScreen,
+  type DemoOverlay,
   type DemoScreenInput,
   type DemoScreenPlacement,
   type DemoScreenProposal,
@@ -41,6 +42,17 @@ async function digest(value: string) {
   return [...new Uint8Array(bytes)]
     .map((byte) => byte.toString(16).padStart(2, "0"))
     .join("");
+}
+/** Each copied Overlay retains its own authoring containers, rather than Guide-only prose. */
+function copiedOverlayContainers(map:Y.Map<unknown>,overlay:DemoOverlay):boolean{
+  const text=(key:string)=>map.get(key) instanceof Y.Text&&!(map.get(key) instanceof Y.XmlText);
+  if(map.get('id')!==overlay.id||map.get('type')!==overlay.type||!text('title'))return false;
+  if(overlay.type==='guide')return text('body')&&text('accessibleText')&&map.get('point') instanceof Y.Map&&map.get('destination') instanceof Y.Map;
+  if(!(map.get('rect') instanceof Y.Map))return false;
+  if(overlay.type==='cta')return text('accessibleText')&&map.get('destination') instanceof Y.Map;
+  if(overlay.type==='highlight')return text('tooltip');
+  const body=map.get('body');
+  return body instanceof Y.XmlFragment&&!(body instanceof Y.XmlElement);
 }
 function samePlacement(a: DemoScreenPlacement, b: DemoScreenPlacement) {
   return (
@@ -234,8 +246,9 @@ export class DraftDemoScreenController {
           // Equal canonical content alone cannot prove the new retained native lifecycle.
           if (owned.length !== copiedIds.length || copiedIds.some(id => {
             const guide = guides.get(id);
+            const overlay=record.screen.overlays.find(overlay=>overlay.id===id);
             return !guide || guide.get("screenId") !== operation.screenId || guide.get("deleted") !== false ||
-              !(guide.get("body") instanceof Y.Text);
+              !overlay || !copiedOverlayContainers(guide,overlay);
           })) throw new Error("The copied Guide ownership could not be confirmed.");
         }
         if (cardInput) {
