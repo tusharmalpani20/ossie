@@ -30,6 +30,7 @@ import {demoScreenMoveRoutes} from './demo-screen-move-routes';
 import {demoChapterRoutes} from './demo-chapter-routes';
 import {demoScreenRoutes} from "./demo-screen-routes";
 import { demoScreenReplacementRoutes } from "./demo-screen-replacement-routes";
+import { demoScreenCropRoutes } from "./demo-screen-crop-routes";
 import { documentGifRoutes } from "./document-gif-routes";
 import { documentDividerRoutes } from "./document-divider-routes";
 import { documentHeaderRoutes } from "./document-header-routes";
@@ -161,6 +162,8 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
       if(demoChapterResponse)return demoChapterResponse;
       const demoReplacementResponse = await demoScreenReplacementRoutes(request, auth, documentMoves, configuredOrigin);
       if (demoReplacementResponse) return demoReplacementResponse;
+      const demoCropResponse = await demoScreenCropRoutes(request, auth, documentMoves, configuredOrigin);
+      if (demoCropResponse) return demoCropResponse;
       const demoScreenResponse=await demoScreenRoutes(request,auth,documentMoves,configuredOrigin);
       if(demoScreenResponse)return demoScreenResponse;
       const gifResponse = await documentGifRoutes(request,auth,documentMoves,configuredOrigin);

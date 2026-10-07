@@ -12,6 +12,8 @@ import {readDemoHighlightOperation,commitDemoHighlightOperation} from './demo-hi
 import type {DemoCtaSaveProposal} from '@ossie/shared';
 import {readDemoCtaSaveOperation,commitDemoCtaSaveOperation} from './demo-cta-saves';
 import { readDemoScreenReplacementOperation, commitDemoScreenReplacementOperation } from './demo-screen-replacements';
+import { readDemoScreenCropOperation, commitDemoScreenCropOperation } from './demo-screen-crops';
+import type { DemoScreenCropProposal } from '@ossie/shared';
 import { readContentRecoveryCollection } from './content-recovery-store';
 import { reviewContentDuplicate, readContentDuplicateOperation, commitContentDuplicate } from './content-duplication-store';
 import { contentDuplicateProposal, type ContentDuplicateProposal } from './content-duplication-validation';
@@ -571,6 +573,12 @@ export async function createCollaboration(db: SQL, origin?: string, storageOptio
     },
     async changeDemoScreenReplacementOperation(auth: Session, contentId: string, operationId: string, proposal: DemoScreenReplacementProposal) {
       return mutateScreenshotRoom(auth, contentId, proposal.generation, revision => commitDemoScreenReplacementOperation(db, storage, auth, contentId, operationId, proposal, revision, () => lease!.check()));
+    },
+    async readDemoScreenCropOperation(auth: Session, contentId: string, generation: number, operationId: string) {
+      return inRoom(`draft:${contentId}:${generation}`, () => readDemoScreenCropOperation(db, auth, contentId, generation, operationId, () => lease!.check()));
+    },
+    async changeDemoScreenCropOperation(auth: Session, contentId: string, operationId: string, proposal: DemoScreenCropProposal) {
+      return mutateScreenshotRoom(auth, contentId, proposal.generation, revision => commitDemoScreenCropOperation(db, storage, auth, contentId, operationId, proposal, revision, () => lease!.check()));
     },
     finishExistingCapture(auth: Session, rawScope: { sessionId: string; instanceId: string; origin: string }, body: unknown, signal: AbortSignal) {
       // Freeze room routing and the complete reviewed proposal before the queue
