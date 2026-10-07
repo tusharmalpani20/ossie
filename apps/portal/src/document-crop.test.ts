@@ -4,6 +4,17 @@ import { DocumentAnnotatedImage } from "./DocumentAnnotatedImage";
 import { expect, test } from "bun:test";
 import { AnnotationHistory } from "./annotation-history";
 import { cropProjection, drawnCrop } from "./document-crop";
+import {CropStage as SharedCropStage} from '@ossie/ui/components/crop-stage';
+import {CropStage} from './CropStage';
+test('shared crop stage preserves portal identity, source geometry and named region accessibility with a thumbnail',()=>{
+ expect(CropStage).toBe(SharedCropStage);
+ const html=renderToStaticMarkup(createElement(CropStage,{src:'/protected/thumbnail',altText:'Workflow',annotations:[],
+  crop:{x:.2,y:.3,width:.4,height:.5},source:{width:1001,height:667},previewDimensions:{width:480,height:320},regionName:'redaction',disabled:false,
+  onBegin:()=>{},onChange:()=>{},onCommit:()=>{},onCancel:()=>{},onFailed:()=>{}}));
+ expect(html).toContain('Source screenshot redaction. Arrow keys move; Alt and arrows resize.');
+ expect(html).toContain('Resize redaction. Alt and arrow keys adjust width and height.');
+ expect(html).toContain(`aspect-ratio:${1001/667}`);expect(html).toContain('left:20%;top:30%;width:40%;height:50%');
+});
 test("non-square source projects image and marks through the same crop", () => {
   expect(
     cropProjection(

@@ -1,0 +1,39 @@
+.crop-stage {
+  position: relative;
+  touch-action: none;
+}
+.crop-stage > img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+.crop-stage > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+.crop-selection {
+  position: absolute;
+  border: 2px dashed var(--main);
+  cursor: move;
+}
+.crop-resize {
+  position: absolute;
+  right: -22px;
+  bottom: -22px;
+  width: 44px;
+  height: 44px;
+  background: var(--main);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-base);
+  cursor: nwse-resize;
+}
+.crop-stage:focus-visible,
+.crop-resize:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+}
