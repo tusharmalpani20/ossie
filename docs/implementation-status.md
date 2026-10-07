@@ -852,3 +852,8 @@ The checked existing Document/Demo destination controls, protected worker and Be
 
 
 Local integration readiness: the configured populated `ossie_rebuild` database is now upgraded from migration047 to069 through the explicit transactional runner after private archive validation and prospective CHECK validation. Read-only postflight confirms the exact current ledger and existing-capture schema; original Contents/Drafts/History/Audit/Capture Session/Action/Finish-operation row hashes match the backup. The previously missing Content deletion/recovery columns are present. No application maintenance or deployment ran. Installed capture acceptance remains limited by unavailable native Chrome permission interaction; real server/socket and component checks are separately verified. See plan088 for exact evidence.
+
+
+### Authenticated metadata checkpoint
+
+Local `bcd5596` fixes reproduced stale cover/icon callbacks across editor scope replacement. `c4117b4` verifies real SQL/HTTP media and immutable Publication protection (8/191); `e692d24` verifies actual full editor/cookies/socket/database Apply, peer rereview, actor history, failed-original Retry, Clear, keyboard chooser return and desktop/narrow rendering (2/102). Root affected83/574 and required workspace checks pass. Final retained History/media/original hashes match, and owned fixtures are independently removed. Plan108 records exact scope: App shell, full themes/accessibility/native zoom/touch and broader release integration remain outside this checkpoint. Earlier metadata SQL-unverified statements describe previous preparation and are superseded here; no complete-application or push claim.

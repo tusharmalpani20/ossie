@@ -48,7 +48,7 @@ qualified sequence from pinned Unicode17.0 is retained literally, without trimmi
 or normalization. Apply, Clear and Discard are explicit; typing remains local.
 The icon appears decoratively beside the title and does not replace product icons
 or Ossie branding. [Plan108](../plans/108-content-metadata.md) records implementation,
-bounded verification and remaining authenticated persistence acceptance.
+authenticated editor/SQL verification and remaining release acceptance.
 
 Library: list/grid toggle if useful, search, status Draft/Published, sort newest/name, create blank, open/edit, preview, share, duplicate, and delete where allowed. True empty state leads to Capture or New Document. Filtered empty state clears filters. Show owner/editor and modified time; do not show opaque IDs as user-facing labels.
 

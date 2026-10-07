@@ -301,3 +301,8 @@ out. The complete application goal continues with local-only commits.
 ## Existing capture admission — slice088 continuation
 
 [Plan088](088-existing-draft-capture.md) now connects checked existing Document/Demo Start/Finish, immutable worker proposals and exact GET-only uncertain recovery with the mounted guarded actor batch history. Local server `88939bd`, worker `25ffd91` and controls `0db817a` pass real HTTP/SQL/socket10/326, extension148/1237 and required workspace checks. Desktop/narrow production-component browser checks and original-destination confirmation pass. Installed native recording-to-existing-Finish remains separate; these checkpoints do not claim full extension acceptance or complete application delivery. All commits remain local.
+
+
+## Authenticated content metadata — slice108 continuation
+
+[Plan108](108-content-metadata.md) now verifies live Document language/tags/emoji and both-kind cover Apply/history through actual full editors, cookies, sockets and PostgreSQL. `bcd5596` rejects retired cover/icon events; `c4117b4` covers media/immutable Publication protection8/191; `e692d24` covers native browser/database authoring2/102. Root affected checks83/574 and required workspace checks pass. Original bytes, exact History/Audit and retained media reconcile; owned fixtures are removed. App shell, full theme/accessibility/native zoom/touch and wider release integration remain separately scoped. All commits remain local and the complete goal continues.
