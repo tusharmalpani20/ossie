@@ -151,7 +151,7 @@ export async function buildDocumentHtmlFiles(input: DocumentHtmlExportInput, lim
       return `<rect data-mark="${i}" class="${m.type === "box" ? "document-box" : "document-highlight"}" x="${m.x * asset.width}" y="${m.y * asset.height}" width="${m.width * asset.width}" height="${m.height * asset.height}"/>`;
     }).join("");
     const source = `<div class="document-annotated-source" data-number="${number}" data-annotations="${escape(JSON.stringify(step.annotations))}"${projection ? ` style="position:absolute;width:${projection.width};height:${projection.height};left:${projection.left};top:${projection.top}"` : ""}><img src="${src}" width="${asset.width}" height="${asset.height}" alt="${escape(step.decorative ? "" : step.altText)}"><svg viewBox="0 0 ${asset.width} ${asset.height}" preserveAspectRatio="none" aria-hidden="true">${defs}${marks}</svg></div>`;
-    const captions = input.options.includeCaptions && step.annotations.length ? `<figcaption><strong>Annotations:</strong>${blur ? "<p>Blur changes appearance only. The original screenshot still contains these pixels.</p>" : ""}<ol>${step.annotations.map((m, i) => `<li>${m.type === "arrow" ? "Arrow" : m.type === "box" ? "Box" : m.type === "blur" ? "Blur" : "Highlight"} ${i + 1}: ${escape(m.label)}</li>`).join("")}</ol></figcaption>` : "";
+    const captions = input.options.includeCaptions && step.annotations.length ? `<figcaption lang="en"><strong>Annotations:</strong>${blur ? "<p>Blur changes appearance only. The original screenshot still contains these pixels.</p>" : ""}<ol>${step.annotations.map((m, i) => `<li>${m.type === "arrow" ? "Arrow" : m.type === "box" ? "Box" : m.type === "blur" ? "Blur" : "Highlight"} ${i + 1}: <span lang="${escape(input.draft.locale)}">${escape(m.label)}</span></li>`).join("")}</ol></figcaption>` : "";
     return `<figure>${projection ? `<div class="document-crop-viewport" style="aspect-ratio:${projection.aspectRatio}">${source}</div>` : source}${captions}</figure>`;
   }
   const sections = input.draft.sections.map((section, index) => `<section id="section-${index + 1}"><h2>${escape(section.title)}</h2>${section.blocks.map(block => {
@@ -162,10 +162,10 @@ export async function buildDocumentHtmlFiles(input: DocumentHtmlExportInput, lim
     if (block.type === "gif")
       return `<figure class="gif"><img src="${paths.get(block.assetId)!}" alt="${escape(block.decorative ? "" : block.altText)}"></figure>`;
     if (block.type === "step")
-      return `<article><h3>${++stepNumber}. ${escape(block.title)}</h3>${block.body.content.map(bodyBlock).join("")}${image(block)}${input.options.includeSourceLinks && block.sourceUrl && safeLink(block.sourceUrl) ? `<p><a href="${escape(block.sourceUrl)}" target="_blank" rel="noopener noreferrer nofollow">Source page</a></p>` : ""}</article>`;
-    return `<div${block.type === "text" ? "" : ` class="callout ${block.type}"`} >${block.type === "text" ? "" : `<p class="callout-label">${block.type === "tip" ? "Tip" : "Alert"}</p>`}${block.body.content.map(bodyBlock).join("")}</div>`;
+      return `<article><h3>${++stepNumber}. ${escape(block.title)}</h3>${block.body.content.map(bodyBlock).join("")}${image(block)}${input.options.includeSourceLinks && block.sourceUrl && safeLink(block.sourceUrl) ? `<p><a href="${escape(block.sourceUrl)}" lang="en" target="_blank" rel="noopener noreferrer nofollow">Source page</a></p>` : ""}</article>`;
+    return `<div${block.type === "text" ? "" : ` class="callout ${block.type}"`} >${block.type === "text" ? "" : `<p lang="en" class="callout-label">${block.type === "tip" ? "Tip" : "Alert"}</p>`}${block.body.content.map(bodyBlock).join("")}</div>`;
   }).join("")}</section>`).join("");
-  const contents = input.options.includeContents ? `<nav aria-label="Contents"><h2>Contents</h2><ol>${input.draft.sections.map((s, i) => `<li><a href="#section-${i + 1}">${escape(s.title || `Section ${i + 1}`)}</a></li>`).join("")}</ol></nav>` : "";
+  const contents = input.options.includeContents ? `<nav lang="en" aria-label="Contents"><h2>Contents</h2><ol>${input.draft.sections.map((s, i) => `<li><a lang="${s.title ? escape(input.draft.locale) : "en"}" href="#section-${i + 1}">${escape(s.title || `Section ${i + 1}`)}</a></li>`).join("")}</ol></nav>` : "";
   const html = [
     '<!doctype html>',
     `<html lang="${escape(input.draft.locale)}" data-ossie-theme="${input.theme}" data-ossie-font-pair="${input.fontPair}" data-export-colors="${input.options.themeColors}">`,
@@ -176,7 +176,7 @@ export async function buildDocumentHtmlFiles(input: DocumentHtmlExportInput, lim
     `<title>${escape(input.draft.title)}</title>`,
     '<link rel="stylesheet" href="styles.css"><script src="reader.js" defer></script>',
     '</head><body><main><header>',
-    `<p class="source-label">${escape(input.sourceLabel)}</p>`,
+    `<p lang="en" class="source-label">${escape(input.sourceLabel)}</p>`,
     `<h1>${escape(input.draft.title)}</h1><p>${escape(input.draft.summary)}</p>`,
     `</header>${contents}${sections}</main></body></html>`,
   ].join("");

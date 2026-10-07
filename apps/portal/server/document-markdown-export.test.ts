@@ -591,3 +591,17 @@ test("cancellation during active native image work waits for completion and neve
     clearInterval(timer);
   }
 });
+
+test('Markdown records saved content language without changing literal guide or packaged media', async () => {
+  const bytes = await sharp({create:{width:40,height:20,channels:4,background:'#3556be'}}).png().toBuffer();
+  const input = fixture(bytes);
+  input.draft.title='प्रक्रिया <guide>';
+  const baseline=unzipSync((await buildDocumentMarkdownArchive(input)).bytes);
+  const localized=unzipSync((await buildDocumentMarkdownArchive({...input,draft:{...input.draft,locale:'hi-IN'}})).bytes);
+  expect(Object.keys(localized).sort()).toEqual(Object.keys(baseline).sort());
+  expect(localized['guide.md']).toEqual(baseline['guide.md']);
+  expect(localized['media/asset-1.png']).toEqual(baseline['media/asset-1.png']);
+  expect(strFromU8(localized['README.txt']!)).toContain('Content language: hi-IN');
+  expect(strFromU8(localized['README.txt']!)).toContain('Markdown readers control language presentation');
+  expect(input.draft.locale).toBe('en');
+});

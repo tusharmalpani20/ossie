@@ -37,7 +37,7 @@ export async function buildDocumentPdf(
     let html = strFromU8(files["index.html"]!);
     if (pdf.includeCover) html = html.replace("<header>", '<header class="pdf-cover">');
     if (!pdf.printBackground) html = html.replace("<body>", '<body class="pdf-paper">');
-    if (prepared.animated) html = html.replace("</header>", '<p class="pdf-animation-note">Animations are shown as still images of their first frame.</p></header>');
+    if (prepared.animated) html = html.replace("</header>", '<p lang="en" class="pdf-animation-note">Animations are shown as still images of their first frame.</p></header>');
     files["index.html"] = strToU8(html);
     if (Object.values(files).reduce((sum, bytes) => sum + bytes.byteLength, 0) > limits.maxOutputBytes) throw new DocumentExportLimitError();
     return await withDocumentPdfBrowser(deadline, signal, async (browser, check) => {

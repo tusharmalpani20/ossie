@@ -324,3 +324,14 @@ test('packaged HTML declares the chosen saved Document language without changing
   expect(html).toContain('<h1>प्रक्रिया &lt;guide&gt;</h1>');
   expect(input.draft.locale).toBe('en');
 });
+
+test('non-English HTML keeps generated interface labels English and literal authored labels in the saved language', async () => {
+  const fixture = {...input, draft:{...input.draft, locale:'hi-IN'}};
+  const html = strFromU8(unzipSync((await buildDocumentHtmlArchive(fixture)).bytes)['index.html']!);
+  expect(html).toContain('<nav lang="en" aria-label="Contents">');
+  expect(html).toContain('<a lang="hi-IN" href="#section-1">');
+  expect(html).toContain('<p lang="en" class="source-label">');
+  expect(html).toContain('lang="en" target="_blank"');
+  expect(html).toContain('<figcaption lang="en">');
+  expect(html).toContain('<span lang="hi-IN">secret</span>');
+});

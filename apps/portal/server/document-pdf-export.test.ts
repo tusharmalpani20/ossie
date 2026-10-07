@@ -655,3 +655,11 @@ test("actual Midnight PDF paper mode prints a white canvas and dark readable tex
     expect(count(image, (r, g, b) => Math.abs(r - 247) < 4 && Math.abs(g - 83) < 4 && Math.abs(b - 164) < 4)).toBeGreaterThan(10000);
   }
 });
+
+test('native tagged PDF preserves the selected saved content language', async () => {
+  const input=await fixture();
+  input.draft.locale='hi-IN';
+  const result=await buildDocumentPdf(input,options);
+  expect(Buffer.from(result.bytes).toString('latin1')).toMatch(/\/Lang\s*\(hi-IN\)/);
+  expect(input.draft.locale).toBe('hi-IN');
+});

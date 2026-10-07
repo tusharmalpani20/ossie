@@ -124,6 +124,7 @@ export async function buildDocumentMarkdownArchive(
   add("guide.md", strToU8(guide));
   add("README.txt", strToU8([
     "Ossie packaged Markdown Document", "",
+    `Content language: ${input.draft.locale}. Markdown readers control language presentation; configure the reader for this language.`, "",
     "Extract the complete ZIP. Open guide.md in a CommonMark-compatible Markdown reader and keep the media folder beside it. Reading resources are local; explicit outbound links may open their destinations. The reader controls page typography and appearance; no fonts or themed Markdown page are bundled. Theme colors apply only to rendered annotation marks.", "",
     "Cancelled preparation produces no archive. An already running native image stage may finish or time out before server resources are released.", "",
     "Exact selected screenshot originals are retained as media/asset-N.ext. Cropped or annotated Steps use separate media/presentation-N.png or lossless animated WebP derivatives. Animated screenshot presentations retain the visible frame timeline and loop; GIF blocks stay byte-identical. Crop bounds round outward to whole source pixels. Section anchors and invisible emphasis boundary spans/comments are generated static HTML; enable safe inline HTML for these CommonMark features.", "",

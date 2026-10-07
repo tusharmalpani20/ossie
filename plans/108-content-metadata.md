@@ -193,3 +193,37 @@ Source review covered mounted guards and readiness. These component and in-memor
 checks are not authoritative socket/SQL, full-editor inverse/Skip, immutable
 Publication, all themes/zoom/touch or release acceptance. Cover/icon/Demo cover and
 other reader/export language presentation remain outstanding.
+
+## Cover/icon format decision — 7 October
+
+The specification names cover/icon without specifying their representations. The
+user delegated this choice after being offered image cover plus emoji icon versus
+images for both. Use an existing same-Project Media Library image as the optional
+Document or Demo cover and an optional emoji as the Document icon. The icon has no
+media reference. This is an agreed format target, not shipped cover/icon behavior.
+No selection is enabled until retained Draft/history, independent copy, immutable
+Publication, Restore, delivery and export protection all include the cover.
+Existing image formats/immutable originals apply; presentation is a fitted full
+image, with no new cover crop/redaction editor. Image accessibility must be explicit,
+as for other authored images. These presentation details will be documented and
+verified during integration rather than inferred from the current null-only model.
+
+## Export language semantics
+
+Non-English HTML retains the saved root language and explicitly marks generated
+English source/Contents/callout/source-link/annotation labels. Literal annotation
+labels and Contents titles retain the selected authored language. PDF consumes
+that HTML and marks its generated animation note English; browser locale remains
+deterministic en-US for interface formatting. Actual sandboxed Chromium output
+now proves /Lang (hi-IN) in the native tagged PDF catalog. The isolated PDF suite
+passes14tests/76assertions in /tmp/ossie-metadata108-language-pdf-native.log.
+An initial restricted-process attempt failed sandboxed Chromium startup (3pass/
+11fail); rerun with process permissions passes, without database/application work.
+
+Markdown records the selected language in README.txt, retaining identical guide.md
+and media bytes across language-only changes. CommonMark has no portable automatic
+language declaration; external Markdown readers control language presentation.
+HTML/Markdown meaningful new regressions first failed2tests, then pass28tests/
+147assertions in /tmp/ossie-metadata108-language-export-green.log. Required check
+exits0 in /tmp/ossie-metadata108-language-workspace.log, with existing bundle
+warnings. This export checkpoint does not implement cover/icon or reader language.
