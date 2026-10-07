@@ -2,6 +2,25 @@
 
 Status: verified internal format, coordinate and replacement compatibility preparation. No crop control or user-authored Demo crop ships yet. The whole-application goal remains active.
 
+## Independent readable-History correction — 8 October 2026
+
+Current source audit reproduces a crop-only comparison returning no History rows;
+creation of a retained cropped snapshot incorrectly calls contain "uncropped".
+Fix only literal crop comparison/description in demo-history-diff.ts, keeping fit
+and crop separate. Show retained source-relative rectangle values without lossy
+rounding that hides small changes; legacy absent crop stays full screenshot and
+cards stay screenshot-free. Add focused failing-first regression cases for
+addition/change/removal, creation, unchanged geometry and legacy/card behavior.
+Do not add crop controls, persistence, clipping, clamping, Guide visibility or
+Publish admission. The excluded-target decision remains pending.
+
+Inspect matching actual History before/after desktop/narrow Doop anatomy and
+verify visible production History rows in a bounded read-only component fixture,
+including long labels/values. No database writes or new style primitive are needed.
+Root reviews the change, reruns affected tests and bun run check, then records
+bounded results in a small local commit. Broader crop save/player work remains
+separate from this truthful description of an already valid retained snapshot.
+
 ## Purpose and governing references
 
 Project editors can crop a selected visible Screen's presentation, compare the full source and proposed result, and restore the full screenshot. Original Media Assets, intrinsic dimensions, native Screen/Guide identity, rich text, destinations and immutable Publications remain intact. Editing zoom stays a browser-local view preference, distinct from a saved crop. Fit continues to mean contain; this slice does not invent a cover viewport.
