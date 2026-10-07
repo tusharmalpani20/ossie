@@ -327,3 +327,37 @@ An actual Section controller POST held in memory disables Delete while pending; 
 Root final required `bun run check` exits0 (actual handle8234; `/tmp/ossie-editor-preparing-status-check-087.log`), and reruns retained offline `python3 /tmp/ossie-editor-guards-087/verify.py` successfully. Owned browser/service are terminal: handle24366 actual exit0, exact PID1824401/listener38509 absent; root independently verifies escalated host absence. Original fixed expiry2026-10-05T01:24:09.800Z was not extended. All files retained; unrelated browser023 preserved. A first overwritten polling release callback is excluded as setup-only. Stale copied font URLs404 and the intentionally missing screenshot file exclude font/brand/media rendering acceptance; these do not invalidate observed readiness/geometry. No SQL, real account/public mutation, source cleanup or old fixture restart occurred.
 
 Further acceptance still includes actual annotation/redaction/media preparation, remaining semantic families and native Guide variants, full shell/fonts/themes/zoom/OS accessibility and the pending real lifecycle migration/transaction/room/public/source-conservation proof. The complete application scope remains unchanged.
+
+## Managed Content public-Link acceptance — 2026-10-08
+
+The authorized local database boundary supersedes the old pending SQL restriction
+above. Existing real lifecycle migration, HTTP/socket and populated-media checks
+are recorded in the current implementation audit. A further distinct gap is now
+verified: those populated checks had zero Publications/Links, while older public
+tests used Project lifecycle or a raw Demo deletion marker.
+
+`content-lifecycle-public.test.ts` uses actual complete-service HTTP/PostgreSQL to
+capture a populated Document and Demo, Publish each and create active, revoked and
+expiring Links in a disposable schema. Managed whole-Content Delete makes public
+copy and default/original/thumbnail media return the same generic404 as an unknown
+Link. A real Link deadline elapses during deletion. Restore returns exactly the
+active immutable DTO and original/thumbnail bytes; revoked/expired Links stay
+unavailable. Whole asset, native Draft, History, Publication, Link and media-claim
+rows remain exact; referenced Library deletion refuses409. Exact lifecycle GET
+and repeated POST retain original receipts with latest Active review, creating no
+extra Audit or Project revision. Two lifecycle receipts/Audits remain per cohort.
+
+The bounded plan was written before execution at
+`/tmp/ossie-content-public-lifecycle-087-plan.md`. Agent evidence passes2 tests/188
+assertions; independent root settled rerun passes the same2/188 in
+`/tmp/ossie-content-public-lifecycle-root-final.log`. Root added the existing exact
+authorized-local-database preflight before any fixture creation. Required
+`bun run check` exits0 in `/tmp/ossie-content-public-lifecycle-workspace.log`;
+settled portal typecheck also exits0 after the preflight change. Existing bundle
+size advisories remain. Independent cleanup audit confirms owned schemas/media
+absent and main ledger71 (`/tmp/ossie-content-public-lifecycle-cleanup.log`).
+
+This proves actual server public delivery, not mounted lifecycle UI, native browser
+capture, analytics collection or purge. Concurrent edit/authority/deadline races,
+broader semantic/media families, full-shell accessibility/themes/zoom/touch and
+release checks remain. No production data, deployment or remote writes occur.

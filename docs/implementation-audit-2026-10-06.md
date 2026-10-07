@@ -26,6 +26,14 @@ refuse removal and restored rooms reconnect. The combined suite passes6 tests/13
 assertions. Public/purge/expiry and concurrent edit/authority races remain outside
 that bounded evidence.
 
+2026-10-08 plan087 follow-on now verifies both-kind managed Content Delete/Restore
+with actual Publish, active/revoked/expiring Links and protected public media
+(independent root2 tests/188 assertions). A real Link expires during deletion;
+Restore resumes only active unexpired delivery with exact immutable bytes/rows.
+Generic denial and exact replay without additional writes are checked. This
+supersedes public-recovery pending claims for that bounded path; analytics/purge,
+concurrent edit/authority races and wider release acceptance remain separate.
+
 Plan110 additionally mounts Document annotation tools in extension CaptureReview,
 with explicit local Apply/Cancel, Undo/Redo, labels, checked resized-preview/source
 geometry and copied Finish payload. Scoped synthetic mounted browser checks,

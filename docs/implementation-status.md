@@ -33,6 +33,16 @@ The [current requirement/code audit](implementation-audit-2026-10-06.md) separat
 built paths, missing functionality and pending acceptance. It supersedes informal
 completion percentages and stale intermediate status statements below.
 
+## Whole-Content public recovery acceptance — slice087
+
+Actual HTTP/PostgreSQL checks now verify populated Document/Demo Publish/Links
+through managed Delete and Restore. Public copy and all media variants are denied
+generically while deleted; Restore returns exact active copy/bytes while revoked
+or expired Links remain unavailable. Original Draft/History/media/Publication/Link
+rows and claims stay unchanged, and exact recovery adds no writes. Independent
+root2/188, required workspace checks and cleanup audit pass. [Plan087](../plans/087-content-lifecycle.md)
+records the disposable local scope and remaining race/purge/UI/release limits.
+
 ## Demo Text note authoring — slice102
 
 [Plan102](../plans/102-demo-text-notes.md) records implemented strict rich notes,
