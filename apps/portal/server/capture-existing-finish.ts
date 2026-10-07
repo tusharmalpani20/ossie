@@ -1,4 +1,4 @@
-import type { SQL } from 'bun';
+import type { SQL, TransactionSQL } from 'bun';
 import * as Y from 'yjs';
 import { DraftValidationError, DocumentMoveConflict, prepareDocumentCaptureInsertion, prepareDemoCaptureInsertion, validateCaptureBatchSource } from '@ossie/shared';
 import { ApiError, assertCurrentSession, authenticatedMutation, type Session } from './core';
@@ -15,6 +15,12 @@ import { collaborationScratch, persistCollaborationDraft, type LockedCollaborati
 import type { MediaStorage } from './media-storage';
 
 type Scope = { sessionId: string; instanceId: string; origin: string };
+async function batchContent(tx: TransactionSQL, id: string) {
+  const content = await readContent(tx, id);
+  if (content.id !== id || typeof content.revision !== 'number' || !Number.isSafeInteger(content.revision) || content.revision < 1)
+    throw new ApiError(503, 'The saved capture destination revision could not be confirmed.');
+  return { ...content, id, revision: content.revision };
+}
 /** Caller reserves the original room tail before SQL; this command never modifies a live Y.Doc. */
 export async function commitExistingCaptureFinish(db: SQL, storage: MediaStorage, auth: Session, rawScope: Scope,
   body: unknown, roomRevision: number | null, assertOwner: () => Promise<void>, signal: AbortSignal) {
@@ -46,7 +52,7 @@ export async function commitExistingCaptureFinish(db: SQL, storage: MediaStorage
         || batchSource.revision !== proposal.destination.expectedRevision + 1
         || JSON.stringify(batchSource.placement) !== JSON.stringify(proposal.destination.placement))
         throw new ApiError(503, 'The retained capture batch has another scope.');
-      const content = await readContent(tx, prior.content_id);
+      const content = await batchContent(tx, prior.content_id);
       await assertOwner(); await assertCurrentSession(tx, auth); captureReadNotAborted(signal);
       return { content, captureSession, batchSource, recovered: true, update: null };
     }
@@ -106,7 +112,7 @@ export async function commitExistingCaptureFinish(db: SQL, storage: MediaStorage
     await tx`INSERT INTO capture_finish_operations(actor_id,operation_id,project_id,session_id,content_id,proposal_digest,batch_source)
       VALUES (${auth.user_id},${proposal.operationId},${project.id},${scope.sessionId},${target.contentId},${digest},${JSON.stringify(batchSource)}::text::jsonb)`;
     await projectAudit(tx, auth, project, 'capture.session.finished', { captureSessionId: scope.sessionId, contentId: target.contentId, kind: target.kind });
-    const content = await readContent(tx, target.contentId), finishedReceipt = await captureReceipt(tx, scope.sessionId);
+    const content = await batchContent(tx, target.contentId), finishedReceipt = await captureReceipt(tx, scope.sessionId);
     await assertOwner(); await assertCurrentSession(tx, auth); captureReadNotAborted(signal);
     const before = new Y.Doc(), after = new Y.Doc();
     try {

@@ -1,3 +1,6 @@
+import { validateCaptureDestination, type CaptureBatchProposal } from '@ossie/shared';
+import { commitExistingCaptureFinish } from './capture-existing-finish';
+import { captureBatchProposal, commitCaptureBatchOperation, readCaptureBatchOperation } from './capture-batch-operations';
 import type {DemoTextNoteSaveProposal} from '@ossie/shared';
 import {readDemoTextNoteSaveOperation,commitDemoTextNoteSaveOperation} from './demo-text-note-saves';
 import type {DemoTextNoteProposal} from '@ossie/shared';
@@ -566,6 +569,27 @@ export async function createCollaboration(db: SQL, origin?: string, storageOptio
     },
     async changeDemoScreenReplacementOperation(auth: Session, contentId: string, operationId: string, proposal: DemoScreenReplacementProposal) {
       return mutateScreenshotRoom(auth, contentId, proposal.generation, revision => commitDemoScreenReplacementOperation(db, storage, auth, contentId, operationId, proposal, revision, () => lease!.check()));
+    },
+    finishExistingCapture(auth: Session, rawScope: { sessionId: string; instanceId: string; origin: string }, body: unknown, signal: AbortSignal) {
+      // Freeze room routing and the complete reviewed proposal before the queue
+      // awaits. SQL still checks the server-held original destination/authority.
+      const scope = { ...rawScope }, input = structuredClone(body);
+      let destination;
+      try {
+        destination = validateCaptureDestination(input && typeof input === 'object' ? (input as Record<string, unknown>).destination : undefined);
+        if (destination.type !== 'existing') throw Error();
+      } catch { throw new ApiError(422, 'Review the original existing Draft destination.'); }
+      return mutateScreenshotRoom(auth, destination.contentId, destination.expectedGeneration, revision =>
+        commitExistingCaptureFinish(db, storage, auth, scope, input, revision, () => lease!.check(), signal));
+    },
+    readCaptureBatchOperation(auth: Session, contentId: string, generation: number, operationId: string) {
+      return inRoom(`draft:${contentId}:${generation}`, () =>
+        readCaptureBatchOperation(db, auth, contentId, generation, operationId, () => lease!.check()));
+    },
+    changeCaptureBatchOperation(auth: Session, contentId: string, operationId: string, raw: CaptureBatchProposal) {
+      const proposal = captureBatchProposal(contentId, raw);
+      return mutateScreenshotRoom(auth, contentId, proposal.generation, revision =>
+        commitCaptureBatchOperation(db, storage, auth, contentId, operationId, proposal, revision, () => lease!.check()));
     },
     async readDemoScreenOperation(auth:Session,contentId:string,generation:number,operationId:string){
       return inRoom(`draft:${contentId}:${generation}`,()=>readDemoScreenOperation(db,auth,contentId,generation,operationId,()=>lease!.check()));
