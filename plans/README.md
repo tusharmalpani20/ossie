@@ -388,3 +388,11 @@ all Overlay geometry and native containers survive; peer round trips and failed
 final guards are verified. Owned fixtures/lease are retired; main remains071.
 Actor browser controls/Doop adaptation and player/Publish integration remain, with
 rectangle clipping still pending. The complete goal continues with local commits.
+
+
+Crop client checkpoint `5f20eaa`/`6ac5a22` now implements strict controller/actions,
+actor Undo/Redo receipts, exact recovery and collaboration lifecycle/common gates.
+Root85/541 and required workspace checks pass. Six actual desktop/narrow Doop
+candidate/failure/stale frames are reviewed. Controls, real client/server/browser
+chronology, cropped rendering and Guide Publish repair remain unfinished; rectangle
+policy stays pending and main stays071. Plan070 records evidence and limitations.

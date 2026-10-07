@@ -232,3 +232,11 @@ private rows/bytes stay unchanged. Desktop/narrow actual Doop comparison and own
 cleanup pass. Full App/Share shell, remote iframe hosts/TLS, broader authority races
 and complete cross-product design/release acceptance remain unfinished. This
 supersedes the newer-Overlay public-playback pending claim only for that path.
+
+
+Crop client checkpoint `5f20eaa`/`6ac5a22` now implements strict controller/actions,
+actor Undo/Redo receipts, exact recovery and collaboration lifecycle/common gates.
+Root85/541 and required workspace checks pass. Six actual desktop/narrow Doop
+candidate/failure/stale frames are reviewed. Controls, real client/server/browser
+chronology, cropped rendering and Guide Publish repair remain unfinished; rectangle
+policy stays pending and main stays071. Plan070 records evidence and limitations.

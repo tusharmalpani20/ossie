@@ -188,6 +188,32 @@ Preview/public player and accepted Guide Publish correction checks remain. The
 rectangle clipping/visibility choice is still pending; the server preserves all
 geometry and chooses neither option. Current cropped Publish refusal remains.
 
+### Editor controller and actor-history checkpoint
+
+Connect the mounted collaboration hook to a strict Crop controller/actions family
+and the existing100-group actor chronology before exposing controls. Review freezes
+the full authoritative Screen and revision; Save sends only copied literal crop
+or explicit Clear, and inverses resolve immutable retained source snapshots.
+Validate exact receipt/source/result digests and native ownership before merging.
+Uncertain requests use exact GET Check without resending; stale/generation/access
+retirement clears authority and prevents late callbacks. Pending/unknown Crop
+participates in every common action and navigation gate, teardown and view update.
+
+Keep the collaboration hook under1000 lines by extracting its existing semantic
+inverse dispatch into a meaningful helper; preserve all existing positional family
+callbacks. Add focused controller/actions/native chronology and hook integration
+regressions for forged native Crop tombstones/other-field changes, old/current
+receipts, peer-preserving sequential inverses, unavailable Skip, pruning and room
+retirement. Root reviews contributions, independently reruns affected tests and
+required bun run check before small local commits.
+
+In parallel inspect actual matching Doop frames and add desktop/narrow Crop review
+adaptations before UI coding. The controls must retain source geometry and warn
+about excluded Guide repair, with candidate Cancel/Apply, guarded Save/recovery,
+keyboard and narrow scroll/footer behavior. This checkpoint chooses no rectangle
+clipping or Publish rule; those remain pending. Controller/history integration
+alone does not certify cropped stage/player behavior or expose misleading Save UI.
+
 1. Settle excluded-target behavior and screenshot replacement's crop consequence explicitly. Define a strict normalized rectangle and minimum previewable geometry using existing source-coordinate patterns. Legacy absent crop must preserve canonical bytes and existing receipt hashes; no implicit full-image crop is stored. Removing crop omits it again. Draft validation accepts valid presentation geometry without rewriting unrelated data.
 2. Add a narrowly scoped semantic crop operation with full reviewed source/revision, source-linked actor Undo/Redo, frozen exact UUID GET recovery and current authorization before recovery. Migration constraints, replacement snapshots, duplication, native source ownership, room validation, causal fences and readable history must understand optional crop together. Raw collaborative updates cannot bypass the semantic crop boundary. Successful crop and Audit/History/reference updates commit atomically with final session/lease checks. Preserve existing immutable receipt and History payloads.
 3. Reuse shared Dialog/sheet, Button, Field and Input controls. Draw/resize only in an explicit crop mode, with keyboard/numeric alternatives, Escape cancellation and one stage mode active. Review source/result, retained Guide consequences and original-media preservation. Cancel changes no Draft or actor history; confirmation is one meaningful action. Handle loading/image Retry, invalid geometry, stale peer edits, offline reconnect requiring fresh review, unknown Check without resend, generation retirement and access clearing.
@@ -248,3 +274,34 @@ Root and the bounded client reviewer inspected the actual stage, playback, bubbl
 Integration must measure pointer/drag bounds from the visible crop viewport, not the enlarged inner image. Freeze that viewport with drag bounds in `useDemoGuidePosition`; numeric fields retain original-source percentages. Stage targets, provisional points and bubble layout must receive the same projected coordinates. `demoStageWidth` will use visible cropped pixel dimensions while preserving original-pixel zoom. Bubble layout currently rejects outside points; handling them remains dependent on the pending user decision. Replacement, duplication and retained-Screen comparisons must consistently distinguish full-source review from saved presentation.
 
 Four new reciprocal-contract tests initially failed because the export did not exist. After implementation, focused point/Document projection/zoom/bubble suites pass37 tests/278 assertions. The examples independently assert full-source identity, portrait crop edges/center, landscape round trips across resize/scroll, literal outside points and invalid/unpreviewable arithmetic. Final `bun run check` and `git diff --check` pass. Evidence is `/tmp/ossie-demo-crop-point-projection-red-070.log`, `/tmp/ossie-demo-crop-point-projection-tests-070.log` and `/tmp/ossie-demo-crop-point-projection-check-070.log`. This is pure helper preparation: no stage caller, save endpoint, player behavior, browser, database or Doop frame changed.
+
+## Verified Crop client and actor-history checkpoint
+
+Local `5f20eaa` adds strict review/Save/Clear/inverse controllers and exact GET-only
+uncertain recovery. Local `6ac5a22` mounts them in collaboration lifecycle, common
+pending/navigation gates and the existing actor chronology. Frozen receipt checks
+protect rich Text-note native XML, unrelated field ownership and Clear tombstones.
+Room/access retirement prevents late merging; confirmed operations alone enter
+history. Semantic dispatch preserves existing family callbacks and guarded Skip.
+
+Root independently passes85 tests/541 assertions across11 affected controller,
+actions, history and overlap suites. Required `bun run check` and `git diff --check`
+pass. Evidence: `/tmp/ossie-crop-client-root-070.log` and
+`/tmp/ossie-crop-client-workspace-070.log`. These are in-memory controller/history
+checks, without SQL or browser fixtures. Real client/server and two-actor browser
+Crop acceptance remain required. Existing Editor status/Check presentation will
+need Crop integration when controls are mounted; common action/navigation gates
+already include it. No Crop trigger or stage/player rendering is exposed yet.
+
+Six new actual Doop frames are screenshot-reviewed by root and the bounded design
+reviewer: candidate `X9zYkaGAJ6`/`4WgEIKysP6`, media failure
+`ecEeV34s7w`/`oyJIdwMGdn`, stale review `uFEsYJo6vh`/`jIw3OisQcB`.
+They adapt the inspected Document Crop and selected Demo Screen/Guide references,
+retain original branding and all existing frames, and use identical source pixels
+with exact source/crop coordinates. Desktop1280×800 and narrow390×844 maintain
+fixed actions around scrolling content. Guide exclusion remains explicit;
+rectangle clipping/Publish policy stays pending. These are static composition
+targets, not runtime drag, keyboard, authority or accessibility acceptance.
+Design evidence: `/tmp/ossie-demo-crop-design-070/review.md` and `manifest.json`.
+Main remains071; local migration072 upgrade and full UI/player/Publish work remain.
+No external publish or GitHub push was attempted; the complete goal remains active.

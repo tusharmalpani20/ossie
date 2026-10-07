@@ -590,3 +590,11 @@ replacement/purge regressions pass14/483; required workspace checks pass. Main
 stays071 until its separately verified upgrade. Browser actor chronology, controls,
 Doop Crop adaptation, renderer/player and Guide Publish repair checks remain;
 rectangle clipping is still pending. No complete Crop UI or release is claimed.
+
+
+Crop client checkpoint `5f20eaa`/`6ac5a22` now implements strict controller/actions,
+actor Undo/Redo receipts, exact recovery and collaboration lifecycle/common gates.
+Root85/541 and required workspace checks pass. Six actual desktop/narrow Doop
+candidate/failure/stale frames are reviewed. Controls, real client/server/browser
+chronology, cropped rendering and Guide Publish repair remain unfinished; rectangle
+policy stays pending and main stays071. Plan070 records evidence and limitations.

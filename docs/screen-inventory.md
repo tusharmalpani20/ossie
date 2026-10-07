@@ -252,3 +252,23 @@ screenshot pixels, native touch/zoom and deployment remain unverified.
 [Plan095](../plans/095-document-step-source-url.md) records exact evidence,
 the retained failed fixture, temporary approval-review capacity failure and
 completed owned-resource teardown.
+
+## Demo Crop review references — slice070
+
+| State | Desktop1280×800 | Narrow390×844 |
+| --- | --- | --- |
+| Candidate source/result | `X9zYkaGAJ6` | `4WgEIKysP6` |
+| Original media failure | `ecEeV34s7w` | `oyJIdwMGdn` |
+| Stale peer source | `uFEsYJo6vh` | `jIw3OisQcB` |
+
+Root personally screenshot-reviewed all six actual frames. Fit, spacing, hierarchy,
+visual contrast, alignment, realistic content and original octopus branding pass
+composition review. Fixed title/actions surround scrolling comparisons at narrow
+width. Source1440×900 and result crop432/90/864/675 share identical SVG content
+and explicit clipping. Candidate handles and precise fallback remain separate;
+excluded Guide point is retained with correction required before Publish. Failure
+has Retry without substitute pixels; stale retains the previous candidate and
+requires explicit current review. Rectangle consequences remain neutral/pending.
+Existing frames are preserved. These references establish static targets only;
+[plan070](../plans/070-demo-screen-crop.md) records controller evidence and remaining
+controls, runtime keyboard/drag, browser, player, themes and device acceptance.

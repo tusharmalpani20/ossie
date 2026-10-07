@@ -972,3 +972,11 @@ round trips refuse older inverses, and failed final guards/receipts roll back al
 durable changes. Fixtures are independently removed; main stays071. Actor browser
 chronology, Crop controls/Doop adaptation, rendering and Guide Publish repair
 checks remain required, with rectangle clipping still pending. See plan070.
+
+
+Crop client checkpoint `5f20eaa`/`6ac5a22` now implements strict controller/actions,
+actor Undo/Redo receipts, exact recovery and collaboration lifecycle/common gates.
+Root85/541 and required workspace checks pass. Six actual desktop/narrow Doop
+candidate/failure/stale frames are reviewed. Controls, real client/server/browser
+chronology, cropped rendering and Guide Publish repair remain unfinished; rectangle
+policy stays pending and main stays071. Plan070 records evidence and limitations.
