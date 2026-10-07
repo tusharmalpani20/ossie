@@ -4,6 +4,9 @@ import { DemoTextNoteSaveDialog } from "./DemoTextNoteSaveDialog";
 import { DemoTextNoteInsertDialog } from "./DemoTextNoteInsertDialog";
 import { DemoTextNoteDeleteDialog } from "./DemoTextNoteDeleteDialog";
 import { DemoTextNoteBodyEditor } from "./DemoTextNoteBodyEditor";
+import { DemoCardBodyEditor } from "./DemoCardBodyEditor";
+import { DemoScreenTypeDialog, type DemoScreenChoice } from "./DemoScreenTypeDialog";
+import { DemoCardInsertDialog } from "./DemoCardInsertDialog";
 import { DemoHighlightSaveDialog } from "./DemoHighlightSaveDialog";
 import { DemoHighlightInsertDialog } from "./DemoHighlightInsertDialog";
 import { DemoHighlightDeleteDialog } from "./DemoHighlightDeleteDialog";
@@ -114,6 +117,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
   const [notice, setNotice] = useState("");
   const [discard, setDiscard] = useState(false);
   const [placement, setPlacement] = useState<DemoScreenPlacement | null>(null);
+  const [screenChoice, setScreenChoice] = useState<DemoScreenChoice|null>(null);
   const [chapterPlacement, setChapterPlacement] = useState<DemoChapterPlacement | null>(null);
   const [movingScreen, setMovingScreen] = useState<string | null>(null);
   const [movingChapter, setMovingChapter] = useState<string | null>(null);
@@ -160,6 +164,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
   const highlight = overlay?.type === "highlight" ? overlay : null;
   const textNote = overlay?.type === "text" ? overlay : null;
   const textNoteBody = textNote ? collaboration.bodyBinding(textNote.id) : null;
+  const cardBody = screen && 'cardKind' in screen ? collaboration.bodyBinding(screen.id) : null;
   const guidePosition = useDemoGuidePosition({ guideId: guide?.id ?? null, generation: receipt.content.generation,
     disabled: moving || collaboration.stale || destinationDirty || appearanceDirty || (!!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings), review: collaboration.getGuidePointReview, apply: collaboration.applyGuidePoint, select: setSelected });
   const guideAppearance = useDemoGuideAppearance({ guideId:guide?.id??null,generation:receipt.content.generation,connected:collaboration.connected&&collaboration.synced,disabled:moving||collaboration.stale||guidePosition.dirty||destinationDirty||(!!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings),savedAppearance:guide?.appearance??{placement:"auto",pointerVisible:true},review:collaboration.getGuideAppearanceReview,apply:collaboration.applyGuideAppearance });
@@ -408,6 +413,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     setNotice("");
     collaboration.boundary();
     collaboration.dismissDemoScreen();
+    setScreenChoice(null);
     const index = screen ? chapter.screens.findIndex(candidate => candidate.id === screen.id) + 1 : 0;
     setPlacement({ chapterId: chapter.id, previousScreenId: chapter.screens[index - 1]?.id ?? null, nextScreenId: chapter.screens[index]?.id ?? null });
   }
@@ -540,7 +546,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     {!draft ? <div className="workspace-card" aria-busy="true"><p>Waiting for the authorized shared Draft…</p><div className="content-skeleton"><div /><div /><div /></div></div>
       : <div className="demo-editor-layout">
         <aside className="workspace-card demo-outline"><h2>Chapters &amp; Screens</h2>{outline}
-          <Button disabled={insertionDisabled} onClick={openInsertion}>Add Screen from Library</Button>
+          <Button disabled={insertionDisabled} onClick={openInsertion}>Add Screen</Button>
           <Button variant="neutral" disabled={insertionDisabled} onClick={openChapterInsertion}>Add Chapter</Button>
           <small>Original images remain in this Project’s Media Library.</small>
         </aside>
@@ -597,7 +603,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
               onCancel: cancelGuidePlacement,
             } : null} />
             : <div className="workspace-card demo-empty"><EmptyStateIllustration kind="demos" /><h3>{chapter?.screens.length ? "Choose a Screen to view its screenshot" : `Add the first Screen to ${chapter?.title ?? "this Chapter"}`}</h3>
-              <p>Choose an image from this Project’s Media Library.</p><Button disabled={insertionDisabled} onClick={openInsertion}>Add Screen from Library</Button></div>}
+              <p>Choose a Project image or create a Welcome or Finish card.</p><Button disabled={insertionDisabled} onClick={openInsertion}>Add Screen</Button></div>}
         </div>
         {notePlacement ? <DemoCtaPlacementPanel kind="Text note" rect={notePlacement.rect} disabled={moving||collaboration.stale||!collaboration.connected||!collaboration.synced||loadedScreen!==notePlacement.screenId}
           onCancel={cancelNotePlacement} onReview={()=>setNoteReview(true)} /> : highlightSettings ? <DemoCtaPlacementPanel kind="Highlight" rect={highlightSettings.rect} editingTitle={highlight?.title??"Highlight"} disabled={moving||!collaboration.connected||!collaboration.synced||loadedScreen!==highlightSettings.screenId}
@@ -625,6 +631,13 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
                 {field.path.type === "guide" && field.path.field === "body" && " Keep instructions short. Plain text; line breaks are retained."}</small>
               {errors[key] && <p className="form-error" role="alert" id={`${id}-error`}>{errors[key]}</p>}</div>;
           })}
+          {screen && 'cardKind' in screen && active?.id === screen.id && (cardBody ? <DemoCardBodyEditor
+            key={`${receipt.content.generation}:${screen.id}`} body={cardBody} screenId={screen.id}
+            connected={collaboration.connected && collaboration.synced} stale={collaboration.stale} disabled={moving}
+            onBoundary={collaboration.boundary} onFocus={focused=>collaboration.focusBody(focused?screen.id:null)}
+            onUndo={()=>{if(!Object.keys(proposals).length){setHistoryDirection("undo");void runHistory("undo");}}}
+            onRedo={()=>{if(!Object.keys(proposals).length){setHistoryDirection("redo");void runHistory("redo");}}} />
+            : <p className="content-note" role="status">Waiting for the card body editor to connect…</p>)}
           {textNote && (textNoteBody ? <DemoTextNoteBodyEditor
             key={`${receipt.content.generation}:${textNote.id}`} body={textNoteBody} noteId={textNote.id}
             connected={collaboration.connected && collaboration.synced} stale={collaboration.stale} disabled={moving}
@@ -655,8 +668,8 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
           {screen && <div className="demo-overlay-summary">{screen.overlays.length ? <><strong>Overlays</strong>
             <ol>{screen.overlays.map(guide => <li key={guide.id}>{guide.type === "highlight" || guide.type === "text" ? <DemoRetainedGuideReview draft={draft} guide={guide} /> : <>{guide.title} · {describeDemoGuideDestination(draft, guide.id).choice} · {describeDemoGuideDestination(draft, guide.id).target}{guide.type === "guide" ? <DemoGuideBody body={guide.body} /> : <span> · CTA · {guide.style}</span>}</>}</li>)}</ol>
             <p>Select an overlay in Contents to inspect it. Overlay controls also open from the screenshot.</p></> : <><strong>No Overlays on this Screen</strong><p>New Library Screens start with the screenshot only.</p></>}</div>}
-          {active?.id === chapter?.id && chapter?.screens.length === 0 && <div className="demo-overlay-summary"><strong>No Screens in this Chapter</strong><p>Add a Screen from the existing Project Media Library.</p></div>}
-          {screen && <Button className="demo-insert-narrow" disabled={insertionDisabled} onClick={openInsertion}>Add Screen from Library</Button>}
+          {active?.id === chapter?.id && chapter?.screens.length === 0 && <div className="demo-overlay-summary"><strong>No Screens in this Chapter</strong><p>Add a Project image or an authored card.</p></div>}
+          {screen && <Button className="demo-insert-narrow" disabled={insertionDisabled} onClick={openInsertion}>Add Screen</Button>}
           <Button className="demo-insert-narrow" variant="neutral" disabled={insertionDisabled} onClick={openChapterInsertion}>Add Chapter</Button>
         </section>}
       </div>}
@@ -744,7 +757,15 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
         ownGuides.current.set(id, anchor.screenId); setSelected(id); focusInserted.current = { id, type: "guide" }; setNotice("Guide added at the reviewed point and position.");
       }} onCheck={() => void collaboration.checkDemoGuide()} onReview={collaboration.dismissDemoGuide}
       onClose={() => { collaboration.dismissDemoGuide(); setGuideReview(false); setGuidePlacement(null); }} />}
-    {placement && draft && <DemoScreenInsertDialog projectId={receipt.content.projectId} uploadScopeKey={`${receipt.content.id}:${receipt.content.generation}`} draft={draft} placement={placement} state={collaboration.demoScreen} stale={collaboration.stale}
+    {placement && draft && screenChoice === null && <DemoScreenTypeDialog onChoose={setScreenChoice} onClose={()=>setPlacement(null)} />}
+    {placement && draft && screenChoice && screenChoice !== 'screenshot' && <DemoCardInsertDialog
+      key={`${receipt.content.id}:${receipt.content.generation}:${screenChoice}`} draft={draft} cardKind={screenChoice} placement={placement}
+      state={collaboration.demoScreen} stale={collaboration.stale} connected={collaboration.connected && collaboration.synced}
+      onPrepare={collaboration.reviewDemoScreenInsertion} onCreate={async(input,anchor,revision)=>{
+        const id=await collaboration.createDemoCard(input,anchor,revision);focusInserted.current={id,type:"screen"};setSelected(id);setNotice("Card added at the reviewed position.");
+      }} onCheck={()=>void collaboration.checkDemoScreen()} onReview={collaboration.dismissDemoScreen}
+      onClose={()=>{collaboration.dismissDemoScreen();setPlacement(null);}} />}
+    {placement && draft && screenChoice === 'screenshot' && <DemoScreenInsertDialog projectId={receipt.content.projectId} uploadScopeKey={`${receipt.content.id}:${receipt.content.generation}`} draft={draft} placement={placement} state={collaboration.demoScreen} stale={collaboration.stale}
       onFailure={mediaFailure} onPrepare={collaboration.reviewDemoScreenInsertion} onCreate={async (input, anchor, revision, dimensions) => {
         const id = await collaboration.createDemoScreen(input, anchor, revision, dimensions); focusInserted.current = { id, type: "screen" }; setSelected(id); setNotice("Screen added at the reviewed position.");
       }} onCheck={() => void collaboration.checkDemoScreen()} onReview={collaboration.dismissDemoScreen} onClose={() => { collaboration.dismissDemoScreen(); setPlacement(null); }} />}
