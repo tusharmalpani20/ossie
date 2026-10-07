@@ -295,3 +295,58 @@ local proposal. Its static footer exposes Review current action; the mounted
 existing Save dialog exposes Review current settings in its scrollable stale
 banner with Save disabled. Full native card stale-review/browser acceptance is
 still pending; static inspection is not that proof.
+
+## Card Screen lifecycle follow-through
+
+Fresh source audit finds exact duplicate confirmation still requires Y.Text body
+on every copied Overlay. This rejects a valid card CTA and mixed Screenshot
+CTA/Highlight/Text Note copies after successful Save. Correct only type-specific
+native payload validation, retaining exact owned IDs/count/parent/lifecycle and
+strict decoded receipt snapshots. Test actual duplicate encoded state/receipts and
+unknown recovery, including self-Screen remapping and independent rich bodies.
+No protocol/schema or SQL change is planned.
+
+Cards also expose screenshot-only Add Guide/CTA/Highlight/Text note buttons even
+though their model permits one owned CTA and stage ignores placement handles.
+Hide those controls and guard handlers; retain card body, action, ordering, copy
+and deletion. Duplicate/Delete review must describe the card's body/action rather
+than claiming an original image. Inspect matching Doop card lifecycle references
+before changing those dialogs. Continue focused checks and required workspace
+check; browser evidence uses finite synthetic components until authenticated
+lifecycle acceptance is available. Preserve all prior denied actions/cohorts.
+
+Implemented in local checkpoints `068c86a` (screenshot-only placement controls),
+`73d1d85` (type-aware duplicate receipt confirmation), `f065157` (native retained
+card lifecycle regressions), `c4ad3c4` (read-only full-width retained previews),
+and `1ba54ec` (card-specific duplicate/delete review). The shared lifecycle tests
+cover both card kinds, mixed Chapter deletion/restore, independently hidden cards,
+parent visibility guards and image readiness without changing persistence policy.
+Root focused verification passes 50 tests / 630 assertions across six files in
+`/tmp/ossie-card109-lifecycle-root.log`. Required final `bun run check` exits 0 on
+12270 in `/tmp/ossie-card109-lifecycle-workspace-layout.log`; existing bundle-size
+warnings remain. `git diff --check` passes.
+
+Root inspected final Duplicate desktop `0GqtUPx1Vv` / narrow `DvVcROtbtH` and
+Delete desktop `ycDO6_RONH` / narrow `9mSntBvQ8R` actual Doop screenshots. The
+self-Screen specimen correctly retains source-to-source, remaps copy-to-copy and
+names its existing unreachable Finish rather than inventing a Next action.
+
+Finite GET-only fixture120 at 43335 mounted the actual two review dialogs with
+native local Yjs callbacks. Desktop 1280×800 and narrow 390×844 captures exposed
+and verified correction of the retained card's 140px screenshot-column layout.
+The preview shows literal rich body and owned action, no image, no screenshot
+coordinates and no interactive preview button. Keyboard duplicate produced one
+local change and four visible Screens; delete of the original produced a second
+local change and three Screens. Missing inbound destinations and unreachable
+Finish remain explicit. Browser errors were empty. The listener expired normally
+(56489 exit 0), and its owned browser was closed; neither was restarted. The final
+API-count read occurred after expiry and failed to connect, so it supplies no
+final request-count evidence. No application routes or database writes were used.
+
+The mounted complete reviews scroll with existing shared typography rather than
+compressing all payload into the static frames. Native confirmation worked, but
+the narrow footer capture and immediate scroll bounds did not establish a fully
+visible settled footer; complete keyboard/zoom/touch acceptance remains pending.
+Authenticated lifecycle receipts, PostgreSQL retention/history authorization and
+full editor/theme acceptance remain pending. These synthetic checks do not prove
+those boundaries. No migration, push or deployment was attempted.
