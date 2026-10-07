@@ -1093,3 +1093,12 @@ contrast, alignment and realistic labels pass review. These close the dedicated
 static Save-state gap; twenty authoring/recovery references are now indexed.
 Static design evidence does not establish runtime authority or persistence. Local
 source/review manifest: /tmp/ossie-text-note-save-state-design-102/summary.json.
+# Authored Demo card references — slice109
+
+Welcome desktop `8_eCrmHPww` / narrow `78Ug4UaIy-` and Finish desktop
+`6vpx9gYLjl` / narrow `SlXDrCouwJ` were personally screenshot reviewed by root.
+One authored title is shared by rail, stage, card and input, with kind secondary.
+Media-free rich body and one explicit CTA fit desktop and narrow layouts; Finish
+requires activation. Fit, spacing, hierarchy, contrast, alignment, realistic copy
+and original octopus branding pass. These static references guide
+[plan109](../plans/109-demo-authored-cards.md); mounted behavior remains pending.

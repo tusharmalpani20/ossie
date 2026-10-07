@@ -46,9 +46,9 @@ Restore/public response contracts. Verify legacy canonical bytes remain exact an
 malformed hybrid/image-free screenshot/card-action rewrites reject. Real native
 browser desktop/narrow checks cover authoring review, playback/action/completion,
 body overflow, keyboard/focus, theme/readiness/error/retirement/recovery states.
-Actual matching Doop references required before UI work; currently only generic
-completion HUhquYwZaT/3hF_pd6RKF and playback7kLrK0qqke/V_P_Ui8sU0 exist. New authored
-editor references are being prepared and screenshot reviewed. Run bun run check
+Actual matching Doop references are required before UI work. The four authored
+card desktop/narrow references are now inspected below; generic completion and
+playback references remain supporting context. Run bun run check
 and small focused local commits. Model prerequisites alone do not establish saved
 card admission, mounted authoring, authenticated persistence or release readiness.
 
@@ -81,3 +81,67 @@ These are static references, not mounted implementation or interaction proof.
 Saved union parsing, hidden-inclusive record ownership/budgets/history, semantic
 creation/recovery/Undo, screenshot-specific operation refusal, copies/media/
 Publish/Restore/public parsing, body/editor/stage/player/analytics remain required.
+
+## Authored card design references
+
+Root personally inspected corrected Welcome desktop `8_eCrmHPww` and narrow
+`78Ug4UaIy-`, and Finish desktop `6vpx9gYLjl` and narrow `SlXDrCouwJ`.
+Fit, spacing, hierarchy, contrast, alignment, realistic workspace copy and original
+octopus branding pass. Rail, selected heading, card and title input use one authored
+title; card kind is secondary. Narrow Content/Action panels retain reachable
+44px footer actions. These are static targets, not mounted authoring acceptance.
+
+Media regression tests reproduce an undefined asset claim and mixed-copy crash
+before explicit card branching. Card-only copies and retained history now require
+no image; mixed copies retain cover/visible screenshot requirements and retained
+hidden screenshots stay claimed. Focused media/cover/copy suite passes11tests and
+56assertions in `/tmp/ossie-card109-media-green.log`. Restore and Publication media
+loops also skip card records; their full saved-card acceptance remains subsequent.
+
+## Saved model and playback integration checkpoint
+
+Screenshot/Card union now crosses visible and retained native decode, independent
+Screen and whole-Demo copies, exact receipt snapshot reads, media references,
+Restore original selection, Publication readiness/media review, public response
+parsing and card playback. Legacy screenshot canonical bytes remain unchanged.
+Cards keep one live owned CTA, rich body and managed lifecycle flag; hidden body
+payloads count toward the canonical budget. Native kind/body ownership and CTA
+geometry/order round trips remain frozen; raw card insertion and body editing are
+still denied. Image replacement refuses cards before modifying native state.
+Screenshot-only UI controls and fixtures now narrow their parent explicitly.
+Card history presents copied safe rich body values and kind without image facts.
+
+The shared stage renders title/body/action in normal flow without image metadata.
+Real isolated GET-only player fixture113 reproduces a card-ready/parent-reset race
+before the fix. Readiness now reports on the next frame without an inline-callback
+effect loop. Keyboard Welcome activation reaches Finish without completing it;
+explicit Finish increments the callback once. Withheld verification disables its
+action. Image API request count remains zero. Fixture113 expires normally and its
+browser is closed; its expired navigation retry is excluded from acceptance.
+Fresh fixture114 on port43329 verifies final semantic surface/shadow/display-font
+styling at1280 and390 widths, explicit keyboard completion and zero media requests.
+Its narrow axe check reports30passes/0violations/0incomplete; page errors are empty.
+This is actual component playback against synthetic client data, not authenticated
+authoring or PostgreSQL acceptance. Full editor/card creation remains pending.
+
+Root affected pure suite passes221tests/1803assertions across28files, with paths
+recorded in `/tmp/ossie-card109-root-affected-files.txt` and results in
+`/tmp/ossie-card109-root-affected-tests.log`. Root focused cross-boundary suite also
+passes84tests/603assertions; media/cover/copy suite passes12tests/61assertions.
+Native ownership review passes103tests/492assertions. Required final `bun run check`
+exits0 on handle89093 in `/tmp/ossie-card109-workspace-final5.log`, retaining existing
+bundle-size warnings. SQL-backed Screen fixture tests were only type-narrowed and
+were not run. A nearby existing publication metadata test still expects a valid
+emoji icon to reject; that stale assertion is reported separately, not weakened.
+
+Remaining: reviewed card creation grammar/store/recovery/Undo chronology, body and
+action editor binding/admission, Add Screen choices and mounted authoring states;
+full history/Publish/Restore/public authenticated acceptance and broader themes,
+overflow, keyboard/zoom/touch/failure coverage. No migration, database mutation or
+push occurred. This checkpoint does not complete optional authored cards.
+
+Owned synthetic fixture114 browser is closed and listener handle15951 exits0 on
+explicit shutdown; fixture113 handle2965 is terminal after its finite expiry.
+No old SQL/browser cohort was restarted. The post-shutdown socket inspection is
+unavailable inside the sandbox; exact owned listener/session completions are the
+cleanup evidence. No private fixture data or credentials enter Git.
