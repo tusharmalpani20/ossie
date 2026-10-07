@@ -249,3 +249,21 @@ the next integration work.
 Required `bun run check` exits0 in `/tmp/ossie-redaction111-runtime-check.log`,
 with existing bundle-size advisories. Local focused checkpoints: `3770943`
 (broker) and `448d163` (shared stage). No remote push or deployment occurs.
+
+## Existing Draft redaction acceptance
+
+Actual HTTP/PostgreSQL plus two authenticated loaded collaboration rooms now prove
+existing Document and Demo Finish selects the exact derivative for one action and
+the legacy original for another. Original action/asset rows and bytes stay intact.
+Exact Finish replay adds no assets, state, History, Audit or actor notification.
+Guarded actor batch Undo/Redo preserves peer summary edits, native inserted unit
+identity and derivative protection in retained Draft/History. Library Delete
+returns409 while that media is retained. Both providers remain authenticated and
+connected through the operations; close messages occur during intentional teardown.
+
+Root run passes2 tests/126 assertions in `/tmp/ossie-existing-redactions-root.log`;
+agent settled evidence is `/tmp/ossie-existing-redactions-final.log`. Final retained
+revisions are1–5 with two inverse receipts and one redaction receipt per cohort.
+All owned providers/services/schemas/media are cleaned. Test checkpoint: `626289e`.
+These use synthetic PNG uploads and actual service inverses, not mounted editor
+Undo or installed browser capture authority. Main database remains unmigrated071.

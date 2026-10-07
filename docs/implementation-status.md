@@ -17,7 +17,9 @@ modeled tests: durable intent before POST, exact GET-only recovery, receipt/dige
 acceptance, pending-work gates and selected Finish reference cleanup. The extension
 broker now dispatches exact trusted Create/Check/derived-preview messages with
 paired authority/record fences. Review UI remains pending,
-as do redaction-specific existing-Draft live-service and wider release acceptance.
+as do mounted editor/installed-extension and wider release acceptance. Real
+existing-Draft Document/Demo HTTP/live-service checks now verify exact derivative
+selection, retained media/history, replay and peer-preserving guarded batch inverses.
 Migration071 has disposable-schema evidence; no deployment or full-application
 completion is claimed. Earlier True Redaction target statements still apply to
 the installed extension review flow.
