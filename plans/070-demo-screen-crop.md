@@ -108,6 +108,43 @@ repair policy is selected here. The helpers are unmounted; server authorization,
 causal receipts, migration/room/actor Undo, UI and player/Publish integration
 remain required. No SQL/listeners/browser fixtures are used for this prerequisite.
 
+### Next server checkpoint: semantic Save/Clear and exact recovery
+
+The bounded server audit confirms the existing whole-Screen watermark includes
+crop presence/value/native Item and removal tombstones, including canonical-equal
+native transactions. Reuse it; keep the original Save anchor immutable. Own
+newer Crop Save/Undo must permit an earlier own inverse using the latest Crop
+family UUID, while affected foreign changes remain a barrier. Unrelated Summary
+does not advance this Screen's watermark.
+
+Add a distinct `demo_screen_crop_operations` receipt table and sibling server
+module/routes, rather than extending immutable image replacement receipts.
+Original Save snapshots differ only in literal optional crop; validate both,
+their canonical digests and actual change. Actor/UUID serialization, fresh
+authority before exact replay, current revision/full Screen review, immutable
+actor-owned inverse source, room lifecycle pin and final lease/session checks
+surround one state/projection/causality/History/Audit/media/receipt transaction.
+Reuse verifiedLibraryScreenshot with authoritative dimensions and existing
+bounded crop projection arithmetic; do not infer a new one-pixel format minimum.
+Exact recovery precedes current generation/loaded-room/original-file fences.
+Request admission precedes streamed body consumption. Register private receipt
+scrubbing in Project purge, retaining actor/UUID tombstones.
+
+Real isolated SQL/live-room checks must establish mixed native identity/geometry
+preservation, Clear versus full-image rectangle, sequential own inverses,
+unrelated Summary survival, affected peer semantic/native equal-value barriers,
+cold/retired-generation replay, UUID conflict, current authority/deletion,
+verified-original failures, raw bypass denial and complete rollback on final
+authority/lease or Audit/receipt failure. Include purge and unchanged old image
+receipts. Root reviews and independently reruns settled checks plus bun run check
+before small local commits; do not overlap actual collaboration lease owners.
+
+This server path is not implemented yet. It preserves all Overlay geometry and
+selects neither pending rectangle clipping option. Controls, matching Doop Crop
+adaptations, actor browser chronology, renderer/player and accepted Guide Publish
+validation remain subsequent integration work; current cropped presentation
+Publish refusal stays until the player path is accepted.
+
 1. Settle excluded-target behavior and screenshot replacement's crop consequence explicitly. Define a strict normalized rectangle and minimum previewable geometry using existing source-coordinate patterns. Legacy absent crop must preserve canonical bytes and existing receipt hashes; no implicit full-image crop is stored. Removing crop omits it again. Draft validation accepts valid presentation geometry without rewriting unrelated data.
 2. Add a narrowly scoped semantic crop operation with full reviewed source/revision, source-linked actor Undo/Redo, frozen exact UUID GET recovery and current authorization before recovery. Migration constraints, replacement snapshots, duplication, native source ownership, room validation, causal fences and readable history must understand optional crop together. Raw collaborative updates cannot bypass the semantic crop boundary. Successful crop and Audit/History/reference updates commit atomically with final session/lease checks. Preserve existing immutable receipt and History payloads.
 3. Reuse shared Dialog/sheet, Button, Field and Input controls. Draw/resize only in an explicit crop mode, with keyboard/numeric alternatives, Escape cancellation and one stage mode active. Review source/result, retained Guide consequences and original-media preservation. Cancel changes no Draft or actor history; confirmation is one meaningful action. Handle loading/image Retry, invalid geometry, stale peer edits, offline reconnect requiring fresh review, unknown Check without resend, generation retirement and access clearing.
