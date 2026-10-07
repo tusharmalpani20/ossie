@@ -95,8 +95,8 @@ separate; successful schema migration is no longer the only database evidence.
 | Media and image editing | [Media Library](../apps/portal/src/MediaLibrary.tsx), [media routes](../apps/portal/server/project-media.ts), annotation/redaction/replacement/attachment services; immutable originals and protected references | Actual recent upload097 and Note121 media conservation complement earlier records; broad failure and release disk-health proof remain. |
 | Browser capture | Popup/background/controller, immediate media/action persistence, Pause/Resume/restart recovery, [capture review](../apps/extension/src/CaptureReview.tsx), new/existing Finish and guarded batch actor Undo/Redo; annotations and explicit True Redaction selection are mounted | Installed native recording/permission/restart flow, supported Retake, complete recents and broader review acceptance remain. Server/controller/component evidence is separately verified in088/110/111. |
 | Document authoring | [DraftEditor](../apps/portal/src/DraftEditor.tsx): all seven block kinds, rich text, Sections, creation/deletion/duplication/order, screenshots/marks/crop/redaction, inline upload, source links, collaboration/actor Undo, retained History/Restore and authenticated language/tag/icon/cover editing | Complete current mixed-feature, App-shell/accessibility/theme/zoom/touch and failure/release acceptance remain; bounded metadata SQL/full-editor proof is verified in108. |
-| Demo authoring | [DemoDraftEditor](../apps/portal/src/DemoDraftEditor.tsx): Chapters/Screens, upload/library/duplication/replacement/order, Guides, CTA, Highlight, Text notes, geometry controls, collaboration/history/Undo, preview/player; [slice109](../plans/109-demo-authored-cards.md) verifies authenticated Welcome/Finish creation/settings, lifecycle, public/private playback and analytics;108 verifies cover editing | Mounted Note editor124/125 has bounded two-account inverse/cleanup evidence. User-authored crop remains incomplete with excluded-target decision unresolved. Broader mixed-overlay distribution, App shell, failures and full theme/accessibility/zoom/touch acceptance remain. |
-| Publish, Links and Embed | Publication services, shared Share dialog, immutable snapshots, public/private media/readers, Link create/expiry/revoke/rename/duplicate, Project collection | Existing085/086 acceptance is incomplete under recorded restrictions. Latest Overlay Publish→Link/Embed→player/analytics still needs actual integrated proof. |
+| Demo authoring | [DemoDraftEditor](../apps/portal/src/DemoDraftEditor.tsx): Chapters/Screens, upload/library/duplication/replacement/order, Guides, CTA, Highlight, Text notes, geometry controls, collaboration/history/Undo, preview/player; [slice109](../plans/109-demo-authored-cards.md) verifies authenticated Welcome/Finish creation/settings, lifecycle, public/private playback and analytics;108 verifies cover editing | Mounted Note editor124/125 has bounded two-account inverse/cleanup evidence. Crop server Save/Clear/inverses/recovery now pass bounded actual SQL checks in070; actor browser controls/player remain incomplete. Guide point retention is accepted; rectangle clipping remains pending. App shell, failures and full theme/accessibility/zoom/touch acceptance remain. |
+| Publish, Links and Embed | Publication services, shared Share dialog, immutable snapshots, public/private media/readers, Link create/expiry/revoke/rename/duplicate, Project collection | Existing085/086 acceptance is incomplete under recorded restrictions. Plan114 now verifies mixed screenshot Overlay Publish→Link/Embed→player/analytics; broader App/Share shell and distribution acceptance remain. |
 | Document exports | [export routes](../apps/portal/server/document-export-routes.ts) and HTML/Markdown/PDF builders: selected source, packaged media, limits/cancel, authorized explicit Download | Current full export pipeline/release validation remains; fresh Markdown entity-like URL regression passes 17 tests / 82 assertions. |
 | Analytics | Both-kind Link/Content/Project collectors and reports, weighted completion, filters/pages, private read permissions | Historical bounded records; fresh current mixed-overlay/public/embed and purge-retention acceptance remain. No extra visitor metrics are required. |
 | Shared appearance and startup | Shared `packages/ui` controls, original branding, six theme/font pairs, separate internal/publication settings; startup configuration, media write probe, health/readiness and font notices | Full cross-product Doop/state/keyboard/200% zoom/theme audit and supported deployment proof remain. |
@@ -127,8 +127,9 @@ separate; successful schema migration is no longer the only database evidence.
    mixed-kind list with component state/width checks in plan105; actual native
    extension/database acceptance remains. Retake is specified “where supported”; do not silently count it as built.
 3. **User-authored Demo crop/fit.** Optional geometry/coordinate compatibility exists;
-   semantic Save/Undo/recovery, controls and playback are incomplete. The excluded-
-   target behavior remains an unresolved decision in plan070.
+   semantic server Save/Clear/inverses/recovery now pass real14/483 with replacement
+   and purge regressions in070. Actor browser controls and playback are incomplete.
+   Guide-point retention is accepted; rectangle clipping remains pending.
 4. **Demo welcome/finish card acceptance.** Slice109 now implements optional
    authored card Screens, rich body creation/editing on original shared XML,
    Welcome action settings and fixed Finish actions. Screen copy confirmation
@@ -210,7 +211,7 @@ bounded component checks are separate from actual database/creation acceptance.
 ## Evidence and ongoing work
 
 Latest required `bun run check` exits 0 in
-/tmp/ossie-mixed-embed-workspace-114.log; that command runs workspace
+/tmp/ossie-crop-server-final-workspace-070.log; that command runs workspace
 typechecks and builds, not the complete test suite. Selected meaningful test and
 runtime evidence is recorded by each slice. Current source audits are retained in
 /tmp/ossie-progress-audit-2026-10-06. Some older raw browser/SQL artifacts are absent

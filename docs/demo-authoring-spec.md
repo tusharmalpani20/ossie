@@ -55,8 +55,9 @@ correction before Publish; do not move it to a crop edge or remove the Guide.
 This supersedes the older general crop-clamping statement for Guide points.
 Original pixels and existing Publications remain unchanged. See the
 [accepted decision](accepted-decisions-2026-10-08.md) and
-[plan070](../plans/070-demo-screen-crop.md); save/editor/player implementation
-remains required.
+[plan070](../plans/070-demo-screen-crop.md); local server Save/Clear and guarded
+inverses now preserve all source geometry with real PostgreSQL/live-room checks.
+Editor/player and Publish correction integration remain required.
 
 ## Overlay types and inspector
 

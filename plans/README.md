@@ -376,3 +376,15 @@ native passive interaction records no Finish, explicit CTA completes once, and
 original bytes/private rows remain unchanged. Owned SQL/media/browser/lease
 resources are retired. Full App shell, remote hosts/TLS and wider design/release
 acceptance remain separate. The complete goal continues with local checkpoints.
+
+## Demo Crop server operations — slice070 continuation
+
+[Plan070](070-demo-screen-crop.md) now mounts semantic server Save/Clear,
+guarded Undo/Redo and exact recovery. Small local commits `a2a5946`/`e1e4203`/
+`103c6ff`/`2a9ea78` cover receipt validation, migration/purge, server integration
+and actual acceptance. Root20/333 shared/helpers/routes, migration1/77, real
+Crop/replacement/purge14/483 and required workspace checks pass. Original bytes,
+all Overlay geometry and native containers survive; peer round trips and failed
+final guards are verified. Owned fixtures/lease are retired; main remains071.
+Actor browser controls/Doop adaptation and player/Publish integration remain, with
+rectangle clipping still pending. The complete goal continues with local commits.

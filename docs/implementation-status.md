@@ -963,4 +963,12 @@ desktop/narrow History component checks pass. Crop changes no longer disappear
 from the diff or claim contain means uncropped. [Plan070](../plans/070-demo-screen-crop.md)
 records the synthetic browser limits. The user now accepts preserving excluded
 Guide points and requiring correction before Publish; rectangle consequences and
-Crop save/editor/player implementation remain separate.
+Crop editor/player implementation remain separate. Local `103c6ff` now mounts
+semantic server Save/Clear/guarded inverses and exact recovery, with migration072/
+receipt contracts in `e1e4203`/`a2a5946` and actual acceptance `2a9ea78`. Root
+real14/483, shared/helper/routes20/333, migration1/77 and required workspace checks
+pass; original geometry/bytes and native containers are retained, foreign peer
+round trips refuse older inverses, and failed final guards/receipts roll back all
+durable changes. Fixtures are independently removed; main stays071. Actor browser
+chronology, Crop controls/Doop adaptation, rendering and Guide Publish repair
+checks remain required, with rectangle clipping still pending. See plan070.

@@ -570,3 +570,23 @@ title proposals and requires explicit fresh review after failure/absence. Saved
 editor entry requires settled native changes and no local proposals; original
 editing pauses during review. Local store and real portal/collaboration acceptance
 are recorded in the plan with precise media, theme and browser coverage limits.
+
+## Semantic Demo Crop server boundary
+
+[Plan070](../plans/070-demo-screen-crop.md) locally implements Crop Save/Clear,
+guarded inverses and exact actor/UUID recovery through the serialized screenshot
+room boundary. Migration072 retains separate crop-only original snapshots and
+immutable causal anchors, with strict optional geometry and complete Project-purge
+tombstones. Image replacement receipts remain unchanged. Fresh authority precedes
+replay; original bytes/dimensions and bounded display arithmetic are checked only
+for new changes. Full reviewed Screen/current revision, latest Crop-family UUID
+and the existing foreign whole-Screen watermark protect inverse ownership.
+
+Encoded state/projection, causal metadata, History/Audit, retained media and receipt
+commit atomically before room fanout, with final lease/session checks. All native
+containers and Overlay geometry survive; unrelated Summary is preserved and
+affected foreign round trips refuse older inverses. Actual SQL/live-room and
+replacement/purge regressions pass14/483; required workspace checks pass. Main
+stays071 until its separately verified upgrade. Browser actor chronology, controls,
+Doop Crop adaptation, renderer/player and Guide Publish repair checks remain;
+rectangle clipping is still pending. No complete Crop UI or release is claimed.

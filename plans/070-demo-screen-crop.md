@@ -1,6 +1,6 @@
 # Demo Screen presentation crop — slice070
 
-Status: verified internal format, coordinate and replacement compatibility preparation. No crop control or user-authored Demo crop ships yet. The whole-application goal remains active.
+Status: verified format/coordinates/History and local semantic server Save/Clear/Undo/Redo/recovery. Crop controls, actor browser integration and player/Publish interpretation remain required. The whole-application goal remains active.
 
 ## Independent readable-History correction — 8 October 2026
 
@@ -144,6 +144,49 @@ selects neither pending rectangle clipping option. Controls, matching Doop Crop
 adaptations, actor browser chronology, renderer/player and accepted Guide Publish
 validation remain subsequent integration work; current cropped presentation
 Publish refusal stays until the player path is accepted.
+
+### Server checkpoint result — 8 October 2026
+
+Local `a2a5946` validates retained Crop receipt/status/history envelopes; `e1e4203`
+adds migration072 with a named strict crop-only snapshot constraint, actor/UUID
+uniqueness and complete private Project-purge tombstones. `103c6ff` mounts the
+authorized semantic API and serialized room Save/Clear/inverse/exact-recovery
+path; `2a9ea78` adds actual PostgreSQL/live-room acceptance. The first mounted
+request fails404 before route integration. No original file is altered or created.
+
+Independent root shared/helper/route checks pass20/333; real migration passes1/77.
+Fresh root Crop plus existing replacement-Crop and mixed Project-purge checks
+pass14/483 (`/tmp/ossie-crop-server-root-070.log`); required final bun run check
+exits0 (`/tmp/ossie-crop-server-final-workspace-070.log`). An earlier typecheck
+overlaps the shared test-first implementation and fails on its then-unsettled
+map type; settled shared/portal and required checks pass. The native suite is
+SQL/socket acceptance, not a mounted browser Crop control.
+
+Member Save preserves the excluded Guide point, all four Overlay geometry/
+payloads, original bytes and native containers. Clear removes the optional field;
+Save's full-image rectangle remains distinct. Sequential own inverse chronology
+preserves unrelated peer Summary and immutable original receipts. Independently
+declared eight History revisions, exact six Crop Audit events and retained media
+claims reconcile. Peer Crop and native Guide-body away/back remain barriers even
+after own Crop round trips. Strict/stale/tenant/member-loss requests refuse;
+cold older-generation exact recovery works without revalidating a missing image.
+New/inverse changes reject missing, corrupt-hash/dimension and unpreviewable
+original geometry. Raw crop bypass rejects. Final lease/session and receipt
+insertion failure roll back state, all causal families, History/Audit/claims and
+room fanout. Purge scrubs every private receipt column.
+
+Independent observers confirm zero owned Crop/migration schemas/media roots,
+the exact mixed-purge schema removed, regression media directories absent and
+zero collaboration lease holders. A similarly named retained plan file initially
+trips the directory observer; its corrected directory-only scan passes without
+deleting that file. Main remains071: migration072 is checked in and exercised only
+in disposable schemas here. Prior populated-schema upgrade/backup is not claimed.
+No browser/listener/SQL test service remains. All commits are local.
+
+Actor chronology/controller, Crop review Doop adaptation, controls, cropped stage/
+Preview/public player and accepted Guide Publish correction checks remain. The
+rectangle clipping/visibility choice is still pending; the server preserves all
+geometry and chooses neither option. Current cropped Publish refusal remains.
 
 1. Settle excluded-target behavior and screenshot replacement's crop consequence explicitly. Define a strict normalized rectangle and minimum previewable geometry using existing source-coordinate patterns. Legacy absent crop must preserve canonical bytes and existing receipt hashes; no implicit full-image crop is stored. Removing crop omits it again. Draft validation accepts valid presentation geometry without rewriting unrelated data.
 2. Add a narrowly scoped semantic crop operation with full reviewed source/revision, source-linked actor Undo/Redo, frozen exact UUID GET recovery and current authorization before recovery. Migration constraints, replacement snapshots, duplication, native source ownership, room validation, causal fences and readable history must understand optional crop together. Raw collaborative updates cannot bypass the semantic crop boundary. Successful crop and Audit/History/reference updates commit atomically with final session/lease checks. Preserve existing immutable receipt and History payloads.
