@@ -23,6 +23,16 @@ The exact environment variable names and defaults should be documented only afte
 
 The implemented True Redaction renderer reads `MEDIA_REDACTION_MAX_DECODED_BYTES` (default `67108864`, minimum `4`), `MEDIA_REDACTION_MAX_FRAMES` (default `1000`), and `MEDIA_REDACTION_TIMEOUT_SECONDS` (default `30`). Values must be positive safe integers. The decoded-byte and frame bounds include expanded animation frames; generated originals and thumbnails each use `MEDIA_MAX_FILE_BYTES`. One renderer runs at a time per server process; a busy renderer returns a scoped service error. These limits protect derivative generation and do not prevent reading an already retained original because today's upload limit is lower. Configuration examples are in [`.env.example`](../.env.example); this runtime configuration does not establish supported self-hosted release readiness.
 
+Database readiness now has a three-second deadline and returns the same generic
+`database_unavailable`503 on timeout. One persistent probe shares SELECT1 across
+concurrent checks. Timeout requests best-effort cancellation once; a stuck query
+keeps its slot until actual settlement, and later checks fail immediately rather
+than accumulating queries. A late result cannot make an expired check ready.
+This bounds the database check, not filesystem stalls or complete service/release
+readiness. Focused promise/cancellation tests do not establish cancellation of a
+real unavailable PostgreSQL connection. The storage and deployment gates below
+remain required.
+
 ## Implemented Document export runtime
 
 HTML, Markdown and PDF share server-process admission and selected-media bounds. `EXPORT_MAX_ASSETS` defaults to `256` (maximum `4096`), `EXPORT_MAX_INPUT_BYTES` to `67108864` (maximum `536870912`), `EXPORT_MAX_OUTPUT_BYTES` to `100663296` (maximum `268435456`), and `EXPORT_MAX_CONCURRENT` to `2` (maximum `16`). These settings require positive safe integers. Preparation returns a scoped error when a bound or admission limit is reached; it does not create a durable job or output in the media root.

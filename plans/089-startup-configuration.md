@@ -73,3 +73,40 @@ finds no actionable defect. Final required bun run check exits0 on39750
 (`/tmp/ossie-readiness-shell-workspace-089.log`), with existing bundle warnings.
 No SQL, listener, migration or deployment ran. Permission/FIFO behavior and
 complete assets/rendering are not established by these tests.
+
+## Bounded ongoing database readiness
+
+Fresh source audit finds `/api/ready` awaits SELECT1 without a deadline; a stalled
+database probe may never return a response. Bound the probe at three seconds and
+retain generic database-unavailable503, existing failure priority and shell check.
+Pass cancellation to the actual Bun query and coalesce concurrent probes so a
+noncooperative query cannot accumulate one new SQL operation per health poll.
+Keep a pending query retained until it really settles, including after timeout;
+do not invent successful cancellation. Tests use noncooperative promises and
+owned synthetic shell files to reproduce the hung response and verify late
+settlement, cancellation and concurrent admission. Installed Bun Query exposes
+cancel(). No SQL connection, mutation, migration, application listener or UI is
+needed; no Doop frame changes apply. Run focused checks, independent review and
+required bun run check. Successful real database cancellation and release remain
+unverified; preserve prior denied operations.
+
+Acceptance: the old boundary leaves the stalled response pending beyond3.5s
+(`/tmp/ossie-readiness-deadline-red-089.log`, 2pass/1fail). The final response
+returns generic503 after3s, aborts its shared probe and requests cancellation
+once. Focused readiness/config checks pass9tests/88assertions
+(`/tmp/ossie-readiness-deadline-final4-089.log`), including concurrent admission,
+retained expired slots, late success/rejection and throwing cancellation. Selected
+negative startup-entry/config/readiness checks pass27tests/212assertions with
+3filtered (`/tmp/ossie-readiness-deadline-final3-089.log`); this selection excludes
+the two new resource-lifecycle tests, covered by the focused suite above, and the
+positive live health check. An earlier test harness blocked on Bun's rejection
+matcher before manual settlement; process2617 was interrupted and excluded from
+acceptance, then handlers were attached directly before settlement.
+
+Independent read-only review finds no blocking source issue. Final required
+`bun run check` exits0 on31213
+(`/tmp/ossie-readiness-deadline-workspace-confirmed-089.log`), with existing
+bundle-size advisories; `git diff --check` passes. No application listener, real
+SQL connection, migration or deployment ran. Filesystem checks are outside the
+database deadline; actual unavailable PostgreSQL cancellation and full release
+acceptance remain unverified.
