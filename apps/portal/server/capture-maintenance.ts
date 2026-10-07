@@ -22,7 +22,7 @@ export async function detachCaptureAssets(tx: TransactionSQL, projectId: string,
   await tx.unsafe(`UPDATE capture_actions SET asset_id=NULL WHERE project_id=$1::ulid${clause}`, values);
 }
 export async function purgeCaptureProject(tx: TransactionSQL, projectId: string) {
-  await tx`UPDATE capture_finish_operations SET project_id=NULL,session_id=NULL,content_id=NULL,proposal_digest=NULL WHERE project_id=${projectId}`;
+  await tx`UPDATE capture_finish_operations SET project_id=NULL,session_id=NULL,content_id=NULL,proposal_digest=NULL,batch_source=NULL WHERE project_id=${projectId}`;
   await tombstoneCaptureOperations(tx, projectId);
   await tx`DELETE FROM media_references WHERE project_id=${projectId} AND reference_kind='capture'`;
   await tx`DELETE FROM capture_actions WHERE project_id=${projectId}`;

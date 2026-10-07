@@ -27,8 +27,7 @@ export function existingCaptureFinishProposal(body: unknown, frozen: unknown) {
     || JSON.stringify(destination.placement) !== JSON.stringify(original.placement))
     throw new ApiError(409, 'The reviewed destination differs from the original capture destination.');
   const actions = reviewedCaptureActions(body.actions);
-  // New-Document annotation support does not widen this unmounted Finish contract.
-  if (actions.some(action => Object.hasOwn(action, 'annotations')))
-    throw new ApiError(422, 'Screenshot annotation review currently requires a new Document.');
+  if (destination.kind === 'demo' && actions.some(action => Object.hasOwn(action, 'annotations') || Object.hasOwn(action, 'includeSourceLink')))
+    throw new ApiError(422, 'Screenshot annotations and source links are supported for captured Document Steps.');
   return { operationId, revision: body.revision, destination, actions };
 }

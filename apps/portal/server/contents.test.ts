@@ -8,6 +8,10 @@ import { createHttpFixture, type Client } from "./http-test-fixture";
 import { createApi } from "./api";
 import { cleanupExpiredCaptures } from "./capture-maintenance";
 import { purgeExpiredProjects } from "./project-maintenance";
+import { authenticatedMutation, type Session } from './core';
+import { startCaptureInTransaction } from './capture-start';
+import { commitExistingCaptureFinish } from './capture-existing-finish';
+import { mediaStorageConfig } from './media-storage';
 
 let fixture: ReturnType<typeof createHttpFixture>; let db: SQL; let root: string;
 beforeAll(async () => { root = await mkdtemp("/tmp/ossie-draft-"); fixture = createHttpFixture({ storageRoot: root }); await fixture.setup(); db = fixture.db; });
@@ -34,9 +38,12 @@ async function setup(label: string) {
   return { actor, org, projectId: created.data.project.id as string };
 }
 const blank = (kind = "document", title = "Synthetic workflow") => ({ operationId: crypto.randomUUID(), kind, title, summary: "A synthetic saved Draft." });
-async function capture(projectId: string, credential: string, kind = "document", count = 2) {
-  const created = await extension(`/projects/${projectId}/capture-sessions`, credential, { operationId: crypto.randomUUID(), kind });
-  expect(created.status).toBe(201); const id = created.data.captureSession.id as string;
+async function capture(projectId: string, credential: string, kind = "document", count = 2, existingSessionId?: string) {
+  let id = existingSessionId;
+  if (!id) {
+    const created = await extension(`/projects/${projectId}/capture-sessions`, credential, { operationId: crypto.randomUUID(), kind });
+    expect(created.status).toBe(201); id = created.data.captureSession.id as string;
+  }
   const actions = [];
   for (let i = 0; i < count; i++) {
     const bytes = await sharp({ create: { width: 32 + i, height: 24 + i, channels: 4, background: i % 2 ? "orange" : "purple" } }).png().toBuffer();
@@ -49,6 +56,89 @@ async function capture(projectId: string, credential: string, kind = "document",
   const current = await extension(`/capture-sessions/${id}`, credential);
   return { id, revision: current.data.captureSession.revision, actions };
 }
+
+for (const kind of ['document', 'demo'] as const) test(`${kind}: existing capture Finish atomically inserts one batch and late owner failure rolls back every write`, async () => {
+  const { actor, projectId } = await setup(`existing-finish-${kind}`), credential = await login(actor.client);
+  const originalCapture = await capture(projectId, credential, kind, 1);
+  const originalFinish = await extension(`/capture-sessions/${originalCapture.id}/finish`, credential,
+    { ...finishProposal(originalCapture, kind), title: `Existing ${kind}` });
+  expect(originalFinish.status).toBe(201);
+  const created = await fixture.request(`/api/contents/${originalFinish.data.content.id}`, actor.client);
+  expect(created.status).toBe(200);
+  const contentId = created.data.content.id as string, draft = created.data.draft;
+  const destination = kind === 'document'
+    ? { type: 'existing' as const, kind, contentId, expectedGeneration: 1, expectedRevision: 1, placement: { sectionId: draft.sections[0].id, previousBlockId: draft.sections[0].blocks[0].id, nextBlockId: null } }
+    : { type: 'existing' as const, kind, contentId, expectedGeneration: 1, expectedRevision: 1, placement: { chapterId: draft.chapters[0].id, previousScreenId: draft.chapters[0].screens[0].id, nextScreenId: null } };
+  const auth = (await db`SELECT s.id::text,s.user_id::text,s.active_organization_id::text,u.name,u.email
+    FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.credential_digest=${digest(credential)} AND s.kind='extension'`)[0] as Session;
+  const instanceId = (await fixture.request('/.well-known/ossie')).data.instance.id as string;
+  const started = await authenticatedMutation(db, auth, tx => startCaptureInTransaction(tx, auth,
+    { projectId, instanceId, origin: fixture.origin }, { operationId: crypto.randomUUID(), destination }, new AbortController().signal));
+  const saved = await capture(projectId, credential, kind, 2, started.captureSession.id as string);
+  const scope = { sessionId: saved.id!, instanceId, origin: fixture.origin }, base = finishProposal(saved, kind);
+  const marks = [{ id: createId(), type: 'highlight' as const, label: 'Retained annotation', x: .1, y: .2, width: .3, height: .2 }];
+  const proposal = { operationId: base.operationId, revision: base.revision, destination,
+    actions: base.actions.map((action, index) => kind === 'document' ? { ...action, annotations: index ? [] : marks, includeSourceLink: false } : action) };
+  const pins = async () => ({
+    content: await db`SELECT to_jsonb(c) row FROM contents c WHERE project_id=${projectId}`,
+    draft: await db`SELECT to_jsonb(d) row FROM content_drafts d WHERE project_id=${projectId}`,
+    history: await db`SELECT to_jsonb(h) row FROM content_history h WHERE project_id=${projectId} ORDER BY id`,
+    audit: await db`SELECT to_jsonb(a) row FROM audit_events a WHERE project_id=${projectId} ORDER BY id`,
+    references: await db`SELECT to_jsonb(r) row FROM media_references r WHERE project_id=${projectId} ORDER BY asset_id,reference_kind,reference_id`,
+    assets: await db`SELECT to_jsonb(m) row FROM media_assets m WHERE project_id=${projectId} ORDER BY id`,
+    actions: await db`SELECT to_jsonb(a) row FROM capture_actions a WHERE session_id=${saved.id} ORDER BY id`,
+    files: await Promise.all((await db`SELECT original_key,thumbnail_key FROM media_assets WHERE project_id=${projectId} ORDER BY id`)
+      .flatMap((row: { original_key: string; thumbnail_key: string }) => [row.original_key, row.thumbnail_key])
+      .map(async (key: string) => createHash('sha256').update(Buffer.from(await Bun.file(`${root}/${key}`).arrayBuffer())).digest('hex'))),
+    capture: await db`SELECT to_jsonb(s) row FROM capture_sessions s WHERE id=${saved.id}`,
+    receipts: await db`SELECT to_jsonb(o) row FROM capture_finish_operations o WHERE project_id=${projectId}`,
+    watermarks: kind === 'document' ? await db`SELECT to_jsonb(w) row FROM document_step_watermarks w WHERE content_id=${contentId} ORDER BY step_id`
+      : await db`SELECT to_jsonb(w) row FROM demo_screen_watermarks w WHERE content_id=${contentId} ORDER BY screen_id`,
+    relatedWatermarks: kind === 'document' ? await db`SELECT to_jsonb(w) row FROM document_screenshot_watermarks w WHERE content_id=${contentId} ORDER BY step_id`
+      : await db`SELECT to_jsonb(w) row FROM demo_guide_watermarks w WHERE content_id=${contentId} ORDER BY guide_id`,
+    project: await db`SELECT revision,updated_at FROM projects WHERE id=${projectId}`,
+  });
+  const before = await pins(), failure = new Error('Owned late lease failure'); let checks = 0;
+  const commit = (owner: () => Promise<void>) => commitExistingCaptureFinish(db, mediaStorageConfig({ storageRoot: root }), auth,
+    scope, proposal, null, owner, new AbortController().signal);
+  await expect(commit(async () => { if (++checks === 3) throw failure; })).rejects.toBe(failure);
+  expect(checks).toBe(3); expect(await pins()).toEqual(before);
+  const result = await commit(async () => {});
+  expect(result.content.id).toBe(contentId); expect(result.content.revision).toBe(2);
+  expect(result.captureSession.state).toBe('finished'); expect(result.update).toBeInstanceOf(Uint8Array);
+  expect(result.batchSource.insertedIds).toHaveLength(2);
+  const detail = await fixture.request(`/api/contents/${contentId}`, actor.client);
+  expect(detail.data.draft.title).toBe(draft.title); expect(detail.data.draft.summary).toBe(draft.summary);
+  const units = kind === 'document' ? detail.data.draft.sections[0].blocks : detail.data.draft.chapters[0].screens;
+  const originals = kind === 'document' ? draft.sections[0].blocks : draft.chapters[0].screens;
+  expect(units[0]).toEqual(originals[0]);
+  expect(units.slice(1).map((unit: { id: string }) => unit.id)).toEqual(result.batchSource.insertedIds);
+  if (kind === 'document') expect(units[1]).toMatchObject({ annotations: marks, sourceUrl: null });
+  else expect(units.slice(1).map((screen: { overlays: { destination: object }[] }) => screen.overlays[0]!.destination)).toEqual([{ type: 'next' }, { type: 'finish' }]);
+  const sealed = await pins();
+  expect(sealed.content).toHaveLength(1); expect(sealed.history).toHaveLength(2); expect(sealed.receipts).toHaveLength(before.receipts.length + 1);
+  expect(sealed.assets).toEqual(before.assets); expect(sealed.actions).toEqual(before.actions); expect(sealed.files).toEqual(before.files);
+  expect(sealed.history[0]).toEqual(before.history[0]);
+  expect(result.batchSource.anchors).toHaveLength(2);
+  if (kind === 'document') expect(result.batchSource.anchors.every((a: { screenshotSequence?: string }) => Number(a.screenshotSequence) > 0)).toBe(true);
+  expect(await db`SELECT asset_id FROM media_references WHERE reference_kind='capture' AND reference_id=${saved.id}`).toHaveLength(0);
+  const replay = await commit(async () => {});
+  expect(replay.recovered).toBe(true); expect(replay.update).toBeNull(); expect(replay.batchSource).toEqual(result.batchSource);
+  expect(await pins()).toEqual(sealed);
+  // The new retained payload must not survive a stripped Project tombstone.
+  await expect((async () => {
+    await db`UPDATE capture_finish_operations SET project_id=NULL,session_id=NULL,content_id=NULL,proposal_digest=NULL
+      WHERE actor_id=${auth.user_id} AND operation_id=${proposal.operationId}`;
+  })()).rejects.toThrow();
+  expect(await pins()).toEqual(sealed);
+  const review = await fixture.request(`/api/projects/${projectId}/lifecycle`, actor.client);
+  expect((await fixture.request(`/api/projects/${projectId}/delete`, actor.client,
+    { revision: review.data.project.revision, dependencies: review.data.dependencies, confirmationName: review.data.project.name })).status).toBe(200);
+  await db`UPDATE projects SET deleted_at=clock_timestamp()-interval '31 days',recovery_deadline=clock_timestamp()-interval '1 day' WHERE id=${projectId}`;
+  expect(await purgeExpiredProjects(db)).toEqual({ purged: 1, failed: 0 });
+  expect((await db`SELECT project_id,session_id,content_id,proposal_digest,batch_source FROM capture_finish_operations
+    WHERE actor_id=${auth.user_id} AND operation_id=${proposal.operationId}`)[0]).toEqual({ project_id: null, session_id: null, content_id: null, proposal_digest: null, batch_source: null });
+});
 function finishProposal(saved: Awaited<ReturnType<typeof capture>>, kind = "document") {
   return { operationId: crypto.randomUUID(), revision: saved.revision, destination: { type: "new", kind }, title: "Reviewed capture", summary: "Reviewed synthetic instructions", actions: saved.actions.map((item, i) => ({ actionId: item.action.id, instruction: `Reviewed action ${i + 1}`, altText: `Synthetic screenshot with button ${i + 1}` })) };
 }

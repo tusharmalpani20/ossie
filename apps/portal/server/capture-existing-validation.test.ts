@@ -69,10 +69,15 @@ test('the existing new-Draft parser preserves its contract and still refuses exi
   expect(finishProposal(legacy)).toEqual({ ...legacy, title: 'New Document', actions: [{ actionId: id(8), instruction: 'Read the source', altText: 'Article references' }, body.actions[1]!] });
   expect(() => finishProposal({ ...legacy, destination: body.destination })).toThrow(ApiError);
 });
-test('new-Document annotations do not widen unmounted existing Finish admission',()=>{
- for(const kind of ['document','demo'] as const){
+test('existing Document Finish copies annotations while Demo rejects annotation/source-link fields',()=>{
+ const marks=[{id:id(9),type:'box' as const,x:0,y:0,width:1,height:1,label:'Whole source'}];
+ const document=proposal('document'), reviewed={...document,actions:document.actions.map(action=>({...action,annotations:marks,includeSourceLink:false}))};
+ const parsed=existingCaptureFinishProposal(reviewed,destination('document'));
+ expect(parsed.actions[0]!.annotations).toEqual(marks);expect(parsed.actions[0]!.annotations).not.toBe(marks);
+ for(const kind of ['demo'] as const){
   const body=proposal(kind);
   for(const annotations of [[],[{id:id(9),type:'box',x:0,y:0,width:1,height:1,label:'Whole source'}]])
    rejects({...body,actions:body.actions.map(action=>({...action,annotations}))},destination(kind));
+  rejects({...body,actions:body.actions.map(action=>({...action,includeSourceLink:false}))},destination(kind));
  }
 });
