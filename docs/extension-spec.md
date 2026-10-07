@@ -154,3 +154,8 @@ controls available on list failure. Item links open the current instance's porta
 Draft; View all opens its Project. Focused tests, workspace checks and bounded
 actual Popup component browser checks pass. Native extension/database integration
 and the broader deferred features remain separate.
+
+
+### Existing Draft capture admission — slice088
+
+The checked existing Document/Demo destination controls, protected worker and Bearer Start/Finish routes are now connected. Finish uses a freshly checked original gap, persists one exact proposal before submission and resolves uncertain outcomes through exact GET without automatic reposting. The complete collaboration service serializes Start/Finish with status checks before streamed bodies; existing capture requires that service. Legacy new capture remains compatible. Real HTTP/PostgreSQL/socket tests, extension tests, workspace checks and desktop/narrow component browser checks pass. Installed extension recording-to-existing-Finish acceptance remains pending; see [plan088](../plans/088-existing-draft-capture.md) for evidence and limits. Earlier new-only descriptions record historical checkpoints.
