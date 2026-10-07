@@ -184,6 +184,41 @@ function finishRecord(): CaptureRecord {
  const value=record();
  return {...value,localState:'finalizing',finish:{operationId:uuid,proposal:{operationId:uuid,revision:1,destination:{type:'new',kind:'document'},title:'Reviewed steps',summary:'',actions:[{actionId:id,instruction:'Open references',altText:'References page'}]}}};
 }
+function redactionFinishRecord(kind:'document'|'demo',existing:boolean):CaptureRecord {
+ const value=existing?bound(kind):record();value.scope.kind=kind;value.localState='finalizing';
+ const actions=[{actionId:id,instruction:'Open references',altText:'References page'}];
+ value.finish={operationId:uuid,proposal:existing
+  ?{operationId:uuid,revision:1,destination:destination(kind),actions}
+  :{operationId:uuid,revision:1,destination:{type:'new',kind},title:'Reviewed capture',summary:'',actions}};
+ return value;
+}
+test('both-kind new/existing frozen Finish retains exact redaction UUID bytes and legacy absence through restart',async()=>{
+ const upper='ABCDEF12-3456-7890-ABCD-EF1234567890';
+ for(const kind of ['document','demo'] as const)for(const existing of [false,true])for(const operation of [upper,undefined]){
+  const f=fake(),store=new CaptureStorage(f.adapter),value=redactionFinishRecord(kind,existing);
+  if(operation!==undefined)Object.assign(value.finish!.proposal.actions[0]!,{redactionOperationId:operation});
+  const original=JSON.stringify(value);await store.save(value,null);
+  Object.assign(value.finish!.proposal.actions[0]!,{redactionOperationId:uuid});
+  const restarted=(await new CaptureStorage(f.adapter).read({restart:true}))!;
+  expect(JSON.stringify(restarted)).toBe(original);
+  expect(Object.hasOwn(restarted.finish!.proposal.actions[0]!,'redactionOperationId')).toBe(operation!==undefined);
+  const writes=f.writes.length;
+  Object.assign(restarted.finish!.proposal.actions[0]!,{redactionOperationId:operation===undefined?upper:upper.toLowerCase()});
+  await expect(store.save(restarted,uuid)).rejects.toThrow('Resolve the original pending operation');
+  expect(JSON.stringify(await store.read())).toBe(original);expect(f.writes.length).toBe(writes);
+ }
+});
+test('malformed or privately overridden frozen redaction selections cannot enter device recovery',async()=>{
+ const operation='abcdef12-3456-7890-abcd-ef1234567890';
+ const invalid=[...([undefined,null,'',0,{},[],operation+'-extra','not-a-uuid'].map(redactionOperationId=>({redactionOperationId}))),
+  {redactionOperationId:operation,assetId:targetId(3)},{redactionOperationId:operation,sourceAssetId:targetId(3)},
+  {redactionOperationId:operation,proposalDigest:'a'.repeat(64)}];
+ for(const kind of ['document','demo'] as const)for(const existing of [false,true])for(const extra of invalid){
+  const f=fake(),store=new CaptureStorage(f.adapter),value=redactionFinishRecord(kind,existing);
+  Object.assign(value.finish!.proposal.actions[0]!,extra);
+  await expect(store.save(value,null)).rejects.toThrow();expect(f.writes).toHaveLength(0);expect(await store.read()).toBeNull();
+ }
+});
 test('ordered annotation Finish proposals survive restart and cannot change during unknown recovery',async()=>{
  const marks=[{id:targetId(21),type:'arrow',x:.8,y:.1,endX:.2,endY:.9,label:'  Follow <this> 🐙  '},
   {id:targetId(22),type:'blur',x:.4,y:.4,width:.2,height:.1,label:'Visual blur'}];

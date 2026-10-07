@@ -1,4 +1,4 @@
-import type { CaptureDestination, DocumentAnnotation } from '@ossie/shared';
+import type { CaptureDestination, CaptureRedactionOperation, CaptureRedactionProposal, DocumentAnnotation } from '@ossie/shared';
 export type CaptureKind = "document" | "demo";
 export type CaptureScope = {
   instanceId: string; origin: string; actorId: string; organizationId: string; projectId: string; kind: CaptureKind;
@@ -27,7 +27,11 @@ export type CaptureFinishProposal = {
   operationId: string; revision: number; destination: Extract<CaptureDestination, { type: "existing" }>;
   actions: CaptureFinishAction[];
 };
-export type CaptureFinishAction = { actionId: string; instruction: string; altText: string; includeSourceLink?: boolean; annotations?: DocumentAnnotation[] };
+export type CaptureFinishAction = { actionId: string; instruction: string; altText: string; includeSourceLink?: boolean; annotations?: DocumentAnnotation[]; redactionOperationId?: string };
+export type CaptureRedactionRecovery = {
+  pending: { operationId: string; proposal: CaptureRedactionProposal } | null;
+  results: CaptureRedactionOperation[];
+};
 export type CaptureRecord = {
   version: 1; scope: CaptureScope; createOperationId: string; serverReceipt: ServerCaptureReceipt | null;
   localState: "paused" | "recording" | "interrupted" | "reviewing" | "finalizing" | "saved";
@@ -35,6 +39,8 @@ export type CaptureRecord = {
   finish: { operationId: string; proposal: CaptureFinishProposal } | null;
   saved: { id: string; kind: CaptureKind; title: string; portalPath: string } | null;
   error: string | null;
+  /** Omission preserves legacy bytes; receipts never authorize a server operation. */
+  redaction?: CaptureRedactionRecovery;
 };
 // A persisted tab number never authorizes recording after worker/browser restart.
 export type PageBinding = { tabId: number; windowId: number; documentId: string; nonce: string };

@@ -70,6 +70,8 @@ export type CaptureSelection = {
   includeSourceLink?: boolean;
   /** Document only; staged marks are frozen when Finish is submitted. */
   annotations?: DocumentAnnotation[];
+  /** Both kinds; the server resolves this receipt against the original action. */
+  redactionOperationId?: string;
 };
 export type CaptureFinishProposal = {
   title: string;

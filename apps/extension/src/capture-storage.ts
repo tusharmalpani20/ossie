@@ -1,4 +1,4 @@
-import { validateCaptureDestination, validateDocumentAnnotations, type CaptureDestination } from '@ossie/shared';
+import { canonicalCaptureRedactionProposal, validateCaptureRedactionOperation, validateCaptureDestination, validateDocumentAnnotations, type CaptureDestination, type CaptureRedactionProposal } from '@ossie/shared';
 import type { CaptureRecord, CaptureMetadata } from "./capture-types";
 import { normalizeInstanceOrigin } from "./instance-origin";
 
@@ -19,6 +19,36 @@ const integer = (value: unknown, min = 1, max = Number.MAX_SAFE_INTEGER) => type
 const date = (value: unknown) => typeof value === "string" && value.length <= 40 && Number.isFinite(Date.parse(value));
 function object(value: unknown, fields: string[], optional: string[] = []): asserts value is Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).some(key => !fields.includes(key) && !optional.includes(key)) || fields.some(key => !Object.hasOwn(value, key))) throw invalid();
+}
+function redactionObject(value: unknown, fields: string[]): asserts value is Record<string, unknown> {
+  object(value, fields);
+  const prototype = Object.getPrototypeOf(value), descriptors = Object.getOwnPropertyDescriptors(value);
+  if ((prototype !== Object.prototype && prototype !== null) || Reflect.ownKeys(value).length !== fields.length
+    || fields.some(key => !descriptors[key]?.enumerable || !('value' in descriptors[key]!))) throw invalid();
+}
+function redactionRecovery(value: unknown, record: Record<string, unknown>) {
+  redactionObject(value, ['pending', 'results']);
+  if (!Array.isArray(value.results) || value.results.length > 200) throw invalid();
+  const session = record.serverReceipt as CaptureRecord['serverReceipt'];
+  if (value.pending !== null) {
+    if (!session || !['active', 'paused'].includes(session.state) || !['reviewing', 'interrupted', 'paused'].includes(String(record.localState))
+      || record.pendingAction !== null || record.finish !== null) throw invalid();
+    redactionObject(value.pending, ['operationId', 'proposal']);
+    if (!uuid(value.pending.operationId)) throw invalid();
+    redactionObject(value.pending.proposal, ['actionId', 'sourceAssetId', 'region', 'confirmation']);
+    try { canonicalCaptureRedactionProposal({ ...(value.pending.proposal as CaptureRedactionProposal), captureSessionId: session.id }); }
+    catch { throw invalid(); }
+  }
+  const actions = new Set<string>(), operations = new Set<string>();
+  for (const result of value.results) {
+    if (!session) throw invalid();
+    redactionObject(result, ['operationId', 'captureSessionId', 'actionId', 'sourceAssetId', 'assetId', 'proposalDigest', 'width', 'height', 'createdAt']);
+    // Persistence checks receipt shape/scope. Only the server can attest the digest and original asset association.
+    const parsed = validateCaptureRedactionOperation(result, { operationId: result.operationId as string,
+      captureSessionId: session.id, actionId: result.actionId as string, sourceAssetId: result.sourceAssetId as string, proposalDigest: result.proposalDigest as string });
+    if (!parsed || actions.has(parsed.actionId) || operations.has(parsed.operationId)) throw invalid();
+    actions.add(parsed.actionId); operations.add(parsed.operationId);
+  }
 }
 function destination(value: { kind: unknown; destination?: unknown }): CaptureDestination {
   try {
@@ -57,7 +87,7 @@ export function pngByteSize(value: unknown) {
   return bytes.length;
 }
 export function validateCaptureRecord(raw: unknown): CaptureRecord {
-  object(raw, ["version", "scope", "createOperationId", "serverReceipt", "localState", "pendingAction", "finish", "saved", "error"]);
+  object(raw, ["version", "scope", "createOperationId", "serverReceipt", "localState", "pendingAction", "finish", "saved", "error"], ["redaction"]);
   if (raw.version !== 1 || !uuid(raw.createOperationId) || !["paused", "recording", "interrupted", "reviewing", "finalizing", "saved"].includes(String(raw.localState)) || !(raw.error === null || text(raw.error, 1000))) throw invalid();
   object(raw.scope, ["instanceId", "origin", "actorId", "organizationId", "projectId", "kind", "instanceLabel", "organizationName", "projectName"], ["destination"]);
   const scope = raw.scope;
@@ -95,9 +125,10 @@ export function validateCaptureRecord(raw: unknown): CaptureRecord {
     if (!uuid(raw.finish.operationId) || proposal.operationId !== raw.finish.operationId || !integer(proposal.revision) || !Array.isArray(proposal.actions) || proposal.actions.length < 1 || proposal.actions.length > 200 || new TextEncoder().encode(JSON.stringify(proposal)).byteLength > 512 * 1024) throw invalid();
     const ids = new Set<string>();
     for (const action of proposal.actions) {
-      object(action, ["actionId", "instruction", "altText"], ["includeSourceLink", "annotations"]);
+      object(action, ["actionId", "instruction", "altText"], ["includeSourceLink", "annotations", "redactionOperationId"]);
       // Presence matters: do not insert a default into an immutable legacy proposal.
       if (Object.hasOwn(action, "includeSourceLink") && (scope.kind !== "document" || typeof action.includeSourceLink !== "boolean")) throw invalid();
+      if (Object.hasOwn(action, "redactionOperationId") && !uuid(action.redactionOperationId)) throw invalid();
       if (Object.hasOwn(action, "annotations")) {
         if (scope.kind !== "document") throw invalid();
         try { validateDocumentAnnotations(action.annotations); } catch { throw invalid(); }
@@ -107,6 +138,11 @@ export function validateCaptureRecord(raw: unknown): CaptureRecord {
     }
   }
   if (raw.finish && raw.pendingAction) throw invalid();
+  if (Object.hasOwn(raw, 'redaction')) {
+    const descriptor = Object.getOwnPropertyDescriptor(raw, 'redaction')!;
+    if (!descriptor.enumerable || !('value' in descriptor)) throw invalid();
+    redactionRecovery(descriptor.value, raw);
+  }
   if (raw.saved !== null) {
     object(raw.saved, ["id", "kind", "title", "portalPath"]);
     if (!id(raw.saved.id) || raw.saved.kind !== scope.kind || !text(raw.saved.title, 255, true) || !text(raw.saved.portalPath, 2048, true) || !(raw.saved.portalPath as string).startsWith("/") || (raw.saved.portalPath as string).startsWith("//") || (raw.saved.portalPath as string).includes("\\")) throw invalid();
@@ -152,6 +188,9 @@ export class CaptureStorage {
       for (const field of ["pendingAction", "finish"] as const) {
         if (previous?.[field] && value[field] && JSON.stringify(previous[field]) !== JSON.stringify(value[field])) throw new CaptureStorageError("Resolve the original pending operation before replacing its proposal.");
       }
+      if (previous?.redaction?.pending && value.redaction?.pending
+        && JSON.stringify(previous.redaction.pending) !== JSON.stringify(value.redaction.pending)) throw new CaptureStorageError("Resolve the original pending operation before replacing its proposal.");
+      if (value.redaction?.pending && JSON.stringify(previous?.redaction?.results ?? []) !== JSON.stringify(value.redaction.results)) throw new CaptureStorageError("Resolve the pending redaction before changing its confirmed results.");
       try { await this.adapter.set({ [CAPTURE_STORAGE_KEY]: value }); }
       catch { throw new CaptureStorageError("Device storage could not save this capture. Capture is paused; the previous durable recovery item remains."); }
     });
