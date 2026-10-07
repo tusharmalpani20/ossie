@@ -69,3 +69,64 @@ Required `bun run check` exits0 on5556
 advisories. `git diff --check` passes. The unrelated capture destination-choice
 test edit is preserved outside these commits. Remote push remains restricted;
 only local checkpoints are claimed.
+
+## Shared drawing and preview geometry
+
+Actual Doop review renders `TwL6wYsiqf`/`ZnfBexRmB-` inspected at420/320:
+selected screenshot precedes annotation entry, instruction and fixed Finish
+actions; the narrow strip scrolls with a visible cue. Also inspected annotation
+selected desktop `12lT_WbCNq`, narrow empty `YkPdO6ZDuh`, loading `jNF-cq6L9k`
+and failed-save `qsAd-GCtcC`: source-relative image tools, accessible labels,
+keyboard alternatives and retained proposals guide reuse. These static frames
+do not prove installed-extension behavior. Current extension has no dedicated
+drawing detail frame; shared annotation anatomy supplies the inner workbench.
+
+Reuse existing portal drawing/overlay/geometry in packages/ui rather than a new
+primitive; preserve portal paths through compatibility exports and centralize
+stage styling. The resized private thumbnail must never supply original source
+dimensions or one-source-pixel keyboard steps. Extend its existing binary GET
+with bounded trusted oriented Media Asset width/height headers and expose only
+those headers to already-allowed extension origins. Legacy clients can ignore
+them; an older server may still supply a viewable preview but editing requires
+checked original geometry. No new media route or authority. Keep generic failures
+and final authorization checks before returning pixels/metadata. Test actual
+owned thumbnail files at callback-backed route and actual transport boundaries,
+without SQL/listener; then mount local staged review and run browser acceptance.
+
+Private preview geometry now passes12tests/146assertions together with existing
+annotation geometry/rendering checks
+(`/tmp/ossie-capture-preview-shared-stage-focused-110.log`). Actual owned resized
+WebP bytes are retained, trusted1600x900 source headers stay separate from480x270
+preview dimensions, invalid metadata/actor/action/live state and final session loss
+withhold results. Actual transport accepts complete bounded dimensions, retains
+legacy total absence and rejects partial/noncanonical/out-of-bound headers. The
+transport test first fails because metadata was discarded
+(`/tmp/ossie-capture-preview-geometry-red-110.log`). Independent read-only review
+finds no blocking issue; preview-only CORS exposure is source-reviewed, not covered
+by the new route fixture. No actual SQL, migration or production listener ran.
+
+The portal stage/overlay/geometry and reusable rendering CSS now live in
+packages/ui, with original portal paths re-exporting the same implementation.
+No second annotation primitive or dependency was introduced. Owned GET-only
+fixture126 imports the actual portal shim/shared stage. Its preparation builds
+fail on a stale Sharp import, Bun/esbuild service termination and fixture-only
+Tailwind resolution; corrected Node build70948 exits0. No acceptance is claimed
+from failed builds. Actual desktop1280 and narrow320 browser renders show the
+four tools, retained highlight and source-relative overlay. Native ArrowRight
+moves x from0.1 to0.10069444444444445 (=1/1440); Shift+ArrowDown moves y from0.2
+to0.2111111111111111 (=10/900). At320px the stage area is280px and its scrolling
+image client/content widths both276px; controls wrap. These scoped renders align
+with the inspected inner annotation anatomy, not the full extension workbench.
+Screenshots are `/tmp/ossie-shared-stage-126-desktop.png` and
+`/tmp/ossie-shared-stage-126-narrow.png`. The attempted axe command fails because
+its socket directory is read-only; no accessibility clearance is claimed.
+
+Fixture126 browser closes normally; exact owned static listener14824 stops with
+exit0 and remains terminal. The initial sandboxed listen fails EPERM; the approved
+owned finite loopback fixture serves GET-only files, no application routes or SQL.
+Final required `bun run check`40703 exits0
+(`/tmp/ossie-capture-preview-shared-stage-workspace-110.log`), with existing bundle
+advisories. Drawing controls still need mounting in actual CaptureReview with
+strict preview readiness, labels/Undo/local Apply and Finish confirmation; source
+dimensions are not yet consumed there. True Redaction/retake and authenticated
+extension-to-database acceptance remain subsequent work.

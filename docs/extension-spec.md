@@ -26,6 +26,12 @@ queued reads and sends a separate copy of the durable proposal. Focused native,
 server-input and recovery checks pass; review drawing controls are not mounted,
 and actual extension/PostgreSQL acceptance, True Redaction and retake remain.
 This transport checkpoint does not complete extension image review.
+The private thumbnail response additionally supplies bounded original image
+dimensions for upcoming drawing controls. Transport preserves them separately
+from resized WebP bytes; older-server omission remains view-compatible. Portal
+drawing/overlay/geometry now use shared packages/ui implementations. Focused
+checks and scoped synthetic shared-stage desktop/narrow keyboard checks pass;
+CaptureReview does not yet consume this geometry or mount drawing controls.
 
 The extension records a browser journey for a Document or screenshot Demo. Each accepted click/capture action is saved immediately to the connected instance and its Project Media Library; Finish finalizes the Draft. A user may point the extension at any compatible Ossie deployment, including a self-hosted one, but it holds **one connected instance at a time**. Sign out before connecting to another origin. One capture session belongs to **one instance, one Organization, and one Project** from start to finish or discard. Changing connection must never move pending capture data.
 
