@@ -69,10 +69,13 @@ export function DemoScreenDeleteDialog({ projectId, draft, screenId, state, stal
       .finally(() => { busy.current = false; if (alive.current) setWorking(false); });
   }
   return <Dialog open onOpenChange={open => { if (!open && !locked && !busy.current) onClose(); }}>
-    <DialogContent className="demo-screen-move-dialog demo-screen-delete-dialog" initialFocus={heading} showCloseButton={!locked}
+    <DialogContent className="demo-screen-move-dialog demo-screen-delete-dialog demo-lifecycle-dialog" initialFocus={heading} showCloseButton={!locked}
       finalFocus={() => confirmed.current ? false : trigger.current?.isConnected && trigger.current.getClientRects().length ? trigger.current : document.getElementById("demo-selected-heading")}>
-      <DialogTitle ref={heading} tabIndex={-1}>{state.unknown ? "Screen deletion awaiting confirmation" : cardKind ? `Delete ${cardKind === "welcome" ? "Welcome" : "Finish"} card?` : "Delete this Screen?"}</DialogTitle>
-      <DialogDescription>{state.unknown ? "The outcome is unknown. Check this exact attempt before another change or dismissal." : `Remove “${selected.title}” from the Working Draft.`}</DialogDescription>
+      <div className="demo-lifecycle-header">
+        <DialogTitle ref={heading} tabIndex={-1}>{state.unknown ? "Screen deletion awaiting confirmation" : cardKind ? `Delete ${cardKind === "welcome" ? "Welcome" : "Finish"} card?` : "Delete this Screen?"}</DialogTitle>
+        <DialogDescription>{state.unknown ? "The outcome is unknown. Check this exact attempt before another change or dismissal." : `Remove “${selected.title}” from the Working Draft.`}</DialogDescription>
+      </div>
+      <div className="demo-lifecycle-scroll">
       <div className={`demo-deletion-snapshots${!locked && needsReview && current ? " demo-deletion-comparing" : ""}`}>
         {describe(snapshot, selected, state.unknown ? "Last confirmed before request" : "Reviewed Screen")}
         {!locked && needsReview && current && describe(draft, current, "Current Screen for fresh review")}
@@ -90,8 +93,10 @@ export function DemoScreenDeleteDialog({ projectId, draft, screenId, state, stal
       {!locked && revision === null && !needsReview && current && error && <Button variant="neutral" disabled={stale} onClick={() => void prepare()}>Review current Screen</Button>}
       {stale && <p role="status">This review belongs to an earlier Draft. Resolve any unknown outcome before reopening.</p>}
       {(error || state.error) && <p className="form-error" role="alert">{error || state.error}</p>}
-      {state.unknown && <Button disabled={state.pending} onClick={onCheck}>Check Screen deletion outcome</Button>}
-      <div className="demo-dialog-actions"><Button variant="neutral" disabled={locked} onClick={onClose}>Cancel</Button>
+      </div>
+      <div className="demo-dialog-actions demo-lifecycle-actions">
+        {state.unknown && <Button className="demo-lifecycle-check" disabled={state.pending} onClick={onCheck}>Check Screen deletion outcome</Button>}
+        <Button variant="neutral" disabled={locked} onClick={onClose}>Cancel</Button>
         <Button variant="danger" disabled={locked || stale || needsReview || revision === null || !current} onClick={submit}>{state.pending || working ? state.unknown ? "Checking deletion…" : revision === null ? "Reviewing Screen…" : "Deleting Screen…" : cardKind ? "Delete card" : "Delete Screen"}</Button></div>
     </DialogContent>
   </Dialog>;

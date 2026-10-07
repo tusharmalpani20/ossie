@@ -86,10 +86,13 @@ export function DemoScreenDuplicateDialog({ projectId, draft, screenId, state, s
     }
     function choose(placement: DemoScreenPlacement) { setTo(placement); setRevision(null); setError(''); onReview(); }
     return <Dialog open onOpenChange={open => { if (!open && !locked && !busy.current) onClose(); }}>
-        <DialogContent className="demo-screen-move-dialog demo-screen-delete-dialog" initialFocus={heading} showCloseButton={!locked}
+        <DialogContent className="demo-screen-move-dialog demo-screen-delete-dialog demo-lifecycle-dialog" initialFocus={heading} showCloseButton={!locked}
             finalFocus={() => confirmed.current ? false : trigger.current?.isConnected && trigger.current.getClientRects().length ? trigger.current : document.getElementById('demo-selected-heading')}>
-            <DialogTitle ref={heading} tabIndex={-1}>{state.unknown ? 'Copy not confirmed' : needsReview ? 'Source or position changed' : cardKind?`Duplicate ${cardKind === 'welcome' ? 'Welcome' : 'Finish'} card?`:'Duplicate Screen?'}</DialogTitle>
-            <DialogDescription>{state.unknown ? 'The retained proposal may already be saved. Check its exact outcome before continuing.' : cardKind?'Copy this card and its owned action into a reviewed Chapter position.':'Copy this Screen and its visible Overlays into a reviewed Chapter position.'}</DialogDescription>
+            <div className="demo-lifecycle-header">
+              <DialogTitle ref={heading} tabIndex={-1}>{state.unknown ? 'Copy not confirmed' : needsReview ? 'Source or position changed' : cardKind?`Duplicate ${cardKind === 'welcome' ? 'Welcome' : 'Finish'} card?`:'Duplicate Screen?'}</DialogTitle>
+              <DialogDescription>{state.unknown ? 'The retained proposal may already be saved. Check its exact outcome before continuing.' : cardKind?'Copy this card and its owned action into a reviewed Chapter position.':'Copy this Screen and its visible Overlays into a reviewed Chapter position.'}</DialogDescription>
+            </div>
+            <div className="demo-lifecycle-scroll">
             <div className="demo-move-positions">{describeGap(snapshot, to, 'Reviewed destination')}{!locked && needsReview && candidate && describeGap(draft, candidate, 'Current position for fresh review')}</div>
             <div className="demo-move-controls"><label>Destination Chapter<Select value={to.chapterId} items={snapshot.chapters.map(chapter => ({ value: chapter.id, label: chapter.title }))}
                 disabled={locked || stale || needsReview || !connected} onValueChange={id => { if (id) choose(demoScreenDuplicationGap(snapshot, id, 0)); }}>
@@ -117,8 +120,10 @@ export function DemoScreenDuplicateDialog({ projectId, draft, screenId, state, s
             {!mediaReady && !locked && <p role="status">{cardKind?"Waiting for the full card preview before duplicating.":"The original screenshot is not ready. Use its Retry action above; duplication needs an available image."}</p>}
             {stale && <p role="status">This review belongs to an earlier Draft. Resolve any unknown outcome before reopening.</p>}
             {(error || state.error) && <p className="form-error" role="alert">{error || state.error}</p>}
-            {state.unknown && <Button disabled={state.pending} onClick={onCheck}>Check duplication status</Button>}
-            <div className="demo-dialog-actions"><Button variant="neutral" disabled={locked} onClick={onClose}>Cancel</Button>
+            </div>
+            <div className="demo-dialog-actions demo-lifecycle-actions">
+                {state.unknown && <Button className="demo-lifecycle-check" disabled={state.pending} onClick={onCheck}>Check duplication status</Button>}
+              <Button variant="neutral" disabled={locked} onClick={onClose}>Cancel</Button>
                 <Button disabled={locked || stale || !connected || needsReview || revision === null || unavailable || !mediaReady} onClick={submit}>{preparing ? 'Reviewing source…' : state.unknown ? state.pending ? 'Checking duplication…' : cardKind?'Duplicate card':'Duplicate Screen' : state.pending || working ? cardKind?'Duplicating card…':'Duplicating Screen…' : cardKind?'Duplicate card':'Duplicate Screen'}</Button></div>
         </DialogContent>
     </Dialog>;
