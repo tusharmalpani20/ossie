@@ -479,8 +479,9 @@ Project purge. Real PostgreSQL tests cover populated targets, exact recovery,
 late rollback, source conservation and private receipt purge. The command requires
 the caller to reserve the original room tail. Shared exact batch validation now
 checks copied payloads, ordered identities/anchors and original capture grammar;
-recovery binds saved scope and fences to the original Finish proposal. Live fanout
-and single actor batch Undo remain required before HTTP/UI admission.
+recovery binds saved scope and fences to the original Finish proposal. Original
+room service methods now serialize Finish/inverses and fan out committed deltas.
+Single actor batch history intake remains required before HTTP/UI admission.
 The shared batch inverse preparer now validates original contiguous gaps, full
 retained payloads and managed Screen/Guide ownership, then hides/restores the whole
 unit on scratch state while retaining every native container. Demo guards inspect
@@ -489,8 +490,10 @@ reader now checks original actor/generation, latest inverse and immutable peer
 causal anchors, verifies restore media and writes one atomic state/History/Audit/
 receipt result. Migration069 strips private inverse fields on purge. Real SQL
 checks include both-kind round trips, concurrent retry, final owner rollback and
-production equal-value native peer barriers. Room/HTTP delivery and actor history
-intake remain required; the scratch preparer grants no authority.
+production equal-value native peer barriers. Room delivery now uses the shared
+tail, lifecycle pin and lease, with two-socket checks for both content kinds.
+HTTP delivery and actor history intake remain required; the scratch preparer
+grants no authority.
 See plan088 for current verification; historical preparation statements below
 describe the earlier checkpoints.
 

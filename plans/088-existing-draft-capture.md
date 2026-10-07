@@ -277,6 +277,57 @@ remain gated. Full hidden-parent/screenshot-peer, missing-media restoration and
 actual lease/socket race acceptance remain required beyond these bounded checks.
 No UI/publication/push/deployment changes occur. Unrelated chooser edits are preserved.
 
+## Original room delivery plan — 2026-10-07
+
+Route existing Finish and batch inverse/status service methods through the existing
+room tail and lease. Freeze Finish scope/complete body and inverse proposals before
+waiting. Settle loading/unloading, pin a loaded Document through SQL and fanout, and
+apply the committed delta only after success with store hooks skipped. Cold Finish
+may use saved source; new inverses require a loaded room, while exact cold recovery
+remains read-only. Both-kind real SQL/two-socket checks must prove convergent batches,
+single Undo/Redo, exact retries without duplicate persistence, retained native
+containers and owned teardown. HTTP routes and actor history intake stay gated.
+
+Original-room service methods now reserve the shared tail, settle loading/unloading,
+pin a loaded Document through SQL/fanout and apply only the durable delta with store
+hooks skipped. Finish freezes scope/body before queueing; batch inverse proposals
+are copied through their canonical parser before waiting. The Finish command also
+checks its returned Content id/revision inside SQL, preserving explicit types for
+fanout rather than using unchecked casts. Cold Finish and exact cold inverse replay
+remain supported; fresh cold inverses require reconnect. No HTTP gate is relaxed.
+
+Final real SQL/authenticated Hocuspocus acceptance passes4 tests/194 assertions
+in `/tmp/ossie-capture-room-088-disposal-typed-final.log`. Document and Demo Finish
+reach both peers; whole-batch Undo/Redo preserve exact native maps/nested containers/
+Guides and unrelated peer summary edits. Exact Finish/inverse retries and status
+cause no duplicate SQL persistence or socket update. Cold Finish loads correctly
+later, new cold inverse refuses, and exact inverse recovery survives replacement
+of only this newly owned service. Holding the original room tail while mutating
+caller scope/destination/review proves the queued Finish uses its original copies.
+
+Root separately reruns the four runtime cases successfully (4/154 before the final
+connection assertions, `/tmp/ossie-capture-room-root-final.log`). Root source review
+replaces a meaningless missing Screen overlays field check with exact overlayOrder/
+Guide identities and reference comparisons. An initial test expected nonexistent
+Finish stateBase64; authoritative saved SQL bytes provide the correct comparison.
+Initial typechecks expose generic Content result typing; the transaction now checks
+and returns explicit id/revision. The connection status assertion uses the actual
+WebSocketStatus enum. Those initial setup/type failures are not passing evidence.
+
+All eight providers prove connected/authenticated/synced with no pending changes or
+earlier close callbacks immediately before intentional disposal. Each code4003
+closure diagnostic follows its explicit disposal marker; local provider source
+confirms destroy emits awareness removal before detach. No ongoing operation closes
+its tested connection. Seven owned schemas/media roots are independently confirmed
+absent. No retained fixture is restarted. Required final-source `bun run check`
+exits0 on handle34475 (`/tmp/ossie-capture-room-workspace-final.log`); final test
+source also passes portal typecheck12379. Bundle advisories remain; whitespace passes.
+
+Actor-bound receipt notification/read, one-entry chronological editor intake and
+HTTP/extension admission remain required. These service/socket checks are not native
+portal/installed-extension UI acceptance or complete lease-loss/loading/disconnect
+race coverage. No UI/public Link/publication/push/deployment change occurs here.
+
 ## First independent checkpoint
 
 Implement a shared Document capture insertion preparation kernel on encoded scratch state. Validate all1..200 reviewed inputs and exact visible Section previous/next gap before adding anything. Reuse captured Step payload grammar, add fresh managed nodes and ordered IDs together, preserve all pre-existing native identity/source, include hidden records in aggregate limits and validate final encoded/canonical bounds. Return the prepared state and inserted identities for the later atomic server receipt, not a claimed persisted outcome. No SQL/API/UI is wired by this checkpoint. Meaningful tests cover middle/end/empty gaps, rich native data preservation, changed/hidden gaps, malformed capture geometry/source and aggregate retained limits.
