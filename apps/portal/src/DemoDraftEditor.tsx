@@ -546,14 +546,14 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
         </aside>
         <div className="demo-editor-stage">
           <h2 id="demo-selected-heading" tabIndex={-1}>{screen?.title ?? (active?.id === chapter?.id ? chapter?.title : active?.title)}</h2>
-          {screen && <p className="content-meta">Chapter {(draft.chapters.indexOf(chapter!) + 1)} · Screen {orderedScreens.findIndex(candidate => candidate.id === screen.id) + 1} of {orderedScreens.length} · Screenshot {screen.width} × {screen.height}</p>}
+          {screen && <p className="content-meta">Chapter {(draft.chapters.indexOf(chapter!) + 1)} · Screen {orderedScreens.findIndex(candidate => candidate.id === screen.id) + 1} of {orderedScreens.length} · {'cardKind' in screen ? `${screen.cardKind === 'welcome' ? 'Welcome' : 'Finish'} card · No image` : `Screenshot ${screen.width} × ${screen.height}`}</p>}
           {active?.id === chapter?.id && <p className="content-meta">Chapter {draft.chapters.indexOf(chapter!) + 1} of {draft.chapters.length} · {chapter!.screens.length ? `${chapter!.screens.length} Screens` : "No Screens"}</p>}
           <div className="demo-stage-actions">
           {screen && <Button ref={addGuideTrigger} disabled={insertionDisabled || loadedScreen !== screen.id} onClick={openGuidePlacement}>Add Guide</Button>}
           {screen && <Button ref={addHighlightTrigger} disabled={insertionDisabled||loadedScreen!==screen.id} onClick={openHighlightPlacement}>Add Highlight</Button>}
           {screen && <Button ref={addNoteTrigger} disabled={insertionDisabled || loadedScreen !== screen.id} onClick={openNotePlacement}>Add Text note</Button>}
           {screen && <Button ref={addCtaTrigger} disabled={insertionDisabled || loadedScreen !== screen.id} onClick={openCtaPlacement}>Add CTA</Button>}
-          {screen && <Button variant="neutral" disabled={insertionDisabled} onClick={openReplacement}>Replace screenshot</Button>}
+          {screen && !('cardKind' in screen) && <Button variant="neutral" disabled={insertionDisabled} onClick={openReplacement}>Replace screenshot</Button>}
           {screen && <Button variant="neutral" disabled={insertionDisabled} onClick={openDuplication}>Duplicate Screen</Button>}
           {screen && <Button variant="neutral" disabled={orderingUnavailable} onClick={openMove}>Move Screen</Button>}
           {screen && <Button variant="danger" disabled={insertionDisabled} onClick={openScreenDeletion}>Delete Screen</Button>}
@@ -607,7 +607,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
           onCancel={cancelCtaPlacement} onReview={()=>setCtaReview(true)} /> : guidePlacement ? <DemoGuidePlacementPanel point={guidePlacement.point} disabled={moving || !collaboration.connected || !collaboration.synced || loadedScreen !== guidePlacement.screenId}
           onCancel={cancelGuidePlacement} onReview={() => setGuideReview(true)} /> : <section className="workspace-card demo-inspector"><h2>{screen?.id === active?.id ? "Screen details" : active?.id === chapter?.id ? "Chapter details" : active?.title}</h2>
           {active?.id === "draft" && <DraftCoverEditor saved={collaboration.getCover()} cover={cover} projectId={receipt.content.projectId} disabled={moving || collaboration.stale || collaboration.invalidLabels || collaboration.pending > 0 || Object.keys(proposals).length > 0 || guidePosition.dirty || guideAppearance.dirty || destinationDirty || !!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings || !collaboration.sourceReady || !!collaboration.error || publication.blocked || publication.overlayOpen || stagedDialogOpen} onFailure={mediaFailure} />}
-          {cta && <div className="content-note"><strong>CTA · {cta.title}</strong><p>{cta.accessibleText}</p><p>Source rectangle: X {cta.rect.x*100}% · Y {cta.rect.y*100}% · Width {cta.rect.width*100}% · Height {cta.rect.height*100}%</p><p>Style: {cta.style} · {describeDemoGuideDestination(draft,cta.id).choice} · {describeDemoGuideDestination(draft,cta.id).target}</p><p>Button text and accessible name save automatically. Preview follows this button’s saved action.</p></div>}
+          {cta && <div className="content-note"><strong>CTA · {cta.title}</strong><p>{cta.accessibleText}</p>{screen && !('cardKind' in screen) && <p>Source rectangle: X {cta.rect.x*100}% · Y {cta.rect.y*100}% · Width {cta.rect.width*100}% · Height {cta.rect.height*100}%</p>}<p>Style: {cta.style} · {describeDemoGuideDestination(draft,cta.id).choice} · {describeDemoGuideDestination(draft,cta.id).target}</p><p>Button text and accessible name save automatically. Preview follows this button’s saved action.</p></div>}
           {(overlay?.type === "highlight" || overlay?.type === "text") && <DemoRetainedGuideReview draft={draft} guide={overlay} />}
           {active?.fields.map(field => {
             const key = labelKey(field.path), id = `demo-label-${key.replaceAll(":", "-")}`;
@@ -648,8 +648,8 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
           {textNote && <Button variant="danger" disabled={insertionDisabled} onClick={openNoteDeletion}>Delete Text note</Button>}
           {highlight && <Button id={`demo-edit-highlight-${highlight.id}`} ref={editHighlightTrigger} variant="neutral" disabled={insertionDisabled||loadedScreen!==screen?.id} onClick={openHighlightSettings}>Edit Highlight</Button>}
           {highlight && <Button variant="danger" disabled={insertionDisabled} onClick={openHighlightDeletion}>Delete Highlight</Button>}
-          {cta && <Button ref={editCtaTrigger} variant="neutral" disabled={insertionDisabled||loadedScreen!==screen?.id} onClick={openCtaSettings}>Edit position &amp; action</Button>}
-          {cta && <Button variant="danger" disabled={insertionDisabled} onClick={openCtaDeletion}>Delete CTA</Button>}
+          {cta && screen && !('cardKind' in screen) && <Button ref={editCtaTrigger} variant="neutral" disabled={insertionDisabled||loadedScreen!==screen?.id} onClick={openCtaSettings}>Edit position &amp; action</Button>}
+          {cta && screen && !('cardKind' in screen) && <Button variant="danger" disabled={insertionDisabled} onClick={openCtaDeletion}>Delete CTA</Button>}
           {!guide && guidePosition.error && <p className="form-error" role="alert">{guidePosition.error}</p>}
           {navigation && <DemoNavigationIssues draft={draft} issues={navigation.issues} />}
           {screen && <div className="demo-overlay-summary">{screen.overlays.length ? <><strong>Overlays</strong>

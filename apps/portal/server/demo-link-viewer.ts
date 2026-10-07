@@ -26,13 +26,13 @@ export async function assertDemoLinkActive(tx: TransactionSQL, scope: DemoLinkVi
 export async function demoLinkViewerMedia(tx: TransactionSQL, storage: MediaStorage, scope: DemoLinkViewerScope,
   assetId: string, variant: 'original' | 'thumbnail' | 'metadata') {
   const copy = await readStoredDemoPublication(tx, scope, scope.publicationId);
-  const screens = copy.draft.chapters.flatMap(chapter => chapter.screens).filter(screen => screen.assetId === assetId);
+  const screens = copy.draft.chapters.flatMap(chapter => chapter.screens).filter(screen => !('cardKind' in screen) && screen.assetId === assetId);
   if (!screens.length) throw unavailable();
   const claim = (await tx`SELECT asset_id FROM media_references WHERE project_id=${scope.projectId} AND asset_id=${assetId}
     AND reference_kind='publication' AND reference_id=${scope.publicationId}`)[0];
   if (!claim) throw unavailable();
   const asset = await verifiedLibraryScreenshot(tx, storage, scope.projectId, assetId);
-  if (screens.some(screen => screen.width !== asset.width || screen.height !== asset.height)) throw unavailable();
+  if (screens.some(screen => 'cardKind' in screen || screen.width !== asset.width || screen.height !== asset.height)) throw unavailable();
   if (variant === 'metadata') {
     await assertDemoLinkActive(tx, scope);
     return Response.json({ asset: { id: assetId, mimeType: asset.mimeType, width: asset.width, height: asset.height } },

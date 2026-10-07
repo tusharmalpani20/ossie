@@ -1,4 +1,4 @@
-import { DRAFT_MAX_ACTIONS, DRAFT_MAX_CANONICAL_BYTES, DRAFT_BODY_MAX_CHARACTERS, validateCanonicalDraftBody, validateDemoTextNoteInput, validateDemoGuideDestination, validateDemoHighlightSave, validateDocumentCrop, validateDraftCover, type DemoDraft } from "@ossie/shared";
+import { DRAFT_MAX_ACTIONS, DRAFT_MAX_CANONICAL_BYTES, DRAFT_BODY_MAX_CHARACTERS, validateCanonicalDraftBody, validateDemoCardInput, validateDemoTextNoteInput, validateDemoGuideDestination, validateDemoHighlightSave, validateDocumentCrop, validateDraftCover, type DemoDraft } from "@ossie/shared";
 import { ApiError } from "./api";
 
 function exact(value: unknown, keys: string[]): Record<string, unknown> {
@@ -93,10 +93,22 @@ export function validateDemoPublicationDraft(raw: unknown): asserts raw is DemoD
     const chapter = exact(item, ["id", "title", "screens"]); id(chapter.id); label(chapter.title, 255);
     for (const item of list(chapter.screens)) {
       if (++screens > DRAFT_MAX_ACTIONS) throw Error("The saved Demo could not be confirmed.");
-      const screen = exact(item, ["id", "title", "assetId", "altText", "width", "height", "fit", "overlays", ...(Object.hasOwn(item as object, "crop") ? ["crop"] : [])]);
-      id(screen.id); id(screen.assetId, false); label(screen.title, 1000); label(screen.altText, 1000);
-      if (screen.fit !== "contain" || [screen.width, screen.height].some(value => !Number.isSafeInteger(value) || Number(value) < 1 || Number(value) > 32768)) throw Error("The saved Demo could not be confirmed.");
-      if (Object.hasOwn(screen, "crop")) validateDocumentCrop(screen.crop);
+      const card = !!item && typeof item === "object" && Object.hasOwn(item, "cardKind");
+      const screen = exact(item, card ? ["id", "title", "cardKind", "body", "overlays"] : ["id", "title", "assetId", "altText", "width", "height", "fit", "overlays", ...(item && typeof item === "object" && Object.hasOwn(item, "crop") ? ["crop"] : [])]);
+      id(screen.id);
+      if (card) {
+        const actions = list(screen.overlays, 1);
+        if (actions.length !== 1) throw Error("The saved Demo could not be confirmed.");
+        const action = exact(actions[0], ["id", "type", "title", "accessibleText", "rect", "trigger", "enabled", "destination", "style"]);
+        const rect = exact(action.rect, ["x", "y", "width", "height"]);
+        if (action.type !== "cta" || action.trigger !== "click" || action.enabled !== true || rect.x !== 0 || rect.y !== 0 || rect.width !== 1 || rect.height !== 1) throw Error("The saved Demo could not be confirmed.");
+        // Guard through the shared card grammar without replacing saved literals.
+        validateDemoCardInput({cardKind:screen.cardKind,title:screen.title,body:screen.body,action:{title:action.title,accessibleText:action.accessibleText,style:action.style,destination:action.destination}});
+      } else {
+        id(screen.assetId, false); label(screen.title, 1000); label(screen.altText, 1000);
+        if (screen.fit !== "contain" || [screen.width, screen.height].some(value => !Number.isSafeInteger(value) || Number(value) < 1 || Number(value) > 32768)) throw Error("The saved Demo could not be confirmed.");
+        if (Object.hasOwn(screen, "crop")) validateDocumentCrop(screen.crop);
+      }
       for (const item of list(screen.overlays)) {
         if (++overlays > DRAFT_MAX_ACTIONS) throw Error("The saved Demo could not be confirmed.");
         if (item && typeof item === "object" && "type" in item && item.type === "text") {

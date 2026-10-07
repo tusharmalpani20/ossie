@@ -1,3 +1,4 @@
+import { requireScreenshot } from "./test-demo-screenshot";
 import { test, expect } from "bun:test";
 import * as Y from "yjs";
 import type { HocuspocusProvider } from "@hocuspocus/provider";
@@ -197,8 +198,7 @@ test("Screen insertion freezes Library input/dimensions/revision and checks lost
     expect(posts).toBe(1);
     expect(gets).toBe(1);
     expect(
-      (decodeDraft(Y.encodeStateAsUpdate(f.doc)) as DemoDraft).chapters[0]!
-        .screens[0]!.width,
+      requireScreenshot((decodeDraft(Y.encodeStateAsUpdate(f.doc)) as DemoDraft).chapters[0]!.screens[0]!).width,
     ).toBe(800);
   } finally {
     c.destroy();

@@ -1,0 +1,11 @@
+.demo-card-stage {
+ width:100%; min-height:22rem; padding:clamp(1.25rem,4vw,2rem);
+ border:2px solid var(--border); border-radius:var(--radius); background:var(--surface);
+ color:var(--foreground); box-shadow:var(--shadow);
+ display:flex; flex-direction:column; justify-content:center; align-items:flex-start; gap:1.5rem;
+ overflow-wrap:anywhere;
+}
+.demo-card-stage h2 {font-size:clamp(1.5rem,3vw,2.25rem); line-height:1.15; margin:0; font-family:var(--font-display); font-weight:700;}
+.demo-card-stage-body {width:100%;}
+.demo-card-stage button,.demo-card-stage>a {max-width:100%; min-height:44px; white-space:normal; height:auto;}
+@media(max-width:640px) {.demo-card-stage {min-height:12rem; gap:1rem;}}

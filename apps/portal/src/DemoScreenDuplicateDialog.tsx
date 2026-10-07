@@ -57,7 +57,7 @@ export function DemoScreenDuplicateDialog({ projectId, draft, screenId, state, s
         return <div className="demo-reviewed-gap demo-deletion-snapshot"><strong>{label}</strong><h3 className="demo-guide-body">{screen.title}</h3>
             <div className="demo-deletion-media"><DemoScreenStage projectId={projectId} screen={screen} resetKey={key} onFailure={onFailure}
                 onReady={trackReady ? (_id, ready) => setLoadedKey(previous => ready ? key : previous === key ? null : previous) : undefined} />
-                <div><p>Same original image · {screen.width} × {screen.height} · Fit: contain</p><p><strong>Screenshot description:</strong> <span className="demo-guide-body">{screen.altText}</span></p></div></div>
+                {!("cardKind" in screen) && <div><p>Same original image · {screen.width} × {screen.height} · Fit: contain</p><p><strong>Screenshot description:</strong> <span className="demo-guide-body">{screen.altText}</span></p></div>}</div>
             {screen.overlays.length ? <><strong>{screen.overlays.length} visible {screen.overlays.length === 1 ? 'Overlay' : 'Overlays'}, copied in order</strong>
                 <ol>{screen.overlays.map(guide => <li key={guide.id}><DemoRetainedGuideReview draft={value} guide={guide} /></li>)}</ol></> : <p>No visible Overlays to copy. The new Screen will contain the screenshot only.</p>}
         </div>;

@@ -1,4 +1,5 @@
 import { isDocumentIcon } from "./document-icon";
+import {materializeDemoCardScreen} from './demo-card-model';
 import {DRAFT_BODY_MAX_CHARACTERS} from './draft-body-validation';
 import {validateDemoGuideDestination} from './demo-guide-destination';
 import * as Y from "yjs";
@@ -299,6 +300,7 @@ function demoOverlayKeys(overlay: Y.Map<unknown>) {
 }
 export function materializeDemoScreen(id: string, value: unknown, overlayRecords: Y.Map<unknown>): DemoScreen {
   const candidate = map(value);
+  if (candidate.has('cardKind')) return materializeDemoCardScreen(id, candidate, overlayRecords);
   const screen = map(value, ["id", "title", "assetId", "altText", "width", "height", "fit", "overlayOrder", ...(candidate.has("deleted") ? ["deleted"] : []), ...(candidate.has("crop") ? ["crop"] : [])]);
   literal(screen.get("id"), draftId(id)); literal(screen.get("fit"), "contain");
   if (screen.has("deleted") && typeof screen.get("deleted") !== "boolean") return invalidDraft();
@@ -447,7 +449,9 @@ export function materializeDraft(doc: Y.Doc): Draft {
     }
     const visitScreen = (screenId: string) => {
       const candidate = map(screenRecords.get(screenId));
-      const screen = node(screenId, screenRecords, ["title", "assetId", "altText", "width", "height", "fit", "overlayOrder", ...(candidate.has("deleted") ? ["deleted"] : []), ...(candidate.has("crop") ? ["crop"] : [])]);
+      const screen = node(screenId, screenRecords, candidate.has('cardKind')
+        ? ['title','cardKind','body','overlayOrder','deleted']
+        : ["title", "assetId", "altText", "width", "height", "fit", "overlayOrder", ...(candidate.has("deleted") ? ["deleted"] : []), ...(candidate.has("crop") ? ["crop"] : [])]);
       usedScreens.add(screenId);
       for (const overlayId of ordered(screen.get("overlayOrder"), overlayRecords)) {
         const guide = map(overlayRecords.get(overlayId));

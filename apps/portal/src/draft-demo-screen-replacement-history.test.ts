@@ -1,3 +1,4 @@
+import { requireScreenshot } from "./test-demo-screenshot";
 import { expect, test } from "bun:test";
 import * as Y from "yjs";
 import { ActorDraftUndo, buildCaptureDraft, createId, decodeDraft, replaceDemoScreenImage, restoreDemoScreenImage, type DemoDraft, type DemoScreenReplacementOperation } from "@ossie/shared";
@@ -7,7 +8,7 @@ function fixture() {
   const doc = new Y.Doc();
   Y.applyUpdate(doc, buildCaptureDraft("demo", "Demo", "", [{ assetId: createId(), width: 800, height: 600, instruction: "Captured", altText: "Workspace", sourceUrl: null, click: { x: .25, y: .75 } }]).state);
   const actor = new ActorDraftUndo(doc), history = new DraftSessionHistory(actor, () => {});
-  const screen = () => (decodeDraft(Y.encodeStateAsUpdate(doc)) as DemoDraft).chapters[0]!.screens[0]!;
+  const screen = () => requireScreenshot((decodeDraft(Y.encodeStateAsUpdate(doc)) as DemoDraft).chapters[0]!.screens[0]!);
   let revision = 1;
   function replace(keepGuides: boolean) {
     const result = replaceDemoScreenImage(doc, screen().id, screen(), { assetId: createId(), altText: "Changed workspace", width: 360, height: 640, fit: "contain", keepGuides }, {});

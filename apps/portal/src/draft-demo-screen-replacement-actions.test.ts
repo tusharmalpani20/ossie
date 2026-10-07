@@ -1,9 +1,9 @@
 import { test, expect } from "bun:test";
-import type { DemoDraft, DemoScreen } from "@ossie/shared";
+import type { DemoDraft, DemoScreenshotScreen } from "@ossie/shared";
 import { createDraftDemoScreenReplacementActions } from "./draft-demo-screen-replacement-actions";
 function fixture() {
   const calls: string[] = [],
-    screen = { id: "source" } as DemoScreen,
+    screen: DemoScreenshotScreen = { id: "source", title: "Source", assetId: "asset", altText: "Source image", width: 800, height: 600, fit: "contain", overlays: [] },
     draft = { kind: "demo", chapters: [] } as unknown as DemoDraft,
     operation = { screenId: "source" };
   const room = {

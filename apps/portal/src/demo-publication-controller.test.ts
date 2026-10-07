@@ -1,3 +1,8 @@
+import type { DemoScreen, DemoScreenshotScreen } from '@ossie/shared';
+function requireScreenshot(screen: DemoScreen): DemoScreenshotScreen {
+  if ('cardKind' in screen) throw Error('Expected captured Screenshot fixture');
+  return screen;
+}
 import { requireGuide } from "../../../packages/shared/src/test-demo-guide";
 import { expect, test } from 'bun:test';
 import { buildCaptureDraft, createId, demoPublicationReadiness, type DemoDraft, type DemoPublicationOperation, type DemoPublicationReview } from '@ossie/shared';
@@ -11,7 +16,7 @@ async function fixture(change?:(draft:DemoDraft)=>void, defaultTransport = false
  const source={generation:2,revision:7,draftDigest:await hash(draft)};
  const review:DemoPublicationReview={content:{id:contentId,projectId,kind:'demo',title:draft.title,generation:2,revision:7},draft,source,
   readiness:demoPublicationReadiness(draft),canPublish:true,latestPublication:null,changedSincePublication:null};
- for(const chapter of draft.chapters)for(const screen of chapter.screens)if(screen.crop){review.readiness.ready=false;review.readiness.issues.push({code:'presentation-unavailable',location:{field:'crop',chapterId:chapter.id,screenId:screen.id},assetId:screen.assetId});}
+ for(const chapter of draft.chapters)for(const screen of chapter.screens)if(!("cardKind" in screen)&&screen.crop){review.readiness.ready=false;review.readiness.issues.push({code:'presentation-unavailable',location:{field:'crop',chapterId:chapter.id,screenId:screen.id},assetId:screen.assetId});}
  let current:typeof source|null={...source},online=true,readable=true,canPublish=true,actor:string|null=actorId,onChange=()=>{};
  const calls:{path:string;body:unknown;signal:AbortSignal|undefined}[]=[];
  let handler:(path:string,body?:unknown,options?:{signal:AbortSignal})=>Promise<unknown>=async()=>structuredClone(review);
@@ -36,7 +41,7 @@ test('freezes reviewed Demo source and actor UUID before callbacks, submits once
 
 test('Demo navigation issues and crop blockers require exact local locations and cannot authorize Publish',async()=>{
  for(const kind of ['missing','cycle','crop'] as const){
-  const f=await fixture(d=>{const s=d.chapters[0]!.screens[0]!;if(kind==='crop')s.crop={x:.1,y:.1,width:.8,height:.8};else requireGuide(s.overlays[0]!).destination={type:'screen',screenId:kind==='cycle'?s.id:createId()};});
+  const f=await fixture(d=>{const s=requireScreenshot(d.chapters[0]!.screens[0]!);if(kind==='crop')s.crop={x:.1,y:.1,width:.8,height:.8};else requireGuide(s.overlays[0]!).destination={type:'screen',screenId:kind==='cycle'?s.id:createId()};});
   expect(await f.controller.review()).toEqual(f.review);expect(await f.controller.publish()).toBeNull();expect(f.calls).toHaveLength(1);
   const bad=structuredClone(f.review);Object.assign(bad.readiness.issues[0]!.location,{screenId:createId()});
   f.setHandler(async()=>bad);expect(await f.controller.review()).toBeNull();expect(f.controller.view.review).toBeNull();
@@ -45,13 +50,13 @@ test('Demo navigation issues and crop blockers require exact local locations and
 
 test('rejects malformed Draft, wrong scope, counts, canonical SHA and omitted or forged navigation issues',async()=>{
  for(const kind of ['scope','count','digest','draft-extra','duplicate-id','issues','crop-omitted'] as const){
-  const f=await fixture(kind==='issues'?d=>{requireGuide(d.chapters[0]!.screens[0]!.overlays[0]!).destination={type:'screen',screenId:createId()};}:kind==='crop-omitted'?d=>{d.chapters[0]!.screens[0]!.crop={x:0,y:0,width:1,height:1};}:undefined);
+  const f=await fixture(kind==='issues'?d=>{requireGuide(requireScreenshot(d.chapters[0]!.screens[0]!).overlays[0]!).destination={type:'screen',screenId:createId()};}:kind==='crop-omitted'?d=>{requireScreenshot(d.chapters[0]!.screens[0]!).crop={x:0,y:0,width:1,height:1};}:undefined);
   const bad=structuredClone(f.review);
   if(kind==='scope')bad.content.projectId=createId();
   if(kind==='count')bad.readiness.counts.overlayCount++;
   if(kind==='digest')bad.draft.summary='Unreviewed content';
-  if(kind==='draft-extra'){Object.assign(bad.draft.chapters[0]!.screens[0]!,{unexpected:true});bad.source.draftDigest=await hash(bad.draft);}
-  if(kind==='duplicate-id'){bad.draft.chapters[0]!.screens[0]!.id=bad.draft.chapters[0]!.id;bad.source.draftDigest=await hash(bad.draft);}
+  if(kind==='draft-extra'){Object.assign(requireScreenshot(bad.draft.chapters[0]!.screens[0]!),{unexpected:true});bad.source.draftDigest=await hash(bad.draft);}
+  if(kind==='duplicate-id'){requireScreenshot(bad.draft.chapters[0]!.screens[0]!).id=bad.draft.chapters[0]!.id;bad.source.draftDigest=await hash(bad.draft);}
   if(kind==='issues'||kind==='crop-omitted'){bad.readiness.issues=[];bad.readiness.ready=true;}
   f.setHandler(async()=>bad);expect(await f.controller.review()).toBeNull();expect(await f.controller.publish()).toBeNull();expect(f.calls).toHaveLength(1);
  }

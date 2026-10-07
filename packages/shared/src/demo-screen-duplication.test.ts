@@ -9,6 +9,7 @@ function fixture() {
     Y.applyUpdate(doc, buildCaptureDraft('demo', 'Demo', '', [{ assetId: createId(), width: 800, height: 600, instruction: 'Guide', altText: 'Image', sourceUrl: null, click: { x: .25, y: .75 } }]).state);
     const draft = () => decodeDraft(Y.encodeStateAsUpdate(doc)) as DemoDraft;
     const source = draft().chapters[0]!.screens[0]!, chapterId = draft().chapters[0]!.id;
+    if ('cardKind' in source) throw Error('Expected screenshot');
     const root = doc.getMap('draft'), screens = root.get('screens') as Y.Map<Y.Map<unknown>>, guides = root.get('overlays') as Y.Map<Y.Map<unknown>>;
     const placement = { chapterId, previousScreenId: source.id, nextScreenId: null };
     return { doc, draft, source, screens, guides, placement };
@@ -28,6 +29,7 @@ test('duplication copies exact payload into independent managed native container
             const id = createId(); createDemoGuide(f.doc, id, { title: 'Other', accessibleText: 'Other', point: { x: 0, y: 1 }, destination }, { screenId: f.source.id, previousGuideId: previous, nextGuideId: null }, {}); previous = id;
         }
         const original = f.draft().chapters[0]!.screens[0]!, newId = createId(), ids = original.overlays.map(() => createId());
+        if ('cardKind' in original) throw Error('Expected screenshot');
         const result = duplicateDemoScreen(f.doc, newId, original.id, ids, f.placement, {});
         const expected: DemoScreen = { ...original, id: newId, overlays: original.overlays.map((g, i) => {if(g.type!=="guide")throw Error("Guide required");return ({ ...g, id: ids[i]!, destination: i === 0 ? { type: 'screen' as const, screenId: newId } : g.destination });}) };
         expect(result).toEqual({ screen: expected, placement: f.placement });

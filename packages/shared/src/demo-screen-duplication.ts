@@ -3,6 +3,7 @@ import type { DemoOverlay, DemoScreen } from './draft-types';
 import { DRAFT_MAX_ACTIONS, DRAFT_MAX_STATE_BYTES, draftId, invalidDraft, materializeDraft } from './draft-validation';
 import { DocumentMoveConflict } from './document-ordering';
 import { cloneNativeValue } from './native-value-clone';
+import {createDemoCardNative} from './demo-card-model';
 import { validateDemoScreenPlacement, type DemoScreenPlacement } from './demo-screen-operations';
 
 /** Copy materialized content without initial-input normalization or shared nested objects. */
@@ -12,10 +13,7 @@ export function copiedDemoScreen(source: DemoScreen, newScreenId: string, newGui
     const oldIds = new Set([draftId(source.id), ...source.overlays.map(guide => draftId(guide.id))]);
     const freshIds = [newScreenId, ...newGuideIds.map(draftId)];
     if (new Set(freshIds).size !== freshIds.length || freshIds.some(id => oldIds.has(id))) return invalidDraft();
-    return {
-        id: newScreenId, title: source.title, assetId: source.assetId, altText: source.altText,
-        width: source.width, height: source.height, fit: source.fit,
-        overlays: source.overlays.map((guide, index): DemoOverlay => {
+    const overlays = source.overlays.map((guide, index): DemoOverlay => {
             if (guide.type === 'text') return {id:newGuideIds[index]!,type:'text',title:guide.title,body:structuredClone(guide.body),rect:{...guide.rect},enabled:true};
             if (guide.type === 'highlight') return { id:newGuideIds[index]!, type:'highlight', title:guide.title, tooltip:guide.tooltip,
                 rect:{...guide.rect}, style:guide.style, intensity:guide.intensity, color:guide.color, enabled:true };
@@ -29,7 +27,15 @@ export function copiedDemoScreen(source: DemoScreen, newScreenId: string, newGui
                 destination,
                 ...(guide.appearance && (guide.appearance.placement !== 'auto' || !guide.appearance.pointerVisible) ? { appearance: { ...guide.appearance } } : {}),
             };
-        }),
+        });
+    if ('cardKind' in source) {
+        const action=overlays[0];
+        if(overlays.length!==1 || !action || action.type!=='cta') return invalidDraft();
+        return {id:newScreenId,title:source.title,cardKind:source.cardKind,body:structuredClone(source.body),overlays:[action]};
+    }
+    return {
+        id: newScreenId, title: source.title, assetId: source.assetId, altText: source.altText,
+        width: source.width, height: source.height, fit: source.fit, overlays,
         ...(source.crop ? { crop: { ...source.crop } } : {}),
     };
 }
@@ -68,7 +74,7 @@ function insertCopy(doc: Y.Doc, screen: DemoScreen, sourceIds: string[], placeme
     doc.transact(() => {
         for (const [i, guide] of screen.overlays.entries()) guides.set(guide.id, guideMap(guide, screen.id, guides.get(sourceIds[i]!)!));
         const order = new Y.Array<string>(); order.push(screen.overlays.map(guide => guide.id));
-        screens.set(screen.id, new Y.Map<unknown>([
+        screens.set(screen.id, 'cardKind' in screen ? createDemoCardNative(screen).screen : new Y.Map<unknown>([
             ['id', screen.id], ['title', new Y.Text(screen.title)], ['assetId', screen.assetId], ['altText', new Y.Text(screen.altText)],
             ['width', screen.width], ['height', screen.height], ['fit', screen.fit], ['overlayOrder', order], ['deleted', false],
             ...(screen.crop ? [['crop', { ...screen.crop }] as [string, unknown]] : []),

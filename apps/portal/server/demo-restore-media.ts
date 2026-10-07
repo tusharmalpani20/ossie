@@ -21,8 +21,10 @@ export async function verifyDemoRestoreMedia(tx: TransactionSQL, storage: MediaS
   if (snapshot.draft.cover) locations.set(snapshot.draft.cover.assetId, []);
   // Native retained records include hidden Screens and hidden Chapter children.
   // Each distinct original is decoded once, but every recorded geometry is checked.
-  for (const record of snapshot.screens)
+  for (const record of snapshot.screens) {
+    if ('cardKind' in record.screen) continue;
     locations.set(record.screen.assetId, [...(locations.get(record.screen.assetId) ?? []), record]);
+  }
   const missing: DemoRestoreMedia["missing"] = [];
   for (const [assetId, screens] of [...locations].sort(([a], [b]) => a.localeCompare(b))) {
     let available = false;
@@ -32,7 +34,7 @@ export async function verifyDemoRestoreMedia(tx: TransactionSQL, storage: MediaS
     if (claim) {
       try {
         const original = await verifiedLibraryScreenshot(tx, storage, projectId, assetId);
-        available = screens.every(record => record.screen.width === original.width && record.screen.height === original.height);
+        available = screens.every(record => !('cardKind' in record.screen) && record.screen.width === original.width && record.screen.height === original.height);
       } catch { /* Return only authorized Screen labels, never storage paths. */ }
     }
     if (!available) missing.push({ assetId, screenTitles: [...(snapshot.draft.cover?.assetId === assetId ? ["Demo cover"] : []), ...screens.map(label)] });

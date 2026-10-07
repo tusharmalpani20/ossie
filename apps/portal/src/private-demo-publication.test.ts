@@ -1,3 +1,8 @@
+import type { DemoScreen, DemoScreenshotScreen } from '@ossie/shared';
+function requireScreenshot(screen: DemoScreen): DemoScreenshotScreen {
+  if ('cardKind' in screen) throw Error('Expected captured Screenshot fixture');
+  return screen;
+}
 import { requireGuide } from "../../../packages/shared/src/test-demo-guide";
 import { expect, test, spyOn } from 'bun:test';
 import { buildCaptureDraft, createId, demoPublicationReadiness, type DemoDraft, type DemoPublication } from '@ossie/shared';
@@ -32,7 +37,7 @@ test('rejects foreign, altered, extra metadata and all source/count/publisher mi
 });
 test('rejects corrupt canonical bytes, strict grammar, navigation and literal crop even with matching SHA',async()=>{
  for(const kind of ['digest','extra','duplicate','broken','no-finish','crop','missing-start','title'] as const){
-  const f=await fixture(),d=f.detail.draft,s=d.chapters[0]!.screens[0]!;
+  const f=await fixture(),d=f.detail.draft,s=requireScreenshot(d.chapters[0]!.screens[0]!);
   if(kind==='digest')d.summary='Changed bytes';if(kind==='extra')Object.assign(s,{hidden:false});if(kind==='duplicate')s.id=d.chapters[0]!.id;
   if(kind==='broken')requireGuide(s.overlays[0]!).destination={type:'screen',screenId:createId()};if(kind==='no-finish')requireGuide(s.overlays[0]!).destination={type:'screen',screenId:s.id};
   if(kind==='crop')s.crop={x:0,y:0,width:1,height:1};if(kind==='missing-start')d.chapters.unshift({id:createId(),title:'Empty',screens:[]});if(kind==='title')d.title='Other title';
@@ -51,7 +56,7 @@ test('freezes expected metadata before ignored transport, abort settles and late
 });
 
 test('derives distinct originals and all counts locally rather than trusting matching metadata',async()=>{
- const f=await fixture(),draft=f.detail.draft,first=draft.chapters[0]!.screens[0]!;
+ const f=await fixture(),draft=f.detail.draft,first=requireScreenshot(draft.chapters[0]!.screens[0]!);
  const second=structuredClone(first);second.id=createId();second.overlays[0]!.id=createId();
  draft.chapters[0]!.screens.push(second);
  const digest=await publicationDraftDigest(JSON.stringify(draft));

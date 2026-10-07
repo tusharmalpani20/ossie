@@ -1,3 +1,8 @@
+import type { DemoScreen, DemoScreenshotScreen } from '@ossie/shared';
+function requireScreenshot(screen: DemoScreen): DemoScreenshotScreen {
+  if ('cardKind' in screen) throw Error('Expected captured Screenshot fixture');
+  return screen;
+}
 import {expect,test} from 'bun:test';
 import * as Y from 'yjs';
 import {buildCaptureDraft,createId} from '@ossie/shared';
@@ -62,7 +67,7 @@ test('replacement Audit distinguishes retained CTA removal/restore without chang
     const f=fixture();try{
         const draft=collaborationScratch(f.state().state).draft;
         if(draft.kind!=='demo')throw Error('Expected Demo');
-        const mixed=draft.chapters[0]!.screens[0]!,empty={...mixed,overlays:[]},guideOnly={...mixed,overlays:mixed.overlays.filter(overlay=>overlay.type==='guide')};
+        const mixed=requireScreenshot(draft.chapters[0]!.screens[0]!),empty={...mixed,overlays:[]},guideOnly={...mixed,overlays:mixed.overlays.filter(overlay=>overlay.type==='guide')};
         expect(JSON.stringify(demoReplacementOverlaySummary(guideOnly,empty))).toBe('{"guidesRemoved":1,"guidesRestored":0,"keepGuides":false}');
         expect(demoReplacementOverlaySummary(mixed,empty)).toEqual({guidesRemoved:1,guidesRestored:0,keepGuides:false,ctasRemoved:1});
         expect(demoReplacementOverlaySummary(empty,mixed)).toEqual({guidesRemoved:0,guidesRestored:1,keepGuides:false,ctasRestored:1});

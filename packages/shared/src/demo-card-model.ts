@@ -1,15 +1,13 @@
 import * as Y from 'yjs';
-import type {DemoCta,DemoGuideDestination,DraftBody} from './draft-types';
+import type {DemoCardKind,DemoCardScreen,DemoGuideDestination,DraftBody} from './draft-types';
 import {draftId,draftString,invalidDraft,materializeDemoCta} from './draft-validation';
 import {validateDemoCtaInput} from './demo-cta-lifecycle';
 import {draftBodyToNative,validateCanonicalDraftBody} from './draft-body-canonical';
 import {materializeDraftBody} from './draft-body-validation';
 
-export type DemoCardKind='welcome'|'finish';
+export type {DemoCardKind,DemoCardScreen} from './draft-types';
 export type DemoCardActionInput={title:string;accessibleText:string;style:'primary'|'neutral';destination:DemoGuideDestination};
 export type DemoCardInput={cardKind:DemoCardKind;title:string;body:DraftBody;action:DemoCardActionInput};
-/** Separate prerequisite contract; saved Draft admission remains screenshot-only until integration. */
-export type DemoCardScreen={id:string;title:string;cardKind:DemoCardKind;body:DraftBody;overlays:[DemoCta]};
 const rect={x:0,y:0,width:1,height:1} as const;
 function plainData(value:unknown):Record<string,unknown>{
  if(!value||typeof value!=='object'||Array.isArray(value))return invalidDraft();

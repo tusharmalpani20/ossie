@@ -1,4 +1,5 @@
-import { nativeTextNoteBoundary } from "./draft-demo-text-note-boundary";
+import { frozenDemoNativeValue, nativeTextNoteBoundary } from "./draft-demo-text-note-boundary";
+import {materializeDemoCardScreen} from '@ossie/shared';
 import * as Y from "yjs";
 
 function identity(value: Y.AbstractType<any>) {
@@ -79,6 +80,7 @@ function retainedGuide(map: Y.Map<unknown>) {
   };
 }
 function retained(value: unknown): unknown {
+  if(value instanceof Y.XmlFragment||value instanceof Y.XmlText)return frozenDemoNativeValue(value);
   if (value instanceof Y.Map)
     return {
       identity: identity(value),
@@ -206,6 +208,18 @@ export function nativeDemoBoundary(doc: Y.Doc) {
         const title = map.get("title"),
           alt = map.get("altText"),
           order = map.get("overlayOrder");
+        if(map.has('cardKind')){
+          materializeDemoCardScreen(id,map,overlays);
+          return {
+            id,map:identity(map),title:identity(title as Y.Text),order:identity(order as Y.Array<string>),
+            ids:(order as Y.Array<string>).toArray(),ownership:runs(order as Y.Array<string>),managed:true,deleted:map.get('deleted'),
+            cardKind:{value:map.get('cardKind'),item:identityItem(map._map.get('cardKind'))},
+            // Card prose editing is a later admission checkpoint. Full XML
+            // ownership forbids native inverses of presently frozen body edits.
+            body:{item:identityItem(map._map.get('body')),value:frozenDemoNativeValue(map.get('body'))},
+            hidden:map.get('deleted')===true?retained(map):undefined,
+          };
+        }
         if (
           !(title instanceof Y.Text) ||
           !(alt instanceof Y.Text) ||

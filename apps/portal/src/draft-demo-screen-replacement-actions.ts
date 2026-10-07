@@ -60,6 +60,7 @@ export function createDraftDemoScreenReplacementActions(
       revision: number,
       dimensions: { width: number; height: number },
     ) {
+      if ("cardKind" in screen) throw new Error("Cards do not have screenshots to replace.");
       const room = prepare(),
         operation = await room.demoScreenReplacements.replace(
           screenId,

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { demoNavigation, type DemoDraft, type DemoScreen } from '@ossie/shared';
+import { demoNavigation, type DemoDraft, type DemoScreen, type DemoScreenshotScreen } from '@ossie/shared';
 import { Button } from '@ossie/ui/components/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@ossie/ui/components/dialog';
 import { Field } from '@ossie/ui/components/field';
@@ -29,8 +29,8 @@ export function DemoScreenReplaceDialog({ draft, projectId, screenId, state, sta
     const [error, setError] = useState(''), [altError, setAltError] = useState(''), [readyAsset, setReadyAsset] = useState<string | null>(null);
     const alive = useRef(true), busy = useRef(false), confirmed = useRef(false);
     const heading = useRef<HTMLHeadingElement>(null), altInput = useRef<HTMLTextAreaElement>(null), trigger = useRef(document.activeElement as HTMLElement | null);
-    const source = snapshot.chapters.flatMap(chapter => chapter.screens).find(screen => screen.id === screenId);
-    const current = draft.chapters.flatMap(chapter => chapter.screens).find(screen => screen.id === screenId);
+    const source = snapshot.chapters.flatMap(chapter => chapter.screens).find((screen): screen is DemoScreenshotScreen => screen.id === screenId && !("cardKind" in screen));
+    const current = draft.chapters.flatMap(chapter => chapter.screens).find((screen): screen is DemoScreenshotScreen => screen.id === screenId && !("cardKind" in screen));
     const changed = demoScreenReplacementReviewKey(snapshot, screenId) !== demoScreenReplacementReviewKey(draft, screenId);
     const locked = working || state.pending || state.unknown, needsReview = changed || state.conflict;
     const destination = source && selected ? demoScreenReplacementPreview(source, {assetId:selected.id, altText:alt, width:selected.width, height:selected.height}, keepGuides) : null;
@@ -43,7 +43,7 @@ export function DemoScreenReplaceDialog({ draft, projectId, screenId, state, sta
     useEffect(() => { if (locked || reviewing) heading.current?.focus(); }, [locked, reviewing]);
     useEffect(() => { if (!connected && !locked) setRevision(null); }, [connected, locked]);
     function choose(asset: MediaAsset) {
-        if (locked || stale) return;
+        if (locked || stale || !current) return;
         setSelected(structuredClone(asset)); setAlt(asset.altText); setAltError(''); setError(''); setReadyAsset(null); setRevision(null); onReview();
     }
     async function prepare() {
@@ -66,7 +66,7 @@ export function DemoScreenReplaceDialog({ draft, projectId, screenId, state, sta
             .catch(reason => { if (alive.current) { setRevision(null); setError(reason instanceof Error ? reason.message : 'The screenshot could not be replaced.'); } })
             .finally(() => { busy.current = false; if (alive.current) setWorking(false); });
     }
-    function describe(value: DemoDraft, screen: DemoScreen, label: string, destinationImage = false) {
+    function describe(value: DemoDraft, screen: DemoScreenshotScreen, label: string, destinationImage = false) {
         return <section className="demo-replacement-source"><h3>{label}</h3><p className="demo-guide-body"><strong>{demoScreenDuplicationScreenName(value, screen.id)}</strong></p>
             <DemoScreenStage projectId={projectId} screen={screen} resetKey={destinationImage ? destinationKey : JSON.stringify(screen)} onFailure={onFailure}
                 onReady={destinationImage ? (_id, ready) => setReadyAsset(previous => ready ? destinationKey : previous === destinationKey ? null : previous) : undefined} />
@@ -80,7 +80,7 @@ export function DemoScreenReplaceDialog({ draft, projectId, screenId, state, sta
             finalFocus={() => confirmed.current ? false : trigger.current?.isConnected && trigger.current.getClientRects().length ? trigger.current : document.getElementById('demo-selected-heading')}>
             <DialogTitle ref={heading} tabIndex={-1}>{state.unknown ? 'Replacement not confirmed' : reviewing ? needsReview ? 'Screen changed' : 'Replace this Screen’s screenshot?' : 'Select Project media'}</DialogTitle>
             <DialogDescription>{state.unknown ? 'This exact proposal may already be saved. Check its outcome before continuing.' : 'Choose an existing Project image, then review its dimensions, description and Overlay geometry.'}</DialogDescription>
-            {!reviewing ? <><ProjectMediaPicker projectId={projectId} currentAssetId={source?.assetId ?? null} selected={selected} onChoose={choose} onFailure={onFailure} targetName="Screen" />
+            {!reviewing && source ? <><ProjectMediaPicker projectId={projectId} currentAssetId={source?.assetId ?? null} selected={selected} onChoose={choose} onFailure={onFailure} targetName="Screen" />
                 {selected && <p className="demo-replacement-selection">Selected: <strong>{selected.filename}</strong> · {selected.width} × {selected.height}</p>}
                 <div className="demo-dialog-actions"><Button variant="neutral" onClick={onClose} disabled={locked}>Cancel</Button>
                     <Button disabled={locked || stale || !connected || !current || !selected || selected.id === current.assetId} onClick={() => void prepare()}>{preparing ? 'Reviewing Screen…' : 'Review selected image'}</Button></div></> : source && destination && <>
@@ -115,6 +115,7 @@ export function DemoScreenReplaceDialog({ draft, projectId, screenId, state, sta
                     <Button variant="neutral" disabled={locked || stale} onClick={() => {setReviewing(false);setRevision(null);}}>Choose another image</Button>
                     <Button disabled={locked || stale || !connected || needsReview || !current || revision === null || readyAsset !== destinationKey || selected!.id === current.assetId} onClick={submit}>{state.pending || working ? 'Replacing screenshot…' : 'Replace screenshot'}</Button></div>
             </>}
+            {!source && <p className="form-error" role="alert">Choose a screenshot Screen to replace its image. Cards have no screenshot.</p>}
             {!connected && <p role="status">Reconnect before reviewing or confirming. Your chosen image and description are retained.</p>}
             {stale && <p role="status">This review belongs to an earlier Draft. Resolve an unknown outcome with Check before reopening.</p>}
             {(error || state.error) && <p className="form-error" role="alert">{error || state.error}</p>}

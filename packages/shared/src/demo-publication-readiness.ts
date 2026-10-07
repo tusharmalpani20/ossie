@@ -26,8 +26,11 @@ export function demoPublicationReadiness(draft: DemoDraft): DemoPublicationReadi
   if (!draft.title.trim()) issues.push({ code: 'title-required', location: { field: 'title' } });
   for (const chapter of draft.chapters) {
     for (const screen of chapter.screens) {
-      counts.screenCount++; assets.add(screen.assetId);
-      if (!screen.altText.trim()) issues.push({ code: 'screen-alt-required', location: { field: 'altText', chapterId: chapter.id, screenId: screen.id } });
+      counts.screenCount++;
+      if (!('cardKind' in screen)) {
+        assets.add(screen.assetId);
+        if (!screen.altText.trim()) issues.push({ code: 'screen-alt-required', location: { field: 'altText', chapterId: chapter.id, screenId: screen.id } });
+      }
       for (const overlay of screen.overlays) {
         counts.overlayCount++;
         const target = { chapterId: chapter.id, screenId: screen.id, overlayId: overlay.id };

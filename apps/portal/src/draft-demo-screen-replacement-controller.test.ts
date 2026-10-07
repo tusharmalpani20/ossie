@@ -1,3 +1,4 @@
+import { requireScreenshot } from "./test-demo-screenshot";
 import { requireGuide } from "../../../packages/shared/src/test-demo-guide";
 import { test, expect } from "bun:test";
 import * as Y from "yjs";
@@ -95,7 +96,7 @@ function fixture() {
   });
   const source = () =>
     structuredClone(
-      (materializeDraft(doc) as DemoDraft).chapters[0]!.screens[0]!,
+      requireScreenshot((materializeDraft(doc) as DemoDraft).chapters[0]!.screens[0]!),
     );
   const replacement = { assetId, altText: "Portrait", keepGuides: false },
     dimensions = { width: 360, height: 640 };
@@ -213,7 +214,7 @@ test("fresh replacement review confirms authority and the exact native source", 
 test("review refuses a stale projection rather than freezing mismatched native source", async () => {
   const f = fixture(),
     value = f.current();
-  (value.draft as DemoDraft).chapters[0]!.screens[0]!.width = 999;
+  requireScreenshot((value.draft as DemoDraft).chapters[0]!.screens[0]!).width = 999;
   const c = controller(f, (async () => value) as typeof api);
   await expect(c.review(f.screenId)).rejects.toThrow("changed");
   c.destroy();
@@ -359,7 +360,7 @@ for (const forged of [
         },
       );
       if (forged === "projection")
-        (result.draft as DemoDraft).chapters[0]!.screens[0]!.width = 800;
+        requireScreenshot((result.draft as DemoDraft).chapters[0]!.screens[0]!).width = 800;
       return result;
     }) as typeof api);
     const promise = c

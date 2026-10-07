@@ -21,7 +21,7 @@ function structure(draft: Draft, excludedTextIds: Set<string>) {
   } else for (const chapter of copy.chapters) {
     chapter.title = "";
     for (const screen of chapter.screens) {
-      screen.title = ""; screen.altText = "";
+      screen.title = ""; if (!('cardKind' in screen)) screen.altText = "";
       for (const guide of screen.overlays) { if (guide.type === "highlight") continue; if (guide.type === "text") { guide.title = ""; guide.body = {type:"doc",content:[]}; continue; } if (guide.type === "cta") { guide.title = ""; guide.accessibleText = ""; continue; } guide.body = ""; guide.title = ""; guide.accessibleText = ""; guide.point = { x: 0, y: 0 }; delete guide.appearance; }
     }
   }
@@ -78,7 +78,7 @@ export function collaborationChanges(before: Draft, after: Draft) {
     if (chapter.title !== current.title) result.chapterLabels++;
     chapter.screens.forEach((screen, i) => {
       const next = current.screens[i]!;
-      if (screen.title !== next.title || screen.altText !== next.altText) result.screenLabels++;
+      if (screen.title !== next.title || !('cardKind' in screen) && !('cardKind' in next) && screen.altText !== next.altText) result.screenLabels++;
       screen.overlays.forEach((guide, j) => {
         const other = next.overlays[j]!;
         if (guide.type === "cta" && other.type === "cta") { if (guide.title !== other.title || guide.accessibleText !== other.accessibleText) ctaLabels++; return; }

@@ -1,3 +1,8 @@
+import type { DemoScreen, DemoScreenshotScreen } from '@ossie/shared';
+function requireScreenshot(screen: DemoScreen): DemoScreenshotScreen {
+  if ('cardKind' in screen) throw Error('Expected captured Screenshot fixture');
+  return screen;
+}
 import { expect, test } from "bun:test";
 import type { DemoDraft, DemoGuide, DemoGuideDestination } from "@ossie/shared";
 import { beginDemoPlayback, transitionDemoPlayback } from "./demo-playback";
@@ -69,7 +74,7 @@ test("Outbound Guide yields an explicit URL without advancing; a Guide from anot
 });
 test("Missing Screen/Chapter, empty Chapter and missing current Screen report errors without repairing the snapshot", () => {
   const draft = fixture(), original = structuredClone(draft), start = beginDemoPlayback(draft).state;
-  draft.chapters[0]!.screens[0]!.overlays.push(guide("missing", { type: "screen", screenId: "deleted" }), guide("missing-chapter", { type: "chapter", chapterId: "deleted" }), guide("empty", { type: "chapter", chapterId: "empty" }));
+  requireScreenshot(draft.chapters[0]!.screens[0]!).overlays.push(guide("missing", { type: "screen", screenId: "deleted" }), guide("missing-chapter", { type: "chapter", chapterId: "deleted" }), guide("empty", { type: "chapter", chapterId: "empty" }));
   draft.chapters.push({ id: "empty", title: "Empty", screens: [] });
   const before = structuredClone(draft);
   for (const guideId of ["missing", "missing-chapter", "empty", "absent"])
@@ -90,7 +95,7 @@ test("Explicit Chapter browsing can enter a later populated Chapter after missin
 });
 test("Self-jumps record a repeated visit; completed journeys cannot silently resume Guide, Skip or Chapter navigation", () => {
   const draft = fixture();
-  draft.chapters[0]!.screens[0]!.overlays.push(guide("self", { type: "screen", screenId: "a" }));
+  requireScreenshot(draft.chapters[0]!.screens[0]!).overlays.push(guide("self", { type: "screen", screenId: "a" }));
   const start = beginDemoPlayback(draft).state;
   const self = transitionDemoPlayback(draft, start, { type: "guide", guideId: "self" }).state;
   expect(self.visited).toEqual(["a", "a"]);
@@ -103,21 +108,21 @@ test("Self-jumps record a repeated visit; completed journeys cannot silently res
 
 test("CTA follows the same explicit Screen, Finish and safe outbound playback paths", () => {
   const draft = fixture();
-  draft.chapters[0]!.screens[0]!.overlays.push({ id: "cta", type: "cta", title: "Visit final Screen", accessibleText: "Visit final Screen", rect: { x: .2, y: .5, width: .4, height: .1 }, trigger: "click", enabled: true, destination: { type: "screen", screenId: "c" }, style: "primary" });
-  draft.chapters[1]!.screens[0]!.overlays.push({ id: "cta-finish", type: "cta", title: "Done", accessibleText: "Complete Demo", rect: { x: .2, y: .5, width: .4, height: .1 }, trigger: "click", enabled: true, destination: { type: "finish" }, style: "neutral" });
+  requireScreenshot(draft.chapters[0]!.screens[0]!).overlays.push({ id: "cta", type: "cta", title: "Visit final Screen", accessibleText: "Visit final Screen", rect: { x: .2, y: .5, width: .4, height: .1 }, trigger: "click", enabled: true, destination: { type: "screen", screenId: "c" }, style: "primary" });
+  requireScreenshot(draft.chapters[1]!.screens[0]!).overlays.push({ id: "cta-finish", type: "cta", title: "Done", accessibleText: "Complete Demo", rect: { x: .2, y: .5, width: .4, height: .1 }, trigger: "click", enabled: true, destination: { type: "finish" }, style: "neutral" });
   const start = beginDemoPlayback(draft).state;
   const jumped = transitionDemoPlayback(draft, start, { type: "guide", guideId: "cta" }).state;
   expect(jumped).toEqual({ screenId: "c", visited: ["a", "c"], complete: false });
   expect(transitionDemoPlayback(draft, jumped, { type: "guide", guideId: "cta-finish" }).state.complete).toBe(true);
   expect(transitionDemoPlayback(draft, jumped, { type: "previous" }).state).toEqual(start);
-  const cta = draft.chapters[0]!.screens[0]!.overlays.at(-1)!;
+  const cta = requireScreenshot(draft.chapters[0]!.screens[0]!).overlays.at(-1)!;
   if (cta.type !== "cta") throw new Error("Expected the created CTA");
   cta.destination = { type: "url", url: "https://example.com/cta" };
   expect(transitionDemoPlayback(draft, start, { type: "guide", guideId: "cta" })).toEqual({ state: start, externalUrl: "https://example.com/cta" });
 });
 
 test("Highlight targets cannot activate navigation; Highlight-only Screens remain browsable", () => {
-  const draft = fixture(), screen = draft.chapters[0]!.screens[0]!;
+  const draft = fixture(), screen = requireScreenshot(draft.chapters[0]!.screens[0]!);
   screen.overlays = [{ id: "highlight", type: "highlight", title: "Navigation area", tooltip: "Read this area", rect: { x: .1, y: .2, width: .3, height: .4 }, style: "outline", intensity: "medium", color: "primary", enabled: true }];
   const start = beginDemoPlayback(draft).state;
   const activation = transitionDemoPlayback(draft, start, { type: "guide", guideId: "highlight" });

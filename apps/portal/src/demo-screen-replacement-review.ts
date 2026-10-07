@@ -1,8 +1,9 @@
-import type { DemoDraft, DemoScreen } from '@ossie/shared';
+import type { DemoDraft, DemoScreen, DemoScreenshotScreen } from '@ossie/shared';
 import { demoScreenDuplicationReviewKey } from './demo-screen-duplication-review';
 /** Freeze all displayed source payload, labels, order and navigation before replacement. */
 export const demoScreenReplacementReviewKey = demoScreenDuplicationReviewKey;
-export function demoScreenReplacementPreview(source: DemoScreen, image: { assetId: string; altText: string; width: number; height: number }, keepGuides: boolean): DemoScreen {
+export function demoScreenReplacementPreview(source: DemoScreenshotScreen, image: { assetId: string; altText: string; width: number; height: number }, keepGuides: boolean): DemoScreenshotScreen {
+    if ("cardKind" in source) throw Error("Cards do not have screenshots to replace.");
     return { ...structuredClone(source), ...image, fit: 'contain', overlays: keepGuides ? structuredClone(source.overlays) : [] };
 }
 export function demoScreenReplacementAltError(value: string): string {

@@ -1,0 +1,32 @@
+import {useEffect,useId,useRef} from 'react';
+import type {DemoCardScreen} from '@ossie/shared';
+import {Button} from '@ossie/ui/components/button';
+import {DocumentBodyRenderer} from './DocumentBodyRenderer';
+import './demo-card-stage.css';
+
+/** Cards render in normal flow and become ready without fetching image metadata. */
+export function DemoCardStage({screen,onReady,selectedGuideId,onSelectGuide,playback,disabled}: {
+ screen:DemoCardScreen;onReady?:(id:string,ready:boolean)=>void;selectedGuideId?:string|null;
+ onSelectGuide?:(id:string)=>void;disabled?:boolean;
+ playback?:{onActivate:(id:string)=>void;onSelect:(id:string)=>void;externalUrl?:(id:string)=>string|null};
+}) {
+ const heading=useId(),action=screen.overlays[0],url=playback?.externalUrl?.(action.id),readyCallback=useRef(onReady);
+ readyCallback.current=onReady;
+ useEffect(()=>{
+  // The parent resets readiness when the selected Screen changes. Report after
+  // that reset, without restarting on every inline callback render.
+  const frame=requestAnimationFrame(()=>readyCallback.current?.(screen.id,true));
+  return()=>{cancelAnimationFrame(frame);readyCallback.current?.(screen.id,false);};
+ },[screen.id]);
+ const select=()=>{if(playback)playback.onSelect(action.id);else onSelectGuide?.(action.id);};
+ return <section className="demo-card-stage" aria-labelledby={heading}>
+  <h2 id={heading}>{screen.title}</h2>
+  <div className="demo-card-stage-body"><DocumentBodyRenderer body={screen.body}/></div>
+  <Button variant={action.style==='neutral'?'neutral':'default'} disabled={disabled}
+   aria-label={action.accessibleText} aria-pressed={playback?undefined:selectedGuideId===action.id}
+   onFocus={select} onClick={url?select:playback?()=>playback.onActivate(action.id):select}
+   {...(url?{nativeButton:false,render:<a href={disabled?undefined:url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"/>}:{})}>
+   {action.title}{url&&<span className="sr-only"> · Opens a new tab</span>}
+  </Button>
+ </section>;
+}

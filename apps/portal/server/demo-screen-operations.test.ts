@@ -1,3 +1,8 @@
+import type { DemoScreen, DemoScreenshotScreen } from '@ossie/shared';
+function requireScreenshot(screen: DemoScreen): DemoScreenshotScreen {
+  if ('cardKind' in screen) throw Error('Expected captured Screenshot fixture');
+  return screen;
+}
 import sharp from "sharp";
 import { mkdtemp, rm, unlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -249,7 +254,7 @@ test('Hide requires no image but restoration verifies missing original, dimensio
         await fixture.db `UPDATE media_assets SET width=9 WHERE id=${media.assetId}`;
         const row = await durable(s.id), result = await commitDemoScreenOperation(fixture.db, { storageRoot, maxFileBytes: 1 }, s.auth, s.id, crypto.randomUUID(), inverse(hidden.data, op, 'restore'), row.revision, async () => { });
         expect(result.operation.action).toBe('restore');
-        expect(result.draft.chapters[0]!.screens[0]!.assetId).toBe(media.assetId);
+        expect(requireScreenshot(result.draft.chapters[0]!.screens[0]!).assetId).toBe(media.assetId);
     }
     finally {
         await a.close();
@@ -491,7 +496,7 @@ test('Member ordinary deletion adopts a captured Screen with its complete Guide 
     const content = await fixture.db.begin(tx => createContent(tx, s.auth, { id: s.projectId, organizationId: s.org }, seed, 'capture', [media.assetId])), a = connect(s.other.client, content.content.id as string);
     try {
         await a.ready();
-        const d = canonical(a.doc), target = d.chapters[0]!.screens[1]!, saved = await request(content.content.id as string, crypto.randomUUID(), s.other.client, { generation: 1, action: 'delete', screenId: target.id, screen: null, placement: demoScreenPlacement(d, target.id), expectedRevision: 1, sourceOperationId: null, expectedOperationId: null });
+        const d = canonical(a.doc), target = requireScreenshot(d.chapters[0]!.screens[1]!), saved = await request(content.content.id as string, crypto.randomUUID(), s.other.client, { generation: 1, action: 'delete', screenId: target.id, screen: null, placement: demoScreenPlacement(d, target.id), expectedRevision: 1, sourceOperationId: null, expectedOperationId: null });
         expect(saved.status).toBe(200);
         expect(saved.data.draft.chapters[0].screens).toHaveLength(1);
         const doc = new Y.Doc();
@@ -528,7 +533,7 @@ test('captured delete snapshot preserves padded title and Guide identities, miss
     const s = await deletionSetup('screen-delete-missing'), a = connect(s.other.client, s.id);
     try {
         await a.ready();
-        const d = canonical(a.doc), target = d.chapters[0]!.screens[0]!, root = a.doc.getMap('draft'), screen = (root.get('screens') as Y.Map<Y.Map<unknown>>).get(target.id)!, guide = (root.get('overlays') as Y.Map<Y.Map<unknown>>).get(target.overlays[0]!.id)!, ids = [screen._item!.id, (screen.get('title') as Y.Text)._item!.id, (screen.get('altText') as Y.Text)._item!.id, (screen.get('overlayOrder') as Y.Array<string>)._item!.id, guide._item!.id, (guide.get('accessibleText') as Y.Text)._item!.id];
+        const d = canonical(a.doc), target = requireScreenshot(d.chapters[0]!.screens[0]!), root = a.doc.getMap('draft'), screen = (root.get('screens') as Y.Map<Y.Map<unknown>>).get(target.id)!, guide = (root.get('overlays') as Y.Map<Y.Map<unknown>>).get(target.overlays[0]!.id)!, ids = [screen._item!.id, (screen.get('title') as Y.Text)._item!.id, (screen.get('altText') as Y.Text)._item!.id, (screen.get('overlayOrder') as Y.Array<string>)._item!.id, guide._item!.id, (guide.get('accessibleText') as Y.Text)._item!.id];
         await unlink(join(storageRoot, s.media.key));
         const source = crypto.randomUUID(), saved = await request(s.id, source, s.other.client, deleteProposal(d, target.id, 1));
         expect(saved.status).toBe(200);
@@ -604,7 +609,7 @@ test('foreign deletion round trip remains a barrier after later own deletion and
     const s = await deletionSetup('screen-delete-peer'), a = connect(s.actor.client, s.id);
     try {
         await a.ready();
-        const d = canonical(a.doc), id = d.chapters[0]!.screens[0]!.id, source = crypto.randomUUID(), deleted = await request(s.id, source, s.actor.client, deleteProposal(d, id, 1));
+        const d = canonical(a.doc), id = requireScreenshot(d.chapters[0]!.screens[0]!).id, source = crypto.randomUUID(), deleted = await request(s.id, source, s.actor.client, deleteProposal(d, id, 1));
         expect(deleted.status).toBe(200);
         const restored = await request(s.id, crypto.randomUUID(), s.actor.client, inverse(deleted.data, source, 'restore'));
         expect(restored.status).toBe(200);
@@ -630,7 +635,7 @@ test('foreign equal native Guide ownership cannot be masked by a later own rewri
     try {
         await a.ready();
         await b.ready();
-        const d = canonical(a.doc), target = d.chapters[0]!.screens[0]!, source = crypto.randomUUID(), deleted = await request(s.id, source, s.actor.client, deleteProposal(d, target.id, 1)), restored = await request(s.id, crypto.randomUUID(), s.actor.client, inverse(deleted.data, source, 'restore'));
+        const d = canonical(a.doc), target = requireScreenshot(d.chapters[0]!.screens[0]!), source = crypto.randomUUID(), deleted = await request(s.id, source, s.actor.client, deleteProposal(d, target.id, 1)), restored = await request(s.id, crypto.randomUUID(), s.actor.client, inverse(deleted.data, source, 'restore'));
         expect(restored.status).toBe(200);
         await waitFor(() => canonical(b.doc).chapters[0]!.screens[0]!.id === target.id, 'restored fanout');
         const guide = () => (b.doc.getMap('draft').get('overlays') as Y.Map<Y.Map<unknown>>).get(target.overlays[0]!.id)!.get('accessibleText') as Y.Text;

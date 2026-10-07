@@ -6,7 +6,7 @@ import {
   replaceDemoScreenImage,
   restoreDemoScreenImage,
   type DemoDraft,
-  type DemoScreen,
+  type DemoScreenshotScreen,
   type DemoScreenReplacementOperation,
   type DemoScreenReplacementProposal,
   type DemoScreenReplacementStatus,
@@ -18,8 +18,8 @@ import type { StructureView } from "./draft-structure-controller";
 export type DemoScreenReplacementHistory = {
   screenId: string;
   sourceOperationId: string;
-  before: DemoScreen;
-  after: DemoScreen;
+  before: DemoScreenshotScreen;
+  after: DemoScreenshotScreen;
 };
 const initial: StructureView = {
   pending: false,
@@ -39,7 +39,7 @@ function canonical(value: unknown): string {
       .join(",")}}`;
   return JSON.stringify(value);
 }
-async function digest(value: DemoScreen) {
+async function digest(value: DemoScreenshotScreen) {
   return [
     ...new Uint8Array(
       await crypto.subtle.digest(
@@ -51,13 +51,13 @@ async function digest(value: DemoScreen) {
     .map((byte) => byte.toString(16).padStart(2, "0"))
     .join("");
 }
-function visible(doc: Y.Doc, id: string): DemoScreen {
+function visible(doc: Y.Doc, id: string): DemoScreenshotScreen {
   const draft = decodeDraft(Y.encodeStateAsUpdate(doc));
   if (draft.kind !== "demo") throw new Error("The Demo source is unavailable.");
   const screen = draft.chapters
     .flatMap((chapter) => chapter.screens)
     .find((screen) => screen.id === id);
-  if (!screen)
+  if (!screen || "cardKind" in screen)
     throw new Error("The Screen changed. Review its current source.");
   return screen;
 }
@@ -106,7 +106,7 @@ function runs(
   return result;
 }
 /** Compare all retained native ownership, allowing only the declared semantic patch. */
-function nativeSignature(doc: Y.Doc, before: DemoScreen, after: DemoScreen) {
+function nativeSignature(doc: Y.Doc, before: DemoScreenshotScreen, after: DemoScreenshotScreen) {
   const changedGuides = new Set(
     [...before.overlays, ...after.overlays]
       .map((guide) => guide.id)
@@ -188,8 +188,8 @@ type Attempt = {
   id: string;
   projectId: string;
   proposal: DemoScreenReplacementProposal;
-  before: DemoScreen;
-  after: DemoScreen;
+  before: DemoScreenshotScreen;
+  after: DemoScreenshotScreen;
   beforeDigest: string;
   afterDigest: string;
   expectedState: Uint8Array;
@@ -296,7 +296,7 @@ export class DraftDemoScreenReplacementController {
   }
   async review(
     screenId: string,
-  ): Promise<{ draft: DemoDraft; screen: DemoScreen; revision: number }> {
+  ): Promise<{ draft: DemoDraft; screen: DemoScreenshotScreen; revision: number }> {
     if (!this.active || this.attempt || this.view.pending)
       throw new Error("Resolve the current Screen replacement first.");
     const sequence = ++this.sequence;
@@ -308,7 +308,7 @@ export class DraftDemoScreenReplacementController {
       const screen = draft.chapters
         .flatMap((chapter) => chapter.screens)
         .find((screen) => screen.id === screenId);
-      if (!screen)
+      if (!screen || "cardKind" in screen)
         throw new Error("The Screen changed. Review its current source.");
       return {
         draft: structuredClone(draft),
@@ -328,7 +328,7 @@ export class DraftDemoScreenReplacementController {
   private async submit(
     action: DemoScreenReplacementProposal["action"],
     screenId: string,
-    before: DemoScreen,
+    before: DemoScreenshotScreen,
     target:
       | {
           replacement: NonNullable<
@@ -337,7 +337,7 @@ export class DraftDemoScreenReplacementController {
           revision: number;
           dimensions: { width: number; height: number };
         }
-      | { original: DemoScreen; sourceOperationId: string; latest: string },
+      | { original: DemoScreenshotScreen; sourceOperationId: string; latest: string },
   ): Promise<DemoScreenReplacementOperation> {
     if (!this.active || this.attempt || this.view.pending)
       throw new Error("Resolve the current Screen replacement first.");
@@ -359,7 +359,7 @@ export class DraftDemoScreenReplacementController {
           "The Screen changed. Review its current source before replacement.",
         );
       const scratch = new Y.Doc({ gc: false });
-      let after: DemoScreen, expectedState: Uint8Array;
+      let after: DemoScreenshotScreen, expectedState: Uint8Array;
       try {
         Y.applyUpdate(scratch, Y.encodeStateAsUpdate(this.doc));
         after =
@@ -447,7 +447,7 @@ export class DraftDemoScreenReplacementController {
   }
   replace(
     screenId: string,
-    reviewedScreen: DemoScreen,
+    reviewedScreen: DemoScreenshotScreen,
     replacement: NonNullable<DemoScreenReplacementProposal["replacement"]>,
     revision: number,
     dimensions: { width: number; height: number },

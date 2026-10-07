@@ -1,3 +1,8 @@
+import type { DemoScreen, DemoScreenshotScreen } from '@ossie/shared';
+function requireScreenshot(screen: DemoScreen): DemoScreenshotScreen {
+  if ('cardKind' in screen) throw Error('Expected captured Screenshot fixture');
+  return screen;
+}
 import { expect, test } from 'bun:test';
 import { buildCaptureDraft, createId, documentPublicationReadiness, demoPublicationReadiness } from '@ossie/shared';
 import { DocumentPublicationController } from './document-publication-controller';
@@ -46,7 +51,7 @@ test.each(['document','demo'] as const)('%s controller rejects widened, forged, 
 });
 test('Demo crop blocker remains mandatory beside a distinct named cover issue',async()=>{
     const f=await fixture('demo');if(f.review.draft.kind!=='demo')throw Error();
-    f.review.draft.chapters[0]!.screens[0]!.crop={x:0,y:0,width:.5,height:.5};
+    requireScreenshot(f.review.draft.chapters[0]!.screens[0]!).crop={x:0,y:0,width:.5,height:.5};
     f.review.source.draftDigest=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(f.review.draft))))].map(x=>x.toString(16).padStart(2,'0')).join('');
     expect(await f.controller.review()).toBeNull();expect(f.controller.view.review).toBeNull();f.controller.destroy();
 });
@@ -60,7 +65,7 @@ test.each(['document','demo'] as const)('%s unauthorized review response retains
 });
 test.each(['document','demo'] as const)('%s reused original can have independent cover and content-image issue locations',async kind=>{
     const f=await fixture(kind,true),draft=f.review.draft;
-    const location=draft.kind==='document'?{field:'image',sectionId:draft.sections[0]!.id,blockId:draft.sections[0]!.blocks[0]!.id}:{field:'image',chapterId:draft.chapters[0]!.id,screenId:draft.chapters[0]!.screens[0]!.id};
+    const location=draft.kind==='document'?{field:'image',sectionId:draft.sections[0]!.id,blockId:draft.sections[0]!.blocks[0]!.id}:{field:'image',chapterId:draft.chapters[0]!.id,screenId:requireScreenshot(draft.chapters[0]!.screens[0]!).id};
     f.review.readiness.issues.push({code:'media-unavailable',location,assetId:f.imageId});
     const result=await f.controller.review();expect(result).not.toBeNull();expect(result!.readiness.issues).toHaveLength(2);
     expect(await f.controller.publish()).toBeNull();expect(f.calls()).toBe(1);f.controller.destroy();

@@ -31,13 +31,14 @@ test('native card rejects malformed CTA ownership, count and geometry',()=>{
  (native.screen.get('overlayOrder') as Y.Array<string>).delete(0,1);expect(()=>materializeDemoCardScreen(card.id,native.screen,overlays)).toThrow();
  }finally{doc.destroy();}
 });
-test('card constructor does not enable incomplete saved-Draft admission',()=>{
+test('complete ordered native card is decoded by the additive saved Screen union',()=>{
  const initial=buildBlankDraft('demo','Walkthrough',''),doc=new Y.Doc();
  try{Y.applyUpdate(doc,initial.state);const root=doc.getMap('draft'),card=initialDemoCard(createId(),createId(),input),native=createDemoCardNative(card);
  (root.get('screens') as Y.Map<unknown>).set(card.id,native.screen);(root.get('overlays') as Y.Map<unknown>).set(card.overlays[0]!.id,native.action);
  const chapters=root.get('chapters') as Y.Map<Y.Map<unknown>>;
  (chapters.values().next().value!.get('screenOrder') as Y.Array<string>).push([card.id]);
- expect(()=>decodeDraft(Y.encodeStateAsUpdate(doc))).toThrow();
+ const before=Y.encodeStateAsUpdate(doc),draft=decodeDraft(before);if(draft.kind!=='demo')throw Error('Expected Demo');
+ expect(draft.chapters[0]!.screens).toEqual([card]);expect(Y.encodeStateAsUpdate(doc)).toEqual(before);
  }finally{doc.destroy();}
 });
 

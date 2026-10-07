@@ -1,4 +1,4 @@
-import type { DemoScreen } from './draft-types';
+import type { DemoScreenshotScreen } from './draft-types';
 import type { DemoScreenStatus } from './demo-screen-operations';
 import { draftId, draftString, invalidDraft } from './draft-validation';
 
@@ -21,7 +21,7 @@ export type DemoScreenReplacementOperation = {
     sourceOperationId: string | null;
     generation: number;
     revision: number;
-    history: { before: DemoScreen; after: DemoScreen } | null;
+    history: { before: DemoScreenshotScreen; after: DemoScreenshotScreen } | null;
 };
 export type DemoScreenReplacementStatus = Omit<DemoScreenStatus, 'operation'> & {
     operation: DemoScreenReplacementOperation | null;

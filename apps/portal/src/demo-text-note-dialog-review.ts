@@ -1,4 +1,4 @@
-import type { DemoDraft, DemoScreen, DemoTextNote, DemoTextNotePlacement } from '@ossie/shared';
+import type { DemoScreenshotScreen, DemoDraft, DemoScreen, DemoTextNote, DemoTextNotePlacement } from '@ossie/shared';
 import { demoTextNotePlacement, sameDemoTextNotePlacement } from './draft-demo-text-note-result';
 
 export type DemoTextNoteDeletionReview = { draft: DemoDraft; note: DemoTextNote; placement: DemoTextNotePlacement; revision: number };
@@ -8,13 +8,14 @@ export type DemoTextNoteInsertionReview = { draft: DemoDraft; screen: DemoScreen
 export const textNoteReviewKey = (draft: DemoDraft) => JSON.stringify({title:draft.title,chapters:draft.chapters});
 export function textNoteContext(draft: DemoDraft, id: string) {
   for (const chapter of draft.chapters) for (const screen of chapter.screens) {
+    if ("cardKind" in screen) continue;
     const note = screen.overlays.find((overlay): overlay is DemoTextNote => overlay.type === 'text' && overlay.id === id);
     if (note) return {chapter,screen,note,placement:demoTextNotePlacement(draft,id)};
   }
   return {chapter:undefined,screen:undefined,note:undefined,placement:null};
 }
 export function textNoteEndContext(draft: DemoDraft, screenId: string) {
-  const screen = draft.chapters.flatMap(chapter=>chapter.screens).find(screen=>screen.id===screenId);
+  const screen = draft.chapters.flatMap(chapter=>chapter.screens).find((screen): screen is DemoScreenshotScreen=>screen.id===screenId && !("cardKind" in screen));
   return {screen,placement:screen?{screenId,previousOverlayId:screen.overlays.at(-1)?.id??null,nextOverlayId:null}:null};
 }
 const revisionValid = (revision: number) => Number.isSafeInteger(revision) && revision > 0 && revision <= 2147483646;

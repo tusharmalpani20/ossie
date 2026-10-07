@@ -77,7 +77,11 @@ export function buildDuplicateDraft(source: Uint8Array, newTitle: string, alloca
       for (const chapter of draft.chapters) {
         chapters.set(mapped(chapter.id), recordCopy(records('chapters').get(chapter.id)!, mapped(chapter.id), { screenOrder: order(chapter.screens.map(screen => mapped(screen.id))) }));
         for (const screen of chapter.screens) {
-          screens.set(mapped(screen.id), recordCopy(records('screens').get(screen.id)!, mapped(screen.id), { overlayOrder: order(screen.overlays.map(guide => mapped(guide.id))) }));
+          screens.set(mapped(screen.id), recordCopy(records('screens').get(screen.id)!, mapped(screen.id), {
+            overlayOrder: order(screen.overlays.map(guide => mapped(guide.id))),
+            // Cards are always managed units; legacy Screens still omit flags.
+            ...('cardKind' in screen ? {deleted:false} : {}),
+          }));
           for (const guide of screen.overlays) {
             if (guide.type === 'highlight' || guide.type === 'text') {
               guides.set(mapped(guide.id), recordCopy(records('overlays').get(guide.id)!, mapped(guide.id), {screenId:mapped(screen.id),deleted:false}));

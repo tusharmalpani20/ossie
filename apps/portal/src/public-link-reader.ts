@@ -27,7 +27,7 @@ export function validatePublicLinkPayload(value: unknown): PublicLinkPayload {
   }
   if (payload.kind !== "demo") return failure();
   validateDemoPublicationDraft(payload.draft);
-  if (!demoPublicationReadiness(payload.draft).ready || payload.draft.chapters.some(chapter => chapter.screens.some(screen => screen.crop !== undefined))) return failure();
+  if (!demoPublicationReadiness(payload.draft).ready || payload.draft.chapters.some(chapter => chapter.screens.some(screen => !('cardKind' in screen) && screen.crop !== undefined))) return failure();
   return { kind: "demo", draft: structuredClone(payload.draft), publicationTheme: appearance.preset, publicationFontPair: appearance.fontPair };
 }
 

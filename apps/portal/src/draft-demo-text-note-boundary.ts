@@ -27,6 +27,8 @@ function frozen(value:unknown):unknown{
  if(value instanceof Y.AbstractType)throw invalid();
  return value&&typeof value==='object'?structuredClone(value):value;
 }
+/** Shared XML-aware retained ownership for Demo prose boundaries. */
+export const frozenDemoNativeValue = frozen;
 
 /** Visible prose can be repaired by native Undo; fields, roots and all hidden ownership remain frozen. */
 export function nativeTextNoteBoundary(map:Y.Map<unknown>,hidden:boolean){

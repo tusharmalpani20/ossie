@@ -1,3 +1,8 @@
+import type { DemoScreen, DemoScreenshotScreen } from '@ossie/shared';
+function requireScreenshot(screen: DemoScreen): DemoScreenshotScreen {
+  if ('cardKind' in screen) throw Error('Expected captured Screenshot fixture');
+  return screen;
+}
 import { requireGuide } from "../../../packages/shared/src/test-demo-guide";
 import { expect, test } from "bun:test";
 import { buildBlankDraft, createId, type DemoDraft, type DocumentDraft } from "@ossie/shared";
@@ -46,8 +51,8 @@ test("private authority headers clear confirmed Demo context before stalled or m
 test("neutral payload accepts both exact content kinds but rejects private fields, broken Demo navigation and unsupported crops", () => {
   for (const value of [demo(), documentPayload()]) expect(validatePublicLinkPayload(value)).toEqual(value);
   const value = demo(), cropped = structuredClone(value), broken = structuredClone(value);
-  cropped.draft.chapters[0]!.screens[0]!.crop = { x: 0, y: 0, width: .5, height: .5 };
-  requireGuide(broken.draft.chapters[0]!.screens[0]!.overlays[0]!).destination = { type: "screen", screenId: createId() };
+  requireScreenshot(cropped.draft.chapters[0]!.screens[0]!).crop = { x: 0, y: 0, width: .5, height: .5 };
+  requireGuide(requireScreenshot(broken.draft.chapters[0]!.screens[0]!).overlays[0]!).destination = { type: "screen", screenId: createId() };
   for (const bad of [cropped, broken, { ...value, publishedBy: "private" }, { ...value, kind: "document" },
     { ...value, publicationTheme: "uploaded" }, { ...value, publicationFontPair: undefined },
     Object.assign(Object.create({ canRead: true }), value)]) expect(() => validatePublicLinkPayload(bad)).toThrow();

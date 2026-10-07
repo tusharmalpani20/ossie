@@ -2,9 +2,9 @@ import { isDeepStrictEqual as equal } from 'node:util';
 import type { SQL, TransactionSQL } from 'bun';
 import * as Y from 'yjs';
 import {
-    buildBlankDraft, decodeDraft, draftBodyToNative, canonicalDemoScreenReplacementProposal,
+    buildBlankDraft, decodeDraft, draftBodyToNative, createDemoCardNative, canonicalDemoScreenReplacementProposal,
     replaceDemoScreenImage, restoreDemoScreenImage, DocumentMoveConflict, DRAFT_MAX_CANONICAL_BYTES, DRAFT_MAX_ACTIONS,
-    type DemoScreen, type DemoScreenReplacementProposal,
+    type DemoScreen, type DemoScreenshotScreen, type DemoScreenReplacementProposal,
     type DemoScreenReplacementOperation, type DemoScreenReplacementStatus,
 } from '@ossie/shared';
 import { ApiError, authenticatedMutation, assertCurrentSession, type Session } from './core';
@@ -67,6 +67,15 @@ function snapshot(value: unknown): DemoScreen {
         const guides = root.get('overlays') as Y.Map<Y.Map<unknown>>;
         const chapter = [...(root.get('chapters') as Y.Map<Y.Map<unknown>>).values()][0]!;
         chapter.set('title', new Y.Text('x'));
+        if ('cardKind' in screen) {
+            const native = createDemoCardNative(screen);
+            screens.set(screen.id, native.screen);
+            guides.set(screen.overlays[0].id, native.action);
+            (chapter.get('screenOrder') as Y.Array<string>).push([screen.id]);
+            const draft = decodeDraft(Y.encodeStateAsUpdate(doc));
+            if (draft.kind !== 'demo' || !equal(draft.chapters[0]!.screens[0], value)) throw conflict();
+            return draft.chapters[0]!.screens[0]!;
+        }
         const order = new Y.Array<string>();
         const record = new Y.Map<unknown>([
             ['id', screen.id], ['title', new Y.Text(screen.title)], ['assetId', screen.assetId],
@@ -151,6 +160,7 @@ export function demoReplacementOverlaySummary(before: DemoScreen, after: DemoScr
 }
 function originalHistory(row: Row) {
     const before = snapshot(row.beforeScreen), after = snapshot(row.afterScreen);
+    if ('cardKind' in before || 'cardKind' in after) throw conflict();
     if (row.action !== 'replace' || row.sourceOperationId !== null || !row.causalAnchor || !/^[1-9][0-9]*$/.test(row.causalAnchor)
         || before.id !== row.screenId || after.id !== row.screenId || before.assetId === after.assetId
         || before.title !== after.title || extensionDigest(JSON.stringify(before)) !== row.beforeDigest
@@ -202,8 +212,8 @@ export async function commitDemoScreenReplacementOperation(db: SQL, storage: Med
         const previous = collaborationScratch(new Uint8Array(row.encoded_state));
         if (previous.draft.kind !== 'demo') throw unavailableContent();
         const target = previous.draft.chapters.flatMap(chapter => chapter.screens).find(screen => screen.id === proposal.screenId);
-        if (!target || extensionDigest(JSON.stringify(target)) !== proposal.expectedScreenDigest) throw conflict();
-        let original: Row | undefined, history: { before: DemoScreen; after: DemoScreen } | undefined;
+        if (!target || 'cardKind' in target || extensionDigest(JSON.stringify(target)) !== proposal.expectedScreenDigest) throw conflict();
+        let original: Row | undefined, history: { before: DemoScreenshotScreen; after: DemoScreenshotScreen } | undefined;
         if (proposal.action !== 'replace') {
             original = await prior(tx, auth.user_id, proposal.sourceOperationId!);
             if (!original || original.contentId !== id || original.generation !== proposal.generation || original.screenId !== target.id) throw conflict();

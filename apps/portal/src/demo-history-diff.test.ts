@@ -1,3 +1,8 @@
+import type { DemoScreen, DemoScreenshotScreen } from '@ossie/shared';
+function requireScreenshot(screen: DemoScreen): DemoScreenshotScreen {
+  if ('cardKind' in screen) throw Error('Expected captured Screenshot fixture');
+  return screen;
+}
 import { requireGuide } from "../../../packages/shared/src/test-demo-guide";
 import { expect, test } from "bun:test";
 import type { DemoDraft, DemoGuide } from "@ossie/shared";
@@ -53,23 +58,23 @@ test("duplicate titles do not hide reordered identities or confuse removed Guide
   const changes = demoHistoryChanges(before, after), order = changes.find(c => c.label.endsWith("Screen order"));
   expect(order).toBeDefined(); expect(order!.before).not.toBe(order!.after);
   expect(changes.some(c => c.label === "Starting Screen" && c.before !== c.after)).toBe(true);
-  const removed = structuredClone(before); removed.chapters[0]!.screens[0]!.overlays = [];
+  const removed = structuredClone(before); requireScreenshot(removed.chapters[0]!.screens[0]!).overlays = [];
   const guideChanges = demoHistoryChanges(before, removed);
   expect(guideChanges.some(c => c.label.includes("Screen 1") && c.label.endsWith("body") && c.after === null)).toBe(true);
 });
 
 test("duplicate Chapter and Guide titles retain their distinct order and full Guide addition", () => {
   const before = fixture(); before.chapters.forEach(chapter => { chapter.title = "Same Chapter"; });
-  before.chapters[0]!.screens[0]!.overlays.push(guide("g4", { type: "finish" }));
+  requireScreenshot(before.chapters[0]!.screens[0]!).overlays.push(guide("g4", { type: "finish" }));
   const after = structuredClone(before); after.chapters.reverse();
-  after.chapters[1]!.screens[0]!.overlays.reverse();
+  requireScreenshot(after.chapters[1]!.screens[0]!).overlays.reverse();
   const changes = demoHistoryChanges(before, after);
   const chapterOrder = changes.find(c => c.label === "Chapter order"), guideOrder = changes.find(c => c.label.endsWith("Guide order"));
   expect(chapterOrder).toBeDefined(); expect(chapterOrder!.before).not.toBe(chapterOrder!.after);
   expect(guideOrder).toBeDefined(); expect(guideOrder!.before).not.toBe(guideOrder!.after);
   const added = structuredClone(before), newGuide = guide("g5", { type: "screen", screenId: "three" });
   newGuide.appearance = { placement: "left", pointerVisible: false };
-  added.chapters[0]!.screens[0]!.overlays.push(newGuide);
+  requireScreenshot(added.chapters[0]!.screens[0]!).overlays.push(newGuide);
   const fields = demoHistoryChanges(before, added).filter(c => c.label.includes("Guide 3:"));
   for (const value of ["Saved instruction\nSecond line", "Open the next view", "Left 25%; top 75%", "Left", "Hidden", "Click", "Enabled"])
     expect(fields.some(c => c.before === null && c.after === value)).toBe(true);
@@ -88,9 +93,9 @@ test("a Screen moved to another Chapter retains source fields and reports change
 
 test("effective default appearance is equal, and pointer/placement differences are readable", () => {
   const before = fixture(), explicit = structuredClone(before);
-  requireGuide(explicit.chapters[0]!.screens[0]!.overlays[0]!).appearance = { placement: "auto", pointerVisible: true };
+  requireGuide(requireScreenshot(explicit.chapters[0]!.screens[0]!).overlays[0]!).appearance = { placement: "auto", pointerVisible: true };
   expect(demoHistoryChanges(before, explicit)).toEqual([]);
-  requireGuide(explicit.chapters[0]!.screens[0]!.overlays[0]!).appearance = { placement: "bottom", pointerVisible: false };
+  requireGuide(requireScreenshot(explicit.chapters[0]!.screens[0]!).overlays[0]!).appearance = { placement: "bottom", pointerVisible: false };
   const changes = demoHistoryChanges(before, explicit);
   expect(changes).toHaveLength(2);
   expect(changes.some(c => c.before === "Automatic" && c.after === "Below")).toBe(true);
@@ -98,7 +103,7 @@ test("effective default appearance is equal, and pointer/placement differences a
 });
 
 test("metadata, Screen source and full Guide text/geometry/authored URL differences remain exact", () => {
-  const before = fixture(), after = structuredClone(before), screen = after.chapters[0]!.screens[0]!, g = requireGuide(screen.overlays[0]!);
+  const before = fixture(), after = structuredClone(before), screen = requireScreenshot(after.chapters[0]!.screens[0]!), g = requireGuide(screen.overlays[0]!);
   after.title = "New Demo"; after.summary = "New summary"; after.chapters[0]!.title = "Renamed";
   screen.title = "Renamed Screen"; screen.altText = "Updated alt"; screen.assetId = "another-asset"; screen.width = 1024;
   g.title = "Go"; g.body = "New plain body"; g.accessibleText = "Visit example"; g.point = { x: 0, y: 1 };
@@ -110,7 +115,7 @@ test("metadata, Screen source and full Guide text/geometry/authored URL differen
 
 test("specific target identities are retained even when missing, and canonical-equal snapshots have no invented diff", () => {
   const before = fixture(), after = structuredClone(before);
-  requireGuide(after.chapters[0]!.screens[0]!.overlays[0]!).destination = { type: "screen", screenId: "unavailable-screen" };
+  requireGuide(requireScreenshot(after.chapters[0]!.screens[0]!).overlays[0]!).destination = { type: "screen", screenId: "unavailable-screen" };
   const changes = demoHistoryChanges(before, after);
   expect(changes.some(c => c.after?.includes("unavailable-screen"))).toBe(true);
   expect(changes.some(c => c.label.endsWith("resolved destination") && c.after?.includes("unavailable"))).toBe(true);
@@ -118,8 +123,8 @@ test("specific target identities are retained even when missing, and canonical-e
 });
 
 test("mixed history names CTA geometry, style and destinations without inventing Guide body or point fields", () => {
-  const before=fixture();before.chapters[0]!.screens[0]!.overlays.push({id:"cta",type:"cta",title:"Continue",accessibleText:"Finish this Demo",rect:{x:.2,y:.3,width:.5,height:.2},trigger:"click",enabled:true,destination:{type:"screen",screenId:"two"},style:"primary"});
-  const after=structuredClone(before),cta=after.chapters[0]!.screens[0]!.overlays.find(overlay=>overlay.id==="cta")!;
+  const before=fixture();requireScreenshot(before.chapters[0]!.screens[0]!).overlays.push({id:"cta",type:"cta",title:"Continue",accessibleText:"Finish this Demo",rect:{x:.2,y:.3,width:.5,height:.2},trigger:"click",enabled:true,destination:{type:"screen",screenId:"two"},style:"primary"});
+  const after=structuredClone(before),cta=requireScreenshot(after.chapters[0]!.screens[0]!).overlays.find(overlay=>overlay.id==="cta")!;
   if(cta.type!=="cta")throw Error("Expected CTA");cta.rect.x=.4;cta.style="neutral";cta.destination={type:"finish"};
   const changes=demoHistoryChanges(before,after);
   expect(changes.find(change=>change.label.includes("CTA rectangle"))?.after).toBe("Left 40%; top 30%; width 50%; height 20%");
@@ -131,7 +136,7 @@ test("mixed history names CTA geometry, style and destinations without inventing
 
 test("Highlight history retains visual and plain tooltip fields without action or destination claims", () => {
   const draft = fixture();
-  draft.chapters[0]!.screens[0]!.overlays = [{ id: "h1", type: "highlight", title: "Navigation area", tooltip: "<b>Plain tooltip</b>", rect: { x: .1, y: .2, width: .3, height: .4 }, style: "scrim", intensity: "high", color: "highlight", enabled: true }];
+  requireScreenshot(draft.chapters[0]!.screens[0]!).overlays = [{ id: "h1", type: "highlight", title: "Navigation area", tooltip: "<b>Plain tooltip</b>", rect: { x: .1, y: .2, width: .3, height: .4 }, style: "scrim", intensity: "high", color: "highlight", enabled: true }];
   const changes = demoHistoryChanges(null, draft).filter(change => change.label.startsWith("Highlight 1:"));
   expect(changes.some(change => change.after === "<b>Plain tooltip</b>")).toBe(true);
   expect(changes.some(change => change.after === "Left 10%; top 20%; width 30%; height 40%")).toBe(true);
@@ -139,27 +144,29 @@ test("Highlight history retains visual and plain tooltip fields without action o
   expect(changes.some(change => change.after === "High")).toBe(true);
   expect(changes.some(change => change.after === "Highlight")).toBe(true);
   expect(changes.some(change => /destination|trigger|accessible text/.test(change.label))).toBe(false);
-  const after = structuredClone(draft); after.chapters[0]!.screens[0]!.overlays = [];
+  const after = structuredClone(draft); requireScreenshot(after.chapters[0]!.screens[0]!).overlays = [];
   const removal = demoHistoryChanges(draft, after).filter(change => change.label.startsWith("Highlight 1:"));
   expect(removal.some(change => change.before === "<b>Plain tooltip</b>" && change.after === null)).toBe(true);
 });
 
 test('Text note formatting-only history retains both rich bodies and honest passive geometry', () => {
   const before = fixture();
-  before.chapters[0]!.screens[0]!.overlays = [{id:'note',type:'text',title:'Review checklist',
+  requireScreenshot(before.chapters[0]!.screens[0]!).overlays = [{id:'note',type:'text',title:'Review checklist',
     body:{type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'Read the checklist'}]}]},
     rect:{x:.1,y:.2,width:.4,height:.3},enabled:true}];
-  const after = structuredClone(before), note = after.chapters[0]!.screens[0]!.overlays[0]!;
+  const originalNote = requireScreenshot(before.chapters[0]!.screens[0]!).overlays[0]!;
+  if (originalNote.type !== 'text') throw Error('Expected original Text note');
+  const after = structuredClone(before), note = requireScreenshot(after.chapters[0]!.screens[0]!).overlays[0]!;
   if (note.type !== 'text') throw Error('Expected Text note');
   note.body = {type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'Read the checklist',marks:[{type:'bold'}]}]}]};
   note.rect.x = .3;
   const changes = demoHistoryChanges(before, after);
   const body = changes.find(change => change.label.includes('Text note 1:') && change.label.endsWith(' · body'));
-  expect(body?.richBody?.before).toEqual(before.chapters[0]!.screens[0]!.overlays[0]!.type==='text' ? before.chapters[0]!.screens[0]!.overlays[0]!.body : null);
+  expect(body?.richBody?.before).toEqual(originalNote.body);
   expect(body?.richBody?.after).toEqual(note.body);
   expect(changes.find(change => change.label.endsWith('Text note rectangle'))?.after).toBe('Left 30%; top 20%; width 40%; height 30%');
   expect(changes.some(change => /destination|trigger|accessible text/.test(change.label))).toBe(false);
   const added = demoHistoryChanges(null, before).filter(change => change.label.startsWith('Text note 1:'));
   expect(added.find(change => change.label.endsWith(' · body'))?.richBody?.before).toBeNull();
-  expect(added.find(change => change.label.endsWith(' · body'))?.richBody?.after).toEqual(before.chapters[0]!.screens[0]!.overlays[0]!.type==='text' ? before.chapters[0]!.screens[0]!.overlays[0]!.body : null);
+  expect(added.find(change => change.label.endsWith(' · body'))?.richBody?.after).toEqual(originalNote.body);
 });

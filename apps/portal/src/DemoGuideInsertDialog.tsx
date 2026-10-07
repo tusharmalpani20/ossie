@@ -10,7 +10,7 @@ import type { StructureView } from "./draft-structure-controller";
 
 function context(draft: DemoDraft, screenId: string) {
   const screens = draft.chapters.flatMap(chapter => chapter.screens), index = screens.findIndex(screen => screen.id === screenId);
-  const screen = screens[index], next = screens[index + 1];
+  const candidate = screens[index], screen = candidate && !("cardKind" in candidate) ? candidate : undefined, next = screens[index + 1];
   const placement: DemoGuidePlacement | null = screen ? { screenId, previousGuideId: screen.overlays.at(-1)?.id ?? null, nextGuideId: null } : null;
   const destination: DemoGuideDestination = next ? { type: "next" } : { type: "finish" };
   return { screen, placement, destination, destinationLabel: next ? `Next Screen → “${next.title}”` : "Finish → Completes the Demo" };

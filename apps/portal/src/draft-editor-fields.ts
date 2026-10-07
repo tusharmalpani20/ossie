@@ -70,7 +70,7 @@ export function groups(draft: Draft): Group[] {
     type: "step" | "screen",
     id: string,
     title: string,
-    altText: string,
+    altText: string | undefined,
     position: number,
   ) =>
     result.push({
@@ -83,12 +83,12 @@ export function groups(draft: Draft): Group[] {
           value: title,
           maximum: 1000,
         },
-        {
-          path: { type, id, field: "altText" },
+        ...(altText === undefined ? [] : [{
+          path: { type, id, field: "altText" as const },
           label: type === "screen" ? "Screen alt text" : "Image alt text",
           value: altText,
           maximum: 1000,
-        },
+        }]),
       ],
     });
   let position = 0;
@@ -144,7 +144,7 @@ export function groups(draft: Draft): Group[] {
     for (const chapter of draft.chapters) {
       group("chapter", chapter.id, chapter.title);
       for (const screen of chapter.screens) {
-        item("screen", screen.id, screen.title, screen.altText, ++position);
+        item("screen", screen.id, screen.title, "cardKind" in screen ? undefined : screen.altText, ++position);
         for (const guide of screen.overlays)
           result.push({
             id: guide.id,

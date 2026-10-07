@@ -62,10 +62,14 @@ export type DemoTextNote = {
 };
 export type DemoTextNoteInput = Pick<DemoTextNote, "title" | "rect">;
 export type DemoOverlay = DemoGuide | DemoCta | DemoHighlight | DemoTextNote;
-export type DemoScreen = {
+/** Legacy screenshot bytes omit a discriminator; cards never synthesize media. */
+export type DemoScreenshotScreen = {
   id: string; title: string; assetId: string; altText: string; width: number; height: number;
   fit: "contain"; overlays: DemoOverlay[]; crop?: DocumentCrop;
 };
+export type DemoCardKind = 'welcome' | 'finish';
+export type DemoCardScreen = {id:string;title:string;cardKind:DemoCardKind;body:DraftBody;overlays:[DemoCta]};
+export type DemoScreen = DemoScreenshotScreen | DemoCardScreen;
 export type DemoScreenInput = { assetId: string; title: string; altText: string };
 export type DemoChapterInput = { title: string };
 export type DemoChapter = { id: string; title: string; screens: DemoScreen[] };

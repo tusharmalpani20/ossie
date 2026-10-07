@@ -1,5 +1,5 @@
 import * as Y from 'yjs';
-import type { DemoDraft, DemoScreen, DemoScreenInput } from './draft-types';
+import type { DemoDraft, DemoScreen, DemoScreenshotScreen, DemoScreenInput } from './draft-types';
 import { draftId, draftDimension, invalidDraft, materializeDraft, materializeDemoScreen, validateDemoScreenInput, DRAFT_MAX_ACTIONS } from './draft-validation';
 import { DocumentMoveConflict } from './document-ordering';
 import { validateDemoScreenPlacement, type DemoScreenPlacement } from './demo-screen-operations';
@@ -9,7 +9,7 @@ export type DemoScreenRecord = {
     deleted: boolean;
     screen: DemoScreen;
 };
-export function initialDemoScreen(id: string, input: DemoScreenInput, width: number, height: number): DemoScreen {
+export function initialDemoScreen(id: string, input: DemoScreenInput, width: number, height: number): DemoScreenshotScreen {
     const normalized = validateDemoScreenInput(input);
     return { id: draftId(id), title: normalized.title, assetId: normalized.assetId, altText: normalized.altText, width: draftDimension(width), height: draftDimension(height), fit: 'contain', overlays: [] };
 }

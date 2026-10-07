@@ -94,7 +94,7 @@ function fixture() {
     screens,
     guides,
     draft,
-    source: () => draft().chapters[0]!.screens[0]!,
+    source: () => {const value=draft().chapters[0]!.screens[0]!;if('cardKind' in value)throw Error('Expected screenshot');return value;},
   };
 }
 const legacyScreen: DemoScreen = {
@@ -268,6 +268,7 @@ test("cropped copy owns its crop value and allocates independent native ownershi
       copyId = createId(),
       copyGuideId = createId();
     const pure = copiedDemoScreen(before, copyId, [copyGuideId]);
+    if ('cardKind' in pure) throw Error('Expected screenshot copy');
     expect(pure.crop).toEqual(crop);
     expect(pure.crop).not.toBe(before.crop);
     pure.crop!.x = 0.125;
@@ -281,6 +282,7 @@ test("cropped copy owns its crop value and allocates independent native ownershi
       { chapterId, previousScreenId: screenId, nextScreenId: null },
       {},
     );
+    if ('cardKind' in result.screen) throw Error('Expected screenshot copy');
     expect(result.screen.crop).toEqual(crop);
     expect(requireGuide(result.screen.overlays[0]!).point).toEqual({ x: 0.1, y: 0.9 });
     const copied = f.screens.get(copyId)!;

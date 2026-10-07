@@ -1,3 +1,8 @@
+import type { DemoScreenshotScreen } from '@ossie/shared';
+function requireScreenshot(screen: DemoScreen): DemoScreenshotScreen {
+  if ('cardKind' in screen) throw Error('Expected captured Screenshot fixture');
+  return screen;
+}
 import { expect, test } from "bun:test";
 import * as Y from "yjs";
 import {
@@ -69,7 +74,7 @@ test("real Screen insertion and move facades exclude pending and unknown cross-f
       ).rejects.toThrow("Resolve");
       await expect(
         screenActions.createDemoScreen(
-          { title: "Screen", altText: "Image", assetId: screen.assetId },
+          { title: "Screen", altText: "Image", assetId: requireScreenshot(screen).assetId },
           gap,
           1,
           { width: 800, height: 600 },

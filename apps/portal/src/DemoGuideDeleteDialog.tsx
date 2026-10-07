@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { demoGuidePlacement, type DemoDraft, type DemoGuide, type DemoGuidePlacement } from "@ossie/shared";
+import { demoGuidePlacement, type DemoScreenshotScreen, type DemoDraft, type DemoGuide, type DemoGuidePlacement } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@ossie/ui/components/dialog";
 import { DemoRetainedGuideReview } from "./DemoRetainedGuideReview";
@@ -11,7 +11,7 @@ export type DemoGuideDeletionReview = { draft: DemoDraft; guide: DemoGuide; plac
 const reviewKey = (draft: DemoDraft) => JSON.stringify({ title: draft.title, chapters: draft.chapters });
 function context(draft: DemoDraft, id: string) {
   const chapter = draft.chapters.find(chapter => chapter.screens.some(screen => screen.overlays.some(guide => guide.id === id)));
-  const screen = chapter?.screens.find(screen => screen.overlays.some(guide => guide.id === id));
+  const screen = chapter?.screens.filter((screen): screen is DemoScreenshotScreen => !("cardKind" in screen)).find(screen => screen.overlays.some(guide => guide.id === id));
   const guide = screen?.overlays.find((guide): guide is DemoGuide => guide.type === "guide" && guide.id === id);
   return { chapter, screen, guide, placement: guide ? demoGuidePlacement(draft, id) : null };
 }
@@ -35,7 +35,7 @@ export function DemoGuideDeleteDialog({ draft, guideId, state, stale, connected,
   const locked = working || state.pending || state.unknown;
   const needsReview = changed || state.conflict || revision === null;
   const after = { ...snapshot, chapters: snapshot.chapters.map(chapter => ({ ...chapter,
-    screens: chapter.screens.map(screen => ({ ...screen, overlays: screen.overlays.filter(guide => guide.id !== guideId) })) })) };
+    screens: chapter.screens.map(screen => "cardKind" in screen ? screen : ({ ...screen, overlays: screen.overlays.filter(guide => guide.id !== guideId) })) })) };
 
   async function prepare() {
     if (busy.current || state.pending || state.unknown || stale || !connected || !current.guide) return;

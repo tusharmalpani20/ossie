@@ -6,9 +6,15 @@ export const demoDestinationLabels = {
 
 /** Saved and proposed choices use the same resolver as navigation validation. */
 export function describeDemoGuideDestination(draft: DemoDraft, guideId: string, proposal?: DemoGuideDestination) {
-  const value = proposal ? { ...draft, chapters: draft.chapters.map(chapter => ({ ...chapter,
-    screens: chapter.screens.map(screen => ({ ...screen, overlays: screen.overlays.map(guide =>
-      guide.id === guideId ? { ...guide, destination: proposal } : guide) })) })) } : draft;
+  const value: DemoDraft = proposal ? { ...draft, chapters: draft.chapters.map(chapter => ({ ...chapter,
+    screens: chapter.screens.map(screen => {
+      if ("cardKind" in screen) {
+        const action = screen.overlays[0];
+        return action.id === guideId ? { ...screen, overlays: [{ ...action, destination: proposal }] } : screen;
+      }
+      return { ...screen, overlays: screen.overlays.map(guide =>
+        guide.id === guideId && (guide.type === "guide" || guide.type === "cta") ? { ...guide, destination: proposal } : guide) };
+    }) })) } : draft;
   const route = resolveDemoGuideDestination(value, guideId);
   const chapter = value.chapters.find(item => item.id === route.targetChapterId);
   const screen = value.chapters.flatMap(item => item.screens).find(item => item.id === route.targetScreenId);

@@ -93,7 +93,7 @@ export async function readStoredDemoPublication(tx: TransactionSQL, scope: { id:
     if (draft.kind !== 'demo' || JSON.stringify(draft) !== row.canonicalText || extensionDigest(row.canonicalText) !== row.draftDigest)
       throw Error();
     const readiness = demoPublicationReadiness(draft), counts = readiness.counts;
-    if (!readiness.ready || draft.chapters.some(chapter => chapter.screens.some(screen => screen.crop)) || row.chapterCount !== counts.chapterCount || row.screenCount !== counts.screenCount
+    if (!readiness.ready || draft.chapters.some(chapter => chapter.screens.some(screen => !('cardKind' in screen) && screen.crop)) || row.chapterCount !== counts.chapterCount || row.screenCount !== counts.screenCount
       || row.overlayCount !== counts.overlayCount || row.mediaCount !== counts.mediaCount) throw Error();
     const claims: { assetId: string }[] = await tx`SELECT asset_id::text AS "assetId" FROM media_references
       WHERE reference_kind='publication' AND reference_id=${row.id} AND project_id=${scope.projectId} ORDER BY asset_id`;
@@ -147,6 +147,7 @@ async function reviewMedia(tx: TransactionSQL, storage: MediaStorage, scope: Sco
     }
   }
   for (const chapter of draft.chapters) for (const screen of chapter.screens) {
+    if ('cardKind' in screen) continue;
     const { assetId } = screen;
     if (!cache.has(assetId)) {
       const claim = (await tx`SELECT asset_id FROM media_references WHERE asset_id=${assetId} AND project_id=${scope.projectId}

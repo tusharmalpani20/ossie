@@ -116,6 +116,7 @@ export async function commitDemoChapterOperation(db: SQL, storage: MediaStorage,
                     height: number;
                 }>();
                 for (const screen of original!.initialChapter!.screens) {
+                    if ('cardKind' in screen) continue;
                     let asset = geometry.get(screen.assetId);
                     if (!asset) {
                         asset = await verifiedLibraryScreenshot(tx, storage, row.project_id, screen.assetId);

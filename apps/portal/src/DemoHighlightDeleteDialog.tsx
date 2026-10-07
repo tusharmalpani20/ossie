@@ -1,6 +1,6 @@
 import "./demo-cta-dialog.css";
 import { useEffect, useRef, useState } from "react";
-import { type DemoDraft, type DemoHighlight, type DemoHighlightPlacement } from "@ossie/shared";
+import { type DemoScreenshotScreen, type DemoDraft, type DemoHighlight, type DemoHighlightPlacement } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@ossie/ui/components/dialog";
 import { DemoRetainedGuideReview } from "./DemoRetainedGuideReview";
@@ -12,7 +12,7 @@ export type DemoHighlightDeletionReview = { draft: DemoDraft; highlight: DemoHig
 const reviewKey = (draft: DemoDraft) => JSON.stringify({ title: draft.title, chapters: draft.chapters });
 function context(draft: DemoDraft, id: string) {
   const chapter = draft.chapters.find(chapter => chapter.screens.some(screen => screen.overlays.some(highlight => highlight.id === id)));
-  const screen = chapter?.screens.find(screen => screen.overlays.some(highlight => highlight.id === id));
+  const screen = chapter?.screens.filter((screen): screen is DemoScreenshotScreen => !("cardKind" in screen)).find(screen => screen.overlays.some(highlight => highlight.id === id));
   const highlight = screen?.overlays.find((highlight): highlight is DemoHighlight => highlight.type === "highlight" && highlight.id === id);
   return { chapter, screen, highlight, placement: highlight ? demoHighlightPlacement(draft, id) : null };
 }

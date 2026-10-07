@@ -7,6 +7,7 @@ import type { DemoChapterRecord, DemoScreenRecord } from '@ossie/shared';
 import { ApiError } from './core';
 import { changedManagedDemoChapters } from './collaboration-demo-chapter-causality';
 import { changedDemoScreens } from './collaboration-demo-screen-causality';
+import {frozenNativeFieldSignature} from './collaboration-frozen-native-fields';
 type Saved = {
     state: Uint8Array;
     screens: DemoScreenRecord[];
@@ -73,6 +74,16 @@ export function assertRawDemoRecords(previous: Saved, current: Saved) {
                     throw invalid();
                 same(value, target);
                 if (collection === 'screens') {
+                    const oldKind=value._map.get('cardKind'),newKind=target._map.get('cardKind');
+                    // Optional kind ownership is frozen even after an equal-value
+                    // write or an absent-field add/remove within one raw batch.
+                    if(value.has('cardKind')!==target.has('cardKind')||value.get('cardKind')!==target.get('cardKind')||
+                        oldKind?.id.client!==newKind?.id.client||oldKind?.id.clock!==newKind?.id.clock)throw invalid();
+                    if(value.has('cardKind')){
+                        const body=value.get('body'),nextBody=target.get('body');
+                        if(!(body instanceof Y.XmlFragment)||body instanceof Y.XmlElement||!(nextBody instanceof Y.XmlFragment)||nextBody instanceof Y.XmlElement||
+                            JSON.stringify(frozenNativeFieldSignature(body))!==JSON.stringify(frozenNativeFieldSignature(nextBody)))throw invalid();
+                    }
                     const oldItem = value._map.get('crop')?.id, newItem = target._map.get('crop')?.id;
                     // Canonical equality cannot authorize a crop ownership round trip.
                     if (value.has('crop') !== target.has('crop') || JSON.stringify(value.get('crop')) !== JSON.stringify(target.get('crop')) ||

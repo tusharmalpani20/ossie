@@ -8,7 +8,7 @@ import { DemoHighlightFields } from './DemoHighlightFields';
 import { ctaRectFields, ctaRectPercentages, parseCtaRectPercentages, type CtaRectField } from './demo-cta-save-input';
 import { parseHighlightFields, type HighlightFieldErrors } from './demo-highlight-input';
 import type { StructureView } from './draft-structure-controller';
-function context(draft:DemoDraft,id:string){const screen=draft.chapters.flatMap(c=>c.screens).find(s=>s.id===id);return {screen,placement:screen?{screenId:id,previousOverlayId:screen.overlays.at(-1)?.id??null,nextOverlayId:null}:null};}
+function context(draft:DemoDraft,id:string){const screen=draft.chapters.flatMap(c=>c.screens).find(s=>s.id===id && !("cardKind" in s));return {screen,placement:screen?{screenId:id,previousOverlayId:screen.overlays.at(-1)?.id??null,nextOverlayId:null}:null};}
 export function DemoHighlightInsertDialog({draft,screenId,rect,state,stale,connected,onRect,onPrepare,onCreate,onCheck,onReview,onClose}: {
   draft:DemoDraft;screenId:string;rect:DemoHighlightInput['rect'];state:StructureView;stale:boolean;connected:boolean;
   onRect:(rect:DemoHighlightInput['rect'])=>void;

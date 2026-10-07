@@ -238,8 +238,8 @@ export function ContentDraft({
   const title = active?.text
     ? documentBlockName(active.text)
     : (active?.step?.title ?? active?.screen?.title);
-  const asset = active?.step?.assetId ?? active?.screen?.assetId;
-  const alt = active?.step?.altText ?? active?.screen?.altText ?? title ?? "";
+  const asset = active?.step?.assetId ?? (active?.screen && !('cardKind' in active.screen) ? active.screen.assetId : undefined);
+  const alt = active?.step?.altText ?? (active?.screen && !('cardKind' in active.screen) ? active.screen.altText : undefined) ?? title ?? "";
   return (
     <section className="content-draft">
       <div className="collection-heading">

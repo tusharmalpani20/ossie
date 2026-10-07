@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 import * as Y from 'yjs';
 import { buildCaptureDraft, decodeDraft } from './draft';
 import { createId } from './index';
-import type { DemoDraft, DemoGuide, DemoScreen } from './draft-types';
+import type { DemoDraft, DemoGuide, DemoScreenshotScreen } from './draft-types';
 import { demoPublicationReadiness } from './demo-publication-readiness';
 
 function seed(assets = [createId(), createId()]) {
@@ -13,7 +13,7 @@ function seed(assets = [createId(), createId()]) {
   })));
 }
 function demo(): DemoDraft { const source = seed().canonical; if (source.kind !== 'demo') throw Error('Expected Demo'); return source; }
-function first(source: DemoDraft): DemoScreen { return source.chapters[0]!.screens[0]!; }
+function first(source: DemoDraft): DemoScreenshotScreen { const screen=source.chapters[0]!.screens[0]!;if('cardKind' in screen)throw Error('Expected screenshot');return screen; }
 function guide(source: DemoDraft): DemoGuide { return requireGuide(first(source).overlays[0]!); }
 
 test('visible strict decode counts every Chapter/Screen/Guide and sorted distinct original IDs without rewriting crop', () => {
@@ -88,6 +88,7 @@ test('broken destinations on even unreachable Guides retain exact Guide and dest
 
 test('cycle with a reachable Finish is allowed, but external-only paths and inaccessible Finish cannot qualify', () => {
   const source = demo(), second = source.chapters[0]!.screens[1]!;
+  if ('cardKind' in second) throw Error('Expected screenshot');
   requireGuide(second.overlays[0]!).destination = { type: 'screen', screenId: first(source).id };
   second.overlays.push({ ...structuredClone(requireGuide(second.overlays[0]!)), id: createId(), destination: { type: 'finish' } });
   expect(demoPublicationReadiness(source).ready).toBe(true);

@@ -1,3 +1,8 @@
+import type { DemoScreen, DemoScreenshotScreen } from '@ossie/shared';
+function requireScreenshot(screen: DemoScreen): DemoScreenshotScreen {
+  if ('cardKind' in screen) throw Error('Expected captured Screenshot fixture');
+  return screen;
+}
 import { requireGuide } from "../../../packages/shared/src/test-demo-guide";
 import { expect, test, spyOn } from "bun:test";
 import {
@@ -105,7 +110,7 @@ test("matching hashes cannot excuse invalid canonical grammar, readiness, counts
         if (corruption === "duplicate") draft.sections[0]!.blocks[0]!.id = draft.sections[0]!.id;
         if (corruption === "not-ready") draft.sections[0]!.blocks = [{ id: createId(), type: "divider" }];
       } else {
-        const screen = draft.chapters[0]!.screens[0]!;
+        const screen = requireScreenshot(draft.chapters[0]!.screens[0]!);
         if (corruption === "duplicate") screen.id = draft.chapters[0]!.id;
         if (corruption === "not-ready") requireGuide(screen.overlays[0]!).destination = { type: "screen", screenId: screen.id };
         if (corruption === "crop") screen.crop = { x: 0, y: 0, width: 1, height: 1 };
@@ -125,7 +130,7 @@ test("repeated image occurrences derive distinct-original counts rather than tru
       draft.sections[0]!.blocks.push(block);
       Object.assign(f.detail.publication, { blockCount: 2, stepCount: 2, mediaCount: 1 });
     } else {
-      const screen = structuredClone(draft.chapters[0]!.screens[0]!);
+      const screen = structuredClone(requireScreenshot(draft.chapters[0]!.screens[0]!));
       screen.id = createId(); screen.overlays[0]!.id = createId();
       draft.chapters[0]!.screens.push(screen);
       Object.assign(f.detail.publication, { screenCount: 2, overlayCount: 2, mediaCount: 1 });

@@ -88,11 +88,15 @@ export function demoHistoryChanges(before: DemoDraft | null, after: DemoDraft): 
     text(`${label} · presence`, previous ? "Present" : null, next ? "Present" : null);
     if (!previous || !next || previous.chapter.id !== next.chapter.id || previous.index !== next.index)
       text(`${label} · placement`, previous ? `${chapterName(old, previous.chapter.id)} · position ${previous.index + 1}` : null, next ? `${chapterName(current, next.chapter.id)} · position ${next.index + 1}` : null);
-    const field = (name: string, read: (screen: DemoScreen) => string) => text(`${label} · ${name}`, previous ? read(previous.screen) : null, next ? read(next.screen) : null);
-    field("title", s => s.title); field("alt text", s => s.altText);
-    field("recorded screenshot", s => `Recorded Media Asset: ${s.assetId}`);
-    field("source dimensions", s => `${s.width} × ${s.height} pixels`);
-    field("image fit", s => s.fit === "contain" ? "Contain (uncropped)" : s.fit);
+    const field = (name: string, read: (screen: DemoScreen) => string | null) => text(`${label} · ${name}`, previous ? read(previous.screen) : null, next ? read(next.screen) : null);
+    field("title", s => s.title); field("alt text", s => 'cardKind' in s ? null : s.altText);
+    field("recorded screenshot", s => 'cardKind' in s ? null : `Recorded Media Asset: ${s.assetId}`);
+    field("source dimensions", s => 'cardKind' in s ? null : `${s.width} × ${s.height} pixels`);
+    field("image fit", s => 'cardKind' in s ? null : s.fit === "contain" ? "Contain (uncropped)" : s.fit);
+    field("card kind", s => 'cardKind' in s ? s.cardKind === 'welcome' ? 'Welcome card' : 'Finish card' : null);
+    const oldCardBody = previous && 'cardKind' in previous.screen ? previous.screen.body : null;
+    const newCardBody = next && 'cardKind' in next.screen ? next.screen.body : null;
+    if (JSON.stringify(oldCardBody) !== JSON.stringify(newCardBody)) changes.push({label: `${label} · card body`, before: oldCardBody ? "Rich text body" : null, after: newCardBody ? "Rich text body" : null, richBody: {before:structuredClone(oldCardBody),after:structuredClone(newCardBody)}});
     order(`${label} · ${[...(previous?.screen.overlays??[]),...(next?.screen.overlays??[])].some(overlay=>overlay.type!=="guide") ? "Overlay" : "Guide"} order`, previous ? previous.screen.overlays.map(g => g.id) : null, next ? next.screen.overlays.map(g => g.id) : null, guideName);
   }
   for (const id of guideIds) {

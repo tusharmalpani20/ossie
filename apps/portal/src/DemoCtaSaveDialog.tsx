@@ -10,7 +10,7 @@ import type {StructureView} from './draft-structure-controller';
 import {DemoCtaDestinationInput,type CtaDestinationProposal} from './DemoCtaDestinationInput';
 import {describeDemoGuideDestination} from './demo-guide-destination-description';
 import {ctaRectFields,ctaRectPercentages,parseCtaRectPercentages,type CtaRectField,type CtaRectInput} from './demo-cta-save-input';
-const findCta=(draft:DemoDraft,id:string)=>draft.chapters.flatMap(c=>c.screens).flatMap(s=>s.overlays).find((o):o is DemoCta=>o.id===id&&o.type==='cta');
+const findCta=(draft:DemoDraft,id:string)=>draft.chapters.flatMap(c=>c.screens).filter(s=>!("cardKind" in s)).flatMap(s=>s.overlays).find((o):o is DemoCta=>o.id===id&&o.type==='cta');
 const proposal=(cta:DemoCta|undefined):CtaDestinationProposal=>({type:cta?.destination.type??'finish',target:cta?.destination.type==='screen'?cta.destination.screenId:cta?.destination.type==='chapter'?cta.destination.chapterId:cta?.destination.type==='url'?cta.destination.url:''});
 const bundle=(cta:DemoCta):DemoCtaSave=>validateDemoCtaSave({rect:cta.rect,style:cta.style,destination:cta.destination});
 export function DemoCtaSaveDialog({draft,ctaId,rect,state,stale,connected,onRect,onPrepare,onSave,onCheck,onReview,onClose}:{

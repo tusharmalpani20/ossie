@@ -6,7 +6,8 @@ import { replaceDemoScreenImage, restoreDemoScreenImage } from './demo-screen-re
 function fixture(gc = true) {
     const doc = new Y.Doc({ gc });
     Y.applyUpdate(doc, buildCaptureDraft('demo', 'Demo', '', [{ assetId: createId(), width: 800, height: 450, instruction: 'Open', altText: 'Original', sourceUrl: null, click: { x: .2, y: .62 } }]).state);
-    const draft = () => decodeDraft(Y.encodeStateAsUpdate(doc)) as DemoDraft, screen = () => draft().chapters[0]!.screens[0]!;
+    const draft = () => decodeDraft(Y.encodeStateAsUpdate(doc)) as DemoDraft;
+    const screen = () => {const value=draft().chapters[0]!.screens[0]!;if('cardKind' in value)throw Error('Expected screenshot');return value;};
     const map = (doc.getMap('draft').get('screens') as Y.Map<Y.Map<unknown>>).get(screen().id)!, guides = doc.getMap('draft').get('overlays') as Y.Map<Y.Map<unknown>>;
     const first = guides.get(screen().overlays[0]!.id)!;
     first.set('body', new Y.Text('  Padded\n🐙 body  '));

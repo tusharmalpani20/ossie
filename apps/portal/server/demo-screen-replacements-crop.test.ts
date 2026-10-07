@@ -1,3 +1,8 @@
+import type { DemoScreen, DemoScreenshotScreen } from '@ossie/shared';
+function requireScreenshot(screen: DemoScreen): DemoScreenshotScreen {
+  if ('cardKind' in screen) throw Error('Expected captured Screenshot fixture');
+  return screen;
+}
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -131,7 +136,7 @@ async function setup(label: string) {
         id: projectId, organizationId: org
     }, seed, 'capture', [assetId]));
     return {
-        actor, auth, id: created.content.id as string, source: (seed.canonical as DemoDraft).chapters[0]!.screens[0]!, replacementAssetId, sourceAsset, replacementAsset, projectId
+        actor, auth, id: created.content.id as string, source: requireScreenshot((seed.canonical as DemoDraft).chapters[0]!.screens[0]!), replacementAssetId, sourceAsset, replacementAsset, projectId
     };
 }
 async function request(s: Awaited<ReturnType<typeof setup>>, uuid: string, body?: object) {

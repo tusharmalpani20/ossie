@@ -74,7 +74,9 @@ test('whole Demo remaps self, cross-Chapter and Chapter jumps globally without r
   try{
     const source=state(f.doc),before=f.root.toJSON(),original=f.draft();const result=buildDuplicateDraft(source,'Copy');Y.applyUpdate(copyDoc,result.state);if(result.canonical.kind!=='demo')throw Error('Wrong kind');
     const copy=result.canonical,[firstChapter,later,empty]=copy.chapters,[first]=firstChapter!.screens,[second]=later!.screens;
-    expect(empty!.screens).toEqual([]);expect(first!.title).toBe('  Screen  ');expect(firstChapter!.title).toBe('  Chapter  ');expect(first!.crop).toEqual(original.chapters[0]!.screens[0]!.crop);expect(first!.assetId).toBe(original.chapters[0]!.screens[0]!.assetId);
+    const originalFirst=original.chapters[0]!.screens[0]!;
+    if(!first||'cardKind' in first||'cardKind' in originalFirst)throw Error('Expected screenshots');
+    expect(empty!.screens).toEqual([]);expect(first.title).toBe('  Screen  ');expect(firstChapter!.title).toBe('  Chapter  ');expect(first.crop).toEqual(originalFirst.crop);expect(first.assetId).toBe(originalFirst.assetId);
     expect(first!.overlays.map(guide=>{if(guide.type!=="guide")throw Error("Guide required");return guide.destination;})).toEqual([{type:'screen',screenId:first!.id},{type:'screen',screenId:second!.id},{type:'chapter',chapterId:later!.id},{type:'chapter',chapterId:firstChapter!.id},{type:'screen',screenId:f.hidden},{type:'screen',screenId:f.missingScreen},{type:'chapter',chapterId:f.missingChapter},{type:'url',url:'https://example.test/path?q=1#x'},{type:'next'},{type:'finish'}]);
     const root=copyDoc.getMap('draft'),guides=root.get('overlays') as Y.Map<Y.Map<unknown>>;
     expect((root.get('screens') as Y.Map<unknown>).size).toBe(2);expect(guides.size).toBe(11);expect(guides.has(f.hiddenGuide)).toBe(false);

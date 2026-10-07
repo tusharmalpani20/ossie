@@ -32,6 +32,9 @@ export function duplicateMedia(draft: Draft) {
     if (block.type === 'step' && block.assetId !== null) add(block.assetId, false);
     if (block.type === 'gif') add(block.assetId, true);
   }
-  else for (const chapter of draft.chapters) for (const screen of chapter.screens) add(screen.assetId, false, { width: screen.width, height: screen.height });
+  else for (const chapter of draft.chapters) for (const screen of chapter.screens) {
+    if ('cardKind' in screen) continue;
+    add(screen.assetId, false, { width: screen.width, height: screen.height });
+  }
   return [...assets.values()].sort((a, b) => a.id.localeCompare(b.id));
 }

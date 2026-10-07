@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { SQL, TransactionSQL } from 'bun';
 import * as Y from 'yjs';
-import { createId, canonicalDemoScreenProposal, canonicalInitialDemoScreen, demoScreenRecords, duplicateDemoScreen, createDemoScreen, removeDemoScreen, restoreDemoScreen, deleteDemoScreen, restoreDeletedDemoScreen, DocumentMoveConflict, type DemoScreenProposal, type DemoScreenOperation, type DemoScreenStatus, type DemoScreenDuplicateSource } from '@ossie/shared';
+import { createId, canonicalDemoScreenProposal, canonicalInitialDemoScreen, demoScreenRecords, duplicateDemoScreen, createDemoScreen, removeDemoScreen, restoreDemoScreen, deleteDemoScreen, restoreDeletedDemoScreen, DocumentMoveConflict, type DemoScreenProposal, type DemoScreenOperation, type DemoScreenStatus, type DemoScreenDuplicateSource, type DemoScreen, type DemoScreenPlacement } from '@ossie/shared';
 import { ApiError, authenticatedMutation, assertCurrentSession, type Session } from './core';
 import { contentAccess } from './content-store';
 import { unavailableContent } from './content-validation';
@@ -96,7 +96,7 @@ export async function commitDemoScreenOperation(db: SQL, storage: MediaStorage, 
                 if (!original || !['create', 'delete', 'duplicate'].includes(original.action) || original.contentId !== id || original.generation !== proposal.generation || original.screenId !== screenId || !isDeepStrictEqual(original.placement, proposal.placement) || !original.initialScreen || !original.causalAnchor)
                     throw conflict();
                 const value = original.initialScreen;
-                if (value.id !== screenId || original.action === 'create' && (value.overlays.length || extensionDigest(canonicalInitialDemoScreen(screenId, { assetId: value.assetId, title: value.title, altText: value.altText }, value.width, value.height)) !== original.screenDigest))
+                if (value.id !== screenId || original.action === 'create' && ('cardKind' in value || value.overlays.length || extensionDigest(canonicalInitialDemoScreen(screenId, { assetId: value.assetId, title: value.title, altText: value.altText }, value.width, value.height)) !== original.screenDigest))
                     throw conflict();
                 const latest = (await tx `SELECT actor_id::text,operation_id::text,action,placement,source_operation_id::text FROM demo_screen_operations WHERE content_id=${id} AND generation=${proposal.generation} AND screen_id=${screenId} ORDER BY revision DESC LIMIT 1`)[0];
                 const target = demoScreenRecords(doc).find(r => r.id === screenId);
@@ -111,19 +111,19 @@ export async function commitDemoScreenOperation(db: SQL, storage: MediaStorage, 
             if (proposal.action === 'delete' && (!target || target.deleted))
                 throw conflict();
             const input = proposal.action === 'create' ? proposal.screen! : source ?? original?.initialScreen ?? target!.screen;
-            let width = original?.initialScreen?.width ?? 0, height = original?.initialScreen?.height ?? 0;
+            let width = original && !('cardKind' in original.initialScreen!) ? original.initialScreen!.width : 0, height = original && !('cardKind' in original.initialScreen!) ? original.initialScreen!.height : 0;
             // Hide reads no media; creation and restoration fully verify the destination.
-            if (proposal.action === 'create' || proposal.action === 'duplicate' || proposal.action === 'restore') {
+            if ((proposal.action === 'create' || proposal.action === 'duplicate' || proposal.action === 'restore') && !('cardKind' in input)) {
                 const asset = await verifiedLibraryScreenshot(tx, storage, row.project_id, input.assetId);
                 width = asset.width;
                 height = asset.height;
-                if (original && (width !== original.initialScreen!.width || height !== original.initialScreen!.height))
+                if (original && !('cardKind' in original.initialScreen!) && (width !== original.initialScreen!.width || height !== original.initialScreen!.height))
                     throw conflict();
-                if (source && (width !== source.width || height !== source.height)) throw conflict();
+                if (source && !('cardKind' in source) && (width !== source.width || height !== source.height)) throw conflict();
             }
-            let changed: ReturnType<typeof createDemoScreen>;
+            let changed: {placement: DemoScreenPlacement; screen: DemoScreen};
             try {
-                changed = proposal.action === 'create' ? createDemoScreen(doc, screenId, input, width, height, proposal.placement, {})
+                changed = proposal.action === 'create' ? createDemoScreen(doc, screenId, proposal.screen!, width, height, proposal.placement, {})
                     : proposal.action === 'duplicate' ? duplicateDemoScreen(doc, screenId, source!.id, duplicateSource!.guideIds, proposal.placement, {})
                     : proposal.action === 'delete' ? deleteDemoScreen(doc, screenId, proposal.placement, {})
                         : original!.action !== 'create' ? proposal.action === 'restore' ? restoreDeletedDemoScreen(doc, screenId, proposal.placement, {}) : deleteDemoScreen(doc, screenId, proposal.placement, {})
