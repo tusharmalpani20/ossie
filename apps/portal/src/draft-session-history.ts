@@ -1,3 +1,4 @@
+import { DraftCaptureBatchHistory, type CaptureBatchNotice, type CaptureBatchInverse } from './draft-capture-batch-history';
 import type { DemoTextNoteHistory } from "./draft-demo-text-note-controller";
 import type { DemoHighlightHistory } from "./draft-demo-highlight-controller";
 import type { DemoHighlightSaveHistory } from "./draft-demo-highlight-save-controller";
@@ -59,6 +60,7 @@ export class DraftSessionHistory {
   unavailable = "";
   busy = false;
   private replaying = false;
+  private readonly captureBatches = new DraftCaptureBatchHistory();
   private readonly altBoundary: NativeAltBoundary;
   private readonly updated = ({ stackItem, changedParentTypes }: { stackItem: StackItem; changedParentTypes: Map<Y.AbstractType<any>, unknown> }) => {
     this.altBoundary.capture(stackItem, changedParentTypes);
@@ -149,6 +151,7 @@ export class DraftSessionHistory {
     for (const id of this.headerReceipts)
       if (!retainedHeaders.has(id)) this.headerReceipts.delete(id);
     this.demoReceipts.prune([...this.undo, ...this.redo]);
+    this.captureBatches.prune([...this.undo, ...this.redo]);
     const retainedChapterSources = new Set([...this.undo, ...this.redo].flatMap(entry => entry.type === "demoChapter" ? [entry.chapter.sourceOperationId] : []));
     const retainedChapters = new Set([...this.undo, ...this.redo].flatMap(entry => entry.type === "demoChapter" ? [entry.chapter.chapterId] : []));
     for (const id of this.demoChapterReceipts) if (!retainedChapterSources.has(id)) this.demoChapterReceipts.delete(id);
@@ -214,6 +217,14 @@ export class DraftSessionHistory {
         Math.max(0, this.undo.length + this.redo.length - 100),
       ),
     );
+  }
+  reserveCaptureBatch(notice: CaptureBatchNotice) {
+    const batch = this.captureBatches.reserve(notice); if (!batch) return false;
+    this.actor.stopCapturing(); this.undo.push({ type: 'captureBatch', batch });
+    this.drop(this.redo.splice(0)); this.trim(); this.unavailable = ''; this.changed(); return true;
+  }
+  confirmCaptureBatch(source: import('@ossie/shared').CaptureBatchSource) {
+    this.captureBatches.confirm(source); this.changed();
   }
   confirmMove(move: MoveHistory) {
     this.actor.stopCapturing();
@@ -696,17 +707,21 @@ export class DraftSessionHistory {
     demoHighlightSave?: (entry: DemoHighlightSaveHistory, direction: HistoryDirection, latestOwnOperation: string) => Promise<import("@ossie/shared").DemoHighlightSaveOperation>,
     demoTextNote?: (entry: DemoTextNoteHistory, direction: HistoryDirection, latestOwnOperation: string) => Promise<import("@ossie/shared").DemoTextNoteOperation>,
     demoTextNoteSave?: (entry: DemoTextNoteSaveHistory, direction: HistoryDirection, latestOwnOperation: string) => Promise<import("@ossie/shared").DemoTextNoteSaveOperation>,
+    captureBatch?: CaptureBatchInverse,
   ) {
     if (this.busy) return;
     const from = this[direction],
       to = direction === "undo" ? this.redo : this.undo;
     const entry = from.at(-1);
     if (!entry) return;
+    const captureRevision = this.captureBatches.revision, undoPosition = this.undo.length;
     this.busy = true;
     this.unavailable = "";
     this.changed();
     try {
-      if (entry.type === "demoTextNoteSave") {
+      if (entry.type === "captureBatch") {
+        await this.captureBatches.replay(entry.batch, direction, captureBatch);
+      } else if (entry.type === "demoTextNoteSave") {
         if (!demoTextNoteSave) throw new Error("Text note position history is unavailable.");
         const receipt = await demoTextNoteSave(entry.save, direction, this.demoReceipts.textNoteSaveReceipts.current(entry.save.noteId, entry.save.operationId));
         this.demoReceipts.textNoteSaveReceipts.advance(receipt.noteId, receipt.operationId);
@@ -930,10 +945,15 @@ export class DraftSessionHistory {
           this.replaying = false;
         }
       }
-      from.pop();
-      to.push(entry);
+      const position = from.indexOf(entry); if (position !== -1) from.splice(position, 1);
+      // A capture arriving during an inverse is a later action. Keep its position
+      // and invalidate older Redo rather than popping the newly reserved entry.
+      if (direction === 'undo' && captureRevision !== this.captureBatches.revision) this.drop([entry]);
+      else if (direction === 'redo') to.splice(Math.min(undoPosition, to.length), 0, entry);
+      else to.push(entry);
+      this.trim();
     } catch (reason) {
-      if (entry.type !== "native")
+      if (entry.type !== "native" && from.at(-1) === entry)
         this.unavailable = `${reason instanceof Error ? reason.message : "The Draft action cannot be reversed."} The action remains in history; you can explicitly skip it.`;
       throw reason;
     } finally {
@@ -952,6 +972,7 @@ export class DraftSessionHistory {
     this.actor.manager.off("stack-item-added", this.added);
     this.actor.manager.off("stack-item-updated", this.updated);
     this.demoReceipts.clear();
+    this.captureBatches.clear();
     this.demoChapterReceipts.clear();
     this.latestOwnChapter.clear();
     this.demoScreenReceipts.clear();

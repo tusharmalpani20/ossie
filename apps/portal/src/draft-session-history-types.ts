@@ -1,3 +1,4 @@
+import type { CaptureBatchHistory } from './draft-capture-batch-history';
 import type * as Y from "yjs";
 import type {DemoTextNoteSaveHistory} from "./draft-demo-text-note-save-controller";
 import type { DemoTextNoteHistory } from "./draft-demo-text-note-controller";
@@ -70,6 +71,7 @@ export type AnnotationHistory = DocumentAnnotationOperation & { sourceOperationI
 export type ScreenReplacementHistory = DemoScreenReplacementHistory & { operationId: string; revision: number };
 
 export type SessionHistoryEntry =
+  | { type: "captureBatch"; batch: CaptureBatchHistory }
   | { type: "native"; item: Y.UndoManager["undoStack"][number] }
   | { type: "move"; move: MoveHistory }
   | { type: "text"; text: TextHistory }
