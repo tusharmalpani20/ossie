@@ -96,19 +96,21 @@ is resolved; native acceptance and remote checkpoint boundaries remain separate.
 
 ## Functionality that still needs implementation or integration
 
-1. **Capture into existing Documents/Demos.** Chooser/recovery/grammar groundwork
-   exists, but actual Start is disabled and Finish is new-only. Complete durable
-   destination freezing, atomic insertion, Demo parent/gap controls and recovery.
-   Plan088 now verifies the prepared original-destination Start command against
-   PostgreSQL (3 tests/84 assertions), including two-login exact recovery and the
-   immutable binding trigger. This is command acceptance, not mounted Start.
-   Demo scratch batch insertion now implements the accepted global continuation
-   rule and preserves existing native payloads; atomic Finish and one guarded
-   actor batch Undo still need integration. Both previously pending choices are
-   resolved in the 2026-10-07 decision record.
+1. **Installed capture into existing Documents/Demos.** Plan088 mounts original-
+   destination Start, frozen atomic Finish, Demo parent/gap selection and exact
+   recovery. Both full editors mount one guarded inserting-author batch Undo/Redo;
+   real HTTP/SQL/socket10/326, worker148/1237 and desktop/narrow production-component
+   checks pass. The last inserted Guide continues to the following existing Screen,
+   or Finish at the global end. Complete installed recording, native permissions
+   and restart-to-existing-Finish acceptance remain; the principal path is built.
 2. **Complete extension review and recents.** Current review edits instruction/alt,
    order and exclusion. Document annotation controls are now mounted with bounded
-   synthetic browser evidence (plan110); redaction/retake remain missing.
+   synthetic browser evidence (plan110). Plan111 now mounts protected True
+   Redaction Create/Check and explicit derivative selection into frozen new/existing
+   Finish, with actual server12/433, existing live-service2/126 and mounted15/70.
+   Composed real-controller/modeled-transport and six-theme420/320 browser checks
+   pass; these do not establish installed native recording/restart. Retake remains
+   separate and is specified only where supported.
    Event metadata now has validated UTC time, viewport,
    original sequence and a loaded-image click marker with bounded component proof
    in plan104. New Document source-link inclusion now has mounted UI,
@@ -126,9 +128,11 @@ is resolved; native acceptance and remote checkpoint boundaries remain separate.
    accepts the actual native types; deletion/restore retains card bodies/actions.
    Mounted duplicate/delete reviews show the full payload with fixed title and
    confirmation/recovery rows. Native model/controller tests and synthetic browser
-   checks pass. Authenticated PostgreSQL lifecycle/Undo/History, publication and
-   public playback integration, full-editor and broader theme/zoom/touch acceptance
-   remain unverified. These limits replace the earlier missing-code claim.
+   checks pass. Actual PostgreSQL lifecycle/Undo/History, immutable Publish/public
+   read/Restore, public Finish analytics and full-editor/private Welcome Preview
+   now pass (plan109 real5/154, full-editor/public1/76 and Welcome/Preview1/71).
+   App shell, broader mixed-feature/theme/accessibility/zoom/touch and release
+   acceptance remain; bounded authenticated card integration is verified.
 5. **Content metadata.** Slice108 adds bounded saved-native Document locale/tag
    decoding and independent duplication, retaining defaults `en`/empty tags.
    Atomic local expected-source editing and actor grouping now have native inverse
@@ -138,26 +142,31 @@ is resolved; native acceptance and remote checkpoint boundaries remain separate.
    remain guarded; native ownership reviews reject peer changes, including equal
    values and round trips. The mounted metadata form now retains local proposals, requires peer review,
    validates literal values, and guards navigation/Publish/history. Client-only
-   desktop/narrow browser acceptance passes; actual database/socket and full-editor
-   runtime acceptance remain unfinished. Reader authored text/alt and portaled presentation now use saved locale with
+   desktop/narrow browser acceptance passes. Plan108 now verifies actual database/
+   socket and full-editor language/tag/icon/both-kind-cover acceptance (real8/191,
+   native browser2/102), peer rereview, actor inverses and retained immutable media.
+   Full App-shell/theme/accessibility/zoom/touch and broader release integration
+   remain. Reader authored text/alt and portaled presentation now use saved locale with
    English interface labels. HTML and native tagged PDF preserve it; Markdown
    records it without changing literal guide/media bytes. These bounded checks
    do not prove full release acceptance. Cover model/protection/copy/Publish/Restore collections now include strict
    image references. Native cover edits now verify same-Project originals before
    persistence; reviewed Apply/Clear, actor Undo and shared Library controls are
    mounted for both kinds. Publish repair focuses the chooser. Focused native/model
-   checks and synthetic desktop/narrow browser checks pass; full authenticated
-   editor/database acceptance remains unfinished. Reviewed Document emoji icon
+   checks and synthetic desktop/narrow browser checks pass; the bounded authenticated
+   editor/database path is verified as above. Reviewed Document emoji icon
    Apply/Clear/Discard, guarded native Undo/Redo, strict public/review validation,
    reader and HTML/Markdown/PDF presentation are locally implemented. Focused
    native/model suites, desktop/narrow synthetic component checks and native PDF
-   rendering pass; full authenticated persistence and release coverage remain.
+   rendering pass; authenticated persistence passes as above, with release coverage
+   still separate.
    Authorized Publish review now names missing cover images with strict client
    validation and blocked Publish; scoped synthetic dialog evidence passes. Saved
    covers now render in shared Document/Demo readers and HTML/Markdown/PDF exports.
    Focused checks and synthetic desktop/narrow browser evidence pass, including
-   Demo readiness independent of cover failure; protected delivery and full release
-   acceptance remain unverified. Working title/summary already exist.
+   Demo readiness independent of cover failure. Plan108 verifies protected original
+   delivery and immutable Publications through Clear/Restore; full release acceptance
+   remains. Working title/summary already exist.
 Organization home (plan106) and Project home (plan107) now mount authorized totals,
 recent private work and existing creation/resource paths. Project Capture opens
 explicit extension guidance; it does not launch the extension automatically. Their
@@ -165,10 +174,12 @@ bounded component checks are separate from actual database/creation acceptance.
 
 ## Implemented code that still needs acceptance
 
-- **Whole-Content Delete/Restore/recovery/purge:** routes, stores, room service and
-  client controls exist. Real migration057-dependent mutation, race, public
-  pause/reactivation and purge acceptance is not complete. Prepared code is not
-  proof of that behavior; previously denied actions remain restricted.
+- **Whole-Content Delete/Restore/recovery/purge:** plan087 verifies real migration,
+  HTTP/socket6/136 and both-kind protected public pause/reactivation2/188. Mixed
+  current-schema Project purge1/224 additionally verifies transactional rollback,
+  analytics/media removal, ten private receipt families and unaffected second
+  Project. Concurrent edit/authority races, broader semantic receipt families,
+  loaded socket purge and operating-system resource failures remain separate.
 - **Full editor and current distribution integration:** fresh Note 121 passes
   **9 tests / 812 assertions** through real HTTP/providers/PostgreSQL. Its identities,
   all 501 sealed inputs and exact cleanup are verified. It proves bounded Draft
@@ -178,21 +189,21 @@ bounded component checks are separate from actual database/creation acceptance.
 - **Cross-product design/accessibility:** many individual Doop and scoped browser
   checks exist, but every required state/width/theme/keyboard/200% zoom combination
   has not been accepted. Do not replace this with a screenshot or passing build.
-- **Self-hosted release:** configuration and local development work exist; a tested
-  install, configured public origin/proxy, migration, operator backup/restore,
-  reconnect and database-down/media-full/failed-migration recipe are unfinished.
+- **Self-hosted release:** actual configured entry startup1/21 and stopped-source
+  synthetic database/media restore1/153 now pass. Supported installation/upgrade/
+  rollback, TLS/proxy, installed browser/extension reconnect and broader database-
+  down/media-full/failed-migration acceptance remain unfinished.
 - **Remote delivery:** small local commits exist; push/deployment remain restricted.
   No remote checkpoint or production-ready release is claimed.
-- **Local database schema:** the fresh plan106 read-only EXPLAIN connected to the
-  configured local PostgreSQL but failed with SQLSTATE42703: `contents.deleted_at`
-  is absent. Plan105 recents and plan106/107 overviews require that lifecycle
-  column. No migration, filter weakening or application write was performed;
-  the previously recorded migration restriction still limits actual acceptance.
+- **Local database schema:** the approved main upgrade now reaches071 with private
+  validated backups and unchanged original row hashes. The lifecycle columns are
+  present. Fresh actual recents/home query/browser acceptance remains separate
+  from successful schema migration.
 
 ## Evidence and ongoing work
 
 Latest required `bun run check` exits 0 in
-/tmp/ossie-project107-complete-workspace.log; that command runs workspace
+/tmp/ossie-backup-restore-workspace-112.log; that command runs workspace
 typechecks and builds, not the complete test suite. Selected meaningful test and
 runtime evidence is recorded by each slice. Current source audits are retained in
 /tmp/ossie-progress-audit-2026-10-06. Some older raw browser/SQL artifacts are absent
