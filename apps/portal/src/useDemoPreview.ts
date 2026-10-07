@@ -15,14 +15,23 @@ export function useDemoPreview({ receipt, eligible, canEnter, onDenied, onGenera
   const callbacks = useRef({ eligible, canEnter, onDenied, onGenerationChanged, boundary });
   callbacks.current = { eligible, canEnter, onDenied, onGenerationChanged, boundary };
   const handled = useRef(false);
-  const controller = useMemo(() => createDemoPreviewSnapshotController({
+  const alive = useRef(true);
+  const currentController = useRef<ReturnType<typeof createDemoPreviewSnapshotController> | null>(null);
+  const controller: ReturnType<typeof createDemoPreviewSnapshotController> = useMemo(() => createDemoPreviewSnapshotController({
     identity: { contentId: receipt.content.id, projectId: receipt.content.projectId, generation: receipt.content.generation },
     load: () => api<ContentReceipt>(`/api/contents/${encodeURIComponent(receipt.content.id)}`),
-    canEnter: () => callbacks.current.eligible && callbacks.current.canEnter(),
-    onState: next => { setState(next); if (next.status === "stale") callbacks.current.onGenerationChanged(); },
-    onDenied: () => callbacks.current.onDenied(),
+    canEnter: () => isCurrent() && callbacks.current.eligible && callbacks.current.canEnter(),
+    onState: next => { if (!isCurrent()) return; setState(next); if (next.status === "stale") callbacks.current.onGenerationChanged(); },
+    onDenied: () => { if (isCurrent()) callbacks.current.onDenied(); },
   }), [receipt.content.id, receipt.content.projectId, receipt.content.generation]);
-  useEffect(() => () => controller.cancel(), [controller]);
+  currentController.current = controller;
+  // Parent actor/Project keys retire the hook. Held callbacks must not restart
+  // its canceled controller or navigate the replacement editor's current URL.
+  function isCurrent() { return alive.current && currentController.current === controller; }
+  useEffect(() => {
+    alive.current = true;
+    return () => { alive.current = false; controller.cancel(); };
+  }, [controller]);
   useEffect(() => {
     if (!requested) { handled.current = false; controller.cancel(); return; }
     // A direct private URL waits for the authenticated room's initial sync.
@@ -40,8 +49,8 @@ export function useDemoPreview({ receipt, eligible, canEnter, onDenied, onGenera
   }
   return {
     requested, state,
-    open() { if (callbacks.current.eligible) { callbacks.current.boundary(); changeRoute(true); } },
-    close() { controller.cancel(); changeRoute(false); },
-    reload() { callbacks.current.boundary(); return controller.load(); },
+    open() { if (isCurrent() && callbacks.current.eligible) { callbacks.current.boundary(); changeRoute(true); } },
+    close() { if (!isCurrent()) return; controller.cancel(); changeRoute(false); },
+    reload() { if (!isCurrent()) return Promise.resolve(); callbacks.current.boundary(); return controller.load(); },
   };
 }

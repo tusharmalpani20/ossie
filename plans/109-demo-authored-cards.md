@@ -627,3 +627,22 @@ are client-boundary regressions, not malformed server output.
 Required bun run check79221 exits0 in /tmp/ossie-card-preview-109-workspace.log
 with existing bundle warnings. Actual native Welcome settings/Preview acceptance
 and the disposed-hook callback regression continue separately.
+
+### Disposed Preview callback retirement
+
+Mounted actual useDemoPreview with synthetic reads reproduces held reload
+starting old Content work after keyed unmount and held open/close changing the
+replacement page's query. Actual App actor/Project and ContentDraft identity
+keys retire the editor; this evidence does not claim private data persists across
+an actor switch in the real App. The hook now guards its original live controller
+before open/close/reload and every state/denial callback. Reads started before
+retirement remain canceled by the existing epoch guard.
+
+Initial callback regressions are red in /tmp/ossie-preview-lifetime-red.log.
+The final fixture uses a valid shared blank Demo and the settled snapshot parser:
+6 tests/17 assertions pass on80735 in /tmp/ossie-preview-lifetime-final.log;
+portal typecheck49639 exits0. Current open/reload/close works, deferred200/403
+after retirement cannot act, and replacement navigation stays intact. Synthetic
+responses prove hook lifetime, separately from the real source/access tests.
+Owned manual and automated browsers/listeners/temp roots are closed. Root reviews
+the final hook diff; no visual redesign, public analytics or protocol change.
