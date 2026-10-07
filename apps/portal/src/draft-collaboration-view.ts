@@ -23,6 +23,7 @@ export type DraftCollaborationView = {
   step: MoveView;
   demoScreen: MoveView;
   demoScreenReplacement: MoveView;
+  demoScreenCrop: MoveView;
   demoChapter: MoveView;
   demoScreenMove: MoveView;
   demoChapterMove: MoveView;
@@ -71,6 +72,7 @@ export const initialDraftCollaborationView: DraftCollaborationView = {
   header: { pending: false, unknown: false, conflict: false, error: "" },
   callout: { pending: false, unknown: false, conflict: false, error: "" },
   demoScreenReplacement: { pending: false, unknown: false, conflict: false, error: "" },
+  demoScreenCrop: { pending: false, unknown: false, conflict: false, error: "" },
   demoScreen: { pending: false, unknown: false, conflict: false, error: "" },
   demoChapter: { pending: false, unknown: false, conflict: false, error: "" },
   demoScreenMove: { pending: false, unknown: false, conflict: false, error: "" },

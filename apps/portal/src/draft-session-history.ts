@@ -42,14 +42,14 @@ import type {
   SessionHistoryEntry as Entry, MoveHistory, SectionMoveHistory, LegacySectionLifecycleHistory, SectionLifecycleHistory,
   CalloutHistory, GifHistory, DividerHistory, HeaderHistory,
   StepHistory, TextHistory, RedactionHistory, AttachmentHistory,
-  RemovalHistory, ReplacementHistory, AnnotationHistory, ScreenReplacementHistory,
+  RemovalHistory, ReplacementHistory, AnnotationHistory, ScreenReplacementHistory, ScreenCropHistory,
 } from "./draft-session-history-types";
 export type {
   MoveHistory, SectionMoveHistory, LegacySectionLifecycleHistory, ModernSectionHistory,
   SectionLifecycleHistory, CalloutHistory, GifHistory, DividerHistory,
   HeaderHistory, StepHistory, TextHistory, RedactionHistory,
   AttachmentHistory, RemovalHistory, ReplacementHistory, AnnotationHistory,
-  ScreenReplacementHistory,
+  ScreenReplacementHistory, ScreenCropHistory,
 } from "./draft-session-history-types";
 export type HistoryDirection = "undo" | "redo";
 
@@ -267,19 +267,20 @@ export class DraftSessionHistory {
     this.demoReceipts.chapterMoveReceipts.record(operation.operationId, operation.revision, operation.chapterId);
     this.trim(); this.unavailable = ""; this.changed();
   }
-  confirmDemoScreenReplacement(operation: import("@ossie/shared").DemoScreenReplacementOperation) {
-    if (this.demoReceipts.screenReplacementReceipts.seen(operation.operationId, operation.revision)) return;
-    if (operation.action !== "replace" || operation.sourceOperationId !== null || !operation.history)
-      throw new Error("Only an original Screen replacement can enter history.");
-    this.actor.stopCapturing();
-    this.drop(this.redo.splice(0));
-    this.undo.push({ type: "demoScreenReplacement", replacement: {
-      ...structuredClone(operation.history), screenId: operation.screenId,
-      sourceOperationId: operation.operationId, operationId: operation.operationId,
-      revision: operation.revision,
-    } });
-    this.demoReceipts.screenReplacementReceipts.record(operation.operationId, operation.revision, operation.screenId);
+  private confirmDemoScreenshot(entry: Entry, operation: {operationId: string; revision: number; screenId: string},
+    receipts: DraftDemoHistoryReceipts['screenCropReceipts']) {
+    this.actor.stopCapturing(); this.drop(this.redo.splice(0));
+    this.undo.push(entry);
+    receipts.record(operation.operationId, operation.revision, operation.screenId);
     this.trim(); this.unavailable = ""; this.changed();
+  }
+  confirmDemoScreenCrop(operation: import("@ossie/shared").DemoScreenCropOperation) {
+    const entry = this.demoReceipts.originalScreenCrop(operation);
+    if (entry) this.confirmDemoScreenshot(entry, operation, this.demoReceipts.screenCropReceipts);
+  }
+  confirmDemoScreenReplacement(operation: import("@ossie/shared").DemoScreenReplacementOperation) {
+    const entry = this.demoReceipts.originalScreenReplacement(operation);
+    if (entry) this.confirmDemoScreenshot(entry, operation, this.demoReceipts.screenReplacementReceipts);
   }
   confirmDemoGuide(operation: import("@ossie/shared").DemoGuideOperation) {
     if (this.demoReceipts.guideReceipts.seen(operation.operationId, operation.revision)) return;
@@ -708,6 +709,8 @@ export class DraftSessionHistory {
     demoTextNote?: (entry: DemoTextNoteHistory, direction: HistoryDirection, latestOwnOperation: string) => Promise<import("@ossie/shared").DemoTextNoteOperation>,
     demoTextNoteSave?: (entry: DemoTextNoteSaveHistory, direction: HistoryDirection, latestOwnOperation: string) => Promise<import("@ossie/shared").DemoTextNoteSaveOperation>,
     captureBatch?: CaptureBatchInverse,
+    demoScreenCrop?: (entry: ScreenCropHistory, direction: HistoryDirection,
+      latestOwnOperation: string) => Promise<import("@ossie/shared").DemoScreenCropOperation>,
   ) {
     if (this.busy) return;
     const from = this[direction],
@@ -756,6 +759,8 @@ export class DraftSessionHistory {
         const receipt = await demoCta(entry.cta, direction, this.demoReceipts.ctaReceipts.current(entry.cta.ctaId, entry.cta.operationId));
         this.demoReceipts.ctaReceipts.advance(receipt.ctaId, receipt.operationId);
         entry.cta = { ...entry.cta, operationId: receipt.operationId, revision: receipt.revision };
+      } else if (entry.type === "demoScreenCrop") {
+        await this.demoReceipts.replayScreenCrop(entry, direction, demoScreenCrop);
       } else if (entry.type === "demoScreenReplacement") {
         if (!demoScreenReplacement) throw new Error("Screen replacement history is unavailable.");
         const receipt = await demoScreenReplacement(entry.replacement, direction,

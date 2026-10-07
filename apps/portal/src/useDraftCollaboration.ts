@@ -1,3 +1,6 @@
+import { runDraftSemanticHistory } from "./draft-semantic-history-dispatch";
+import { DraftDemoScreenCropController } from "./draft-demo-screen-crop-controller";
+import { createDraftDemoScreenCropActions } from "./draft-demo-screen-crop-actions";
 import { createDraftSectionHistoryActions } from "./draft-section-history-actions";
 import { DraftCaptureBatchController } from "./draft-capture-batch-controller";
 import { DraftCaptureBatchIntake } from "./draft-capture-batch-intake";
@@ -108,6 +111,7 @@ export function useDraftCollaboration(
     steps: DraftStepController;
     demoScreens: DraftDemoScreenController;
     demoScreenReplacements: DraftDemoScreenReplacementController;
+    demoScreenCrops: DraftDemoScreenCropController;
     demoChapters: DraftDemoChapterController;
     demoScreenMoves: DraftDemoScreenMoveController;
     demoChapterMoves: DraftDemoChapterMoveController;
@@ -167,6 +171,7 @@ export function useDraftCollaboration(
     let steps: DraftStepController;
     let demoScreens: DraftDemoScreenController;
     let demoScreenReplacements: DraftDemoScreenReplacementController;
+    let demoScreenCrops: DraftDemoScreenCropController;
     let demoChapters: DraftDemoChapterController;
     let demoScreenMoves: DraftDemoScreenMoveController;
     let demoChapterMoves: DraftDemoChapterMoveController;
@@ -195,6 +200,7 @@ export function useDraftCollaboration(
           captureBatchSource: { ...initial.captureBatchSource },
           demoScreen: generationOperationView(demoScreens, initial.demoScreen),
           demoScreenReplacement: generationOperationView(demoScreenReplacements, initial.demoScreenReplacement),
+          demoScreenCrop: generationOperationView(demoScreenCrops, initial.demoScreenCrop),
           demoChapter: generationOperationView(demoChapters, initial.demoChapter),
           demoScreenMove: generationOperationView(demoScreenMoves, initial.demoScreenMove),
           demoChapterMove: generationOperationView(demoChapterMoves, initial.demoChapterMove),
@@ -274,6 +280,7 @@ export function useDraftCollaboration(
         text: texts ? { ...texts.view } : { ...initial.text },
         demoScreen: generationOperationView(demoScreens, initial.demoScreen),
           demoScreenReplacement: generationOperationView(demoScreenReplacements, initial.demoScreenReplacement),
+          demoScreenCrop: generationOperationView(demoScreenCrops, initial.demoScreenCrop),
         demoChapter: generationOperationView(demoChapters, initial.demoChapter),
         demoScreenMove: generationOperationView(demoScreenMoves, initial.demoScreenMove),
         demoChapterMove: generationOperationView(demoChapterMoves, initial.demoChapterMove),
@@ -319,6 +326,7 @@ export function useDraftCollaboration(
       steps?.destroy();
       demoScreens?.destroy();
       demoScreenReplacements?.destroy();
+      demoScreenCrops?.destroy();
       demoChapters?.destroy();
       demoScreenMoves?.destroy();
       demoChapterMoves?.destroy();
@@ -368,6 +376,7 @@ export function useDraftCollaboration(
           if (!callouts?.view.pending && !callouts?.view.unknown) callouts?.destroy();
           if (!steps?.view.pending && !steps?.view.unknown) steps?.destroy();
           const demoScreenReplacement = generationOperationView(demoScreenReplacements, initial.demoScreenReplacement, true);
+          const demoScreenCrop = generationOperationView(demoScreenCrops, initial.demoScreenCrop, true);
           const demoScreen = generationOperationView(demoScreens, initial.demoScreen, true);
           const demoChapter = generationOperationView(demoChapters, initial.demoChapter, true);
           const demoScreenMove = generationOperationView(demoScreenMoves, initial.demoScreenMove, true);
@@ -393,6 +402,7 @@ export function useDraftCollaboration(
             captureBatch, captureBatchSource: { ...initial.captureBatchSource },
             demoScreen,
             demoScreenReplacement,
+            demoScreenCrop,
             demoChapter,
             demoScreenMove,
             demoChapterMove,
@@ -558,7 +568,7 @@ export function useDraftCollaboration(
       invalidateDraftGeneration(runtime.current, setView);
       publish();
     };
-    ({ texts, steps, headers, dividers, gifs, callouts, sectionCreations, demoScreens, demoScreenReplacements, demoChapters, demoGuides, demoCtas, demoHighlights, demoTextNotes } = createDraftInsertionControllers(
+    ({ texts, steps, headers, dividers, gifs, callouts, sectionCreations, demoScreens, demoScreenReplacements, demoScreenCrops, demoChapters, demoGuides, demoCtas, demoHighlights, demoTextNotes } = createDraftInsertionControllers(
       receipt.content.id, receipt.content.generation, doc, provider, publish,
       screenshotAuthority, screenshotAllowed, () => moves.flush(), deny,
       () => active && runtime.current?.doc === doc && !runtime.current.denied && !runtime.current.stale,
@@ -607,6 +617,7 @@ export function useDraftCollaboration(
       steps,
       demoScreens,
       demoScreenReplacements,
+      demoScreenCrops,
       demoChapters,
       demoScreenMoves,
       demoChapterMoves,
@@ -650,6 +661,7 @@ export function useDraftCollaboration(
       steps.destroy();
       demoScreens.destroy();
       demoScreenReplacements.destroy();
+      demoScreenCrops.destroy();
       demoChapters.destroy();
       demoScreenMoves.destroy();
       demoChapterMoves.destroy();
@@ -724,6 +736,7 @@ export function useDraftCollaboration(
     ...iconActions,
     ...createDraftDemoScreenActions(() => runtime.current),
     ...createDraftDemoScreenReplacementActions(() => runtime.current),
+    ...createDraftDemoScreenCropActions(() => runtime.current),
     ...createDraftDemoChapterActions(() => runtime.current),
     ...createDraftDemoScreenMoveActions(() => runtime.current),
     ...createDraftDemoChapterMoveActions(() => runtime.current),
@@ -852,6 +865,7 @@ export function useDraftCollaboration(
       current.steps.dismissError();
       current.demoScreens.dismissError();
       current.demoScreenReplacements.dismissError();
+      current.demoScreenCrops.dismissError();
       current.demoChapters.dismissError();
       current.demoScreenMoves.dismissError();
       current.demoChapterMoves.dismissError();
@@ -885,55 +899,13 @@ export function useDraftCollaboration(
       try {
         current.undo.stopCapturing();
         current.provider.flushPendingUpdates();
-        await current.history.run(
-          direction,
-          (entry, direction, latest) =>
-            current.moves.move(
-              {
-                blockId: entry.blockId,
-                source: direction === "undo" ? entry.after : entry.before,
-                destination: direction === "undo" ? entry.before : entry.after,
-              },
-              latest,
-            ),
-          (entry, direction, latest) =>
-            current.texts.inverse(entry, direction, latest),
-          (entry, direction, latest) =>
-            submitSection(
-              current,
-              {
-                sectionId: entry.sectionId,
-                source: direction === "undo" ? entry.after : entry.before,
-                destination: direction === "undo" ? entry.before : entry.after,
-              },
-              latest,
-            ),
-          (entry, direction, latest) =>
-            inverseSection(current, entry, direction, latest),
-          (entry, direction, latest) => current.annotations.inverse(entry, direction, latest),
-          (entry, direction, latest) => current.replacements.inverse(entry, direction, latest),
-          (entry, direction, latest) => current.removals.inverse(entry, direction, latest),
-          (entry, direction, latest) => current.attachments.inverse(entry, direction, latest),
-          (entry, direction, latest) => current.redactions.inverse(entry, direction, latest),
-          (entry, direction, latest) => current.steps.inverse(entry, direction, latest),
-          (entry, direction, latest) => current.callouts.inverse(entry, direction, latest),
-          (entry, direction, latest) => current.headers.inverse(entry, direction, latest),
-          (entry, direction, latest) => current.dividers.inverse(entry, direction, latest),
-          (entry, direction, latest) => current.gifs.inverse(entry, direction, latest),
-          (entry, direction, latest) => current.demoScreens.inverse(entry, direction, latest),
-          (entry, direction, latest) => current.demoChapters.inverse(entry, direction, latest),
-          (entry, direction, latest) => current.demoScreenMoves.inverse(entry, direction, latest),
-          (entry, direction, latest) => current.demoChapterMoves.inverse(entry, direction, latest),
-          (entry, direction, latest) => current.demoGuideDestinations.inverse(entry, direction, latest),
-          (entry, direction, latest) => current.demoGuides.inverse(entry, direction, latest),
-          (entry, direction, latest) => current.demoScreenReplacements.inverse(entry, direction, latest),
-          (entry, direction, latest) => current.demoCtas.inverse(entry, direction, latest),
-          (entry, direction, latest) => current.demoCtaSaves.inverse(entry, direction, latest),
-          (entry, direction, latest) => current.demoHighlights.inverse(entry, direction, latest),
-          (entry, direction, latest) => current.demoHighlightSaves.inverse(entry, direction, latest),
-          (entry, direction, latest) => current.demoTextNotes.inverse(entry, direction, latest),
-          (entry, direction, latest) => current.demoTextNoteSaves.inverse(entry, direction, latest),
-          (source, direction, latest) => current.captureBatches.inverse(source, direction, latest),
+        await runDraftSemanticHistory(current, direction,
+          (entry, direction, latest) => submitSection(current, {
+            sectionId: entry.sectionId,
+            source: direction === "undo" ? entry.after : entry.before,
+            destination: direction === "undo" ? entry.before : entry.after,
+          }, latest),
+          (entry, direction, latest) => inverseSection(current, entry, direction, latest),
         );
         current.provider.flushPendingUpdates();
       } catch (reason) {

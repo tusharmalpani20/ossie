@@ -18,6 +18,7 @@ import type {
   DocumentStepOperation, DocumentRedactionOperation, DocumentAttachmentOperation,
   DocumentRemovalOperation, DocumentReplacementOperation, DocumentAnnotationOperation,
 } from "@ossie/shared";
+import type { DemoScreenCropHistory } from "./draft-demo-screen-crop-controller";
 import type { DemoScreenReplacementHistory } from "./draft-demo-screen-replacement-controller";
 
 export type MoveHistory = {
@@ -68,6 +69,7 @@ export type AttachmentHistory = DocumentAttachmentOperation & { sourceOperationI
 export type RemovalHistory = DocumentRemovalOperation & { sourceOperationId: string };
 export type ReplacementHistory = DocumentReplacementOperation & { sourceOperationId: string };
 export type AnnotationHistory = DocumentAnnotationOperation & { sourceOperationId: string };
+export type ScreenCropHistory = DemoScreenCropHistory & { operationId: string; revision: number };
 export type ScreenReplacementHistory = DemoScreenReplacementHistory & { operationId: string; revision: number };
 
 export type SessionHistoryEntry =
@@ -76,6 +78,7 @@ export type SessionHistoryEntry =
   | { type: "move"; move: MoveHistory }
   | { type: "text"; text: TextHistory }
   | { type: "step"; step: StepHistory }
+  | { type: "demoScreenCrop"; crop: ScreenCropHistory }
   | { type: "demoScreenReplacement"; replacement: ScreenReplacementHistory }
   | { type: "demoScreen"; screen: DemoScreenHistory }
   | { type: "demoChapter"; chapter: DemoChapterHistory }

@@ -1,3 +1,4 @@
+import { DraftDemoScreenCropController } from "./draft-demo-screen-crop-controller";
 import { DraftDemoTextNoteController } from "./draft-demo-text-note-controller";
 import { DraftDemoHighlightController } from "./draft-demo-highlight-controller";
 import { DraftDemoCtaController } from "./draft-demo-cta-controller";
@@ -25,6 +26,7 @@ export function createDraftInsertionControllers(contentId: string, generation: n
     demoGuides: new DraftDemoGuideController(contentId, generation, doc, provider, publish, authority, allowed, flush, api, denied, current, olderGeneration),
     demoChapters: new DraftDemoChapterController(contentId, generation, doc, provider, publish, authority, allowed, flush, api, denied, current, olderGeneration),
     demoScreenReplacements: new DraftDemoScreenReplacementController(contentId, generation, doc, provider, publish, authority, allowed, flush, api, denied, current, olderGeneration),
+    demoScreenCrops: new DraftDemoScreenCropController(contentId, generation, doc, provider, publish, authority, allowed, flush, api, denied, current, olderGeneration),
     demoScreens: new DraftDemoScreenController(contentId, generation, doc, provider, publish, authority, allowed, flush, api, denied, current, olderGeneration),
     sectionCreations: new DraftModernSectionController(contentId, generation, doc, provider, publish, authority, allowed, flush, api, denied, current, olderGeneration),
     texts: new DraftTextController(contentId, generation, doc, provider, publish, authority, allowed, api, denied, current, olderGeneration, flush),
