@@ -80,6 +80,10 @@ test("real Screen insertion and move facades exclude pending and unknown cross-f
           { width: 800, height: 600 },
         ),
       ).rejects.toThrow("Resolve");
+      await expect(screenActions.createDemoCard({
+        cardKind: "finish", title: "Research complete", body: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Thank you." }] }] },
+        action: { title: "Finish", accessibleText: "Complete research", style: "primary", destination: { type: "finish" } },
+      }, gap, 1)).rejects.toThrow("Resolve");
       demoScreenMoves.view[status] = false;
       demoScreens.view[status] = true;
       await expect(

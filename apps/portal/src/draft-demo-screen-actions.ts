@@ -2,6 +2,7 @@ import type {
   ActorDraftUndo,
   DemoScreen,
   DemoScreenInput,
+  DemoCardInput,
   DemoScreenPlacement,
 } from "@ossie/shared";
 import {
@@ -58,6 +59,12 @@ export function createDraftDemoScreenActions(getRoom: () => Room | null) {
           revision,
           dimensions,
         );
+      confirmed(room);
+      room.history.confirmDemoScreen(operation);
+      return operation.screenId;
+    },
+    async createDemoCard(input: DemoCardInput, placement: DemoScreenPlacement, revision: number) {
+      const room = prepare(), operation = await room.demoScreens.createCard(input, placement, revision);
       confirmed(room);
       room.history.confirmDemoScreen(operation);
       return operation.screenId;

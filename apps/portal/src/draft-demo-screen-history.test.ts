@@ -5,6 +5,8 @@ import {
   buildBlankDraft,
   createId,
   createDemoScreen,
+  createDemoCardScreen,
+  initialDemoCard,
   removeDemoScreen,
   restoreDemoScreen,
   decodeDraft,
@@ -443,4 +445,42 @@ test("native Demo chronology cannot rewrite equal-valued Chapter, Screen or Over
       doc.destroy();
     }
   }
+});
+
+
+test("card insertion Undo/Redo retains native body and the single owned CTA without media", async () => {
+  const doc = new Y.Doc(); Y.applyUpdate(doc, buildBlankDraft("demo", "Demo", "").state);
+  const initial = decodeDraft(Y.encodeStateAsUpdate(doc)); if (initial.kind !== "demo") throw Error("Expected Demo");
+  const id = createId(), actionId = createId(), source = crypto.randomUUID();
+  const gap = { chapterId: initial.chapters[0]!.id, previousScreenId: null, nextScreenId: null };
+  const input = { cardKind: "welcome" as const, title: "Research introduction", body: { type: "doc" as const, content: [{ type: "paragraph" as const, content: [{ type: "text" as const, text: "Read the sources.", marks: [{ type: "bold" as const }] }] }] }, action: { title: "Begin", accessibleText: "Begin research", style: "primary" as const, destination: { type: "finish" as const } } };
+  createDemoCardScreen(doc, id, actionId, input, gap, {});
+  const actor = new ActorDraftUndo(doc), history = new DraftSessionHistory(actor, () => {});
+  const root = doc.getMap("draft"), screen = (root.get("screens") as Y.Map<Y.Map<unknown>>).get(id)!, action = (root.get("overlays") as Y.Map<Y.Map<unknown>>).get(actionId)!;
+  const body = screen.get("body"), order = screen.get("overlayOrder"), title = action.get("title"), destination = action.get("destination");
+  const receipt = { operationId: source, action: "create" as const, screenId: id, placement: gap,
+    screenDigest: "a".repeat(64), sourceOperationId: null, generation: 1, revision: 2,
+    cardSource: { cardKind: "welcome" as const, actionId } };
+  history.confirmDemoScreen(receipt);
+  receipt.cardSource.actionId = createId(); // History owns the frozen original IDs.
+  editDraftLabel(doc, { type: "draft", field: "summary" }, "Peer research summary", {});
+  let revision = 2, latest = source;
+  const run = (direction: "undo" | "redo") => history.run(direction, async () => { throw Error("Unexpected Document move"); },
+    undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined,
+    undefined, undefined, undefined, undefined, undefined,
+    async (entry, _direction, guard) => {
+      expect(entry.cardSource).toEqual({ cardKind: "welcome", actionId }); expect(entry.sourceOperationId).toBe(source); expect(guard).toBe(latest);
+      if (direction === "undo") removeDemoScreen(doc, id, entry.placement, {}); else restoreDemoScreen(doc, id, entry.placement, {});
+      latest = crypto.randomUUID(); const { cardSource: _originalMetadata, ...inverse } = entry;
+      return { ...inverse, operationId: latest, action: direction === "undo" ? "remove" : "restore", revision: ++revision };
+    });
+  try {
+    await run("undo"); expect(demoScreenRecords(doc)[0]!.deleted).toBe(true);
+    await run("redo"); expect(demoScreenRecords(doc)[0]!.screen).toEqual(initialDemoCard(id, actionId, input));
+    expect(screen.get("body")).toBe(body); expect(screen.get("overlayOrder")).toBe(order);
+    expect(action.get("title")).toBe(title); expect(action.get("destination")).toBe(destination);
+    expect(action.get("screenId")).toBe(id); expect(action.get("deleted")).toBe(false);
+    expect(screen.has("assetId")).toBe(false); expect(screen.has("width")).toBe(false);
+    const saved = decodeDraft(Y.encodeStateAsUpdate(doc)); expect(saved.summary).toBe("Peer research summary");
+  } finally { history.destroy(); actor.destroy(); doc.destroy(); }
 });

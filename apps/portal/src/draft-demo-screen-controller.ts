@@ -5,6 +5,9 @@ import {
   copiedDemoScreen,
   canonicalDemoScreenProposal,
   initialDemoScreen,
+  initialDemoCard,
+  validateDemoCardInput,
+  type DemoCardInput,
   validateDemoScreenPlacement,
   demoScreenRecords,
   demoScreenPlacement,
@@ -59,6 +62,7 @@ export class DraftDemoScreenController {
     expectedDigest: string | null;
     dimensions: { width: number; height: number } | null;
     duplicate: { source: DemoScreen; occupiedIds: string[] } | null;
+    cardOccupiedIds: string[] | null;
     resolve: (operation: DemoScreenOperation) => void;
     reject: (reason: Error) => void;
   } | null = null;
@@ -119,6 +123,7 @@ export class DraftDemoScreenController {
       return;
     }
     const proposal = attempt.proposal;
+    const cardInput = proposal.action === "create" && proposal.screen && "cardKind" in proposal.screen ? proposal.screen : null;
     const receiptKeys = [
       "operationId",
       "action",
@@ -129,6 +134,7 @@ export class DraftDemoScreenController {
       "generation",
       "revision",
       ...(proposal.action === "duplicate" ? ["duplicateSource"] : []),
+      ...(cardInput ? ["cardSource"] : []),
     ];
     const placementKeys = ["chapterId", "previousScreenId", "nextScreenId"];
     if (
@@ -167,10 +173,21 @@ export class DraftDemoScreenController {
         throw new Error("The immutable duplication source could not be confirmed.");
       // The receipt carries the original fresh IDs even when Check returns a newer Draft.
       expectedDigest = await digest(JSON.stringify(copiedDemoScreen(frozen.source, operation.screenId, source.guideIds)));
+    } else if (cardInput) {
+      const source = operation.cardSource;
+      if (!source || Object.keys(source).length !== 2 ||
+          !Object.hasOwn(source, "cardKind") || !Object.hasOwn(source, "actionId") ||
+          source.cardKind !== cardInput.cardKind ||
+          !attempt.cardOccupiedIds || [operation.screenId, source.actionId].some(id => attempt.cardOccupiedIds!.includes(id)))
+        throw new Error("The immutable initial card identity could not be confirmed.");
+      expectedDigest = await digest(JSON.stringify(initialDemoCard(operation.screenId, source.actionId, cardInput)));
     } else {
-      expectedDigest = attempt.expectedDigest ?? await digest(canonicalInitialDemoScreen(
-        operation.screenId, proposal.screen!, attempt.dimensions!.width, attempt.dimensions!.height,
-      ));
+      if (attempt.expectedDigest !== null) expectedDigest = attempt.expectedDigest;
+      else {
+        if (!proposal.screen || "cardKind" in proposal.screen || !attempt.dimensions)
+          throw new Error("The immutable initial screenshot could not be confirmed.");
+        expectedDigest = await digest(canonicalInitialDemoScreen(operation.screenId, proposal.screen, attempt.dimensions.width, attempt.dimensions.height));
+      }
     }
     if (!this.active || this.attempt !== attempt) return;
     if (
@@ -182,6 +199,18 @@ export class DraftDemoScreenController {
     const bytes = Uint8Array.from(atob(value.stateBase64), (char) =>
       char.charCodeAt(0),
     );
+    if (cardInput && value.content.generation === this.generation && value.content.revision > operation.revision) {
+      const scratch = new Y.Doc();
+      try {
+        Y.applyUpdate(scratch, bytes);
+        const current = demoScreenRecords(scratch).find(record => record.id === operation.screenId);
+        // Later author edits may change content, but a retained card cannot become a screenshot or replace its owned action.
+        if (current && (!current.managed || !("cardKind" in current.screen) ||
+            current.screen.cardKind !== operation.cardSource!.cardKind ||
+            current.screen.overlays[0].id !== operation.cardSource!.actionId))
+          throw new Error("The recovered card identity could not be confirmed.");
+      } finally { scratch.destroy(); }
+    }
     if (
       value.content.generation === this.generation &&
       value.content.revision === operation.revision
@@ -209,6 +238,15 @@ export class DraftDemoScreenController {
               !(guide.get("body") instanceof Y.Text);
           })) throw new Error("The copied Guide ownership could not be confirmed.");
         }
+        if (cardInput) {
+          const guides = scratch.getMap("draft").get("overlays") as Y.Map<Y.Map<unknown>>;
+          const source = operation.cardSource!;
+          const owned = [...guides].filter(([, guide]) => guide.get("screenId") === operation.screenId);
+          if (!("cardKind" in record.screen) || record.screen.cardKind !== source.cardKind ||
+              record.screen.overlays[0].id !== source.actionId || owned.length !== 1 ||
+              owned[0]![0] !== source.actionId || owned[0]![1].get("deleted") !== false)
+            throw new Error("The saved card action ownership could not be confirmed.");
+        }
         if (!record.deleted) {
           const actualDraft = decodeDraft(bytes);
           if (
@@ -223,19 +261,17 @@ export class DraftDemoScreenController {
             );
         }
         // Every lifecycle result retains its immutable source payload, including hidden Screens.
-        if (
-          (await digest(JSON.stringify(record.screen))) !== expectedDigest ||
-          (proposal.action === "create" &&
-            JSON.stringify(record.screen) !==
-              JSON.stringify(
-                initialDemoScreen(
-                  operation.screenId,
-                  proposal.screen!,
-                  attempt.dimensions!.width,
-                  attempt.dimensions!.height,
-                ),
-              ))
-        )
+        let initialPayload: DemoScreen | null = null;
+        if (proposal.action === "create") {
+          if (cardInput) initialPayload = initialDemoCard(operation.screenId, operation.cardSource!.actionId, cardInput);
+          else {
+            if (!proposal.screen || "cardKind" in proposal.screen || !attempt.dimensions)
+              throw new Error("The saved initial screenshot could not be confirmed.");
+            initialPayload = initialDemoScreen(operation.screenId, proposal.screen, attempt.dimensions.width, attempt.dimensions.height);
+          }
+        }
+        if ((await digest(JSON.stringify(record.screen))) !== expectedDigest ||
+            (initialPayload !== null && JSON.stringify(record.screen) !== JSON.stringify(initialPayload)))
           throw new Error("The saved initial Screen could not be confirmed.");
       } finally {
         scratch.destroy();
@@ -342,6 +378,7 @@ export class DraftDemoScreenController {
     dimensions: { width: number; height: number } | null = null,
     reviewedSnapshot: string | null = null,
     duplicate: { source: DemoScreen; occupiedIds: string[] } | null = null,
+    cardOccupiedIds: string[] | null = null,
   ) {
     if (!this.active || this.attempt || this.view.pending)
       throw new Error("Resolve the current Screen change first.");
@@ -390,6 +427,7 @@ export class DraftDemoScreenController {
           expectedDigest: immutableDigest,
           dimensions,
           duplicate,
+          cardOccupiedIds,
           resolve,
           reject,
         };
@@ -457,6 +495,27 @@ export class DraftDemoScreenController {
       null,
       frozenDimensions,
     );
+  }
+  createCard(input: DemoCardInput, placement: DemoScreenPlacement, expectedRevision: number) {
+    // Validate and copy literal card/body/action before a native flush can yield.
+    const frozenInput = validateDemoCardInput(input);
+    const frozenPlacement = validateDemoScreenPlacement(structuredClone(placement));
+    const root = this.doc.getMap("draft");
+    const occupiedIds = ["screens", "chapters", "overlays"].flatMap(key => [...(root.get(key) as Y.Map<unknown>).keys()]);
+    return this.submit(current => {
+      if (current.draft.kind !== "demo" || current.content.revision !== expectedRevision)
+        throw new Error("The Draft changed. Review the current card position.");
+      const chapter = current.draft.chapters.find(chapter => chapter.id === frozenPlacement.chapterId);
+      const ids = chapter?.screens.map(screen => screen.id);
+      const at = frozenPlacement.nextScreenId === null ? ids?.length : ids?.indexOf(frozenPlacement.nextScreenId);
+      if (!ids || at === undefined || at < 0 ||
+          (ids[at - 1] ?? null) !== frozenPlacement.previousScreenId ||
+          (ids[at] ?? null) !== frozenPlacement.nextScreenId)
+        throw new Error("The card position changed. Review its current adjacent position.");
+      return { generation: this.generation, action: "create", screenId: null,
+        screen: frozenInput, placement: frozenPlacement, expectedRevision,
+        sourceOperationId: null, expectedOperationId: null };
+    }, null, null, null, null, occupiedIds);
   }
   duplicate(
     screenId: string,

@@ -10,6 +10,9 @@ import {
   restoreDemoScreen,
   decodeDraft,
   canonicalInitialDemoScreen,
+  initialDemoCard,
+  createDemoCardNative,
+  type DemoCardInput,
   type DemoDraft,
 } from "@ossie/shared";
 import { api, ApiError } from "./api";
@@ -122,7 +125,7 @@ function fixture() {
   return { doc, gap, screenId, input, dimensions, content, current, saved };
 }
 function controller(
-  f: ReturnType<typeof fixture>,
+  f: Pick<ReturnType<typeof fixture>, "content" | "doc">,
   request: typeof api,
   older = () => {},
   flush = async () => {},
@@ -524,5 +527,118 @@ test("missing Screen status operation is malformed uncertainty rather than autho
     c.destroy();
     await pending;
     f.doc.destroy();
+  }
+});
+
+
+function cardFixture() {
+  const f = fixture(), actionId = createId();
+  const input: DemoCardInput = {
+    cardKind: "welcome", title: "  Welcome to research  ",
+    body: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Review the sources.", marks: [{ type: "bold" }] }] }] },
+    action: { title: "  Begin  ", accessibleText: "Begin research", style: "primary", destination: { type: "next" } },
+  };
+  const initial = structuredClone(input);
+  async function saved(uuid: string, malformed = "", newer = false) {
+    const copy = new Y.Doc();
+    try {
+      Y.applyUpdate(copy, Y.encodeStateAsUpdate(f.doc));
+      const card = initialDemoCard(f.screenId, actionId, initial), native = createDemoCardNative(card), root = copy.getMap("draft");
+      (root.get("screens") as Y.Map<unknown>).set(card.id, native.screen);
+      (root.get("overlays") as Y.Map<unknown>).set(actionId, native.action);
+      const chapter = (root.get("chapters") as Y.Map<Y.Map<unknown>>).get(f.gap.chapterId)!;
+      (chapter.get("screenOrder") as Y.Array<string>).push([card.id]);
+      const operation = { operationId: uuid, action: "create" as const, screenId: card.id,
+        placement: { ...f.gap }, screenDigest: await hash(JSON.stringify(card)),
+        sourceOperationId: null, generation: 1, revision: 4,
+        cardSource: { cardKind: initial.cardKind, actionId },
+      };
+      if (malformed === "kind") operation.cardSource.cardKind = "finish";
+      if (malformed === "action") operation.cardSource.actionId = f.gap.chapterId;
+      if (malformed === "extra") Object.assign(operation.cardSource, { ignored: true });
+      if (malformed === "body") (native.screen.get("title") as Y.Text).insert(0, "Changed ");
+      if (malformed === "newer-kind") {
+        native.screen.set("cardKind", "finish");
+        native.action.set("destination", new Y.Map([["type", "finish"]]));
+      }
+      if (newer) (native.screen.get("title") as Y.Text).insert(0, "Peer edit ");
+      return { ...f.current(), content: { ...f.content, revision: newer ? 5 : 4 },
+        draft: decodeDraft(Y.encodeStateAsUpdate(copy)), stateBase64: Buffer.from(Y.encodeStateAsUpdate(copy)).toString("base64"), operation };
+    } finally { copy.destroy(); }
+  }
+  return { ...f, input, initial, actionId, saved };
+}
+
+test("card insertion freezes literal body/action and recovers lost response using one exact GET", async () => {
+  const f = cardFixture(); let posts = 0, gets = 0, uuid = "", release = () => {};
+  const c = controller(f, (async (path: string, body?: unknown) => {
+    if (path.endsWith(f.content.id)) return f.current();
+    if (body) { posts++; uuid = path.split("/").at(-1)!;
+      expect(body).toMatchObject({ action: "create", screen: f.initial, expectedRevision: 3 });
+      expect(body).not.toHaveProperty("dimensions"); throw new ApiError("Lost response"); }
+    gets++; expect(path).toBe(`/api/contents/${f.content.id}/demo-screen-operations/${uuid}?generation=1`);
+    return f.saved(uuid);
+  }) as typeof api, () => {}, () => new Promise<void>(resolve => { release = resolve; }));
+  let pending: ReturnType<typeof c.createCard> | undefined;
+  try {
+    pending = c.createCard(f.input, f.gap, 3);
+    f.input.title = "Caller changed"; f.input.action.title = "Changed action"; f.input.body.content = [];
+    release(); await until(() => c.view.unknown); await c.check();
+    const operation = await pending;
+    expect(posts).toBe(1); expect(gets).toBe(1); expect(operation.cardSource).toEqual({ cardKind: "welcome", actionId: f.actionId });
+    const saved = decodeDraft(Y.encodeStateAsUpdate(f.doc));
+    if (saved.kind !== "demo") throw Error("Expected Demo");
+    expect(saved.chapters[0]!.screens[0]).toEqual(initialDemoCard(f.screenId, f.actionId, f.initial));
+    expect(saved.chapters[0]!.screens[0]).not.toHaveProperty("assetId");
+  } finally { c.destroy(); if (pending) await pending.catch(() => {}); f.doc.destroy(); }
+});
+
+test.each(["kind", "action", "extra", "body"])("card receipt rejects %s corruption without merge or blind resend", async malformed => {
+  const f = cardFixture(), before = Y.encodeStateAsUpdate(f.doc); let posts = 0;
+  const c = controller(f, (async (path: string, body?: unknown) => {
+    if (path.endsWith(f.content.id)) return f.current();
+    if (body) { posts++; return f.saved(path.split("/").at(-1)!, malformed); }
+    return f.saved(path.split("/").at(-1)!.split("?")[0]!, malformed);
+  }) as typeof api);
+  const pending = c.createCard(f.input, f.gap, 3).catch(reason => reason);
+  try { await until(() => c.view.unknown); await c.check(); expect(posts).toBe(1); expect(c.view.unknown).toBe(true); expect(Y.encodeStateAsUpdate(f.doc)).toEqual(before); }
+  finally { c.destroy(); await pending; f.doc.destroy(); }
+});
+
+test("newer card recovery verifies original kind/action/digest while preserving peer-edited payload", async () => {
+  const f = cardFixture(); let uuid = "", posts = 0;
+  const c = controller(f, (async (path: string, body?: unknown) => {
+    if (path.endsWith(f.content.id)) return f.current();
+    if (body) { posts++; uuid = path.split("/").at(-1)!; throw new ApiError("Lost response"); }
+    return f.saved(uuid, "", true);
+  }) as typeof api);
+  const pending = c.createCard(f.input, f.gap, 3);
+  try { await until(() => c.view.unknown); await c.check(); expect((await pending).cardSource?.actionId).toBe(f.actionId); expect(posts).toBe(1);
+    const saved = decodeDraft(Y.encodeStateAsUpdate(f.doc)); if (saved.kind !== "demo") throw Error("Expected Demo"); expect(saved.chapters[0]!.screens[0]!.title).toBe(`Peer edit ${f.initial.title}`); }
+  finally { c.destroy(); await pending.catch(() => {}); f.doc.destroy(); }
+});
+
+test("newer recovery refuses a current card with rewritten kind despite a correct original receipt", async () => {
+  const f = cardFixture(), before = Y.encodeStateAsUpdate(f.doc); let uuid = "";
+  const c = controller(f, (async (path: string, body?: unknown) => {
+    if (path.endsWith(f.content.id)) return f.current();
+    if (body) { uuid = path.split("/").at(-1)!; throw new ApiError("Lost response"); }
+    return f.saved(uuid, "newer-kind", true);
+  }) as typeof api);
+  const pending = c.createCard(f.input, f.gap, 3).catch(reason => reason);
+  try { await until(() => c.view.unknown); await c.check(); expect(c.view.error).toContain("recovered card identity"); expect(c.view.unknown).toBe(true); expect(Y.encodeStateAsUpdate(f.doc)).toEqual(before); }
+  finally { c.destroy(); await pending; f.doc.destroy(); }
+});
+
+test("card insertion refuses changed revision or adjacent gap before sending", async () => {
+  for (const changed of ["revision", "gap"] as const) {
+    const f = cardFixture(); let posts = 0;
+    const c = controller(f, (async (_path: string, body?: unknown) => {
+      if (body) { posts++; throw Error("Must not send"); }
+      return { ...f.current(), content: { ...f.content, revision: changed === "revision" ? 4 : 3 } };
+    }) as typeof api);
+    try { const gap = changed === "gap" ? { ...f.gap, previousScreenId: createId() } : f.gap;
+      await expect(c.createCard(f.input, gap, 3)).rejects.toThrow("changed"); expect(posts).toBe(0); }
+    finally { c.destroy(); f.doc.destroy(); }
   }
 });
