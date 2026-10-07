@@ -70,13 +70,21 @@ export async function demoPublicationRequest<T>(path: string, body?: unknown, op
   } finally { reader?.releaseLock(); }
 }
 export function validateDemoPublicationDraft(raw: unknown): asserts raw is DemoDraft {
+  validateDemoDraftSnapshot(raw, false);
+}
+/** A private Draft may have repairable whitespace labels or missing destinations.
+ * Validate saved structure without imposing Publication readiness. */
+export function validateDemoPreviewDraft(raw: unknown): asserts raw is DemoDraft {
+  validateDemoDraftSnapshot(raw, true);
+}
+function validateDemoDraftSnapshot(raw: unknown, repairableLabels: boolean): asserts raw is DemoDraft {
   const draft = exact(raw, ["schemaVersion", "kind", "title", "summary", "cover", "chapters"]);
   if (draft.schemaVersion !== 1 || draft.kind !== "demo" ||
     new TextEncoder().encode(JSON.stringify(raw)).byteLength > DRAFT_MAX_CANONICAL_BYTES) throw Error("The saved Demo could not be confirmed.");
   validateDraftCover(draft.cover);
   const label = (value: unknown, maximum: number, minimum = 1, unicode = true) => {
     if (typeof value !== "string" || value.length < minimum || value.length > maximum || value.includes("\0") ||
-      minimum > 0 && !value.trim() || unicode && /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(value)) throw Error("The saved Demo could not be confirmed.");
+      minimum > 0 && !repairableLabels && !value.trim() || unicode && /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(value)) throw Error("The saved Demo could not be confirmed.");
   };
   label(draft.title, 255, 1, false); label(draft.summary, 2000, 0, false);
   const list = (value: unknown, minimum = 0): unknown[] => {

@@ -596,3 +596,34 @@ cookies/API/collaboration/PostgreSQL and owned fresh fixtures prove persistence;
 synthetic deferred callbacks remain separately labeled. Required workspace
 checks and small local commits follow corrections. App-shell/all-theme/zoom/touch
 and remaining complete release work stay in scope as later acceptance.
+
+### Private saved-source validation
+
+Real private card Preview GET access/immutability cohorts pass, but four modeled
+malformed responses derived from that real source expose shallow snapshot
+admission: negative/mismatched visible Screen count, invalid empty rich body and
+zero revision were accepted as ready. Reuse the existing bounded saved Demo
+grammar for private Preview, with repairable whitespace screenshot/Guide labels
+allowed. Publication parsing retains its stricter label rules. Neither parser
+imposes destination reachability during structural validation; private Preview
+continues to show a repairable Draft. Existing optional counts must match the
+loaded visible Chapters/Screens; generation and revision must be positive.
+No response fields, hash grant, protocol or schema are added.
+
+Focused snapshot/card/CTA/Highlight/TextNote tests pass18/114 in
+/tmp/ossie-card-preview-root-focused.log, including a positive repairable private
+snapshot that strict Publication parsing refuses. The final real PostgreSQL/HTTP
+plus modeled malformed-response cohort passes7/64 in
+/tmp/ossie-card-preview-109-final.log; typecheck exits0 in
+/tmp/ossie-card-preview-109-types-final.log. Actual reads verify first Welcome
+start/Finish source, exact saved bytes/counts, Member access, foreign/nonmember/
+unauthenticated rejection, real membership removal and session expiry, immutable
+loaded snapshots around peer body Save and explicit refresh. Authoring state,
+History/Audit, claims and analytics remain unchanged by Preview reads. No room
+lease is needed for these ordinary authenticated GETs. All three owned attempt
+schemas/media/listeners are independently removed. Modeled malformed replies
+are client-boundary regressions, not malformed server output.
+
+Required bun run check79221 exits0 in /tmp/ossie-card-preview-109-workspace.log
+with existing bundle warnings. Actual native Welcome settings/Preview acceptance
+and the disposed-hook callback regression continue separately.

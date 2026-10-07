@@ -2,6 +2,8 @@ import { expect, test } from "bun:test";
 import { ApiError } from "./api";
 import type { ContentReceipt } from "./content-types";
 import { createDemoPreviewSnapshotController, type DemoPreviewSnapshotState } from "./demo-preview-snapshot";
+import { buildCaptureDraft, type DemoDraft } from "@ossie/shared";
+import { validateDemoPublicationDraft } from "./demo-publication-response";
 
 function receipt(revision = 8): ContentReceipt {
   return {
@@ -12,7 +14,7 @@ function receipt(revision = 8): ContentReceipt {
       createdBy: { id: "author", name: "Author" }, updatedBy: { id: "author", name: "Author" },
     },
     draft: { schemaVersion: 1, kind: "demo", title: "Saved Demo", summary: "", cover: null,
-      chapters: [{ id: "chapter", title: "Introduction", screens: [] }] },
+      chapters: [{ id: "01J00000000000000000000001", title: "Introduction", screens: [] }] },
   };
 }
 
@@ -33,6 +35,25 @@ function setup(load: () => Promise<ContentReceipt>) {
   return { controller, states, latest: () => states.at(-1),
     dirty: () => { eligible = false; }, denials: () => denials };
 }
+
+test("private Preview accepts repairable screenshot labels and broken destinations without relaxing Publication parsing", async () => {
+  const value = receipt();
+  const draft = buildCaptureDraft('demo', 'Saved Demo', '', [{
+    assetId: '01J00000000000000000000002', width: 800, height: 600,
+    instruction: 'Continue', altText: 'Workspace', sourceUrl: null, click: { x: 0.5, y: 0.5 },
+  }]).canonical as DemoDraft;
+  const screen = draft.chapters[0]!.screens[0]!;
+  screen.title = ' ';
+  screen.overlays[0]!.title = ' ';
+  if (screen.overlays[0]!.type !== 'guide') throw Error('Expected captured Guide');
+  screen.overlays[0]!.destination = { type: 'screen', screenId: '01J00000000000000000000003' };
+  value.draft = draft;
+  value.content.chapterCount = 1; value.content.screenCount = 1;
+  const view = setup(async () => value);
+  await view.controller.load();
+  expect(view.latest()).toMatchObject({ status: 'ready', receipt: value });
+  expect(() => validateDemoPublicationDraft(draft)).toThrow();
+});
 
 test("each explicit Preview load reads a fresh saved snapshot and owns its copied payload", async () => {
   let calls = 0;

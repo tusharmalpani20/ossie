@@ -1,5 +1,6 @@
 import type { ContentReceipt } from "./content-types";
 import { ApiError } from "./api";
+import { validateDemoPreviewDraft } from "./demo-publication-response";
 
 export type DemoPreviewSnapshotState =
   | { status: "idle" | "loading" }
@@ -40,6 +41,13 @@ export function createDemoPreviewSnapshotController(options: {
           content.kind !== "demo" || draft.kind !== "demo") {
           options.onState({ status: "error", message: "The saved Demo identity could not be confirmed. Return to the editor and try again." });
           return;
+        }
+        validateDemoPreviewDraft(draft);
+        const positive = (value: number) => Number.isSafeInteger(value) && value > 0;
+        if (!positive(content.generation) || !positive(content.revision) ||
+          content.chapterCount !== undefined && content.chapterCount !== draft.chapters.length ||
+          content.screenCount !== undefined && content.screenCount !== draft.chapters.reduce((count, chapter) => count + chapter.screens.length, 0)) {
+          throw Error("The saved Demo counts or revision could not be confirmed.");
         }
         if (content.generation !== identity.generation) {
           options.onState({ status: "stale", message: "This Draft was replaced. Return and reopen the editor before previewing it." });
