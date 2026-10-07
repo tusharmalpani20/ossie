@@ -184,6 +184,50 @@ Required final `bun run check` exits0 on actual handle33141 in
 changes. Bundle-size advisories remain. Diff whitespace passes; this checkpoint
 has no native UI change, public write, push or deployment. The goal remains active.
 
+## Whole-batch inverse kernel plan — 2026-10-07
+
+Prepare remove/restore on encoded scratch state as one native transaction, preserving
+all original Step/Screen/Guide maps and nested containers. Validate the exact copied
+batch, every current retained payload/managed deletion flag and original contiguous
+gap before mutation; reject moved, split, changed, mixed-hidden or parent-owned
+units. Check Demo navigation against the final whole-batch result rather than each
+intermediate removal/restoration. Return validated encoded/canonical state without
+changing caller bytes. Independent tests cover both kinds, native identity after
+delta merge, full round trips and conflicts. This kernel is not actor/SQL authority:
+the later command must verify original causal anchors, peer effects, latest actor
+operation, current permissions, media and room lease before atomic persistence.
+
+The shared inverse preparer now validates every batch member before removing or
+restoring the full contiguous unit in one scratch transaction. It retains native
+Step/Screen maps, labels, rich bodies, annotations, overlay order and original
+Guide maps/containers. Restoring cannot expose children owned by a hidden parent.
+Final Demo navigation guards match existing insertion inverse rules while avoiding
+temporary intermediate Next failures. Conflicts never mutate caller bytes/receipts.
+
+Independent tests begin RED on the missing kernel. First round trips and conflict
+checks pass; source review then reproduces a valid legacy-shaped captured Guide
+whose managed owner/deleted fields were stripped. Canonical equality alone does
+not catch this. The preparer now requires each batch Guide's original Screen owner
+and managed false deletion flag; unrelated original legacy Guides remain supported.
+Final independent inverse checks pass11 tests/365 assertions and shared typecheck.
+Root combined inverse/source/insertion checks pass37 tests/644 assertions across
+four files in `/tmp/ossie-capture-batch-inverse-focused-final.log`. Cases include
+middle/end/empty round trips, delta-merged native identity, split/moved/stale gaps,
+changed/missing/unmanaged/mixed-hidden units, retained hidden-parent ownership,
+whole terminal batch removal and cross-Chapter continuation/terminal Redo refusal.
+
+This implements preparation, not user-visible Undo delivery or database authority.
+No SQL/schema/HTTP route/UI/publication/push change occurs. The next production
+command must persist the whole batch inverse with one receipt/Audit/history entry,
+original per-unit structural/screenshot anchors, parent/peer operation barriers,
+exact GET recovery, verified media for restoration and original room serialization.
+Actor timeline intake and both-kind production extension acceptance remain required.
+
+Required final `bun run check` exits0 on actual handle41801 in
+`/tmp/ossie-capture-batch-inverse-workspace-final.log` after the Guide ownership fix.
+Existing bundle-size advisories remain. Sources stay below1000 lines; whitespace
+checks pass. Original unrelated chooser test edits remain preserved and unstaged.
+
 ## First independent checkpoint
 
 Implement a shared Document capture insertion preparation kernel on encoded scratch state. Validate all1..200 reviewed inputs and exact visible Section previous/next gap before adding anything. Reuse captured Step payload grammar, add fresh managed nodes and ordered IDs together, preserve all pre-existing native identity/source, include hidden records in aggregate limits and validate final encoded/canonical bounds. Return the prepared state and inserted identities for the later atomic server receipt, not a claimed persisted outcome. No SQL/API/UI is wired by this checkpoint. Meaningful tests cover middle/end/empty gaps, rich native data preservation, changed/hidden gaps, malformed capture geometry/source and aggregate retained limits.

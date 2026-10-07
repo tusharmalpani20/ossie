@@ -481,6 +481,11 @@ the caller to reserve the original room tail. Shared exact batch validation now
 checks copied payloads, ordered identities/anchors and original capture grammar;
 recovery binds saved scope and fences to the original Finish proposal. Live fanout
 and single actor batch Undo remain required before HTTP/UI admission.
+The shared batch inverse preparer now validates original contiguous gaps, full
+retained payloads and managed Screen/Guide ownership, then hides/restores the whole
+unit on scratch state while retaining every native container. Demo guards inspect
+the final whole-batch navigation state. Causal SQL inverse receipts/authorization,
+room delivery and actor history intake remain required; this preparer grants none.
 See plan088 for current verification; historical preparation statements below
 describe the earlier checkpoints.
 
