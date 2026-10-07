@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { SQL, TransactionSQL } from 'bun';
 import * as Y from 'yjs';
-import { createId, canonicalDemoScreenProposal, canonicalInitialDemoScreen, demoScreenRecords, duplicateDemoScreen, createDemoScreen, removeDemoScreen, restoreDemoScreen, deleteDemoScreen, restoreDeletedDemoScreen, DocumentMoveConflict, type DemoScreenProposal, type DemoScreenOperation, type DemoScreenStatus, type DemoScreenDuplicateSource, type DemoScreen, type DemoScreenPlacement } from '@ossie/shared';
+import { createId, canonicalDemoScreenProposal, createDemoCardScreen, demoScreenRecords, duplicateDemoScreen, createDemoScreen, removeDemoScreen, restoreDemoScreen, deleteDemoScreen, restoreDeletedDemoScreen, DocumentMoveConflict, type DemoScreenProposal, type DemoScreenOperation, type DemoScreenStatus, type DemoScreenDuplicateSource, type DemoScreen, type DemoScreenPlacement } from '@ossie/shared';
 import { ApiError, authenticatedMutation, assertCurrentSession, type Session } from './core';
 import { contentAccess } from './content-store';
 import { unavailableContent } from './content-validation';
@@ -9,6 +9,7 @@ import { verifiedLibraryScreenshot } from './document-screenshot';
 import type { MediaStorage } from './media-storage';
 import { collaborationScratch, persistCollaborationDraft, lockedDraft, type LockedCollaborationDraft } from './collaboration-store';
 import { extensionDigest } from './extension-protocol';
+import {demoCreatedScreenDigest,demoCreatedCardSource} from './demo-created-screen';
 export function demoScreenProposal(contentId: string, body: Record<string, unknown>): DemoScreenProposal {
     try {
         if (Object.hasOwn(body, 'contentId'))
@@ -46,7 +47,13 @@ type Row = DemoScreenOperation & {
 async function prior(tx: TransactionSQL, actor: string, operationId: string): Promise<Row | undefined> {
     return (await tx `SELECT operation_id::text AS "operationId",content_id::text AS "contentId",screen_id::text AS "screenId",action,placement,screen_digest AS "screenDigest",source_operation_id::text AS "sourceOperationId",generation,revision,proposal_digest AS "proposalDigest",initial_screen AS "initialScreen",causal_anchor::text AS "causalAnchor",duplicate_source AS "duplicateSource" FROM demo_screen_operations WHERE actor_id=${actor} AND operation_id=${operationId}::uuid`)[0] as Row | undefined;
 }
-function receipt(row: Row): DemoScreenOperation { return { operationId: row.operationId, action: row.action, screenId: row.screenId, placement: row.placement, screenDigest: row.screenDigest, sourceOperationId: row.sourceOperationId, generation: row.generation, revision: row.revision, ...(row.action === 'duplicate' && row.duplicateSource ? { duplicateSource: row.duplicateSource } : {}) }; }
+function receipt(row: Row): DemoScreenOperation {
+    const cardSource = row.action === 'create' && row.initialScreen && 'cardKind' in row.initialScreen
+        ? demoCreatedCardSource(row.initialScreen, row.screenId, row.screenDigest) : undefined;
+    return { operationId: row.operationId, action: row.action, screenId: row.screenId, placement: row.placement, screenDigest: row.screenDigest, sourceOperationId: row.sourceOperationId, generation: row.generation, revision: row.revision,
+        ...(row.action === 'duplicate' && row.duplicateSource ? { duplicateSource: row.duplicateSource } : {}),
+        ...(cardSource ? { cardSource } : {}) };
+}
 function match(row: Row | undefined, id: string, generation: number, digest?: string) {
     if (row && !row.contentId)
         throw new ApiError(410, 'This Screen change is no longer available.');
@@ -96,7 +103,7 @@ export async function commitDemoScreenOperation(db: SQL, storage: MediaStorage, 
                 if (!original || !['create', 'delete', 'duplicate'].includes(original.action) || original.contentId !== id || original.generation !== proposal.generation || original.screenId !== screenId || !isDeepStrictEqual(original.placement, proposal.placement) || !original.initialScreen || !original.causalAnchor)
                     throw conflict();
                 const value = original.initialScreen;
-                if (value.id !== screenId || original.action === 'create' && ('cardKind' in value || value.overlays.length || extensionDigest(canonicalInitialDemoScreen(screenId, { assetId: value.assetId, title: value.title, altText: value.altText }, value.width, value.height)) !== original.screenDigest))
+                if (value.id !== screenId || original.action === 'create' && demoCreatedScreenDigest(value) !== original.screenDigest)
                     throw conflict();
                 const latest = (await tx `SELECT actor_id::text,operation_id::text,action,placement,source_operation_id::text FROM demo_screen_operations WHERE content_id=${id} AND generation=${proposal.generation} AND screen_id=${screenId} ORDER BY revision DESC LIMIT 1`)[0];
                 const target = demoScreenRecords(doc).find(r => r.id === screenId);
@@ -123,7 +130,9 @@ export async function commitDemoScreenOperation(db: SQL, storage: MediaStorage, 
             }
             let changed: {placement: DemoScreenPlacement; screen: DemoScreen};
             try {
-                changed = proposal.action === 'create' ? createDemoScreen(doc, screenId, proposal.screen!, width, height, proposal.placement, {})
+                changed = proposal.action === 'create' ? 'cardKind' in proposal.screen!
+                    ? createDemoCardScreen(doc, screenId, createId(), proposal.screen!, proposal.placement, {})
+                    : createDemoScreen(doc, screenId, proposal.screen!, width, height, proposal.placement, {})
                     : proposal.action === 'duplicate' ? duplicateDemoScreen(doc, screenId, source!.id, duplicateSource!.guideIds, proposal.placement, {})
                     : proposal.action === 'delete' ? deleteDemoScreen(doc, screenId, proposal.placement, {})
                         : original!.action !== 'create' ? proposal.action === 'restore' ? restoreDeletedDemoScreen(doc, screenId, proposal.placement, {}) : deleteDemoScreen(doc, screenId, proposal.placement, {})

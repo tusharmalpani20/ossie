@@ -25,8 +25,11 @@ export async function demoScreenRoutes(request: Request, auth: Session | null, s
         }
         if (url.search)
             throw new ApiError(422, 'Submit the Screen change in JSON.');
-        return service.changeDemoScreenOperation(auth, id, operationId, demoScreenProposal(id, await finishBody(request, 16384)));
+        // Card creation carries a safe rich body; keep its transport bounded by
+        // the same budget as a canonical Draft, before semantic scratch checks.
+        return service.changeDemoScreenOperation(auth, id, operationId, demoScreenProposal(id, await finishBody(request, DRAFT_MAX_CANONICAL_BYTES)));
     });
     return Response.json(result, { headers: { 'Cache-Control': 'no-store' }
     });
 }
+import { DRAFT_MAX_CANONICAL_BYTES } from '@ossie/shared';

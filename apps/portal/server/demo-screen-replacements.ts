@@ -54,7 +54,7 @@ async function prior(tx: TransactionSQL, actorId: string, operationId: string): 
 
 /** JSONB key order is not canonical. Reuse the native schema to validate and
  * re-materialize literal snapshots, rather than an initial-input normalizer. */
-function snapshot(value: unknown): DemoScreen {
+export function readDemoScreenSnapshot(value: unknown): DemoScreen {
     const doc = new Y.Doc();
     try {
         if (!value || typeof value !== 'object' || Array.isArray(value)) throw conflict();
@@ -159,7 +159,7 @@ export function demoReplacementOverlaySummary(before: DemoScreen, after: DemoScr
     };
 }
 function originalHistory(row: Row) {
-    const before = snapshot(row.beforeScreen), after = snapshot(row.afterScreen);
+    const before = readDemoScreenSnapshot(row.beforeScreen), after = readDemoScreenSnapshot(row.afterScreen);
     if ('cardKind' in before || 'cardKind' in after) throw conflict();
     if (row.action !== 'replace' || row.sourceOperationId !== null || !row.causalAnchor || !/^[1-9][0-9]*$/.test(row.causalAnchor)
         || before.id !== row.screenId || after.id !== row.screenId || before.assetId === after.assetId
