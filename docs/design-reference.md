@@ -1110,3 +1110,14 @@ realistic workspace copy and original octopus branding pass. Explicit named
 Chapter/gap, rich body/action preview and resolved Next destination precede Add;
 narrow review keeps Back to fields and Add reachable. These static targets do
 not establish mounted authoring or database acceptance.
+
+## Card action settings — slice109
+
+Welcome Edit action desktop `7zlPj86laA` / narrow `M_r5nBHQHB`; Finish style-only
+Edit action desktop `oUlNuozpqb` / narrow `4I3FxfOyEQ`; exact unknown outcome narrow
+`onAOZrtXtW`; fresh stale comparison narrow `SlyFqnvwMC`. Root personally inspected the actual renders. Literal card/
+button/accessibility context, explicit Welcome destinations, fixed Finish,
+current/proposed comparison and fixed Cancel/Save or unavailable-Cancel/Check
+follow shared dialog/control anatomy. These are static references; native synthetic
+component and controller acceptance and its limits are in plan109. Runtime uses
+larger shared controls and internal scrolling instead of shrinking comparison text.

@@ -231,3 +231,67 @@ listener115 never started. No terminal fixture was restarted or expiry extended.
 Remaining: existing card action style/destination UI, guarded action history
 context, authenticated creation/body/history/Publish/Restore acceptance and broad
 states/themes/zoom/touch coverage. No SQL, migration, push or deployment occurred.
+
+## Next bounded card action increment
+
+Reuse existing CTA settings Save/controller/receipt/history rather than adding a
+card protocol or schema. Welcome exposes explicit destination and style; Finish
+keeps its Finish destination and exposes style. Both retain fixed whole-card
+geometry and one owned CTA. Card editing bypasses screenshot position handles and
+coordinate fields. Peer body/title changes remain independent of action history;
+kind Item ownership joins source context. Raw style/destination changes remain
+denied. Root will inspect matching Doop editor/settings states before UI edits.
+Tests must show action Save/Undo/Redo retains peer prose and native containers,
+Finish/geometry violations reject unchanged, and screenshots retain their flow.
+Finite synthetic browser checks cover desktop/narrow settings and unknown outcome;
+authenticated database acceptance remains separately pending.
+
+Card action boundary checkpoint3954fbc adds kind Item ownership to the existing
+CTA Save parent causality context, leaving card body and Screen/action labels
+independent. Root affected suite passes55tests/220assertions across5files in
+`/tmp/ossie-card109-action-root-focused.log`. It covers native equal/away-back kind
+ownership, shared inverse bundles preserving peer prose/containers, fixed geometry
+and Finish destination rejection without live mutation. Required final `bun run
+check` exits0 on handle71388 in `/tmp/ossie-card109-action-workspace-final.log`.
+
+Mounted settings reuse DemoCtaSaveDialog. Cards open its review directly
+without screenshot handles; Welcome exposes existing destination controls and style,
+Finish only style with explicit fixed-Finish copy. Separate CTA deletion stays
+unavailable on cards. Finite GET-only client fixture118 at43333 verifies Welcome
+unsafe URL rejection/focus, corrected local Save, Finish style-only controls and
+unknown Check-only recovery producing exactly two synthetic Saves. Final1280/390
+captures are personally inspected; dialog body scrolls with fixed reachable footer.
+Final Finish narrow axe reports28passes/0violations/2incomplete (hidden background/
+focus sentinels and heading contrast). Errors are empty and API request count0.
+Owned browser118 is closed and listener76054 exits0. Rebuilding/reloading final
+assets during the same live fixture did not restart its listener or extend expiry.
+The fixture tests actual mounted components and local shared edits, not authenticated
+HTTP/SQL Save/recovery. Dedicated Doop settings variants and final controller recovery evidence follow below.
+
+Final action UI checkpoint: dedicated Welcome desktop7zlPj86laA/narrowM_r5nBHQHB,
+Finish desktopoUlNuozpqb/narrow4I3FxfOyEQ and unknown narrowonAOZrtXtW are actually
+screenshot inspected by root. They establish literal saved labels/accessibility,
+current/proposed action comparison, fixed geometry/Finish and reachable Save/Check.
+The mounted dialog retains the existing larger shared-control typography and
+scrolls comparison groups inside rather than shrinking to static reference sizes.
+Cards name their owner and use Save action/Check action outcome. Unknown Check
+occupies the fixed footer. Fresh three-minute GET-only fixture119 at43334 verifies
+that final footer, frozen controls, absent Close and exactly one local confirmation.
+Its browser is closed and listener77914 exits0; errors are empty. No terminal
+fixture was restarted or extended.
+
+Real controller regression models one committed frozen POST/lost acknowledgement,
+rejects a valid later snapshot with the CTA transferred to another card without
+merging, then accepts exact original-owner GET recovery and retains newer peer
+body text. Root suite now passes56tests/234assertions in
+`/tmp/ossie-card109-action-root-final.log`. Required final check exits0 on49557 in
+`/tmp/ossie-card109-action-workspace-final4.log`. Diff check passes. This is client/
+shared/native admission and synthetic browser evidence; authenticated PostgreSQL
+receipts, atomic durable inverse authorization and full editor/theme/zoom/touch
+acceptance remain pending. No database mutation, migration, push or deployment.
+
+Stale narrow referenceSlyFqnvwMC separates a newer saved action from the retained
+local proposal. Its static footer exposes Review current action; the mounted
+existing Save dialog exposes Review current settings in its scrollable stale
+banner with Save disabled. Full native card stale-review/browser acceptance is
+still pending; static inspection is not that proof.
