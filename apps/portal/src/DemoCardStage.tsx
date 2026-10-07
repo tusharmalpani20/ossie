@@ -1,6 +1,6 @@
 import {useEffect,useId,useRef} from 'react';
 import type {DemoCardScreen} from '@ossie/shared';
-import {Button} from '@ossie/ui/components/button';
+import {Button,buttonVariants} from '@ossie/ui/components/button';
 import {DocumentBodyRenderer} from './DocumentBodyRenderer';
 import './demo-card-stage.css';
 
@@ -22,11 +22,11 @@ export function DemoCardStage({screen,onReady,selectedGuideId,onSelectGuide,play
  return <section className="demo-card-stage" aria-labelledby={heading}>
   <h2 id={heading}>{screen.title}</h2>
   <div className="demo-card-stage-body"><DocumentBodyRenderer body={screen.body}/></div>
-  <Button variant={action.style==='neutral'?'neutral':'default'} disabled={disabled}
+  {!playback&&!onSelectGuide?<span className={buttonVariants({variant:action.style==='neutral'?'neutral':'default'})}>{action.title}</span>:<Button variant={action.style==='neutral'?'neutral':'default'} disabled={disabled}
    aria-label={action.accessibleText} aria-pressed={playback?undefined:selectedGuideId===action.id}
    onFocus={select} onClick={url?select:playback?()=>playback.onActivate(action.id):select}
    {...(url?{nativeButton:false,render:<a href={disabled?undefined:url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"/>}:{})}>
    {action.title}{url&&<span className="sr-only"> · Opens a new tab</span>}
-  </Button>
+  </Button>}
  </section>;
 }
