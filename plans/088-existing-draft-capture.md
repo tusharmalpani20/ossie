@@ -139,6 +139,51 @@ remains gated until those integrate. The retained payload still requires strict
 shape validation before recovery enters a client or inverse command. No UI changes,
 public Link writes, publication, push or deployment occur in this checkpoint.
 
+## Batch receipt validation plan — 2026-10-07
+
+Before batch recovery or inverses consume retained JSON, add a shared exact copied
+receipt grammar. Bind actor/Content/capture/operation, kind, generation/revision,
+original gap, ordered unique unit/Guide identities and positive causal anchors.
+Validate original capture payloads using the existing capture bootstrap grammar;
+reject malformed, oversized or extended receipts rather than guessing an inverse.
+Use the validator on both new retention and exact recovery, then check real SQL
+recovery still works. This has no UI change or HTTP admission. Whole-batch inverse,
+room fanout and actor chronology remain the subsequent integration steps.
+
+The shared copied receipt validator now checks exact scope/fences, original gap,
+ordered units/Guide IDs/causal anchors, supported original capture payloads and
+byte bounds before retention or recovery. New retention orders SQL anchors by
+reviewed unit order. Recovery separately binds the original actor/capture/Content,
+kind, gap, generation and committed revision to its verified Finish proposal.
+No arbitrary new annotation limit or UUID spelling normalization is introduced.
+When a named following Screen proves middle insertion, the final Guide must Next;
+a null following neighbor still permits Next across Chapters or Finish at Demo end.
+
+Independent focused checks initially expose parent/neighbor and allocated/scope
+identity collisions. Review then reproduces rejection of a valid40-Step batch with
+100 Highlights each below existing byte bounds, and uppercase operation IDs accepted
+by production. Both are corrected. Final review reproduces the middle-insertion
+Finish mismatch; its guard is added. Accessors are rejected without invoking them;
+cyclic and malformed data cannot become shared mutable authority. Final focused
+insertion/parser/receipt checks pass32 tests/408 assertions across four files in
+`/tmp/ossie-capture-batch-source-focused-accepted.log`.
+
+Real SQL acceptance passes2 tests/99 assertions in
+`/tmp/ossie-capture-batch-source-postgres-final2.log`: both populated destinations,
+uppercase Demo operation recovery and damaged anchors/generation/revision refusal
+with unchanged persistence pins. An earlier test comparison fails because receipt
+rows lack ordering after fixture-only corruption/restoration; explicit operation
+ordering corrects that test, without a production workaround. Catalog checks and
+private-root absence confirm teardown of every owned run. Initial workspace check
+finds a test narrowing error after introducing the typed receipt; the test narrows
+on receipt kind instead of the unrelated outer kind. Whole-batch inverses and live
+editor admission remain unimplemented; no HTTP gate is relaxed or UI changed.
+
+Required final `bun run check` exits0 on actual handle33141 in
+`/tmp/ossie-capture-batch-source-workspace-complete.log`, after final server/source
+changes. Bundle-size advisories remain. Diff whitespace passes; this checkpoint
+has no native UI change, public write, push or deployment. The goal remains active.
+
 ## First independent checkpoint
 
 Implement a shared Document capture insertion preparation kernel on encoded scratch state. Validate all1..200 reviewed inputs and exact visible Section previous/next gap before adding anything. Reuse captured Step payload grammar, add fresh managed nodes and ordered IDs together, preserve all pre-existing native identity/source, include hidden records in aggregate limits and validate final encoded/canonical bounds. Return the prepared state and inserted identities for the later atomic server receipt, not a claimed persisted outcome. No SQL/API/UI is wired by this checkpoint. Meaningful tests cover middle/end/empty gaps, rich native data preservation, changed/hidden gaps, malformed capture geometry/source and aggregate retained limits.

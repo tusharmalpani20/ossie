@@ -477,8 +477,10 @@ state, History, Audit, causal watermarks and media protection. Migration068 reta
 one actor/scope-bound batch source on the Finish receipt and strips it during
 Project purge. Real PostgreSQL tests cover populated targets, exact recovery,
 late rollback, source conservation and private receipt purge. The command requires
-the caller to reserve the original room tail; live fanout, strict batch receipt
-validation and single actor batch Undo remain required before HTTP/UI admission.
+the caller to reserve the original room tail. Shared exact batch validation now
+checks copied payloads, ordered identities/anchors and original capture grammar;
+recovery binds saved scope and fences to the original Finish proposal. Live fanout
+and single actor batch Undo remain required before HTTP/UI admission.
 See plan088 for current verification; historical preparation statements below
 describe the earlier checkpoints.
 
