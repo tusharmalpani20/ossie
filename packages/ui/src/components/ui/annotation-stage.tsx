@@ -8,6 +8,8 @@ import {
   adjustRectangle,
   adjustArrow,
   adjustAnnotation,
+  annotationImageMatchesSource,
+  type AnnotationImageDimensions,
   drawnArrow,
   type MarkAdjustment,
   drawnRectangle,
@@ -38,6 +40,7 @@ export function AnnotationStage({
   onCancel,
   disabled,
   source,
+  previewDimensions,
   onLoaded,
   onFailed,
 }: {
@@ -54,7 +57,8 @@ export function AnnotationStage({
   onCommit: () => void;
   onCancel: () => void;
   disabled: boolean;
-  source: { width: number; height: number };
+  source: AnnotationImageDimensions;
+  previewDimensions?: AnnotationImageDimensions;
   onLoaded: () => void;
   onFailed: () => void;
 }) {
@@ -279,8 +283,10 @@ export function AnnotationStage({
             draggable={false}
             onLoad={(event) => {
               if (
-                event.currentTarget.naturalWidth === source.width &&
-                event.currentTarget.naturalHeight === source.height
+                annotationImageMatchesSource(source, {
+                  width: event.currentTarget.naturalWidth,
+                  height: event.currentTarget.naturalHeight,
+                }, previewDimensions)
               )
                 onLoaded();
               else onFailed();
@@ -389,7 +395,7 @@ export function AnnotationStage({
           )}
         </div>
       </div>
-      <p className="content-meta">
+      <p className="annotation-stage-help">
         Draw a Highlight, Arrow, Box or Blur, or select a mark to move it. Arrow
         keys move one image pixel; Shift moves ten. Alt and arrows resize a
         rectangle or adjust an Arrow’s end point.

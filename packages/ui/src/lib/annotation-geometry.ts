@@ -1,6 +1,31 @@
 import type { DocumentAnnotation } from "@ossie/shared";
 export type Rectangle = { x: number; y: number; width: number; height: number };
 export type Point = { x: number; y: number };
+export type AnnotationImageDimensions = { width: number; height: number };
+function validImageDimensions(value: AnnotationImageDimensions) {
+  return [value.width, value.height].every(
+    (dimension) => Number.isInteger(dimension) && dimension > 0 && dimension <= 32768,
+  );
+}
+/** A preview changes image resolution, never the original coordinate system. */
+export function annotationImageMatchesSource(
+  source: AnnotationImageDimensions,
+  loaded: AnnotationImageDimensions,
+  preview?: AnnotationImageDimensions,
+): boolean {
+  const expected = preview ?? source;
+  if (
+    !validImageDimensions(source) || !validImageDimensions(expected) ||
+    !validImageDimensions(loaded) || loaded.width !== expected.width ||
+    loaded.height !== expected.height
+  ) return false;
+  if (!preview) return true;
+  if (preview.width > source.width || preview.height > source.height) return false;
+  // Fit-inside resizing rounds one output axis to the nearest whole pixel.
+  // Cross multiplication permits that half-pixel rounding, not arbitrary stretch.
+  return Math.abs(preview.width * source.height - preview.height * source.width) <=
+    Math.max(source.width, source.height) / 2;
+}
 const bound = (value: number, low = 0, high = 1) =>
   Math.min(high, Math.max(low, value));
 export function drawnRectangle(start: Point, end: Point): Rectangle | null {
