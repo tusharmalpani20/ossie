@@ -12,6 +12,8 @@ const cases = {
   "absent-replay": "authoritative absence is checked before replaying the identical pending operation",
   "pause-pixels": "Pause invalidates a screenshot in progress before persistence or upload",
   finish: "unknown Finish fences changed proposals and discarding until exact recovery succeeds",
+  'finish-freeze-queued': 'Finish freezes nested reviewed marks before queued reads and preserves them on restart',
+  'finish-freeze-write': 'Finish sends the durable reviewed marks despite caller edits during device persistence',
   "invalid-finish": "invalid review fields remain editable without persisting or sending Finish",
   "finish-409": "conflicting Finish returns to Review only after authoritative operation absence",
   "finish-422": "rejected Finish can be corrected explicitly without silently creating another operation",

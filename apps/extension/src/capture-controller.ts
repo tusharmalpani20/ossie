@@ -377,13 +377,16 @@ export class CaptureController {
             record.serverReceipt = receipt(record, response.captureSession); record.saved = { id: content.id, kind: record.scope.kind, title: content.title, portalPath: `/projects/${record.scope.projectId}?view=${record.scope.kind === 'document' ? 'documents' : 'demos'}&contentId=${content.id}` }; record.finish = null; record.pendingAction = null; record.localState = 'saved'; record.error = null; });
     }
     async finish(proposal: CaptureFinishProposal) {
+        // Runtime callers cannot revise nested marks while queued reads or device
+        // persistence are pending. Recovery and POST must share this exact intent.
+        const reviewed = structuredClone(proposal);
         this.stopLocal();
         return this.queue(async () => {
             let value = await this.read();
             if (!value?.serverReceipt || value.pendingAction || value.finish || value.saved)
                 throw new CaptureError('Check pending work before Finish.');
             value = await this.loadSession(value);
-            const operation = crypto.randomUUID(), body = { operationId: operation, revision: value.serverReceipt!.revision, destination: { type: 'new' as const, kind: value.scope.kind }, title: proposal.title, summary: proposal.summary, actions: proposal.actions };
+            const operation = crypto.randomUUID(), body = { operationId: operation, revision: value.serverReceipt!.revision, destination: { type: 'new' as const, kind: value.scope.kind }, title: reviewed.title, summary: reviewed.summary, actions: reviewed.actions };
             value = await this.patch(value.createOperationId, record => { record.finish = { operationId: operation, proposal: body }; record.localState = 'finalizing'; record.error = null; });
             try {
                 const response = await this.transport.json<{
@@ -393,7 +396,7 @@ export class CaptureController {
                         kind: string;
                         title: string;
                     };
-                }>(value.scope, sessionPath(value) + '/finish', body);
+                }>(value.scope, sessionPath(value) + '/finish', structuredClone(value.finish!.proposal));
                 await this.acceptFinish(value, response);
                 return this.state();
             }

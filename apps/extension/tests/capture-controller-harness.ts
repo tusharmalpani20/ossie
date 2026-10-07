@@ -19,9 +19,10 @@ let server: ServerCaptureReceipt = { id: ids.session, instanceId: ids.instance, 
 let stored: Record<string, unknown> = {};
 let quotaFails = false;
 const writes: Record<string, unknown>[] = [];
+let writing: ((value: Record<string, unknown>) => Promise<void>) | null = null;
 const adapter: CaptureStorageAdapter = {
   get: async () => structuredClone(stored),
-  set: async value => { if (quotaFails) throw new Error("Synthetic quota failure"); stored = { ...stored, ...structuredClone(value) }; writes.push(structuredClone(value)); },
+  set: async value => { if (quotaFails) throw new Error("Synthetic quota failure"); stored = { ...stored, ...structuredClone(value) }; writes.push(structuredClone(value)); if(writing)await writing(value); },
   remove: async key => { if (quotaFails) throw new Error("Synthetic quota failure"); delete stored[key]; },
 };
 const storage = new CaptureStorage(adapter);
@@ -168,13 +169,37 @@ if (scenario === "pause") {
   const paused = controller.pause(); assert.equal(controller.heartbeat(sender(), binding.nonce).recording, false);
   release.resolve(pngDataUrl); await assert.rejects(() => pending, /interrupted/); await paused;
   assert.equal((await storage.read())?.pendingAction, null); assert.equal(calls.filter(call => call.body instanceof FormData).length, 0);
+} else if (scenario === 'finish-freeze-queued' || scenario === 'finish-freeze-write') {
+  await controller.event(event(),sender());await controller.review();
+  const entered=deferred<void>(),release=deferred<void>();
+  writing=async value=>{if((value[CAPTURE_STORAGE_KEY] as {finish:unknown}).finish){entered.resolve();await release.promise;}};
+  finish=async()=>{throw new CaptureError('Synthetic lost Finish acknowledgement');};
+  const proposal={title:'Reviewed',summary:'',actions:[{actionId:ids.action,instruction:'Click button',altText:'Synthetic page',
+    annotations:[{id:ids.asset,type:'box' as const,x:.1,y:.2,width:.3,height:.2,label:'  Original <mark> 🐙  '},
+      {id:ids.content,type:'blur' as const,x:.5,y:.6,width:.1,height:.2,label:'Visual blur'}]}]};
+  const original=structuredClone(proposal);
+  const pending=controller.finish(proposal);const rejected=pending.then(()=>null,error=>error);
+  if(scenario==='finish-freeze-queued'){proposal.actions[0]!.annotations.reverse();proposal.actions[0]!.annotations[0]!.label='Changed before queued read';}
+  await entered.promise;
+  proposal.actions[0]!.annotations.reverse();proposal.actions[0]!.annotations[0]!.x=.7;
+  writing=null;release.resolve();assert.match(String(await rejected),/lost Finish/);
+  const restarted=await new CaptureStorage(adapter).read({restart:true});assert(restarted?.finish);
+  assert.deepEqual(restarted.finish.proposal.actions,original.actions);
+  assert.deepEqual(calls.find(call=>call.path.endsWith('/finish')&&call.body)?.body,restarted.finish.proposal);
+  finish=null;const offset=calls.length;await controller.checkFinish();
+  assert(calls[offset]?.path.endsWith('/finish-operations/'+restarted.finish.operationId));
+  assert.deepEqual(calls.slice(offset).find(call=>call.path.endsWith('/finish')&&call.body)?.body,restarted.finish.proposal);
+  assert.equal((await controller.state())?.status,'saved');
 } else if (scenario === "finish") {
   await controller.event(event(), sender()); await controller.review();
   finish = async () => { throw new CaptureError("Synthetic lost Finish acknowledgement"); };
-  const proposal = { title: "Reviewed", summary: "", actions: [{ actionId: ids.action, instruction: "Click button", altText: "Synthetic page", includeSourceLink: false }] };
+  const proposal = { title: "Reviewed", summary: "", actions: [{ actionId: ids.action, instruction: "Click button", altText: "Synthetic page", includeSourceLink: false,
+    annotations: [{ id: ids.action, type: 'arrow' as const, x: .8, y: .1, endX: .2, endY: .9, label: '  Choose <Workspace> 🐙  ' }] }] };
   await assert.rejects(() => controller.finish(proposal), /lost Finish/);
   const retained = (await storage.read())?.finish; assert(retained);
   assert.equal(retained.proposal.actions[0]?.includeSourceLink, false);
+  assert.deepEqual(retained.proposal.actions[0]?.annotations, proposal.actions[0]!.annotations);
+  proposal.actions[0]!.annotations[0]!.label = 'Changed caller after submission';
   proposal.actions[0]!.includeSourceLink = true;
   await assert.rejects(() => controller.finish(proposal), /pending/);
   assert.deepEqual((await storage.read())?.finish, retained);
