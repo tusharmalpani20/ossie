@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { canonicalDemoScreenCropProposal, type DemoScreenCropProposal } from './demo-screen-crop-operations';
+import { canonicalDemoScreenCropProposal, validateDemoScreenCropOperation, type DemoScreenCropProposal } from './demo-screen-crop-operations';
 const contentId = '01M421QBQQSW8TNHJK51TNNJA2', screenId = '01M421QBQCFZC0PDHZQWDZHSK6';
 const digest = 'a'.repeat(64), uuid = 'A2124441-2C2D-4354-84B4-D3D072D7C438';
 const crop = { x: .125, y: .25, width: .625, height: .5 };
@@ -57,4 +57,86 @@ test('extra hidden/symbol fields, accessors and custom prototypes cannot smuggle
     { ...save(), crop: geometry }, { ...save(), crop: nestedHidden }, { ...save(), crop: { ...crop, [Symbol('private')]: true } },
     { ...save(), crop: Object.assign(Object.create({ inherited: true }), crop) }]) expect(() => canonical(value)).toThrow();
   expect(getters).toBe(0);
+});
+
+const guideId = '01M421QBQCFZC0PDHZQWDZHSK7';
+function receipt() {
+  const before = { id: screenId, title: '  Native label  ', assetId: contentId, altText: 'Original', width: 800, height: 600, fit: 'contain' as const,
+    overlays: [{ id: guideId, type: 'guide' as const, title: 'Guide', body: 'Retained', accessibleText: 'Guide action', point: { x: .9, y: .9 },
+      trigger: 'click' as const, enabled: true as const, destination: { type: 'finish' as const } }] };
+  return { operationId: uuid, action: 'save' as const, screenId, beforeDigest: digest, afterDigest: 'b'.repeat(64), sourceOperationId: null,
+    generation: 2, revision: 19, history: { before, after: { ...structuredClone(before), crop: { ...crop } } } };
+}
+test('Crop receipt retains literal snapshot field order, absent crop, whitespace and excluded Guide geometry', () => {
+  const input = receipt(), result = validateDemoScreenCropOperation(input);
+  expect(result).toEqual({ ...input, operationId: uuid.toLowerCase() });
+  expect(JSON.stringify(result.history)).toBe(JSON.stringify(input.history));
+  expect(result.history!.before).not.toBe(input.history.before);
+  input.history.after.crop.x = .25; expect(result.history!.after.crop).toEqual(crop);
+  const clear = receipt(); const before = clear.history.after; const after = clear.history.before;
+  expect(validateDemoScreenCropOperation({ ...clear, history: { before, after } }).history!.after).not.toHaveProperty('crop');
+  const full = { ...receipt().history.after, crop: { x: 0, y: 0, width: 1, height: 1 } };
+  expect(validateDemoScreenCropOperation({ ...receipt(), history: { before: receipt().history.before, after: full } }).history!.after.crop).toEqual(full.crop);
+});
+test('inverse receipts require source identity and no new history snapshots', () => {
+  for (const action of ['undo', 'redo'] as const) {
+    expect(validateDemoScreenCropOperation({ ...receipt(), action, sourceOperationId: uuid, history: null })).toEqual({ ...receipt(), action,
+      operationId: uuid.toLowerCase(), sourceOperationId: uuid.toLowerCase(), history: null });
+    expect(() => validateDemoScreenCropOperation({ ...receipt(), action, sourceOperationId: uuid })).toThrow();
+    expect(() => validateDemoScreenCropOperation({ ...receipt(), action, history: null })).toThrow();
+  }
+});
+test('Save receipt cannot carry unrelated edits, no-op crops, invalid screenshot or malformed envelope', () => {
+  const base = receipt();
+  for (const value of [null, [], { ...base, extra: true }, { ...base, history: null }, { ...base, sourceOperationId: uuid },
+    { ...base, operationId: 'bad' }, { ...base, screenId: contentId }, { ...base, action: 'clear' },
+    ...[0, 1.5, 1e9 + 1, Infinity].map(generation => ({ ...base, generation })),
+    ...[0, 1.5, Number.MAX_SAFE_INTEGER + 1, Infinity].map(revision => ({ ...base, revision })),
+    { ...base, beforeDigest: 'A'.repeat(64) }, { ...base, afterDigest: digest },
+    { ...base, history: { ...base.history, after: base.history.before } },
+    ...[{ title: 'Changed' }, { assetId: guideId }, { width: 900 }, { fit: 'cover' }, { overlays: [] }, { crop: null }, { extra: true }]
+      .map(change => ({ ...base, history: { ...base.history, after: { ...base.history.after, ...change } } })),
+    { ...base, history: { ...base.history, extra: true } },
+    { ...base, history: { ...base.history, before: { ...base.history.before, cardKind: 'welcome' } } },
+    { ...base, history: { ...base.history, after: { ...base.history.after, crop: { ...crop, width: 2 } } } }])
+    expect(() => validateDemoScreenCropOperation(value)).toThrow();
+});
+test('receipt rejects accessors, hidden/symbol fields, custom prototypes and cycles before invoking getters', () => {
+  let reads = 0; const base = receipt();
+  const getter = Object.defineProperty({ ...base.history.after }, 'title', { enumerable: true, get() { reads++; return 'Original'; } });
+  const hidden = Object.defineProperty({ ...base.history.after }, 'hidden', { value: true });
+  const cycle = { ...base.history.after, loop: {} }; cycle.loop = cycle;
+  const bad = [getter, hidden, { ...base.history.after, [Symbol('x')]: true }, Object.assign(Object.create({}), base.history.after), cycle];
+  for (const after of bad) expect(() => validateDemoScreenCropOperation({ ...base, history: { ...base.history, after } })).toThrow();
+  expect(reads).toBe(0);
+});
+
+test('mixed retained Overlay order, CTA destination, Highlight appearance and rich Text grammar remain literal', () => {
+  const base = receipt(), screen = structuredClone(base.history.before);
+  const overlays = [screen.overlays[0]!,
+    { id: '01M421QBQCFZC0PDHZQWDZHSK8', type: 'cta', title: 'CTA', accessibleText: 'Finish', rect: { x: .8, y: .8, width: .1, height: .1 },
+      trigger: 'click', enabled: true, destination: { type: 'finish' }, style: 'primary' },
+    { id: '01M421QBQCFZC0PDHZQWDZHSK9', type: 'highlight', title: 'Highlight', tooltip: 'Retained hint', rect: { x: .1, y: .1, width: .1, height: .1 },
+      enabled: true, style: 'scrim', intensity: 'medium', color: 'highlight' },
+    { id: '01M421QBQCFZC0PDHZQWDZHSKA', type: 'text', title: 'Text note', enabled: true, rect: { x: .1, y: .1, width: .2, height: .1 },
+      body: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Retained rich note', marks: [{ type: 'bold' }] }] }] } }];
+  const before = { ...screen, overlays }, after = { ...structuredClone(before), crop: { ...crop } };
+  const result = validateDemoScreenCropOperation({ ...base, history: { before, after } });
+  expect(JSON.stringify(result.history)).toBe(JSON.stringify({ before, after }));
+  for (const invalid of [
+    { ...after, overlays: [...overlays, overlays[0]] },
+    { ...after, overlays: overlays.map((overlay, index) => index === 3 ? { ...overlay, body: { type: 'doc', content: [{ type: 'script' }] } } : overlay) },
+    { ...after, overlays: overlays.map((overlay, index) => index === 1 ? { ...overlay, destination: { type: 'url', url: 'https://example.com' } } : overlay) },
+    { ...after, overlays: [...overlays].reverse() },
+  ]) expect(() => validateDemoScreenCropOperation({ ...base, history: { before, after: invalid } })).toThrow();
+});
+test('receipt envelope own-data admission and canonical snapshot limits reject before use', () => {
+  const base = receipt(); let reads = 0;
+  const getter = Object.defineProperty({ ...base }, 'history', { enumerable: true, get() { reads++; return base.history; } });
+  const invalid = [getter, Object.defineProperty({ ...base }, 'hidden', { value: true }), { ...base, [Symbol('hidden')]: true },
+    { ...base, history: { ...base.history, after: { ...base.history.after, overlays: Array(201).fill(base.history.after.overlays[0]) } } },
+    { ...base, history: { ...base.history, after: { ...base.history.after, title: 'x'.repeat(1024 * 1024 + 1) } } }];
+  for (const value of invalid) expect(() => validateDemoScreenCropOperation(value)).toThrow();
+  expect(reads).toBe(0);
+  expect(validateDemoScreenCropOperation({ ...base, generation: 1e9, revision: Number.MAX_SAFE_INTEGER }).revision).toBe(Number.MAX_SAFE_INTEGER);
 });
