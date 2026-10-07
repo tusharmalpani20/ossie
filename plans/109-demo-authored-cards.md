@@ -508,3 +508,29 @@ pending migration and equal original row hashes after the transactional upgrade:
 Contents56, Drafts56, History942, Audit1550, media references1538 and Demo
 Publications0. No application maintenance or deployment ran. The earlier069
 statement describes the previous checkpoint.
+
+### Retired dialog callback correction
+
+An actual mounted component audit retains the original Add callback, unmounts
+the card dialog and switches its callback facade to a replacement editor. Before
+the fix, invoking that callback dispatches the original private card proposal to
+the replacement. It demonstrates stale dispatch, not a durable database write.
+CTA Save has the same pre-dispatch omission. Both dialogs now require their live
+current render before starting Prepare/Add/Save/Check/Cancel or changing local
+controls. Deferred validation focus also checks its original epoch. Existing
+post-dispatch exact recovery remains unchanged.
+
+The synthetic transport regression mounts real React/dialog controls and retains
+their actual handlers. Initial5 cases fail for the intended dispatches. Final
+coverage checks retired Add/Review/Save/Cancel/Check, old handlers after a peer
+render, successful current re-review and same-scope Cancel/Escape focus return.
+It does not supply database or role-loss proof. Actual creation/action/lifecycle
+screens retain the already inspected Doop controls; no visual redesign or new
+primitive is introduced. The unrelated final-focus guard was removed during
+review so ordinary dismissal still restores its connected trigger.
+Settled focused native regression passes7/15 on42864 in
+/tmp/ossie-dialog-lifetime-final.log; portal typecheck99648 exits0 in
+/tmp/ossie-dialog-lifetime-types.log and diff check passes. Its owned browser,
+listener and temporary fixture close in afterAll. Initial red evidence is
+/tmp/ossie-dialog-lifetime-red.log. Required workspace verification of final
+source continues separately.
