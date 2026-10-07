@@ -2,7 +2,7 @@ import { createDraftDemoTextNoteSaveActions } from "./draft-demo-text-note-save-
 import type { DraftDemoTextNoteSaveController } from "./draft-demo-text-note-save-controller";
 import { createDraftDemoTextNoteActions } from "./draft-demo-text-note-actions";
 import type { DraftDemoTextNoteController } from "./draft-demo-text-note-controller";
-import { getDemoTextNoteBody } from "@ossie/shared";
+import { getDemoBody } from "@ossie/shared";
 import { createDraftDemoHighlightActions } from "./draft-demo-highlight-actions";
 import { createDraftDemoHighlightSaveActions } from "./draft-demo-highlight-save-actions";
 import type { DraftDemoHighlightController } from "./draft-demo-highlight-controller";
@@ -717,7 +717,7 @@ export function useDraftCollaboration(
       if (!current || current.denied || !view.draft) return null;
       try {
         return {
-          fragment: current.doc.getMap("draft").get("kind") === "demo" ? getDemoTextNoteBody(current.doc, blockId) : getDocumentBody(current.doc, blockId),
+          fragment: current.doc.getMap("draft").get("kind") === "demo" ? getDemoBody(current.doc, blockId) : getDocumentBody(current.doc, blockId),
           manager: current.undo.manager,
           awareness: current.provider.awareness,
         };
