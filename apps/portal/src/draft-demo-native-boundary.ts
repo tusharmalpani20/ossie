@@ -134,12 +134,14 @@ export function nativeDemoBoundary(doc: Y.Doc) {
     return null;
   if (!(chapterOrder instanceof Y.Array)) throw new Error("Invalid Demo order");
   const visibleNativeOverlays=new Set<string>();
+  const visibleNativeScreens=new Set<string>();
   for(const chapterId of chapterOrder.toArray()){
     const chapter=chapters.get(chapterId);
     if(!(chapter instanceof Y.Map)||chapter.get('deleted')===true||!(chapter.get('screenOrder') instanceof Y.Array))continue;
     for(const screenId of (chapter.get('screenOrder') as Y.Array<string>).toArray()){
       const screen=screens.get(screenId);
       if(!(screen instanceof Y.Map)||screen.get('deleted')===true||!(screen.get('overlayOrder') instanceof Y.Array))continue;
+      visibleNativeScreens.add(screenId);
       for(const id of (screen.get('overlayOrder') as Y.Array<string>).toArray()){
         const overlay=overlays.get(id);
         if(overlay instanceof Y.Map&&(overlay.get('type')==='cta'||overlay.get('type')==='text')&&overlay.get('deleted')===false&&overlay.get('screenId')===screenId)visibleNativeOverlays.add(id);
@@ -214,10 +216,11 @@ export function nativeDemoBoundary(doc: Y.Doc) {
             id,map:identity(map),title:identity(title as Y.Text),order:identity(order as Y.Array<string>),
             ids:(order as Y.Array<string>).toArray(),ownership:runs(order as Y.Array<string>),managed:true,deleted:map.get('deleted'),
             cardKind:{value:map.get('cardKind'),item:identityItem(map._map.get('cardKind'))},
-            // Card prose editing is a later admission checkpoint. Full XML
-            // ownership forbids native inverses of presently frozen body edits.
-            body:{item:identityItem(map._map.get('body')),value:frozenDemoNativeValue(map.get('body'))},
-            hidden:map.get('deleted')===true?retained(map):undefined,
+            lifecycleItem:identityItem(map._map.get('deleted')),
+            // Live prose may change inside its original XML root. Retained
+            // cards, including children of hidden Chapters, freeze all XML.
+            body:{item:identityItem(map._map.get('body')),value:visibleNativeScreens.has(id)?{identity:identity(map.get('body') as Y.XmlFragment)}:frozenDemoNativeValue(map.get('body'))},
+            hidden:!visibleNativeScreens.has(id)?retained(map):undefined,
           };
         }
         if (

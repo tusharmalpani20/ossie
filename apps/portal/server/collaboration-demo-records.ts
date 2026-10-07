@@ -30,7 +30,7 @@ function sameOrder(a: Y.Array<unknown>, b: Y.Array<unknown>) {
             throw invalid();
     }
 }
-/** Demo native writes may edit labels, never replace their authoring containers. */
+/** Live Demo prose may change inside its original roots; ownership stays frozen. */
 export function assertRawDemoRecords(previous: Saved, current: Saved) {
     assertFrozenDemoCtas(previous,current);
     assertFrozenDemoHighlights(previous,current);
@@ -80,9 +80,17 @@ export function assertRawDemoRecords(previous: Saved, current: Saved) {
                     if(value.has('cardKind')!==target.has('cardKind')||value.get('cardKind')!==target.get('cardKind')||
                         oldKind?.id.client!==newKind?.id.client||oldKind?.id.clock!==newKind?.id.clock)throw invalid();
                     if(value.has('cardKind')){
+                        const oldLifecycle=value._map.get('deleted')?.id,newLifecycle=target._map.get('deleted')?.id;
+                        if(oldLifecycle?.client!==newLifecycle?.client||oldLifecycle?.clock!==newLifecycle?.clock)throw invalid();
                         const body=value.get('body'),nextBody=target.get('body');
-                        if(!(body instanceof Y.XmlFragment)||body instanceof Y.XmlElement||!(nextBody instanceof Y.XmlFragment)||nextBody instanceof Y.XmlElement||
-                            JSON.stringify(frozenNativeFieldSignature(body))!==JSON.stringify(frozenNativeFieldSignature(nextBody)))throw invalid();
+                        if(!(body instanceof Y.XmlFragment)||body instanceof Y.XmlElement||!(nextBody instanceof Y.XmlFragment)||nextBody instanceof Y.XmlElement)throw invalid();
+                        // Like Text Notes, prose may change inside its original
+                        // root. The field Item also rejects an away/back root
+                        // replacement even when its canonical body is equal.
+                        same(body,nextBody);
+                        const oldBody=value._map.get('body')?.id,newBody=target._map.get('body')?.id;
+                        if(oldBody?.client!==newBody?.client||oldBody?.clock!==newBody?.clock)throw invalid();
+                        if(hidden.has(id)&&JSON.stringify(frozenNativeFieldSignature(body))!==JSON.stringify(frozenNativeFieldSignature(nextBody)))throw invalid();
                     }
                     const oldItem = value._map.get('crop')?.id, newItem = target._map.get('crop')?.id;
                     // Canonical equality cannot authorize a crop ownership round trip.
