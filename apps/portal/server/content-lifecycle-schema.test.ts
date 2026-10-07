@@ -9,7 +9,8 @@ import { migrate } from './database';
 
 // Schema-only private fixture: no lifecycle API, Publish, public Links or purge.
 // Exact owned schema/media/locator remain after closing listeners and SQL handles.
-const schema = 'ossie_lifecycle_test_087_6a2c7398745d4f519e0aa6ce79b9af24';
+// A new owned schema per invocation keeps failed fixtures available for inspection.
+const schema = `ossie_lifecycle_test_087_${crypto.randomUUID().replaceAll('-', '')}`;
 const ownership = `/tmp/${schema}-ownership.json`;
 let admin: SQL, db: SQL, server: ReturnType<typeof Bun.serve>, origin: string;
 let storageRoot = '', cookie = '', actorId = '', organizationId = '', projectId = '';
@@ -32,7 +33,7 @@ async function pin() {
 beforeAll(async () => {
   if (!Bun.env.DATABASE_URL) throw Error('Configure disposable PostgreSQL through --env-file=.env.local.');
   const configured = new URL(Bun.env.DATABASE_URL);
-  // Match the exact target in the pending fixture request before opening SQL.
+  // Keep the fixture on the explicitly authorized local database target.
   if (!['postgres:', 'postgresql:'].includes(configured.protocol) || configured.hostname !== '127.0.0.1'
     || (configured.port || '5432') !== '5432' || configured.pathname !== '/ossie_rebuild')
     throw Error('This retained schema fixture requires the reviewed local database target.');
@@ -80,6 +81,29 @@ test('migration supplies independent lifecycle fences and sealed actor/UUID rece
   const rows=await db`SELECT lifecycle_revision,recovery_deadline,lifecycle_audit_id,deleted_at FROM contents WHERE project_id=${projectId} ORDER BY id`;
   expect(rows.every((row: {lifecycle_revision:number;recovery_deadline:unknown;lifecycle_audit_id:unknown})=>row.lifecycle_revision===1&&row.recovery_deadline===null&&row.lifecycle_audit_id===null)).toBe(true);
   expect(rows.filter((row: {deleted_at:unknown})=>row.deleted_at!==null)).toHaveLength(1);
+});
+
+test('publication media bounds admit one distinct cover and reject additional or invalid counts', async () => {
+  for (const kind of ['document', 'demo'] as const) {
+    const contentId = contentIds[kind === 'document' ? 0 : 1]!;
+    const historyId = (await db`SELECT id FROM content_history WHERE content_id=${contentId} ORDER BY id LIMIT 1`)[0].id;
+    async function publication(tx: import('bun').TransactionSQL, mediaCount: number) {
+      const pointer = await audit(tx);
+      const canonical = JSON.stringify({ kind, schemaVersion: 1 });
+      if (kind === 'document') {
+        await tx`INSERT INTO document_publications(project_id,content_id,source_history_id,source_generation,source_revision,draft_digest,canonical_text,publisher_id,publisher_name,audit_event_id,section_count,block_count,step_count,media_count)
+          VALUES(${projectId},${contentId},${historyId},1,1,${'a'.repeat(64)},${canonical},${actorId},'Fixture owner',${pointer},1,2,1,${mediaCount})`;
+      } else {
+        await tx`INSERT INTO demo_publications(project_id,content_id,source_history_id,source_generation,source_revision,draft_digest,canonical_text,publisher_id,publisher_name,audit_event_id,chapter_count,screen_count,overlay_count,media_count)
+          VALUES(${projectId},${contentId},${historyId},1,1,${'a'.repeat(64)},${canonical},${actorId},'Fixture owner',${pointer},1,2,1,${mediaCount})`;
+      }
+    }
+    await accepts(tx => publication(tx, 3));
+    await accepts(tx => publication(tx, kind === 'document' ? 0 : 1));
+    await rejects(tx => publication(tx, 4));
+    await rejects(tx => publication(tx, kind === 'document' ? -1 : 0));
+    if (kind === 'demo') await rejects(tx => publication(tx, -1));
+  }
 });
 
 const rollback = new Error('Rollback this schema-only assertion.');
