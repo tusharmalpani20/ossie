@@ -17,21 +17,26 @@ image review/recents and existing-Draft Finish remain separate.
 
 ## Purpose and boundaries
 
-[Slice110](../plans/110-capture-review-annotations.md) prepares ordered Document
+[Slice110](../plans/110-capture-review-annotations.md) carries ordered Document
 Highlight/Box/Arrow/visual Blur annotations through strict Finish parsing,
 verified original screenshot inputs, native Draft bootstrap and protected frozen
 restart recovery. Legacy omission retains its receipt shape; Demo and unmounted
 existing-Draft Finish refuse the field. Finish snapshots nested proposals before
 queued reads and sends a separate copy of the durable proposal. Focused native,
-server-input and recovery checks pass; review drawing controls are not mounted,
-and actual extension/PostgreSQL acceptance, True Redaction and retake remain.
-This transport checkpoint does not complete extension image review.
+server-input and recovery checks pass. Document review now mounts shared drawing
+controls, local Undo/Redo, required mark labels and explicit Apply/Cancel; Finish
+includes copied applied marks and confirms their count. Review edits remain local
+until Finish and are discarded on reload/reopening. Synthetic mounted browser
+checks pass; installed-extension/PostgreSQL acceptance, True Redaction and retake
+remain. This does not complete extension image review.
 The private thumbnail response additionally supplies bounded original image
-dimensions for upcoming drawing controls. Transport preserves them separately
+dimensions for drawing controls. Transport preserves them separately
 from resized WebP bytes; older-server omission remains view-compatible. Portal
 drawing/overlay/geometry now use shared packages/ui implementations. Focused
 checks and scoped synthetic shared-stage desktop/narrow keyboard checks pass;
-CaptureReview does not yet consume this geometry or mount drawing controls.
+CaptureReview checks loaded preview geometry separately and withholds editing
+without verified source dimensions. Shared stage defaults preserve portal original
+image checks; resized previews never change source-pixel keyboard increments.
 
 The extension records a browser journey for a Document or screenshot Demo. Each accepted click/capture action is saved immediately to the connected instance and its Project Media Library; Finish finalizes the Draft. A user may point the extension at any compatible Ossie deployment, including a self-hosted one, but it holds **one connected instance at a time**. Sign out before connecting to another origin. One capture session belongs to **one instance, one Organization, and one Project** from start to finish or discard. Changing connection must never move pending capture data.
 

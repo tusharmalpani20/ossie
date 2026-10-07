@@ -130,3 +130,57 @@ advisories. Drawing controls still need mounting in actual CaptureReview with
 strict preview readiness, labels/Undo/local Apply and Finish confirmation; source
 dimensions are not yet consumed there. True Redaction/retake and authenticated
 extension-to-database acceptance remain subsequent work.
+
+## Mounted capture-review checkpoint — 2026-10-07
+
+Root freshly inspected actual Doop420/320 review `TwL6wYsiqf`/`ZnfBexRmB-`,
+selected annotation desktop `12lT_WbCNq`, narrow empty `YkPdO6ZDuh` and narrow
+loading `jNF-cq6L9k`. CaptureReview now consumes trusted original dimensions and
+separately checks loaded thumbnail dimensions/aspect. It opens a Document-only
+local workbench using the shared stage, four mark tools, zoom, source-pixel keys,
+keyboard Add, bounded staged Undo/Redo, accessible labels, Remove and Apply/Cancel.
+Unknown geometry withholds editing while retaining the ordinary preview. Original
+images remain immutable; visual Blur explicitly leaves stored original pixels.
+
+Surrounding review/navigation/Finish controls pause during staged editing; its
+outer sticky footer is withheld to avoid covering the inspector. Opening focuses
+the workbench heading; invalid Apply selects/focuses the first invalid mark;
+settled Cancel returns focus to annotation entry. Apply copies validated marks
+into the selected action. Action order/exclusion/restoration retain them; Finish
+copies them again into the frozen proposal and names the mark count. These edits
+remain local until Finish, matching instructions/alt edits; reload/reopening
+discards them. This boundary is visible in the workbench.
+
+Shared stage previewDimensions defaults to the original exact-size check used by
+the portal. Optional preview dimensions allow only bounded integer downsampling
+with half-pixel proportional rounding, never arbitrary stretching/enlargement.
+Original dimensions still govern source-relative positions and nudge increments.
+Generic staged AnnotationHistory is shared with a portal compatibility export.
+Focused geometry/history/rendering/controller/storage suites pass42 tests/306
+assertions in `/tmp/ossie-capture-annotations-mounted-focused.log`; these are not
+mounted-UI unit or SQL tests. Independent source review finds no blocking defect;
+its focus/invalid-selection observations were corrected before final browser QA.
+
+Owned finite GET-only fixture127 imports actual CaptureReview/CaptureAnnotations
+and shared controls with synthetic Chrome runtime responses. A480×270 preview
+with1600×900 source loads; native ArrowRight changes x20%→20.0625%, and Undo returns
+20%. Blank labels refuse Apply. Applied labeled Highlight survives exclusion/
+restoration; Cancel discards an added mark. Finish confirms one mark and delivers
+its exact ID/type/label/geometry with unchanged action/instruction/alt/source-link
+fields (`/tmp/ossie-capture127/finish-payload.json`). Opening focus reaches H3;
+two invalid marks select/focus the first even while the second was selected.
+At320, measured documentWidth320/stageWidth256 has no horizontal page overflow.
+Wide1280 and narrow320 renders were personally inspected: shared control/mark
+anatomy and reachable inspector/actions fit; this does not prove full extension
+shell alignment or the entire design matrix. Final screenshots are
+`/tmp/ossie-capture127/validation-{desktop,narrow}-final.png`.
+Scoped desktop axe passes27 rules,0 violations,0 incomplete; broader accessibility,
+themes/zoom/touch, pointer gestures and installed-extension acceptance remain.
+
+Fixture build initially fails from incorrect workspace dependency paths; resolved
+installed paths build successfully. Final required `bun run check` exits0 in
+`/tmp/ossie-capture-annotations-mounted-complete-workspace.log`, with existing
+bundle advisories. Browser127 closes; finite listener35031 ends with actual exit0,
+files retained. No production listener/SQL/public action ran. True Redaction,
+retake, existing-Draft capture and authenticated extension-to-database annotation
+acceptance remain required. No remote push or full-application completion claim.

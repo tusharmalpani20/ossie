@@ -22,6 +22,12 @@ late owner failure rolls back all transition writes. This supersedes earlier
 source-only claims for those specific paths. Populated media/public/purge/expiry
 and concurrent edit/authority races remain outside that bounded evidence.
 
+Plan110 additionally mounts Document annotation tools in extension CaptureReview,
+with explicit local Apply/Cancel, Undo/Redo, labels, checked resized-preview/source
+geometry and copied Finish payload. Scoped synthetic mounted browser checks,
+42 focused tests/306 assertions and workspace checks pass. Installed extension to
+PostgreSQL annotation acceptance, true redaction and retake remain unfinished.
+
 Card authoring and lifecycle rows below were refreshed against slice109 code and
 verification through `a10c9c7`. This is a bounded update; it does not refresh the
 database or release evidence for other areas.
@@ -52,7 +58,8 @@ code that is present and mounted. This audit starts no application/SQL/browser.
    exists, but actual Start is disabled and Finish is new-only. Complete durable
    destination freezing, atomic insertion, Demo parent/gap controls and recovery.
 2. **Complete extension review and recents.** Current review edits instruction/alt,
-   order and exclusion. It still lacks annotation/redaction/retake.
+   order and exclusion. Document annotation controls are now mounted with bounded
+   synthetic browser evidence (plan110); redaction/retake remain missing.
    Event metadata now has validated UTC time, viewport,
    original sequence and a loaded-image click marker with bounded component proof
    in plan104. New Document source-link inclusion now has mounted UI,
