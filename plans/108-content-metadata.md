@@ -382,3 +382,17 @@ Required bun run check exits0 in /tmp/ossie-cover108-count-workspace.log with th
 existing bundle warning. Agent independently confirmed the same count bounds and
 identified a separate duplicate-review count prerequisite. Named cover issue and
 working cover repair control remain separate, unimplemented paths.
+
+## Cover duplicate-review count prerequisite
+
+Both-kind duplicate review now permits one extra distinct original for the cover,
+including empty content with a cover. Media alone may reach201; visible block,
+Screen, parent and mixed Overlay bounds stay200. Exact shape/source/receipt and
+original verification/authorization stay unchanged. A new realistic valid-cover
+review failed before this fix; focused suite passes8tests/125assertions in
+/tmp/ossie-cover108-copy-count-green.log. This is response-contract proof, not
+actual SQL duplication or authoring acceptance. Named cover issues/repair, guarded
+cover selection/Undo and emoji icon remain pending.
+Required bun run check exits0 in /tmp/ossie-cover108-copy-count-workspace.log after
+correcting a new test fixture's widened TypeScript kind literal. Existing bundle
+warnings remain. No database or runtime was started for this count checkpoint.

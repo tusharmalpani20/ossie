@@ -23,7 +23,7 @@ function id(value: unknown): value is string { return typeof value === 'string' 
 function uuid(value: unknown): value is string { return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value); }
 function kind(value: unknown): value is ContentDuplicateKind { return value === 'document' || value === 'demo'; }
 function version(value: unknown): value is number { return typeof value === 'number' && Number.isSafeInteger(value) && value >= 1; }
-function count(value: unknown): value is number { return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 && value <= 200; }
+function count(value: unknown, maximum = 200): value is number { return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 && value <= maximum; }
 function title(value: unknown): value is string { return typeof value === 'string' && value.length <= 255 && !!value.trim() && !value.includes('\0'); }
 function digest(value: unknown): value is string { return typeof value === 'string' && /^[0-9a-f]{64}$/.test(value); }
 function date(value: unknown): value is string { return typeof value === 'string' && Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value; }
@@ -43,17 +43,18 @@ export function canonicalContentDuplicateProposal(value: unknown): string {
   return JSON.stringify(proposal);
 }
 
-/** Counts describe visible saved content; they do not verify original media or grant duplication authority. */
+/** Counts describe visible content plus at most one distinct cover original.
+ * They do not verify media or grant duplication authority. */
 export function validateContentDuplicateReview(value: unknown): ContentDuplicateReview | null {
   const review = exact(value, ['projectId', 'sourceContentId', 'kind', 'generation', 'revision', 'sourceDigest', 'sourceTitle', 'counts', 'mediaCount']);
   if (!review || !id(review.projectId) || !id(review.sourceContentId) || !kind(review.kind) || !version(review.generation)
-    || !version(review.revision) || !digest(review.sourceDigest) || !title(review.sourceTitle) || !count(review.mediaCount)) return null;
+    || !version(review.revision) || !digest(review.sourceDigest) || !title(review.sourceTitle) || !count(review.mediaCount, 201)) return null;
   const common = { projectId: review.projectId, sourceContentId: review.sourceContentId, generation: review.generation,
     revision: review.revision, sourceDigest: review.sourceDigest, sourceTitle: review.sourceTitle, mediaCount: review.mediaCount };
   if (review.kind === 'document') {
     const counts = exact(review.counts, ['sections', 'blocks', 'steps']);
     if (!counts || !count(counts.sections) || counts.sections < 1 || !count(counts.blocks) || !count(counts.steps)
-      || counts.steps > counts.blocks || review.mediaCount > counts.blocks) return null;
+      || counts.steps > counts.blocks || review.mediaCount > counts.blocks + 1) return null;
     return { ...common, kind: 'document', counts: { sections: counts.sections, blocks: counts.blocks, steps: counts.steps } };
   }
   const counts = exact(review.counts, ['chapters','screens','guides','ctas','highlights'])
@@ -67,7 +68,7 @@ export function validateContentDuplicateReview(value: unknown): ContentDuplicate
       !count(counts.chapters) || counts.chapters < 1 || !count(counts.screens) || !count(counts.guides) ||
       counts.guides + ctas + highlights > 200 ||
       counts.screens === 0 && (counts.guides + ctas + highlights !== 0) ||
-      counts.screens > 0 && review.mediaCount === 0 || review.mediaCount > counts.screens) return null;
+      counts.screens > 0 && review.mediaCount === 0 || review.mediaCount > counts.screens + 1) return null;
   return { ...common, kind:'demo', counts:{chapters:counts.chapters,screens:counts.screens,guides:counts.guides,
     ...(ctas ? {ctas} : {}), ...(highlights ? {highlights} : {})} };
 }

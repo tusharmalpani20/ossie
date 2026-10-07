@@ -21,7 +21,7 @@ test('both kinds review valid visible bounds, including empty and multiple-paren
   expect(validateContentDuplicateReview({...review,counts:{sections:200,blocks:0,steps:0},mediaCount:0})).not.toBeNull();
   const demo={...review,kind:'demo' as const,counts:{chapters:3,screens:2,guides:200},mediaCount:1};expect(validateContentDuplicateReview(demo)).toEqual(demo);
   expect(validateContentDuplicateReview({...demo,counts:{chapters:1,screens:0,guides:0},mediaCount:0})).not.toBeNull();
-  for(const value of [{...review,counts:{sections:0,blocks:0,steps:0}},{...review,counts:{sections:201,blocks:7,steps:1}},{...review,counts:{sections:2,blocks:201,steps:1}},{...review,counts:{sections:2,blocks:1,steps:2}},{...review,mediaCount:8},{...review,counts:{...review.counts,hidden:1}},{...review,counts:{chapters:1,screens:1,guides:1}},{...demo,counts:{chapters:1,screens:0,guides:1},mediaCount:0},{...demo,counts:{chapters:1,screens:1,guides:201}},{...demo,mediaCount:3},{...demo,mediaCount:0}])expect(validateContentDuplicateReview(value)).toBeNull();
+  for(const value of [{...review,counts:{sections:0,blocks:0,steps:0}},{...review,counts:{sections:201,blocks:7,steps:1}},{...review,counts:{sections:2,blocks:201,steps:1}},{...review,counts:{sections:2,blocks:1,steps:2}},{...review,mediaCount:9},{...review,counts:{...review.counts,hidden:1}},{...review,counts:{chapters:1,screens:1,guides:1}},{...demo,counts:{chapters:1,screens:0,guides:1},mediaCount:0},{...demo,counts:{chapters:1,screens:1,guides:201}},{...demo,mediaCount:4},{...demo,mediaCount:0}])expect(validateContentDuplicateReview(value)).toBeNull();
 });
 test('review excludes malformed scope, private payload and non-JSON exact-key aliases',()=>{
   for(const value of [{...review,projectId:'8'+'0'.repeat(25)},{...review,sourceTitle:''},{...review,sourceTitle:'x'.repeat(256)},{...review,sourceTitle:'bad\0title'},{...review,revision:NaN},{...review,generation:Number.MAX_SAFE_INTEGER+1},{...review,sourceDigest:'bad'},{...review,mediaCount:-1},{...review,draft:{}},Object.assign(Object.create(null),review),{...review,[Symbol('private')]:1},{...review,counts:{...review.counts,[Symbol('private')]:1}}])expect(validateContentDuplicateReview(value)).toBeNull();
@@ -65,4 +65,17 @@ test('Demo copy reviews count Highlights separately with strict nonzero omission
  for(const highlights of [0,-1,1.5,201,undefined,'2'])expect(validateContentDuplicateReview({...demo,counts:{...demo.counts,highlights}})).toBeNull();
  expect(validateContentDuplicateReview({...demo,counts:{...demo.counts,ctas:100,highlights:100}})).toBeNull();
  expect(validateContentDuplicateReview({...demo,counts:{chapters:1,screens:0,guides:0,highlights:1},mediaCount:0})).toBeNull();
+});
+
+test('copy review includes an optional distinct cover without widening visible-content limits', () => {
+  for (const value of [
+    {...review,counts:{sections:1,blocks:0,steps:0},mediaCount:1},
+    {...review,counts:{sections:1,blocks:200,steps:200},mediaCount:201},
+    {...review,kind:'demo' as const,counts:{chapters:1,screens:0,guides:0},mediaCount:1},
+    {...review,kind:'demo' as const,counts:{chapters:1,screens:200,guides:200},mediaCount:201},
+  ]) {
+    expect(validateContentDuplicateReview(value)).toEqual(value);
+    expect(validateContentDuplicateReview({...value,mediaCount:value.mediaCount+1})).toBeNull();
+  }
+  expect(validateContentDuplicateReview({...review,counts:{sections:1,blocks:201,steps:0},mediaCount:201})).toBeNull();
 });
