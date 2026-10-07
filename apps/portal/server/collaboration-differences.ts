@@ -9,6 +9,7 @@ function textPositions(draft: DocumentDraft) {
 function structure(draft: Draft, excludedTextIds: Set<string>) {
   const copy = structuredClone(draft);
   copy.title = ""; copy.summary = "";
+  if (copy.kind === "document") { copy.locale = ""; copy.tags = []; }
   if (copy.kind === "document") for (const section of copy.sections) {
     section.title = "";
     section.blocks = section.blocks.filter(block => block.type !== "text" || !excludedTextIds.has(block.id));
@@ -86,5 +87,7 @@ export function collaborationChanges(before: Draft, after: Draft) {
     });
   });
   // Optional counts preserve older summary bytes; never retain private URL values.
-  return { ...result, ...(guideAppearances ? { guideAppearances } : {}), ...(sourceLinks ? { sourceLinks } : {}), ...(ctaLabels ? { ctaLabels } : {}), ...(textNoteLabels ? { textNoteLabels } : {}), ...(textNoteBodies ? { textNoteBodies } : {}) };
+  const documentLocale = before.kind === "document" && after.kind === "document" && before.locale !== after.locale;
+  const documentTags = before.kind === "document" && after.kind === "document" && JSON.stringify(before.tags) !== JSON.stringify(after.tags);
+  return { ...result, ...(documentLocale ? { documentLocale: true } : {}), ...(documentTags ? { documentTags: true } : {}), ...(guideAppearances ? { guideAppearances } : {}), ...(sourceLinks ? { sourceLinks } : {}), ...(ctaLabels ? { ctaLabels } : {}), ...(textNoteLabels ? { textNoteLabels } : {}), ...(textNoteBodies ? { textNoteBodies } : {}) };
 }

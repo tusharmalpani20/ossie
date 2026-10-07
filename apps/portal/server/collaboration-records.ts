@@ -122,9 +122,9 @@ function assertIntegratedIdentities(previous: Records, current: Records) {
   try {
     Y.applyUpdate(before, previous.state);
     Y.applyUpdate(after, current.state);
-    // Metadata Save is not admitted as raw collaboration. Equal final values
-    // must not hide replacement ownership or temporary native list edits.
-    if (JSON.stringify(metadataSignature(before)) !== JSON.stringify(metadataSignature(after))) throw invalid();
+    // Language and string tags are mutable native metadata. Keep the original
+    // list container so replacement cannot sever actor history or peer ownership.
+    sameIntegratedType(before.getMap("draft").get("tags"), after.getMap("draft").get("tags"));
     for (const section of previous.sections) {
       const old = record(before, "sections", section.id), next = record(after, "sections", section.id);
       sameIntegratedType(old, next);
@@ -160,23 +160,4 @@ function assertIntegratedIdentities(previous: Records, current: Records) {
     before.destroy();
     after.destroy();
   }
-}
-
-function metadataSignature(doc: Y.Doc) {
-  const root = doc.getMap("draft"), tags = root.get("tags");
-  if (!(tags instanceof Y.Array)) throw invalid();
-  const runs: { client: number; clock: number; length: number; deleted: boolean }[] = [];
-  for (let item = tags._start; item; item = item.right) {
-    const last = runs.at(-1);
-    if (last && last.client === item.id.client && last.clock + last.length === item.id.clock && last.deleted === item.deleted) last.length += item.length;
-    else runs.push({ client: item.id.client, clock: item.id.clock, length: item.length, deleted: item.deleted });
-  }
-  return {
-    fields: ["locale", "tags"].map(key => {
-      const item = root._map.get(key);
-      if (!item) throw invalid();
-      return { key, id: item.id, deleted: item.deleted };
-    }),
-    tags: { id: tags._item?.id, runs, values: tags.toArray() },
-  };
 }
