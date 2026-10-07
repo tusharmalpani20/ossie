@@ -343,6 +343,15 @@ Finish remain explicit. Browser errors were empty. The listener expired normally
 API-count read occurred after expiry and failed to connect, so it supplies no
 final request-count evidence. No application routes or database writes were used.
 
+Next bounded UI increment keeps Duplicate/Delete title and confirmation rows
+outside their complete scrolling review, following the inspected lifecycle Doop
+frames and existing card/CTA dialog anatomy. Reuse shared Dialog/Button and one
+Demo lifecycle layout rule for both dialogs. Keep exact proposal, pending/unknown
+locking, stale review, callbacks and server/database boundaries unchanged. Place
+unknown Check in the fixed action row. Verify full source scrolling, visible
+Cancel/confirmation/Check, focus trap/return and desktop/narrow reflow using a new
+finite synthetic fixture; do not restart terminal fixture120.
+
 The mounted complete reviews scroll with existing shared typography rather than
 compressing all payload into the static frames. Native confirmation worked, but
 the narrow footer capture and immediate scroll bounds did not establish a fully
@@ -350,3 +359,39 @@ visible settled footer; complete keyboard/zoom/touch acceptance remains pending.
 Authenticated lifecycle receipts, PostgreSQL retention/history authorization and
 full editor/theme acceptance remain pending. These synthetic checks do not prove
 those boundaries. No migration, push or deployment was attempted.
+
+### Fixed lifecycle review title and actions
+
+Both Screen Duplicate/Delete now share a three-region layout: fixed title and
+description, complete internally scrolling review, fixed confirmation/recovery.
+Unknown Check occupies a full-width row on narrow screens above frozen Cancel
+and confirmation. The payload, proposal and controller guards are unchanged.
+This supersedes fixture120's unsettled narrow-footer visibility limitation for
+these two mounted component reviews; full editor/theme/zoom/touch remains pending.
+
+New finite GET-only fixture121 at43336 mounts the actual dialogs. Root inspected
+desktop1280×800, narrow390×844 and compact320×568 screenshots against the already
+inspected Doop lifecycle references. Narrow normal confirmation bounds are
+782–826 at844px; compact normal bounds506–550 at568px. Full body scrolls while
+title, Close and actions remain visible. Unknown compact Check bounds450–494,
+Cancel/Delete506–550, document width320 with viewport320. Initial three-column
+unknown layout cramped Check; the final full-width row corrects that specimen.
+
+Native focus from confirmation advances to Close within the dialog; settled
+Escape dismisses and returns focus to its opening button. Unknown Escape retains
+the dialog, Close is absent, position controls and Cancel/confirmation are
+disabled. One modeled Check callback leaves local changes0/Screens3; it proves
+callback wiring and layout, not transport recovery. Native keyboard copy then
+click deletion yield local changes1/Screens4 then2/Screens3. Errors are empty;
+final still-live `/fixture-counts` reports application API requests0. The scoped
+duplicate accessibility scan reports31passes/0violations/2incomplete manual
+checks; it is not whole-editor or all-theme acceptance. Captures and scan are in
+`/tmp/ossie-card121-fixed-review/`. Owned browser closes; listener25725 stops0.
+No terminal fixture is restarted or extended.
+
+Required final `bun run check` exits0 on56042 in
+`/tmp/ossie-card109-lifecycle-fixed-workspace-final.log` (existing bundle-size
+warnings). Final fixture build35484 exits0 and diff check passes. No new tests
+mirror the layout; actual mounted browser inspection covers this reversible UI
+increment. PostgreSQL, authenticated lifecycle and broader acceptance boundaries
+above remain unchanged. No database mutation, migration, push or deployment.
