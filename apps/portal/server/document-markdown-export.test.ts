@@ -142,6 +142,19 @@ function fixture(bytes: Uint8Array, mimeType = "image/png", width = 40, height =
     }
   };
 }
+test('Markdown prefixes a literal saved emoji without changing title, filename or media', async () => {
+ for(const icon of ['👩🏽‍💻','#️⃣','*️⃣']){
+  const input=fixture(new Uint8Array());input.assets=[];input.draft.sections=[];input.draft.title='प्रक्रिया <guide>';input.draft.icon=icon;
+  const original=structuredClone(input),baseline=await buildDocumentMarkdownArchive({...input,draft:{...input.draft,icon:null}}),result=await buildDocumentMarkdownArchive(input);
+  const files=unzipSync(result.bytes),html=Bun.markdown.html(strFromU8(files['guide.md']!));
+  expect(html).toContain(`<h1>${icon} प्रक्रिया &lt;guide&gt;</h1>`);expect(html).not.toContain('<em>');expect(result.filename).toBe(baseline.filename);expect(Object.keys(files).sort()).toEqual(Object.keys(unzipSync(baseline.bytes)).sort());expect(input).toEqual(original);
+  expect(Bun.markdown.html(strFromU8(unzipSync(baseline.bytes)['guide.md']!))).toContain('<h1>प्रक्रिया &lt;guide&gt;</h1>');
+ }
+});
+test('Markdown rejects unsupported icon values before packaging output', async () => {
+ const input=fixture(new Uint8Array());input.assets=[];input.draft.sections=[];
+ for(const icon of ['<img src=x>', '🐙🐙', '❤', {}, undefined])await expect(buildDocumentMarkdownArchive({...input,draft:{...input.draft,icon:icon as never}})).rejects.toThrow('Draft');
+});
 test("CommonMark parser preserves visible order, rich grammar and safe literal author text with local images", async () => {
   const source = await sharp({
     create: {

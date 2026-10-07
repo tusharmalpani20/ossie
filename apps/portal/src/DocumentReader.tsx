@@ -163,7 +163,7 @@ export function DocumentReader({draft,context,publication,mediaUrl,onMediaFailur
     </div>)}</nav>;
     function readAgain(){setCompleted(false);if(items[0])choose(items[0].id);}
     return <section ref={root} lang="en" className="document-reader" aria-label={context==='draft-preview'?'Private Document Draft preview':context==='public-link'?'Shared Document':'Private Document Publication'}>
-        <div className="document-reader-header"><div><h2 tabIndex={-1} lang={draft.locale}>{draft.title}</h2>{draft.summary&&<p className="document-reader-summary" lang={draft.locale}>{draft.summary}</p>}
+        <div className="document-reader-header"><div><div className="document-reader-title">{draft.icon&&<span className="document-reader-icon" aria-hidden="true">{draft.icon}</span>}<h2 tabIndex={-1} lang={draft.locale}>{draft.title}</h2></div>{draft.summary&&<p className="document-reader-summary" lang={draft.locale}>{draft.summary}</p>}
             {context!=='public-link'&&<p className="document-reader-note">{context==='draft-preview'?'Private Draft preview · Existing Links keep their published copy.':'Private immutable Publication · A public Link is created separately.'}</p>}
             {context==='publication'&&publication&&<p className="document-reader-summary">Published {new Date(publication.publishedAt).toLocaleString()} by {publication.publishedBy.name}.</p>}</div>
             <div className="document-reader-actions">{context!=='public-link'&&onBack&&<Button variant="neutral" onClick={onBack}>{context==='draft-preview'?'Back to editor':'Back'}</Button>}{context!=='public-link'&&onReview&&<Button onClick={onReview}>Review &amp; publish</Button>}</div>

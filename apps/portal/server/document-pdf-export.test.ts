@@ -684,3 +684,15 @@ test('native PDF includes the authored cover image only when Include cover is se
   expect(excluded).toMatch(/\s100\s+50\s/);
   expect(input.assets.at(-1)!.bytes).toEqual(bytes);
 });
+
+test('native PDF preserves a compound authored icon and searchable title without mutating the selected copy', async () => {
+  const input=await fixture();input.draft.icon='👩🏽‍💻';
+  const before=JSON.stringify(input.draft);
+  const pdf=await buildDocumentPdf(input,options);
+  const process=Bun.spawn(['pdftotext','-','-'],{stdin:'pipe',stdout:'pipe',stderr:'pipe'});
+  process.stdin.write(pdf.bytes);process.stdin.end();
+  const text=await new Response(process.stdout).text();
+  expect(await process.exited).toBe(0);
+  expect(text).toContain('👩🏽‍💻');expect(text).toContain('PDF Café');
+  expect(JSON.stringify(input.draft)).toBe(before);
+});

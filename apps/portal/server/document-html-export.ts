@@ -7,6 +7,7 @@ import {
   displayedDocumentArrow,
   documentExportFilename,
   draftBodyLink,
+  validateDocumentIcon,
   type DraftBodyBlock,
   type DraftInline,
   type DocumentStep,
@@ -80,6 +81,7 @@ function readerScript() {
 
 export async function buildDocumentHtmlFiles(input: DocumentHtmlExportInput, limits: DocumentExportLimits = documentExportLimits(), signal?: AbortSignal): Promise<Record<string, Uint8Array>> {
   signal?.throwIfAborted();
+  const icon = validateDocumentIcon(input.draft.icon);
   const files: Record<string, Uint8Array> = {}, paths = new Map<string, string>(), assets = new Map(input.assets.map(a => [a.id, a]));
   let total = 0;
   const add = (path: string, bytes: Uint8Array) => {
@@ -169,6 +171,8 @@ export async function buildDocumentHtmlFiles(input: DocumentHtmlExportInput, lim
   const cover = input.draft.cover;
   const coverAsset = cover ? assets.get(cover.assetId)! : null;
   const coverHtml = cover && coverAsset ? `<figure class="document-cover"><img src="${paths.get(cover.assetId)!}" width="${coverAsset.width}" height="${coverAsset.height}" alt="${escape(cover.decorative ? "" : cover.altText)}"></figure>` : "";
+  const titleHtml = `<h1>${escape(input.draft.title)}</h1>`;
+  const headingHtml = icon ? `<div class="document-title"><span class="document-icon" aria-hidden="true">${escape(icon)}</span>${titleHtml}</div>` : titleHtml;
   const html = [
     '<!doctype html>',
     `<html lang="${escape(input.draft.locale)}" data-ossie-theme="${input.theme}" data-ossie-font-pair="${input.fontPair}" data-export-colors="${input.options.themeColors}">`,
@@ -180,7 +184,7 @@ export async function buildDocumentHtmlFiles(input: DocumentHtmlExportInput, lim
     '<link rel="stylesheet" href="styles.css"><script src="reader.js" defer></script>',
     '</head><body><main><header>',
     `<p lang="en" class="source-label">${escape(input.sourceLabel)}</p>`,
-    `${coverHtml}<h1>${escape(input.draft.title)}</h1><p>${escape(input.draft.summary)}</p>`,
+    `${coverHtml}${headingHtml}<p>${escape(input.draft.summary)}</p>`,
     `</header>${contents}${sections}</main></body></html>`,
   ].join("");
   add("index.html", strToU8(html));

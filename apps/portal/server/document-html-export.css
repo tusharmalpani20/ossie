@@ -30,6 +30,34 @@ h1 {
   font-size: clamp(28px,6vw,48px);
 }
 
+.document-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  margin-block: 0.67em;
+}
+
+.document-title h1 {
+  margin: 0;
+  min-width: 0;
+}
+
+.document-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  font-size: 28px;
+  line-height: 1;
+  background: var(--highlight);
+  color: var(--highlight-foreground);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
 h2 {
   font-size: clamp(22px,4vw,30px);
 }

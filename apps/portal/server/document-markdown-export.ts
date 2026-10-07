@@ -1,5 +1,5 @@
 import { zipSync, strToU8 } from "fflate";
-import { documentExportFilename, draftBodyLink, type DraftBodyBlock, type DraftInline } from "@ossie/shared";
+import { documentExportFilename, draftBodyLink, validateDocumentIcon, type DraftBodyBlock, type DraftInline } from "@ossie/shared";
 import type { DocumentExportInput } from "./document-export-input";
 import { documentExportLimits, DocumentExportLimitError, type DocumentExportLimits } from "./document-export-limits";
 import { documentExportAnnotationColors } from "./document-export-theme";
@@ -54,6 +54,7 @@ export async function buildDocumentMarkdownArchive(
   signal?: AbortSignal,
 ): Promise<{ bytes: Uint8Array<ArrayBuffer>; filename: string }> {
   signal?.throwIfAborted();
+  const icon = validateDocumentIcon(input.draft.icon);
   const files: Record<string, Uint8Array> = {};
   const assets = new Map(input.assets.map(asset => [asset.id, asset]));
   const paths = new Map<string, string>();
@@ -122,7 +123,7 @@ export async function buildDocumentMarkdownArchive(
   const contents = input.options.includeContents ? `## Contents\n\n${input.draft.sections.map((section, index) => `- [${text(section.title || `Section ${index + 1}`)}](#section-${index + 1})`).join("\n")}` : "";
   const cover = input.draft.cover;
   const coverImage = cover ? `![${text(cover.decorative ? "" : cover.altText)}](${paths.get(cover.assetId)!})` : "";
-  const guide = [`# ${text(input.draft.title)}`, coverImage, text(input.sourceLabel), text(input.draft.summary), contents, ...sections].filter(Boolean).join("\n\n") + "\n";
+  const guide = [`# ${icon ? `${text(icon)} ` : ""}${text(input.draft.title)}`, coverImage, text(input.sourceLabel), text(input.draft.summary), contents, ...sections].filter(Boolean).join("\n\n") + "\n";
   add("guide.md", strToU8(guide));
   add("README.txt", strToU8([
     "Ossie packaged Markdown Document", "",

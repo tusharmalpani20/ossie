@@ -3,6 +3,10 @@
 .document-reader :is(h2,h3) { font-family: var(--font-display); }
 .document-reader-header { display: flex; align-items: start; justify-content: space-between; gap: var(--reader-gap); margin-bottom: 1rem; }
 .document-reader-header h2 { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 700; }
+.document-reader-header > div { min-width: 0; }
+.document-reader-title { display: flex; align-items: start; gap: .75rem; min-width: 0; }
+.document-reader-title h2 { min-width: 0; }
+.document-reader-icon { display: grid; place-items: center; flex: 0 0 3rem; width: 3rem; height: 3rem; font-size: 1.75rem; line-height: 1; background: var(--highlight); color: var(--highlight-foreground); border: 2px solid var(--border); border-radius: var(--radius); }
 .document-reader-summary { white-space: pre-wrap; }
 .document-reader-note { padding: .75rem; background: var(--secondary-background); border: 1px solid var(--border); border-radius: var(--radius); margin-block: .75rem; }
 .document-reader-actions,.document-reader-toolbar,.document-reader-navigation { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; }

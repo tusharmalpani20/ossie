@@ -105,6 +105,17 @@ const input: DocumentHtmlExportInput = {
       }]
   }
 };
+test('HTML exports saved emoji decoratively beside the title without changing title, filename or media', async () => {
+ const fixture={...input,assets:[],draft:{...input.draft,title:'प्रक्रिया <guide>',locale:'hi-IN',sections:[],icon:'👩🏽‍💻'}};
+ const original=structuredClone(fixture),baseline=await buildDocumentHtmlArchive({...fixture,draft:{...fixture.draft,icon:null}}),result=await buildDocumentHtmlArchive(fixture);
+ const files=unzipSync(result.bytes),html=strFromU8(files['index.html']!);
+ expect(html).toContain('<span class="document-icon" aria-hidden="true">👩🏽‍💻</span>');expect(html).toContain('<h1>प्रक्रिया &lt;guide&gt;</h1>');expect(html).toContain('<title>प्रक्रिया &lt;guide&gt;</title>');
+ expect(result.filename).toBe(baseline.filename);expect(Object.keys(files).sort()).toEqual(Object.keys(unzipSync(baseline.bytes)).sort());expect(fixture).toEqual(original);
+ expect(strFromU8(unzipSync(baseline.bytes)['index.html']!)).not.toContain('class="document-icon"');
+});
+test('HTML rejects unsupported icon values before packaging output', async () => {
+ for(const icon of ['<img src=x>', '🐙🐙', '❤', {}, undefined])await expect(buildDocumentHtmlArchive({...input,draft:{...input.draft,icon:icon as never}})).rejects.toThrow('Draft');
+});
 
 test('an independently selected approved pair is packaged under neutral colors with original media', async () => {
   const archive = unzipSync((await buildDocumentHtmlArchive({

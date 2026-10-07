@@ -33,6 +33,16 @@ test.each(['draft-preview','publication','public-link'] as const)('reader %s pre
     expect(html).toContain('Loading screenshot…');
     expect(draft.locale).toBe('hi-IN');
 });
+test.each(['draft-preview','publication','public-link'] as const)('reader %s keeps the authored icon decorative and preserves the title and snapshot', context => {
+    const draft=fixture();draft.icon='👩🏽‍💻';
+    const before=JSON.stringify(draft);
+    const html=renderToStaticMarkup(<DocumentReader draft={draft} context={context} mediaUrl={mediaUrl} onMediaFailure={onMediaFailure} />);
+    expect(html).toContain('class="document-reader-icon" aria-hidden="true">👩🏽‍💻</span>');
+    expect(html).toContain('lang="hi-IN">प्रक्रिया &lt;guide&gt;</h2>');
+    expect(JSON.stringify(draft)).toBe(before);
+    draft.icon=null;
+    expect(renderToStaticMarkup(<DocumentReader draft={draft} context={context} mediaUrl={mediaUrl} onMediaFailure={onMediaFailure} />)).not.toContain('class="document-reader-icon"');
+});
 test('GIF authored descriptions declare language and decorative descriptions retain English interface language', () => {
     const gif={id:'gif',type:'gif' as const,assetId:'image',altText:'चलता चित्र'};
     const html=renderToStaticMarkup(<DocumentReaderGif gif={gif} contentLanguage="hi-IN" mediaUrl={mediaUrl} onMediaFailure={onMediaFailure} />);

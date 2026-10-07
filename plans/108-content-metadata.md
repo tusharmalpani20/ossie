@@ -650,3 +650,21 @@ through the same private read helper. Focused notice suites fail first, then pas
 build outputs in both apps were compared against both source files with cmp; all
 four comparisons exit0. No live HTTP server, credentials, private content, application
 SQL or migration was needed. Icon title/browser/export acceptance remains pending.
+
+## Icon reader and export checkpoint
+
+The user delegated the unresolved formats to the agent: Project Media Library
+image cover and one literal emoji Document icon are the chosen formats. Authored
+emoji metadata does not replace the consistent product icon set or octopus brand.
+The shared reader renders the icon decoratively beside the unchanged title in all
+three contexts. HTML uses semantic highlight/border/radius tokens; Markdown escapes
+keycaps before prefixing its title. Both export entries strictly validate icons.
+The native PDF retains a compound emoji in searchable text and leaves the selected
+snapshot unchanged. Three native PDF regressions pass11assertions in
+/tmp/ossie-icon111-pdf.log; an actual owned PDF page was rasterized and inspected at
+/tmp/ossie-icon111-authoring/pdf-page.png. Emoji appearance depends on the reader's
+available system fallback font, as already documented for export characters.
+Actual Doop populated HGF9FFFsKF and empty narrow bm8FgbAFrB were reinspected by root:
+the separate bounded title icon, purple-led controls, spacing and narrow wrapping
+match the reference anatomy. No dedicated emoji proposal frame exists. This is
+bounded component presentation evidence, not full editor or authenticated SQL QA.
