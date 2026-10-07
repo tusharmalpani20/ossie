@@ -39,6 +39,50 @@ No main/public-schema migration, public Link, purge, remote push or deployment r
 This clears schema/constraint acceptance only. Actual lifecycle HTTP/store/room
 transitions, authority/races and public recovery/purge acceptance remain required.
 
+## Actual HTTP and collaboration acceptance plan — 2026-10-07
+
+Use a fresh independently named schema through the existing HTTP fixture, current
+production migrations and the actual collaboration service/API. Create only
+private synthetic blank Document/Demo Drafts and test identities. Verify both-kind
+Delete/Restore and exact historical recovery, title/version/UUID conflicts,
+outsider denial, deleted ordinary-read denial, recovery collection, atomic Audit/
+receipt/Project revision counts and unchanged Draft/history bytes. Exercise loaded
+room retirement with real authenticated providers where the owned collaboration
+lease is available. Close providers/service/listeners before dropping only the
+owned schema through fixture teardown. No public Links, Publish or unrelated
+cleanup. This bounded suite does not replace media/public/purge/race/browser or
+full release acceptance. Run focused integration and required workspace checks.
+
+## Actual HTTP/socket/rollback checkpoint — 2026-10-07
+
+`content-lifecycle.integration.test.ts` now uses the production API, collaboration
+service, real authenticated Hocuspocus providers and current PostgreSQL migrations
+in fresh owned schemas. Actual Document and Demo Delete each close a synced loaded
+provider with4004; ordinary reads fail while deleted. Restore retains the original
+Draft/history/metadata, admits a new provider and increments only lifecycle and
+Project fences. Exact GET and identical POST return the original historical
+Delete receipt separately from the latest restored review without another write.
+The recovery collection returns the deleted item. Audits and sealed receipts have
+the expected exact counts/actions. Member/outsider management and deleted reads,
+title/version/dependency conflicts and changed actor-UUID intent are refused.
+
+The production store's second owner-check callback is injected to fail after
+Content/Audit/receipt/Project writes; actual SQL pins prove the transaction rolls
+all of them back. This controlled failure does not prove a real lease-loss race.
+Final runtime suite passes4 tests/90 assertions in
+`/tmp/ossie-lifecycle-http-087-expanded.log`. Independent read-only review found no
+blocking issue. Initial workspace check found a circular test-helper type; an
+explicit connection type fixes it without changing runtime behavior.
+Final required `bun run check` exits0 in
+`/tmp/ossie-lifecycle-http-087-workspace-final.log`, with existing bundle advisories.
+
+Both runs exit0 after closing owned providers/service/listeners and dropping only
+their independently named schemas. Independent PostgreSQL catalog query confirms
+both schemas absent. No public Link/Publish, user data purge, main-schema migration
+or remote push occurs. These are blank private Drafts: populated media, immutable
+Publications/public recovery, expiry, purge/stripped receipts and actual queued
+edit/Delete or concurrent session/lease races remain required acceptance.
+
 Status: partial local implementation and bounded client evidence. Slice086 has checked local implementation and bounded read-only browser evidence; two synthetic public-Link writes and fixture cleanup await explicit authorization. Strict portal request dispatch is checked locally; lifecycle stores and room integration remain prepared source, with no accepted end-to-end mutation or UI claim.
 
 ## Purpose and settled rules

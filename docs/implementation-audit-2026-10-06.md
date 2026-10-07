@@ -14,6 +14,14 @@ assertions after fixing migration067's guessed CHECK names; see plan087. This
 does not establish lifecycle HTTP/socket/purge or release acceptance, and the
 configured main/public schema has not yet been migrated.
 
+Plan087 now additionally passes actual both-kind lifecycle HTTP/socket/SQL checks
+(4 tests/90 assertions): Delete retires a loaded provider, Restore preserves the
+same blank Draft/history and permits reconnect, exact recovery separates historical
+receipt/current state, management fences refuse invalid writes, and an injected
+late owner failure rolls back all transition writes. This supersedes earlier
+source-only claims for those specific paths. Populated media/public/purge/expiry
+and concurrent edit/authority races remain outside that bounded evidence.
+
 Card authoring and lifecycle rows below were refreshed against slice109 code and
 verification through `a10c9c7`. This is a bounded update; it does not refresh the
 database or release evidence for other areas.
