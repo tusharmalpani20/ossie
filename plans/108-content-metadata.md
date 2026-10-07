@@ -364,3 +364,21 @@ Agent inspected12 actual Doop reader/editor populated/empty/failure desktop/narr
 frames. Existing reader/image/error anatomy was followed; no dedicated cover frame
 exists, so this addition has a reference gap. Actual protected HTTP/auth/SQL,
 authoring Replace/Clear/Undo/peer preservation and all themes/zoom/touch remain.
+
+## Cover publication count prerequisite
+
+A further source review found recovery validators and historical SQL CHECK bounds
+assumed every original belonged to a block/Screen. A distinct cover adds one.
+Document/Demo operation validators now allow at most that one additional original,
+retaining required positive counts, step bounds, exact attribution/source/UUID and
+all metadata shape checks. Two new valid-cover regressions failed before the fix;
+the old impossible-count cases now exceed the correct new bound. Focused operation
+and metadata response suite passes15tests/100assertions in
+/tmp/ossie-cover108-count-green.log. Additive migration067 updates only the two
+CHECK bounds; existing rows, snapshots and claims are untouched. It is prepared
+source only, not applied or database-tested. Actual distinct-cover Publish remains
+blocked by the unapplied prerequisite, and Cover authoring is still frozen.
+Required bun run check exits0 in /tmp/ossie-cover108-count-workspace.log with the
+existing bundle warning. Agent independently confirmed the same count bounds and
+identified a separate duplicate-review count prerequisite. Named cover issue and
+working cover repair control remain separate, unimplemented paths.

@@ -65,8 +65,9 @@ export function validateDemoPublicationOperation(value: unknown): DemoPublicatio
   if (!Number.isFinite(date.getTime()) || date.toISOString() !== p.publishedAt) return invalidDraft();
   const publisher = object(p.publishedBy, ['id', 'name']);
   const chapterCount = integer(p.chapterCount), screenCount = integer(p.screenCount), overlayCount = integer(p.overlayCount), mediaCount = integer(p.mediaCount);
-  // Each current Screen references one original; repeated originals count once.
-  if (mediaCount > screenCount) return invalidDraft();
+  // Each Screen references one original; the optional cover may add one.
+  // Repeated originals still count once.
+  if (mediaCount > screenCount + 1) return invalidDraft();
   return { operationId: o.operationId.toLowerCase(), publication: {
     id: draftId(p.id), contentId: draftId(p.contentId), projectId: draftId(p.projectId), kind: 'demo',
     title: label(p.title, 255), summary: draftString(p.summary, 0, 2000), publishedAt: p.publishedAt,

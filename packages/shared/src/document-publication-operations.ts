@@ -65,7 +65,8 @@ export function validateDocumentPublicationOperation(value: unknown): DocumentPu
   if (!Number.isFinite(date.getTime()) || date.toISOString() !== p.publishedAt) return invalidDraft();
   const publisher = object(p.publishedBy, ['id', 'name']);
   const sectionCount = integer(p.sectionCount), blockCount = integer(p.blockCount), stepCount = integer(p.stepCount, 0), mediaCount = integer(p.mediaCount, 0);
-  if (stepCount > blockCount || mediaCount > blockCount) return invalidDraft();
+  // Each image block references at most one original; the optional cover may add one.
+  if (stepCount > blockCount || mediaCount > blockCount + 1) return invalidDraft();
   return {
     operationId: o.operationId.toLowerCase(),
     publication: {

@@ -38,9 +38,15 @@ test('receipt rejects phantom success, extra authority fields and impossible sna
     { ...operation, publication: { ...operation.publication, theme: 'ossie-pop' } },
     { ...operation, publication: { ...operation.publication, sectionCount: 0 } },
     { ...operation, publication: { ...operation.publication, stepCount: 6 } },
-    { ...operation, publication: { ...operation.publication, mediaCount: 6 } },
+    { ...operation, publication: { ...operation.publication, mediaCount: 7 } },
     { ...operation, publication: { ...operation.publication, publishedAt: '2026-02-30T00:00:00.000Z' } },
     { ...operation, publication: { ...operation.publication, title: '  ' } },
     { ...operation, publication: { ...operation.publication, source: { ...proposal, revision: Infinity } } }])
     expect(() => validateDocumentPublicationOperation(value)).toThrow();
+});
+
+test('confirmed Document counts allow one distinct cover original beyond block images', () => {
+  const value = { ...operation, publication: { ...operation.publication, mediaCount: 6 } };
+  expect(validateDocumentPublicationOperation(value).publication.mediaCount).toBe(6);
+  expect(() => validateDocumentPublicationOperation({ ...value, publication: { ...value.publication, mediaCount: 7 } })).toThrow();
 });
