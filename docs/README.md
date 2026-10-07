@@ -21,6 +21,10 @@ Detailed reference order:
 
 The [2026-10-03 authoring clarification](accepted-decisions-2026-10-03.md) resolves populated Document Section deletion: delete its contained blocks with it and retain the whole Section for Undo/history. The retained whole-unit path is implemented and verified in [slice049](../plans/049-document-section-deletion.md).
 
+The [2026-10-07 capture clarification](accepted-decisions-2026-10-07.md) resolves
+Demo insertion continuation and one guarded batch Undo action for the inserting
+author. Existing-Draft capture integration remains in [slice088](../plans/088-existing-draft-capture.md).
+
 The 2026-10-01 record settles initial sharing, public access, retention, and collection privacy. A stale **Open** label in an older document does not reopen it; update that document before implementing the affected feature. No AI product features are in scope.
 
 

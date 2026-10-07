@@ -53,6 +53,39 @@ pending statements below describe earlier checkpoints. Each reviewed batch remai
 all-or-nothing in durable persistence. Stale destination requires explicit re-review;
 existing labels and Guide destinations are not rewritten.
 
+## Demo batch preparation plan — 2026-10-07
+
+Add the Demo scratch-state insertion adapter alongside the Document adapter.
+Share exact visible Chapter gap geometry with destination review. Add fresh
+managed Screens/Guides in reviewed order without replacing existing native nodes,
+title/summary/cover/cards/Overlay payloads or existing destinations. New Guides
+advance within the batch; the final Guide uses Next if any visible Screen follows
+in global Chapter order (including across empty Chapters), otherwise Finish.
+Count all retained hidden Screens against200 and validate final canonical/encoded
+bounds before returning the whole prepared batch. Expose both Screen and Guide IDs
+for future receipt/Undo integration; this adapter does not itself authorize,
+persist or mount Start/Finish. Test exact gaps, native-container/source preservation,
+empty/following Chapters, invalid/hidden/stale gaps and bounds. No SQL/schema/UI
+change; broader atomic Finish/actor chronology remains the next integration path.
+
+Demo scratch adapter now uses the shared exact visible Chapter gap kernel,
+preserves existing native Screens/Overlays/cards and clones only newly captured
+Screens/Guides. New nodes carry managed deletion flags and Guide owner IDs; both
+retained Screen and Overlay counts use the existing aggregate200 bound. Last new
+Guide uses Next when a visible Screen follows globally, including across empty
+Chapters, otherwise Finish. Returned Screen/Guide identities prepare later receipt
+and whole-batch history integration; invoking the adapter twice is not recovery.
+Initial valid tests expose missing managed Guide owner IDs; source fixes that
+grammar failure. Independent focused tests pass6/63 and preserve native identities
+after delta merge, existing URL/Finish Guides, Crop and a rich Finish card body.
+Exact middle/end/empty gaps, global continuation, stale/hidden/missing targets,
+malformed inputs and hidden-record bounds are covered. No SQL/UI Start/Finish or
+actor Undo admission changes; full integration and runtime acceptance remain.
+Root combined insertion/gap/bootstrap checks pass29 tests/250 assertions in
+`/tmp/ossie-demo-capture-insertion-088-combined.log`. Required `bun run check`
+exits0 in `/tmp/ossie-demo-capture-insertion-088-workspace.log`, with existing
+bundle advisories. No browser-visible change occurs in this kernel checkpoint.
+
 ## First independent checkpoint
 
 Implement a shared Document capture insertion preparation kernel on encoded scratch state. Validate all1..200 reviewed inputs and exact visible Section previous/next gap before adding anything. Reuse captured Step payload grammar, add fresh managed nodes and ordered IDs together, preserve all pre-existing native identity/source, include hidden records in aggregate limits and validate final encoded/canonical bounds. Return the prepared state and inserted identities for the later atomic server receipt, not a claimed persisted outcome. No SQL/API/UI is wired by this checkpoint. Meaningful tests cover middle/end/empty gaps, rich native data preservation, changed/hidden gaps, malformed capture geometry/source and aggregate retained limits.

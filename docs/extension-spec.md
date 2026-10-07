@@ -27,7 +27,8 @@ server-input and recovery checks pass. Document review now mounts shared drawing
 controls, local Undo/Redo, required mark labels and explicit Apply/Cancel; Finish
 includes copied applied marks and confirms their count. Review edits remain local
 until Finish and are discarded on reload/reopening. Synthetic mounted browser
-checks pass; installed-extension/PostgreSQL acceptance, True Redaction and retake
+checks pass; authenticated HTTP/PostgreSQL annotation Finish/recovery and original
+media conservation also pass in plan110. Installed-extension acceptance, True Redaction and retake
 remain. This does not complete extension image review.
 The private thumbnail response additionally supplies bounded original image
 dimensions for drawing controls. Transport preserves them separately

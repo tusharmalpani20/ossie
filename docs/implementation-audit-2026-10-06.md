@@ -65,6 +65,13 @@ code that is present and mounted. This audit starts no application/SQL/browser.
 1. **Capture into existing Documents/Demos.** Chooser/recovery/grammar groundwork
    exists, but actual Start is disabled and Finish is new-only. Complete durable
    destination freezing, atomic insertion, Demo parent/gap controls and recovery.
+   Plan088 now verifies the prepared original-destination Start command against
+   PostgreSQL (3 tests/84 assertions), including two-login exact recovery and the
+   immutable binding trigger. This is command acceptance, not mounted Start.
+   Demo scratch batch insertion now implements the accepted global continuation
+   rule and preserves existing native payloads; atomic Finish and one guarded
+   actor batch Undo still need integration. Both previously pending choices are
+   resolved in the 2026-10-07 decision record.
 2. **Complete extension review and recents.** Current review edits instruction/alt,
    order and exclusion. Document annotation controls are now mounted with bounded
    synthetic browser evidence (plan110); redaction/retake remain missing.
