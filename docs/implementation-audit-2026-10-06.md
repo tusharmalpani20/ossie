@@ -67,6 +67,20 @@ application tables are recorded in plan111. No complete-project percentage follo
 
 ## What is built
 
+2026-10-08 operational follow-on: real configured entry startup now passes
+plan0891/21 against a whole disposable PostgreSQL database. Plan112 additionally
+passes an independent fresh stopped-source database/media restore1/153, exact
+application-table/media hashes before restored writes, both-kind tenant access,
+Draft/History/Publications/Links/analytics and retained extension server identity.
+Required workspace checks pass; all owned databases/private env/archive/media
+fixtures are removed. This supersedes the missing actual SQL startup and restore
+checks for these bounded paths. Supported deployment/TLS/proxy/online backup and
+installed browser/extension acceptance remain open; no project percentage follows.
+
+The main ledger071 and prior unchanged original row hashes supersede the historical
+missing lifecycle-column/migration restriction below. Local migration/test authority
+is resolved; native acceptance and remote checkpoint boundaries remain separate.
+
 | Area | Current evidence | Remaining acceptance limits |
 | --- | --- | --- |
 | Accounts and Organizations | [API](../apps/portal/server/api.ts), [entry UI](../apps/portal/src/Entry.tsx), [app routing](../apps/portal/src/App.tsx): signup/signin/signout, random database sessions, Organization creation/switch, copied invitations | Historical entry/team browser/SQL records plus fresh121 signup/Organization setup; complete fresh cross-state regression remains separate. |

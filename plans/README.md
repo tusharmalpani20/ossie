@@ -347,3 +347,14 @@ Preview1/71 preserves peer prose, selection/Undo and zero public requests/events
 Required settled workspace checks pass; fixtures are independently removed.
 This supersedes the private Preview/Welcome pending status above; App shell/themes/
 native zoom/touch and wider release remain. Full goal stays active with local commits.
+
+## Stopped-source recovery acceptance — slice112
+
+[Plan112](112-local-backup-restore-acceptance.md) verifies actual PostgreSQL backup/
+restore plus original/derivative/thumbnail media with exact complete table/file
+hashes before target writes. Local `3a3f20a` passes fresh root1/153 and required
+workspace checks. Restored both-kind authority, Draft/History/Publications/Links,
+analytics and old/fresh extension server credentials pass. All four disposable
+databases/private env/archive/media roots are removed; main remains071. This does
+not establish TLS/proxy, clean installation or installed extension acceptance.
+The complete application goal continues with small local checkpoints.

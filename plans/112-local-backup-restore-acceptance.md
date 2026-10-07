@@ -1,6 +1,6 @@
 # Local database and media restore acceptance
 
-Status: bounded verification in progress; no supported deployment claim.
+Status: bounded local restore acceptance verified; no supported deployment claim.
 
 ## Purpose and scope
 
@@ -61,3 +61,34 @@ Run affected tests, required `bun run check`, review results and make small loca
 commits. Keep unsupported machine/extension installation, TLS/proxy, full browser
 flows, storage-full/failure, online backup, globals and supported upgrade/release
 claims separate from this bounded evidence.
+
+## Result — 8 October 2026
+
+Local `3a3f20a` adds the guarded opt-in test. Both the first cohort and the root's
+fresh final cohort pass one test/153 assertions. The final test uses independently
+provisioned empty source/restore databases, actual PostgreSQL18.6 tools and the
+complete local API/collaboration service. Source writers retire before backup;
+all application table counts/hashes and six media byte/key hashes match before
+restored services or fresh writes. Native saved post-Publish edits, retained
+History/Audit, immutable copies, active/revoked/actually expired Links, analytics,
+foreign-Organization denial and old/fresh extension server credentials pass.
+
+Root's required `bun run check` exits0; absent dedicated configuration safely
+skips the test without SQL. Two synthetic provider-close4003 diagnostics occur
+after saved edit acknowledgment and are teardown observations. No product defect
+or production implementation change resulted from this slice.
+
+Root independently verifies expected synthetic counts and zero other backends,
+then uses plain exact-name dropdb to remove all four cohort databases. Both
+private environment directories and all owned archive/media directories are
+removed; independent database-prefix count is0. Main ledger remains71. Safe
+logs: `/tmp/ossie-backup-restore-root-112.log`,
+`/tmp/ossie-backup-restore-workspace-112.log`,
+`/tmp/ossie-backup-root-cleanup-112.log` and
+`/tmp/ossie-backup-agent-cleanup-112.log`. Source review and the first cohort
+limitations are recorded in `/tmp/ossie-backup-restore-proof-112.md`.
+
+This closes stopped-source synthetic restore verification only. Supported
+installation/upgrade/rollback, online backup, operator role provisioning,
+origin relocation, TLS/proxy and installed extension/browser acceptance remain
+separate. The complete application goal continues; commits remain local.

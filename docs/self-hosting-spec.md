@@ -61,6 +61,15 @@ Future operator backup instructions must include PostgreSQL data, local media or
 
 Changing the public base origin can break existing copied Links and extension connections. Initial Ossie provides no automatic migration or redirect. Generate new URLs from the current configured base and require the extension to reconnect explicitly to a changed origin. An operator must plan an external redirect or user communication before a production move; no built-in origin-migration capability is promised.
 
+[Slice112](../plans/112-local-backup-restore-acceptance.md) now verifies a bounded
+stopped-source synthetic restore using actual PostgreSQL tools, full application
+table/media hashes and restored HTTP/collaboration services. Two Organizations,
+saved Draft versus immutable Publication, History/Audit, protected originals and
+derivatives, active/revoked/expired Links, analytics and preserved old/fresh
+extension server credentials pass. This is opt-in test evidence, not a backup UI,
+online-backup recipe, TLS/proxy or installed-extension/browser acceptance, or a
+supported release. Disposable databases and private archives are removed.
+
 ## Deferred operator status and settings surface
 
 Only **Organization settings** is part of the initial product UI. Instance status is a deferred operator surface; any existing Doop frame for it is a future proposal. Deployment-wide database, storage, secret, and proxy status must not be leaked to Organization Admins. An operator-only access model remains Open for that later surface.

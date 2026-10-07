@@ -936,3 +936,13 @@ Required settled workspace checks pass; owned fixtures are independently removed
 These checks supersede pending private card Preview/Welcome settings above.
 App-shell/all-theme/accessibility/native zoom/touch and wider release remain;
 all checkpoints are local. See plan109 for exact evidence.
+
+Stopped-source restore acceptance now passes [plan112](../plans/112-local-backup-restore-acceptance.md):
+local `3a3f20a`, independently repeated actual PostgreSQL/API/collaboration1/153,
+exact whole-table and six media hashes before restored writes, protected Draft/
+History/Publications/Links/analytics and preserved extension server identity.
+Required workspace checks pass; all four disposable databases, private env files
+and archive/media roots are removed, with main ledger71 unchanged. This is local
+synthetic restore evidence; TLS/proxy, clean installation/upgrade/rollback and
+installed extension/browser release acceptance remain separate. No backup UI or
+online-backup capability was added. The complete goal continues with local commits.
