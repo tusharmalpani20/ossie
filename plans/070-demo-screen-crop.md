@@ -305,3 +305,24 @@ targets, not runtime drag, keyboard, authority or accessibility acceptance.
 Design evidence: `/tmp/ossie-demo-crop-design-070/review.md` and `manifest.json`.
 Main remains071; local migration072 upgrade and full UI/player/Publish work remain.
 No external publish or GitHub push was attempted; the complete goal remains active.
+
+
+## Approved populated local migration072 upgrade
+
+Root acquired the database-wide collaboration lease before preparing a fresh
+private custom-format backup and validating its archive listing. The exact ledger
+preflight allowed only072; the application migration runner applied it in its
+advisory-locked transaction. All92 pre-existing application tables retain identical
+complete sorted-row SHA256 snapshots. The new Crop receipt table is empty.
+Independent read-only postflight confirms72 entries, the six explicit migration
+constraints and zero collaboration lease holders. PostgreSQL18 separately catalogs
+three NOT NULL constraints; the initial observer incorrectly counted them together,
+then was corrected without changing database data. Main is now072, superseding
+prior main071 readiness statements. No application service or media change ran.
+
+Evidence: `/tmp/ossie-local-upgrade-072.log` and
+`/tmp/ossie-local-upgrade-postflight-072.log`. Backup retained with0600 file/0700
+parent permissions at `/tmp/ossie-local-upgrade-072-hn0SAO/before-migration.dump`;
+credentials remain outside Git. This is local development schema readiness,
+not a fresh restore proof or production deployment. Crop UI/player/Publish and
+browser acceptance remain unfinished; the complete goal continues.
