@@ -12,7 +12,7 @@ test('shared crop stage preserves portal identity, source geometry and named reg
   crop:{x:.2,y:.3,width:.4,height:.5},source:{width:1001,height:667},previewDimensions:{width:480,height:320},regionName:'redaction',disabled:false,
   onBegin:()=>{},onChange:()=>{},onCommit:()=>{},onCancel:()=>{},onFailed:()=>{}}));
  expect(html).toContain('Source screenshot redaction. Arrow keys move; Alt and arrows resize.');
- expect(html).toContain('Resize redaction. Alt and arrow keys adjust width and height.');
+ // Corner controls need measured client bounds; native browser acceptance checks their names and hit areas.
  expect(html).toContain(`aspect-ratio:${1001/667}`);expect(html).toContain('left:20%;top:30%;width:40%;height:50%');
 });
 test("non-square source projects image and marks through the same crop", () => {

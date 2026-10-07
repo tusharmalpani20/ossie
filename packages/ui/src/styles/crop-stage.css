@@ -23,17 +23,29 @@
 }
 .crop-resize {
   position: absolute;
-  right: -22px;
-  bottom: -22px;
   width: 44px;
   height: 44px;
-  background: var(--main);
-  border: 2px solid var(--border);
-  border-radius: var(--radius-base);
+  padding: 0;
+  background: transparent;
+  border: 0;
   cursor: nwse-resize;
+  z-index: 1;
+}
+.crop-resize-ne,
+.crop-resize-sw {
+  cursor: nesw-resize;
+}
+.crop-resize > span {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  transform: translate(-50%, -50%);
+  background: var(--background);
+  border: 2px solid var(--main);
+  pointer-events: none;
 }
 .crop-stage:focus-visible,
 .crop-resize:focus-visible {
   outline: 3px solid var(--focus-ring);
-  outline-offset: 3px;
+  outline-offset: -3px;
 }
