@@ -4,12 +4,16 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import sharp from 'sharp';
 import * as Y from 'yjs';
 import { HocuspocusProvider, HocuspocusProviderWebsocket, WebSocketStatus } from '@hocuspocus/provider';
-import { decodeDraft, type CaptureBatchProposal, type Draft } from '@ossie/shared';
+import { ActorDraftUndo, decodeDraft, type CaptureBatchProposal, type Draft } from '@ossie/shared';
 import { createHttpFixture, type Client } from './http-test-fixture';
 import { createCollaboration } from './collaboration';
 import { authenticatedMutation, type Session } from './core';
 import { startCaptureInTransaction } from './capture-start';
 import { createApi } from './api';
+import { api as clientApi, ApiError as ClientApiError } from '../src/api';
+import { DraftCaptureBatchIntake } from '../src/draft-capture-batch-intake';
+import { DraftCaptureBatchController } from '../src/draft-capture-batch-controller';
+import { DraftSessionHistory } from '../src/draft-session-history';
 
 let root: string, fixture: ReturnType<typeof createHttpFixture>;
 let service: Awaited<ReturnType<typeof createCollaboration>>, server: ReturnType<typeof Bun.serve>;
@@ -122,7 +126,7 @@ async function setup(kind: 'document' | 'demo', suffix: string) {
     { projectId, instanceId, origin: fixture.origin }, { operationId: crypto.randomUUID(), destination }, new AbortController().signal));
   const sessionId = started.captureSession.id as string, actions = await upload(sessionId, credential, 2);
   const proposal = { operationId: crypto.randomUUID(), ...actions, destination };
-  return { actor, peer, id, draft, extensionAuth, portalAuth, proposal, scope: { sessionId, instanceId, origin: fixture.origin } };
+  return { actor, peer, id, projectId, draft, extensionAuth, portalAuth, proposal, scope: { sessionId, instanceId, origin: fixture.origin } };
 }
 function canonical(doc: Y.Doc) { return decodeDraft(Y.encodeStateAsUpdate(doc)); }
 function units(draft: Draft) { return draft.kind === 'document' ? draft.sections.flatMap(section => section.blocks)
@@ -260,4 +264,115 @@ for (const kind of ['document', 'demo'] as const) test(`${kind}: cold Finish loa
   const b = connect(s.peer.client, s.id);
   try { await b.ready(); expect(b.notices).toEqual([]); expect(units(canonical(b.doc))).toHaveLength(1); expect(units(canonical(b.doc))[0]).toEqual(units(s.draft)[0]); b.assertConnected(); }
   finally { await b.close(); }
+}, 20000);
+
+// Compose the actual browser-facing intake, chronology and controller with HTTP,
+// SQL and two live providers. This is transport acceptance, not a rendered UI test.
+for (const kind of ['document', 'demo'] as const) test(`${kind}: actor intake reserves before a held private GET and whole-batch history recovers a lost committed response without repost`, async () => {
+  const s = await setup(kind, 'client'), a = connect(s.actor.client, s.id), b = connect(s.peer.client, s.id);
+  let actor: ActorDraftUndo | undefined, history: DraftSessionHistory | undefined;
+  let intake: DraftCaptureBatchIntake | undefined, controller: DraftCaptureBatchController | undefined;
+  let releaseSource!: () => void;
+  const heldSource = new Promise<void>(resolve => { releaseSource = resolve; });
+  let sourceReads = 0, inversePosts = 0, inverseChecks = 0, authorityCalls = 0, loseResponse = false;
+  let onNotice: ((data: { payload: string }) => void) | undefined;
+  try {
+    await a.ready(); await b.ready();
+    actor = new ActorDraftUndo(a.doc); history = new DraftSessionHistory(actor, () => {});
+    const request: typeof clientApi = async <T>(path: string, body?: unknown): Promise<T> => {
+      const sourceRead = path.includes('/capture-batches/');
+      if (sourceRead) sourceReads++;
+      const inverseRequest = path.includes('/capture-batch-operations/');
+      if (inverseRequest) { if (body === undefined) inverseChecks++; else inversePosts++; }
+      const response = await fetch(new URL(path, server.url), {
+        method: body === undefined ? 'GET' : 'POST', headers: { cookie: s.actor.client.cookie,
+          ...(body === undefined ? {} : { Origin: fixture.origin, 'Content-Type': 'application/json' }) },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new ClientApiError(data.error, response.status, data.fields, data);
+      if (sourceRead) await heldSource;
+      if (inverseRequest && body !== undefined && loseResponse) {
+        loseResponse = false; throw new ClientApiError('Synthetic response loss after committed batch inverse.');
+      }
+      return data as T;
+    };
+    const flush = async () => {
+      a.provider.flushPendingUpdates();
+      await waitFor(() => a.provider.isSynced && !a.provider.hasUnsyncedChanges, 'native actor update saved before inverse');
+    };
+    const authority = async () => { authorityCalls++; };
+    intake = new DraftCaptureBatchIntake({ actorId: s.actor.userId, contentId: s.id, projectId: s.projectId,
+      kind, generation: 1, baselineRevision: 1 }, history, () => {}, () => true, request, () => {}, authority,
+      id => history!.undo.some(entry => entry.type === 'captureBatch' && entry.batch.notice.operationId === id && entry.batch.source === null));
+    controller = new DraftCaptureBatchController(s.id, 1, a.doc, a.provider, () => {}, authority,
+      () => a.provider.isSynced && !a.provider.hasUnsyncedChanges, flush, request);
+    onNotice = ({ payload }) => intake!.notify(JSON.parse(payload));
+    a.provider.on('stateless', onNotice);
+    const finished = await service.finishExistingCapture(s.extensionAuth, s.scope, s.proposal, new AbortController().signal);
+    await waitFor(() => sourceReads === 1 && history!.undo.length === 1, 'notification synchronously reserves whole batch before source response');
+    expect(history.undo.map(entry => entry.type)).toEqual(['captureBatch']);
+    const entry = history.undo[0]!;
+    if (entry.type !== 'captureBatch') throw Error('Expected batch history');
+    expect(entry.batch.source).toBeNull(); expect(intake.view.pending).toBe(true);
+    actor.edit({ type: 'draft', field: 'summary' }, 'Native summary after capture'); actor.stopCapturing();
+    expect(history.undo.map(entry => entry.type)).toEqual(['captureBatch', 'native']);
+    await flush();
+    await waitFor(() => canonical(b.doc).summary === 'Native summary after capture', 'peer receives native action after reservation');
+    releaseSource();
+    await waitFor(() => !intake!.view.pending && entry.batch.source !== null, 'private actor receipt fills original chronology position');
+    expect(intake.view.unknown).toBe(false); expect(entry.batch.source).toEqual(finished.batchSource);
+    expect(history.undo.map(entry => entry.type)).toEqual(['captureBatch', 'native']);
+    expect(canonical(a.doc).summary).toBe('Native summary after capture'); expect(sourceReads).toBe(1);
+    const records = a.doc.getMap('draft').get(kind === 'document' ? 'blocks' : 'screens') as Y.Map<Y.Map<unknown>>;
+    const retained = finished.batchSource.insertedIds.map(id => records.get(id)!);
+    const keys = kind === 'document' ? ['title', 'body', 'annotations'] : ['title', 'overlayOrder'];
+    const nested = retained.map(record => keys.map(key => record.get(key)));
+    const overlays = a.doc.getMap('draft').get('overlays') as Y.Map<Y.Map<unknown>>;
+    const guides = finished.batchSource.insertedGuideIds.map(id => overlays.get(id)!);
+    const guideKeys = ['title', 'body', 'point', 'destination'];
+    const guideParts = guides.map(guide => guideKeys.map(key => guide.get(key)));
+    const run = (direction: 'undo' | 'redo') => {
+      const args: Parameters<DraftSessionHistory['run']> = [direction, async () => { throw Error('Unexpected move history'); }];
+      args[28] = (source, action, latest) => controller!.inverse(source, action, latest);
+      return history!.run(...args);
+    };
+    await run('undo'); await flush();
+    await waitFor(() => canonical(b.doc).summary === s.draft.summary, 'native Undo reaches peer before batch Undo');
+    expect(inversePosts).toBe(0); expect(units(canonical(a.doc))).toHaveLength(3);
+    const before = await counts(s.id);
+    loseResponse = true;
+    const pendingUndo = run('undo');
+    await waitFor(() => controller!.view.unknown, 'lost committed inverse remains unknown');
+    expect(history.busy).toBe(true); expect(inversePosts).toBe(1); expect(inverseChecks).toBe(0);
+    await waitFor(() => units(canonical(a.doc)).length === 1 && units(canonical(b.doc)).length === 1, 'committed unknown whole-batch Undo reaches both peers');
+    expect(await counts(s.id)).toEqual({ history: before.history + 1, audit: before.audit + 1, receipts: before.receipts + 1 });
+    await controller.check(); await pendingUndo;
+    expect(history.busy).toBe(false); expect(controller.view.unknown).toBe(false);
+    expect(inversePosts).toBe(1); expect(inverseChecks).toBe(1); expect(history.undo).toHaveLength(0);
+    expect(history.redo.map(value => value.type)).toEqual(['native', 'captureBatch']);
+    await run('redo');
+    await waitFor(() => units(canonical(a.doc)).length === 3 && units(canonical(b.doc)).length === 3, 'whole-batch Redo reaches both peers');
+    expect(inversePosts).toBe(2); expect(inverseChecks).toBe(1);
+    await run('redo'); await flush();
+    await waitFor(() => canonical(b.doc).summary === 'Native summary after capture', 'native Redo follows whole-batch Redo');
+    expect(history.undo.map(value => value.type)).toEqual(['captureBatch', 'native']);
+    expect(inversePosts).toBe(2); expect(inverseChecks).toBe(1); expect(authorityCalls).toBe(0);
+    retained.forEach((record, index) => {
+      expect(records.get(finished.batchSource.insertedIds[index]!)).toBe(record);
+      keys.forEach((key, part) => expect(record.get(key)).toBe(nested[index]![part]));
+    });
+    guides.forEach((guide, index) => {
+      expect(overlays.get(finished.batchSource.insertedGuideIds[index]!)).toBe(guide);
+      guideKeys.forEach((key, part) => expect(guide.get(key)).toBe(guideParts[index]![part]));
+    });
+    expect(canonical(a.doc)).toEqual(canonical(b.doc)); expect(decodeDraft((await durable(s.id)).state)).toEqual(canonical(a.doc));
+    expect(await counts(s.id)).toEqual({ history: before.history + 3, audit: before.audit + 3, receipts: before.receipts + 2 });
+    a.assertConnected(); b.assertConnected();
+  } finally {
+    releaseSource();
+    if (onNotice) a.provider.off('stateless', onNotice);
+    intake?.destroy(); controller?.destroy(); history?.destroy(); actor?.destroy();
+    await a.close(); await b.close();
+  }
 }, 20000);
