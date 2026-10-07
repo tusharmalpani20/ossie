@@ -228,6 +228,55 @@ Required final `bun run check` exits0 on actual handle41801 in
 Existing bundle-size advisories remain. Sources stay below1000 lines; whitespace
 checks pass. Original unrelated chooser test edits remain preserved and unstaged.
 
+## Atomic batch inverse transaction plan — 2026-10-07
+
+Add exact remove/restore proposals and actor/scope-bound durable inverse receipts.
+Reserve the original room before SQL; authorize the current portal session/Project/
+Content and lock the saved Draft. Recover an exact saved result before current room
+or structural checks. New actions require the original inserting actor's retained
+batch, correct generation/latest inverse, original causal anchors and unchanged
+whole-batch gap/payload. Never advance original anchors with own Undo/Redo. Refuse
+foreign native edits, screenshot changes, unit movement/lifecycle and parent effects
+even after equal-value round trips. Restoration verifies original Project media;
+hiding needs no image bytes. Save state, Audit, History, media and one inverse receipt
+in one transaction, with final session/lease checks rolling back every write.
+Propagate hidden capture Screens through Chapter lifecycle causality. Project purge
+strips all private inverse receipt fields. Test both kinds on real owned PostgreSQL
+fixtures, repeated exact recovery, whole round trips, late rollback and peer barriers.
+HTTP/UI admission and editor timeline remain gated until integration acceptance.
+
+The production inverse command/status reader now retains one actor/scope/proposal
+bound result for the complete batch. Current portal/Project/Content authority
+precedes recovery. New mutation requires the saved room revision, original actor/
+generation, latest inverse and immutable structural/screenshot anchors. Restoration
+verifies original media; Demo dimensions must match. Final lease/session failure
+rolls back state, Audit, History, media and receipt. Migration069 retains only actor/
+operation after purge. Hidden Demo capture Screens receive original Chapter lifecycle
+causality; Document parent operations also protect independently hidden batch Steps.
+
+Actual private SQL acceptance passes2 tests/185 assertions in
+`/tmp/ossie-capture-batch-store-postgres-final.log`: both populated kinds Undo/Redo,
+original media/history conservation, exact cold status/retry, one concurrent Redo,
+stale latest action/premature Redo/changed UUID intent refusal and late owner rollback.
+An authorized Project peer cannot invert another author's batch. Production native
+equal-title character rewrites preserve canonical Draft/revision but retain foreign
+ownership; both inverses then refuse. Production Project purge strips inverse
+receipts and original batch sources. This does not exercise a real room lease/socket.
+
+Initial SQL discovers a nonexistent Demo watermark id column; the query now uses
+actual actor_id. Two test errors (wrong saved detail variable and typed SQL result
+assertion) are corrected. All four owned schemas/private media roots are independently
+confirmed absent. Independent read-only review finds no blocking command defect.
+Protocol/kernel/source tests pass26/588 in
+`/tmp/ossie-capture-batch-store-focused.log`. Required final-source `bun run check`
+exits0 on handle18007 (`/tmp/ossie-capture-batch-store-workspace-final.log`); final
+test additions pass portal typecheck37378. Existing bundle advisories remain.
+
+Room/HTTP dispatch, actor-bound receipt delivery and single-entry editor chronology
+remain gated. Full hidden-parent/screenshot-peer, missing-media restoration and
+actual lease/socket race acceptance remain required beyond these bounded checks.
+No UI/publication/push/deployment changes occur. Unrelated chooser edits are preserved.
+
 ## First independent checkpoint
 
 Implement a shared Document capture insertion preparation kernel on encoded scratch state. Validate all1..200 reviewed inputs and exact visible Section previous/next gap before adding anything. Reuse captured Step payload grammar, add fresh managed nodes and ordered IDs together, preserve all pre-existing native identity/source, include hidden records in aggregate limits and validate final encoded/canonical bounds. Return the prepared state and inserted identities for the later atomic server receipt, not a claimed persisted outcome. No SQL/API/UI is wired by this checkpoint. Meaningful tests cover middle/end/empty gaps, rich native data preservation, changed/hidden gaps, malformed capture geometry/source and aggregate retained limits.

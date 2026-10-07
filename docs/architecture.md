@@ -484,8 +484,13 @@ and single actor batch Undo remain required before HTTP/UI admission.
 The shared batch inverse preparer now validates original contiguous gaps, full
 retained payloads and managed Screen/Guide ownership, then hides/restores the whole
 unit on scratch state while retaining every native container. Demo guards inspect
-the final whole-batch navigation state. Causal SQL inverse receipts/authorization,
-room delivery and actor history intake remain required; this preparer grants none.
+the final whole-batch navigation state. The production inverse transaction/status
+reader now checks original actor/generation, latest inverse and immutable peer
+causal anchors, verifies restore media and writes one atomic state/History/Audit/
+receipt result. Migration069 strips private inverse fields on purge. Real SQL
+checks include both-kind round trips, concurrent retry, final owner rollback and
+production equal-value native peer barriers. Room/HTTP delivery and actor history
+intake remain required; the scratch preparer grants no authority.
 See plan088 for current verification; historical preparation statements below
 describe the earlier checkpoints.
 
