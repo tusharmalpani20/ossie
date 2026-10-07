@@ -185,3 +185,49 @@ explicit shutdown; fixture113 handle2965 is terminal after its finite expiry.
 No old SQL/browser cohort was restarted. The post-shutdown socket inspection is
 unavailable inside the sandbox; exact owned listener/session completions are the
 cleanup evidence. No private fixture data or credentials enter Git.
+
+## Mounted creation and live body checkpoint
+
+This checkpoint supersedes the earlier pending creation/body statements. Add Screen
+now offers Screenshot, Welcome and Finish using shared controls. Cards collect
+literal title, rich body, button label/accessibility and style in a private Y.Doc;
+Welcome starts without a destination choice, while Finish keeps explicit Finish.
+Review names the exact Chapter gap, first-Screen consequence and resolved action.
+Changed context requires explicit review. Pending/unknown attempts freeze editing
+and expose the existing exact outcome check. Confirmed creation selects the card.
+Saved card prose borrows its original room XML and actor UndoManager. Native
+admission allows safe live inner XML while freezing body root/field Item, kind,
+lifecycle and CTA ownership; retained Screens and hidden Chapters remain frozen.
+The projection gate admits these bodies and records only existing body counts in
+Audit summaries. No body prose enters those summaries.
+
+Root focused checks pass137tests/588assertions across14files in
+`/tmp/ossie-card109-editor-root-focused.log`. Required final `bun run check` exits0
+on handle53143 in `/tmp/ossie-card109-creation-editor-workspace-final3.log`; existing
+bundle warnings remain. Git diff check passes. Four focused local commits are
+83bc829 (body binding),64be857 (native admission),768f4f2 (chooser/shared controls)
+and8e2fe7a (creation/body UI). Unrelated capture destination test edits are preserved.
+
+Actual GET-only client fixture117 at43332 verifies390px validation/focus, literal
+rich prose, terminal Next rejection, explicit gap repair, named review and resolved
+Next. Earlier same-run Finish uncertain state exposes only Check card outcome;
+that resolves one synthetic local creation. Final desktop1280/narrow390 captures
+are personally inspected against the already inspected Doop creation references.
+Shared rich-body toolbar wraps and the dialog scrolls internally with fixed
+reachable footer actions; narrow fields/review occupy separate steps. A narrow
+CSS regression found in terminal fixture116 is fixed. Earlier incomplete captures
+are excluded from final visual acceptance. Fixture116 also verifies private body
+Undo/Redo and saved original-fragment actor Undo/Redo. These are native component
+checks on synthetic client data, not authenticated HTTP or database acceptance.
+
+Final narrow axe reports30passes/0violations/2incomplete (hidden background/focus
+sentinels and heading contrast requiring manual assessment). Native Tab reaches a
+visible input inside the dialog; heading is visually readable on the semantic
+surface. This is partial keyboard evidence, not a complete focus-cycle audit.
+Page errors are empty and fixture117 reports0 API requests. Owned browser117 is
+closed and listener12734 exits0; browser116/listener94628 are terminal. Failed
+listener115 never started. No terminal fixture was restarted or expiry extended.
+
+Remaining: existing card action style/destination UI, guarded action history
+context, authenticated creation/body/history/Publish/Restore acceptance and broad
+states/themes/zoom/touch coverage. No SQL, migration, push or deployment occurred.
