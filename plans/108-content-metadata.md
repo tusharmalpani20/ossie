@@ -668,3 +668,30 @@ Actual Doop populated HGF9FFFsKF and empty narrow bm8FgbAFrB were reinspected by
 the separate bounded title icon, purple-led controls, spacing and narrow wrapping
 match the reference anatomy. No dedicated emoji proposal frame exists. This is
 bounded component presentation evidence, not full editor or authenticated SQL QA.
+
+## Reviewed icon authoring checkpoint
+
+Document Draft details mount the local literal emoji form with explicit Apply,
+Clear and Discard; other selections retain a Review/Discard proposal banner.
+Shared Input/Field/Button and existing metadata error/current-review anatomy are
+reused; no picker dependency or new primitive is introduced. The persistent facade
+keeps room identity across renders. Actor/Project/generation/room/winning native
+Item guards, peer review and scoped invalid focus are tested. Parent navigation,
+History, Preview/Publish, structural actions and other metadata controls respect
+unapplied icon proposals without disabling the icon's own Apply.
+
+Owned finite GET-only fixture43326 /tmp/ossie-icon111-authoring exercises the real
+hook/control/native facade/reader; no authentication, SQL or application writes.
+Root browser tests confirm invalid Apply focuses the input, compound emoji Apply,
+Clear, Undo, Redo, peer-changed Apply refusal then explicit review, and disconnect/
+reconnect retaining the proposal. Desktop/narrow screenshots were inspected;
+390px has no horizontal overflow and the authored title wraps beside its icon.
+Scoped narrow axe reports16passes/0violations/0incomplete in axe.json. Dedicated
+proposal frames remain absent; UI agent inspected eight actual populated/empty/
+failure/invalid atlas frames. The complete mounted authenticated editor, six-theme
+matrix, native zoom/touch and database persistence remain unverified.
+
+Focused combined suite122tests/741assertions passes in
+/tmp/ossie-icon111-focused.log; required final bun run check exits0 in
+/tmp/ossie-icon111-final-workspace.log with existing bundle warnings. No denied
+cohort was restarted and no migration, production write or push was attempted.

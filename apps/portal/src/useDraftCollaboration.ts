@@ -15,6 +15,7 @@ import { createDraftDemoCtaActions } from "./draft-demo-cta-actions";
 import { DraftDemoScreenReplacementController } from "./draft-demo-screen-replacement-controller";
 import { createDraftStepSourceActions } from "./draft-step-source-actions";
 import { createDraftCoverActions } from "./draft-cover-actions";
+import { createDraftIconActions } from "./draft-icon-actions";
 import { createDraftMetadataActions } from "./draft-metadata-actions";
 import { createDraftDemoScreenReplacementActions } from "./draft-demo-screen-replacement-actions";
 import { createDraftDemoGuideActions } from "./draft-demo-guide-actions";
@@ -130,6 +131,7 @@ export function useDraftCollaboration(
   } | null>(null);
   // Preserve room identity tokens across renders, including identical-byte room replacements.
   const coverActions = useMemo(() => createDraftCoverActions(() => runtime.current), []);
+  const iconActions = useMemo(() => createDraftIconActions(() => runtime.current), []);
   const access = useRef(onAccessLost);
   access.current = onAccessLost;
   useEffect(() => {
@@ -726,6 +728,7 @@ export function useDraftCollaboration(
     ...createDraftStepSourceActions(() => runtime.current),
     ...createDraftMetadataActions(() => runtime.current),
     ...coverActions,
+    ...iconActions,
     ...createDraftDemoScreenActions(() => runtime.current),
     ...createDraftDemoScreenReplacementActions(() => runtime.current),
     ...createDraftDemoChapterActions(() => runtime.current),
