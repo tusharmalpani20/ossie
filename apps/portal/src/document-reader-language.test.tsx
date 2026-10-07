@@ -1,0 +1,50 @@
+import { expect, test } from 'bun:test';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { buildBlankDraft, type DocumentDraft } from '@ossie/shared';
+import { DocumentReader } from './DocumentReader';
+import { DocumentReaderGif } from './DocumentReaderMedia';
+import { DocumentBodyRenderer } from './DocumentBodyRenderer';
+
+const mediaUrl = (id:string) => `/media/${id}`;
+const onMediaFailure = async () => false;
+function fixture():DocumentDraft {
+    const draft=buildBlankDraft('document','प्रक्रिया <guide>','सारांश').canonical as DocumentDraft;
+    draft.locale='hi-IN';
+    draft.sections[0]!.title='शुरू करें';
+    draft.sections[0]!.blocks=[{
+        id:'step',type:'step',title:'लेख खोलें',body:{type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'पहला निर्देश'}]}]},
+        assetId:'image',altText:'लेख का चित्र',sourceUrl:null,annotations:[{id:'box',type:'box',x:.1,y:.1,width:.2,height:.2,label:'संदर्भ'}],
+    },{id:'header',type:'header',title:'अगला भाग'}];
+    return draft;
+}
+test.each(['draft-preview','publication','public-link'] as const)('reader %s preserves authored language while generated labels remain English', context => {
+    const draft=fixture();
+    const html=renderToStaticMarkup(<DocumentReader draft={draft} context={context} mediaUrl={mediaUrl} onMediaFailure={onMediaFailure} />);
+    expect(html).toContain('lang="en" class="document-reader"');
+    expect(html).toContain('lang="hi-IN">प्रक्रिया &lt;guide&gt;</h2>');
+    expect(html).toContain('lang="hi-IN">सारांश</p>');
+    expect(html).toContain('<span lang="hi-IN">शुरू करें</span>');
+    expect(html).toContain('Step 1: <span lang="hi-IN">लेख खोलें</span>');
+    expect(html).toContain('Next: <span lang="hi-IN">अगला भाग</span>');
+    expect(html).toContain('class="document-saved-body" lang="hi-IN"><p><span>पहला निर्देश</span></p>');
+    expect(html).toContain('alt="लेख का चित्र" lang="hi-IN"');
+    expect(html).toContain('Box 1: <span lang="hi-IN">संदर्भ</span>');
+    expect(html).toContain('Zoom screenshot: <span lang="hi-IN">लेख खोलें</span>');
+    expect(html).toContain('Loading screenshot…');
+    expect(draft.locale).toBe('hi-IN');
+});
+test('GIF authored descriptions declare language and decorative descriptions retain English interface language', () => {
+    const gif={id:'gif',type:'gif' as const,assetId:'image',altText:'चलता चित्र'};
+    const html=renderToStaticMarkup(<DocumentReaderGif gif={gif} contentLanguage="hi-IN" mediaUrl={mediaUrl} onMediaFailure={onMediaFailure} />);
+    expect(html).toContain('class="document-reader-gif" lang="en"');
+    expect(html).toContain('alt="चलता चित्र" lang="hi-IN"');
+    expect(html).toContain('<span lang="hi-IN">चलता चित्र</span>');
+    expect(html).toContain('Play GIF');
+    const decorative=renderToStaticMarkup(<DocumentReaderGif gif={{...gif,decorative:true,altText:''}} contentLanguage="hi-IN" mediaUrl={mediaUrl} onMediaFailure={onMediaFailure} />);
+    expect(decorative).toContain('alt=""');
+    expect(decorative).toContain('<span>Decorative GIF</span>');
+    expect(decorative).not.toContain('lang="hi-IN"');
+});
+test('shared body rendering leaves existing callers language inheritance unchanged', () => {
+    expect(renderToStaticMarkup(<DocumentBodyRenderer body={{type:'doc',content:[]}} />)).toBe('<div class="document-saved-body"></div>');
+});

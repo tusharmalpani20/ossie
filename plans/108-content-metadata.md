@@ -227,3 +227,33 @@ HTML/Markdown meaningful new regressions first failed2tests, then pass28tests/
 147assertions in /tmp/ossie-metadata108-language-export-green.log. Required check
 exits0 in /tmp/ossie-metadata108-language-workspace.log, with existing bundle
 warnings. This export checkpoint does not implement cover/icon or reader language.
+
+## Reader language checkpoint
+
+The shared reader now marks authored title, summary, Section/block headings, rich
+body, mixed Contents/Previous/Next names, alt descriptions and annotation labels
+with the selected saved locale. English interface labels remain en; Contents and
+screenshot zoom portals explicitly establish both boundaries. Optional language
+props leave other shared body/image callers' inheritance unchanged. Static native
+React rendering checks cover all three reader contexts; focused18tests/
+103assertions pass in /tmp/ossie-metadata108-reader-language-focused.log.
+
+Actual Doop populated2OCpXeiz13/1iBO46gPnG, zoomg9CmuhjSMm/1aMBAI9-0P and
+failureNPzYFxv3nV/n4WfbI3f6l screenshots were inspected. No dedicated language
+frame exists. Fresh GET-only client fixture /tmp/ossie-reader-language108-oct7 used
+actual reader/media components with a synthetic local SVG and no application
+routes, database, auth, analytics transport or socket. Normal input verified
+Contents, zoom and Escape, source failure/description, and image-source recovery.
+Read-only DOM evidence confirms English portal/interface with hi-IN authored text,
+image alt and annotation spans. Desktop1280x800 and narrow390x844 renders were
+actually inspected (reader-desktop, zoom-desktop, contents-narrow, zoom-narrow,
+failure-narrow PNGs). DOM horizontal overflow was false.
+
+Scoped axe desktop reader23passes and narrow failed-reader19passes have zero
+violations/incomplete. Narrow zoom26passes has zero violations and one incomplete
+contrast check on DialogDescription (background overlap undetermined); its visible
+render was inspected, without claiming that automated check complete. Required
+bun run check exits0 in /tmp/ossie-metadata108-reader-workspace.log; existing bundle
+warnings remain. Owned browser ossie-reader-language108-oct7 and listener43321
+were closed normally. This is composed local semantic/render proof, not actual
+public Link/HTTP/SQL or all theme/zoom/touch acceptance. Cover/icon remains separate.

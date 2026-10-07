@@ -8,7 +8,7 @@ import { DocumentCallout } from './DocumentCallout';
 import { DocumentDivider } from './DocumentDivider';
 import { safeBodyLink } from './document-body-schema';
 import { DocumentReaderGif, DocumentReaderScreenshot, type DocumentReaderMediaProps } from './DocumentReaderMedia';
-import { documentReaderItems, documentReaderItemName, documentReaderNeighbor, documentReaderStepProgress, type DocumentReaderItem } from './document-reader-navigation';
+import { documentReaderItems, documentReaderNeighbor, documentReaderStepProgress, type DocumentReaderItem } from './document-reader-navigation';
 import { DocumentStepQualification, documentStepHalfVisible } from './document-step-qualification';
 import './document-reader.css';
 import { usePublicationAppearanceScope } from './PublicationAppearanceScope';
@@ -138,24 +138,31 @@ export function DocumentReader({draft,context,publication,mediaUrl,onMediaFailur
         };
     },[items,mode,progress.total,contentsOpen,zoomedItem,readerVisibility,presentationAvailable]);
     const headingRef=(id:string)=>(element:HTMLElement|null)=>{if(element)headings.current.set(id,element);else headings.current.delete(id);};
+    // Keep generated English labels separate from authored words in mixed names.
+    function itemName(item:DocumentReaderItem) {
+        const block=item.block;
+        if(block.type==='step')return <>Step {item.stepNumber}: <span lang={draft.locale}>{block.title}</span></>;
+        if(block.type==='header')return <span lang={draft.locale}>{block.title}</span>;
+        return block.type==='gif'?'GIF':block.type==='divider'?'Divider':block.type==='tip'?'Tip':block.type==='alert'?'Alert':'Text';
+    }
     function itemContent(item:DocumentReaderItem) {
-        const block=item.block,name=documentReaderItemName(item);
+        const block=item.block,name=itemName(item);
         return <article key={item.id} id={`${prefix}-block-${item.id}`} data-reader-item={item.id} ref={element=>{if(element)articles.current.set(item.id,element);else articles.current.delete(item.id);}} className="document-reader-block">
             <h3 ref={headingRef(item.id)} tabIndex={-1} className="document-reader-block-heading">{name}</h3>
-            {block.type==='step'&&<><DocumentBodyRenderer body={block.body} />{block.assetId?<DocumentReaderScreenshot key={`${block.id}:${block.assetId}`} step={block} mediaUrl={mediaUrl} onMediaFailure={onMediaFailure} onZoomOpenChange={zoomChanged} presentationAvailable={presentationAvailable} />:<p className="document-reader-note">This Step has no screenshot.</p>}
+            {block.type==='step'&&<><DocumentBodyRenderer body={block.body} lang={draft.locale} />{block.assetId?<DocumentReaderScreenshot key={`${block.id}:${block.assetId}`} step={block} contentLanguage={draft.locale} mediaUrl={mediaUrl} onMediaFailure={onMediaFailure} onZoomOpenChange={zoomChanged} presentationAvailable={presentationAvailable} />:<p className="document-reader-note">This Step has no screenshot.</p>}
                 {block.sourceUrl&&safeBodyLink(block.sourceUrl)&&<p className="document-reader-source"><a href={block.sourceUrl} target="_blank" rel="noopener noreferrer nofollow">Open captured source: {block.sourceUrl} <span>(opens in a new tab)</span></a></p>}</>}
                         {block.type==='divider'&&<DocumentDivider />}
-            {block.type==='gif'&&<DocumentReaderGif key={`${block.id}:${block.assetId}`} gif={block} mediaUrl={mediaUrl} onMediaFailure={onMediaFailure} />}
-            {(block.type==='text'||block.type==='tip'||block.type==='alert')&&<DocumentCallout type={block.type==='text'?undefined:block.type}><DocumentBodyRenderer body={block.body} /></DocumentCallout>}
+            {block.type==='gif'&&<DocumentReaderGif key={`${block.id}:${block.assetId}`} gif={block} contentLanguage={draft.locale} mediaUrl={mediaUrl} onMediaFailure={onMediaFailure} />}
+            {(block.type==='text'||block.type==='tip'||block.type==='alert')&&<DocumentCallout type={block.type==='text'?undefined:block.type}><DocumentBodyRenderer body={block.body} lang={draft.locale} /></DocumentCallout>}
         </article>;
     }
     const outline=<nav aria-label="Document Contents" className="document-reader-contents-list">{draft.sections.map(section=><div key={section.id}>
-        <Button variant="neutral" className="document-reader-section-link" onClick={()=>choose(section.id)}>{section.title}</Button>
-        {items.filter(item=>item.sectionId===section.id).map(item=><Button key={item.id} variant="neutral" aria-current={active?.id===item.id?'step':undefined} onClick={()=>choose(item.id)}>{documentReaderItemName(item)}{active?.id===item.id&&<span className="sr-only"> · Current item</span>}</Button>)}
+        <Button variant="neutral" className="document-reader-section-link" onClick={()=>choose(section.id)}><span lang={draft.locale}>{section.title}</span></Button>
+        {items.filter(item=>item.sectionId===section.id).map(item=><Button key={item.id} variant="neutral" aria-current={active?.id===item.id?'step':undefined} onClick={()=>choose(item.id)}><span>{itemName(item)}</span>{active?.id===item.id&&<span className="sr-only"> · Current item</span>}</Button>)}
     </div>)}</nav>;
     function readAgain(){setCompleted(false);if(items[0])choose(items[0].id);}
-    return <section ref={root} className="document-reader" aria-label={context==='draft-preview'?'Private Document Draft preview':context==='public-link'?'Shared Document':'Private Document Publication'}>
-        <div className="document-reader-header"><div><h2 tabIndex={-1}>{draft.title}</h2>{draft.summary&&<p className="document-reader-summary">{draft.summary}</p>}
+    return <section ref={root} lang="en" className="document-reader" aria-label={context==='draft-preview'?'Private Document Draft preview':context==='public-link'?'Shared Document':'Private Document Publication'}>
+        <div className="document-reader-header"><div><h2 tabIndex={-1} lang={draft.locale}>{draft.title}</h2>{draft.summary&&<p className="document-reader-summary" lang={draft.locale}>{draft.summary}</p>}
             {context!=='public-link'&&<p className="document-reader-note">{context==='draft-preview'?'Private Draft preview · Existing Links keep their published copy.':'Private immutable Publication · A public Link is created separately.'}</p>}
             {context==='publication'&&publication&&<p className="document-reader-summary">Published {new Date(publication.publishedAt).toLocaleString()} by {publication.publishedBy.name}.</p>}</div>
             <div className="document-reader-actions">{context!=='public-link'&&onBack&&<Button variant="neutral" onClick={onBack}>{context==='draft-preview'?'Back to editor':'Back'}</Button>}{context!=='public-link'&&onReview&&<Button onClick={onReview}>Review &amp; publish</Button>}</div>
@@ -167,20 +174,20 @@ export function DocumentReader({draft,context,publication,mediaUrl,onMediaFailur
         </div>
         {!items.length?<div className="document-reader-empty"><EmptyStateIllustration kind="documents" /><h3>No visible content</h3><p>This snapshot has no blocks to read.</p></div>:<div className="document-reader-layout">
             <aside className="document-reader-contents"><h3>Contents</h3>{outline}</aside>
-            <div className="document-reader-main">{mode==='scroll'?<div ref={scroll} className="document-reader-scroll" tabIndex={0} role="region" aria-label="Document reading area">{draft.sections.map(section=><section key={section.id} className="document-reader-section"><h2 ref={headingRef(section.id)} id={`${prefix}-section-${section.id}`} tabIndex={-1}>{section.title}</h2>{items.filter(item=>item.sectionId===section.id).map(itemContent)}</section>)}</div>
+            <div className="document-reader-main">{mode==='scroll'?<div ref={scroll} className="document-reader-scroll" tabIndex={0} role="region" aria-label="Document reading area">{draft.sections.map(section=><section key={section.id} className="document-reader-section"><h2 ref={headingRef(section.id)} id={`${prefix}-section-${section.id}`} tabIndex={-1} lang={draft.locale}>{section.title}</h2>{items.filter(item=>item.sectionId===section.id).map(itemContent)}</section>)}</div>
                 :<div className="document-reader-slide" tabIndex={0} role="region" aria-label="Document slide" onKeyDown={event=>{
                     const target=event.target as HTMLElement, popup=target.closest('[data-slot="dialog-content"]');
                     // The reader may itself be hosted in a full-screen dialog;
                     // only a nested zoom/Contents dialog owns these Arrow keys.
                     if(contentsOpen||target.closest('button,a,input,textarea,select')||(popup&&!popup.contains(event.currentTarget)))return;
                     const next=event.key==='ArrowLeft'?before:event.key==='ArrowRight'?after:null;if(next){event.preventDefault();choose(next.id);}
-                }}>{completed?<div className="document-reader-completed"><EmptyStateIllustration kind="documents" /><h3 tabIndex={-1}>Reading complete</h3><p>You reached the end of this snapshot.</p><Button onClick={readAgain}>Read again</Button><Button variant="neutral" onClick={openContents}>Open Contents</Button></div>:active&&<><h2>{active.sectionTitle}</h2>{itemContent(active)}</>}</div>}
+                }}>{completed?<div className="document-reader-completed"><EmptyStateIllustration kind="documents" /><h3 tabIndex={-1}>Reading complete</h3><p>You reached the end of this snapshot.</p><Button onClick={readAgain}>Read again</Button><Button variant="neutral" onClick={openContents}>Open Contents</Button></div>:active&&<><h2 lang={draft.locale}>{active.sectionTitle}</h2>{itemContent(active)}</>}</div>}
                 {mode==='scroll'&&completed&&<p role="status" className="document-reader-note">The final Step has been reached. You can continue reading or return to Contents.</p>}
-                <div className="document-reader-navigation viewer-chrome" data-embed-chrome={chrome}><Button variant="neutral" disabled={!before||completed&&mode==='slides'} onClick={()=>before&&choose(before.id)}>Previous{before?`: ${documentReaderItemName(before)}`:''}</Button>
-                    {after?<Button variant="neutral" disabled={completed&&mode==='slides'} onClick={()=>choose(after.id)}>Next: {documentReaderItemName(after)}</Button>:<Button disabled={completed&&mode==='slides'} onClick={()=>{setCompleted(true);if(mode==='slides')requestAnimationFrame(()=>root.current?.querySelector<HTMLElement>('.document-reader-completed h3')?.focus());}}>Finish reading</Button>}</div>
+                <div className="document-reader-navigation viewer-chrome" data-embed-chrome={chrome}><Button variant="neutral" disabled={!before||completed&&mode==='slides'} onClick={()=>before&&choose(before.id)}><span>Previous{before&&<>: {itemName(before)}</>}</span></Button>
+                    {after?<Button variant="neutral" disabled={completed&&mode==='slides'} onClick={()=>choose(after.id)}><span>Next: {itemName(after)}</span></Button>:<Button disabled={completed&&mode==='slides'} onClick={()=>{setCompleted(true);if(mode==='slides')requestAnimationFrame(()=>root.current?.querySelector<HTMLElement>('.document-reader-completed h3')?.focus());}}>Finish reading</Button>}</div>
             </div>
         </div>}
-        <Dialog open={contentsOpen&&presentationAvailable} onOpenChange={setContentsOpen}><DialogContent {...appearanceScope} className="document-reader-contents-dialog" initialFocus={drawerHeading} finalFocus={()=>pendingFocus.current?headings.current.get(pendingFocus.current)??contentsTrigger.current:contentsTrigger.current}>
+        <Dialog open={contentsOpen&&presentationAvailable} onOpenChange={setContentsOpen}><DialogContent {...appearanceScope} lang="en" className="document-reader-contents-dialog" initialFocus={drawerHeading} finalFocus={()=>pendingFocus.current?headings.current.get(pendingFocus.current)??contentsTrigger.current:contentsTrigger.current}>
             <DialogTitle ref={drawerHeading} tabIndex={-1}>Document Contents</DialogTitle><DialogDescription>Choose a Section or item to read.</DialogDescription>{outline}<Button variant="neutral" onClick={()=>setContentsOpen(false)}>Close Contents</Button>
         </DialogContent></Dialog>
     </section>;

@@ -56,9 +56,11 @@ code that is present and mounted. This audit starts no application/SQL/browser.
    values and round trips. The mounted metadata form now retains local proposals, requires peer review,
    validates literal values, and guards navigation/Publish/history. Client-only
    desktop/narrow browser acceptance passes; actual database/socket and full-editor
-   runtime acceptance remain unfinished. Packaged HTML declares the saved locale;
-   other reader/export language presentation, cover/icon
-   and Demo cover remain unfinished (covers/icons are still fixed null). Working title/summary already exist. PDF's
+   runtime acceptance remain unfinished. Reader authored text/alt and portaled presentation now use saved locale with
+   English interface labels. HTML and native tagged PDF preserve it; Markdown
+   records it without changing literal guide/media bytes. These bounded checks
+   do not prove full release acceptance. Cover/icon
+   and Demo cover authoring remain unfinished. Working title/summary already exist. PDF's
    title cover-page option is a different implemented feature.
 Organization home (plan106) and Project home (plan107) now mount authorized totals,
 recent private work and existing creation/resource paths. Project Capture opens

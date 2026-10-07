@@ -40,6 +40,6 @@ function block(node: DraftBodyBlock, key: number): ReactNode {
     </ol>
   );
 }
-export function DocumentBodyRenderer({ body }: { body: DraftBody }) {
-  return <div className="document-saved-body">{body.content.map(block)}</div>;
+export function DocumentBodyRenderer({ body, lang }: { body: DraftBody; lang?: string }) {
+  return <div className="document-saved-body" lang={lang}>{body.content.map(block)}</div>;
 }

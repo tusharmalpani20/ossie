@@ -8,6 +8,7 @@ export function DocumentAnnotatedImage({
   src,
   crop,
   altText,
+  contentLanguage,
   decorative = false,
   annotations,
   className,
@@ -17,6 +18,7 @@ export function DocumentAnnotatedImage({
   src: string;
   crop?: DocumentCrop | null;
   altText: string;
+  contentLanguage?: string;
   decorative?: boolean;
   annotations: readonly DocumentAnnotation[];
   className?: string;
@@ -49,6 +51,7 @@ export function DocumentAnnotatedImage({
       <img
         src={src}
         alt={decorative ? "" : altText}
+        lang={decorative ? undefined : contentLanguage}
         onLoad={(event) => {
           setLoaded({
             src,
@@ -90,7 +93,7 @@ export function DocumentAnnotatedImage({
       )}
       {!!annotations.length && (
         <figcaption className="document-highlight-labels">
-          <DocumentAnnotationLabels annotations={annotations} />
+          <DocumentAnnotationLabels annotations={annotations} contentLanguage={contentLanguage} />
         </figcaption>
       )}
     </figure>
