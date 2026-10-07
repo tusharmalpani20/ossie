@@ -86,6 +86,59 @@ Root combined insertion/gap/bootstrap checks pass29 tests/250 assertions in
 exits0 in `/tmp/ossie-demo-capture-insertion-088-workspace.log`, with existing
 bundle advisories. No browser-visible change occurs in this kernel checkpoint.
 
+## Atomic existing Finish transaction plan — 2026-10-07
+
+Implement one production transaction command, initially behind the existing route
+gate. Caller must reserve the original Content room tail before entering SQL and
+provide live owner checks. Fresh extension/capture/Project authority and actor UUID
+serialization precede exact recovery. Existing-target parsing preserves original
+Content/kind/gap while allowing explicit refreshed authoring fences. Verify saved
+Draft identity/fences, loaded-room revision when present, capture revision/deadline
+and immutable original images, then prepare the whole Document/Demo batch.
+Reuse collaboration persistence for canonical state, causal watermarks, History,
+Audit and retained media. Save inserted identities/payloads/causal anchors on the
+Finish receipt for later whole-batch Undo, finish the original session and release
+temporary claims in the same transaction. Late session/deadline/owner/abort checks
+must roll all writes back. Receipt payload is stripped with existing Project purge.
+Exact recovery precedes today's authoring/media checks; no second insertion.
+Test real SQL commands with captured originals, both kinds, duplicate recovery,
+source conservation and late rollback. Keep HTTP/UI Start gated until collaboration
+fanout, actor-bound chronological batch intake and atomic inverse routes integrate.
+No public Link/Publish or unrelated cleanup.
+
+## Verified atomic Finish command — 2026-10-07
+
+The production transaction command now inserts a reviewed Document or Demo batch
+into its frozen existing Draft. Migration068 retains the actor/Content/capture/UUID
+bound batch payload and causal anchors; Project purge strips that payload together
+with the other private receipt fields. New Document Steps receive screenshot
+anchors as well as structural anchors for the later peer-safe whole-batch inverse.
+Document review accepts validated annotations and source-link choices; Demo rejects
+those fields. Exact recovery returns the retained batch without inserting again.
+
+Actual private PostgreSQL acceptance passes8 tests/230 assertions in
+`/tmp/ossie-existing-finish-088-postgres-accepted.log`. Both targets are populated
+through real new capture/Finish before two captured actions are inserted. Existing
+units, title/summary, original assets and retained original History remain intact.
+Injected final owner failure rolls back every durable write. Successful Finish
+transfers media protection before releasing temporary capture claims. Exact retry
+does not duplicate persistence. A partial receipt tombstone retaining private batch
+data fails the real constraint; production expired-Project purge removes the payload.
+
+Required `bun run check` and final portal typecheck exit0 in
+`/tmp/ossie-existing-finish-088-workspace-final.log` and
+`/tmp/ossie-existing-finish-088-types-accepted.log`. Existing bundle-size advisories
+remain. Independent source review finds no blocking command defect. Catalog reads
+confirm all four owned Finish test schemas absent, and all four private media roots
+are absent. The first absence query used unsupported Bun array parameter encoding;
+the corrected parameterized IN query confirms teardown. No fixture is restarted.
+
+This proves the transaction command on real SQL, not live room lease acquisition,
+fanout, editor chronology or batch Undo. HTTP/UI existing Start/Finish admission
+remains gated until those integrate. The retained payload still requires strict
+shape validation before recovery enters a client or inverse command. No UI changes,
+public Link writes, publication, push or deployment occur in this checkpoint.
+
 ## First independent checkpoint
 
 Implement a shared Document capture insertion preparation kernel on encoded scratch state. Validate all1..200 reviewed inputs and exact visible Section previous/next gap before adding anything. Reuse captured Step payload grammar, add fresh managed nodes and ordered IDs together, preserve all pre-existing native identity/source, include hidden records in aggregate limits and validate final encoded/canonical bounds. Return the prepared state and inserted identities for the later atomic server receipt, not a claimed persisted outcome. No SQL/API/UI is wired by this checkpoint. Meaningful tests cover middle/end/empty gaps, rich native data preservation, changed/hidden gaps, malformed capture geometry/source and aggregate retained limits.

@@ -471,6 +471,17 @@ acceptance; the plan records exact fixture cleanup and bounded UI coverage.
 
 ## Existing-Draft capture choice preparation — slice088
 
+Current transaction checkpoint: existing-target Finish now persists an entire
+Document/Demo capture batch into the original saved Draft, reusing collaboration
+state, History, Audit, causal watermarks and media protection. Migration068 retains
+one actor/scope-bound batch source on the Finish receipt and strips it during
+Project purge. Real PostgreSQL tests cover populated targets, exact recovery,
+late rollback, source conservation and private receipt purge. The command requires
+the caller to reserve the original room tail; live fanout, strict batch receipt
+validation and single actor batch Undo remain required before HTTP/UI admission.
+See plan088 for current verification; historical preparation statements below
+describe the earlier checkpoints.
+
 [Plan088](../plans/088-existing-draft-capture.md) records fixed extension-authenticated discovery, exact-gap review and25-row parent/entry GET reads with protected broker response validation. They share current active Project/Content/Draft/session source checks and derive minimal labels/positions from authoritative encoded bytes. A page includes its preceding boundary; exact versions/parent/neighbors remain explicit, stale data never silently changes target and late protected-scope changes discard results. These reads write no authoring/capture state and prepare no legacy Guide bodies. The in-memory chooser consumes only these protected reads, copies exposed state/arguments, retires superseded work and requires explicit checked-row/gap review. Its returned descriptor grants no Start/Finish authority. Protected local recovery records prepare an optional exact destination binding with canonical equality, matching receipt/final Content checks and guarded legacy creation fallback. The prepared explicit Start grammar binds canonical scope/target/version/gap digests; mounted Start reuses the legacy parser and preserves prior operation hash bytes while still rejecting explicit destinations. The active source reader can now run inside an existing authenticated transaction; shared destination snapshot preparation also serves exact review, preserving copied labels, fences and gap/error rules. Neither function persists a frozen target. Prepared migration058 adds immutable destination type/exact bounded original JSON, with one-way expired unfinished erasure and finished Content identity checks; it has not run in PostgreSQL. Receipt decoding preserves legacy new responses, copies valid existing bindings and hides expired facts; cleanup prepares target erasure, and the new-only Finish rejects existing records. The reusable authenticated Start command now prepares exact source/gap freezing, parameterized session/create/Audit writes and scope/digest-bound original recovery in one transaction; mounted Start still admits only legacy new bodies. Demo parent/gap UI, existing public Start/Finish/atomic batch chronology and real SQL/native acceptance remain incomplete; these preparations do not enable that capture path.
 
 
