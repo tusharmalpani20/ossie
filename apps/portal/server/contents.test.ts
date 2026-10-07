@@ -3,7 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import sharp from "sharp";
 import type { SQL } from "bun";
-import { decodeDraft } from "@ossie/shared";
+import { createId, decodeDraft, type DocumentAnnotation } from "@ossie/shared";
 import { createHttpFixture, type Client } from "./http-test-fixture";
 import { createApi } from "./api";
 import { cleanupExpiredCaptures } from "./capture-maintenance";
@@ -11,7 +11,10 @@ import { purgeExpiredProjects } from "./project-maintenance";
 
 let fixture: ReturnType<typeof createHttpFixture>; let db: SQL; let root: string;
 beforeAll(async () => { root = await mkdtemp("/tmp/ossie-draft-"); fixture = createHttpFixture({ storageRoot: root }); await fixture.setup(); db = fixture.db; });
-afterAll(async () => { await fixture?.teardown(); if (root) await rm(root, { recursive: true, force: true }); });
+afterAll(async () => {
+  await fixture?.teardown(); if (root) await rm(root, { recursive: true, force: true });
+  console.info('Closed contents fixture:', JSON.stringify({ schema: fixture?.schema, storageRoot: root }));
+});
 const digest = (input: string) => createHash("sha256").update(input).digest("hex");
 async function extension(path: string, credential: string, body?: object) {
   const response = await fetch(`${fixture.origin}/api/extension${path}`, { method: body ? "POST" : "GET", headers: { Authorization: `Bearer ${credential}`, ...(body ? { "Content-Type": "application/json" } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
@@ -133,6 +136,101 @@ test("Document Finish uses reviewed order and atomically transfers assets to Dra
   }
   expect(await db`SELECT id FROM content_history WHERE content_id=${result.data.content.id}`).toHaveLength(1);
   expect(await db`SELECT id FROM audit_events WHERE target_id=${result.data.content.id}`).toHaveLength(1);
+});
+
+test("reviewed Document annotations persist ordered native marks and recover exactly without changing capture originals", async () => {
+  const { actor, projectId } = await setup("draft-finish-annotations");
+  const credential = await login(actor.client), second = await login(actor.client), saved = await capture(projectId, credential, "document", 3);
+  const marks: DocumentAnnotation[] = [
+    { id: createId(), type: "highlight", label: "  Research entry 🐙  ", x: .1, y: .2, width: .3, height: .2 },
+    { id: createId(), type: "arrow", label: "Follow this direction", x: .8, y: .7, endX: .2, endY: .1 },
+    { id: createId(), type: "box", label: "Outline the workspace", x: .5, y: .3, width: .2, height: .4 },
+    { id: createId(), type: "blur", label: "Appearance softening only", x: .2, y: .6, width: .2, height: .2 },
+  ];
+  const original = async () => ({
+    actions: await db`SELECT to_jsonb(a) row FROM capture_actions a WHERE session_id=${saved.id} ORDER BY id`,
+    assets: await db`SELECT to_jsonb(m) row FROM media_assets m WHERE project_id=${projectId} ORDER BY id`,
+    files: await Promise.all((await db`SELECT original_key,sha256 FROM media_assets WHERE project_id=${projectId} ORDER BY id`)
+      .map(async (row: { original_key: string; sha256: string }) => ({ digest: createHash("sha256").update(Buffer.from(await Bun.file(`${root}/${row.original_key}`).arrayBuffer())).digest("hex"), recordedDigest: row.sha256 }))),
+  });
+  const source = await original();
+  expect(source.files.every(file => file.digest === file.recordedDigest)).toBe(true);
+  const base = finishProposal(saved);
+  // Reverse two selected actions and exclude the third; marks belong to the
+  // action identity, not its original ordinal or today's thumbnail resolution.
+  const proposal = { ...base, actions: [
+    { ...base.actions[1]!, includeSourceLink: false, annotations: marks },
+    { ...base.actions[0]!, annotations: [] },
+  ] };
+  const path = `/capture-sessions/${saved.id}/finish`;
+  const results = await Promise.all([credential, second].map(token => extension(path, token, proposal)));
+  expect(results.map(result => result.status).sort()).toEqual([200, 201]);
+  const contentId = results[0].data.content.id as string;
+  expect(results[1].data.content.id).toBe(contentId);
+  const detail = await fixture.request(`/api/contents/${contentId}`, actor.client);
+  expect(detail.status).toBe(200);
+  const blocks = detail.data.draft.sections[0].blocks;
+  expect(blocks).toHaveLength(2);
+  expect(blocks[0]).toMatchObject({ assetId: saved.actions[1].asset.id, annotations: marks, sourceUrl: null });
+  expect(blocks[1]).toMatchObject({ assetId: saved.actions[0].asset.id, annotations: [] });
+  // Document marks are normalized; intrinsic dimensions belong to Media Assets.
+  expect((await db`SELECT width,height FROM media_assets WHERE id=${blocks[0].assetId}`)[0]).toEqual({ width: 33, height: 25 });
+  expect((await db`SELECT width,height FROM media_assets WHERE id=${blocks[1].assetId}`)[0]).toEqual({ width: 32, height: 24 });
+  const current = (await db`SELECT encoded_state,projection FROM content_drafts WHERE content_id=${contentId}`)[0];
+  const history = (await db`SELECT encoded_state,projection FROM content_history WHERE content_id=${contentId}`)[0];
+  expect(decodeDraft(new Uint8Array(current.encoded_state))).toEqual(detail.data.draft);
+  expect(current.projection).toEqual(detail.data.draft);
+  expect(history.projection).toEqual(detail.data.draft);
+  expect(Buffer.from(history.encoded_state)).toEqual(Buffer.from(current.encoded_state));
+  expect(await original()).toEqual(source);
+  expect(await db`SELECT asset_id FROM media_references WHERE reference_kind='capture' AND reference_id=${saved.id}`).toHaveLength(0);
+  for (const item of saved.actions.slice(0, 2)) {
+    expect((await db`SELECT reference_kind FROM media_references WHERE asset_id=${item.asset.id}`)
+      .map((row: { reference_kind: string }) => row.reference_kind).sort()).toEqual(["draft", "history"]);
+  }
+  expect(await db`SELECT asset_id FROM media_references WHERE asset_id=${saved.actions[2].asset.id}`).toHaveLength(0);
+  const durable = async () => ({
+    contents: await db`SELECT to_jsonb(c) row FROM contents c WHERE project_id=${projectId} ORDER BY id`,
+    draft: await db`SELECT to_jsonb(d) row FROM content_drafts d WHERE content_id=${contentId}`,
+    mediaReferences: await db`SELECT to_jsonb(r) row FROM media_references r WHERE asset_id IN (SELECT id FROM media_assets WHERE project_id=${projectId}) ORDER BY asset_id,reference_kind,reference_id`,
+    project: await db`SELECT revision,updated_at FROM projects WHERE id=${projectId}`,
+    history: await db`SELECT to_jsonb(h) row FROM content_history h WHERE project_id=${projectId} ORDER BY id`,
+    audit: await db`SELECT to_jsonb(a) row FROM audit_events a WHERE project_id=${projectId} ORDER BY id`,
+    receipt: await db`SELECT to_jsonb(o) row FROM capture_finish_operations o WHERE session_id=${saved.id}`,
+    capture: await db`SELECT to_jsonb(s) row FROM capture_sessions s WHERE id=${saved.id}`,
+  });
+  const sealed = await durable();
+  expect(sealed.contents).toHaveLength(1); expect(sealed.history).toHaveLength(1); expect(sealed.receipt).toHaveLength(1);
+  expect(await db`SELECT id FROM audit_events WHERE target_id=${contentId}`).toHaveLength(1);
+  const recovered = await extension(`/capture-sessions/${saved.id}/finish-operations/${proposal.operationId}`, second);
+  const replayed = await extension(path, second, proposal);
+  for (const result of [recovered, replayed]) {
+    expect(result.status).toBe(200);
+    expect(result.data.content).toEqual(results[0].data.content);
+    expect(result.data.captureSession).toEqual(results[0].data.captureSession);
+  }
+  const changed = { ...proposal, actions: [{ ...proposal.actions[0]!, annotations: marks.map((mark, i) => i ? mark : { ...mark, label: "Changed reviewed intent" }) }, proposal.actions[1]!] };
+  expect((await extension(path, credential, changed)).status).toBe(409);
+  expect(await durable()).toEqual(sealed); expect(await original()).toEqual(source);
+});
+
+test("reviewed Document annotations reject invalid marks and Demo fields before writing a Draft", async () => {
+  const { actor, projectId } = await setup("draft-annotations-invalid"), credential = await login(actor.client);
+  const saved = await capture(projectId, credential, "document", 1), base = finishProposal(saved);
+  const valid = { id: createId(), type: "highlight", label: "Workspace", x: .1, y: .1, width: .2, height: .2 };
+  const before = await db`SELECT to_jsonb(s) row FROM capture_sessions s WHERE id=${saved.id}`;
+  for (const annotations of [[{ ...valid, label: "   " }], [{ ...valid, x: .9 }], [valid, valid], [{ ...valid, type: "redact" }]]) {
+    const proposal = { ...base, operationId: crypto.randomUUID(), actions: [{ ...base.actions[0]!, annotations }] };
+    expect((await extension(`/capture-sessions/${saved.id}/finish`, credential, proposal)).status).toBe(422);
+  }
+  const demo = await capture(projectId, credential, "demo", 1), demoBase = finishProposal(demo, "demo");
+  expect((await extension(`/capture-sessions/${demo.id}/finish`, credential,
+    { ...demoBase, actions: [{ ...demoBase.actions[0]!, annotations: [] }] })).status).toBe(422);
+  expect(await db`SELECT to_jsonb(s) row FROM capture_sessions s WHERE id=${saved.id}`).toEqual(before);
+  expect(await db`SELECT id FROM contents WHERE project_id=${projectId}`).toHaveLength(0);
+  expect(await db`SELECT id FROM content_history WHERE project_id=${projectId}`).toHaveLength(0);
+  expect(await db`SELECT id FROM capture_finish_operations WHERE project_id=${projectId}`).toHaveLength(0);
+  expect(await db`SELECT id FROM audit_events WHERE project_id=${projectId} AND operation='capture.session.finished'`).toHaveLength(0);
 });
 
 test("Demo Finish stores intrinsic image geometry and accessible next/Finish guide hotspots", async () => {

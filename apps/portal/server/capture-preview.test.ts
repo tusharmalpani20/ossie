@@ -30,7 +30,7 @@ async function capture(projectId: string, credential: string) {
   const sessionId = started.data.captureSession.id as string;
   const original = await sharp({ create: { width: 800, height: 600, channels: 4, background: "purple" } }).png().toBuffer();
   const body = new FormData(); body.set("screenshot", new File([original], "synthetic.png", { type: "image/png" }));
-  body.set("metadata", JSON.stringify({ instruction: "Click button", pageTitle: "Synthetic", sourceUrl: "https://example.test/path", viewport: { width: 800, height: 600 }, click: { x: 0.5, y: 0.5 }, target: { tag: "button", role: "button" }, capturedAt: new Date().toISOString() }));
+  body.set("metadata", JSON.stringify({ instruction: "Click button", pageTitle: "Synthetic", sourceUrl: "https://example.test/path", viewport: { width: 1024, height: 768 }, click: { x: 0.5, y: 0.5 }, target: { tag: "button", role: "button" }, capturedAt: new Date().toISOString() }));
   const saved = await fetch(`${fixture.origin}/api/extension/capture-sessions/${sessionId}/actions/${crypto.randomUUID()}`, { method: "POST", headers: { Authorization: `Bearer ${credential}` }, body }); expect(saved.status).toBe(201);
   const result = await saved.json();
   const path = `/api/extension/capture-sessions/${sessionId}/actions/${result.action.id}/thumbnail`;
@@ -42,6 +42,8 @@ test("initiating author receives only the generated bounded private WebP derivat
   const { actor, projectId, credential } = await setup("preview-contract"), saved = await capture(projectId, credential);
   const response = await preview(saved.path, credential);
   expect(response.status).toBe(200); expect(response.headers.get("Content-Type")).toBe("image/webp");
+  expect(response.headers.get("X-Ossie-Source-Width")).toBe("800");
+  expect(response.headers.get("X-Ossie-Source-Height")).toBe("600");
   expect(response.headers.get("Cache-Control")).toBe("no-store"); expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
   const bytes = Buffer.from(await response.arrayBuffer()); expect(bytes.byteLength).toBeLessThanOrEqual(512 * 1024); expect(bytes.equals(saved.original)).toBe(false);
   expect(await sharp(bytes).metadata()).toMatchObject({ format: "webp", width: 480, height: 360 });
@@ -64,6 +66,7 @@ test("cookie/Bearer, initiating actor, session/action and original-origin bounda
   expect((await preview(saved.path, credential, { Origin: "https://untrusted.test" })).status).toBe(403);
   const trusted = await preview(saved.path, credential, { Origin: `chrome-extension://${"a".repeat(32)}` });
   expect(trusted.status).toBe(200); expect(trusted.headers.get("Access-Control-Allow-Origin")).toBe(`chrome-extension://${"a".repeat(32)}`);
+  expect(trusted.headers.get("Access-Control-Expose-Headers")).toBe("X-Ossie-Source-Width, X-Ossie-Source-Height");
   await db`UPDATE capture_sessions SET origin='https://another-instance.test' WHERE id=${saved.sessionId}`;
   expect((await preview(saved.path, credential)).status).toBe(404);
 });
