@@ -21,9 +21,10 @@ image review/recents and existing-Draft Finish remain separate.
 confirmed-action True Redaction. Actor-owned exact receipts bind one original
 Capture Session/action/source and a pixel-removing derivative. Private derivative
 thumbnails and both new/existing Finish input resolution accept only that receipt,
-with original action/media identities preserved. The installed extension review
-controls do not yet select these copies. This
-server foundation does not complete review-time redaction or retake.
+with original action/media identities preserved. Production review controls now
+mount explicit region/confirmation, exact Check, verified derivative preview and
+separate Use redacted copy. Installed Chrome acceptance remains required; Retake
+remains separate.
 
 The same slice now prepares strict optional capture-local redaction recovery,
 frozen Finish references and fixed Create/Check/private-preview transport methods.
@@ -35,7 +36,14 @@ cannot stop a replacement recording. Production broker dispatch accepts only exa
 popup/side-panel messages, pairs authority with protected capture reads before and
 after work, and withholds results after credential or capture replacement. The
 original capture Project remains authoritative even when the chooser changes.
-Review controls remain unfinished; no review control can select a copy. The server additionally serializes exact Check behind its
+Review selection freezes the optional exact operation reference for both kinds
+and destinations; changing image choice invalidates prior Finish/destination
+review. Pending outcomes lock the area and Finish; whole-capture Discard remains
+available offline. Definite access loss masks private previews, and connection
+expiry retires review without depending on polling. Actual-component browser
+regressions and required workspace checks pass; composed controlled-transport
+acceptance is recorded in plan111 separately from real SQL/live-service proof.
+The server additionally serializes exact Check behind its
 original streamed request body, with a reproduced real SQL regression and fix.
 
 [Slice110](../plans/110-capture-review-annotations.md) carries ordered Document
@@ -49,8 +57,9 @@ controls, local Undo/Redo, required mark labels and explicit Apply/Cancel; Finis
 includes copied applied marks and confirms their count. Review edits remain local
 until Finish and are discarded on reload/reopening. Synthetic mounted browser
 checks pass; authenticated HTTP/PostgreSQL annotation Finish/recovery and original
-media conservation also pass in plan110. Installed-extension acceptance, True Redaction and retake
-remain. This does not complete extension image review.
+media conservation also pass in plan110. Capture True Redaction is mounted in
+plan111. Installed-extension acceptance and Retake remain. This does not complete
+extension image review.
 The private thumbnail response additionally supplies bounded original image
 dimensions for drawing controls. Transport preserves them separately
 from resized WebP bytes; older-server omission remains view-compatible. Portal

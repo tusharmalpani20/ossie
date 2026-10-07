@@ -2,7 +2,7 @@
 
 Updated 2026-10-08. Specifications and Doop frames remain targets unless listed here with runtime evidence.
 
-## Capture True Redaction server foundation — slice111
+## Capture True Redaction — slice111
 
 Source-bound canonical proposals and strict receipt validation are implemented.
 The extension-authenticated server creates an immutable pixel-removing capture
@@ -16,13 +16,18 @@ Protected storage/transport and controller restart recovery are implemented with
 modeled tests: durable intent before POST, exact GET-only recovery, receipt/digest
 acceptance, pending-work gates and selected Finish reference cleanup. The extension
 broker now dispatches exact trusted Create/Check/derived-preview messages with
-paired authority/record fences. Review UI remains pending,
-as do mounted editor/installed-extension and wider release acceptance. Real
+paired authority/record fences. Production review now mounts source-relative
+area drawing, explicit Create/Check and separately verified derivative selection;
+changing selection invalidates earlier Finish/destination review. Actual-component
+browser regressions pass15/70 and required workspace checks pass. Controlled
+composed browser checks are recorded separately in plan111. Installed-extension
+and wider release acceptance remain. Real
 existing-Draft Document/Demo HTTP/live-service checks now verify exact derivative
 selection, retained media/history, replay and peer-preserving guarded batch inverses.
-Migration071 has disposable-schema evidence; no deployment or full-application
-completion is claimed. Earlier True Redaction target statements still apply to
-the installed extension review flow.
+Migration071 has disposable-schema evidence and is applied to the approved local
+database after a private validated backup; all90 original table rows remain
+unchanged. No deployment or full-application completion is claimed. Earlier
+unmounted statements describe previous checkpoints.
 
 The [current requirement/code audit](implementation-audit-2026-10-06.md) separates
 built paths, missing functionality and pending acceptance. It supersedes informal

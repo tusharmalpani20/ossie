@@ -2,23 +2,27 @@
 
 Implementation plans for the new Ossie live here. The initial project setup is intentionally small; feature plans will be written against the new product model.
 
-## Capture True Redaction server foundation — slice111
+## Capture True Redaction — slice111
 
 [Plan111](111-capture-true-redaction.md) records strict source-bound proposals,
 actor-owned derivative receipts, protected preview, Finish input resolution and
 capture-owned bounded retention. Real authenticated HTTP/PostgreSQL tests verify
 new Document/Demo selection, exact replay, pixels, immutable source conservation,
-rollback file cleanup and expiry/protected asset behavior. Existing-Draft resolution
-is wired through shared inputs; its redaction-specific live-service acceptance is
-pending. Extension broker/UI, frozen recovery and installed capture remain targets.
-Migration071 is tested only in disposable schemas; commits remain local.
+rollback file cleanup and expiry/protected asset behavior. Existing-Draft real
+SQL/live-service acceptance verifies selected derivatives and peer-preserving
+guarded batch inverses. Protected controller/broker/recovery and production copy
+review controls are now mounted. Actual-component browser15/70 and required
+workspace checks pass; composed modeled-transport evidence is separated in plan111.
+Installed capture acceptance remains pending. Migration071 is tested in disposable
+schemas and applied to the approved local database after private backup with all
+original rows unchanged. Commits remain local.
 
 The continuation prepares strict bounded recovery storage, immutable Finish
 references and fixed redaction transport with late authority checks. Root native
 client checks pass81/947; required checks pass. A reproduced streamed-body false
 absence is corrected and the full server cohort passes12/433. These primitives
-remain unmounted in the production controller/broker/UI; plan111 records exact
-scope and the next runtime composition. Main migration ledger remains70.
+are now composed through the production controller/broker/UI; plan111 records exact
+scope and acceptance limits. Main migration ledger is71.
 
 ## Demo Text notes — slice102 (persistence acceptance pending)
 

@@ -306,3 +306,44 @@ every original public application table. New receipt/derivative tables are empty
 Evidence: `/tmp/ossie-redaction111-local-backup.log` and
 `/tmp/ossie-redaction111-local-upgrade.log`. No application maintenance, deployment
 or media deletion ran. Earlier main-ledger70 statements describe prior checkpoints.
+
+## Production review composition
+
+Local `a9520ab` wires both-kind new/existing review to the copy workbench, exact
+derived preview and frozen Finish operation references. Explicit image selection
+invalidates prior Finish and existing-gap review; Use original omits the reference.
+Exact restart Check keeps the workbench mounted for explicit recovered selection
+or preserves the candidate for reviewed retry after confirmed absence. Definite
+redaction access loss clears the private parent review and requests connection
+refresh; the original durable recovery remains. A deadline timer retires expired
+private review without a poll or new parent props. Pending-sign-in/exchange/signout
+states also withhold it. Whole-capture Discard copy includes retained derivatives.
+
+The bounded `/tmp/ossie-capture-composed-111` fixture mounts real CaptureControls,
+CaptureReview, CaptureRedaction, shared CropStage, CaptureController and
+CaptureStorage. It models typed transport and the runtime adapter: this is not
+production-background, installed Chrome permission or SQL acceptance. Native
+Chromium checks pass new/existing Document/Demo Create→explicit select→frozen
+Finish, destination recheck, original selection omission, unknown exact GET,
+restart without original preview, definite422/GET absence and reviewed retry,
+command/derived-preview403 masking, real deadline/signout retirement and explicit
+offline whole-capture Discard. Intent is durable before POST; Check adds no POST.
+ArrowRight moves one source pixel (1/1200 within floating-point tolerance).
+
+Root inspected final420/320 confirmation/success and narrow focused action
+screenshots against the previously inspected capture-specific Doop references.
+Native Tab scrolls narrow Edit/Create/Cancel above the sticky footer: observed
+bounds398–442,452–496 and464–508 with footer700. Use copy is452–496. The full
+confirmation requires normal scrolling; top-aligned screenshots alone do not
+prove action visibility. Scoped workbench axe reports zero violations/incomplete
+checks; this does not claim full review/App-shell/all-theme/zoom/touch accessibility.
+Driver inputs, browser transcript and synthetic screenshots remain in that owned
+temporary evidence directory. Early no-dispatch click and stale-label timeouts
+are harness observations excluded from production failure claims; final native
+focus/Enter/Tab paths are verified. No publication or installed recording occurs.
+
+Final composed proof: `/tmp/ossie-capture-composed-111/proof.md`. Its owned named
+browser closes and server handle90192 terminates exit130; root independently
+confirms listener43872 absent. The user browser is untouched. Native installed
+recording/permissions/restart, full theme/zoom/touch/accessibility and broader
+release acceptance remain required. All checkpoints remain local.

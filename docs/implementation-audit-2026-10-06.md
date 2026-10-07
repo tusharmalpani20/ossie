@@ -45,6 +45,18 @@ checks. It does not mean all states, themes, integrations or deployment are acce
 Missing historical artifacts reduce confidence in verification; they do not erase
 code that is present and mounted. This audit starts no application/SQL/browser.
 
+2026-10-08 capture update: plan088 now mounts both-kind existing Start/Finish and
+one guarded inserting-actor batch Undo/Redo, with real SQL/live-room and mounted
+editor evidence. Plan111 mounts capture True Redaction Create/Check/private
+preview and explicit selection through protected recovery; actual-component
+browser15/70, real server12/433 and existing-Draft live-service2/126 checks pass.
+Composed modeled-transport acceptance remains distinct from installed Chrome
+permission/recording/restart acceptance. Retake and broader image-review/release
+checks remain. This supersedes the old disabled/new-only and missing-redaction
+descriptions below for those bounded paths. The approved populated local database
+is now071; validated private backup and unchanged original row hashes across90
+application tables are recorded in plan111. No complete-project percentage follows.
+
 ## What is built
 
 | Area | Current evidence | Remaining acceptance limits |
