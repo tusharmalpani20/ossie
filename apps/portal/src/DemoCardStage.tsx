@@ -22,11 +22,12 @@ export function DemoCardStage({screen,onReady,selectedGuideId,onSelectGuide,play
  return <section className="demo-card-stage" aria-labelledby={heading}>
   <h2 id={heading}>{screen.title}</h2>
   <div className="demo-card-stage-body"><DocumentBodyRenderer body={screen.body}/></div>
+  {url&&<div className="demo-card-external-destination"><p>External destination · Opens a new tab</p><p>Destination: {url}</p></div>}
   {!playback&&!onSelectGuide?<span className={buttonVariants({variant:action.style==='neutral'?'neutral':'default'})}>{action.title}</span>:<Button variant={action.style==='neutral'?'neutral':'default'} disabled={disabled}
-   aria-label={action.accessibleText} aria-pressed={playback?undefined:selectedGuideId===action.id}
+   aria-label={url?`${action.accessibleText} · Opens a new tab`:action.accessibleText} aria-pressed={playback?undefined:selectedGuideId===action.id}
    onFocus={select} onClick={url?select:playback?()=>playback.onActivate(action.id):select}
    {...(url?{nativeButton:false,render:<a href={disabled?undefined:url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"/>}:{})}>
-   {action.title}{url&&<span className="sr-only"> · Opens a new tab</span>}
+   {action.title}
   </Button>}
  </section>;
 }

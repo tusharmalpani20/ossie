@@ -7,5 +7,7 @@
 }
 .demo-card-stage h2 {font-size:clamp(1.5rem,3vw,2.25rem); line-height:1.15; margin:0; font-family:var(--font-display); font-weight:700;}
 .demo-card-stage-body {width:100%;}
+.demo-card-external-destination {width:100%; display:grid; gap:.25rem;}
+.demo-card-external-destination p:first-child {color:var(--muted-ink);}
 .demo-card-stage button,.demo-card-stage>a,.demo-card-stage>span {max-width:100%; min-height:44px; white-space:normal; height:auto;}
 @media(max-width:640px) {.demo-card-stage {min-height:12rem; gap:1rem;}}
