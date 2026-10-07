@@ -647,8 +647,11 @@ implemented and verified with synthetic PostgreSQL and authenticated sockets.
 Actor-owned receipt reads and fresh actor-only notifications now prepare editor
 intake; peers receive the shared Draft delta without another author's receipt or
 notification. Exact retry and cold reconnect do not create duplicate notifications.
-HTTP/extension admission, one-entry editor chronology and actual portal/installed
-extension acceptance remain pending. [Plan088](../plans/088-existing-draft-capture.md)
+Portal receipt/inverse HTTP now passes composed real database/socket acceptance.
+One-entry chronology and exact GET-only inverse recovery are implemented and tested
+with real Yjs/modelled transport. Provider receipt intake and recovery controls are
+still unmounted; existing capture HTTP/extension admission and actual portal/
+installed-extension acceptance remain pending. [Plan088](../plans/088-existing-draft-capture.md)
 records bounded evidence; earlier preparation statements below are historical.
 
 Local `d9b4841` implements only shared Document batch preparation at an exact visible Section gap. It uses scratch encoded state, preserves existing native containers and payloads, counts retained hidden records and rejects final size overflow as a whole batch. Focused insertion/original Draft tests17/122 and required typecheck/build pass; independent source review finds no concrete defect. No extension/server Finish or database mutation is wired, and generated identities must be frozen by the eventual operation receipt. Demo continuation and active-editor batch Undo questions remain pending. Both-kind capture delivery, matching design states, live collaboration/extension acceptance and source/media proofs remain required; see [plan088](../plans/088-existing-draft-capture.md).

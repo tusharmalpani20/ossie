@@ -487,7 +487,14 @@ stateless notification only to open authenticated connections for the inserting
 actor, after enqueuing its durable native delta. Existing outgoing authorization
 still governs delivery. Cold Finish, exact replay and inverses send no new event.
 The notification grants no authority; editors must retrieve the private receipt.
-Single actor batch history intake remains required before HTTP/UI admission.
+Portal source and inverse HTTP routes now admit exact private reads/actions through
+body/status serialization. One batch chronology entry can be reserved before its
+private source arrives; it retains the original source and latest own inverse UUID,
+deduplicates notices and preserves native action order and the100-action bound.
+The two-kind inverse controller performs one frozen POST and exact GET-only unknown
+recovery with strict receipt/saved-state checks. Provider intake and recovery
+controls are not mounted yet. Existing capture Start/Finish HTTP/UI admission
+remains gated pending that integration and native acceptance.
 The shared batch inverse preparer now validates original contiguous gaps, full
 retained payloads and managed Screen/Guide ownership, then hides/restores the whole
 unit on scratch state while retaining every native container. Demo guards inspect
@@ -498,8 +505,8 @@ receipt result. Migration069 strips private inverse fields on purge. Real SQL
 checks include both-kind round trips, concurrent retry, final owner rollback and
 production equal-value native peer barriers. Room delivery now uses the shared
 tail, lifecycle pin and lease, with two-socket checks for both content kinds.
-HTTP delivery and actor history intake remain required; the scratch preparer
-grants no authority.
+Mounted actor history intake and existing capture admission remain required; the
+scratch preparer grants no authority.
 See plan088 for current verification; historical preparation statements below
 describe the earlier checkpoints.
 
