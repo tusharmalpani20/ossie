@@ -1,12 +1,12 @@
 import { CaptureController } from "./capture-controller";
-import { CaptureStorage, CaptureStorageError, CAPTURE_STORAGE_KEY, validateCaptureRecord } from "./capture-storage";
+import { CaptureStorage, CaptureStorageError, CAPTURE_STORAGE_KEY, validateCaptureRecord, sameCaptureScope } from "./capture-storage";
 import { CapturePageError } from "./capture-page";
-import { CaptureTransport, CaptureError } from "./capture-transport";
-import type { CaptureScope } from "./capture-types";
+import { CaptureTransport, CaptureError, captureId, operationId } from "./capture-transport";
+import type { CaptureRecord, CaptureScope } from "./capture-types";
 import type { ConnectionState, Organization, Project, CollectionPage } from "./extension-types";
 import { instanceHostPermission, normalizeInstanceOrigin } from "./instance-origin";
 import { validateCaptureDestination, validateCaptureDestinationCollection, validateCaptureDestinationReview, validateCaptureFinishDestinationReview,
-  validateCaptureTarget, validateCaptureParentPage, validateCaptureEntryPage, validateRecentContents,
+  validateCaptureRedactionProposal, type CaptureRedactionProposal, validateCaptureTarget, validateCaptureParentPage, validateCaptureEntryPage, validateRecentContents,
   type CaptureTarget, type CaptureDestination, type CaptureDestinationCollectionQuery } from "@ossie/shared";
 
 type Handoff = { verifier: string; credential: string; challenge: string; credentialDigest: string; exchangeUnknown: boolean };
@@ -312,6 +312,74 @@ async function refreshCaptureShortcut() {
     capture.setShortcut(commands?.find(item => item.name === "pause-capture")?.shortcut || null);
   } catch { capture.setShortcut(null); }
 }
+type RedactionCommand = { action: "captureCreateRedaction"; captureSessionId: string; proposal: CaptureRedactionProposal }
+  | { action: "captureCheckRedaction"; captureSessionId: string }
+  | { action: "capturePreview"; captureSessionId: string; actionId: string; redactionOperationId: string };
+function redactionCommand(args: Record<string, unknown>): RedactionCommand {
+  const fields = args.action === "captureCreateRedaction" ? ["action", "captureSessionId", "proposal"]
+    : args.action === "captureCheckRedaction" ? ["action", "captureSessionId"] : ["action", "captureSessionId", "actionId", "redactionOperationId"];
+  const prototype = Object.getPrototypeOf(args), descriptors = Object.getOwnPropertyDescriptors(args);
+  if ((prototype !== Object.prototype && prototype !== null) || Reflect.ownKeys(args).length !== fields.length
+    || fields.some(key => !descriptors[key]?.enumerable || !("value" in descriptors[key]!)) || !captureId(args.captureSessionId))
+    throw new BrokerError("Use the original capture and redaction proposal.", 422);
+  if (args.action === "captureCreateRedaction") {
+    try { return { action: args.action, captureSessionId: args.captureSessionId, proposal: validateCaptureRedactionProposal(args.proposal) }; }
+    catch { throw new BrokerError("Use a valid confirmed redaction proposal.", 422); }
+  }
+  if (args.action === "captureCheckRedaction") return { action: args.action, captureSessionId: args.captureSessionId };
+  if (!captureId(args.actionId) || !operationId(args.redactionOperationId)) throw new BrokerError("Choose the original redaction preview.", 422);
+  return { action: "capturePreview", captureSessionId: args.captureSessionId, actionId: args.actionId, redactionOperationId: args.redactionOperationId.toLowerCase() };
+}
+async function redactionSnapshot() {
+  // Read authority and its protected recovery item together, including after the controller's own save.
+  const values = await chrome.storage.local.get([storageKey, CAPTURE_STORAGE_KEY]);
+  return { connection: authorityOverlay ? structuredClone(authorityOverlay) : storedConnection(values[storageKey]),
+    record: values[CAPTURE_STORAGE_KEY] === undefined ? null : validateCaptureRecord(values[CAPTURE_STORAGE_KEY]) };
+}
+function redactionAuthority(connection: StoredConnection, record: CaptureRecord) {
+  const auth = requireSignedIn(connection);
+  if (connection.handoff || !connection.sessionExpiresAt || !(Date.parse(connection.sessionExpiresAt) > Date.now())
+    || connection.instance!.id !== record.scope.instanceId || auth.origin !== record.scope.origin || connection.user!.id !== record.scope.actorId)
+    throw new BrokerError("Sign in as the original capture author at its original instance.", 401);
+  return auth.credential;
+}
+async function redactionAction(command: RedactionCommand) {
+  try {
+    const original = await redactionSnapshot(), record = original.record;
+    if (!record?.serverReceipt || record.serverReceipt.id !== command.captureSessionId) throw new BrokerError("This original capture is unavailable.", 409);
+    const credential = redactionAuthority(original.connection, record);
+    if (command.action !== "captureCheckRedaction") {
+      if (!(Date.parse(record.serverReceipt.recoveryDeadline) > Date.now()) || !["active", "paused"].includes(record.serverReceipt.state)
+        || record.localState === "recording" || record.pendingAction || record.finish || record.saved || record.redaction?.pending)
+        throw new BrokerError("Resolve the original capture before reviewing redaction.", 409);
+      if (command.action === "capturePreview" && !record.redaction?.results.some(item => item.operationId === command.redactionOperationId
+        && item.captureSessionId === command.captureSessionId && item.actionId === command.actionId))
+        throw new BrokerError("This confirmed redaction preview is unavailable.", 404);
+    }
+    const result = command.action === "captureCreateRedaction" ? await capture.createRedaction(command.captureSessionId, command.proposal)
+      : command.action === "captureCheckRedaction" ? await capture.checkRedaction(command.captureSessionId)
+      : await capture.preview(command.actionId, command.redactionOperationId);
+    const current = await redactionSnapshot(), latest = current.record;
+    if (!latest || redactionAuthority(current.connection, latest) !== credential || latest.createOperationId !== record.createOperationId
+      || latest.serverReceipt?.id !== command.captureSessionId || !sameCaptureScope(record.scope, latest.scope))
+      throw new BrokerError("The original capture changed before this result was confirmed.");
+    if (command.action === "capturePreview") {
+      if (JSON.stringify(latest) !== JSON.stringify(record)) throw new BrokerError("The original capture changed during preview.");
+    } else {
+      const state = result as import("./capture-ui-types").CaptureState;
+      if (!state || JSON.stringify(state.scope) !== JSON.stringify(latest.scope) || JSON.stringify(state.session) !== JSON.stringify(latest.serverReceipt)
+        || JSON.stringify(state.redaction) !== JSON.stringify(latest.redaction) || state.pending !== !!latest.pendingAction
+        || state.finishUnknown !== !!latest.finish || JSON.stringify(state.saved) !== JSON.stringify(latest.saved) || state.error !== latest.error
+        || state.status !== (latest.finish ? "finalizing" : !latest.serverReceipt ? "starting" : latest.localState === "recording" ? "paused" : latest.localState))
+        throw new BrokerError("The original capture changed before this result was confirmed.");
+    }
+    return result;
+  } catch (failure) {
+    // Private network/storage diagnostics never cross the worker boundary.
+    throw new BrokerError("The original redaction result could not be confirmed. Check this capture again.",
+      failure instanceof BrokerError || failure instanceof CaptureError ? failure.status : 0);
+  }
+}
 async function captureAction(args: Record<string, unknown>, sender: chrome.runtime.MessageSender) {
   switch (args.action) {
     case "captureDestinations": return captureDestinations(args);
@@ -428,12 +496,20 @@ function reply(job: Promise<unknown>, respond: (value: unknown) => void) {
 chrome.runtime.onMessage.addListener((message: unknown, sender, respond) => {
   if (!message || typeof message !== "object" || sender.id !== chrome.runtime.id) { respond({ok:false,error:"This action must come from the Ossie extension."}); return false; }
   const args = message as Record<string, unknown>;
+  const action = Object.getOwnPropertyDescriptor(args, "action");
+  if (!action || !("value" in action) || typeof action.value !== "string") { respond({ok:false,error:"Use a valid extension action.",status:422}); return false; }
   if (args.action === "captureHeartbeat" || args.action === "captureEvent") {
     const job:Promise<unknown> = args.action === "captureHeartbeat" ? ready.then(() => capture.heartbeat(sender,args.nonce)) : ready.then(() => capture.event(message as import("./capture-types").CapturePageEvent,sender)).then(() => ({accepted:true}));
     reply(job,respond);return true;
   }
   const allowedUrls=[chrome.runtime.getURL("popup.html"),chrome.runtime.getURL("sidepanel.html")];
   if (!sender.url || !allowedUrls.includes(sender.url.split("?")[0]!.split("#")[0]!)) { respond({ok:false,error:"This action must come from the Ossie extension."});return false; }
+  if (args.action === "captureCreateRedaction" || args.action === "captureCheckRedaction" || args.action === "capturePreview" && "redactionOperationId" in args) {
+    // Copy the exact proposal synchronously, before readiness or storage can yield.
+    try { const command = redactionCommand(args); reply(ready.then(() => redactionAction(command)), respond); }
+    catch (failure) { reply(Promise.reject(failure), respond); }
+    return true;
+  }
   if (typeof args.action === "string" && args.action.startsWith("capture")) {
     // Local Pause and state reads never wait for the authentication/network queue.
     reply(ready.then(()=>captureAction(args,sender)),respond);return true;
