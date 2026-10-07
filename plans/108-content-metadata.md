@@ -94,3 +94,47 @@ warnings remain. No live room, database, browser or UI was started/changed here.
 Live metadata admission remains closed. Reviewed Save integration, native
 ownership/peer round-trip guards, audit, UI, cover/icon/media and publication/
 export language presentation remain required.
+
+## Live source admission and reviewed Apply
+
+The temporary blanket metadata freeze is now deliberately replaced by ordinary
+native editing admission, consistent with existing title/summary and Step-source
+coediting. Canonical comparison allows locale/string tag values while retaining
+cover/icon/Section/block/media structure. Raw native comparison keeps the original
+tags container. Authoritative scratch decoding rejects invalid merged duplicate
+or21tag state before persistence. Locale/tag edit-away/back is a supported native
+effect; it is no longer claimed to be refused at raw admission. Client review,
+rather than a value-only comparison, detects those changes before Apply.
+
+The action is mounted on the existing collaboration hook. Reviews copy Content,
+generation, literal values, locale winning Item, tags field/container and normalized
+live/deleted list runs. Apply compares that scope synchronously, requiring the
+current ready authorized room, no unsynced updates/common pending/unknown action or
+busy history, and dispatches through the isolated actor command plus existing
+provider flush. Unrelated peer title edits do not stale metadata review. Actual
+native Undo/Redo admission retains the list container; existing inverse preflight
+continues to refuse duplicate/limit collisions. No separate semantic metadata
+receipt or SQL watermark is added; existing structural causal barriers remain.
+
+Existing atomic state/projection/history/Audit persistence now receives additive
+documentLocale/documentTags booleans only for changed literal values. Legacy
+unchanged summaries omit those keys; no locale/tag labels enter general summaries.
+Canonical-equal native effects keep the existing generic Draft-edited summary.
+Doop history populated desktop QTmmI37M0y and narrow vYM0kpx3Gk were actually
+screenshot inspected; these are history anatomy references, not a new metadata
+form or runtime browser acceptance.
+
+Meaningful admission RED1pass/2fail precedes the new admission. Final focused
+native admission/record guards/history/source/local editing and reviewed action
+checks pass66tests/344assertions in /tmp/ossie-metadata108-live-focused.log.
+Their real Yjs inverse/merge checks and provider-interface action checks are not
+SQL, socket or HTTP persistence proof. No application/SQL/browser fixture was
+started. Metadata form, native runtime acceptance, cover/icon/media and language
+presentation in readers/exports still remain.
+
+After the requested pause, the former process handle and /tmp logs were absent.
+Fresh isolated checks on7October pass66tests/344assertions in
+/tmp/ossie-metadata108-resume-focused.log, and required bun run check exits0 in
+/tmp/ossie-metadata108-resume-workspace.log. No old fixture or SQL acceptance was
+restarted. Independent read-only review found no material source gate/history/
+identity issue; browser-visible metadata authoring is still pending.

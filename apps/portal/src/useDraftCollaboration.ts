@@ -14,6 +14,7 @@ import { DraftDemoCtaController } from "./draft-demo-cta-controller";
 import { createDraftDemoCtaActions } from "./draft-demo-cta-actions";
 import { DraftDemoScreenReplacementController } from "./draft-demo-screen-replacement-controller";
 import { createDraftStepSourceActions } from "./draft-step-source-actions";
+import { createDraftMetadataActions } from "./draft-metadata-actions";
 import { createDraftDemoScreenReplacementActions } from "./draft-demo-screen-replacement-actions";
 import { createDraftDemoGuideActions } from "./draft-demo-guide-actions";
 import { DraftDemoGuideController } from "./draft-demo-guide-controller";
@@ -124,6 +125,7 @@ export function useDraftCollaboration(
     stale: boolean;
     check: () => Promise<void>;
     nativeSourceReady: () => boolean;
+    nativeMetadataReady: () => boolean;
   } | null>(null);
   const access = useRef(onAccessLost);
   access.current = onAccessLost;
@@ -554,6 +556,7 @@ export function useDraftCollaboration(
     ));
     runtime.current = {
       nativeSourceReady: () => active && connected && synced && authorityConfirmed && !invalidLabels && !error,
+      nativeMetadataReady: () => active && connected && synced && authorityConfirmed && !invalidLabels && !error,
       content: receipt.content,
       doc,
       provider,
@@ -718,6 +721,7 @@ export function useDraftCollaboration(
     },
     ...createDraftCreationActions(() => runtime.current),
     ...createDraftStepSourceActions(() => runtime.current),
+    ...createDraftMetadataActions(() => runtime.current),
     ...createDraftDemoScreenActions(() => runtime.current),
     ...createDraftDemoScreenReplacementActions(() => runtime.current),
     ...createDraftDemoChapterActions(() => runtime.current),

@@ -47,11 +47,14 @@ code that is present and mounted. This audit starts no application/SQL/browser.
 4. **Demo welcome/finish card authoring.** Generic Finish playback exists; an authored
    optional card model and ordinary editor creation controls do not.
 5. **Content metadata.** Slice108 adds bounded saved-native Document locale/tag
-   decoding and independent duplication, retaining defaults `en`/empty tags and
-   rejecting raw metadata writes, including canonical-equal ownership changes.
+   decoding and independent duplication, retaining defaults `en`/empty tags.
    Atomic local expected-source editing and actor grouping now have native inverse
    preflight checks for valid peers and duplicate/tag-limit refusal. Live reviewed
-   editing/persistence, history integration and UI remain unfinished; cover/icon
+   Apply and native admission now integrate with the collaboration hook and existing
+   atomic history/Audit persistence. Original tags container and other structure
+   remain guarded; native ownership reviews reject peer changes, including equal
+   values and round trips. Actual database/socket acceptance and the metadata form
+   remain unfinished; cover/icon
    and Demo cover are still fixed null. Working title/summary already exist. PDF's
    title cover-page option is a different implemented feature.
 Organization home (plan106) and Project home (plan107) now mount authorized totals,
