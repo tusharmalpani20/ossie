@@ -57,7 +57,7 @@ export async function buildDocumentMarkdownArchive(
   const files: Record<string, Uint8Array> = {};
   const assets = new Map(input.assets.map(asset => [asset.id, asset]));
   const paths = new Map<string, string>();
-  const referenced = new Set(input.draft.sections.flatMap(section => section.blocks.flatMap(block => block.type === "gif" ? [block.assetId] : block.type === "step" && block.assetId ? [block.assetId] : [])));
+  const referenced = new Set([...(input.draft.cover ? [input.draft.cover.assetId] : []), ...input.draft.sections.flatMap(section => section.blocks.flatMap(block => block.type === "gif" ? [block.assetId] : block.type === "step" && block.assetId ? [block.assetId] : []))]);
   const inputBytes = Buffer.byteLength(JSON.stringify(input.draft), "utf8") + input.assets.reduce((sum, asset) => sum + asset.bytes.byteLength, 0);
   if (input.assets.length > limits.maxAssets || assets.size !== input.assets.length || inputBytes > limits.maxInputBytes) throw new DocumentExportLimitError();
   if (referenced.size !== assets.size || [...referenced].some(id => !assets.has(id))) throw new Error("Export media do not match the selected Document.");
@@ -120,7 +120,9 @@ export async function buildDocumentMarkdownArchive(
     sections.push(`<a id="section-${index + 1}"></a>\n\n## ${text(section.title)}\n\n${blocks.join("\n\n")}`);
   }
   const contents = input.options.includeContents ? `## Contents\n\n${input.draft.sections.map((section, index) => `- [${text(section.title || `Section ${index + 1}`)}](#section-${index + 1})`).join("\n")}` : "";
-  const guide = [`# ${text(input.draft.title)}`, text(input.sourceLabel), text(input.draft.summary), contents, ...sections].filter(Boolean).join("\n\n") + "\n";
+  const cover = input.draft.cover;
+  const coverImage = cover ? `![${text(cover.decorative ? "" : cover.altText)}](${paths.get(cover.assetId)!})` : "";
+  const guide = [`# ${text(input.draft.title)}`, coverImage, text(input.sourceLabel), text(input.draft.summary), contents, ...sections].filter(Boolean).join("\n\n") + "\n";
   add("guide.md", strToU8(guide));
   add("README.txt", strToU8([
     "Ossie packaged Markdown Document", "",

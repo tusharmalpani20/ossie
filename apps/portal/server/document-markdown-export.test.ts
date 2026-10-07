@@ -605,3 +605,15 @@ test('Markdown records saved content language without changing literal guide or 
   expect(strFromU8(localized['README.txt']!)).toContain('Markdown readers control language presentation');
   expect(input.draft.locale).toBe('en');
 });
+
+test('Markdown includes an accessible cover and exact original without duplicate shared media', async () => {
+  const bytes=await sharp({create:{width:40,height:20,channels:4,background:'#3556be'}}).png().toBuffer();
+  const input=fixture(bytes);
+  input.draft.cover={assetId:input.assets[0]!.id,altText:'Cover <image>'};
+  const zip=unzipSync((await buildDocumentMarkdownArchive(input)).bytes);
+  expect(strFromU8(zip['guide.md']!)).toContain('![Cover \\<image\\>](media/asset-1.png)');
+  expect(Array.from(zip['media/asset-1.png']!)).toEqual(Array.from(input.assets[0]!.bytes));
+  expect(Object.keys(zip).filter(path=>path.startsWith('media/asset-'))).toHaveLength(1);
+  input.draft.cover={assetId:'missing-cover',altText:'Unavailable'};
+  await expect(buildDocumentMarkdownArchive(input)).rejects.toThrow('media');
+});

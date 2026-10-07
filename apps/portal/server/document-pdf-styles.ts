@@ -27,6 +27,8 @@ export function documentPdfStyles(pdf: DocumentExportPdfOptions) {
       .document-crop-viewport .document-annotated-source img { max-height: none; }
       .pdf-image-wrapper { margin-inline: auto; }
       .gif img { max-height: ${imageHeight}px; width: auto; max-width: 100%; margin-inline: auto; }
+      .document-cover { ${pdf.includeCover ? "" : "display: none;"} }
+      .document-cover img { max-height: ${imageHeight * .5}px; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
       .pdf-cover { min-height: ${printableHeight - 16}px; padding-top: ${printableHeight * .15}px; break-after: page; }
       .pdf-cover > :last-child { margin-bottom: 0; }
       nav { break-after: page; }

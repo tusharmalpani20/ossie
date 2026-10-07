@@ -335,3 +335,19 @@ test('non-English HTML keeps generated interface labels English and literal auth
   expect(html).toContain('<figcaption lang="en">');
   expect(html).toContain('<span lang="hi-IN">secret</span>');
 });
+
+test('HTML includes cover originals exactly once and renders fitted accessible literal descriptions', async () => {
+  const coverAsset={...input.assets[0]!,id:'cover-image'};
+  const fixture={...input,assets:[coverAsset,...input.assets],draft:{...input.draft,cover:{assetId:coverAsset.id,altText:'Cover <preview> 🐙'}}};
+  const zip=unzipSync((await buildDocumentHtmlArchive(fixture)).bytes);
+  const html=strFromU8(zip['index.html']!);
+  expect(html).toContain('<figure class="document-cover"><img');
+  expect(html).toContain('alt="Cover &lt;preview&gt; 🐙"');
+  expect(Array.from(zip['media/asset-1.gif']!)).toEqual(Array.from(coverAsset.bytes));
+  expect(strFromU8(zip['styles.css']!)).toContain('.document-cover img');
+  const reused={...input,draft:{...input.draft,cover:{assetId:input.assets[0]!.id,altText:'Shared original'}}};
+  const shared=unzipSync((await buildDocumentHtmlArchive(reused)).bytes);
+  expect(Object.keys(shared).filter(path=>path.startsWith('media/'))).toHaveLength(input.assets.length);
+  await expect(buildDocumentHtmlArchive({...fixture,assets:input.assets})).rejects.toThrow('media');
+  expect(input.draft.cover).toBeNull();
+});

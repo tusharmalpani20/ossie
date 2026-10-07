@@ -91,7 +91,7 @@ export async function buildDocumentHtmlFiles(input: DocumentHtmlExportInput, lim
   };
   if (input.assets.length > limits.maxAssets || assets.size !== input.assets.length || input.assets.reduce((s, a) => s + a.bytes.byteLength, 0) + Buffer.byteLength(JSON.stringify(input.draft), "utf8") > limits.maxInputBytes)
     throw new DocumentExportLimitError();
-  const referenced = new Set(input.draft.sections.flatMap(s => s.blocks.flatMap(b => b.type === "gif" ? [b.assetId] : b.type === "step" && b.assetId ? [b.assetId] : [])));
+  const referenced = new Set([...(input.draft.cover ? [input.draft.cover.assetId] : []), ...input.draft.sections.flatMap(s => s.blocks.flatMap(b => b.type === "gif" ? [b.assetId] : b.type === "step" && b.assetId ? [b.assetId] : []))]);
   if (referenced.size !== assets.size || [...assets.keys()].some(id => !referenced.has(id)))
     throw new Error("Export media do not match the selected Document");
   for (const [index, id] of [...referenced].entries()) {
@@ -166,6 +166,9 @@ export async function buildDocumentHtmlFiles(input: DocumentHtmlExportInput, lim
     return `<div${block.type === "text" ? "" : ` class="callout ${block.type}"`} >${block.type === "text" ? "" : `<p lang="en" class="callout-label">${block.type === "tip" ? "Tip" : "Alert"}</p>`}${block.body.content.map(bodyBlock).join("")}</div>`;
   }).join("")}</section>`).join("");
   const contents = input.options.includeContents ? `<nav lang="en" aria-label="Contents"><h2>Contents</h2><ol>${input.draft.sections.map((s, i) => `<li><a lang="${s.title ? escape(input.draft.locale) : "en"}" href="#section-${i + 1}">${escape(s.title || `Section ${i + 1}`)}</a></li>`).join("")}</ol></nav>` : "";
+  const cover = input.draft.cover;
+  const coverAsset = cover ? assets.get(cover.assetId)! : null;
+  const coverHtml = cover && coverAsset ? `<figure class="document-cover"><img src="${paths.get(cover.assetId)!}" width="${coverAsset.width}" height="${coverAsset.height}" alt="${escape(cover.decorative ? "" : cover.altText)}"></figure>` : "";
   const html = [
     '<!doctype html>',
     `<html lang="${escape(input.draft.locale)}" data-ossie-theme="${input.theme}" data-ossie-font-pair="${input.fontPair}" data-export-colors="${input.options.themeColors}">`,
@@ -177,7 +180,7 @@ export async function buildDocumentHtmlFiles(input: DocumentHtmlExportInput, lim
     '<link rel="stylesheet" href="styles.css"><script src="reader.js" defer></script>',
     '</head><body><main><header>',
     `<p lang="en" class="source-label">${escape(input.sourceLabel)}</p>`,
-    `<h1>${escape(input.draft.title)}</h1><p>${escape(input.draft.summary)}</p>`,
+    `${coverHtml}<h1>${escape(input.draft.title)}</h1><p>${escape(input.draft.summary)}</p>`,
     `</header>${contents}${sections}</main></body></html>`,
   ].join("");
   add("index.html", strToU8(html));

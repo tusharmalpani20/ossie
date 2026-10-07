@@ -663,3 +663,24 @@ test('native tagged PDF preserves the selected saved content language', async ()
   expect(Buffer.from(result.bytes).toString('latin1')).toMatch(/\/Lang\s*\(hi-IN\)/);
   expect(input.draft.locale).toBe('hi-IN');
 });
+
+test('native PDF includes the authored cover image only when Include cover is selected', async () => {
+  const input=await fixture();
+  const bytes=await sharp({create:{width:120,height:60,channels:4,background:'#3556be'}}).png().toBuffer();
+  input.assets.push({id:'cover-only',mimeType:'image/png',width:120,height:60,bytes});
+  input.draft.cover={assetId:'cover-only',altText:'Authored cover'};
+  async function imageList(pdf:Uint8Array){
+    const process=Bun.spawn(['pdfimages','-list','-'],{stdin:'pipe',stdout:'pipe',stderr:'pipe'});
+    process.stdin.write(pdf);process.stdin.end();
+    const output=await new Response(process.stdout).text();
+    if(await process.exited!==0)throw new Error('PDF image inspection failed');
+    return output;
+  }
+  const included=await imageList((await buildDocumentPdf(input,options)).bytes);
+  const excluded=await imageList((await buildDocumentPdf(input,{...options,includeCover:false})).bytes);
+  expect(included).toMatch(/\s120\s+60\s/);
+  expect(excluded).not.toMatch(/\s120\s+60\s/);
+  expect(included).toMatch(/\s100\s+50\s/);
+  expect(excluded).toMatch(/\s100\s+50\s/);
+  expect(input.assets.at(-1)!.bytes).toEqual(bytes);
+});

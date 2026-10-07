@@ -310,3 +310,25 @@ failures. Required bun run check exits0 in
 /tmp/ossie-cover108-delivery-workspace.log (existing bundle warnings remain).
 No database, HTTP fixture or browser was started for this response checkpoint;
 actual delivery/rendering, Cover authoring and emoji icons remain separate work.
+
+## Saved cover export checkpoint
+
+HTML and Markdown exports include the selected cover original, deduplicate a cover
+also used by a Step/GIF, preserve literal alternative text (empty when decorative),
+and reject missing/extraneous media. HTML fits the complete image without cropping.
+PDF's existing Include cover option now governs the image as well as the title
+cover page; original verification/input limits remain mandatory even when omitted.
+
+Meaningful missing-cover regressions failed before implementation. Focused HTML
+and Markdown checks pass30tests/158assertions in /tmp/ossie-cover108-export-green.log.
+Actual native PDF checks pass15tests/81assertions in
+/tmp/ossie-cover108-export-pdf.log, including pdfimages evidence that the distinct
+120x60 cover appears only when included while the100x50 Step remains in both.
+Required bun run check passes in /tmp/ossie-cover108-display-workspace.log.
+Actual generated HTML package was served by a finite GET-only local fixture43322;
+root inspected desktop1280x800 and narrow390x844 screenshots, loaded cover/Step
+originals, hi-IN root language, literal alt and no narrow horizontal overflow.
+Desktop axe reports30passes, zero violations/incomplete. Evidence is in
+/tmp/ossie-cover108-display-oct7/export-{desktop,narrow}.png and export-a11y.json.
+This verifies composed synthetic output, not authenticated export HTTP/SQL access.
+The owned browser and listener were closed normally; this fixture is terminal.

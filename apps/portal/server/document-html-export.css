@@ -185,3 +185,6 @@ figcaption {
     break-inside: avoid;
   }
 }
+
+.document-cover { margin: 24px 0; }
+.document-cover img { display: block; width: auto; height: auto; max-width: 100%; max-height: 55vh; object-fit: contain; margin-inline: auto; }
