@@ -4,6 +4,7 @@ import { draftId, draftString, invalidDraft, validateDemoHighlightText } from ".
 import { editDocumentStepSource } from "./document-step-source";
 import { getVisibleDemoTextNote } from "./demo-text-note-editing";
 import { editDraftCover } from "./draft-cover-editing";
+import { editDocumentIcon } from "./document-icon-editing";
 import { editDocumentMetadata } from "./document-metadata-editing";
 import type { DocumentMetadata, DraftCover } from "./draft-types";
 
@@ -151,6 +152,11 @@ export class ActorDraftUndo {
   editCover(expected: DraftCover | null, value: DraftCover | null) {
     this.stopCapturing();
     try { return editDraftCover(this.doc, expected, value, this.origin); }
+    finally { this.stopCapturing(); }
+  }
+  editIcon(expected: string | null, value: string | null) {
+    this.stopCapturing();
+    try { return editDocumentIcon(this.doc, expected, value, this.origin); }
     finally { this.stopCapturing(); }
   }
   undo() { this.stopCapturing(); return this.manager.undo(); }

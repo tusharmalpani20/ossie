@@ -1,3 +1,4 @@
+import { isDocumentIcon } from "./document-icon";
 import {DRAFT_BODY_MAX_CHARACTERS} from './draft-body-validation';
 import {validateDemoGuideDestination} from './demo-guide-destination';
 import * as Y from "yjs";
@@ -68,6 +69,12 @@ export function validateDraftCover(value: unknown): import("./draft-types").Draf
   if (typeof altText !== "string" || altText.length > 1000 || altText.includes("\0") || /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(altText)) return invalidDraft();
   if (Object.hasOwn(input, "decorative") && input.decorative !== true || input.decorative !== true && !altText.trim()) return invalidDraft();
   return {assetId, altText, ...(input.decorative === true ? {decorative:true as const} : {})};
+}
+
+/** Exact pinned emoji literal; no trimming or engine-dependent Unicode membership. */
+export function validateDocumentIcon(value: unknown): string | null {
+  if (!isDocumentIcon(value)) return invalidDraft();
+  return value;
 }
 
 /** Saved language tags are canonical and never treated as executable locale data. */
@@ -337,7 +344,7 @@ export function materializeDraft(doc: Y.Doc): Draft {
   const inactiveDividers: DocumentDivider[] = [];
   const inactiveSections: {id:string;title:string;blocks:string[]}[] = [];
   if (kind === "document") {
-    const locale = documentLocale(root.get("locale")); literal(root.get("icon"), null);
+    const locale = documentLocale(root.get("locale")), icon = validateDocumentIcon(root.get("icon"));
     const tags = documentTags(array(root.get("tags")).toArray()), sectionRecords = records(root.get("sections")), blockRecords = records(root.get("blocks"));
     const sectionIds = ordered(root.get("sectionOrder"), sectionRecords);
     if (!sectionIds.length) return invalidDraft();
@@ -425,7 +432,7 @@ export function materializeDraft(doc: Y.Doc): Draft {
       return { id, title: text(section.get("title"), 1, 255), blocks };
     });
     ensureUsed(sectionRecords, usedSections); ensureUsed(blockRecords, usedBlocks);
-    result = { schemaVersion: 1, kind, title, summary, locale, cover, icon: null, tags, sections };
+    result = { schemaVersion: 1, kind, title, summary, locale, cover, icon, tags, sections };
   } else {
     const chapterRecords = records(root.get("chapters")), screenRecords = records(root.get("screens")), overlayRecords = records(root.get("overlays"));
     const chapterIds = ordered(root.get("chapterOrder"), chapterRecords);

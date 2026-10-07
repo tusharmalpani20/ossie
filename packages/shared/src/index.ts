@@ -9,7 +9,7 @@ export { draftBodyLink, materializeDraftBody, DRAFT_BODY_MAX_CHARACTERS, DRAFT_B
 export { ActorDraftUndo, createDraftUndoDeleteFilter, editDraftLabel, getDraftLabel, draftLabelAllowsEmpty, draftLabelMaximum, type DraftLabelPath } from "./draft-editing";
 export { editDocumentStepSource } from "./document-step-source";
 export { editDocumentMetadata } from "./document-metadata-editing";
-export { validateDocumentMetadata, validateDraftCover } from "./draft-validation";
+export { validateDocumentMetadata, validateDraftCover, validateDocumentIcon } from "./draft-validation";
 export { draftSource as validateDraftSourceUrl } from "./draft-validation";
 export { getDraftGuideAppearanceMap, getDraftGuideAppearance, editDraftGuideAppearance } from './demo-guide-appearance';
 export { buildBlankDraft, buildCaptureDraft, decodeDraft, DraftValidationError, DRAFT_MAX_ACTIONS, DRAFT_MAX_STATE_BYTES, DRAFT_MAX_CANONICAL_BYTES } from "./draft";
@@ -163,3 +163,4 @@ export {validateOrganizationOverview,type OrganizationOverview,type Organization
 export {validateProjectOverview,type ProjectOverview} from './project-overview';
 
 export { editDraftCover } from "./draft-cover-editing";
+export { editDocumentIcon } from "./document-icon-editing";

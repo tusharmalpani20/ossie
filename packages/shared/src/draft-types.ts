@@ -32,7 +32,7 @@ export type DocumentSection = { id: string; title: string; blocks: DocumentBlock
 export type DraftCover = { assetId: string; altText: string; decorative?: true };
 export type DocumentDraft = {
   schemaVersion: 1; kind: "document"; title: string; summary: string;
-  locale: string; cover: DraftCover | null; icon: null; tags: string[]; sections: DocumentSection[];
+  locale: string; cover: DraftCover | null; icon: string | null; tags: string[]; sections: DocumentSection[];
 };
 export type DocumentMetadata = Pick<DocumentDraft, "locale" | "tags">;
 export type DemoGuideDestination = {type:'next'} | {type:'finish'} | {type:'screen';screenId:string} | {type:'chapter';chapterId:string} | {type:'url';url:string};

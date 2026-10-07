@@ -611,3 +611,22 @@ source legal comment, so data-license build assets/GET notice delivery are being
 integrated before distribution acceptance. Saved contract/native command and
 strict delivery changes are separate checkpoints; title presentation, authoring
 controls/native admission and actual browser/PDF acceptance remain unfinished.
+
+## Saved icon and guarded command checkpoint
+
+Document saved-native decoding now accepts the strict literal icon; default null
+and Demo's exact field whitelist remain unchanged. Native independent duplication
+preserves it. A reviewed expected-value command scratch-checks retained bytes before
+one isolated actor transaction; no-op sends no update/flush. Its facade captures
+Content/generation/room/doc/value/winning Item and refuses unresolved, unsynced,
+unready or denied rooms. Real native history preflight preserves unrelated peer
+text and refuses different/equal/away-back peer icon ownership without consuming
+history. Canonical and native raw server admission remain frozen, including
+canonical-equal winning identity rewrites, until presentation and controls integrate.
+No application SQL, migration or live room was run.
+
+Root focused shared/native/server/client/distribution suite60tests/619assertions
+passes in /tmp/ossie-icon108-core-final.log; required bun run check exits0 in
+/tmp/ossie-icon108-core-workspace-final.log with existing bundle warnings. These are
+native and modeled/synthetic checks, not PostgreSQL persistence or full editor
+acceptance. Public response and Unicode notice delivery are separate checkpoints.
