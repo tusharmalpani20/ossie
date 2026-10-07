@@ -481,6 +481,12 @@ the caller to reserve the original room tail. Shared exact batch validation now
 checks copied payloads, ordered identities/anchors and original capture grammar;
 recovery binds saved scope and fences to the original Finish proposal. Original
 room service methods now serialize Finish/inverses and fan out committed deltas.
+Actor-owned source reads now serialize with Finish and require current portal
+access and exact active generation. Fresh loaded Finish sends a five-field
+stateless notification only to open authenticated connections for the inserting
+actor, after enqueuing its durable native delta. Existing outgoing authorization
+still governs delivery. Cold Finish, exact replay and inverses send no new event.
+The notification grants no authority; editors must retrieve the private receipt.
 Single actor batch history intake remains required before HTTP/UI admission.
 The shared batch inverse preparer now validates original contiguous gaps, full
 retained payloads and managed Screen/Guide ownership, then hides/restores the whole
