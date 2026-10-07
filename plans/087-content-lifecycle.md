@@ -361,3 +361,31 @@ This proves actual server public delivery, not mounted lifecycle UI, native brow
 capture, analytics collection or purge. Concurrent edit/authority/deadline races,
 broader semantic/media families, full-shell accessibility/themes/zoom/touch and
 release checks remain. No production data, deployment or remote writes occur.
+
+## Mixed current-schema Project purge acceptance
+
+The further `project-purge-mixed.test.ts` cohort uses real captured/redacted
+Document and Demo Drafts, Publications/Links, six accepted analytics events and
+sealed whole-Content Delete/Restore receipts. A second Project retains its own
+full rows, private receipts, media hashes and public copy as an isolation oracle.
+Real reviewed Project Delete precedes explicit SQL advancement of only the owned
+deleted Project's timestamps; this models31 days, not a30-day wait.
+
+An owned future foreign key forces final Project removal to fail: actual purge
+reports failed1 and all mixed children, private receipt payloads, files and cleanup
+queue roll back unchanged. Dropping that exact test table permits retry. The
+retry removes18 child domains and scrubs private fields in10 receipt families
+while preserving actor/UUID tombstones and two public slug reservations. Late
+public/capture/redaction reads disclose no private outcome. Six exact file jobs
+drain, target files are absent, the second Project remains unchanged and repeated
+purge returns zero. Expected generic cleanup failure output belongs to the forced
+rollback, not an unexplained production error.
+
+Root independent run passes1 test/224 assertions in
+`/tmp/ossie-mixed-project-purge-root.log`; agent settled evidence is
+`/tmp/ossie-mixed-project-purge-final.log`. The bounded plan predates execution
+(`/tmp/ossie-mixed-project-purge-087-plan.md`). Required workspace checks and portal
+typecheck pass. Independent cleanup audit confirms owned schemas/media absent and
+main ledger71 (`/tmp/ossie-mixed-project-purge-cleanup.log`). No production source
+change was needed. This does not prove every semantic receipt family, loaded
+socket purge behavior, operating-system resource failures or supported deployment.

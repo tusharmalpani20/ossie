@@ -43,6 +43,14 @@ rows and claims stay unchanged, and exact recovery adds no writes. Independent
 root2/188, required workspace checks and cleanup audit pass. [Plan087](../plans/087-content-lifecycle.md)
 records the disposable local scope and remaining race/purge/UI/release limits.
 
+Mixed Project purge now additionally passes independent real HTTP/SQL1/224:
+redacted Document/Demo Drafts, Publications/Links, analytics and lifecycle receipts
+roll back completely on an injected future FK, then purge on retry with private
+receipt scrubbing, retained slug reservations and drained file jobs. Another
+Project's full rows/receipts/bytes/public copy stay unchanged. Deadline advancement
+is explicit fixture setup. Required checks and independent cleanup pass; plan087
+qualifies remaining semantic-family/socket/resource/release coverage.
+
 ## Demo Text note authoring — slice102
 
 [Plan102](../plans/102-demo-text-notes.md) records implemented strict rich notes,
