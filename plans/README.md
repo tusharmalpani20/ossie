@@ -1,5 +1,23 @@
 # Plans
 
+[Plan156](156-public-document-copy-link.md) implements freshly authorized
+public Document Copy Link, guarded deadlines and manual fallback (`7c889dd`,
+`783e59d`, `498821a`). HTTP1/71, pure21/119, final mounted native1/98 and required
+check32157 pass. Root reviewed desktop/narrow output against Doop; exact cleanup
+and independent main72/latest072/lease0 checks pass. Clipboard outcomes use an
+explicit adapter; compact public mode is not actual iframe verification.
+
+[Plan155](155-extension-shell-capture-recovery.md) fixes supported narrow
+popup overflow (`434b7d8`) and verifies actual Popup/SidePanel recovery (`c45cf58`).
+Native1/303 proves retained focus, real ENOSPC and same-UUID recovery with protected
+data/media conservation. Synthetic broker/bootstrap checks do not prove installed
+Chrome permissions/acquisition/storage/restart. Final required check32157 passes.
+
+Remaining build includes Demo Crop editor/Undo/playback/Publish integration and
+exact-gap Document Capture handoff. Broader themes/device/accessibility, installed
+capture/restart, export/physical storage capacity, self-hosted release and whole-spec
+acceptance remain. These commits are local; the whole goal remains active.
+
 [Plan154](154-real-capture-capacity.md) fixes sticky capture actions hiding
 recovery focus (`95c2c0e`) and verifies actual capture media-full recovery
 (`f3454b4`). Native1/148 proves whole-button visibility before post-resize Tab,

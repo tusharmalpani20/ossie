@@ -37,3 +37,25 @@ Commit the reviewed test/fix and truthful closeout in small local increments.
 No remote push/upload, new schema migration, dependency or product policy.
 Six themes, real zoom/touch, installed extension, mixed Crop and supported release
 remain separate required work; this plan does not claim those complete.
+
+## Verified local result
+
+Production fix `434b7d8` keeps the original tiny provisional-viewport bootstrap
+size while allowing supported 320–379px popup viewports to fit. Acceptance
+`c45cf58` mounts the actual extension entry, Popup and SidePanel, with synthetic
+connection/messaging adapters and real authorized capture/recent-items HTTP.
+Native RED48007 reproduced 380px overflow at320px. GREEN93104 passes1test/303
+assertions across380×600/320×568 and420×800/320×844, retaining whole-button focus
+before Tab, original icon, real ENOSPC503 pending capture, same-UUID201/replay200
+and exact protected-record/media conservation. Root inspected native output.
+
+Evidence: `/tmp/ossie-capture-capacity154-evidence-iDboRk`; log
+`/tmp/ossie-extension-shell-155-green.log`. Exact browser/server/schema and private
+tmpfs resources were closed. Final required check32157 covers this source and156.
+Independent read-only observation confirms72 migrations/latest072, zero leases
+and no155/156 fixture schemas. No migration or dependency was added.
+
+The 100×100 bootstrap check is synthetic CSS proof, not installed Chrome startup
+verification. Installed permissions, acquisition/storage/restart, physical disks,
+export capacity and broader themes/device/release checks remain. Commits are local;
+the whole goal remains active.
