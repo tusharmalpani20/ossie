@@ -16,7 +16,7 @@ function snapshot(draft: DemoDraft, chapterId: string) {
 }
 
 /** The chosen Library record and named gap stay frozen until an explicit review. */
-export function DemoScreenInsertDialog({ draft, projectId, uploadScopeKey, placement, state, stale, onPrepare, onCreate, onCheck, onReview, onClose, onFailure }: {
+export function DemoScreenInsertDialog({ draft, projectId, uploadScopeKey, placement, state, stale, onPrepare, onCreate, onCheck, onReview, onClose, onFailure, returnFocus }: {
   draft: DemoDraft;
   projectId: string;
   uploadScopeKey: string;
@@ -29,6 +29,7 @@ export function DemoScreenInsertDialog({ draft, projectId, uploadScopeKey, place
   onReview: () => void;
   onClose: () => void;
   onFailure: (reason: unknown) => Promise<boolean>;
+  returnFocus?: () => HTMLElement | null;
 }) {
   const [chapter, setChapter] = useState(() => snapshot(draft, placement.chapterId));
   const [reviewed, setReviewed] = useState(() => ({ ...placement }));
@@ -120,7 +121,7 @@ export function DemoScreenInsertDialog({ draft, projectId, uploadScopeKey, place
   }
   return <Dialog open onOpenChange={open => { if (!open && !uploadOpen.current && !locked && !busy.current) onClose(); }}>
     <DialogContent ref={popup} className="demo-screen-insert-dialog" initialFocus={heading} showCloseButton={!locked}
-      finalFocus={() => confirmed.current ? false : trigger.current?.isConnected && trigger.current.getClientRects().length
+      finalFocus={() => confirmed.current ? false : returnFocus ? returnFocus() : trigger.current?.isConnected && trigger.current.getClientRects().length
         ? trigger.current : document.getElementById("demo-selected-heading")}>
       <DialogTitle ref={heading} tabIndex={-1}>{state.unknown ? "Screen insertion not confirmed" : preparing ? "Review Screen position" : reviewing ? "Add Screen from Library" : "Choose a Project image"}</DialogTitle>
       <DialogDescription>{state.unknown ? "Check this exact attempt before adding another Screen." : "Review the screenshot, description and exact position."}</DialogDescription>

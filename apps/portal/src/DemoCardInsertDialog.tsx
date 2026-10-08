@@ -30,12 +30,13 @@ function currentGap(draft: DemoDraft, placement: DemoScreenPlacement): DemoScree
 }
 
 /** Card text lives in a detached document until one explicitly reviewed creation. */
-export function DemoCardInsertDialog({ draft, cardKind, placement, state, stale, connected, onPrepare, onCreate, onCheck, onReview, onClose }: {
+export function DemoCardInsertDialog({ draft, cardKind, placement, state, stale, connected, onPrepare, onCreate, onCheck, onReview, onClose, returnFocus }: {
   draft: DemoDraft; cardKind: DemoCardKind; placement: DemoScreenPlacement;
   state: StructureView; stale: boolean; connected: boolean;
   onPrepare: (placement: DemoScreenPlacement) => Promise<{ draft: DemoDraft; placement: DemoScreenPlacement; revision: number }>;
   onCreate: (input: DemoCardInput, placement: DemoScreenPlacement, revision: number) => Promise<void>;
   onCheck: () => void; onReview: () => void; onClose: () => void;
+  returnFocus?: () => HTMLElement | null;
 }) {
   const [local] = useState(() => {
     const doc = new Y.Doc(), fragment = doc.getXmlFragment('body');
@@ -200,7 +201,7 @@ export function DemoCardInsertDialog({ draft, cardKind, placement, state, stale,
     <label>Button style<Select items={[{ value: 'primary', label: 'Primary' }, { value: 'neutral', label: 'Neutral' }]} value={style} disabled={disabled} onValueChange={value => { if (isCurrentRender() && !disabled && !busy.current && (value === 'primary' || value === 'neutral')) setStyle(value); }}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="primary">Primary</SelectItem><SelectItem value="neutral">Neutral</SelectItem></SelectContent></Select></label>
   </div>;
   return <Dialog open onOpenChange={open => { if (isCurrentRender() && !open && !locked && !busy.current) onClose(); }}>
-    <DialogContent className={`demo-card-insert-dialog${reviewing ? ' demo-card-reviewing' : ''}`} initialFocus={heading} showCloseButton={!locked} finalFocus={() => confirmed.current ? false : trigger.current?.isConnected ? trigger.current : document.getElementById('demo-selected-heading')}>
+    <DialogContent className={`demo-card-insert-dialog${reviewing ? ' demo-card-reviewing' : ''}`} initialFocus={heading} showCloseButton={!locked} finalFocus={() => confirmed.current ? false : returnFocus ? returnFocus() : trigger.current?.isConnected ? trigger.current : document.getElementById('demo-selected-heading')}>
       <div className="demo-ordering-heading"><DialogTitle ref={heading} tabIndex={-1}>{state.unknown ? 'Card insertion not confirmed' : reviewing ? `Review ${kindName} card` : `Add ${kindName} card`}</DialogTitle><DialogDescription>Local proposal. Review the content, named position and action before adding.</DialogDescription></div>
       <div className="demo-card-insert-scroll" ref={scrollArea}>
         {Object.keys(errors).length > 1 && <div className="form-error" role="alert"><strong>Review these fields</strong><ul>{Object.entries(errors).map(([field, message]) => <li key={field}><a href={`#demo-card-${field}`} onClick={event => { event.preventDefault(); focusError(field); }}>{message}</a></li>)}</ul></div>}

@@ -9,14 +9,15 @@ const choices:readonly {kind:DemoScreenChoice;title:string;description:string}[]
  {kind:'welcome',title:'Welcome card',description:'Introduce the Demo with text and one explicit continue action.'},
  {kind:'finish',title:'Finish card',description:'Show a closing message and one explicit Finish action.'},
 ];
-export function DemoScreenTypeDialog({onChoose,onClose}:{onChoose:(kind:DemoScreenChoice)=>void;onClose:()=>void}){
+export function DemoScreenTypeDialog({onChoose,onClose,returnFocus}:{onChoose:(kind:DemoScreenChoice)=>void;onClose:()=>void;returnFocus?:()=>HTMLElement|null}){
  const heading=useRef<HTMLHeadingElement>(null);
+ const handingOff=useRef(false);
  return <Dialog open onOpenChange={open=>{if(!open)onClose();}}>
-  <DialogContent className="demo-screen-type-dialog" initialFocus={heading}>
+  <DialogContent className="demo-screen-type-dialog" initialFocus={heading} finalFocus={returnFocus ? ()=>handingOff.current ? false : returnFocus() : undefined}>
    <DialogTitle ref={heading} tabIndex={-1}>Add Screen</DialogTitle>
    <DialogDescription>Choose what to add. Review its content and position before creating it.</DialogDescription>
    <div className="demo-screen-type-options">
-    {choices.map(choice=><Button key={choice.kind} variant="outline" className="demo-screen-type-option" onClick={()=>onChoose(choice.kind)}>
+    {choices.map(choice=><Button key={choice.kind} variant="outline" className="demo-screen-type-option" onClick={()=>{handingOff.current=true;onChoose(choice.kind);}}>
      <strong>{choice.title}</strong><span>{choice.description}</span>
     </Button>)}
    </div>
