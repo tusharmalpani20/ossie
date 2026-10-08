@@ -1337,3 +1337,16 @@ runtime against Doop. Acceptance sources are in `9d6c7e6` and `c8dea5d`.
 Complete design/themes/devices/zoom/touch, genuine OS IME, mixed Crop, installed
 capture/restart and supported install/upgrade/release remain. Commits are local;
 the whole goal remains active.
+
+[Slice141](../plans/141-demo-stage-secondary-actions.md) locally groups secondary
+Demo Screen/Chapter operations in the shared Menu (`7c5a428`, `cc9729d`), preserving
+primary creation, applicable selection and existing save/recovery guards. Native
+checks found and fixed offscreen review return focus (`2892130`) and cached-image
+Publication repair (`ac58135`). Full Demo4/199, Cards1/152, App footer1/19 and final
+focused visual1/73 pass at1280/390/320; SQL/media/history/analytics remain unchanged
+for navigation and Cancel. Final required check61219 passes with existing chunk
+warnings, main72/latest072/lease0 and exact fixture cleanup. Tests are saved in
+`1b9f591` and `f66be31`; root inspected actual settled captures against Doop.
+All changes are local. Complete design/themes/devices/zoom/touch, genuine OS IME,
+mixed Crop, installed capture/restart and supported release remain; the full
+application goal stays active.

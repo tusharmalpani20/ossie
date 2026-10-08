@@ -624,3 +624,11 @@ check24855 and exact cleanup/main72/lease0. Root inspected desktop/390/320
 captures against Doop. Genuine OS IME, complete design/themes/devices/zoom/touch,
 mixed Crop, installed capture and supported release remain. Small commits are
 local; the complete application goal continues.
+
+[Plan141](141-demo-stage-secondary-actions.md) locally implements the compact
+selected Demo stage's secondary Screen/Chapter Menu. Native Demo4/199, Cards1/152,
+App footer1/19 and focused visual1/73 pass with saved-state conservation, including
+actual cached-image Publication Fix and visible review cancellation. Required
+check61219 and exact cleanup/main72/latest072/lease0 pass; root inspected actual
+settled desktop/390/320 captures against Doop. Complete design, mixed Crop,
+installed capture and broader device/release acceptance remain; goal stays active.

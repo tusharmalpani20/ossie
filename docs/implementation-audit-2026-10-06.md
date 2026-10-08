@@ -417,3 +417,17 @@ and no owned App/Demo/Document/Card schemas. Tests are committed in9d6c7e6 and
 c8dea5d. Genuine OS IME, broad design/themes/devices/zoom/touch, mixed Crop,
 installed capture/restart and supported install/upgrade/release remain. Local
 commits only; whole application goal remains active.
+
+Slice141 locally groups selected Screen/Chapter secondary actions in the shared
+Menu while retaining primary creation and semantic save/recovery guards. Native
+REDs expose missing action grouping, offscreen review Cancel focus and fresh
+Publish image failure against a cached stage image. Focused corrections preserve
+operation admission and original bytes: Menu7c5a428, return2892130, repairac58135,
+integrationcc9729d. Final full Demo4/199, Card1/152, App footer1/19 and focused
+visual1/73 pass, plus required check61219. Root inspected actual settled Menu,
+Card, cached-image review/focus and footer captures. SQL/media/history/analytics
+are conserved for navigation/Cancel; original14-point Card actor/peer history and
+explicit public Finish remain verified. Exact cleanup and independent observer
+confirm main72/latest072, lease0 and no owned schemas. Tests1b9f591/f66be31 are
+local. Complete design/themes/devices/zoom/touch, genuine OS IME, mixed Crop,
+installed capture/restart and supported installation/upgrade/release remain.

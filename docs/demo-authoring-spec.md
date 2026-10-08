@@ -197,3 +197,22 @@ Visible populated/captured and empty Chapters move through explicit named positi
 ## Demo screenshot replacement — slice069
 
 [Plan069](../plans/069-demo-screenshot-replacement.md) accepts reviewed replacement of a visible Screen image with a verified existing same-Project original. Keep visible Guides is the default; explicit removal retains their full native content for actor Undo/history and preserves independently hidden Guides. Full source/destination dimensions, alt text, Guide payloads and coordinate comparisons precede confirmation. Exact GET-only recovery, sequential Undo/Redo, stale peer review, real offline reconnect, failed-image repair/Retry and private access clearing pass desktop/narrow acceptance. Required checks and focused client40/server14 tests pass. Independent final generation2/revision32 proof verifies32 History/Audit rows,12 replacement receipts,60 exact media claims, unchanged earlier evidence/originals and restored visible content. The plan records browser/retirement/theme limits. Other Overlay kinds, crop/fit, existing-Draft capture and distribution remain required; the complete goal continues. Commits remain local pending push approval.
+
+## Focused details and compact stage actions — slices140/141
+
+[Plan140](../plans/140-demo-narrow-inspector.md) locally implements the700px
+focused details sheet, preserving desktop composition, scoped destination
+proposals, borrowed rich-body history and local Link interactions across width
+changes. Actual creation/drag, Publication repair and Preview return pass native
+checks; genuine OS IME acceptance remains separate.
+[Plan141](../plans/141-demo-stage-secondary-actions.md) keeps creation tools direct
+and groups selected Screen/Chapter replacement, duplication, move and delete
+in the shared labelled Menu. Cards omit screenshot replacement; Chapter selection
+has only its own actions, and Draft selection has no stage-operation menu. Native
+keyboard Menu/Escape and real reviewed Cancel preserve saved state at1280/390/320;
+fallback selection focus is scrolled into view. A fresh Publish image failure
+against an already loaded image focuses the persistent Screen actions trigger
+so replacement remains reachable. Existing permission, semantic save, recovery,
+confirmed-close, publication and media rules are unchanged. These local editor
+increments do not establish complete design/themes/devices/zoom/touch, mixed Crop,
+installed capture/restart or supported release acceptance.
