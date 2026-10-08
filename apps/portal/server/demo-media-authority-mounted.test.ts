@@ -274,12 +274,22 @@ nativeTest('Demo authored header composes save state presence and reachable acti
             expect(header.heading).toBe(title);
             expect(header.save).toBe(true);
             expect(header.text).toContain('No other editors connected');
-            const historyHelp=await evaluate("(()=>{const button=Array.from(document.querySelectorAll('[aria-label=\"Demo editor header\"] button')).find(node=>node.textContent.trim()==='Demo history');return (button?.getAttribute('aria-describedby')??'').split(/\\s+/).map(id=>document.getElementById(id)?.textContent??'').join(' ')})()");
-            expect(historyHelp).toContain('Undo session');expect(historyHelp).toContain('Saved changes remain available in history');
+            await browser('snapshot', '-i');
+            await browser('find', 'role', 'button', 'click', '--name', 'More Demo actions', '--exact');
+            await browser('wait', '--fn', "Array.from(document.querySelectorAll('[role=menuitem]')).some(item=>item.textContent.trim()==='Demo history')");
+            const historyHelp = await evaluate(`(() => {
+                const item = Array.from(document.querySelectorAll('[role=menuitem]')).find(node => node.textContent.trim() === 'Demo history');
+                return (item?.getAttribute('aria-describedby') ?? '').split(/\\s+/)
+                    .map(id => document.getElementById(id)?.textContent ?? '').join(' ');
+            })()`);
+            expect(historyHelp).toContain('Undo session');
+            expect(historyHelp).toContain('Saved changes remain available in history');
+            await browser('press', 'Escape');
+            await browser('wait', '--fn', "!document.querySelector('[role=menu]')&&document.activeElement?.getAttribute('aria-label')==='More Demo actions'");
             expect(header.buttons.map((button: any) => button.name)).toContain('Undo');
             expect(header.buttons.map((button: any) => button.name)).toContain('Redo');
             expect(header.rect.height <= (width === 1280 ? 260 : 420)).toBe(true);
-            const names = ['Back to saved Draft', 'Demo history', 'Preview Demo', 'Review & publish', 'Share Demo'], bounds = header.buttons.filter((button: any) => names.includes(button.name));
+            const names = ['Back to saved Draft', 'More', 'Preview Demo', 'Review & publish', 'Share Demo'], bounds = header.buttons.filter((button: any) => names.includes(button.name));
             expect(bounds).toHaveLength(5);
             for (const { rect } of bounds)
                 expect(rect.height >= 44 && rect.width > 0 && rect.left >= 0 && rect.right <= width && rect.top >= 0 && rect.bottom <= height).toBe(true);
