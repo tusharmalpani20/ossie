@@ -140,3 +140,21 @@ actual `.bin/tsc` alias shape. Root reviewed source and the installed link shape
 No real workspace copy, relocated entry, database, install, browser or release
 acceptance is claimed. Those remain the next composed checks after sole runtime
 ownership is released by157.
+
+## Relocated entry fixture preparation
+
+`relocated-source-installation-live.test.ts` now defines an opt-in composed check
+against an explicitly provisioned, empty, locally owned disposable database.
+It starts the copied root entry with private explicit configuration, checks
+readiness and the exact migration ledger, serves copied resource bytes and MIME
+types, and exercises normal signup and first Organization/Admin creation. Linux
+session/group discovery and per-process start-time fences cover cleanup even if
+the Bun command wrapper exits first. Source and copied byte receipts must remain
+unchanged throughout this check.
+
+Root reviewed the fixture and its current API/resource expectations. Loading the
+test without its dedicated database configuration reports **one skip, zero
+passes**. The real copy/startup/database path and required workspace check for
+this new fixture have not run yet. Coordinate a source freeze and sole runtime
+owner before execution; this preparation does not prove relocated installation
+or a supported release.
