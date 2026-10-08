@@ -8,6 +8,10 @@
 .document-editor-canvas-header { display: grid; gap: 16px; min-width: 0; }
 .document-editor-canvas-title { display: flex; align-items: start; gap: 12px; min-width: 0; }
 .document-editor-canvas-title h2 { font-family: var(--font-display); font-size: clamp(1.5rem,3vw,2rem); font-weight: 700; min-width: 0; }
+.document-editor-draft-fields { display: grid; gap: 12px; min-width: 0; width: 100%; }
+.document-editor-draft-fields .draft-label-field { min-width: 0; }
+.document-editor-draft-fields input { height: auto; min-height: 48px; font-family: var(--font-display); font-size: clamp(1.25rem, 2.5vw, 1.75rem); font-weight: 700; }
+.document-editor-draft-fields textarea { min-height: 72px; }
 .document-editor-canvas-icon {
   display: grid;
   place-items: center;

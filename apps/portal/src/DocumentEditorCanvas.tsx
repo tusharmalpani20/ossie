@@ -18,6 +18,7 @@ export type DocumentEditorCanvasProps = {
   projectId: string;
   /** The sole native editor/screenshot owner, mounted at its selected block. */
   activeContent: ReactNode;
+  headerFields?: ReactNode;
   emptyContent: ReactNode;
   onSelect: (id: string) => void;
   renderInsertion: (anchor: DocumentBlockPlacement, first?: boolean) => ReactNode;
@@ -50,7 +51,7 @@ function CanvasScreenshot({ step, selectedId, unavailable, ...media }: DocumentR
 /** The ordered canvas displays saved content without mounting additional native editors. */
 export function DocumentEditorCanvas({
   draft, selectedId, projectId, activeContent, emptyContent, onSelect,
-  renderInsertion, onMediaFailure, resetKey, unavailable = false,
+  renderInsertion, onMediaFailure, resetKey, unavailable = false, headerFields,
 }: DocumentEditorCanvasProps) {
   const items = useMemo(() => documentReaderItems(draft), [draft]);
   const itemById = useMemo(() => new Map(items.map(item => [item.id, item])), [items]);
@@ -93,9 +94,9 @@ export function DocumentEditorCanvas({
     <header className="document-editor-canvas-header">
       <div className="document-editor-canvas-title">
         {draft.icon && <span className="document-editor-canvas-icon" aria-hidden="true">{draft.icon}</span>}
-        <h2 lang={draft.locale}>{draft.title}</h2>
+        {headerFields ?? <h2 lang={draft.locale}>{draft.title}</h2>}
       </div>
-      {draft.summary && <p className="document-editor-canvas-summary" lang={draft.locale}>{draft.summary}</p>}
+      {!headerFields && draft.summary && <p className="document-editor-canvas-summary" lang={draft.locale}>{draft.summary}</p>}
       <Button variant="neutral" aria-pressed={selectedId === 'draft'} onClick={() => onSelect('draft')}>Edit Draft details</Button>
       <DraftCoverImage key={resetKey} cover={draft.cover ?? null} contentLanguage={draft.locale}
         mediaUrl={mediaUrl} onMediaFailure={onMediaFailure} />

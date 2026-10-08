@@ -1,4 +1,5 @@
 import { DocumentEditorCanvas } from "./DocumentEditorCanvas";
+import { DocumentEditorDraftFields } from "./DocumentEditorDraftFields";
 import { DocumentEditorInspector } from "./DocumentEditorInspector";
 import { DocumentInsertionMenu } from "./DocumentInsertionMenu";
 import { DraftCaptureBatchHistoryStatus } from "./DraftCaptureBatchHistoryStatus";
@@ -116,9 +117,7 @@ function DocumentDraftEditor({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [discard, setDiscard] = useState(false);
   const [notice, setNotice] = useState("");
-  const [insertionProposal, setInsertionProposal] = useState<string | null>(
-    null,
-  );
+  const [insertionProposal, setInsertionProposal] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const retryFocus = useRef<string | null>(null), retryScope = `${actorUserId}:${receipt.content.id}:${receipt.content.generation}`;
   useEffect(() => {
@@ -180,15 +179,14 @@ function DocumentDraftEditor({
   const body = active?.blockId && active.headerTitle === undefined && !active.divider && !active.gif
     ? collaboration.bodyBinding(active.blockId)
     : null;
-  const documentDraft =
-    collaboration.draft?.kind === "document" ? collaboration.draft : null;
+  const documentDraft = collaboration.draft?.kind === "document" ? collaboration.draft : null;
   const publication = useDocumentPublicationFlow({
     contentId: receipt.content.id, projectId: receipt.content.projectId,
     generation: receipt.content.generation, draft: documentDraft,
     connected: collaboration.connected, currentDraft: collaboration.currentDraft,
     savedSafe: () => !(source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) && !unresolved && collaboration.synced && !collaboration.error &&
       !collaboration.hasUnconfirmedChanges(),
-    onAccessLost, onSelect: (id, issue) => { if (id === "draft" && issue?.code !== "content-required") selectDetails(id); else { setSelected(id); setInspectorOpen(false); } }, boundary: collaboration.boundary,
+    onAccessLost, onSelect: (id, issue) => { if (id === "draft" && issue?.code !== "content-required" && issue?.code !== "title-required") selectDetails(id); else { setSelected(id); setInspectorOpen(false); } }, boundary: collaboration.boundary,
   });
   guarded.current = unresolved || publication.blocked;
   const sectionCreation = useDraftSectionCreation({
@@ -734,6 +732,7 @@ function DocumentDraftEditor({
             {outline}
           </aside>
           {documentDraft && <DocumentEditorCanvas draft={documentDraft} selectedId={active?.id ?? "draft"} projectId={receipt.content.projectId}
+            headerFields={<DocumentEditorDraftFields draft={documentDraft} fields={all[0]!.fields} proposals={proposals} errors={errors} disabled={collaboration.stale || moving} getValue={collaboration.getLabelValue} focus={collaboration.focus} edit={edit} />}
             onSelect={selectDetails} onMediaFailure={mediaFailure} resetKey={`${receipt.content.id}:${receipt.content.generation}`} unavailable={collaboration.stale || lifecycleOpen || publication.overlayOpen || stagedDialog || screenshotFlow.preparing}
             activeContent={<>
               <h2 id="draft-selected-heading" tabIndex={-1}>{active?.title}</h2>
@@ -885,7 +884,7 @@ function DocumentDraftEditor({
                     : "Add Section after this Section"}
                 </Button>
               )}
-            {active && <DraftLabelFields fields={active.fields.filter(field => !selectedStep || field.path.field === "title")} proposals={proposals} errors={errors}
+            {active && active.id !== "draft" && <DraftLabelFields fields={active.fields.filter(field => !selectedStep || field.path.field === "title")} proposals={proposals} errors={errors}
               disabled={collaboration.stale || moving} getValue={collaboration.getLabelValue} focus={collaboration.focus} edit={edit} />}
             {selectedStep?.type === "step" && <StepSourceLinkEditor key={selectedStep.id} stepId={selectedStep.id}
               current={collaboration.getStepSource(selectedStep.id)} savedValue={selectedStep.sourceUrl}
