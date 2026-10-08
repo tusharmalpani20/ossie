@@ -37,3 +37,9 @@ The latest verified Demo increment is [slice066: private historical playback](..
 
 
 Current Document authoring composition is recorded in [slice128: ordered canvas and contextual inspector](../plans/128-document-canvas-inspector.md): all seven ordered blocks, exact-gap insertion and desktop/narrow details reuse the existing native editing and persistence paths. The plan distinguishes actual editor/browser evidence from remaining full-App, design and release work. Earlier direct Project image upload is recorded in [slice093](../plans/093-inline-project-image-upload.md). Full application work remains active; no GitHub push is claimed.
+
+
+Current Demo editor header and full-App desktop editor layout corrections are
+recorded in [slice135](../plans/135-demo-header-composition.md). Actual creation,
+recovery, editor bounds and access checks pass; complete Doop alignment, Crop,
+installed recording and supported release remain unfinished.

@@ -1265,3 +1265,17 @@ The fixture excludes full App/ContentDraft routing and real membership removal;
 same-mounted room/scope/device coverage remains. Crop mixed-overlay rendering/
 Publish depends on the unanswered rectangle rule; no Crop delivery is inferred.
 Installed recording, complete design and supported release remain unfinished.
+
+
+Plan135 shares the authored Draft header with Demo in451c2cd, retaining every
+recovery/action guard and the linked History Undo-session explanation. Actual
+full App screenshot review exposed a desktop grid conflict;58c240a centralizes
+the editor override and fixes both Document and Demo overlap. Final Demo2/95,
+affected Document1/109 and full App3/111 pass on final assets. Required checks,
+exact owned cleanup and independent main72/latest072/lease0/no fixture schemas
+pass. Native tests retain SQL/media, authored focus, creation recovery and actual
+membership-loss assertions. The plan records the earlier layout failure and a
+menu-focus synchronization correction. Root inspected actual desktop/narrow
+and empty App captures against Doop. Simultaneous recovery buttons, private
+preview shell integration, complete design, mixed Crop, installed recording and
+supported release remain. All changes are local; full goal remains active.

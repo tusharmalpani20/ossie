@@ -337,3 +337,17 @@ pass at desktop/narrow widths. Required checks and independent main72/latest072/
 lease0/no owned schemas pass. Root inspected actual Doop and bounded runtime
 captures. Full App routing/real membership, room/scope races and broader design/
 device/Crop/installed recording/release remain unverified; no push is claimed.
+
+
+Plan135 shares the authored Draft header with Demo in451c2cd, retaining every
+recovery/action guard and the linked History Undo-session explanation. Actual
+full App screenshot review exposed a desktop grid conflict;58c240a centralizes
+the editor override and fixes both Document and Demo overlap. Final Demo2/95,
+affected Document1/109 and full App3/111 pass on final assets. Required checks,
+exact owned cleanup and independent main72/latest072/lease0/no fixture schemas
+pass. Native tests retain SQL/media, authored focus, creation recovery and actual
+membership-loss assertions. The plan records the earlier layout failure and a
+menu-focus synchronization correction. Root inspected actual desktop/narrow
+and empty App captures against Doop. Simultaneous recovery buttons, private
+preview shell integration, complete design, mixed Crop, installed recording and
+supported release remain. All changes are local; full goal remains active.

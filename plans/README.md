@@ -579,3 +579,12 @@ old/current controlled-denial Demo1/34 and Document1/52 pass at both widths,
 with SQL/media conservation, owned cleanup/main72/lease0 and required checks.
 This protects current Demo and future Crop media paths; pending rectangular Crop
 policy, full App/room/device acceptance, installed recording and release remain.
+
+
+[Plan135](135-demo-header-composition.md) shares the authored Draft header with
+Demo, preserving recovery and actor-history guards. Actual full App inspection
+found a competing compact-shell grid rule; a shared editor override fixes both
+Document and Demo desktop overlap. Final Demo2/95, Document1/109 and full App3/111
+pass, with required checks and exact cleanup/main72/lease0. Full design, private
+preview shell acceptance, Crop, installed recording and release remain. Local
+commits and bounded evidence are recorded; the whole goal remains active.
