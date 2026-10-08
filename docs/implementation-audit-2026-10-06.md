@@ -260,3 +260,16 @@ Retry disappears. Final affected1/56 plus required workspace checks pass; broad
 desktop/narrow/recovery renders and owned cleanup/main72/latest072/lease0 pass.
 This is bounded header progress, not full Doop canvas/inspector or release
 completion. No overall percentage or remote delivery is established.
+
+Plan128 supersedes the selected-block-only editor composition: local menu243ecfa,
+ordered canvas77393fc and responsive integration33b6e19 are verified by final
+native6/371 in76dbcc0. Real production editor/cookies/providers/PostgreSQL cover
+all seven ordered cards, one unchanged body DOM across resize, exact-gap keyboard
+Menu insertion, empty states, retained proposals, native created-title focus,
+peer fanout/actor inverses and unchanged originals/prior History/Audit. Earlier
+duplication, image repair, removed-Member clearing, metadata and reconnect cases
+also pass. Actual Doop references and desktop/narrow/failure/empty runtime renders
+were inspected; owned cleanup/main72/latest072/lease0 pass. Publication-repair
+portal focus and complete App/device/theme/release acceptance remain separate.
+The plan records evidence, corrected harness readiness and concrete design gaps;
+no overall completion percentage or remote delivery is inferred.

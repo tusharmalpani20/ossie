@@ -520,3 +520,12 @@ and hides healthy Reconnect. Real native keyboard recovery exposed and fixed
 BODY focus loss; final affected1/56 and workspace checks pass, with earlier broad
 5/290 editor regression. Root inspected desktop/narrow/recovery renders; exact
 cleanup/main72/lease0 pass. Full Doop canvas/inspector and application work remain.
+
+[Plan128](128-document-canvas-inspector.md) mounts the full ordered Document
+canvas, desktop inspector and narrow details sheet with one live body. Shared
+Menu inserts at exact gaps; title-bearing creation opens/focuses mounted details.
+Final actual editor6/371 verifies new/earlier paths, real SQL/peer history,
+retained proposals, empty states and conserved media/prior records. Actual Doop
+and desktop/narrow/failure renders were inspected; cleanup/main72/lease0 pass.
+Full App/header/inline title/summary, publication-repair focus, wider design/races,
+Crop/installed-extension and release work remain. All commits are local.

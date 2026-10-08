@@ -1171,3 +1171,21 @@ Root inspected actual desktop/narrow and service interruption/recovery renders;
 exact cleanup/main72/latest072/lease0 pass. Header composition is improved, while
 Doop title/status navigation, overflow, canvas and narrow inspector sheet remain
 separate. Pending-edit outage, wider devices/races and full release remain.
+
+Plan128 now mounts the full ordered Document canvas with desktop Contents and
+contextual inspector, plus one narrow details sheet. One live native body stays
+in the selected canvas card across resize; other blocks reuse read-only protected
+media/body presentation. Shared Base UI Menu inserts at a reviewed exact gap.
+Local proposals survive sheet closure/resizing, and confirmed Step/Header/Section
+creation opens and focuses its actual mounted title. Publication Draft repair
+opens details while screenshot repair keeps its canvas action reachable.
+Local production commits are243ecfa/77393fc/33b6e19; native acceptance is76dbcc0.
+Final actual browser6/371 verifies earlier duplication/repair/access clearing,
+metadata/reconnect and new canvas/empty/creation behavior with real SQL/peer
+fanout, audited Undo and unchanged originals/earlier history. Root inspected
+desktop/narrow/failure/empty/created-title renders against actual Doop references.
+Owned cleanup and independent main72/latest072/lease0/schemas0 pass. The plan
+records required workspace checks and limits: full App composition, compact
+header/inline Draft title/summary/overflow, publication repair portal focus,
+broader themes/zoom/touch/authority races and release remain unfinished. This
+increment does not establish a whole-project completion percentage or deployment.
