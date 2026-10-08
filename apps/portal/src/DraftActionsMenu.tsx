@@ -7,12 +7,14 @@ type Action = (invoker: HTMLButtonElement) => boolean;
 
 /** Lifecycle dialogs retain this button after their menu item has disappeared. */
 export function DraftActionsMenu({ kind, unavailable, historyDisabled, duplicateDisabled,
-  deleteDisabled, onHistory, onDuplicate, onDelete, historyDescriptionId }: {
+  deleteDisabled, onHistory, onDuplicate, onDelete, historyDescriptionId, renameDisabled, onRename }: {
   kind: "document" | "demo";
   unavailable: boolean;
   historyDisabled: boolean;
   duplicateDisabled: boolean;
   deleteDisabled: boolean;
+  renameDisabled?: boolean;
+  onRename?: () => boolean;
   onHistory?: () => boolean;
   historyDescriptionId?: string;
   onDuplicate?: Action;
@@ -31,7 +33,7 @@ export function DraftActionsMenu({ kind, unavailable, historyDisabled, duplicate
       handingOff.current = action(trigger.current);
     }
   };
-  if (!onHistory && !onDuplicate && !onDelete) return null;
+  if (!onRename && !onHistory && !onDuplicate && !onDelete) return null;
   return <Menu open={open && !unavailable} onOpenChange={value => {
     if (value) handingOff.current = false;
     setOpen(value && !unavailable);
@@ -40,12 +42,14 @@ export function DraftActionsMenu({ kind, unavailable, historyDisabled, duplicate
       aria-label={`More ${noun} actions`}><Ellipsis aria-hidden="true" />More</MenuTrigger>
     <MenuContent aria-label={`${noun} actions`} align="end"
       finalFocus={() => unavailable || handingOff.current ? false : trigger.current}>
+      {onRename && <MenuItem disabled={renameDisabled}
+        onClick={() => choose(!!renameDisabled, onRename)}>Rename {noun}</MenuItem>}
       {onHistory && <MenuItem disabled={historyDisabled} aria-describedby={historyDescriptionId}
         onClick={() => choose(historyDisabled, onHistory)}>{noun} history</MenuItem>}
       {onDuplicate && <MenuItem disabled={duplicateDisabled}
         onClick={() => choose(duplicateDisabled, onDuplicate)}>Duplicate saved {noun}</MenuItem>}
       {onDelete && <>
-        {(onHistory || onDuplicate) && <MenuSeparator />}
+        {(onRename || onHistory || onDuplicate) && <MenuSeparator />}
         <MenuItem variant="danger" disabled={deleteDisabled}
           onClick={() => choose(deleteDisabled, onDelete)}>Delete {noun}</MenuItem>
       </>}

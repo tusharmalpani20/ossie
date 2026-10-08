@@ -1,4 +1,5 @@
 import { DraftEditorHeader } from "./DraftEditorHeader";
+import { useDraftTitleFocus } from "./useDraftTitleFocus";
 import { DraftCaptureBatchHistoryStatus } from "./DraftCaptureBatchHistoryStatus";
 import { DraftCoverEditor } from "./DraftCoverEditor";
 import { useDraftCover } from "./useDraftCover";
@@ -267,6 +268,9 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     || publication.overlayOpen || preview.requested || previewGenerationChanged || stagedDialogOpen;
   const historyDisabled = unresolved || publication.blocked || guidePosition.dirty || guideAppearance.dirty || destinationDirty || !!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings;
   const duplicateDisabled = deleteDisabled || guidePosition.dirty || guideAppearance.dirty || destinationDirty || (!!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings);
+  const renameDisabled = !draft || moving || collaboration.stale || !!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings;
+  const focusTitle = useDraftTitleFocus(`${actorUserId}:${receipt.content.projectId}:${receipt.content.id}:${receipt.content.generation}:${collaboration.getMetadata()?.roomIdentity ?? "unavailable"}`,
+    "demo-label-draft--title", renameDisabled || stagedDialogOpen || publication.overlayOpen || lifecycleOpen);
   function readyToDelete() {
     // Flushing collaboration must not discard any direct Guide or staged proposal.
     return !cover.hasProposals() && !deleteDisabled && !lifecycleOpen && !guidePosition.dirty && !guideAppearance.dirty
@@ -512,6 +516,10 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
       help={onHistory && <p id={historyHelpId} className="draft-editor-header-help">Opening saved history ends this editor’s in-memory Undo session. Saved changes remain available in history.</p>}>
       <Button variant="neutral" disabled={publication.blocked || unresolved || guidePosition.dirty || guideAppearance.dirty || destinationDirty || (!!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings)} onClick={onBack}>Back to saved Draft</Button>
       <DraftActionsMenu kind="demo" key={`${actorUserId}:${receipt.content.id}:${receipt.content.generation}:${collaboration.getMetadata()?.roomIdentity ?? "unavailable"}`}
+        renameDisabled={renameDisabled} onRename={() => {
+          if (!focusTitle()) return false;
+          setSelected("draft"); return true;
+        }}
         unavailable={stagedDialogOpen || publication.overlayOpen || lifecycleOpen}
         historyDisabled={historyDisabled} duplicateDisabled={duplicateDisabled} deleteDisabled={deleteDisabled}
         historyDescriptionId={historyHelpId}

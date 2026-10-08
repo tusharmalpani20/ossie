@@ -1,4 +1,5 @@
 import { DraftEditorHeader } from "./DraftEditorHeader";
+import { useDraftTitleFocus } from "./useDraftTitleFocus";
 import { DocumentEditorCanvas } from "./DocumentEditorCanvas";
 import { DocumentEditorDraftFields } from "./DocumentEditorDraftFields";
 import { DocumentEditorInspector } from "./DocumentEditorInspector";
@@ -255,6 +256,9 @@ function DocumentDraftEditor({
   const insertionDisabled = unresolved || !collaboration.connected || !collaboration.synced;
   const orderingUnavailable = unresolved || !ready || !collaboration.connected || !collaboration.synced ||
     !!collaboration.error || publication.blocked || publication.overlayOpen || screenshotFlow.preparing || (source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals());
+  const renameDisabled = !ready || moving || collaboration.stale;
+  const focusTitle = useDraftTitleFocus(`${actorUserId}:${receipt.content.projectId}:${receipt.content.id}:${receipt.content.generation}:${collaboration.getMetadata()?.roomIdentity ?? "unavailable"}`,
+    "draft-label-draft--title", renameDisabled || stagedDialog || publication.overlayOpen || screenshotFlow.preparing || lifecycleOpen);
   const orderingReady = useRef(false); orderingReady.current = !orderingUnavailable;
   const beginOrdering = () => {
     collaboration.boundary();
@@ -497,6 +501,7 @@ function DocumentDraftEditor({
           Back to saved Draft
         </Button>
         <DraftActionsMenu kind="document" key={`${actorUserId}:${receipt.content.id}:${receipt.content.generation}:${collaboration.getMetadata()?.roomIdentity ?? "unavailable"}`}
+          renameDisabled={renameDisabled} onRename={focusTitle}
           unavailable={stagedDialog || publication.overlayOpen || screenshotFlow.preparing || lifecycleOpen}
           deleteDisabled={deleteDisabled}
           duplicateDisabled={deleteDisabled || source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()}
