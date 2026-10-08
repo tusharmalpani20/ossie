@@ -1248,3 +1248,29 @@ keyboard behavior, permission or persistence. Existing frames remain unchanged.
 [Plan152](../plans/152-demo-caption-readability.md) records the separately verified
 implementation and its boundaries. No new disclosure/control or navigation action
 is implied; unresolved Crop rectangle visibility is not settled by this design.
+
+
+## Empty-Step one-screenshot capture — slice160
+
+Canvas `nfLcJbOMIl`. Root personally screenshot-reviewed all ten additive frames
+before corresponding UI implementation. Existing workflow and Library frames are
+preserved; these references implement the accepted single-screenshot direction.
+
+| State | Larger frame | Narrow frame |
+| --- | --- | --- |
+| Portal saved empty-Step preparation, 1280/390 | `e0Ydv-X04j` | `witukkJBUv` |
+| Extension Take screenshot, 380/320 | `LIFWEAkoXZ` | `Kh528br1zx` |
+| Confirmed asset, explicit return to review, 380/320 | `M447ax3iNz` | `6a4JqMPZv7` |
+| Unknown outcome, Check before Retry, 380/320 | `gZlFAMHq-9` | `XnwAEGQ1Md` |
+| Unavailable target before acquisition, 380/320 | `ArbWb2Z70-` | `OtdsjP5DS6` |
+
+Fit: complete text and actions fit each frame. Spacing: target, status and actions
+remain distinct. Hierarchy: original Document/Step and primary action are clear.
+Contrast: semantic purple controls and warning/error treatments are readable.
+Alignment: cards and actions share edges at both widths. Realism: named research
+Document and Step, with illustrative screenshot content. Branding: original purple
+octopus is retained. The flow explicitly uploads pixels before attachment review;
+confirmed assets require separate Review and Attach, and unavailable previous
+targets withhold acquisition. These are static proposed targets, not native grant,
+upload/recovery, image geometry, persistence or keyboard evidence. See
+[plan160](../plans/160-empty-step-screenshot-capture.md) for implementation status.

@@ -633,3 +633,15 @@ Complete rich captions and empty-body titles follow the existing instruction in
 normal flow. Original branding and earlier frames remain intact. Static fit and
 visual hierarchy are distinct from [plan152](../plans/152-demo-caption-readability.md)
 native behavior and conservation proof; Crop rules remain unresolved.
+
+
+## Empty-Step one-screenshot capture — slice160
+
+Portal preparation: `e0Ydv-X04j`/`witukkJBUv` (1280/390). Extension pairs at
+380/320: Take `LIFWEAkoXZ`/`Kh528br1zx`; confirmed return to review
+`M447ax3iNz`/`6a4JqMPZv7`; unknown Check-before-Retry `gZlFAMHq-9`/`XnwAEGQ1Md`;
+unavailable target `ArbWb2Z70-`/`OtdsjP5DS6`. Root inspected all actual renders.
+Additive static targets preserve earlier frames and original branding. They do not
+establish shipped acquisition, recovery or attachment behavior; see
+[plan160](../plans/160-empty-step-screenshot-capture.md) and the review in
+[design-reference](design-reference.md#empty-step-one-screenshot-capture--slice160).

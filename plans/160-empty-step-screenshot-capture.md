@@ -114,3 +114,23 @@ previously unavailable installed native permission path.
 No consequential product rule remains unresolved for this scope. One-shot media
 receipt storage and capture-only causal attachment guard need root implementation
 review, rather than inventing workflow/Retake/annotation or retention behavior.
+
+
+## Preparation checkpoint — 2026-10-08
+
+Shared strict one-shot hint/target/original-return grammar is implemented in
+`packages/shared/src/step-screenshot-capture.ts` (0d2e0a9), without widening the
+workflow hint grammar. Root reran the shared grammar regressions: 14 tests,
+219 assertions passed. The portal-only saved empty-Step baseline/all-actor
+causal watermark helper is implemented in
+`apps/portal/server/step-screenshot-capture-target.ts` (96d5e76). Root reran its
+pure projection/comparison tests with the new grammar: 9 tests, 122 assertions
+passed. These counts overlap and are separate commands. Real SQL authority and
+causal changes are not yet verified by these pure checks.
+
+Root personally reviewed ten additive desktop/narrow Doop renders, indexed in
+`docs/design-reference.md`; they remain proposed targets. Receipt migration,
+Bearer media operation/status, capture-only031 guard, native/broker ownership,
+portal/extension UI and composed verification remain pending. No one-shot route,
+media write, acquisition or attachment is shipped by this preparation checkpoint.
+The coordinated required repository check is pending at this checkpoint.

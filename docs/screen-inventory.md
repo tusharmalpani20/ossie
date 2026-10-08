@@ -272,3 +272,15 @@ requires explicit current review. Rectangle consequences remain neutral/pending.
 Existing frames are preserved. These references establish static targets only;
 [plan070](../plans/070-demo-screen-crop.md) records controller evidence and remaining
 controls, runtime keyboard/drag, browser, player, themes and device acceptance.
+
+
+## Empty-Step one-screenshot capture — slice160
+
+The proposed portal preparation Dialog names the original saved empty Step;
+the extension offers one explicit screenshot, saved confirmation with return to
+review, unknown-outcome Check before Retry, and unavailable-target retirement.
+Desktop/narrow frames and root inspection are indexed in
+[design-reference](design-reference.md#empty-step-one-screenshot-capture--slice160).
+The final attachment remains the existing031 explicit alt/purpose review and
+Attach operation. Static references do not establish shipped one-shot behavior;
+[plan160](../plans/160-empty-step-screenshot-capture.md) records remaining work.
