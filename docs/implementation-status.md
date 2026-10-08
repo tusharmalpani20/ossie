@@ -1,5 +1,19 @@
 # Implemented behavior
 
+[Slice142](../plans/142-demo-outline-thumbnails.md) locally adds canonical numbered
+protected Screenshot previews and media-free Welcome/Finish previews to the
+desktop rail and accessible narrow picker (`3e5575f`, `9501c57`). Explicit sibling
+Retry keeps keyboard focus and uses the existing owned authority check. Native
+numbering/recovery/real Member denial2/81, Cards1/161 and prior media-lifetime1/35
+pass at1280/390/320 with conserved Content/history/media/analytics for navigation.
+Tests are saved in `9c1b33f` and `100bfb4`. Required final check4773 passes with
+existing chunk warnings; exact cleanup confirms main72/latest072/lease0/no owned
+schemas. Root inspected Doop and actual numbering, failure, recovery and card
+captures. Source-image thumbnails do not establish mixed Crop presentation.
+Complete design/themes/devices/zoom/touch, genuine OS IME, mixed Crop, installed
+capture/restart and supported release remain. Commits are local; the full goal
+stays active.
+
 Updated 2026-10-08. Specifications and Doop frames remain targets unless listed here with runtime evidence.
 
 ## Failed upgrade rollback acceptance — slice123

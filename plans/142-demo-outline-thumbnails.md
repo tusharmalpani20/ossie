@@ -45,3 +45,36 @@ focused local commits. All native/build work serialized. Preserve unrelated user
 capture-destination test edits. Full design/themes/device/zoom/touch, genuine OS
 IME, mixed Crop, installed capture/restart and supported release remain; the full
 application goal stays active.
+
+Implementation: `3e5575f` adds the scoped preview row and semantic CSS;
+`9501c57` integrates canonical Screen numbering in both existing outlines.
+Source review found Retry removing its focused control; the component returns
+focus to its persistent selection Button only when Retry owns focus. Required
+check22444 passes with existing chunk-size warnings. No production API, schema,
+media ownership or Crop presentation changes were needed.
+
+Native evidence:28203 was the meaningful RED after protected original200/stage80.
+Final focused34892 passes2/81 at1280/390/320, including two-Chapter numbering,
+End/Up/Enter selection, selected Overlay versus parent Screen context, missing
+thumbnail503 with healthy original200, permitted Content200, keyboard Retry
+restoration/focus, unchanged Content/history/media/analytics and actual Member
+removal with private clearing and direct thumbnail/Content404. The real removal
+has its declared Project revision/audit effect; it is not navigation conservation.
+Evidence: /tmp/ossie-demo-media134-evidence-7g6Gv8 and focused-final log.
+Earlier12556 identified a volatile test snapshot reference during thumbnail error
+reflow; exact named ready controls preserve missing-thumbnail selection coverage.
+Earlier85791 exposed the fixture's undeclared real membership revision change,
+corrected to verify that authorized mutation separately from saved Content.
+
+Cards44350 passes1/161: both numbered media-free preview kinds at all three widths,
+zero image/media reads, durable navigation conservation and prior real card
+history/actions/Publish/public Finish behavior. Root inspected actual Doop selected
+desktop/narrow/loading/empty frames and runtime numbering/error/recovered captures.
+Prior owned media-lifetime61422 passes1/35 without weakening its controlled
+transport boundary. Tests are saved in9c1b33f and100bfb4. Final required
+check4773 passes with existing chunk-size warnings; read-only observer confirms
+main72/latest072, lease0 and no owned schemas. All native resources are closed.
+Root inspected the actual320px card previews as well. Status: locally implemented
+and verified for this bounded acceptance. User capture-destination test edits
+remain untouched. No push/deployment or whole-application completion is claimed.
+Full application goal remains active.

@@ -1,5 +1,12 @@
 # Plans
 
+[Plan142](142-demo-outline-thumbnails.md) locally implements canonical numbered
+protected Screen thumbnails and media-free card previews in desktop/narrow Demo
+navigation. Native numbering/recovery/real Member denial2/81, Cards1/161 and owned
+media-lifetime1/35 pass with required check and exact cleanup/main72/latest072/
+lease0. Retry retains keyboard focus and private authority. Full design, mixed
+Crop, installed capture and supported release remain; the goal stays active.
+
 Implementation plans for the new Ossie live here. The initial project setup is intentionally small; feature plans will be written against the new product model.
 
 ## Capture True Redaction — slice111

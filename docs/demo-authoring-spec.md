@@ -37,6 +37,15 @@ The blank editor should offer a primary **Add first screen** action, not a disab
 
 ## Desktop and narrow composition
 
+[Slice142](../plans/142-demo-outline-thumbnails.md) locally implements canonical
+numbered protected Screen thumbnails and titles in the desktop rail and existing
+accessible narrow picker. Welcome/Finish previews are media-free. Explicit Retry
+retains row focus, missing thumbnails leave a permitted editor intact, and real
+Member access loss clears private context. Native1280/390/320 numbering, recovery,
+cards and media-lifetime acceptance passes with saved data conserved for navigation.
+These source-image previews do not establish unfinished mixed Crop presentation;
+full theme/device/zoom/touch and release acceptance remain.
+
 Desktop has a fixed header, compact editing toolbar, left Chapter/Screen rail, central screenshot stage, and contextual inspector. Header shows Demo title, Draft/Publication status, saving/saved/error, Preview, Publish/Share where permitted, and a menu for rename, duplicate, history, and delete. The rail groups Screens by Chapter, displays numbered thumbnails and title, and has Add Screen controls at chapter boundaries and at the end. Stage scales the capture without changing normalized overlay geometry; zoom is for editing, not a content mutation. The inspector only shows controls valid for the selection.
 
 At 390px, keep the stage readable and the active Screen obvious. The rail becomes a horizontal thumbnail strip or an accessible Screen/Chapter picker; the inspector becomes a sheet with its own scroll area and fixed Save/Close actions. Do not shrink all three desktop columns into a tiny view. When a sheet opens, focus moves to its heading or first field; closing returns focus to the selected overlay or rail item. Dragging has a keyboard alternative, and touch targets remain at least 44px.
