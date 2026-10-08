@@ -258,13 +258,13 @@ complete-application acceptance. All commits remain local.
 
 [Plan101](../plans/101-demo-highlight-overlays.md) records strict retained Highlight modeling, frozen native writes, parent causal ownership, mixed copying/navigation, readable history and passive themed rendering. Root focused89/467 and required workspace checks pass. Two populated desktop/narrow Doop targets are screenshot-reviewed. Retained lifecycle/full-settings Save helpers and exact server/room/route wiring are prepared; dedicated history names are checked. Synthetic production-renderer110 verifies desktop/narrow/320px fit,44px hit areas, tooltip scroll/Escape, semantic themes and overlap actions with scoped axe zero violations and qualified contrast incompletes. Fresh actual HTTP/provider/PostgreSQL112 passes7/312 for lifecycle/settings/inverses/recovery/foreign barriers/Unicode/final rollback; owned cleanup is complete. Mounted Create/Delete/Save controls, actor history and current-room gates are implemented and required checks pass. Actual two-account editor113 verifies literal settings Save, GET-only lost-ack recovery, sequential Undo/Redo, retained Delete/Undo, no-op/invalid/cancel focus and desktop/narrow layout. Independent full-payload declarations verify five commits with exact history/audit/receipts/native identities and unchanged protected media. Owned cleanup completed before the deadline. Fresh editor114 additionally verifies confirmed Create/insertion Undo/Redo with retained new native identity, peer-change proposal preservation, explicit fresh review with zero writes, and settings inverses restoring the freshly reviewed peer bundle. Its independent seven-action reconciliation and owned cleanup pass. Broader access/generation/media recovery, touch/zoom and public integration remain pending. No application-database migration or denied057/058 execution occurred. Checkpoints remain local; no push or full-application completion is claimed.
 
-## Document Step source URL preparation — slice095
+## Document Step source URL editing — slice095
 
-[Plan095](../plans/095-document-step-source-url.md) adds a shared validated scalar command, visible-Step native admission, optional count-only history and source Item ownership in Step/Section causal and hidden-history boundaries. Combined shared/native/session checks pass90/511 and `bun run check` exits0. Existing containers and URL grammar remain compatible; production session chronology keeps superseded source Undo unavailable without crossing earlier title actions. Desktop/narrow selected-Step Doop references are inspected, but the mounted source field, dedicated states and real SQL/browser acceptance remain pending. This is local preparation, not a completed editor feature.
+[Plan095](../plans/095-document-step-source-url.md) implements the selected-Step source field, validated scalar command, native admission and causal History/Undo boundaries. Its final actual two-account editor acceptance reaches revision13, with nine actor-linked History/Audit changes, peer review and corrected reconnect readiness. Desktop1280/narrow390/320 screenshots and the corrected source-form accessibility audit were inspected; owned sessions/service are closed. Screenshotless acceptance does not prove image pixels, native touch/zoom or later editor composition. The detailed plan distinguishes the earlier preparation checks from final live verification.
 
 ## Project Shared Links collection — slice086
 
-[Plan086](../plans/086-project-shared-links.md) records local mixed Project Links metadata/search/filter/sort/pagination, independent lifetime views, bounded private reads and typed analytics return context. The presentation and exact Share/Create entry are implemented, with required workspace checks, root focused33/381 and actual HTTP8/173 passing. Existing source/Audit records remain unchanged during reads; direct deletion/time/title markers are synthetic setup. Mounted desktop/narrow acceptance and cleanup remain pending. The owned test schemas/media are retained; no production migration, deployment, push or complete-application claim is made.
+[Plan086](../plans/086-project-shared-links.md) implements mixed Project Links metadata/search/filter/sort/pagination, independent lifetime views, bounded private reads and typed analytics return context. Root focused33/381 and actual HTTP8/173 checks pass. Later [Plan121](../plans/121-mounted-document-share-download.md) verifies actual compiled App navigation through Shared Links → Details → Document Share/Export at1280/390/320, with three tests/529 assertions and exact fixture cleanup. That later acceptance covers this Document entry and download path; it does not establish every collection filter, Demo entry, theme or device state. No deployment, push or complete-application claim is made.
 
 ## Shared Link duplication — slice085
 
@@ -946,9 +946,13 @@ acceptance:3 tests/88 assertions pass under the exact001–056+059 migration lis
 with no057/058 or previous denied resource. Owner Apply/Member Clear, replay,
 revision/History/Audit/native preservation and reached-final-guard rollback are
 verified. Its independently created schema/API teardown completes with suite
-exit0. Real Hocuspocus socket ACK and full-editor chronology/placement remain
-unverified; screenshotless acceptance makes no media-pixel claim. See plan095
-for the precise logs and boundaries.
+exit0. The subsequent final live editor pass recorded in plan095 reaches
+revision13, including peer changes and corrected reconnect writes; its15 retained
+snapshots pass271 assertions. Both named browser sessions and the owned service
+are closed. These final results supersede the earlier pending live-editor
+statements above. Screenshotless acceptance makes no media-pixel or native
+touch/zoom claim; later editor composition still needs its own evidence. See
+plan095 for precise logs and boundaries.
 
 ## Direct Document drag ordering — slice098
 
