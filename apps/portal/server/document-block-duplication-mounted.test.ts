@@ -564,10 +564,17 @@ nativeTest('Document header actions fit both widths and healthy editors omit Rec
   mount = { receipt: (await fixture.request(`/api/contents/${s.id}`, s.actor.client)).data, actorId: s.actor.userId, cookie: s.actor.client.cookie };
   await browser('set', 'viewport', '1280', '800'); await browser('open', `${server.url.origin}/mount`); await saved();
   expect(await evaluate("!Array.from(document.querySelectorAll('button')).some(button=>button.textContent.trim()==='Reconnect & check')")).toBe(true);
+  expect(await evaluate("document.querySelector('.draft-editor h1').textContent")).toBe((await durable(s.id)).draft.title);
   for (const [width, height, label] of [[1280,800,'desktop'],[390,844,'narrow']] as const) {
    await browser('set', 'viewport', String(width), String(height)); await browser('scroll', 'up', '10000');
    await browser('wait', '--fn', "document.getAnimations().every(animation=>animation.playState!=='running'||!Number.isFinite(animation.effect?.getTiming().iterations))");
+   const header=await evaluate("(()=>{const h=document.querySelector('[aria-label=\"Document editor header\"]');return h?{rect:h.getBoundingClientRect().toJSON(),heading:h.querySelector('h1')?.textContent,text:h.textContent,actions:Array.from(h.querySelectorAll('button')).map(button=>button.textContent.trim()),save:!!Array.from(h.querySelectorAll('[role=status]')).find(status=>status.textContent.includes('All changes saved'))}:null})()");
+   expect(header).not.toBeNull();expect(header.heading).toBe((await durable(s.id)).draft.title);expect(header.save).toBe(true);
+   expect(header.text).toContain('No other editors connected');expect(header.actions).toContain('Undo');expect(header.actions).toContain('Redo');
+   expect(header.rect.height<= (width===1280?260:420)).toBe(true);
+   await Bun.write(`${evidence}/document-header-132-${label}-layout.json`,JSON.stringify(header));
    const names = ['Back to saved Draft', 'Document history', 'Preview Document', 'Review & publish', 'Share Document'];
+   for(const name of names)expect(header.actions).toContain(name);
    const bounds = await evaluate(`Array.from(document.querySelectorAll('button')).filter(button=>${JSON.stringify(names)}.includes(button.textContent.trim())).map(button=>({name:button.textContent.trim(),rect:button.getBoundingClientRect().toJSON()}))`);
    expect(bounds).toHaveLength(5);
    for (const {rect} of bounds) expect(rect.width>0&&rect.height>=44&&rect.left>=0&&rect.right<=width&&rect.top>=0&&rect.bottom<=height).toBe(true);
@@ -586,6 +593,7 @@ nativeTest('Document header actions fit both widths and healthy editors omit Rec
   await browser('press','Enter'); expect(await evaluate('window.duplicationHistory')).toBe(true);
   await selectSource((await durable(s.id)).draft.sections[0]!.blocks[0]!);
   expect(await evaluate("!Array.from(document.querySelectorAll('button')).some(button=>button.textContent.trim()==='Reconnect & check')")).toBe(true);
+  expect(await evaluate("document.querySelector('.draft-editor h1').textContent")).toBe((await durable(s.id)).draft.title);
   expect(await conserved(s.id,s.projectId)).toEqual(before);
   // Leave narrow contextual details natively before using global recovery.
   // The selected block and any controlled proposals remain in the coordinator.
