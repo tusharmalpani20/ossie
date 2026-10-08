@@ -22,6 +22,7 @@ import type {
   CaptureFinishProposal,
 } from "./capture-ui-types";
 import "./capture.css";
+import { useCaptureToolbarClearance } from './use-capture-toolbar-clearance';
 
 export function CaptureControls({
   connection,
@@ -75,7 +76,8 @@ export function CaptureControls({
     current = useRef(capture),
     pauseLocked = useRef(false),
     heading = useRef<HTMLHeadingElement>(null),
-    trigger = useRef<HTMLButtonElement | null>(null);
+    trigger = useRef<HTMLButtonElement | null>(null),
+    toolbar = useRef<HTMLDivElement>(null);
   const callbacks = useRef({ onBlocked, onHasRecord, onRefreshConnection });
   callbacks.current = { onBlocked, onHasRecord, onRefreshConnection };
   current.current = capture;
@@ -306,6 +308,8 @@ export function CaptureControls({
     connection.instance?.origin === capture.scope.origin &&
     !!connection.sessionExpiresAt && Date.parse(connection.sessionExpiresAt) > Date.now() &&
     !connection.pendingSignIn && !connection.exchangeUnknown && !connection.signoutUnknown;
+  const toolbarInReview = review && actorMatches && !capture?.finishUnknown && capture?.status !== "finalizing";
+  useCaptureToolbarClearance(toolbar, !!capture && capture.status !== 'saved' && !toolbarInReview);
   const unresolved = !!capture && capture.status !== "saved",
     kind = capture?.scope.kind === "demo" ? "Demo" : "Document";
   const finalFocus = () =>
@@ -578,13 +582,9 @@ export function CaptureControls({
                 </div>
               )}
               <div
+                ref={toolbar}
                 className="capture-toolbar"
-                data-review={
-                  review &&
-                  actorMatches &&
-                  !capture.finishUnknown &&
-                  capture.status !== "finalizing"
-                }
+                data-review={toolbarInReview}
               >
                 <Button
                   variant="neutral"

@@ -4,6 +4,9 @@
   gap: 12px;
   min-width: 0;
 }
+.extension-content {
+  scroll-padding-bottom: var(--capture-toolbar-clearance, 0px);
+}
 .capture-start, .capture-start .extension-actions { min-width: 0; }
 .capture-start button, .capture-open-panel, .capture-destination-dialog [data-slot="dialog-footer"] button { min-width: 0; white-space: normal; overflow-wrap: anywhere; height: auto; min-height: 44px; }
 .capture-destination-mode { padding: 0; border: 0; min-width: 0; }
