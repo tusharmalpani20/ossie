@@ -1,5 +1,12 @@
 # Plans
 
+[Plan147](147-demo-overlay-stage-position.md) locally adds guarded rectangular
+Overlay stage position editing with scoped visible focus return. Full Demo10/705
+and final affected2/376 pass; native pointer/keyboard handles at1280/390/320 and
+real Text note Save/Undo are verified. Required check54773 and exact cleanup/main72/
+lease0 pass. Broader design/themes/device/Crop/capture/release checks remain;
+small commits are local and the whole application goal stays active.
+
 [Plan146](146-portal-build-readiness.md) locally checks bounded live Vite
 manifest/index/declared dependencies under the shared readiness deadline. Actual
 emitted-output10/148 and focused14/111 pass with required check and exact temp

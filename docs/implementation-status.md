@@ -1,5 +1,18 @@
 # Implemented behavior
 
+[Slice147](../plans/147-demo-overlay-stage-position.md) locally adds direct
+saved CTA/Highlight/Text note stage position entry via selection-relative Edit
+position, double-click or F2 (`7a14cce`, `42c290f`). Existing guarded settings,
+review and author Undo own the proposal; public activation stays separate.
+Cancel restores visible scoped focus; active handles render above saved captions
+and buttons (`202c498`). Native full Demo10/705 passes; final affected2/376 proves
+actual pointer/keyboard handles and cancellation at1280/390/320, with one real
+Text note Save/Undo and declared history/audit conservation. Tests are saved in
+`af82ca7`; required check54773 and exact cleanup/main72/latest072/lease0 pass.
+Root inspected actual final desktop/narrow captures against Doop. Complete design,
+all themes/devices/zoom/touch, actual retirement timing, mixed Crop, installed
+capture and supported release remain. Commits are local; the whole goal stays active.
+
 [Slice146](../plans/146-portal-build-readiness.md) locally withholds readiness
 for incomplete manifest-declared portal builds (`19e58e5`, `d8453e1`). The
 once-owned read-only probe binds actual index module/styles to bounded Vite

@@ -110,6 +110,15 @@ An Overlay's target is drawn and resized on the stage with visible handles. Keyb
 
 Destination selector is a mutually exclusive group: next Screen; specific Screen; Chapter; external URL; complete Demo. The conditional target field appears only for the chosen destination. In edit mode, the chosen destination and current resolved target must be shown together. Invalid or deleted destinations get an inline error and an item in Publish validation. CTA and hotspot preview use the same navigation logic as the public reader.
 
+[Slice147](../plans/147-demo-overlay-stage-position.md) adds direct saved CTA,
+Highlight and Text note position entry from screenshot targets: click selects,
+double-click or F2 opens the existing move/resize proposal, and the selected
+stage toolbar offers Edit position. Inspector edit controls remain available.
+Cancel returns to the visible scoped invoker; active handles stay above saved
+captions/buttons. Desktop/narrow native entry, pointer/keyboard handles, cancellation
+and one real Text note Save/guarded Undo were verified. Full design, themes,
+touch/zoom and mixed Crop acceptance remain required.
+
 ## Toolbar and autosave
 
 The default toolbar focuses on Add Screen, Guide, Highlight, Text, CTA, Zoom, and Preview; specialized tools appear only when the selected asset/overlay supports them. Icon-only tools need labels/tooltips and a persistent selected state. One stage interaction mode is active at a time: select, place target, or adjust crop. Escape cancels placement without deleting existing overlays. Selected screenshot/overlay is visible in rail, stage, and inspector with a matching label.

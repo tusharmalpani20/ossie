@@ -31,3 +31,38 @@ Retain existing authority, image failure and reader tests; run required check.
 Record actual evidence and limitations, preserve unrelated user work, and use
 small local commits. Full Crop, installation capture, OS IME, all-theme/touch/
 zoom coverage and supported release checks remain outside this slice.
+
+## Implemented and verified
+
+Local `7a14cce` adds editor-only selection/double-click/F2 to the three rectangle
+targets. `42c290f` connects the shared Edit position action and inspector fallback
+to one saved-overlay admission and existing settings owner. Cancel/Save return
+to a visible invoker with scroll clearance; layout-effect ownership retires queued
+focus on generation/room changes or unmount. Stage-origin saves do not open the
+narrow inspector. Public activation and caption body links remain separate.
+
+Native RED proved the missing CTA stage action. A first integration pass caught
+offscreen Cancel focus, which was corrected rather than weakening visibility.
+Focused stage entry/Cancel and real Text note Save/author Undo passed1/137; full
+Demo authority/media/header/placement/insertion regressions passed10/705. The
+new Save creates the declared revision/history/audit changes; Undo restores the
+complete original projection, with original media and unrelated state conserved.
+
+Visual review and native hit testing then reproduced saved caption/button layers
+covering active handles. `202c498` raises only the active proposal group above
+those saved layers. Final affected placement/stage tests pass2/376, including
+actual move/resize pointer access, native resize-click/ArrowDown/Cancel and both
+fully visible 44px handles at1280/390/320. Required check54773 passes with existing
+chunk warnings. Root inspected final actual desktop/narrow captures against the
+read Doop frames; this does not establish complete design parity.
+
+Logs `/tmp/ossie-demo-position-147-{red,green3,full,handles-red,handles-final,handles-check}.log`;
+final visual/hit evidence `/tmp/ossie-demo-media134-evidence-eQRwje`.
+All owned schemas/storage/browser/service resources were closed. Read-only main
+observer confirms72/latest072, no collaboration lease and no owned fixture schemas.
+Root remains980lines; user shared-test changes remain untouched. New entry paths
+have one real Text note persistence proof; CTA/Highlight persistence, unknown
+outcome and public-reader behavior retain their existing implementations and
+earlier coverage. All-theme/touch/zoom, actual owner-retirement timing, full Crop,
+installed capture and supported release acceptance remain open. Commits are local;
+the whole application goal remains active.
