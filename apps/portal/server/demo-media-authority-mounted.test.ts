@@ -677,10 +677,10 @@ nativeTest('Demo explicit end insertion retains stale peer review then creates o
         expect(undone.audit.at(-1).actor_id).toBe(s.actor.userId);
         for(const state of [peerPin,created,undone]) {
             expect(state.media).toEqual(before.media);expect(state.publications).toEqual(before.publications);expect(state.links).toEqual(before.links);expect(state.visits).toEqual(before.visits);expect(state.events).toEqual(before.events);
-            expect(state.references.filter(reference=>before.references.some(prior=>prior.reference_id===reference.reference_id))).toEqual(before.references);
-            const newHistory=state.history.slice(before.history.length).map(history=>history.id);
+            expect(state.references.filter((reference:{reference_id:string})=>before.references.some((prior:{reference_id:string})=>prior.reference_id===reference.reference_id))).toEqual(before.references);
+            const newHistory:string[]=state.history.slice(before.history.length).map((history:{id:string})=>history.id);
             const expectedRefs=newHistory.map(id=>({asset_id:s.asset,project_id:s.project,reference_id:id,reference_kind:'history'})).sort((a,b)=>a.reference_id.localeCompare(b.reference_id));
-            expect(state.references.filter(reference=>!before.references.some(prior=>prior.reference_id===reference.reference_id))).toEqual(expectedRefs);
+            expect(state.references.filter((reference:{reference_id:string})=>!before.references.some((prior:{reference_id:string})=>prior.reference_id===reference.reference_id))).toEqual(expectedRefs);
         }
         expect(await readFile(s.path)).toEqual(s.bytes);expect(await readFile(s.thumbnail)).toEqual(s.thumbnailBytes);
     }catch(error){await failure();throw error;}finally{peer.close();}
