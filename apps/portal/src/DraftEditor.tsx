@@ -13,7 +13,7 @@ import { DraftMetadataEditor } from "./DraftMetadataEditor";
 import { useDraftMetadata } from "./useDraftMetadata";
 import { useDraftStepSource } from "./useDraftStepSource";
 import { documentBlockKindName } from "./document-block-duplication-review";
-import { ContentDeleteButton } from "./ContentDeleteButton";
+import { DocumentActionsMenu } from "./DocumentActionsMenu";
 import { useDraftBlockDeletions } from "./useDraftBlockDeletions";
 import { DraftSelectedBodyEditor } from "./DraftSelectedBodyEditor";
 import { DraftSelectedBlockPreview } from "./DraftSelectedBlockPreview";
@@ -496,18 +496,25 @@ function DocumentDraftEditor({
         <Button variant="neutral" disabled={unresolved || publication.blocked} onClick={onBack}>
           Back to saved Draft
         </Button>
-        {onDelete && <ContentDeleteButton kind="document" disabled={deleteDisabled}
-          boundary={collaboration.boundary} ready={() => deleteReady.current && !(source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) && !screenshotFlow.isPreparing() && !collaboration.hasUnconfirmedChanges()}
-          onDelete={onDelete} />}
-        {onDuplicate && <Button variant="neutral" disabled={deleteDisabled || (source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals())} onClick={event => {
-          collaboration.boundary();
-          if (deleteReady.current && !(source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) && !screenshotFlow.isPreparing() && !collaboration.hasUnconfirmedChanges()) onDuplicate(event.currentTarget);
-        }}>Duplicate saved Document</Button>}
-        {onHistory && (
-          <Button variant="neutral" disabled={publication.blocked || metadata.pending || cover.pending || icon.pending} onClick={() => { if (!metadata.hasProposals() && !cover.hasProposals() && !icon.hasProposals()) onHistory(); }}>
-            Document history
-          </Button>
-        )}
+        <DocumentActionsMenu key={`${actorUserId}:${receipt.content.id}:${receipt.content.generation}:${collaboration.getMetadata()?.roomIdentity ?? "unavailable"}`}
+          unavailable={stagedDialog || publication.overlayOpen || screenshotFlow.preparing || lifecycleOpen}
+          deleteDisabled={deleteDisabled}
+          duplicateDisabled={deleteDisabled || source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()}
+          historyDisabled={publication.blocked || metadata.pending || cover.pending || icon.pending}
+          onHistory={onHistory && (() => {
+            if (metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) return false;
+            onHistory(); return true;
+          })}
+          onDuplicate={onDuplicate && (invoker => {
+            collaboration.boundary();
+            if (!deleteReady.current || source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals() || screenshotFlow.isPreparing() || collaboration.hasUnconfirmedChanges()) return false;
+            onDuplicate(invoker); return true;
+          })}
+          onDelete={onDelete && (invoker => {
+            collaboration.boundary();
+            if (!deleteReady.current || source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals() || screenshotFlow.isPreparing() || collaboration.hasUnconfirmedChanges()) return false;
+            onDelete(invoker); return true;
+          })} />
         {publication.toolbar}
       </DocumentEditorHeader>
       {publication.dialog}
