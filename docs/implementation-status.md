@@ -2,6 +2,22 @@
 
 Updated 2026-10-08. Specifications and Doop frames remain targets unless listed here with runtime evidence.
 
+## Supported capture Retake — slice122
+
+[Plan122](../plans/122-capture-retake.md) mounts one-shot Retake on the original
+live capture tab with explicit comparison/choice, protected private recovery,
+immutable source associations, original media retention and no restarted tab
+authority. Candidate selection preserves reviewed position/instruction and
+resets old-image marks/redaction/description for review before Finish. Root
+focused117/985, real new/existing Document/Demo Finish8/220, mounted native
+Review/Controls7/63 and required workspace checks pass. Cancellation, late Arm
+authority loss and restored paused-choice defects are reproduced and fixed.
+Doop420/320 frames and all final browser screenshots are inspected. Native
+component receipts are synthetic; installed Chrome permission/recording/restart
+composition remains required, along with Crop and broader release acceptance.
+Owned SQL/media/browser fixtures are removed; main72/lease0 is unchanged.
+Small commits through `17ca741` are local; the complete goal remains active.
+
 ## Actual App Document Share/download — slice121
 
 [Plan121](../plans/121-mounted-document-share-download.md) verifies Project

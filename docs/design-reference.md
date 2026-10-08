@@ -1211,3 +1211,25 @@ static references prove no permission, unsaved guard, recovery or focus behavior
 [plan118](../plans/118-compact-workspace-shell.md) records native acceptance
 separately. Existing collection-body composition differences remain outside this
 compact-shell change.
+
+## Supported capture Retake references — slice122
+
+Canvas `nfLcJbOMIl`; additive original frames remain preserved. Root inspected
+the actual twelve populated/narrow/recovery/failure renders before UI work.
+
+| State | 420×800 | 320×844 |
+| --- | --- | --- |
+| Preflight | `xWF6nwGGdu` | `bLYLUj-BXS` |
+| Armed/Cancel | `vLCJiVuvxr` | `tVoB6DJaYz` |
+| Compare sources | `075IKcJVnD` | `obwzRi0_PI` |
+| Unknown upload/Check | `N8hlMsmD0O` | `A163RB93it` |
+| Local capture failure | `Tn-K7MmaSa` | `PxwgyuN9B5` |
+| Unsupported restart | `l8ZGK_TsZO` | `TRyDRrStt8` |
+
+Shared semantic purple controls, clear warnings, two-source hierarchy, edge
+alignment and narrow wrapping follow the references. The existing capture flow
+uses in-flow actions rather than a fixed full-height footer; actual native
+Tab/focus44px controls fit both tested widths. The synthetic mounted-fixture
+header does not establish full extension-shell branding. [Plan122](../plans/122-capture-retake.md)
+separates actual image/interaction evidence from modeled controller/Chrome
+receipts and installed recording authority. Original media remains unchanged.

@@ -488,3 +488,8 @@ source selection and six native explicit downloads, conservation, missing-media
 repair and revoked Member clearing. Root3/529 passes; native Tab exposed and
 fixed narrow focus clipping with scroll padding. Owned cleanup/main72/lease0
 pass. Broader editor entry, preparation variants, Crop/capture and release remain.
+
+[Plan122](122-capture-retake.md) implements supported one-shot original-tab
+Retake, explicit source choice and protected recovery. Focused117/985, actual
+both-kind/new-existing HTTP/SQL8/220, native mounted components7/63 and required
+checks pass. Native installed recording/restart, Crop and release remain.

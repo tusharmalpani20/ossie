@@ -84,3 +84,44 @@ Original references are preserved. Mounted browser verification and final
 workspace check are pending; the intermediate workspace check passes with the
 existing Vite large-chunk warning. Protected broker and UI are being reviewed
 and are not yet accepted here. Installed native capture remains separate.
+
+## Mounted review and protected broker acceptance
+
+Local `d24da8d` protects Arm/Cancel/Choose with exact synchronous copied
+messages and original credential/session/scope checks before and after execution.
+A reproduced late Arm denial left the page recording; the fix retires only that
+in-memory operation/epoch without rewriting recovery or making another request.
+Stale denial cannot stop a newer arm. Local `17ca741` mounts explicit preflight,
+one-click armed/Cancel, comparison, exact unknown-upload Check, preview failure
+and unsupported-restart states. Both actual sources and loaded image aspect
+must match before Use; no automatic replacement. A paused unresolved choice
+now reopens Review instead of leaving both Resume and Finish unreachable.
+
+Root combined focused checks pass117 tests/985 assertions across10 extension
+files. Root final UI SSR passes5/21. Actual mounted CaptureReview and restored
+CaptureControls native acceptance passes7/63 at420/320, including real clicks,
+Tab/focus44px visible rectangles, img loads, higher-resolution/fit-inside
+thumbnail agreement, mismatch refusal, retained-PNG Check, Keep original and
+late denial clearing private pixels/metadata. Chrome/controller receipts in this
+fixture are synthetic: no installed permission or end-to-end recording claim.
+Root personally inspected all10 final screenshots at
+`/tmp/ossie-retake-evidence-122-sWxXur`, with native focus geometry retained.
+The browser/listener/temp fixture are closed/removed; only nonsecret evidence
+remains. `/tmp/ossie-retake-ui-122-final.log` records7/63.
+
+Doop composition: shared purple controls, warnings, two-source comparison,
+heading hierarchy and narrow wrapping match inspected references. Actual buttons
+remain in the existing capture flow rather than the static full-height fixed
+footer; native Tab keeps both44px controls fully visible. The fixture header is
+explicitly synthetic; this is not full extension-shell branding acceptance.
+Failure-specific wording distinguishes unconfirmed uploaded bytes from a failed
+local capture. Existing original branded extension shell is reused.
+
+Required `bun run check` passes (`/tmp/ossie-retake-122-check-final.log`), with
+the existing Vite large-chunk warning. After the final loaded-marker refinement,
+affected extension typecheck/build also passes
+(`/tmp/ossie-retake-122-extension-final.log`). No main migration, remote push,
+deployment or project completion is claimed. Installed Chrome permission/
+trusted-click/restart composition, broader release/theme/accessibility coverage
+and pending Crop rectangle/player integration remain separate. The full goal
+is active; this is a bounded implemented and verified checkpoint.
