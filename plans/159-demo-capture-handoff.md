@@ -1,7 +1,7 @@
 # Capture into a Demo's exact editor position
 
-Status: proposed bounded implementation plan; no implementation or runtime proof
-is claimed by this document. Root review and committed plan precede production work.
+Status: local implementation and focused checks complete; composed browser/database
+acceptance remains required. Root reviewed and committed the plan before production work.
 
 ## Required behavior and existing boundary
 
@@ -143,4 +143,39 @@ or claim synthetic ports establish its grant. No remote push/deployment is impli
 No consequential unresolved rule was found for this bounded handoff. Existing
 Capture permissions, insertion/navigation/Undo decisions apply unchanged. Demo
 Crop policy/integration, installed capture permission acceptance, empty-Step
-attachment semantics and broader device/release acceptance remain outside scope.
+attachment implementation and broader device/release acceptance remain outside
+scope. The empty-Step single screenshot choice is now accepted separately in
+[`accepted-decisions-2026-10-08.md`](../docs/accepted-decisions-2026-10-08.md#empty-step-capture).
+
+## Implemented source checkpoint
+
+Strict Demo hints retain the existing Document-only public parser. Original
+editor route/kind/document checks, temporary preparation and fresh broker review
+now support Demo. The Add Screen chooser prepares its original Chapter gap;
+the extension offers Position from editor for Demo with explicit Review and Start.
+Shared saved Content reads retain byte bounds, independent deadlines and outer
+abort checks. Local/unconfirmed proposals and independent confirmed room authority
+fence admission and retained hints. A refused handoff preserves the chooser and
+Cancel's return focus. Existing Screenshot/card dialogs were extracted along
+their insertion responsibility; `DemoDraftEditor.tsx` remains below 1,000 lines.
+
+Root reviewed and ran shared/native/session/worker tests: **44 tests, 335
+assertions pass**. Final UI/helper/client and Document regressions pass **39 tests,
+172 assertions**, recorded in `/tmp/ossie-demo-handoff159-focused-final.log`.
+Independent review identified the missing `sourceReady` gate and refused-handoff
+focus bug; both are corrected in `8da265a`. Final required workspace check
+**47309 exits 0**, in `/tmp/ossie-demo-capture-handoff159-workspace-final-check.log`.
+Existing Vite chunk advisories remain. The check also covers slice158's new live
+fixture typing corrections, without claiming that fixture ran.
+
+Focused local commits: `237446f` hint grammar, `50dfe65` original editor binding,
+`2df9f4b` session/broker, `406041e` saved-gap preparation, `05cff8b` kind-bound
+extension review, `7fc9be5` portal entry, and `8da265a` review corrections.
+The prior Document mounted fixture changed only to assert its Document
+discriminant after the internal transport became a union; its native acceptance
+was not rerun here. User-owned destination-choice test edits remain untouched.
+
+No composed Demo browser/SQL acceptance is claimed yet. Middle/empty/end positions,
+popup reopen, real stale review, inserted Guide continuation, guarded Undo/Redo,
+refused admission focus and desktop/narrow output are the next owned checks.
+Installed native permission/storage/restart remain outside synthetic-port proof.

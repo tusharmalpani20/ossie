@@ -1,5 +1,12 @@
 # Implemented behavior
 
+[Slice159](../plans/159-demo-capture-handoff.md) locally implements Demo Add Screen
+Capture at its original Chapter gap, with kind-bound extension preparation,
+fresh review and explicit Start. Root source review and focused checks pass;
+final required workspace check47309 passes. Composed Demo browser/SQL insertion,
+Guide continuation, Undo/Redo and responsive acceptance are still pending.
+This is an implementation checkpoint, not completed native capture acceptance.
+
 [Slice157](../plans/157-document-capture-handoff.md) implements Document Add-gap Capture handoff with fresh
 saved checks and explicit extension review/Start. Actual App/Popup/HTTP/SQL
 insertion and guarded Undo pass1/146; real signout denial and changed-scope checks
@@ -21,8 +28,9 @@ Native1/303 proves retained focus, real ENOSPC and same-UUID recovery with prote
 data/media conservation. Synthetic broker/bootstrap checks do not prove installed
 Chrome permissions/acquisition/storage/restart. Final required check32157 passes.
 
-Remaining build includes Demo Add Screen Capture at its Chapter gap, empty-Step
-screenshot Capture and Demo Crop editor/Undo/playback/Publish integration. Broader themes/device/accessibility, installed
+Remaining build includes empty-Step screenshot Capture and Demo Crop
+editor/Undo/playback/Publish integration. Demo Add Screen Capture now needs
+composed acceptance. Broader themes/device/accessibility, installed
 capture/restart, export/physical storage capacity, self-hosted release and whole-spec
 acceptance remain. These commits are local; the whole goal remains active.
 
