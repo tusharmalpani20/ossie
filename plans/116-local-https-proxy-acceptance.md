@@ -1,6 +1,6 @@
 # Local production entry behind HTTPS proxy
 
-Status: implementation and acceptance in progress.
+Status: bounded local production-entry HTTPS acceptance verified; full release remains unfinished.
 
 ## Purpose and scope
 
@@ -52,3 +52,44 @@ database after verifying connection retirement. Keep small local commits.
 Broader production support, public certificate issuance, installed extension
 capture/reconnect, ongoing disk-full/database-down/migration-failure gates, all
 themes/devices and Crop editor/player remain required. The full goal stays active.
+
+## Result and evidence
+
+Root's independent settled run passes1 test/82 assertions in3.69s, including
+actual UI sign-in and explicit Organization selection, App and anonymous Demo
+Embed at1280×844 and390×844 with no horizontal overflow. The loaded original
+has800 source pixels; public title/content remains the exact published copy
+after a later wss Draft edit. Secure cookie flags, wrong-Origin refusal,
+tenant/protected media denial, original-byte hashes,72 migrations, font/data
+notices, hashed built assets and public/private framing survive nginx.
+Required `bun run check` passes; the existing Vite chunk-size warning remains.
+
+The exact recipe first reproduced nginx's attempted system temporary directory
+creation failure. Explicit operator-owned temp paths correct that local setup.
+Earlier stdout-reader setup failure was a harness defect. A later native test
+wait wrongly expected the earlier API session's active Organization to carry
+over into fresh UI sign-in; actual new sessions correctly select none. Precise
+diagnostics establish a later wait timeout, superseding the initial incorrect
+browser-opening diagnosis. The corrected test uses the real Organization picker.
+No product change or authentication bypass was needed.
+
+Root inspected settled local screenshots and actual Doop populated Projects
+`bAhw9tDVCe`/`UmcHvWpQRh` and public Demo `7kLrK0qqke`/`V_P_Ui8sU0`.
+Shared purple brand/tokens and narrow wrapping are present. Existing App
+navigation/filter composition is much taller than Doop's compact narrow target;
+player Finish/chapter controls also occupy more space. This slice changes no UI
+styling and does not claim complete layout conformance or all-theme acceptance.
+
+Evidence: `/tmp/ossie-https-116-root-final.log`,
+`/tmp/ossie-https-116-workspace-check.log`,
+`/tmp/ossie-https-116-cleanup.log`, and settled screenshots/result at
+`/tmp/ossie-https-evidence-116-mqzjCa/`. Earlier exact temp-path red:
+`/tmp/ossie-https-evidence-116-KziWRx/nginx-stderr.log`.
+All owned listeners/processes/browser/certificates/media are retired; root dropped
+the exact disposable database after checking no other connections and removed
+its private credential directory. Independent cleanup verifies main72/latest072,
+zero disposable databases and zero collaboration lease holders. No main data,
+system configuration, user browser or remote deployment changed.
+
+See [local HTTPS reference](../docs/local-https-reference.md) for exact runtime,
+configuration, rerun and trust/network-isolation limits. Commits remain local.

@@ -1031,3 +1031,14 @@ receipt, clears private context/storage and preserves committed records. Desktop
 narrow renders and fixture cleanup are verified; main remains72, lease0. Existing
 Recent inspection, shell composition and broader theme/device/release limits are
 recorded separately. Crop editor/player integration remains pending.
+
+Plan116 now verifies the actual production entry through real local nginx TLS:
+root1 test/82 assertions and required workspace checks pass. Secure sign-in,
+explicit Organization selection, canonical URLs, authenticated wss persistence,
+tenant denial, immutable Publish/Link/Embed/media and built assets/notices are
+verified. Root inspected desktop/narrow App and public Demo renders against
+actual Doop; existing tall navigation/player composition remains a design gap.
+The isolated database, credentials, media, certificates and services are removed;
+main72/lease0 remains. See the local HTTPS reference for explicit CA trust,
+separate browser bypass and unverified upstream network isolation. No supported
+release or native installed-extension recording/reconnect is claimed.

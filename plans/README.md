@@ -444,3 +444,12 @@ UUID-only absence offers explicit Create. Root3 tests/107 assertions and require
 check pass, including same-attempt retry and removed-member denial of a committed
 receipt; fixtures are gone, main72/lease0. Existing Recent inspection is retained.
 The plan records the post-resize pointer diagnostic and broader acceptance limits.
+
+[Plan116](116-local-https-proxy-acceptance.md) verifies the actual production
+entry through real nginx TLS termination. Root1/82 and `bun run check` pass,
+including secure sign-in/Organization selection, authenticated wss edits,
+immutable public media, tenant denial and desktop/narrow App/Embed rendering.
+The exact checked recipe uses explicit owned temp paths; a fresh-login test wait
+is corrected without changing the product. All disposable resources are removed,
+main72/lease0 remains. Trust, upstream isolation, existing Doop layout differences
+and broader release gates are recorded; the full goal stays active.

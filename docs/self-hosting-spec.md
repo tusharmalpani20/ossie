@@ -45,6 +45,16 @@ PDF additionally requires an operator-installed Chromium executable, selected by
 
 ## First start and upgrades
 
+[Plan116](../plans/116-local-https-proxy-acceptance.md) verifies the actual
+production entry behind a local nginx TLS proxy, including all72 migrations,
+secure sign-in, canonical URLs, authenticated wss editing, immutable public
+media and desktop/narrow App/Embed rendering. Root1/82 and required workspace
+checks pass. The [local HTTPS reference](local-https-reference.md) records the
+tested configuration and runtime versions, explicit HTTP/wss CA trust,
+browser-only certificate bypass and unverified upstream network isolation.
+This supersedes the lack of local proxy evidence below; supported release,
+installed extension/reconnect and the broader failure gates remain unfinished.
+
 An operator prepares PostgreSQL, a durable media directory, the public origin, and a reverse proxy/TLS endpoint, then runs schema migrations and starts Bun. A signing secret is configured only if an implemented feature needs one. The first normal user uses the UI to sign up and create an Organization; other users can create their own Organizations on the same deployment. No seeded Organization or old Ossie data is required. Document exact commands, package/runtime versions, health checks, migration behavior, and rollback constraints once implementation exists.
 
 On upgrade, verify the new binary/schema compatibility before switching traffic. Database and media files must be backed up as one consistent recovery point because Drafts, Publications, and Links refer to media IDs. A migration failure should stop startup or enter a safe maintenance state rather than serve mixed schema behavior. Do not report “healthy” merely because the HTTP port responds.
