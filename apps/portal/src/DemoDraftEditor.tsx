@@ -1,5 +1,6 @@
 import { DraftEditorHeader } from "./DraftEditorHeader";
-import { DemoOutlineScreenRow } from "./DemoOutlineScreenRow";
+import { demoDialogReturnFocus } from "./demo-dialog-return-focus";
+import { DemoOutline } from "./DemoOutline";
 import { DraftEditorInspector } from "./DraftEditorInspector";
 import { useDraftTitleFocus } from "./useDraftTitleFocus";
 import { DraftCaptureBatchHistoryStatus } from "./DraftCaptureBatchHistoryStatus";
@@ -38,7 +39,6 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@ossie/ui
 import { Input } from "@ossie/ui/components/input";
 import { Textarea } from "@ossie/ui/components/textarea";
 import { DemoGuideBody } from "./DemoGuideBody";
-import { VirtualList } from "@ossie/ui/components/virtual-list";
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
 import type { ContentReceipt } from "./content-types";
 import { groups, type Field } from "./draft-editor-fields";
@@ -121,6 +121,8 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
   const [selected, setSelected] = useState(() => receipt.draft.kind === "demo"
     ? receipt.draft.chapters[0]?.screens[0]?.id ?? receipt.draft.chapters[0]?.id ?? "draft" : "draft");
   const [outlineOpen, setOutlineOpen] = useState(false);
+  const outlineTrigger = useRef<HTMLButtonElement>(null);
+  const insertionInvoker = useRef<{ scope: string; element: HTMLElement | null; picker: boolean } | null>(null);
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [inspectorInteraction, setInspectorInteraction] = useState<{ scope: string; id: string | undefined; busy: boolean } | null>(null);
   const inspectorTrigger = useRef<HTMLButtonElement>(null);
@@ -219,7 +221,6 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
   }, [active?.id, collaboration.stale, noteSettings, noteSettingsReview]);
   const navigation = draft ? demoNavigation(draft) : null;
   const orderedScreens = draft?.chapters.flatMap(chapter => chapter.screens) ?? [];
-  const outlineScreens = new Map(orderedScreens.map((item, index) => [item.id, { screen: item, position: index + 1 }]));
   const outlineScope = JSON.stringify([actorUserId, receipt.content.id, receipt.content.generation]);
   useEffect(() => {
     if (focusDeleted.current && !deletingScreen && !deletingChapter && !deletingGuide && !deletingCta && !deletingHighlight && !deletingNote && !replacingScreen) {
@@ -467,12 +468,29 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
   }
   function openInsertion() {
     if (!chapter || insertionDisabled) return;
+    const index = screen ? chapter.screens.findIndex(candidate => candidate.id === screen.id) + 1 : 0;
+    openInsertionAt({ chapterId: chapter.id, previousScreenId: chapter.screens[index - 1]?.id ?? null, nextScreenId: chapter.screens[index]?.id ?? null });
+  }
+  function openInsertionAt(gap: DemoScreenPlacement) {
+    if (!draft || insertionDisabled) return;
+    insertionInvoker.current = { scope: inspectorScope, element: document.activeElement instanceof HTMLElement ? document.activeElement : null, picker: outlineOpen };
     setNotice("");
     collaboration.boundary();
     collaboration.dismissDemoScreen();
+    setOutlineOpen(false);
     setScreenChoice(null);
-    const index = screen ? chapter.screens.findIndex(candidate => candidate.id === screen.id) + 1 : 0;
-    setPlacement({ chapterId: chapter.id, previousScreenId: chapter.screens[index - 1]?.id ?? null, nextScreenId: chapter.screens[index]?.id ?? null });
+    setPlacement({ ...gap });
+  }
+  function openFinalInsertion() {
+    const last = draft?.chapters.at(-1);
+    if (last) openInsertionAt({ chapterId: last.id, previousScreenId: last.screens.at(-1)?.id ?? null, nextScreenId: null });
+  }
+  function insertionReturnFocus() {
+    const invoker = insertionInvoker.current;
+    if (!invoker || invoker.scope !== inspectorScope) return null;
+    const target = invoker.element?.isConnected && invoker.element.getClientRects().length ? invoker.element : invoker.picker ? outlineTrigger.current : null;
+    target?.scrollIntoView({ block: "center" });
+    return demoDialogReturnFocus(target);
   }
   function openChapterInsertion() {
     if (!draft || insertionDisabled) return;
@@ -510,16 +528,10 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     setNotice(""); collaboration.boundary(); collaboration.dismissDemoChapter(); setDeletingChapter(chapter.id);
     return true;
   }
-  const outline = <VirtualList items={all} getKey={group => group.id} label="Demo Chapters, Screens and overlays" resetKey={`${receipt.content.generation}:${all.map(group => group.id).join(":")}`}
-    renderItem={group => {
-      const preview = outlineScreens.get(group.id);
-      const disabled = destinationDirty || guideAppearance.dirty || moving || !!notePlacement || !!noteSettings;
-      return preview ? <DemoOutlineScreenRow screen={preview.screen} position={preview.position} label={group.title}
-        projectId={receipt.content.projectId} scopeKey={outlineScope} active={active?.id === group.id}
-        currentScreen={screen?.id === group.id} disabled={disabled} onSelect={() => selectDetails(group.id)}
-        onMediaFailure={mediaFailure} /> : <Button variant="neutral" disabled={disabled} className="demo-outline-item"
-          aria-current={active?.id === group.id ? "true" : undefined} onClick={() => selectDetails(group.id)}>{group.title}</Button>;
-    }} />;
+  const outline = draft && <DemoOutline groups={all} draft={draft} selectedScreenId={screen?.id} activeId={active?.id}
+    editorScope={outlineScope} projectId={receipt.content.projectId}
+    selectionDisabled={destinationDirty || guideAppearance.dirty || moving || !!notePlacement || !!noteSettings}
+    insertionDisabled={insertionDisabled} onSelect={selectDetails} onMediaFailure={mediaFailure} onInsert={openInsertionAt} />;
   const status = lifecycleOpen ? "Saved Demo review open · Editing paused" : collaboration.stale ? "Draft generation changed · Local proposals retained"
     : collaboration.demoTextNoteSave.unknown ? "Text note position unverified · Check outcome"
     : collaboration.demoTextNote.unknown ? "Text note action unverified · Check outcome"
@@ -636,7 +648,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     {!draft ? <div className="workspace-card" aria-busy="true"><p>Waiting for the authorized shared Draft…</p><div className="content-skeleton"><div /><div /><div /></div></div>
       : <div className="demo-editor-layout">
         <aside className="workspace-card demo-outline"><h2>Chapters &amp; Screens</h2>{outline}
-          <Button disabled={insertionDisabled} onClick={openInsertion}>Add Screen</Button>
+          <Button disabled={insertionDisabled} onClick={openFinalInsertion}>Add Screen at Demo end</Button>
           <Button variant="neutral" disabled={insertionDisabled} onClick={openChapterInsertion}>Add Chapter</Button>
           <small>Original images remain in this Project’s Media Library.</small>
         </aside>
@@ -658,7 +670,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
             insertionDisabled={insertionDisabled} orderingDisabled={orderingUnavailable}
             onReplace={openReplacement} onDuplicate={openDuplication} onMoveScreen={openMove}
             onDeleteScreen={openScreenDeletion} onMoveChapter={openChapterMove} onDeleteChapter={openChapterDeletion} />}
-          <Button className="demo-outline-toggle" variant="neutral" disabled={destinationDirty || guideAppearance.dirty || moving || !!notePlacement || !!noteSettings} onClick={() => setOutlineOpen(true)}>Choose Chapter &amp; Screen</Button>
+          <Button ref={outlineTrigger} className="demo-outline-toggle" variant="neutral" disabled={destinationDirty || guideAppearance.dirty || moving || !!notePlacement || !!noteSettings} onClick={() => setOutlineOpen(true)}>Choose Chapter &amp; Screen</Button>
           </div>
           {screen ? <DemoScreenStage editorZoom imageRetryKey={noteImageRetry} projectId={receipt.content.projectId} screen={screen} resetKey={`${receipt.content.generation}:${collaboration.stale}`} onFailure={mediaFailure} onReplace={openReplacement} replaceDisabled={insertionDisabled}
             position={guidePosition} appearance={{value:guideAppearance.values,proposed:guideAppearance.dirty}} selectedGuideId={overlay?.id ?? null} onSelectGuide={setSelected} onInspectGuide={selectDetails} positionDisabled={moving || collaboration.stale || destinationDirty || guideAppearance.dirty || (!!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings)}
@@ -780,7 +792,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
           <Button className="demo-insert-narrow" variant="neutral" disabled={insertionDisabled} onClick={openChapterInsertion}>Add Chapter</Button>
         </DraftEditorInspector></DemoGuideDestinationOwner>}
       </div>}
-    <Dialog open={outlineOpen} onOpenChange={setOutlineOpen}><DialogContent><DialogTitle>Chapters &amp; Screens</DialogTitle><DialogDescription>Choose Draft details, a Chapter, a Screen or an overlay.</DialogDescription>{outline}</DialogContent></Dialog>
+    <Dialog open={outlineOpen} onOpenChange={setOutlineOpen}><DialogContent><DialogTitle>Chapters &amp; Screens</DialogTitle><DialogDescription>Choose Draft details, a Chapter, a Screen or an overlay.</DialogDescription>{outline}<Button disabled={insertionDisabled} onClick={openFinalInsertion}>Add Screen at Demo end</Button></DialogContent></Dialog>
     {noteReview&&notePlacement&&draft&&<DemoTextNoteInsertDialog key={`${receipt.content.id}:${receipt.content.generation}:${notePlacement.screenId}`} draft={draft} screenId={notePlacement.screenId} rect={notePlacement.rect} state={collaboration.demoTextNote}
       stale={collaboration.stale} connected={collaboration.connected&&collaboration.synced} imageReady={loadedScreen===notePlacement.screenId}
       onRetryImage={()=>{setLoadedScreen(null);setNoteImageRetry(value=>value+1);}}
@@ -864,15 +876,15 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
         ownGuides.current.set(id, anchor.screenId); setSelected(id); focusInserted.current = { id, type: "guide" }; setNotice("Guide added at the reviewed point and position.");
       }} onCheck={() => void collaboration.checkDemoGuide()} onReview={collaboration.dismissDemoGuide}
       onClose={() => { collaboration.dismissDemoGuide(); setGuideReview(false); setGuidePlacement(null); }} />}
-    {placement && draft && screenChoice === null && <DemoScreenTypeDialog onChoose={setScreenChoice} onClose={()=>setPlacement(null)} />}
+    {placement && draft && screenChoice === null && <DemoScreenTypeDialog onChoose={setScreenChoice} onClose={()=>setPlacement(null)} returnFocus={insertionReturnFocus} />}
     {placement && draft && screenChoice && screenChoice !== 'screenshot' && <DemoCardInsertDialog
       key={`${receipt.content.id}:${receipt.content.generation}:${screenChoice}`} draft={draft} cardKind={screenChoice} placement={placement}
-      state={collaboration.demoScreen} stale={collaboration.stale} connected={collaboration.connected && collaboration.synced}
+      state={collaboration.demoScreen} stale={collaboration.stale} connected={collaboration.connected && collaboration.synced} returnFocus={insertionReturnFocus}
       onPrepare={collaboration.reviewDemoScreenInsertion} onCreate={async(input,anchor,revision)=>{
         const id=await collaboration.createDemoCard(input,anchor,revision);focusInserted.current={id,type:"screen"};setSelected(id);setNotice("Card added at the reviewed position.");
       }} onCheck={()=>void collaboration.checkDemoScreen()} onReview={collaboration.dismissDemoScreen}
       onClose={()=>{collaboration.dismissDemoScreen();setPlacement(null);}} />}
-    {placement && draft && screenChoice === 'screenshot' && <DemoScreenInsertDialog projectId={receipt.content.projectId} uploadScopeKey={`${receipt.content.id}:${receipt.content.generation}`} draft={draft} placement={placement} state={collaboration.demoScreen} stale={collaboration.stale}
+    {placement && draft && screenChoice === 'screenshot' && <DemoScreenInsertDialog projectId={receipt.content.projectId} uploadScopeKey={`${receipt.content.id}:${receipt.content.generation}`} draft={draft} placement={placement} state={collaboration.demoScreen} stale={collaboration.stale} returnFocus={insertionReturnFocus}
       onFailure={mediaFailure} onPrepare={collaboration.reviewDemoScreenInsertion} onCreate={async (input, anchor, revision, dimensions) => {
         const id = await collaboration.createDemoScreen(input, anchor, revision, dimensions); focusInserted.current = { id, type: "screen" }; setSelected(id); setNotice("Screen added at the reviewed position.");
       }} onCheck={() => void collaboration.checkDemoScreen()} onReview={collaboration.dismissDemoScreen} onClose={() => { collaboration.dismissDemoScreen(); setPlacement(null); }} />}
