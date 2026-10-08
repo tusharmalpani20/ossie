@@ -1,4 +1,7 @@
 import { captureRetakeCommand, type CaptureRetakeCommand } from "./capture-retake-protocol";
+import { CaptureEditorBroker, CaptureEditorBrokerError, captureEditorCommand, type CaptureEditorAuthority } from "./capture-editor-broker";
+import { CaptureEditorPreparation } from "./capture-editor-preparation";
+import { readCaptureEditorPage } from "./capture-editor-page";
 import { validateCaptureRetakeReview } from "./capture-retake";
 import { CaptureController } from "./capture-controller";
 import { CaptureStorage, CaptureStorageError, CAPTURE_STORAGE_KEY, validateCaptureRecord, sameCaptureScope } from "./capture-storage";
@@ -35,6 +38,7 @@ function storedConnection(raw: unknown): StoredConnection {
   return value as StoredConnection;
 }
 async function save(value: StoredConnection) {
+  if (preparationIdentity(await read()) !== preparationIdentity(value)) await editorBroker.clear();
   try { await chrome.storage.local.set({ [storageKey]: value }); authorityOverlay = null; }
   catch { throw new BrokerError("Device storage could not save the connection. Free space and check the original instance before trying again."); }
 }
@@ -306,6 +310,47 @@ const capture = new CaptureController(captureStorage, new CaptureTransport(async
     actorId: value.user!.id, organizationId: value.organization.id, organizationName: value.organization.name,
     projectId: value.project.id, projectName: value.project.name, kind };
 });
+function preparationIdentity(value: StoredConnection) {
+  return JSON.stringify([value.instance?.id, value.instance?.origin, value.instance?.capture,
+    value.user?.id, value.credential, value.sessionExpiresAt, value.organization?.id, value.organization?.role,
+    value.project?.id, value.project?.organizationId, value.project?.role, !!value.handoff, value.signoutUnknown]);
+}
+let sessionAccess: Promise<void> | null = null;
+async function trustedPreparationStorage() {
+  if (!chrome.storage.session) throw new CaptureEditorBrokerError();
+  sessionAccess ??= chrome.storage.session.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' }).catch(failure => {
+    // A failed trusted-access setup grants nothing; allow a later explicit Retry to check again.
+    sessionAccess = null;
+    throw failure;
+  });
+  await sessionAccess;
+  return chrome.storage.session;
+}
+const editorPreparation = new CaptureEditorPreparation({
+  async get(key) { return (await trustedPreparationStorage()).get(key); },
+  async set(record) { await (await trustedPreparationStorage()).set(record); },
+  async remove(key) {
+    // Older hosts can keep legacy capture working, but cannot prepare a handoff.
+    if (chrome.storage.session) await (await trustedPreparationStorage()).remove(key);
+  },
+});
+async function editorAuthority(): Promise<CaptureEditorAuthority> {
+  const value = await read(), auth = requireSignedIn(value);
+  const ids = /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/;
+  const expiresAt = Date.parse(value.sessionExpiresAt ?? '');
+  if (value.handoff || value.signoutUnknown || !value.instance?.capture || value.instance.protocolMajor !== 1
+    || !Number.isFinite(expiresAt) || expiresAt <= Date.now()) throw new CaptureEditorBrokerError(401);
+  if (!value.organization || !value.project || value.project.organizationId !== value.organization.id
+    || ![value.instance.id, value.user!.id, value.organization.id, value.project.id].every(id => ids.test(id))
+    || !['admin', 'member'].includes(value.organization.role)
+    || !['owner', 'admin', 'member'].includes(value.project.role)) throw new CaptureEditorBrokerError(403);
+  return { scope: { instanceId: value.instance.id, origin: auth.origin, userId: value.user!.id,
+    organizationId: value.organization.id, projectId: value.project.id }, credential: auth.credential, expiresAt };
+}
+const editorBroker = new CaptureEditorBroker({ preparation: editorPreparation, authority: editorAuthority,
+  captureRecord: () => captureStorage.read(), readHint: readCaptureEditorPage,
+  review: hint => captureDestinationReview({ action: 'captureDestinationReview', destination: hint.destination }),
+});
 async function refreshCaptureShortcut() {
   // Chrome shortcut settings can change without restarting the worker. Failure
   // clears the hint rather than advertising a key that may no longer work.
@@ -427,12 +472,12 @@ async function captureAction(args: Record<string, unknown>, sender: chrome.runti
     case "captureParents": return captureChoices(args, "parents");
     case "captureEntries": return captureChoices(args, "entries");
     case "captureState": await refreshCaptureShortcut(); return capture.state();
-    case "captureStart": return capture.start(args.kind, args.destination);
+    case "captureStart": { const result = await capture.start(args.kind, args.destination); await editorBroker.clear(); return result; }
     case "capturePause": return capture.pause();
     case "captureResume": return capture.resume();
     case "captureCheck": return capture.check();
     case "captureReview": return capture.review();
-    case "captureDiscard": return capture.discard();
+    case "captureDiscard": { const result = await capture.discard(); await editorBroker.clear(); return result; }
     case "captureActions": return capture.actions(args.page);
     case "capturePreview": return capture.preview(args.actionId);
     case "captureFinish": {
@@ -440,7 +485,7 @@ async function captureAction(args: Record<string, unknown>, sender: chrome.runti
       return capture.finish(proposal as unknown as import("./capture-ui-types").CaptureFinishProposal);
     }
     case "captureCheckFinish": return capture.checkFinish();
-    case "captureClearSaved": return capture.clearSaved();
+    case "captureClearSaved": { const result = await capture.clearSaved(); await editorBroker.clear(); return result; }
     default: throw new CaptureError("This capture action is unavailable.");
   }
 }
@@ -543,6 +588,23 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, respond) => {
   }
   const allowedUrls=[chrome.runtime.getURL("popup.html"),chrome.runtime.getURL("sidepanel.html")];
   if (!sender.url || !allowedUrls.includes(sender.url.split("?")[0]!.split("#")[0]!)) { respond({ok:false,error:"This action must come from the Ossie extension."});return false; }
+  if (['captureEditorPrepare', 'captureEditorReview', 'captureEditorClear'].includes(action.value)) {
+    // Exact action-only parsing happens before protected storage or readiness yields.
+    try {
+      const command = captureEditorCommand(args);
+      const job = ready.then(async () => {
+        try {
+          return command === 'captureEditorPrepare' ? await editorBroker.prepare()
+            : command === 'captureEditorReview' ? await editorBroker.review() : (await editorBroker.clear(), null);
+        } catch (failure) {
+          throw new BrokerError('The editor capture destination could not be confirmed. Review it again before recording.',
+            failure instanceof CaptureEditorBrokerError ? failure.status : 0);
+        }
+      });
+      reply(job, respond);
+    } catch { reply(Promise.reject(new BrokerError('Use a valid editor capture action.', 422)), respond); }
+    return true;
+  }
   if (['captureArmRetake', 'captureCancelRetake', 'captureChooseRetake'].includes(action.value)) {
     // Parse/copy before readiness or protected storage yields.
     try { const command = captureRetakeCommand(args); reply(ready.then(() => retakeAction(command)), respond); }
