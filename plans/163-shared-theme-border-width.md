@@ -1,6 +1,7 @@
 # Shared theme border width
 
-Status: proposed source plan. No implementation or browser acceptance is claimed.
+Status: locally implemented and bounded native control acceptance verified.
+Final required repository check passes; no complete application theme claim.
 
 ## Settled requirement and current gap
 
@@ -9,8 +10,8 @@ Citrus Field, and one-pixel borders for Midnight Signal, Atelier and Quiet Curre
 Its centralized implementation contract includes a border-width token. These are
 existing preset requirements, not a new appearance or permission decision.
 
-`packages/ui/src/styles/themes.css` currently defines colors, radius and shadow
-but no border-width token. Shared primitives use fixed `border-2` utilities:
+Before the correction, `packages/ui/src/styles/themes.css` defined colors, radius
+and shadow but no border-width token. Shared primitives used fixed `border-2` utilities:
 Button variants; Input and Textarea; Select trigger, popup, selected value and
 options; Dialog popup; Menu popup and items; Tabs list and triggers; Checkbox and
 Radio visual controls; Attachment container and media tile. Transparent borders
@@ -18,20 +19,23 @@ also reserve geometry for highlighted or selected states and must keep that
 behavior. Portal and extension consume the same implementations.
 
 `apps/portal/src/document-step-delete.css` already uses `var(--border-width)`
-without a fallback, making that preview declaration invalid today. Header and
+without a fallback, making that preview declaration invalid before the fix. Header and
 Section-delete consumers with a two-pixel fallback also cannot vary by preset
 until the shared token exists.
 
 The actual six-theme Doop atlas `vDZBVt6gLB` has been inspected. Existing static
 references establish design composition, not computed browser geometry. Slice162's
-actual Midnight Signal Popup/Portal baseline is still being verified; inspect its
-settled renders before changing production code.
+actual Midnight Signal Popup/Portal baseline recorded2px shared buttons before
+the fix. Those actual renders were reviewed before changing production code.
 
 ## Bounded implementation
 
-Define `--border-width: 2px` in the shared default tokens. Set it explicitly to
-one pixel for Midnight Signal, Atelier and Quiet Current; the other presets retain
-two pixels. Keep the token inherited by locally themed previews and by both apps.
+Define `--border-width: 2px` in the shared default tokens and explicitly define
+the token in every one of the six theme selectors: two pixels for Ossie Pop,
+Confetti and Citrus Field; one pixel for Midnight Signal, Atelier and Quiet Current.
+Do not rely on the root default for bold presets: a Confetti or Citrus preview
+nested inside Midnight would otherwise inherit one pixel. Each local theme scope
+must reset its own width, consistently in both apps.
 
 Use one shared variable-based border-width utility in the owning primitives in
 place of their decorative fixed-width utility. Keep color, transparency, border
@@ -87,3 +91,51 @@ against the existing atlas and slice162 baseline. Keep focused local commits and
 report remaining app decoration and broader theme/device/accessibility limits.
 No Crop rule, installed extension permission, namespace, deployment or remote
 write is part of this slice.
+
+
+## Source implementation checkpoint
+
+The shared default/Ossie Pop scope now defines two pixels, and every other preset
+explicitly resets the same token to its specified width. The ten listed shared
+primitive files use the literal typed length utility for decorative borders.
+The existing DialogTitle typography correction from slice162 is preserved exactly;
+no other font behavior changes here. Caller borderless overrides, focus rings,
+separators, outer Checkbox/Radio hit areas and screenshot contours are unchanged.
+
+This source checkpoint preceded the native verification below. Full-App
+Step-delete preview rendering remains outside the control-only fixture.
+
+## Verified checkpoint
+
+Production correction `a0d4352` defines explicit widths in all six selectors and
+replaces23 decorative utilities in10 shared primitives. Required check34322 and
+final99961 pass (`/tmp/ossie-theme162-163-final-check.log`), including all package
+types and Portal/extension builds; the existing chunk-size advisory remains.
+
+Actual generated CSS/native control acceptance passes1/1212 (native14016,
+`/tmp/ossie-shared-theme163-mounted.log`). Evidence is
+`/tmp/ossie-shared-theme163-evidence-mQOOuC/proof.json`:12 root cases across six
+presets at1280/320px and two additional Confetti/Citrus previews inside Midnight.
+All four border sides, nested inheritance, caller0/4 and existing AttachmentAction0,
+inner Checkbox/Radio decoration with unchanged44px roots, native selection/panels,
+Escape/return focus, hit tests and no horizontal overflow pass. Separators retain
+their original1px/2px heights. No SQL/Organization appearance propagation is claimed
+by this fixture;162 separately proves actual Midnight/Pop application flow.
+
+Root reviewed Midnight320 Dialog, Pop1280 open Select, Confetti320 controls and
+the nested Citrus320 render against the inspected atlas direction. These are
+scrolled control-showcase views with root-themed portals and inline nested scopes,
+not full application layout parity or nested portal inheritance proof. The exact
+owned session closed and harness `/tmp/ossie-shared-theme163-harness-3MWcV8` was
+removed; only evidence remains.
+
+Retained fixture failures covered manual Tab activation, transient prior panel
+visibility, retained hidden popup nodes, selected-value chevron text and fractional
+nearest scrolling. Corrected real interactions/readiness preserve all strict
+assertions. The showcase reserves96px footer space and uses supported page
+scrolling to expose its final trigger before testing Dialog. No Dialog scroll-
+restoration product defect is claimed. Earlier partial runs are not final passes.
+
+Remaining app decoration, full-App Step-delete preview, wider theme/device/zoom/
+accessibility acceptance and the separately confirmed hardcoded Textarea invalid
+color remain follow-ups. No remote push, deployment or release is claimed.

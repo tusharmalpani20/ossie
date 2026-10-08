@@ -1,0 +1,152 @@
+import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { mkdtemp, rm, symlink } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import { build } from 'vite';
+import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
+
+// Real shared components and generated CSS only. Literal theme scopes are a
+// control contract fixture, not Organization appearance or app propagation proof.
+const enabled=Bun.env.OSSIE_BROWSER_ACCEPTANCE==='1',native=enabled?test:test.skip;
+const themes=['midnight-signal','atelier','quiet-current','ossie-pop','confetti','citrus-field'];
+const thin=new Set(['midnight-signal','atelier','quiet-current']);
+const session=`ossie-shared-theme163-${crypto.randomUUID().slice(0,8)}`;
+let harness:string,evidence:string,server:ReturnType<typeof Bun.serve>,browserStarted=false;
+async function browser(...args:string[]){
+  browserStarted=true;const p=Bun.spawn(['agent-browser','--session',session,...args],{stdout:'pipe',stderr:'pipe'});
+  const [out,err,code]=await Promise.all([new Response(p.stdout).text(),new Response(p.stderr).text(),p.exited]);
+  if(code)throw Error(`Shared controls163 ${args[0]}: ${err||out}`);return out;
+}
+async function evaluate(code:string){return JSON.parse(await browser('eval','-b',Buffer.from(code).toString('base64')));}
+async function focus(role:string,name:string){
+  const snapshot=await browser('snapshot','-i'),line=snapshot.split('\n').find(row=>row.includes(`${role} "${name}"`));
+  const ref=line?.match(/\bref=(\w+)/)?.[1];if(!ref)throw Error(`Missing ${role} ${name}: ${snapshot}`);
+  await browser('focus',`@${ref}`);
+}
+async function settle(selector:string){
+  await browser('wait','--fn',`(()=>{const e=document.querySelector(${JSON.stringify(selector)});if(!e||!e.getClientRects().length)return false;e.getBoundingClientRect();return !e.getAnimations({subtree:true}).some(a=>a.playState==='running'||a.pending)})()`);
+}
+async function closed(panel:string,trigger:string){
+  await browser('wait','--fn',`(()=>{const t=document.querySelector(${JSON.stringify(trigger)});if(!t||t.getAttribute('aria-expanded')!=='false'||document.activeElement!==t)return false;const r=t.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);if(hit!==t&&!t.contains(hit))return false;return Array.from(document.querySelectorAll(${JSON.stringify(panel)})).every(e=>{if(!e.getClientRects().length)return true;for(let n=e;n;n=n.parentElement){const s=getComputedStyle(n);if(s.display==='none'||s.visibility==='hidden'||Number(s.opacity)===0)return true;}return false;})})()`);
+}
+async function widths(selector:string,expected:number){
+  const rows=await evaluate(`Array.from(document.querySelectorAll(${JSON.stringify(selector)})).map(e=>{const s=getComputedStyle(e);return {slot:e.dataset.slot,tag:e.tagName,sides:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth].map(parseFloat)}})`);
+  expect(rows.length).toBeGreaterThan(0);for(const row of rows)expect(row.sides).toEqual([expected,expected,expected,expected]);return rows;
+}
+async function focused(minimum=44){
+  const state=await evaluate(`(()=>{const e=document.activeElement,r=e.getBoundingClientRect(),s=getComputedStyle(e),h=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {name:e.getAttribute('aria-label')||e.textContent.trim(),role:e.getAttribute('role'),height:r.height,width:r.width,rect:{top:r.top,bottom:r.bottom,left:r.left,right:r.right},viewport:{width:innerWidth,height:innerHeight,scrollY},visible:r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth,hit:e===h||e.contains(h),focusVisible:e.matches(':focus-visible'),outline:s.outline,shadow:s.boxShadow,overflow:document.documentElement.scrollWidth>innerWidth}})()`);
+  await Bun.write(join(evidence,'last-focus.json'),JSON.stringify(state,null,2));
+  expect(state).toMatchObject({visible:true,hit:true,overflow:false});expect(state.height).toBeGreaterThanOrEqual(minimum);return state;
+}
+beforeAll(async()=>{
+  if(!enabled)return;
+  harness=await mkdtemp('/tmp/ossie-shared-theme163-harness-');evidence=await mkdtemp('/tmp/ossie-shared-theme163-evidence-');
+  await symlink(resolve('apps/portal/node_modules'),join(harness,'node_modules'));
+  const shared=resolve('packages/ui/src/styles/globals.css');
+  // The temporary fixture is outside globals.css's production @source paths.
+  // Explicit source registration tests real generated caller border-0/4 utilities.
+  // This control showcase reserves footer space so page scrolling can expose its last
+  // trigger fully; it is not an application layout or Dialog scroll-restoration proof.
+  await Bun.write(join(harness,'fixture.css'),`@import '${shared}';\n@source './fixture.tsx';\nbody{padding:16px 16px 96px}main{max-width:560px}section{display:grid;gap:12px;margin:16px 0;padding:12px;background:var(--background);color:var(--foreground)}.buttons{display:flex;flex-wrap:wrap;gap:10px}.choice-row{display:flex;align-items:center;gap:8px}h1,h2{font-family:var(--font-display)}p{margin:0}`);
+  await Bun.write(join(harness,'fixture.tsx'),`
+import React from 'react';import {createRoot} from 'react-dom/client';import './fixture.css';
+import {Button} from '@ossie/ui/components/button';import {Input} from '@ossie/ui/components/input';import {Textarea} from '@ossie/ui/components/textarea';
+import {Checkbox} from '@ossie/ui/components/checkbox';import {RadioGroup,RadioGroupItem} from '@ossie/ui/components/radio-group';
+import {Field} from '@ossie/ui/components/field';import {Select,SelectTrigger,SelectValue,SelectContent,SelectItem,SelectSeparator} from '@ossie/ui/components/select';
+import {Menu,MenuTrigger,MenuContent,MenuItem,MenuSeparator} from '@ossie/ui/components/menu';
+import {Dialog,DialogTrigger,DialogContent,DialogTitle,DialogDescription,DialogClose} from '@ossie/ui/components/dialog';
+import {Tabs,TabsList,TabsTrigger,TabsContent} from '@ossie/ui/components/tabs';
+import {Attachment,AttachmentMedia,AttachmentContent,AttachmentTitle,AttachmentActions,AttachmentAction} from '@ossie/ui/components/attachment';
+const params=new URL(location.href).searchParams,rootTheme=params.get('theme'),preview=params.get('preview')||(['midnight-signal','atelier','quiet-current'].includes(rootTheme)?'ossie-pop':'midnight-signal');
+function Scope({name,nested=false}){return <section data-scope={name} {...(nested?{'data-ossie-theme':preview,'data-ossie-font-pair':preview}:{})}>
+<h2>{name} controls</h2><div className="buttons"><Button aria-label={name+' ordinary'}>Ordinary</Button><Button className="border-0" aria-label={name+' border zero'}>Zero</Button><Button className="border-4" aria-label={name+' border four'}>Four</Button></div>
+<Field id={name+'-input'} label={name+' invalid input'} error="Example required field"><Input id={name+'-input'} aria-invalid="true" aria-describedby={name+'-input-error'} /></Field>
+<Field id={name+'-textarea'} label={name+' invalid textarea'} error="Example required description"><Textarea id={name+'-textarea'} aria-invalid="true" aria-describedby={name+'-textarea-error'} /></Field>
+<div className="choice-row"><Checkbox aria-label={name+' checkbox'} /><span>{name} checkbox</span></div>
+<RadioGroup aria-label={name+' radio choices'} defaultValue="first"><div className="choice-row"><RadioGroupItem value="first" aria-label={name+' first radio'}/><span>First</span><RadioGroupItem value="second" aria-label={name+' second radio'}/><span>Second</span></div></RadioGroup>
+<Tabs defaultValue="first"><TabsList aria-label={name+' tabs'}><TabsTrigger value="first" aria-label={name+' first tab'}>First</TabsTrigger><TabsTrigger value="second" aria-label={name+' second tab'}>Second</TabsTrigger></TabsList><TabsContent value="first">First panel</TabsContent><TabsContent value="second">Second panel</TabsContent></Tabs>
+<Attachment><AttachmentMedia>PNG</AttachmentMedia><AttachmentContent><AttachmentTitle>Literal attachment</AttachmentTitle></AttachmentContent><AttachmentActions><AttachmentAction aria-label={name+' attachment action'}>×</AttachmentAction></AttachmentActions></Attachment>
+</section>}
+function App(){return <main><h1>Shared theme control contract</h1><p>Control-only fixture; no Organization or capture authority.</p><Scope name="Root"/><Scope name="Preview" nested/>
+<section><Field id="root-select" label="Root select"><Select defaultValue="first"><SelectTrigger id="root-select"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="first">First choice</SelectItem><SelectSeparator/><SelectItem value="second">Second choice</SelectItem></SelectContent></Select></Field>
+<Menu><MenuTrigger render={<Button/>}>Root menu</MenuTrigger><MenuContent><MenuItem>First command</MenuItem><MenuSeparator/><MenuItem>Second command</MenuItem></MenuContent></Menu>
+<Dialog><DialogTrigger render={<Button/>}>Root dialog</DialogTrigger><DialogContent><DialogTitle>Shared dialog</DialogTitle><DialogDescription>Root theme portal; no nested-scope propagation claim.</DialogDescription><DialogClose render={<Button/>}>Done</DialogClose></DialogContent></Dialog></section></main>}
+createRoot(document.getElementById('root')).render(<App/>);
+`);
+  await Bun.write(join(harness,'index.html'),'<!doctype html><html><head></head><body><div id="root"></div><script type="module" src="/fixture.tsx"></script></body></html>');
+  await build({configFile:false,root:harness,logLevel:'warn',plugins:[react(),tailwindcss()],resolve:{alias:{react:resolve('apps/portal/node_modules/react'),'react-dom':resolve('apps/portal/node_modules/react-dom')}},build:{target:'esnext',outDir:join(harness,'dist'),assetsDir:'assets'}});
+  server=Bun.serve({hostname:'127.0.0.1',port:0,async fetch(request){
+    const url=new URL(request.url);
+    if(/^\/assets\/[a-zA-Z0-9_.-]+$/.test(url.pathname))return new Response(Bun.file(join(harness,'dist',url.pathname)));
+    const theme=url.searchParams.get('theme'),preview=url.searchParams.get('preview');if(!themes.includes(theme??'')||preview!==null&&!themes.includes(preview))return new Response('Unknown fixture theme',{status:404});
+    const html=await Bun.file(join(harness,'dist/index.html')).text();
+    return new Response(html.replace('<html>',`<html data-ossie-theme="${theme}" data-ossie-font-pair="${theme}">`),{headers:{'Content-Type':'text/html'}});
+  }});
+});
+native('six shared theme border contracts, nested scopes, caller overrides and native panels',async()=>{
+  const proof:unknown[]=[];
+  try{for(const theme of themes)for(const viewport of [1280,320]){
+    const expected=thin.has(theme)?1:2,preview=thin.has(theme)?2:1,key=`${theme}-${viewport}`;
+    await browser('set','viewport',String(viewport),'900');await browser('open',`${server.url.origin}/?theme=${theme}`);
+    await browser('wait','--text','Shared theme control contract');await evaluate('document.fonts.ready.then(()=>true)');
+    const rows=[];
+    for(const [name,width] of [['Root',expected],['Preview',preview]] as const){
+      const scope=`[data-scope="${name}"]`;
+      const ordinaryRows=await widths(`${scope} button[aria-label="${name} ordinary"],${scope} [data-slot=input],${scope} [data-slot=textarea],${scope} [data-slot=tabs-list],${scope} [data-slot=tabs-trigger],${scope} [data-slot=attachment],${scope} [data-slot=attachment-media]`,width);expect(ordinaryRows).toHaveLength(8);rows.push(...ordinaryRows);
+      await widths(`${scope} button[aria-label="${name} border zero"],${scope} [data-slot=attachment-action]`,0);
+      await widths(`${scope} button[aria-label="${name} border four"]`,4);
+      expect(await widths(`${scope} [data-slot=checkbox]>span,${scope} [data-slot=radio-group-item]>span`,width)).toHaveLength(3);
+      expect(await evaluate(`Array.from(document.querySelectorAll('${scope} [data-slot=checkbox],${scope} [data-slot=radio-group-item]')).map(e=>{const r=e.getBoundingClientRect();return [r.width,r.height]})`)).toEqual([[44,44],[44,44],[44,44]]);
+      await focus('checkbox',`${name} checkbox`);await browser('press','Space');const checkFocus=await focused();expect(checkFocus.focusVisible).toBe(true);
+      expect(await evaluate(`document.querySelector('${scope} [data-slot=checkbox]').getAttribute('aria-checked')`)).toBe('true');
+      await focus('radio',`${name} first radio`);await browser('press','ArrowRight');await focused();
+      expect(await evaluate(`document.querySelector('${scope} [aria-label="${name} second radio"]').getAttribute('aria-checked')`)).toBe('true');
+      // Tabs use manual activation: arrows move focus, Enter selects the panel.
+      await focus('tab',`${name} first tab`);await browser('press','ArrowRight');expect((await focused()).name).toBe(`${name} second tab`);await browser('press','Enter');
+      expect(await evaluate(`document.activeElement.getAttribute('aria-selected')`)).toBe('true');
+      await browser('wait','--fn',`(()=>{const panels=Array.from(document.querySelectorAll('${scope} [role=tabpanel]')).filter(e=>e.getClientRects().length);return panels.length===1&&panels[0].textContent.trim()==='Second panel'})()`);
+      expect(await evaluate(`Array.from(document.querySelectorAll('${scope} [role=tabpanel]')).filter(e=>e.getClientRects().length).map(e=>e.textContent.trim())`)).toEqual(['Second panel']);
+    }
+    // Portaled panels inherit the root tokens; nested inline scope is separate.
+    await widths('[data-slot=select-trigger]',expected);await focus('combobox','Root select');await browser('press','Enter');await settle('[data-slot=select-content]');
+    const selectRows=await widths('[data-slot=select-content],[data-slot=select-item]',expected);
+    expect(await evaluate(`getComputedStyle(document.querySelector('[data-slot=select-separator]')).height`)).toBe('1px');
+    await browser('screenshot',join(evidence,`${key}-select.png`));await browser('press','ArrowDown');await browser('press','Enter');
+    await closed('[data-slot=select-content]','[data-slot=select-trigger]');expect((await focused()).role).toBe('combobox');
+    expect(await evaluate(`document.querySelector('[data-slot=select-value]').textContent.trim()`)).toBe('second');
+    await focus('button','Root menu');await browser('press','Enter');await settle('[data-slot=menu-content]');await browser('press','ArrowDown');
+    const menuRows=await widths('[data-slot=menu-content],[data-slot=menu-item]',expected);await focused();
+    expect(await evaluate(`getComputedStyle(document.querySelector('[data-slot=menu-separator]')).height`)).toBe('2px');
+    await browser('screenshot',join(evidence,`${key}-menu.png`));await browser('press','Escape');await closed('[data-slot=menu-content]','[data-slot=menu-trigger]');expect((await focused()).name).toBe('Root menu');
+    // Chromium's nearest-focus scroll can leave the bottom quarter pixel clipped.
+    // Expose the trigger through the supported page-scroll operation; retain the guard.
+    await browser('press','Tab');await browser('scroll','down','100');
+    await browser('wait','--fn',`(()=>{const r=document.activeElement.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight})()`);
+    expect((await focused()).name).toBe('Root dialog');
+    await browser('press','Enter');await settle('[data-slot=dialog-content]');await widths('[data-slot=dialog-content]',expected);
+    await focus('button','Done');await browser('press','Tab');const dialogFocus=await focused();expect(dialogFocus.focusVisible).toBe(true);
+    expect(await evaluate(`!!document.activeElement.closest('[role=dialog]')`)).toBe(true);await browser('screenshot',join(evidence,`${key}-dialog.png`));
+    await browser('press','Escape');await closed('[data-slot=dialog-content]','[data-slot=dialog-trigger]');expect((await focused()).name).toBe('Root dialog');
+    await browser('screenshot',join(evidence,`${key}-controls.png`));proof.push({theme,viewport,expected,preview,rows,selectRows,menuRows,dialogFocus});
+  }
+  // Additional inherited scopes: two-pixel Confetti/Citrus inside one-pixel
+  // Midnight, reset by route rendering rather than live DOM token mutation.
+  for(const preview of ['confetti','citrus-field']){
+    await browser('set','viewport','320','900');await browser('open',`${server.url.origin}/?theme=midnight-signal&preview=${preview}`);
+    await browser('wait','--text','Shared theme control contract');await evaluate('document.fonts.ready.then(()=>true)');
+    const root=await widths('[data-scope="Root"] button[aria-label="Root ordinary"]',1);
+    const nested=await widths('[data-scope="Preview"] button[aria-label="Preview ordinary"],[data-scope="Preview"] [data-slot=input],[data-scope="Preview"] [data-slot=checkbox]>span,[data-scope="Preview"] [data-slot=radio-group-item]>span',2);
+    expect(nested).toHaveLength(5);await focus('checkbox','Preview checkbox');await browser('press','Space');expect((await focused()).focusVisible).toBe(true);
+    await browser('screenshot',join(evidence,`nested-${preview}-320.png`));proof.push({rootTheme:'midnight-signal',preview,viewport:320,root,nested});
+  }
+  await Bun.write(join(evidence,'proof.json'),JSON.stringify({controlOnly:true,portalScope:'root',proof},null,2));}
+  catch(error){if(browserStarted){
+    await Bun.write(join(evidence,'failure-geometry.json'),JSON.stringify(await evaluate(`(()=>{const e=document.activeElement,r=e.getBoundingClientRect();return {name:e.getAttribute('aria-label')||e.textContent.trim(),rect:{top:r.top,bottom:r.bottom,left:r.left,right:r.right},viewport:{width:innerWidth,height:innerHeight},scrollY,scrollHeight:document.documentElement.scrollHeight,maxScroll:document.documentElement.scrollHeight-innerHeight,bodyBottomPadding:getComputedStyle(document.body).paddingBottom}})()`),null,2));
+    await Bun.write(join(evidence,'failure.snapshot.txt'),await browser('snapshot'));await browser('screenshot',join(evidence,'failure.png'));
+  }throw error;}
+},180000);
+afterAll(async()=>{
+  if(!enabled)return;
+  try{if(browserStarted)await browser('close');}finally{server?.stop(true);if(harness)await rm(harness,{recursive:true,force:true});}
+  console.info('Closed shared theme163 control fixture',JSON.stringify({session,harness,evidence}));
+});
