@@ -69,18 +69,14 @@ async function click(name: string) {
     await browser('find', 'role', 'button', 'click', '--name', name, '--exact');
 }
 async function selectScreen(width: number) {
-    if (width === 390)
+    if (width < 700)
         await click('Choose Chapter & Screen');
-    const scope = width === 390 ? '[role=dialog]' : '.demo-outline';
+    const scope = width < 700 ? '[role=dialog]' : '.demo-outline';
     const line = (await browser('snapshot', '-i', '-s', scope)).split('\n').find(line => line.includes('button "Screen ')), ref = line?.match(/\bref=(\w+)/)?.[1];
     if (!ref)
         throw Error('Actual captured Screen outline control is unavailable');
     await browser('click', `@${ref}`);
-    if (width === 390) {
-        await browser('wait', '--fn', "Array.from(document.querySelectorAll('[role=dialog] button')).some(button=>button.textContent.trim()==='Done editing')");
-        await click('Done editing');
-        await browser('wait', '--fn', "!document.querySelector('[role=dialog]')");
-    }
+    if (width < 700) await closeDetails();
 }
 beforeAll(async () => {
     if (Bun.env.OSSIE_BROWSER_ACCEPTANCE !== '1')
@@ -184,12 +180,14 @@ async function pin(s: Awaited<ReturnType<typeof setup>>) {
         media: await fixture.db `SELECT * FROM media_assets WHERE project_id=${s.project} ORDER BY id`,
         references: await fixture.db `SELECT * FROM media_references WHERE project_id=${s.project} ORDER BY asset_id,reference_kind,reference_id`,
         publications: await fixture.db `SELECT * FROM demo_publications WHERE content_id=${s.id} ORDER BY id`,
-        links: await fixture.db `SELECT * FROM demo_links WHERE content_id=${s.id} ORDER BY id`
+        links: await fixture.db `SELECT * FROM demo_links WHERE content_id=${s.id} ORDER BY id`,
+        visits: await fixture.db `SELECT * FROM demo_link_visits WHERE content_id=${s.id} ORDER BY id`,
+        events: await fixture.db `SELECT * FROM demo_link_events WHERE content_id=${s.id} ORDER BY id`
     };
 }
 async function open(s: Awaited<ReturnType<typeof setup>>, width: number) {
     mount = { receipt: (await fixture.request(`/api/contents/${s.id}`, s.actor.client)).data, actorId: s.actor.userId, cookie: s.actor.client.cookie };
-    await browser('set', 'viewport', String(width), width === 390 ? '844' : '800');
+    await browser('set', 'viewport', String(width), width < 700 ? '844' : '800');
     await browser('open', `${server.url.origin}/mount`);
     await browser('wait', '--text', 'All changes saved');
     await selectScreen(width);
@@ -320,3 +318,111 @@ nativeTest('Demo authored header composes save state presence and reachable acti
         throw error;
     }
 }, 30000);
+
+async function closeDetails() {
+    await browser('wait', '--fn', "Array.from(document.querySelectorAll('[role=dialog] button')).some(button=>{const r=button.getBoundingClientRect();return button.textContent.trim()==='Done editing'&&!button.disabled&&r.width>0&&document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('button')===button})");
+    await click('Done editing');
+    await browser('wait', '--fn', "!document.querySelector('[role=dialog]')");
+}
+async function selectContext(name: string, width: number) {
+    if (width < 700) await click('Choose Chapter & Screen');
+    await browser('snapshot', '-i', '-s', width < 700 ? '[role=dialog]' : '.demo-outline');
+    await browser('find', 'role', 'button', 'click', '--name', name, '--exact');
+    if (width < 700) await closeDetails();
+}
+async function stageMenu(name: 'Screen actions' | 'Chapter actions') {
+    await browser('snapshot', '-i');
+    await browser('focus', `[aria-label="${name}"]`); await browser('press', 'Enter');
+    await browser('wait', '--fn', "document.querySelector('[role=menu]')&&Array.from(document.querySelectorAll('[role=menuitem]')).some(item=>!item.hasAttribute('aria-disabled')||item.getAttribute('aria-disabled')==='false')");
+    await browser('wait', '--fn', "!document.querySelector('[role=menu]').hasAttribute('data-starting-style')&&document.querySelector('[role=menu]').getAnimations({subtree:true}).every(animation=>!animation.pending&&animation.playState!=='running')");
+}
+async function cancelStageReview(title: string) {
+    await browser('wait', '--fn', "document.querySelectorAll('[role=dialog]').length===1&&!document.querySelector('[role=menu]')");
+    await browser('wait', '--text', title);
+    await browser('snapshot', '-i'); await browser('find', 'role', 'button', 'click', '--name', 'Cancel', '--exact');
+    await browser('wait', '--fn', "!document.querySelector('[role=dialog]')&&document.activeElement?.id==='demo-selected-heading'");
+    const focus = await evaluate('({rect:document.activeElement.getBoundingClientRect().toJSON(),height:innerHeight,text:document.activeElement.textContent})');
+    expect(focus.rect.width > 0 && focus.rect.top >= 0 && focus.rect.bottom <= focus.height).toBe(true);
+}
+nativeTest('Demo selected stage secondary menu owns Screen and Chapter navigation without saved writes', async () => {
+    const s = await setup('demo-stage-actions141'), before = await pin(s);
+    try {
+        for (const width of [1280, 390, 320]) {
+            await open(s, width);
+            await browser('wait', '--fn', "document.querySelector('.demo-screen-image img')?.naturalWidth===80");
+            // This first guard intentionally fails while secondary tools remain direct.
+            expect(await evaluate("!!document.querySelector('button[aria-label=\"Screen actions\"]')")).toBe(true);
+            await stageMenu('Screen actions');
+            const items = await evaluate("Array.from(document.querySelectorAll('[role=menuitem]')).map(item=>item.textContent.trim())");
+            expect(items).toEqual(expect.arrayContaining(['Replace screenshot', 'Duplicate Screen', 'Move Screen', 'Delete Screen', 'Move Chapter', 'Delete Chapter']));
+            await Bun.write(`${evidence}/stage-actions141-screen-${width}-first-item.json`, JSON.stringify(await evaluate(`(() => {
+                const popup = document.querySelector('[role=menu]'), item = popup.querySelector('[role=menuitem]'), style = getComputedStyle(item);
+                return {text: item.textContent.trim(), ariaDisabled: item.getAttribute('aria-disabled'), dataDisabled: item.getAttribute('data-disabled'), highlighted: item.getAttribute('data-highlighted'),
+                    opacity: style.opacity, color: style.color, background: style.backgroundColor, focused: document.activeElement === item,
+                    animations: popup.getAnimations({subtree:true}).map(animation => ({state: animation.playState, pending: animation.pending}))};
+            })()`), null, 2));
+            await browser('screenshot', `${evidence}/stage-actions141-screen-${width}.png`);
+            await browser('press', 'Escape');
+            await browser('wait', '--fn', "!document.querySelector('[role=menu]')&&document.activeElement?.getAttribute('aria-label')==='Screen actions'");
+            expect(await pin(s)).toEqual(before);
+            for (const [name, title] of [['Replace screenshot', 'Select Project media'], ['Duplicate Screen', 'Duplicate Screen?'], ['Move Screen', 'Move Screen'], ['Delete Screen', 'Delete this Screen?'], ['Move Chapter', 'Move Chapter'], ['Delete Chapter', 'Keep at least one Chapter']]) {
+                await stageMenu('Screen actions'); await browser('snapshot', '-i');
+                await browser('find', 'role', 'menuitem', 'click', '--name', name!, '--exact');
+                await cancelStageReview(title!); expect(await pin(s)).toEqual(before);
+            }
+            await selectContext('Chapter: Workflow', width);
+            expect(await evaluate("!!document.querySelector('button[aria-label=\"Chapter actions\"]')&&!document.querySelector('button[aria-label=\"Screen actions\"]')")).toBe(true);
+            await stageMenu('Chapter actions');
+            expect(await evaluate("Array.from(document.querySelectorAll('[role=menuitem]')).map(item=>item.textContent.trim())")).toEqual(['Move Chapter', 'Delete Chapter']);
+            await browser('screenshot', `${evidence}/stage-actions141-chapter-${width}.png`);
+            await browser('press', 'Escape');
+            await browser('wait', '--fn', "!document.querySelector('[role=menu]')&&document.activeElement?.getAttribute('aria-label')==='Chapter actions'");
+            for (const [name, title] of [['Move Chapter', 'Move Chapter'], ['Delete Chapter', 'Keep at least one Chapter']]) {
+                await stageMenu('Chapter actions'); await browser('snapshot', '-i');
+                await browser('find', 'role', 'menuitem', 'click', '--name', name!, '--exact');
+                await cancelStageReview(title!); expect(await pin(s)).toEqual(before);
+            }
+            await selectContext('Draft details', width);
+            expect(await evaluate("!document.querySelector('button[aria-label=\"Screen actions\"],button[aria-label=\"Chapter actions\"]')")).toBe(true);
+            expect(await pin(s)).toEqual(before);
+        }
+        expect(await readFile(s.path)).toEqual(s.bytes);
+    } catch (error) { await failure(); throw error; }
+}, 120000);
+
+nativeTest('cached Demo image Publication Fix reaches Screen actions when the saved original becomes unavailable', async () => {
+    const s = await setup('demo-image-repair141'), before = await pin(s), hidden = s.path + '.repair-held';
+    for (const width of [1280, 390, 320]) {
+        let missing = false;
+        try {
+            await open(s, width);
+            await browser('wait', '--fn', "document.querySelector('.demo-screen-image img')?.naturalWidth===80");
+            // The existing protected image remains loaded; fresh publication
+            // readiness checks the real owned original after its displacement.
+            await rename(s.path, hidden); missing = true;
+            const review = await fixture.request(`/api/contents/${s.id}/publication-review`, s.actor.client);
+            expect(review.status).toBe(200);
+            expect(review.data.readiness.issues).toEqual(expect.arrayContaining([expect.objectContaining({ code: 'media-unavailable' })]));
+            expect(await evaluate("document.querySelector('.demo-screen-image img').naturalWidth")).toBe(80);
+            await click('Review & publish');
+            await browser('wait', '--fn', "Array.from(document.querySelectorAll('[role=dialog] button')).some(button=>button.textContent.trim()==='Fix Screen image'&&!button.disabled)");
+            await browser('screenshot', `${evidence}/cached-image141-review-${width}.png`);
+            await browser('snapshot', '-i');
+            await browser('find', 'role', 'button', 'click', '--name', 'Fix Screen image');
+            await browser('wait', '--fn', "!document.querySelector('[role=dialog]')&&document.activeElement?.getAttribute('aria-label')==='Screen actions'");
+            const focus = await evaluate('({name:document.activeElement.getAttribute("aria-label"),text:document.activeElement.textContent,rect:document.activeElement.getBoundingClientRect().toJSON()})');
+            await Bun.write(`${evidence}/cached-image141-focus-${width}.json`, JSON.stringify(focus, null, 2));
+            expect(focus.name).toBe('Screen actions');
+            expect(focus.rect.width > 0 && focus.rect.top >= 0 && focus.rect.bottom <= (width === 1280 ? 800 : 844)).toBe(true);
+            await browser('press', 'Enter'); await browser('wait', '[role=menu]');
+            await browser('snapshot', '-i'); await browser('find', 'role', 'menuitem', 'click', '--name', 'Replace screenshot', '--exact');
+            await cancelStageReview('Select Project media');
+            expect(await pin(s)).toEqual(before);
+        } catch (error) { await failure(); throw error; }
+        finally {
+            if (missing) await rename(hidden, s.path);
+            expect(await readFile(s.path)).toEqual(s.bytes);
+            expect(await pin(s)).toEqual(before);
+        }
+    }
+}, 60000);
