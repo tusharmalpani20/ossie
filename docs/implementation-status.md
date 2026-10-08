@@ -2,6 +2,19 @@
 
 Updated 2026-10-08. Specifications and Doop frames remain targets unless listed here with runtime evidence.
 
+## Current Document export source integration — slice119
+
+[Plan119](../plans/119-current-document-export-sources.md) verifies saved cover,
+compound emoji and language through real immutable Publish/review/prepare in
+PDF, packaged HTML and packaged Markdown. A later admitted native Draft update
+clears cover and changes metadata without changing the exported Publication.
+Root current-source1/125 and existing route11/213 pass; native PDFs and all six
+pages are inspected. Complete94-table/four-file pins remain identical; missing
+historical cover fails safely while current Draft still exports. Fresh removed-
+Member denial, owned cleanup, main72/lease0 and required workspace check pass.
+Production code/UI remain unchanged; current full App Share/download and wider
+mixed-feature/platform acceptance remain separate. Commits are local.
+
 ## Compact Workspace shell — slice118
 
 [Plan118](../plans/118-compact-workspace-shell.md) records the compact branded

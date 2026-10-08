@@ -469,3 +469,10 @@ actions and role/context boundaries. Root actual4/266, creation regression
 are corrected. Settled desktop/narrow/six-theme scoped checks retain qualified
 subtitle contrast incompletes; owned cleanup and main72/lease0 pass. Broader
 collection composition, touch/zoom/Crop/installed-extension/release gates remain.
+
+
+[Plan119](119-current-document-export-sources.md) closes the bounded saved
+cover/icon/language → Publication/current Draft → all-format export integration
+gap. Root actual1/125 plus route11/213, native page inspection, complete synthetic
+read-only pins and workspace checks pass. Full App download and wider release
+acceptance remain; the complete goal stays active with local commits.
