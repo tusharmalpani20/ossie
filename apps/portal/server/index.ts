@@ -30,7 +30,10 @@ const server = Bun.serve({
   websocket: collaboration ? { ...collaboration.adapter.websocket, maxPayloadLength: 2 * 1024 * 1024 + 8192, backpressureLimit: 4 * 1024 * 1024, closeOnBackpressureLimit: true } : { message() {} },
   routes: {
     "/api/health": () => Response.json({ status: "ok" }),
-    "/api/ready": () => readinessResponse(readinessProbe, portalIndexPath),
+    "/api/ready": () => readinessResponse(readinessProbe, portalIndexPath, async signal => {
+      if (!collaboration) throw new Error("Draft collaboration is temporarily unavailable.");
+      await collaboration.checkReadiness(signal);
+    }),
     "/assets/*": { dir: `${distPath}/assets` },
     "/brand/*": { dir: `${distPath}/brand` },
     "/font-licenses/*": (request) => fontNoticeResponse(request, `${distPath}/font-licenses`),

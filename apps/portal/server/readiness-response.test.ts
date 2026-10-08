@@ -37,6 +37,27 @@ test("readiness preserves database failure priority and omits private failures",
   expect(await unavailable.json()).toEqual({ status: "database_unavailable" });
 });
 
+test("reachable SQL and built shell cannot report ready after collaboration ownership is lost", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "ossie-readiness-117-"));
+  const index = join(directory, "index.html");
+  let checks = 0;
+  try {
+    await writeFile(index, "<!doctype html><title>Synthetic portal</title>");
+    const collaboration = async () => { checks++; throw Error("synthetic-private-lease-details"); };
+    const response = await readinessResponse(async () => {}, index, collaboration);
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ status: "collaboration_unavailable" });
+    expect(checks).toBe(1);
+    const databaseDown = await readinessResponse(async () => { throw Error("synthetic-private-SQL"); }, index, collaboration);
+    expect(databaseDown.status).toBe(503);
+    expect(await databaseDown.json()).toEqual({ status: "database_unavailable" });
+    expect(checks).toBe(1);
+    const recovered = await readinessResponse(async () => {}, index, async () => {});
+    expect(recovered.status).toBe(200);
+    expect(await recovered.json()).toEqual({ status: "ready" });
+  } finally { await rm(directory, { recursive: true, force: true }); }
+});
+
 test("a stalled database readiness check returns unavailable and aborts its probe", async () => {
   let signal: AbortSignal | undefined;
   const query = deferredQuery(), probe = databaseReadinessProbe(() => query.query);
@@ -54,6 +75,24 @@ test("a stalled database readiness check returns unavailable and aborts its prob
     expect(signal?.aborted).toBe(true);
     expect(query.cancellations).toBe(1);
   } finally { clearTimeout(timer!); query.resolve(); }
+}, 5000);
+
+test("database and collaboration share one deadline and a stalled ownership check cannot report ready", async () => {
+  const query = deferredQuery();
+  let signal: AbortSignal | undefined;
+  let started = 0;
+  const before = performance.now();
+  const response = await readinessResponse(async () => { await Bun.sleep(1500); },
+    "/synthetic-private-installation/missing-index.html", async received => {
+      signal = received; started++; await query.query;
+    });
+  try {
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ status: "collaboration_unavailable" });
+    expect(started).toBe(1);
+    expect(signal?.aborted).toBe(true);
+    expect(performance.now() - before).toBeLessThan(3500);
+  } finally { query.resolve(); }
 }, 5000);
 
 function deferredQuery() {

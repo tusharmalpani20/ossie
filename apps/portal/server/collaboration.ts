@@ -436,6 +436,15 @@ export async function createCollaboration(db: SQL, origin?: string, storageOptio
   sweep.unref();
   return {
     adapter,
+    async checkReadiness(signal: AbortSignal) {
+      signal.throwIfAborted();
+      if (!lease || closing) throw new ApiError(503, "Draft collaboration is temporarily unavailable.");
+      // A reconnected ordinary SQL pool cannot revive the old pinned owner.
+      // Check the backend and advisory lock, including when no rooms are open.
+      await lease.check();
+      signal.throwIfAborted();
+      if (closing) throw new ApiError(503, "Draft collaboration is temporarily unavailable.");
+    },
     async reviewDuplicate(auth: Session, contentId: string, signal?: AbortSignal) {
       const current = (await db`SELECT generation FROM contents WHERE id=${contentId}`)[0];
       const generation = current?.generation ?? 1;

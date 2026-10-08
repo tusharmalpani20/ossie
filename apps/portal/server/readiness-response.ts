@@ -28,23 +28,33 @@ export function databaseReadinessProbe(start: () => ReadinessQuery) {
   };
 }
 
-/** Service readiness only: database reachability and the portal shell we serve. */
-export async function readinessResponse(databaseProbe: ((signal: AbortSignal) => Promise<unknown>) | null, portalIndex: string) {
+/** Service readiness: reachable SQL, current collaboration ownership and a served shell. */
+export async function readinessResponse(databaseProbe: ((signal: AbortSignal) => Promise<unknown>) | null, portalIndex: string,
+  collaborationProbe?: (signal: AbortSignal) => Promise<unknown>) {
   if (!databaseProbe) return Response.json({ status: "missing_database_config" }, { status: 503 });
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let stage: "database_unavailable" | "collaboration_unavailable" = "database_unavailable";
   try {
     await Promise.race([
-      Promise.resolve().then(() => databaseProbe(controller.signal)),
+      Promise.resolve().then(async () => {
+        await databaseProbe(controller.signal);
+        controller.signal.throwIfAborted();
+        if (collaborationProbe) {
+          stage = "collaboration_unavailable";
+          await collaborationProbe(controller.signal);
+          controller.signal.throwIfAborted();
+        }
+      }),
       new Promise<never>((_, reject) => {
         timer = setTimeout(() => {
-          reject(new Error("Database readiness deadline exceeded"));
+          reject(new Error("Service readiness deadline exceeded"));
           controller.abort();
         }, 3000);
       }),
     ]);
   }
-  catch { return Response.json({ status: "database_unavailable" }, { status: 503 }); }
+  catch { return Response.json({ status: stage }, { status: 503 }); }
   finally { clearTimeout(timer); }
   try {
     // A directory/empty artifact cannot serve the portal. Read one byte only;
