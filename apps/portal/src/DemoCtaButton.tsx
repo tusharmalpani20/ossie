@@ -5,9 +5,9 @@ import { fitDemoCtaButton } from "./demo-cta-layout";
 import "./demo-cta-button.css";
 
 /** Source rectangle stays intact; only the rendered button fits the current stage. */
-export function DemoCtaButton({ cta, disabled, selected, onSelect, onInspect, onActivate, externalUrl }: {
+export function DemoCtaButton({ cta, disabled, selected, onSelect, onInspect, onEditPosition, onActivate, externalUrl }: {
   cta: DemoCta; disabled?: boolean; selected?: boolean;
-  onSelect?: () => void; onInspect?: () => void; onActivate?: () => void; externalUrl?: string | null;
+  onSelect?: () => void; onInspect?: () => void; onEditPosition?: () => void; onActivate?: () => void; externalUrl?: string | null;
 }) {
   const anchor=useRef<HTMLDivElement>(null),label=useRef<HTMLSpanElement>(null);
   const [fit,setFit]=useState<ReturnType<typeof fitDemoCtaButton>|null>(null);
@@ -36,11 +36,20 @@ export function DemoCtaButton({ cta, disabled, selected, onSelect, onInspect, on
   },[cta.rect.x,cta.rect.y,cta.rect.width,cta.rect.height,cta.title]);
   const geometry=fit?{left:`${fit.left}px`,top:`${fit.top}px`,width:`${fit.width}px`,height:`${fit.height}px`}
     :{left:`${cta.rect.x*100}%`,top:`${cta.rect.y*100}%`,width:`max(44px, ${cta.rect.width*100}%)`,minHeight:"44px"};
+  // Playback and external links retain activation even if an editor callback is supplied.
+  const editPosition = onSelect && !onActivate && !externalUrl ? onEditPosition : undefined;
   return <div ref={anchor} className="demo-cta-anchor" style={geometry}>
     <Button className="demo-cta-button" variant={cta.style === "neutral" ? "neutral" : "default"}
       disabled={disabled} aria-label={cta.accessibleText} aria-pressed={onActivate || externalUrl ? undefined : selected}
       aria-describedby={fit?.overflow?`demo-cta-overflow-${cta.id}`:undefined}
-      onFocus={onSelect} onClick={externalUrl ? onSelect : onActivate ?? onInspect ?? onSelect}
+      data-demo-overlay-id={onSelect ? cta.id : undefined}
+      onFocus={onSelect} onClick={externalUrl ? onSelect : onActivate ?? (editPosition ? onSelect : onInspect ?? onSelect)}
+      onDoubleClick={() => { if (!disabled) editPosition?.(); }}
+      onKeyDown={event => {
+        if (event.key === "F2" && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && !disabled && editPosition) {
+          event.preventDefault(); editPosition();
+        }
+      }}
       {...(externalUrl ? { nativeButton: false, render: <a href={disabled ? undefined : externalUrl}
         target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" /> } : {})}>
       <span ref={label}>{cta.title}</span>{externalUrl && <span className="sr-only"> · Opens a new tab</span>}

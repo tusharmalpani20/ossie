@@ -13,7 +13,7 @@ function hitAxis(start: number, size: number) {
 }
 
 /** Playback stays passive; editor selection never activates a destination. */
-export function DemoHighlightTarget({ highlight, onSelect, onInspect, selected, disabled }: { highlight: DemoHighlight; onSelect?: () => void; onInspect?: () => void; selected?: boolean; disabled?: boolean }) {
+export function DemoHighlightTarget({ highlight, onSelect, onInspect, onEditPosition, selected, disabled }: { highlight: DemoHighlight; onSelect?: () => void; onInspect?: () => void; onEditPosition?: () => void; selected?: boolean; disabled?: boolean }) {
   const tooltipId = useId(), target = useRef<HTMLElement | null>(null), stage = useRef<HTMLDivElement>(null);
   const [dismissed, setDismissed] = useState(false), [hoverOpen, setHoverOpen] = useState(false);
   useEffect(() => {
@@ -51,7 +51,14 @@ export function DemoHighlightTarget({ highlight, onSelect, onInspect, selected, 
     {onSelect ? <Button ref={element => { target.current = element; }} variant="noShadow" size="icon" type="button"
       className="demo-highlight-hit" aria-label={`Select Highlight: ${highlight.title}`} aria-pressed={!!selected}
       disabled={disabled} aria-describedby={highlight.tooltip ? tooltipId : undefined}
-      onFocus={() => { if (!disabled) onSelect(); }} onClick={onInspect ?? onSelect}
+      data-demo-overlay-id={highlight.id}
+      onFocus={() => { if (!disabled) onSelect(); }} onClick={onEditPosition ? onSelect : onInspect ?? onSelect}
+      onDoubleClick={() => { if (!disabled) onEditPosition?.(); }}
+      onKeyDown={event => {
+        if (event.key === "F2" && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && !disabled && onEditPosition) {
+          event.preventDefault(); onEditPosition();
+        }
+      }}
       onPointerEnter={() => { if (!highlight.tooltip || disabled) return; if (!hoverOpen) setDismissed(false); setHoverOpen(true); }}
       style={{ left: horizontal.start, top: vertical.start, width: horizontal.extent, height: vertical.extent, background: "transparent", border: 0, padding: 0, boxShadow: "none" }} />
       : <div ref={element => { target.current = element; }} className="demo-highlight-hit" role="img"

@@ -11,10 +11,17 @@ function axis(start: number, size: number, minimum: number) {
     const half = `min(50%, max(${minimum / 2}px, ${size * 50}%))`;
     return { extent, start: `clamp(0px, calc(${(start + size / 2) * 100}% - ${half}), calc(100% - ${extent}))` };
 }
-export function DemoTextNoteCaption({ note, onSelect, onInspect, selected, disabled }: { note: DemoTextNote; onSelect?: () => void; onInspect?: () => void; selected?: boolean; disabled?: boolean }) {
+export function DemoTextNoteCaption({ note, onSelect, onInspect, onEditPosition, selected, disabled }: { note: DemoTextNote; onSelect?: () => void; onInspect?: () => void; onEditPosition?: () => void; selected?: boolean; disabled?: boolean }) {
     const nameId = useId(), horizontal = axis(note.rect.x, note.rect.width, 180), vertical = axis(note.rect.y, note.rect.height, 96);
     return <section className={`demo-text-note-caption${selected ? ' demo-text-note-selected' : ''}`} style={{ left: horizontal.start, top: vertical.start, width: horizontal.extent, height: vertical.extent }} aria-labelledby={nameId}>
-        {onSelect ? <Button id={nameId} variant="noShadow" className="demo-text-note-name" disabled={disabled} aria-pressed={!!selected} aria-label={`Select Text note: ${note.title}`} onClick={onInspect ?? onSelect}>{note.title}</Button>
+        {onSelect ? <Button id={nameId} variant="noShadow" className="demo-text-note-name" disabled={disabled} aria-pressed={!!selected} aria-label={`Select Text note: ${note.title}`}
+            data-demo-overlay-id={note.id} onClick={onEditPosition ? onSelect : onInspect ?? onSelect}
+            onDoubleClick={() => { if (!disabled) onEditPosition?.(); }}
+            onKeyDown={event => {
+                if (event.key === "F2" && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && !disabled && onEditPosition) {
+                    event.preventDefault(); onEditPosition();
+                }
+            }}>{note.title}</Button>
             : <strong id={nameId} className="demo-text-note-name" tabIndex={0}>{note.title}</strong>}
         <div className="demo-text-note-body" role="region" aria-label={`Text note body: ${note.title}`} tabIndex={0}>
             <DocumentBodyRenderer body={note.body} />
