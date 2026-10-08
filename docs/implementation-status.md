@@ -1131,3 +1131,14 @@ durable editing. Owned cluster/password/media/processes are removed; independent
 main observation remains72/lease0 with no outage databases there. Controlled
 shutdown/recovery does not establish network-blackhole, disk-full or failed
 migration/rollback behavior. The full build and design/device gates remain.
+
+Plan124 closes the successful full-editor duplication gap for Step, Text, Header,
+Divider, Tip, Alert and GIF. Root1/119 runs actual DraftEditor/native browser,
+authenticated HTTP/providers and current PostgreSQL, verifies reviewed payloads,
+fresh marks/provenance, independent native Text editing, peer Undo/durable Redo,
+inverse History/Audit writes and unchanged originals/earlier history/media.
+Desktop/narrow Doop comparison and native keyboard reach pass within the bounded
+isolated editor. Required checks and exact owned cleanup pass; main72/lease0 is
+unchanged. Flush narrow dialog width and scrollable full source cards differ from
+static references; real image Retry/access loss, broader stale peer/theme/zoom/
+touch, installed extension, Crop and release acceptance remain separate.

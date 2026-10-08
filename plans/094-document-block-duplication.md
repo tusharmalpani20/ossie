@@ -1,6 +1,6 @@
 # Retained Document block duplication
 
-Status: locally implemented with bounded PostgreSQL and composed browser acceptance. Retry recovery after image failure, full editor/live browser coverage and whole-Project purge remain unverified; the complete application goal continues.
+Status: locally implemented with bounded PostgreSQL, composed browser and all-seven successful full-editor acceptance (plan124). Retry recovery after image failure, broader full-editor failure coverage and whole-Project purge remain unverified; the complete application goal continues.
 
 Close the explicit authoring requirement that existing Document blocks can be duplicated. Support Step, Text, Header, Divider, Tip, Alert and GIF through one reviewed operation. The visible source is copied exactly into independent block/native containers with fresh annotation IDs. Preserve padded accepted title/body/alt, rich formatting, source URL, Crop, Decorative and ordered marks. Reuse immutable same-Project assets; do not upload, render derivatives or modify the source. No invented title suffix or renumbering: reader Step numbers remain derived from order.
 
@@ -77,3 +77,16 @@ The populated narrow review initially failed one real contrast rule: primary-pur
 Browser-only original-image abort, with an explicitly routed successful authority read, reproduced the failed-preview state. It retained title/body/alt/Crop and blocked Duplicate, but lost the ordered annotation labels. Local `273f210` extracts one shared text renderer used by the normal figure and failed review. Native inspection verifies both ordered padded Box/Arrow labels remain and no POST occurs; the failed-state scoped audit reports23 passes, zero violations and zero incomplete checks. This routed success does not establish real authorization clearing on a failed media load.
 
 The fixed service expiry ended before the Retry request could restore its image; its v=1 request had no response status. Retry success remains unverified, and the expired listener was not extended or restarted. Root handle83090 exited0 at the original2026-10-05T11:44:55.808Z expiry; the owned `ossie-document-block-copy-094` browser was closed and routes removed. Current fixture manifest hashes90 source/build/evidence files and records service/browser termination. Final fixture build1725 and required `bun run check`4999 both exit0 (`/tmp/ossie-block-copy-failed-label-check-094.log`); `git diff --check` passes. Complete editor chrome, real multi-user browser persistence, native zoom/touch, real media authority clearing and migration057-dependent purge remain outside this evidence. No denied action was retried.
+
+## Mounted full-editor follow-up
+
+[Plan124](124-mounted-document-block-duplication.md) now verifies all seven native
+Duplicate/Done/Undo/Redo paths through the production DraftEditor, authenticated
+HTTP/providers and current-schema PostgreSQL. Root1/119 and bun run check pass;
+exact payload/provenance, fresh marks, copied native Text editing and retained
+sources/history/media are verified. Desktop/narrow actual review/confirmation
+and visible keyboard actions were inspected against the actual twelve Doop
+frames. The isolated editor excludes the App shell; narrow flush dialog width,
+readable scrolling cards and remaining real image Retry/access-loss, stale peer,
+theme/zoom/touch limits are recorded in124. This supersedes this plan's earlier
+successful full-editor wiring gap, without completing its other acceptance gaps.

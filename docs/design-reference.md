@@ -954,7 +954,7 @@ Root personally inspected all eight actual corrected renders. Both widths pass f
 
 ### Document block duplication references
 
-These dedicated Step examples extend the established editor, exact-gap chooser and duplicate recovery anatomy. They are static targets for all seven block kinds; the mounted action and persistence acceptance remain in progress in [plan094](../plans/094-document-block-duplication.md).
+These dedicated Step examples extend the established editor, exact-gap chooser and duplicate recovery anatomy. They are static targets for all seven block kinds. [Plan124](../plans/124-mounted-document-block-duplication.md) now verifies the successful mounted editor/persistence path; [plan094](../plans/094-document-block-duplication.md) records remaining failure and broader acceptance gaps. Runtime narrow dialogs span the viewport and scroll full readable source cards; this differs from the compact inset static references.
 
 | State | Desktop1280×800 | Narrow390×844 |
 | --- | --- | --- |

@@ -56,6 +56,16 @@ The initial Document-library request shows bounded result-shaped skeletons and w
 
 ### Editor
 
+[Plan124](../plans/124-mounted-document-block-duplication.md) now verifies the
+successful all-seven block duplication path through the actual production
+editor, authenticated HTTP/collaboration and current PostgreSQL. Native
+Duplicate/Done/Undo/Redo, independent copied Text editing, literal payloads,
+fresh marks and retained originals/history/media pass119 assertions and required
+checks. Desktop/narrow review and visible keyboard actions were inspected
+against Doop. This closes slice094's successful full-editor wiring gap; real
+failed-image Retry/access clearing and broader failure/design/device acceptance
+remain. The isolated mount excludes the App shell.
+
 **Accepted Section deletion (2026-10-03):** ordinary Delete removes the selected Section and its ordered contained blocks from the Working Draft, retaining the complete Section for guarded Undo/history. It does not reparent blocks or release retained media. Preserve the current requirement for at least one active Section. The whole-unit control is implemented and verified in [slice049](../plans/049-document-section-deletion.md); see [the explicit clarification](accepted-decisions-2026-10-03.md).
 
 The editor uses a focused document canvas, Contents/outline rail on desktop, contextual inspector for a selected block, and compact outline sheet on narrow screens. Header shows title, draft/publication status, saving/saved/error indicator, preview, publish/share, and overflow for rename, duplicate, history, and delete. Title and summary edit inline. Between every block, an Add control opens Step, Tip, Alert, Capture, Header, GIF, and relevant text choices. Insertion happens at that exact position. Blocks support reorder, duplicate, delete, and accessible keyboard alternatives to drag. Empty draft shows a real first-action state.

@@ -497,3 +497,9 @@ checks pass. Native installed recording/restart, Crop and release remain.
 [Plan123](123-failed-upgrade-rollback.md) verifies actual failed-upgrade pending
 transaction rollback, unchanged saved rows/media directory and repaired startup
 1/118. Checks/owned cleanup/main72/lease0 pass; supported release remains.
+
+[Plan124](124-mounted-document-block-duplication.md) closes the bounded full-editor
+all-seven duplication path: root1/119 verifies real cookies/providers/SQL, copied
+payload/provenance, native body independence, Undo/Redo and retained originals.
+Desktop/narrow keyboard reach and required checks pass. Image Retry/access-loss,
+broader design/device cases, Crop/installed-extension and release remain.
