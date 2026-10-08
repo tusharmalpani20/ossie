@@ -1186,3 +1186,28 @@ stale review and existing Document regression pass. Plan070 records actual Doop
 comparison, two native defects/fixes, cleanup and limits. The Dialog remains
 unmounted in the saved editor; Crop renderer/player, full browser journey and
 rectangular Overlay policy remain required. No SQL or app data changed.
+
+## Compact Workspace menu references — slice118
+
+| State | Desktop1280×800 | Narrow390×844 |
+| --- | --- | --- |
+| Workspace menu open | `2294K6rpkZ` | `pwtCbXZZG4` |
+
+Root personally inspected both actual renders, alongside populated Projects
+`bAhw9tDVCe`/`UmcHvWpQRh`, empty Projects `xkSVx-IHNa`/`DNwGDnzbOp`,
+failed Overview `2qAx3eoiRw`, and shared Select/Dialog atlas states. Existing
+frames remain unchanged. The adaptations retain the compact branded header,
+desktop rail and narrow bottom navigation; a named Dialog holds searchable
+Organization selection, Create Organization, Appearance, Admin Invitations,
+account identity and Sign out. Settings is not introduced by this slice.
+
+Fit: complete controls/shadows fit both frames after narrow grid correction.
+Spacing: labeled fields, navigation and account actions form separated groups.
+Hierarchy: Workspace menu title and field labels remain clear. Contrast: semantic
+Ossie Pop foreground and focus outline are readable. Alignment: controls share
+edges with stacked narrow actions. Realism: named Organization/account and actual
+Project context. Branding: original purple octopus remains unchanged. These
+static references prove no permission, unsaved guard, recovery or focus behavior;
+[plan118](../plans/118-compact-workspace-shell.md) records native acceptance
+separately. Existing collection-body composition differences remain outside this
+compact-shell change.

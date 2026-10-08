@@ -616,3 +616,13 @@ requires explicit current review. Rectangle consequences remain neutral/pending.
 Existing frames are preserved. These references establish static targets only;
 [plan070](../plans/070-demo-screen-crop.md) records controller evidence and remaining
 controls, runtime keyboard/drag, browser, player, themes and device acceptance.
+
+## Compact Workspace menu — slice118
+
+Desktop `2294K6rpkZ` and narrow `pwtCbXZZG4` extend Projects
+`bAhw9tDVCe`/`UmcHvWpQRh` with an open Workspace menu. Organization search,
+labeled Select, Create Organization, Appearance, Admin Invitations, account name,
+Sign out and Done use the established shared-control anatomy. Narrow controls
+fit within an inset scrolling Dialog; fixed bottom navigation remains behind it.
+Existing frames are preserved. Static design targets, not runtime permission or
+navigation evidence; see [plan118](../plans/118-compact-workspace-shell.md).
