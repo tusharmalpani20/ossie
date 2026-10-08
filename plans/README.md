@@ -545,3 +545,13 @@ earlier five broad cases green before the bounded focus fix. Root inspected
 desktop/narrow/invalid/cover-sheet renders; cleanup/main72/lease0 pass. Compact
 header/full App/design/device/authority, Demo Crop, installed recording and
 release remain. All commits are local; the whole goal continues.
+
+[Plan131](131-retired-document-media-authority.md) retires Document image authority
+checks with their owning editor. Native delayed controlled404 reproduces an old
+response clearing a reopened editor; the fixed case passes1/52 at both widths,
+with separate fresh current-denial clearing and exact saved/media conservation.
+Existing real image Retry and Member-removal cases pass separately. Production
+checks, final workspace check and cleanup/main72/lease0 pass. Equivalent test
+cleanup factoring resolves the final TypeScript narrowing error.
+Full App/same-mounted scope/room races, Crop, installed recording and release
+remain. All commits are local and the full goal continues.

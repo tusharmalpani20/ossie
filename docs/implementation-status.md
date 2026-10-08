@@ -1215,3 +1215,15 @@ Root inspected actual desktop/narrow/invalid/sheet images. The narrow generic
 header/status/presence stack still needs compact Doop alignment; full App,
 saved-title/repair-to-Publish, wider design/device/authority, Crop, installed
 recording and release remain. No overall percentage or deployment is established.
+
+Plan131 prevents a retired Document image authority check from closing a reopened
+editor. Local ea7e9cf and native b45fa64 prove delayed controlled404 after real
+missing-original delivery and native Leave/Reopen, with current-denial clearing
+checked separately on fresh fixtures. Final controlled1/52 at both widths passes;
+existing actual image Retry and Member-removal cases also pass separately. Saved
+snapshots/original bytes and main72/latest072/lease0/schemas0 remain unchanged.
+Production and final workspace checks pass after an equivalent test cleanup
+helper corrected TypeScript narrowing.
+This is bounded editor lifetime proof, not full App routing or all same-mounted
+scope/room races. Compact Doop alignment, Crop, installed recording and release
+remain unfinished; the full goal continues with local commits.

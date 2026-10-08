@@ -292,3 +292,14 @@ checks and exact cleanup/main72/latest072/lease0 pass. Earlier five passing broa
 cases precede that bounded focus change; no final all10 rerun is claimed. Root
 inspected actual desktop/narrow/invalid and cover-sheet evidence. Full compact
 Doop header/App/device/authority/repair-to-Publish and release remain unfinished.
+
+Plan131 locally retires Document media authority callbacks in ea7e9cf. Native
+b45fa64 reproduces an old controlled404 closing a healthy reopened editor and
+verifies the fixed case1/52 at desktop/narrow widths, plus separate fresh current
+denial. The actual image Retry and Member-removal cases pass separately; the
+plan records prior harness diagnostics/cache setup failure rather than counting
+them as product failures or all-green runs. Root inspected runtime captures;
+owned cleanup and main72/latest072/lease0/schemas0 pass. Production checks pass;
+final checks pass after equivalent test cleanup factoring in41e5d90. Broader
+App/scope/room/Doop/Crop/
+installed recording and release acceptance remain.
