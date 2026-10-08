@@ -1,5 +1,17 @@
 # Implemented behavior
 
+[Slice152](../plans/152-demo-caption-readability.md) corrects focused caption
+action occlusion (`3702303`) and provides complete passive current-Screen Text
+notes below uncropped screenshots (`cef8805`). Actual private Preview/public Link
+native1/291 passes both saved Overlay orders at1280/390/320: Guide/CTA hit priority,
+full rich prose/empty titles, native keyboard link visibility, Finish/Restart and
+controlled image failure/loading retention. Exact saved data/media remain intact;
+public3view/6reached/3finish and durable analytics reconcile separately. Pure17/103,
+final required check10130 and independent cleanup/main72/latest072/lease0 pass.
+Root inspected actual output and additive Doop frames. Mixed Crop rules remain
+pending; direct other-context/device/theme/zoom/accessibility and installed capture/
+storage/release checks remain. Small commits are local and the goal stays active.
+
 [Slice151](../plans/151-export-source-link-contract.md) corrects source/body URL
 validation in HTML/PDF (`3a38c87`) and Markdown (`c579acf`) exports. HTML retains
 literal accepted source spelling; Markdown serializes an equivalent destination.

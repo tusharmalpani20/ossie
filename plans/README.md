@@ -1,5 +1,13 @@
 # Plans
 
+[Plan152](152-demo-caption-readability.md) keeps focused captions below Guide/CTA
+actions (`3702303`) and adds complete passive notes below uncropped Screens
+(`cef8805`). Actual private/public native1/291 proves both saved orders at1280/
+390/320, full keyboard prose/links, Finish/Restart and media loading/error retention.
+Pure17/103, final required check10130 and exact cleanup/main72/lease0 pass. Root
+reviewed actual output and additive Doop. Mixed Crop, installed capture/recovery,
+complete design/device/theme/accessibility and storage/release remain; goal active.
+
 [Plan151](151-export-source-link-contract.md) fixes accepted source links in
 HTML/PDF and Markdown exports (`3a38c87`, `c579acf`). Focused48/249, native PDF16/85
 and required check96705 pass. Actual canonical output archives at1280/390/320

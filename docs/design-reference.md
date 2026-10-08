@@ -1233,3 +1233,18 @@ Tab/focus44px controls fit both tested widths. The synthetic mounted-fixture
 header does not establish full extension-shell branding. [Plan122](../plans/122-capture-retake.md)
 separates actual image/interaction evidence from modeled controller/Chrome
 receipts and installed recording authority. Original media remains unchanged.
+# Complete passive Demo Text note reading — slice152
+
+Desktop `rbfgHViDDy` (1280×800) and narrow `-nG_pC_hQJ` (390×844) are additive
+references for complete current-Screen Text notes below the screenshot and its
+existing instruction/action. Root personally inspected both final renders. Normal
+flow preserves readable rich text, lists, emphasis, underlined safe links and an
+empty-body note title. The narrow frame explicitly shows a scrolled reader with
+current Screen identity and navigation retained. Fit, spacing, hierarchy, visual
+contrast, aligned edges, realistic workflow prose and original octopus pass.
+
+Captured content is illustrative; these frames do not prove saved image geometry,
+keyboard behavior, permission or persistence. Existing frames remain unchanged.
+[Plan152](../plans/152-demo-caption-readability.md) records the separately verified
+implementation and its boundaries. No new disclosure/control or navigation action
+is implied; unresolved Crop rectangle visibility is not settled by this design.

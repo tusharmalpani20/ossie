@@ -626,3 +626,10 @@ Sign out and Done use the established shared-control anatomy. Narrow controls
 fit within an inset scrolling Dialog; fixed bottom navigation remains behind it.
 Existing frames are preserved. Static design targets, not runtime permission or
 navigation evidence; see [plan118](../plans/118-compact-workspace-shell.md).
+# Complete Demo Text note reading — slice152
+
+Root reviewed additive desktop `rbfgHViDDy` and scrolled narrow `-nG_pC_hQJ`.
+Complete rich captions and empty-body titles follow the existing instruction in
+normal flow. Original branding and earlier frames remain intact. Static fit and
+visual hierarchy are distinct from [plan152](../plans/152-demo-caption-readability.md)
+native behavior and conservation proof; Crop rules remain unresolved.
