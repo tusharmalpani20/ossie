@@ -106,7 +106,10 @@ export function useDraftScreenshotFlow({
     };
     preparing.current = true; setPreparing(true);
     try {
-      await collaboration.prepareAnnotations();
+      // Capture Return already checked the fixed saved receipt and original native
+      // target. A second generic refresh drops sourceReady and retires that same
+      // owned check. Ordinary Library/annotation openings still prepare normally.
+      if (!capture) await collaboration.prepareAnnotations();
       if (!alive.current || !current()) return false;
       onSelect(candidate.id);
       if (action === "attach") setAttachment({ ...candidate, capture });
