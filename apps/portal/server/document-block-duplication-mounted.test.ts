@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { resolve, join } from 'node:path';
 import { createHash } from 'node:crypto';
-import { mkdtemp, rm, readFile } from 'node:fs/promises';
+import { mkdtemp, rm, readFile, rename } from 'node:fs/promises';
 import sharp from 'sharp';
 import * as Y from 'yjs';
 import { HocuspocusProvider, HocuspocusProviderWebsocket } from '@hocuspocus/provider';
@@ -28,6 +28,8 @@ let mount: {
 let browserBundle: string;
 let stylePath: string;
 let service: Awaited<ReturnType<typeof createCollaboration>>, server: ReturnType<typeof Bun.serve>;
+// Record only actual private-read status, never credentials or response content.
+const privateReads: Array<{ path: string; status: number }> = [];
 const Socket = WebSocket as unknown as new (url: string, options: {
     headers: Record<string, string>;
 }) => WebSocket;
@@ -52,8 +54,11 @@ async function openService() {
                 return new Response(browserBundle, { headers: { 'Content-Type': 'text/javascript' } });
             if (path === '/mount/bootstrap')
                 return Response.json({ receipt: mount!.receipt, actorId: mount!.actorId });
-            return path.startsWith('/api/collaboration/')
-                ? service.adapter.handleUpgrade(req, listener) : api(req);
+            if (path.startsWith('/api/collaboration/')) return service.adapter.handleUpgrade(req, listener);
+            return Promise.resolve(api(req)).then(response => {
+                if (req.method === 'GET' && (/^\/api\/contents\//.test(path) || /\/media\//.test(path))) privateReads.push({ path, status: response.status });
+                return response;
+            });
         } });
     service = await createCollaboration(fixture.db, server.url.origin, { storageRoot: root });
     api = createApi(fixture.db, server.url.origin, { storageRoot: root }, service);
@@ -63,7 +68,7 @@ beforeAll(async () => {
         return;
     const target=new URL(Bun.env.DATABASE_URL ?? '');
     if(target.hostname!=='127.0.0.1'||target.port!=='5432'||target.pathname!=='/ossie_rebuild'||target.search)throw Error('Use the approved local fixture database.');
-    evidence=await mkdtemp('/tmp/ossie-block-duplicate-evidence-124-');
+    evidence=await mkdtemp('/tmp/ossie-block-duplicate-evidence-125-');
     root = await mkdtemp('/tmp/ossie-block-duplicate-mounted-124-');
     fixture = createHttpFixture({ storageRoot: root }, { schemaPrefix: 'ossie_duplicate_mount_124' });
     await fixture.setup();
@@ -142,7 +147,9 @@ async function buildHarness() {
 import {createRoot} from '${repo}/apps/portal/node_modules/react-dom/client.js';
 import {DraftEditor} from '${repo}/apps/portal/src/DraftEditor.tsx';
 const bootstrap=await(await fetch('/mount/bootstrap')).json();
-createRoot(document.getElementById('root')).render(React.createElement(DraftEditor,{receipt:bootstrap.receipt,actorUserId:bootstrap.actorId,onBack:()=>{window.duplicationLeft=true},onHistory:()=>{window.duplicationHistory=true},onAccessLost:()=>{window.duplicationDenied=true}}));`);
+// Match the App shell's access-loss disposal while keeping this editor fixture bounded.
+function MountedEditor(){const [denied,setDenied]=React.useState(false);return denied?React.createElement('section',{role:'status'},React.createElement('h1',null,'Project unavailable'),React.createElement('p',null,'Check your access and open an available Project.')):React.createElement(DraftEditor,{receipt:bootstrap.receipt,actorUserId:bootstrap.actorId,onBack:()=>{window.duplicationLeft=true},onHistory:()=>{window.duplicationHistory=true},onAccessLost:()=>{window.duplicationDenied=true;setDenied(true)}})}
+createRoot(document.getElementById('root')).render(React.createElement(MountedEditor));`);
     const result = await Bun.build({ entrypoints: [entry], target: 'browser', define: { 'process.env.NODE_ENV': '"development"' } });
     if (!result.success)
         throw new AggregateError(result.logs, 'Duplication harness build failed');
@@ -332,3 +339,108 @@ nativeTest('all seven blocks duplicate through the full authorized editor with c
   expect(peer.prematureCloses()).toBe(0);await capture('editor-complete');
  }catch(error){await browser('screenshot',`${evidence}/failure-viewport.png`);await Bun.write(`${evidence}/failure.snapshot.txt`,await browser('snapshot'));await Bun.write(`${evidence}/failure.body.txt`,String(await evaluate('document.body.innerText')));throw error;}finally{await peer.close();}
 },180000);
+
+async function conserved(id: string, projectId: string) {
+ return {
+  content: (await fixture.db`SELECT * FROM contents WHERE id=${id}`)[0],
+  draft: (await fixture.db`SELECT * FROM content_drafts WHERE content_id=${id}`)[0],
+  history: await fixture.db`SELECT * FROM content_history WHERE content_id=${id} ORDER BY revision`,
+  audit: await fixture.db`SELECT * FROM audit_events WHERE target_id=${id} ORDER BY id`,
+  references: await fixture.db`SELECT * FROM media_references WHERE project_id=${projectId} ORDER BY asset_id,reference_kind,reference_id`,
+  media: await fixture.db`SELECT * FROM media_assets WHERE project_id=${projectId} ORDER BY id`,
+ };
+}
+async function waitRead(path: string, status: number, start: number) {
+ await waitFor(() => privateReads.slice(start).some(read => read.path === path && read.status === status), `actual private read ${status}`);
+}
+async function mountEditor(s: Awaited<ReturnType<typeof setup>>, member = false) {
+ const actor = member ? s.peer : s.actor;
+ mount = { receipt: (await fixture.request(`/api/contents/${s.id}`, actor.client)).data, actorId: actor.userId, cookie: actor.client.cookie };
+ await browser('set', 'viewport', '1280', '800');
+ await browser('open', `${server.url.origin}/mount`); await saved();
+ await selectSource((await durable(s.id)).draft.sections[0]!.blocks[0]!);
+ const readsStart = privateReads.length;
+ await click('Duplicate Step'); await browser('wait', '--text', 'Image preview unavailable');
+ return readsStart;
+}
+async function waitFailedImageAuthority(s: Awaited<ReturnType<typeof setup>>, start: number) {
+ const mediaPath = `/api/projects/${s.projectId}/media/${s.image.id}/original`, contentPath = `/api/contents/${s.id}`;
+ // The successful read must follow the real failed preview, rather than proving
+ // only that initial preparation was authorized before image delivery failed.
+ await waitFor(() => {
+  const reads = privateReads.slice(start), failed = reads.findIndex(read => read.path === mediaPath && read.status === 503);
+  return failed >= 0 && reads.slice(failed + 1).some(read => read.path === contentPath && read.status === 200);
+ }, 'failed image followed by current authority');
+}
+async function failureEvidence(phase: string) {
+ await browser('screenshot', `${evidence}/${phase}-failure.png`);
+ await Bun.write(`${evidence}/${phase}-failure.snapshot.txt`, await browser('snapshot'));
+}
+nativeTest('a real missing owned original retains review without writes and native Retry repairs duplication', async () => {
+ const s = await setup('duplicate-repair-125'), peer = connect(s.peer.client, s.id);
+ const before = await conserved(s.id, s.projectId), source = (await durable(s.id)).draft.sections[0]!.blocks[0]!;
+ const displaced = `${s.image.path}.owned-repair-125`; let missing = false;
+ try {
+  await peer.ready(); await rename(s.image.path, displaced); missing = true;
+  const readsStart = await mountEditor(s);
+  await waitFailedImageAuthority(s, readsStart);
+  expect(await evaluate("Array.from(document.querySelectorAll('[role=dialog] button')).find(b=>b.textContent.trim()==='Duplicate Step').disabled")).toBe(true);
+  const review = String(await evaluate("document.querySelector('[role=dialog]').innerText"));
+  for (const text of ['Source instruction', 'Rich saved Step prose', 'Source image', 'Saved Box', 'Saved Arrow', 'Crop: x 0.1', 'https://example.test/source']) expect(review).toContain(text);
+  await capture('missing-original'); expect(await conserved(s.id, s.projectId)).toEqual(before);
+  await rename(displaced, s.image.path); missing = false;
+  expect(await readFile(s.image.path)).toEqual(s.image.bytes);
+  const repairReads = privateReads.length; await click('Retry image', true);
+  await waitRead(`/api/projects/${s.projectId}/media/${s.image.id}/original`, 200, repairReads);
+  await browser('wait', '--fn', "Array.from(document.querySelectorAll('[role=dialog] button')).some(b=>b.textContent.trim()==='Duplicate Step'&&!b.disabled)");
+  expect(await evaluate("Array.from(document.querySelectorAll('[role=dialog] img')).every(i=>i.complete&&i.naturalWidth===80&&i.naturalHeight===48)")).toBe(true);
+  await capture('repaired-original'); expect(await conserved(s.id, s.projectId)).toEqual(before);
+  await click('Duplicate Step', true); await browser('wait', '--text', 'Step duplicated');
+  await waitFor(() => (canonical(peer.doc) as DocumentDraft).sections[0]!.blocks.filter(block => block.type === 'step').length === 2, 'repaired copy fanout');
+  const draft = (await durable(s.id)).draft, copied = draft.sections[0]!.blocks[1]!;
+  expect(draft.sections[0]!.blocks[0]).toEqual(source); expect(copied.type).toBe('step');
+  const expected = structuredClone(source); expected.id = copied.id;
+  if (expected.type === 'step' && copied.type === 'step') {
+   expect(copied.annotations.some(mark => expected.annotations.some(old => old.id === mark.id))).toBe(false);
+   expected.annotations.forEach((mark, index) => mark.id = copied.annotations[index]!.id);
+  }
+  expect(copied).toEqual(expected);
+  const after = await conserved(s.id, s.projectId);
+  expect(after.content.revision).toBe(before.content.revision + 1);
+  expect(after.history).toHaveLength(before.history.length + 1); expect(after.audit).toHaveLength(before.audit.length + 1);
+  for (const row of before.history) expect(after.history.find((saved: { id: string }) => saved.id === row.id)).toEqual(row);
+  for (const row of before.audit) expect(after.audit.find((saved: { id: string }) => saved.id === row.id)).toEqual(row);
+  expect(after.media).toEqual(before.media);
+  expect(after.references.filter((row: { reference_kind: string }) => row.reference_kind === 'draft')).toEqual(before.references.filter((row: { reference_kind: string }) => row.reference_kind === 'draft'));
+  expect(await readFile(s.image.path)).toEqual(s.image.bytes); expect(await readFile(s.gif.path)).toEqual(s.gif.bytes);
+  await capture('repair-confirmed'); await click('Done · Return to editor'); await saved();
+  expect(peer.prematureCloses()).toBe(0);
+ } catch (error) { await failureEvidence('repair'); throw error; }
+ finally { try { if (missing) await rename(displaced, s.image.path); } finally { await peer.close(); } }
+}, 90000);
+
+nativeTest('real Project Member removal refuses media and authority and disposes the private duplicate review', async () => {
+ const s = await setup('duplicate-access-125');
+ const before = await conserved(s.id, s.projectId), displaced = `${s.image.path}.owned-access-125`; let missing = false;
+ try {
+  await rename(s.image.path, displaced); missing = true;
+  const readsStart = await mountEditor(s, true);
+  await waitFailedImageAuthority(s, readsStart);
+  expect(await conserved(s.id, s.projectId)).toEqual(before); await capture('member-failed-preview');
+  await rename(displaced, s.image.path); missing = false;
+  expect((await fixture.request(`/api/projects/${s.projectId}/members/${s.peer.userId}/remove`, s.actor.client, {})).status).toBe(200);
+  const deniedReads = privateReads.length; await click('Retry image', true);
+  await waitRead(`/api/projects/${s.projectId}/media/${s.image.id}/original`, 404, deniedReads);
+  await waitRead(`/api/contents/${s.id}`, 404, deniedReads);
+  await browser('wait', '--text', 'Project unavailable');
+  expect(await evaluate('window.duplicationDenied')).toBe(true);
+  expect(await evaluate("document.querySelector('[role=dialog]')===null&&document.querySelectorAll('img,input,textarea,[contenteditable=true]').length===0")).toBe(true);
+  const body = String(await evaluate('document.body.innerText'));
+  for (const text of ['Saved title', 'Saved summary', 'Source instruction', 'Rich saved Step prose', 'Source image', 'Saved Box', 'Saved Arrow', 'https://example.test/source', 'Destination']) expect(body).not.toContain(text);
+  await capture('member-access-cleared'); expect(await conserved(s.id, s.projectId)).toEqual(before);
+  expect((await fixture.request(`/api/contents/${s.id}`, s.peer.client)).status).toBe(404);
+  expect((await fixture.request(`/api/contents/${s.id}`, s.actor.client)).status).toBe(200);
+  expect(await readFile(s.image.path)).toEqual(s.image.bytes); expect(await readFile(s.gif.path)).toEqual(s.gif.bytes);
+ } catch (error) { await failureEvidence('access'); throw error; }
+ finally { if (missing) await rename(displaced, s.image.path); }
+}, 90000);
