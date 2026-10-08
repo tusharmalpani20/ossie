@@ -1,11 +1,12 @@
 # Implemented behavior
 
-[Slice157](../plans/157-document-capture-handoff.md) now wires Capture into every
-Document Add gap, with fresh saved checks, an inert hint, scoped temporary extension
-preparation and explicit reviewed Start (`2662078`, `33dab3e`, `1da6141`, `d00a227`).
-Changed wiring33/142 and required production check16047 pass. The composed full-App/
-Popup/HTTP/database insertion and Undo acceptance is being prepared; no browser or
-installed Chrome grant verification is claimed for this wiring checkpoint.
+[Slice157](../plans/157-document-capture-handoff.md) implements Document Add-gap Capture handoff with fresh
+saved checks and explicit extension review/Start. Actual App/Popup/HTTP/SQL
+insertion and guarded Undo pass1/146; real signout denial and changed-scope checks
+pass separately. Final workspace check1731 and independent cleanup/main72/lease0
+pass. Root reviewed desktop/narrow output against Doop. Page read, messages,
+session storage and acquisition use explicit adapters; installed grants/worker
+identity/storage/restart remain unverified.
 
 [Slice156](../plans/156-public-document-copy-link.md) implements freshly authorized
 public Document Copy Link, guarded deadlines and manual fallback (`7c889dd`,
@@ -20,8 +21,8 @@ Native1/303 proves retained focus, real ENOSPC and same-UUID recovery with prote
 data/media conservation. Synthetic broker/bootstrap checks do not prove installed
 Chrome permissions/acquisition/storage/restart. Final required check32157 passes.
 
-Remaining build includes Demo Crop editor/Undo/playback/Publish integration and
-exact-gap Document Capture handoff. Broader themes/device/accessibility, installed
+Remaining build includes Demo Add Screen Capture at its Chapter gap, empty-Step
+screenshot Capture and Demo Crop editor/Undo/playback/Publish integration. Broader themes/device/accessibility, installed
 capture/restart, export/physical storage capacity, self-hosted release and whole-spec
 acceptance remain. These commits are local; the whole goal remains active.
 

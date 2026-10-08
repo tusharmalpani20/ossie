@@ -2,7 +2,7 @@
 
 Purpose: implement the required Capture choice at every Document Add gap, including
 an empty Section. Existing capture insertion supports exact Section/neighbors and
-saved generation/revision, but the editor currently cannot hand that position to
+saved generation/revision, but the editor previously could not hand that position to
 the extension. Preserve existing insertion/Undo/history and immutable originals.
 
 Read authoring-spec's Add contract, product permissions, distribution preservation,
@@ -113,3 +113,50 @@ The sole runtime owner is preparing
 source review/check and actual full-App/Popup/HTTP/database acceptance, insertion,
 actor Undo, failure and desktop/narrow verification with qualified native adapters.
 Do not call this entire slice accepted yet. Commits remain local; whole goal active.
+
+## Composed local acceptance
+
+The final full-App/Popup test now passes the exact-position path1 test/146
+assertions (89032, `/tmp/ossie-capture-editor-handoff157-native-final.log`). It
+prepares empty and middle gaps at1280/390/320 with loaded fonts and whole focused
+controls, then mounts the actual extension main entry at380/320. Actual popup-tab
+closure/reopening retains the bounded proposal; fresh review on the recording
+target does not read that target as an editor. One explicit native Enter on Start,
+one synthetic screenshot acquisition, real authenticated HTTP/action persistence
+and Finish insert exactly one Step between the reviewed original neighbors.
+The still-open actual editor admits one guarded author Undo.
+
+Saved Draft/history revisions are3→4→5 for baseline/Finish/Undo, assets1→2→2,
+and exactly one finished Session/action is retained. Newest History rows name the
+author and their actual insertion/inverse Audit Events. Original History/media/
+reference rows, immutable Publication/Link and original/thumbnail bytes remain
+intact; declared new restorable snapshots add protected media references.
+
+The denied-credential and changed-selected-Project case passed77365 separately
+in `/tmp/ossie-capture-editor-handoff157-native-settled.log`; its sibling main
+case then failed an incorrect fixture reference expectation. Final main-only89032
+does not repeat or sum that earlier case. Real signout denial and a qualified
+selected-context adapter clear preparation and never call Start. Real saved peer
+prose produces stale409; any surviving same-gap hint stays at its original fences,
+and explicit Refresh/Retry obtains the new revision. Confirmed unrelated peer
+prose need not retire a hint. Unconfirmed edits and changed gaps remain the
+retirement contract; the source comment now says this precisely.
+
+Required final workspace check1731 exits0, covering the final fixture/comment
+and slice158 copy preparation. Log:
+`/tmp/ossie-capture-editor-handoff157-workspace-final-check.log`. Root reviewed
+actual final desktop/narrow dialogs and prior denied/scope states against Doop.
+Final evidence is `/tmp/ossie-document-handoff157-evidence-ybaJxp`; denied/scope
+evidence is `/tmp/ossie-document-handoff157-evidence-2FnMOv`. Exact fixture
+schemas, browsers, listeners, collaboration services and private storage/harnesses
+are closed/removed. Independent read-only root observation confirms main72,
+latest072, zero collaboration leases and no handoff157 fixture schemas.
+
+The page-read, runtime-message, session-storage and screenshot-acquisition ports
+are explicit controlled adapters. This proves actual mounted App/Popup with
+production preparation/broker/controller and real HTTP/SQL/live-room insertion;
+it does not prove installed Chrome scripting grants, worker sender orchestration,
+trusted storage.session or browser/worker restart. No denied native grant was
+retried, no remote asset was uploaded, and commits remain local. Demo editor
+Capture at a Chapter gap and empty-Step screenshot Capture are still missing
+entry paths; broader Crop/design/device/accessibility/release acceptance remains.
