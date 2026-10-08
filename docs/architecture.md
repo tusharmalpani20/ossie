@@ -636,3 +636,23 @@ Root85/541 and required workspace checks pass. Six actual desktop/narrow Doop
 candidate/failure/stale frames are reviewed. Controls, real client/server/browser
 chronology, cropped rendering and Guide Publish repair remain unfinished; rectangle
 policy stays pending and main stays071. Plan070 records evidence and limitations.
+
+
+## Independent empty-Step screenshot media
+
+[Slice160](../plans/160-empty-step-screenshot-capture.md) separates one screenshot
+from workflow capture. Cookie/room preparation freezes the original saved empty
+Step baseline and all-actor screenshot watermark. Independent Bearer PNG save and
+status use actor/UUID receipts, fresh Project/session authority, actual PNG decode
+and same-Project SHA reuse without changing Drafts or creating Capture Sessions.
+Confirmed recovery precedes current target staleness. Migration073 stores complete
+original scope/target/result or a stripped tombstone; explicit deletion and purge
+scrub scope, while unrelated workflow expiry preserves independently confirmed
+media. Receipts do not add media references or prevent unused-asset deletion.
+
+The native adapter reads original main-document geometry and checks the active
+window/tab/document around one explicit pixel call. Native ports are synthetic in
+current verification. Durable broker ownership/recovery, UI and trusted031
+attachment are still pending; prepared capture attachment references are refused
+by the server. Backend HTTP/SQL and lifecycle evidence is recorded in the plan.
+Migration073 has been verified only in isolated schemas; main remains at072.

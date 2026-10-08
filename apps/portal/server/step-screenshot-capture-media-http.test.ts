@@ -110,6 +110,7 @@ async function setup(label: string) {
 }
 type Scope = Awaited<ReturnType<typeof setup>>;
 const operationPath = (scope: Scope, operationId: string) => `/api/extension/projects/${scope.projectId}/step-screenshot-capture-operations/${operationId}`;
+const preflightPath = (scope: Scope) => `/api/extension/projects/${scope.projectId}/step-screenshot-capture-target-review`;
 async function prepare(scope: Scope): Promise<StepScreenshotCaptureTarget> {
   const response = await request(`/api/contents/${scope.contentId}/steps/${scope.stepId}/screenshot-capture-target?generation=1&projectId=${scope.projectId}`, scope.actor.client);
   expect(response.status).toBe(200); expect(response.headers.get('cache-control')).toBe('no-store');
@@ -149,6 +150,12 @@ async function originalBytes(scope: Scope) {
 
 test('real portal preparation and one-shot PNG confirmation/replay never edit the Step or create workflow rows', async () => {
   const scope = await setup('step-capture160-new'), before = await pins(scope), target = await prepare(scope);
+  expect(await pins(scope)).toEqual(before);
+  const checked = await bearer(preflightPath(scope), scope.credential, { target });
+  expect(checked.status).toBe(200); expect(checked.data).toEqual({ target });
+  expect(checked.headers.get('cache-control')).toBe('no-store');
+  expect(checked.headers.get('x-content-type-options')).toBe('nosniff');
+  expect(checked.headers.get('referrer-policy')).toBe('no-referrer');
   expect(await pins(scope)).toEqual(before);
   const operationId = crypto.randomUUID(), path = operationPath(scope, operationId);
   expect((await bearer(path, scope.credential)).data.operation).toBeNull(); expect(await pins(scope)).toEqual(before);
@@ -210,7 +217,13 @@ test('own target edits away and back refuse stale new pixels but preserve exact 
   await wait(async () => (await pins(scope)).draft.revision === baseline.draft.revision + 2, 'second authoritative target change');
   const fresh = await prepare(scope); expect(fresh.baselineDigest).toBe(target.baselineDigest);
   expect(BigInt(fresh.causalSequence)).toBeGreaterThan(BigInt(target.causalSequence));
-  const before = await pins(scope), refused = await bearer(operationPath(scope, crypto.randomUUID()), scope.credential, image(target, scope.bytes));
+  const before = await pins(scope);
+  const stale = await bearer(preflightPath(scope), scope.credential, { target });
+  expect(stale.status).toBe(409); expect(stale.data).not.toHaveProperty('target');
+  expect(await pins(scope)).toEqual(before);
+  const checked = await bearer(preflightPath(scope), scope.credential, { target: fresh });
+  expect(checked.status).toBe(200); expect(checked.data).toEqual({ target: fresh }); expect(await pins(scope)).toEqual(before);
+  const refused = await bearer(operationPath(scope, crypto.randomUUID()), scope.credential, image(target, scope.bytes));
   expect(refused.status).toBe(409); const after = await pins(scope); unchangedDraft(before, after);
   for (const key of ['project', 'assets', 'operations', 'audit'] as const) expect(after[key]).toEqual(before[key]);
   // Failed writes reserve exactly two cleanup keys; reads and exact confirmed
@@ -226,16 +239,25 @@ test('normal cookie/Bearer boundaries and real credential retirement deny privat
   const saved = await bearer(operationPath(scope, operationId), scope.credential, image(target, scope.bytes)); expect(saved.status).toBe(201);
   const before = await pins(scope), path = operationPath(scope, operationId);
   expect((await request(path, scope.actor.client)).status).toBe(401);
+  const portalPost = await request(preflightPath(scope), scope.actor.client, { target });
+  expect(portalPost.status).toBe(403); expect(portalPost.data).not.toHaveProperty('target');
+  // Portal Origin is rejected before credentials. Without that Origin, a real
+  // cookie still cannot stand in for the independent extension Bearer session.
+  const cookieOnly = await fetch(server.url.origin + preflightPath(scope), { method: 'POST',
+    headers: { cookie: scope.actor.client.cookie, 'content-type': 'application/json' }, body: JSON.stringify({ target }) });
+  expect(cookieOnly.status).toBe(401); expect(await cookieOnly.json()).not.toHaveProperty('target');
   const targetPath = `/api/contents/${scope.contentId}/steps/${scope.stepId}/screenshot-capture-target?generation=1&projectId=${scope.projectId}`;
   expect((await bearer(targetPath, scope.credential)).status).toBe(401);
   const foreign = await fixture.signup('step-capture160-foreign');
   await fixture.organization(foreign.client, 'step-capture160-foreign');
   const foreignAuth = await authorize(foreign.client, foreign.userId);
   expect((await bearer(path, foreignAuth.credential)).status).toBe(404);
+  expect((await bearer(preflightPath(scope), foreignAuth.credential, { target })).status).toBe(404);
   expect((await request(targetPath, foreign.client)).status).toBe(404);
   expect(await pins(scope)).toEqual(before);
   expect((await bearer('/api/extension/session/signout', scope.credential, {})).status).toBe(200);
   expect((await bearer(path, scope.credential)).status).toBe(401);
+  expect((await bearer(preflightPath(scope), scope.credential, { target })).status).toBe(401);
   expect((await bearer(path, scope.credential, image(target, scope.bytes))).status).toBe(401);
   expect(await pins(scope)).toEqual(before);
 });
@@ -246,6 +268,10 @@ test('an actual aborted authorized API Request cannot create an operation or con
   const response = await api(new Request(fixture.origin + operationPath(scope, crypto.randomUUID()), { method: 'POST',
     headers: { Authorization: `Bearer ${scope.credential}` }, body: image(target, scope.bytes), signal: controller.signal }));
   expect(response.status).toBe(408); expect(await pins(scope)).toEqual(before);
+  const preflight = await api(new Request(fixture.origin + preflightPath(scope), { method: 'POST',
+    headers: { Authorization: `Bearer ${scope.credential}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ target }), signal: controller.signal }));
+  expect(preflight.status).toBe(408); expect(await pins(scope)).toEqual(before);
   expect(await prepare(scope)).toEqual(target);
 });
 
@@ -270,5 +296,7 @@ test('real operation-lock wait rechecks database-clock extension expiry before d
       WHERE user_id=${scope.actor.userId} AND kind='extension'`)[0].expired, 'actual extension expiry');
   });
   const denied = await pending; expect(denied.status).toBe(401); expect(denied.data).not.toHaveProperty('operation');
+  const preflight = await bearer(preflightPath(scope), scope.credential, { target });
+  expect(preflight.status).toBe(401); expect(preflight.data).not.toHaveProperty('target');
   expect(await pins(scope)).toEqual(before); await originalBytes(scope);
 });

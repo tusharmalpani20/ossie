@@ -45,5 +45,10 @@ export async function readStepScreenshotCaptureBearerTargetInTransaction(tx: Tra
 export async function readStepScreenshotCaptureBearerTarget(db: SQL, auth: Session, projectId: string, expected: StepScreenshotCaptureTarget, signal: AbortSignal): Promise<StepScreenshotCaptureTarget> {
   captureReadNotAborted(signal);
   const target = checkedTarget(expected);
-  return authenticatedMutation(db, auth, tx => readStepScreenshotCaptureBearerTargetInTransaction(tx, auth, projectId, target, signal));
+  return authenticatedMutation(db, auth, async tx => {
+    const session = (await tx`SELECT kind FROM sessions WHERE id=${auth.id}`)[0];
+    if (session?.kind !== 'extension') throw new ApiError(401, 'Sign in to this instance from the extension.');
+    captureReadNotAborted(signal);
+    return readStepScreenshotCaptureBearerTargetInTransaction(tx, auth, projectId, target, signal);
+  });
 }

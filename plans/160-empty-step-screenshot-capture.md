@@ -209,3 +209,24 @@ Attach→guarded Undo/Redo browser path compared against Doop. One-shot rollback
 cleanup after a post-file-write failure also needs dedicated verification. The
 current attachment parser continues to refuse capture-operation references until
 trusted receipt and causal resolution are integrated.
+
+
+## Pre-acquisition Bearer review checkpoint
+
+The fixed POST `step-screenshot-capture-target-review` now accepts only bounded
+`{target}` JSON and verifies a fresh extension session plus the original saved
+empty-Step target before any native pixels. It returns only `{target}` with
+no-store/nosniff/no-referrer. It changes no media/status recovery behavior.
+Focused grammar/abort/source tests pass11/65; successful authority is covered
+by the actual HTTP fixture, not the pure tests.
+
+Actual command3033 passed five of six extended HTTP cases (220 assertions across
+the whole run). The remaining test initially expected401 for a Portal-origin
+cookie POST, but the existing extension Origin gate correctly rejected it403.
+After correcting only the test, command77742 passed the affected denial case
+(1/38, five filtered), including separate cookie-only/no-Origin401 and unchanged
+private state. Fresh target/read-only pins, causal stale409/fresh review, real
+signout/foreign-scope denial, abort and expired-session checks are covered across
+these separate commands. No single all-green six-case run is claimed. The owner
+read-only observer confirms main72, zero leases and all owned schemas/storage
+removed. Final required check85515 passed (`/tmp/ossie-step-capture160-preflight-workspace-final.log`). Root independently confirmed main72/latest072, zero leases, no owned schemas and all five known storage roots absent in a bounded read-only transaction.
