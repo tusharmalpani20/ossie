@@ -1,8 +1,8 @@
 # One screenshot attached to the existing empty Step
 
-Status: shared/server preparation implemented and locally checked; end-to-end
-one-shot capture is not yet implemented. No installed native permission or
-one-shot browser/database acceptance is claimed here.
+Status: one-shot media backend and lifecycle checks verified against isolated
+PostgreSQL; end-to-end capture and attachment are not yet implemented. Native
+acquisition uses a tested adapter; installed permission and restart remain unverified.
 
 ## Accepted behavior and scope
 
@@ -163,3 +163,49 @@ automatic workflow-expiry asset cleanup, like a manual upload; SHA reuse must no
 erase it when an unrelated workflow expires. This adds no media reference and
 must not prevent explicit deletion of an otherwise unused asset. No migration or
 receipt route is implemented at this checkpoint.
+
+
+## Media backend verification checkpoint — 2026-10-08
+
+The read-only cookie/room target endpoint, native one-screenshot adapter,
+independent Bearer media POST/status routes and migration073 are implemented
+(c2ba1c3, bc5835c, b899550, ffeedec). The adapter checks the original active
+window/tab/main document before and after one pixel call. Its 14 tests /112
+assertions use synthetic native ports, not an installed permission grant.
+
+The backend freezes original actor/instance/origin/Organization/Project/target,
+uses independent actor/UUID receipts, validates actual bounded PNG bytes, preserves
+same-Project reused metadata and checks fresh session and causal authority. Exact
+confirmed status/replay precedes current target staleness. It creates no Capture
+Session/action, Draft change or attachment. Confirmed images stay in the Library
+on Cancel; receipts add no usage reference or protection from explicit deletion.
+Deletion/purge strip receipt scope, and independently confirmed media survives
+unrelated workflow expiry.
+
+Actual HTTP/collaboration/PostgreSQL verification is committed in34964ee.
+Five of six cases passed in command72296 (207 assertions across the whole run).
+The remaining case failed only because its fixture cast a legacy upload TEXT
+operation ID to UUID; after correction, that case passed separately in85076
+(1 test /47 assertions). These are separate commands, not one all-green six-case
+run. Verified behavior includes read-only target preparation, new PNG confirmation,
+exact status/replay, SHA reuse and operation-kind isolation, real causal edit/restore
+rejection, cookie/Bearer separation, foreign scope, signout, abort and session expiry
+while waiting on the operation lock. Original media, Draft/History, Publications,
+Links, analytics and workflow state are pinned by the fixture.
+
+Actual lifecycle checks passed separately: Project media15/227 (6559), workflow
+maintenance5/375 (46298) and mixed Project purge1/241 (57626). Final required
+`bun run check`80649 passed after source and fixture corrections, with the existing
+Vite chunk-size advisory. Logs are under `/tmp/ossie-step-capture160-*.log`.
+Root's independent read-only cleanup observer confirms all owned test schemas and
+known storage roots removed, zero collaboration leases, and main migration ledger
+still72/latest072. Migration073 ran only in isolated fixtures; it is not applied
+to the main database. No deployment or push is claimed.
+
+Remaining: fresh Bearer target review before pixels (source prepared, successful
+SQL verification pending), trusted capture-only031 attachment resolution, durable
+broker ownership/recovery, Portal and extension UI, and a composed capture→explicit
+Attach→guarded Undo/Redo browser path compared against Doop. One-shot rollback
+cleanup after a post-file-write failure also needs dedicated verification. The
+current attachment parser continues to refuse capture-operation references until
+trusted receipt and causal resolution are integrated.

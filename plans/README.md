@@ -8,10 +8,11 @@ review and independent cleanup pass. Native ports are synthetic; installed grant
 restart and broader visual/device acceptance remain. Final required check22593
 passes; the plan records exact evidence and limitations.
 
-[Plan160](160-empty-step-screenshot-capture.md) implements shared/server one-shot
-empty-Step preparation and bounded PNG input. Focused checks and root-reviewed
-Doop targets pass; receipt routes, upload/recovery, UI wiring and composed
-acceptance remain pending. No one-shot acquisition or attachment is shipped yet.
+[Plan160](160-empty-step-screenshot-capture.md) implements the one-shot media backend
+and receipt lifecycle, verified by actual HTTP/SQL and deletion/expiry/purge checks.
+Final required check80649 and independent cleanup pass; main remains migration72.
+Native ports are synthetic. Pre-pixel review, broker recovery, trusted attachment,
+UI wiring and composed acceptance remain; the complete user flow is not shipped.
 
 [Plan158](158-relocated-source-installation.md) verifies a copied source workspace
 on current Linux/Bun: actual startup/migrations, resources and first normal HTTP
