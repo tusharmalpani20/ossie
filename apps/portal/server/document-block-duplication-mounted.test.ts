@@ -848,3 +848,53 @@ nativeTest('publication Fix empty saved Document reaches a visible first-content
   }
  }catch(error){await failureEvidence('publication-empty129');throw error;}
 },30000);
+
+nativeTest('Document title and summary edit inline while a Step stays selected with literal saves and guarded invalid input',async()=>{
+ const s=await setup('inline-document130'),peer=connect(s.peer.client,s.id),original=(await durable(s.id)).draft,before=await conserved(s.id,s.projectId);
+ const title='#draft-label-draft--title',summary='#draft-label-draft--summary',header='[aria-label="Document canvas"] header';
+ const step=original.sections[0]!.blocks[0]!,text=original.sections[0]!.blocks.find(block=>block.type==='text')!;
+ async function fillHeader(selector:string,value:string){
+  const name=selector===title?'Draft title':'Summary';
+  const line=(await browser('snapshot','-i','-s',header)).split('\n').find(line=>line.includes(`textbox "${name}`)),ref=line?.match(/\bref=(\w+)/)?.[1];
+  if(!ref)throw Error(`Inline ${name} native field is unavailable`);await browser('fill',`@${ref}`,value);
+ }
+ try{
+  await peer.ready();await repairMount129(s,s.id,1280);await selectSource(step);
+  // Required inline controls must exist with a Step selected, outside its inspector.
+  expect(await evaluate(`document.querySelector(${JSON.stringify(header)})?.querySelector(${JSON.stringify(title)})!==null&&document.querySelector(${JSON.stringify(header)})?.querySelector(${JSON.stringify(summary)})!==null`)).toBe(true);
+  expect(await evaluate(`document.querySelectorAll(${JSON.stringify(title+','+summary)}).length`)).toBe(2);
+  await evaluate(`window.inlineTitle130=document.querySelector(${JSON.stringify(title)});window.inlineSummary130=document.querySelector(${JSON.stringify(summary)});window.inlineBody130=document.querySelector('[contenteditable=true]');true`);
+  const literalTitle='  Literal Document title130  ',literalSummary='  Literal summary130\nSecond line  ';
+  await fillHeader(title,literalTitle);await fillHeader(summary,literalSummary);
+  await waitDraft128(s.id,draft=>draft.title===literalTitle&&draft.summary===literalSummary,'literal inline title and summary saved');await saved();
+  await waitFor(()=>{const draft=canonical(peer.doc);return draft.title===literalTitle&&draft.summary===literalSummary},'literal inline peer fanout');
+  expect((await durable(s.id)).draft.sections).toEqual(original.sections);
+  expect(await evaluate("window.inlineBody130===document.querySelector('[contenteditable=true]')")).toBe(true);
+  expect(await evaluate("document.querySelector('[contenteditable=true]').closest('[data-document-block-id]').getAttribute('data-document-block-id')")).toBe(step.id);
+  await browser('scroll','up','10000');await browser('screenshot',`${evidence}/inline-document130-desktop.png`);
+  await click('Undo');await click('Undo');await saved();await waitDraft128(s.id,draft=>JSON.stringify(draft)===JSON.stringify(original),'inline title summary actor Undo');
+  await click('Redo');await click('Redo');await saved();await waitDraft128(s.id,draft=>draft.title===literalTitle&&draft.summary===literalSummary,'inline title summary actor Redo');
+  await browser('set','viewport','390','844');await click('Edit details');await closeDetails128();
+  expect(await evaluate(`window.inlineTitle130===document.querySelector(${JSON.stringify(title)})&&window.inlineSummary130===document.querySelector(${JSON.stringify(summary)})&&window.inlineBody130===document.querySelector('[contenteditable=true]')`)).toBe(true);
+  await click('Edit Text');await closeDetails128();await selectSource(step);await closeDetails128();
+  await browser('set','viewport','1280','800');await browser('set','viewport','390','844');
+  expect(await evaluate(`window.inlineTitle130===document.querySelector(${JSON.stringify(title)})&&window.inlineSummary130===document.querySelector(${JSON.stringify(summary)})&&document.querySelectorAll(${JSON.stringify(title+','+summary)}).length===2`)).toBe(true);
+  await browser('scroll','up','10000');await browser('screenshot',`${evidence}/inline-document130-narrow.png`);
+  const valid=await repairPin129(s.id,s.projectId);await fillHeader(title,'   ');
+  await browser('wait','--fn',`document.querySelector(${JSON.stringify(title)})?.getAttribute('aria-invalid')==='true'&&document.querySelector(${JSON.stringify(title+'-error')})?.textContent.trim().length>0`);
+  expect(await evaluate(`document.querySelector(${JSON.stringify(title)}).value`)).toBe('   ');
+  expect(await evaluate("Array.from(document.querySelectorAll('button')).find(button=>button.textContent.trim()==='Review & publish')?.disabled")).toBe(true);
+  expect(await repairPin129(s.id,s.projectId)).toEqual(valid);
+  await browser('screenshot',`${evidence}/inline-document130-invalid-narrow.png`);
+  await fillHeader(title,literalTitle);await saved();
+  expect(await evaluate(`document.querySelector(${JSON.stringify(title)}).getAttribute('aria-invalid')`)).toBe('false');
+  expect(await repairPin129(s.id,s.projectId)).toEqual(valid);
+  await click('Undo');await click('Undo');await saved();await waitDraft128(s.id,draft=>JSON.stringify(draft)===JSON.stringify(original),'inline title summary final Undo');
+  await waitFor(()=>JSON.stringify(canonical(peer.doc))===JSON.stringify(original),'inline final peer Undo');
+  const after=await conserved(s.id,s.projectId);expect(after.media).toEqual(before.media);expect(after.references.filter((row:any)=>row.reference_kind==='draft')).toEqual(before.references.filter((row:any)=>row.reference_kind==='draft'));
+  for(const row of before.history)expect(after.history.find((candidate:any)=>candidate.id===row.id)).toEqual(row);
+  for(const row of before.audit)expect(after.audit.find((candidate:any)=>candidate.id===row.id)).toEqual(row);
+  expect(await readFile(s.image.path)).toEqual(s.image.bytes);expect(await readFile(s.gif.path)).toEqual(s.gif.bytes);expect(peer.prematureCloses()).toBe(0);
+ }catch(error){await failureEvidence('inline-document130');throw error;}
+ finally{await peer.close();}
+},45000);
