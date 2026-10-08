@@ -1,5 +1,17 @@
 # Plans
 
+[Plan162](162-dark-capture-attachment.md) verifies the actual Midnight screenshot
+capture/recovery/attachment flow1/398 and default Pop regression1/151. The shared
+Dialog title now uses the display family at its retained800 weight. Root reviewed
+narrow validation/focus output; exact cleanup and final required check99961 pass.
+Chrome ports remain controlled; broader App/theme/accessibility coverage remains.
+
+[Plan163](163-shared-theme-border-width.md) implements centralized1px/2px borders
+for shared controls in `a0d4352`. Actual six-theme1280/320px control acceptance and
+nested previews/caller overrides pass1/1212. Final required check99961 passes.
+The fixture does not prove full application layout or appearance propagation;
+other app decoration and the Textarea semantic-error correction remain.
+
 [Plan159](159-demo-capture-handoff.md) locally implements Demo Add Screen Capture
 at its original Chapter gap with kind-bound extension review and explicit Start.
 Actual App/extension/HTTP/SQL insertion, Guide continuation and guarded Undo/Redo

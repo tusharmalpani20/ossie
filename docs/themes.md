@@ -31,6 +31,15 @@ Theme registration lives once in `packages/ui`: named preset ID, display/body fo
 
 Minimum tokens: ground, surface, raised surface, text, muted text, border, strong border, primary, primary text, subtle primary, focus ring, success, warning, danger, disabled surface/text, overlay, selection, radius small/medium/large, border width, shadow, font display/body, motion fast/normal/slow. Each preset needs contrast-tested pairs for body text, muted text, buttons, badges, links, focus, error, and disabled explanatory text. Theme change preview must not make edit controls unreadable.
 
+[Slice163](../plans/163-shared-theme-border-width.md) now supplies an explicit
+`--border-width` in every preset and shares it across decorative control borders.
+Actual1280/320px checks verify all six widths, nested resets, caller overrides and
+native control/panel behavior. [Slice162](../plans/162-dark-capture-attachment.md)
+also corrects shared Dialog titles to the display family and verifies the actual
+Midnight capture/attachment flow. These bounded checks do not establish complete
+App geometry, theme accessibility or all font combinations; app-local decoration
+and the Textarea invalid-color override remain follow-ups.
+
 Theme select UI has separate Internal app and Publication controls, each showing six named preview cards with sample heading, Button, field, color chips, and empty-state SVG. It offers representative portal/editor/extension and public reader/embed previews, two saved-current labels, unsaved change status, Save/Cancel, and a permission state for non-Admins. Admin chooses a curated display/body pair from the six preset families for each choice; unrestricted arbitrary font mixing/upload is later work. The ten preset font packages are installed and self-hosted through Fontsource; their typefaces use OFL licenses in the package metadata. Keep the license notices in distributed builds. Organization selection and atomic persistence are implemented locally in [slice080](../plans/080-organization-appearance.md), including separate choices, fresh authorization, exact recovery and bounded browser checks. That plan records remaining all-surface/theme/accessibility limits; no deployment or complete visual acceptance is claimed.
 
 Portal and extension builds retain the installed font notices unchanged under `dist/font-licenses/`, using one shared build hook and a package index. [Slice090](../plans/090-font-notices.md) records exact output verification and its distribution/deployment limits.

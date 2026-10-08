@@ -1,5 +1,15 @@
 # Implemented behavior
 
+[Slices162/163](../plans/162-dark-capture-attachment.md) locally correct shared
+Dialog display typography and preset border geometry (`a0d4352`). Actual Midnight
+App/Popup/HTTP/collaboration/SQL capture recovery and attachment pass1/398;
+default Pop regression passes1/151. The separate control-only six-theme desktop/
+320px and nested-scope fixture passes1/1212. Root reviewed actual renders; final
+required check99961 and exact cleanup pass. Counts overlap existing contracts.
+Broader application theme/layout/device/accessibility coverage, other app borders
+and the separately confirmed Textarea invalid-color override remain. See
+[plan163](../plans/163-shared-theme-border-width.md) for scope and retained failures.
+
 [Slice158](../plans/158-relocated-source-installation.md) verifies actual copied
 Linux/Bun source startup, migrations, resource bytes/MIME and first normal HTTP
 account/Organization/Admin creation. The owned test and independent cleanup/main72
