@@ -3,6 +3,7 @@ import { resolve, join } from 'node:path';
 import { mkdtemp, rm, rename, readFile } from 'node:fs/promises';
 import sharp from 'sharp';
 import * as Y from 'yjs';
+import { HocuspocusProvider, HocuspocusProviderWebsocket } from '@hocuspocus/provider';
 import { buildCaptureDraft, decodeDraft, createDemoChapter, createId, moveDemoScreen, demoScreenPlacement } from '@ossie/shared';
 import { createContent } from './content-store';
 import type { Session } from './core';
@@ -165,7 +166,7 @@ afterAll(async () => {
     }
     console.info('Closed native134 fixture', JSON.stringify({ schema: fixture?.schema, root, evidence }));
 });
-async function setup(label: string, twoChapters = false) {
+async function setup(label: string, twoChapters = false, emptyChapter = false) {
     const actor = await fixture.signup(label), org = await fixture.organization(actor.client, label), project = (await fixture.request(`/api/organizations/${org}/projects`, actor.client, { name: label, slug: label })).data.project.id as string;
     const auth = (await fixture.db `SELECT s.id::text,user_id::text,u.name,u.email,active_organization_id::text FROM sessions s JOIN users u ON u.id=s.user_id WHERE user_id=${actor.userId} AND kind='portal'`)[0] as Session;
     const bytes = await sharp({ create: { width: 80, height: 48, channels: 4, background: 'purple' } }).png().toBuffer();
@@ -185,6 +186,7 @@ async function setup(label: string, twoChapters = false) {
         const chapter = createId(), second = draft.chapters[0]!.screens[1]!;
         createDemoChapter(doc, chapter, { title: 'Later Chapter142' }, { previousChapterId: draft.chapters[0]!.id, nextChapterId: null }, {});
         moveDemoScreen(doc, { screenId: second.id, from: demoScreenPlacement(draft, second.id), to: { chapterId: chapter, previousScreenId: null, nextScreenId: null } }, {});
+        if(emptyChapter)createDemoChapter(doc,createId(),{title:'Empty Chapter143'},{previousChapterId:chapter,nextChapterId:null},{});
         const state = Y.encodeStateAsUpdate(doc); bootstrap = { state, canonical: decodeDraft(state) }; doc.destroy();
     }
     const created = await fixture.db.begin(tx => createContent(tx, auth, { id: project, organizationId: org }, bootstrap, 'capture', [asset]));
@@ -467,7 +469,9 @@ nativeTest('Demo numbered Screen outline loads its protected thumbnail at deskto
             expect(rows.map((row: {number:string})=>row.number)).toEqual(['1','2']);
             expect(rows.every((row: {width:number})=>row.width<=width)).toBe(true);
             await browser('focus', `${scope} [data-demo-outline-screen] button`);
-            await browser('press', 'End'); await browser('press', 'ArrowUp');
+            await browser('press', 'End');
+            await browser('wait','--fn',"(document.activeElement?.getAttribute('aria-label')||document.activeElement?.textContent.trim())==='Add Screen at end of Later Chapter142'");
+            await browser('press', 'ArrowUp'); await browser('press','ArrowUp');
             await browser('wait', '--fn', "document.activeElement?.getAttribute('aria-label')==='Screen 2: Later Screen142 with a deliberately long title for narrow navigation'");
             await browser('press', 'Enter');
             if (width < 700) await closeDetails();
@@ -475,7 +479,7 @@ nativeTest('Demo numbered Screen outline loads its protected thumbnail at deskto
             expect(await pin(s)).toEqual(before);
             if (width < 700) await click('Choose Chapter & Screen');
             await browser('focus', `${scope} [data-demo-outline-screen] button`);
-            await browser('press','End'); await browser('press','Enter');
+            await browser('press','End'); await browser('press','ArrowUp'); await browser('press','Enter');
             if(width<700){await closeDetails();await click('Choose Chapter & Screen');}
             const context=await evaluate(`(() => {const row=document.querySelector('${scope} [data-demo-outline-screen][data-current-screen="true"]');return {screen:row?.querySelector('button').getAttribute('aria-label'),screenActive:row?.querySelector('button').getAttribute('aria-current'),overlayActive:!!document.querySelector('${scope} button[aria-current="true"]')}})()`);
             expect(context).toEqual({screen:'Screen 2: Later Screen142 with a deliberately long title for narrow navigation',screenActive:null,overlayActive:true});
@@ -560,3 +564,124 @@ nativeTest('Demo missing thumbnail retains healthy original and explicit keyboar
     } catch(error) { await failure(); throw error; }
     finally { if(missing)await rename(hidden,s.thumbnail); expect(await readFile(s.path)).toEqual(s.bytes); expect(await readFile(s.thumbnail)).toEqual(s.thumbnailBytes); }
 }, 90000);
+
+async function boundaryEntry(name:string,width:number) {
+    if(width<700)await click('Choose Chapter & Screen');
+    const scope=width<700?'[role=dialog]':'.demo-outline';
+    // End mounts every final virtual row without changing selected Screen.
+    await browser('focus',`${scope} [role=list]`);await browser('press','End');
+    await browser('screenshot',`${evidence}/boundaries143-rail-${width}-${name.includes('Demo')?'final':name.includes('Empty')?'empty':'chapter'}.png`);
+    await browser('snapshot','-i');await browser('find','role','button','click','--name',name,'--exact');
+    await browser('wait','--fn',"document.querySelectorAll('[role=dialog]').length===1&&document.querySelector('[role=dialog]')?.textContent.includes('Choose what to add')");
+}
+async function cancelBoundary(width:number) {
+    const line=(await browser('snapshot','-i')).split('\n').find(line=>line.includes('button \"Cancel\"')),ref=line?.match(/ref=(\w+)/)?.[1];
+    if(!ref)throw Error('Native type Cancel absent');await browser('focus',`@${ref}`);await browser('press','Enter');
+    const expected=width<700?'Choose Chapter & Screen':'Add Screen at end of Later Chapter142';
+    await browser('wait','--fn',`!document.querySelector('[role=dialog]')&&(document.activeElement?.getAttribute('aria-label')||document.activeElement?.textContent.trim())===${JSON.stringify(expected)}`);
+    const focus=await evaluate('({name:document.activeElement.getAttribute("aria-label"),text:document.activeElement.textContent.trim(),rect:document.activeElement.getBoundingClientRect().toJSON(),height:innerHeight})');
+    expect(focus.rect.top>=0&&focus.rect.bottom<=focus.height&&focus.rect.width>0).toBe(true);
+}
+nativeTest('Demo explicit Chapter and final Screen insertion boundaries retain literal reviewed gaps independently of selected Screen', async () => {
+    const s=await setup('demo-boundaries143',true), before=await pin(s);
+    try {
+        for(const width of [1280,390,320]) {
+            await open(s,width);
+            await browser('wait','--fn',"document.querySelector('.demo-screen-image img')?.naturalWidth===80");
+            for(const name of ['Add Screen at end of Later Chapter142','Add Screen at Demo end']) {
+                await boundaryEntry(name,width);
+                await browser('screenshot',`${evidence}/boundaries143-type-${width}-${name.includes('Demo')?'final':'chapter'}.png`);
+                await click('Finish card Show a closing message and one explicit Finish action.');
+                expect(await evaluate("Array.from(document.querySelector('[role=dialog] .demo-card-review > .demo-reviewed-gap').children).map(child=>child.textContent).join('\\n')")).toBe('Proposed Screen position\nLater Chapter142\nAfter “Later Screen142 with a deliberately long title for narrow navigation”\nAt the end of the Chapter');
+                expect(await pin(s)).toEqual(before);
+                await browser('screenshot',`${evidence}/boundaries143-gap-${width}-${name.includes('Demo')?'final':'chapter'}.png`);
+                await click('Cancel');
+                await browser('wait','--fn',"!document.querySelector('[role=dialog]')");
+                expect(await pin(s)).toEqual(before);
+            }
+            await boundaryEntry('Add Screen at end of Later Chapter142',width);await cancelBoundary(width);
+        }
+        const empty=await setup('demo-empty-boundary143',true,true), emptyPin=await pin(empty);
+        await open(empty,320);await boundaryEntry('Add Screen at end of Empty Chapter143',320);await click('Finish card Show a closing message and one explicit Finish action.');
+        expect(await evaluate("Array.from(document.querySelector('[role=dialog] .demo-card-review > .demo-reviewed-gap').children).map(child=>child.textContent).join('\\n')")).toBe('Proposed Screen position\nEmpty Chapter143\nAt the start of the Chapter\nAt the end of the Chapter');
+        await browser('screenshot',`${evidence}/boundaries143-empty-320.png`);await click('Cancel');
+        expect(await pin(empty)).toEqual(emptyPin);
+        expect(await readFile(s.path)).toEqual(s.bytes);expect(await readFile(s.thumbnail)).toEqual(s.thumbnailBytes);
+    } catch(error) {await failure();throw error;}
+},60000);
+
+function boundaryPeer(client:{cookie:string},id:string) {
+    const Socket=WebSocket as unknown as new(url:string,options:{headers:Record<string,string>})=>WebSocket;
+    class AuthSocket extends Socket {constructor(url:string){super(url,{headers:{cookie:client.cookie,origin:server.url.origin}});}}
+    const websocket=new HocuspocusProviderWebsocket({url:`${server.url.origin.replace('http:','ws:')}/api/collaboration/${id}/1`,WebSocketPolyfill:AuthSocket,maxAttempts:1});
+    const doc=new Y.Doc(),provider=new HocuspocusProvider({websocketProvider:websocket,name:`draft:${id}:1`,document:doc,token:'',flushDelay:false});provider.attach();
+    return {doc,async ready(){await wait(()=>provider.isSynced&&!provider.hasUnsyncedChanges,'peer real room sync');},close(){provider.destroy();websocket.destroy();doc.destroy();}};
+}
+async function boundaryFill(label:string,value:string) {
+    await browser('snapshot','-i');await browser('find','label',label,'fill',value);
+}
+async function boundarySaved(s:Awaited<ReturnType<typeof setup>>,revision:number) {
+    await browser('wait','--text','All changes saved');
+    const until=Date.now()+7000;
+    while(Date.now()<until){if((await pin(s)).draft.revision===revision)return;await Bun.sleep(10);}
+    throw Error('Expected atomic boundary revision did not settle');
+}
+nativeTest('Demo explicit end insertion retains stale peer review then creates once with author Undo and conserved media',async()=>{
+    const s=await setup('demo-boundary-write143',true), member=await fixture.signup('demo-boundary-peer143');
+    await fixture.db `INSERT INTO organization_memberships(organization_id,user_id,role) VALUES(${s.org},${member.userId},'member')`;
+    expect((await fixture.request(`/api/projects/${s.project}/members`,s.actor.client,{userId:member.userId})).status).toBe(200);
+    const peer=boundaryPeer(member.client,s.id);
+    try {
+        await peer.ready();const before=await pin(s), baseline=decodeDraft(new Uint8Array(before.draft.encoded_state));
+        if(baseline.kind!=='demo')throw Error('Expected Demo');
+        await open(s,320);await boundaryEntry('Add Screen at Demo end',320);await click('Finish card Show a closing message and one explicit Finish action.');
+        await boundaryFill('Card title (required)','Boundary Finish143');await boundaryFill('Button label (required)','Finish143');await boundaryFill('Accessible name (required)','Finish this explicit boundary143');
+        await browser('snapshot','-i');await browser('find','role','textbox','fill','--name','Finish card body','Literal boundary prose143');
+        await click('Review Finish card');await browser('wait','--fn',"!!Array.from(document.querySelectorAll('button')).find(button=>button.textContent.trim()==='Add Finish card'&&!button.disabled)");
+        const chapter=baseline.chapters[1]!;
+        const peerResponse=await fetch(`${server.url.origin}/api/contents/${s.id}/demo-screen-operations/${crypto.randomUUID()}`,{method:'POST',headers:{cookie:member.client.cookie,origin:server.url.origin,'content-type':'application/json'},body:JSON.stringify({
+            generation:1,action:'create',screenId:null,
+            screen:{cardKind:'finish',title:'Peer final neighbor143',body:{type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'Real peer insertion143'}]}]},action:{title:'Peer Finish',accessibleText:'Peer explicit Finish143',style:'primary',destination:{type:'finish'}}},
+            placement:{chapterId:chapter.id,previousScreenId:chapter.screens.at(-1)!.id,nextScreenId:null},expectedRevision:before.draft.revision,sourceOperationId:null,expectedOperationId:null
+        })});
+        const added={status:peerResponse.status,data:await peerResponse.json()};
+        if(added.status!==200)console.info('Actual peer insertion response',JSON.stringify(added));
+        expect(added.status).toBe(200);
+        await boundarySaved(s,before.draft.revision+1);
+        await browser('wait','--text','The Draft changed. Your card text is retained');
+        expect(await evaluate("Array.from(document.querySelectorAll('button')).find(button=>button.textContent.trim()==='Add Finish card').disabled")).toBe(true);
+        expect(await evaluate("document.querySelector('#demo-card-title')?.value")).toBe('Boundary Finish143');
+        const peerPin=await pin(s);
+        expect(peerPin.history.length).toBe(before.history.length+1);expect(peerPin.audit.length).toBe(before.audit.length+1);
+        expect(peerPin.audit.at(-1).actor_id).toBe(member.userId);
+        await click('Review current position');await browser('wait','--fn',"!!Array.from(document.querySelectorAll('button')).find(button=>button.textContent.trim()==='Add Finish card'&&!button.disabled)");
+        expect(await evaluate("Array.from(document.querySelector('[role=dialog] .demo-card-review > .demo-reviewed-gap').children).map(child=>child.textContent).join('\\n')")).toContain('Before “Peer final neighbor143”');
+        await browser('screenshot',`${evidence}/boundaries143-fresh-review-320.png`);
+        await click('Add Finish card');await boundarySaved(s,peerPin.draft.revision+1);
+        const created=await pin(s), projection=decodeDraft(new Uint8Array(created.draft.encoded_state));
+        if(projection.kind!=='demo')throw Error('Expected Demo');
+        expect(projection.chapters[0]).toEqual(baseline.chapters[0]);
+        const peerProjection=decodeDraft(new Uint8Array(peerPin.draft.encoded_state));if(peerProjection.kind!=='demo')throw Error('Expected peer Demo');
+        expect(projection.chapters[1]!.screens.filter(screen=>screen.title!=='Boundary Finish143')).toEqual(peerProjection.chapters[1]!.screens);
+        expect(projection.chapters[1]!.screens.at(-2)).toMatchObject({cardKind:'finish',title:'Boundary Finish143'});
+        expect(projection.chapters[1]!.screens.at(-1)).toEqual(peerProjection.chapters[1]!.screens.at(-1));
+        expect(created.history.length).toBe(peerPin.history.length+1);expect(created.audit.length).toBe(peerPin.audit.length+1);
+        expect(created.audit.at(-1).actor_id).toBe(s.actor.userId);
+        await closeDetails();await click('Undo');await boundarySaved(s,created.draft.revision+1);
+        const undone=await pin(s);expect(decodeDraft(new Uint8Array(undone.draft.encoded_state))).toEqual(decodeDraft(new Uint8Array(peerPin.draft.encoded_state)));
+        expect(undone.history.length).toBe(created.history.length+1);expect(undone.audit.length).toBe(created.audit.length+1);
+        expect(undone.content.revision).toBe(before.content.revision+3);
+        expect(undone.project.revision).toBe(before.project.revision+3);
+        expect(undone.history.slice(0,before.history.length)).toEqual(before.history);
+        expect(undone.audit.slice(0,before.audit.length)).toEqual(before.audit);
+        expect(undone.audit.at(-1).actor_id).toBe(s.actor.userId);
+        for(const state of [peerPin,created,undone]) {
+            expect(state.media).toEqual(before.media);expect(state.publications).toEqual(before.publications);expect(state.links).toEqual(before.links);expect(state.visits).toEqual(before.visits);expect(state.events).toEqual(before.events);
+            expect(state.references.filter(reference=>before.references.some(prior=>prior.reference_id===reference.reference_id))).toEqual(before.references);
+            const newHistory=state.history.slice(before.history.length).map(history=>history.id);
+            const expectedRefs=newHistory.map(id=>({asset_id:s.asset,project_id:s.project,reference_id:id,reference_kind:'history'})).sort((a,b)=>a.reference_id.localeCompare(b.reference_id));
+            expect(state.references.filter(reference=>!before.references.some(prior=>prior.reference_id===reference.reference_id))).toEqual(expectedRefs);
+        }
+        expect(await readFile(s.path)).toEqual(s.bytes);expect(await readFile(s.thumbnail)).toEqual(s.thumbnailBytes);
+    }catch(error){await failure();throw error;}finally{peer.close();}
+},60000);
