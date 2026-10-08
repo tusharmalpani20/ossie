@@ -7,7 +7,7 @@ import type { Group } from "./draft-editor-fields";
 /** Present fixed/bodyless blocks without adding a wrapper around their existing DOM. */
 export function DraftSelectedBlockPreview({
   group, projectId, disabled, gifResetKey, onImageFailure,
-  onDeleteGif, onDeleteDivider, onDeleteHeader,
+  onDeleteGif, onDeleteDivider, onDeleteHeader, showActions = true,
 }: {
   group: Group | undefined;
   projectId: string;
@@ -17,17 +17,18 @@ export function DraftSelectedBlockPreview({
   onDeleteGif: () => void;
   onDeleteDivider: () => void;
   onDeleteHeader: () => void;
+  showActions?: boolean;
 }) {
   return <>
-    {group?.gif && <Button variant="danger" disabled={disabled} onClick={onDeleteGif}>Delete GIF</Button>}
+    {showActions && group?.gif && <Button variant="danger" disabled={disabled} onClick={onDeleteGif}>Delete GIF</Button>}
     {group?.gif && <div>
       <h2 id={`draft-gif-${group.id}-heading`} tabIndex={-1}>GIF block</h2>
       <DocumentGif projectId={projectId} gif={group.gif}
         resetKey={gifResetKey} onImageFailure={onImageFailure} />
     </div>}
-    {group?.divider && <Button variant="danger" disabled={disabled} onClick={onDeleteDivider}>Delete Divider</Button>}
+    {showActions && group?.divider && <Button variant="danger" disabled={disabled} onClick={onDeleteDivider}>Delete Divider</Button>}
     {group?.divider && <div><h2 id={`draft-divider-${group.id}-heading`} tabIndex={-1}>Divider</h2><DocumentDivider /></div>}
-    {group?.headerTitle !== undefined && <Button variant="danger" disabled={disabled} onClick={onDeleteHeader}>Delete Header</Button>}
+    {showActions && group?.headerTitle !== undefined && <Button variant="danger" disabled={disabled} onClick={onDeleteHeader}>Delete Header</Button>}
     {group?.headerTitle !== undefined && <div className="document-header-preview"><p className="content-meta">Header preview</p><DocumentHeader title={group.headerTitle} /></div>}
   </>;
 }

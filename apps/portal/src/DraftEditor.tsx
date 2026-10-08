@@ -1,3 +1,6 @@
+import { DocumentEditorCanvas } from "./DocumentEditorCanvas";
+import { DocumentEditorInspector } from "./DocumentEditorInspector";
+import { DocumentInsertionMenu } from "./DocumentInsertionMenu";
 import { DraftCaptureBatchHistoryStatus } from "./DraftCaptureBatchHistoryStatus";
 import { useDraftBlockDuplication } from "./useDraftBlockDuplication";
 import { DraftCoverEditor } from "./DraftCoverEditor";
@@ -102,7 +105,10 @@ function DocumentDraftEditor({
     collaboration.sectionCreation.unknown ||
     collaboration.historyBusy;
   const [outlineOpen, setOutlineOpen] = useState(false);
+  const [inspectorOpen, setInspectorOpen] = useState(false);
+  const inspectorTrigger = useRef<HTMLButtonElement>(null);
   const [focusInserted, setFocusInserted] = useState<string | null>(null);
+  const [createdTitle, setCreatedTitle] = useState<string | null>(null);
   const [imageFailed, setImageFailed] = useState(false);
   const [imageRetry, setImageRetry] = useState(0);
   const [selected, setSelected] = useState("draft");
@@ -167,7 +173,6 @@ function DocumentDraftEditor({
   }, []);
   const all = collaboration.draft ? groups(collaboration.draft) : [];
   const active = all.find((group) => group.id === selected) ?? all[0];
-
   useEffect(() => {
     if (active && selected !== active.id) setSelected(active.id);
   }, [active?.id, selected]);
@@ -183,14 +188,14 @@ function DocumentDraftEditor({
     connected: collaboration.connected, currentDraft: collaboration.currentDraft,
     savedSafe: () => !(source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) && !unresolved && collaboration.synced && !collaboration.error &&
       !collaboration.hasUnconfirmedChanges(),
-    onAccessLost, onSelect: setSelected, boundary: collaboration.boundary,
+    onAccessLost, onSelect: id => { if (id === "draft") selectDetails(id); else { setSelected(id); setInspectorOpen(false); } }, boundary: collaboration.boundary,
   });
   guarded.current = unresolved || publication.blocked;
   const sectionCreation = useDraftSectionCreation({
     draft: documentDraft, activeId: active?.id, state: collaboration.sectionCreation,
     stale: collaboration.stale, create: collaboration.createSection,
     check: collaboration.checkSectionCreation, review: collaboration.reviewSectionCreation,
-    onSelect: setSelected, onNotice: setSectionNotice,
+    onSelect: id => { selectDetails(id); setCreatedTitle(id); }, onNotice: setSectionNotice,
   });
   const sectionDeletion = useDraftSectionDeletion({
     draft: documentDraft, activeId: active?.id, projectId: receipt.content.projectId,
@@ -203,13 +208,13 @@ function DocumentDraftEditor({
     draft: documentDraft, activeId: active?.id, state: collaboration.step,
     stale: collaboration.stale, create: collaboration.createStep,
     check: collaboration.checkStep, review: collaboration.reviewStep,
-    onSelect: setSelected, onNotice: setSectionNotice,
+    onSelect: id => { selectDetails(id); setCreatedTitle(id); }, onNotice: setSectionNotice,
   });
   const headerCreation = useDraftHeaderCreation({
     draft: documentDraft, activeId: active?.id, state: collaboration.header,
     stale: collaboration.stale, create: collaboration.createHeader,
     check: collaboration.checkHeader, review: collaboration.reviewHeader,
-    onSelect: setSelected, onNotice: setSectionNotice,
+    onSelect: id => { selectDetails(id); setCreatedTitle(id); }, onNotice: setSectionNotice,
   });
   const dividerCreation = useDraftDividerCreation({
     draft: documentDraft, activeId: active?.id, state: collaboration.divider,
@@ -264,7 +269,8 @@ function DocumentDraftEditor({
     collaboration.boundary();
     return orderingReady.current && !(source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) && !collaboration.hasUnconfirmedChanges();
   };
-  const selectedStep = documentDraft?.sections.flatMap(section => section.blocks).find(block => block.id === active?.id && block.type === "step");
+  const selectedBlock = documentDraft?.sections.flatMap(section => section.blocks).find(block => block.id === active?.blockId);
+  const selectedStep = selectedBlock?.type === "step" ? selectedBlock : undefined;
   const sourceDisabled = moving || collaboration.stale || collaboration.invalidLabels || collaboration.pending > 0 ||
     Object.keys(proposals).length > 0 || !collaboration.connected || !collaboration.synced || !!collaboration.error ||
     stagedDialog || publication.overlayOpen || publication.blocked || screenshotFlow.preparing;
@@ -316,6 +322,13 @@ function DocumentDraftEditor({
       })
       .finally(() => setInsertionProposal(null));
   }
+  function selectDetails(id: string) {
+    collaboration.focus(null); setSelected(id); setFocusInserted(null); setCreatedTitle(null);
+    setOutlineOpen(false); setInspectorOpen(window.matchMedia("(max-width: 1049px)").matches);
+  }
+  useEffect(() => {
+    if (stagedDialog || publication.overlayOpen || screenshotFlow.preparing || lifecycleOpen) setInspectorOpen(false);
+  }, [stagedDialog, publication.overlayOpen, screenshotFlow.preparing, lifecycleOpen]);
   const outline = (
     <VirtualList
       items={all}
@@ -328,10 +341,7 @@ function DocumentDraftEditor({
           className="content-outline-item"
           aria-current={group.id === active?.id ? "true" : undefined}
           onClick={() => {
-            collaboration.focus(null);
-            setSelected(group.id);
-            setFocusInserted(null);
-            setOutlineOpen(false);
+            selectDetails(group.id);
           }}
         >
           {group.title}
@@ -701,16 +711,13 @@ function DocumentDraftEditor({
         <p>You have unapplied source links. Apply them in their Step, or discard them before leaving or starting another action.</p>
         <Button variant="neutral" onClick={source.discard}>Discard unapplied source links</Button>
       </div>}
-      {icon.pending && active?.id !== "draft" && <div className="draft-editor-status" role="status"><p>Icon proposal · Not saved</p><Button variant="neutral" onClick={() => setSelected("draft")}>Review icon proposal</Button><Button variant="neutral" onClick={icon.discard}>Discard icon proposal</Button></div>}
-      {cover.pending && active?.id !== "draft" && <div className="draft-editor-status" role="status"><p>Cover proposal · Not saved</p><Button variant="neutral" onClick={() => setSelected("draft")}>Review cover proposal</Button><Button variant="neutral" onClick={cover.discard}>Discard cover proposal</Button></div>}
+      {icon.pending && active?.id !== "draft" && <div className="draft-editor-status" role="status"><p>Icon proposal · Not saved</p><Button variant="neutral" onClick={() => selectDetails("draft")}>Review icon proposal</Button><Button variant="neutral" onClick={icon.discard}>Discard icon proposal</Button></div>}
+      {cover.pending && active?.id !== "draft" && <div className="draft-editor-status" role="status"><p>Cover proposal · Not saved</p><Button variant="neutral" onClick={() => selectDetails("draft")}>Review cover proposal</Button><Button variant="neutral" onClick={cover.discard}>Discard cover proposal</Button></div>}
       {metadata.pending && active?.id !== "draft" && <div className="draft-editor-status" role="status">
         <p>Unapplied metadata · Not saved</p>
-        <Button variant="neutral" onClick={() => { if (metadata.isCurrentScope()) setSelected("draft"); }}>Review metadata proposal</Button>
+        <Button variant="neutral" onClick={() => { if (metadata.isCurrentScope()) selectDetails("draft"); }}>Review metadata proposal</Button>
         <Button variant="neutral" onClick={() => { if (!metadata.isCurrentScope()) return; metadata.discard(); document.getElementById("draft-selected-heading")?.focus(); }}>Discard metadata proposal</Button>
       </div>}
-      {ready && active?.id === "draft" && <DraftCoverEditor saved={collaboration.getCover()} cover={cover} projectId={receipt.content.projectId} contentLanguage={documentDraft?.locale} disabled={sourceDisabled || source.pending || metadata.pending || icon.pending || !collaboration.sourceReady} onFailure={mediaFailure} />}
-      {ready && active?.id === "draft" && <DraftIconEditor saved={collaboration.getIcon()} icon={icon} disabled={sourceDisabled || source.pending || metadata.pending || cover.pending || !collaboration.sourceReady} />}
-      {ready && active?.id === "draft" && <DraftMetadataEditor saved={collaboration.getMetadata()} metadata={metadata} focusInitially={metadata.pending} disabled={sourceDisabled || source.pending || cover.pending || icon.pending || !collaboration.sourceReady} />}
       {!ready ? (
         <div className="workspace-card" aria-busy="true">
           <p>Waiting for the authorized shared Draft…</p>
@@ -718,19 +725,91 @@ function DocumentDraftEditor({
         </div>
       ) : (
         <div className="draft-editor-layout">
-          <Button
-            className="draft-outline-toggle"
-            variant="neutral"
-            onClick={() => setOutlineOpen(true)}
-          >
-            Open Contents
-          </Button>
-          <aside className="workspace-card draft-outline-desktop">
+          <div className="document-editor-narrow-actions">
+            <Button className="draft-outline-toggle" variant="neutral" onClick={() => setOutlineOpen(true)}>Open Contents</Button>
+            <Button ref={inspectorTrigger} variant="neutral" aria-haspopup="dialog" onClick={() => setInspectorOpen(true)}>Edit details</Button>
+          </div>
+          <aside className="workspace-card draft-outline-desktop" aria-label="Document outline">
             <h2>Contents</h2>
             {outline}
           </aside>
-          <div className="workspace-card draft-editor-fields">
-            <h2 id="draft-selected-heading" tabIndex={-1}>{active?.title}</h2>
+          {documentDraft && <DocumentEditorCanvas draft={documentDraft} selectedId={active?.id ?? "draft"} projectId={receipt.content.projectId}
+            onSelect={selectDetails} onMediaFailure={mediaFailure} resetKey={`${receipt.content.id}:${receipt.content.generation}`} unavailable={collaboration.stale || lifecycleOpen || publication.overlayOpen || stagedDialog || screenshotFlow.preparing}
+            activeContent={<>
+              <h2 id="draft-selected-heading" tabIndex={-1}>{active?.title}</h2>
+              <DraftSelectedBlockPreview showActions={false} group={active} projectId={receipt.content.projectId}
+                disabled={insertionDisabled}
+                gifResetKey={`editor:${receipt.content.generation}:${active?.id}:${collaboration.stale}:${gifDeletion.isOpen}:${gifDeletion.preparing}`}
+                onImageFailure={() => collaboration.retry()}
+                onDeleteGif={() => { collaboration.boundary(); void gifDeletion.open(active!.id); }}
+                onDeleteDivider={() => { collaboration.boundary(); void dividerDeletion.open(active!.id); }}
+                onDeleteHeader={() => { collaboration.boundary(); void headerDeletion.open(active!.id); }} />
+              {body && <DraftSelectedBodyEditor
+                body={body} blockId={active!.blockId!} calloutType={active?.calloutType}
+                caretsEnabled={collaboration.connected && collaboration.synced && !collaboration.stale}
+                disabled={collaboration.stale || moving} focusInitially={focusInserted === active!.blockId}
+                onBoundary={collaboration.boundary}
+                onUndo={() => {
+                  if (source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) return;
+                  setHistoryDirection("undo");
+                  if (!Object.keys(proposals).length) void collaboration.runHistory("undo");
+                }}
+                onRedo={() => {
+                  if (source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) return;
+                  setHistoryDirection("redo");
+                  if (!Object.keys(proposals).length) void collaboration.runHistory("redo");
+                }}
+                onFocus={focused => collaboration.focusBody(focused ? active!.blockId! : null)} />}
+              {active && (
+                <DraftScreenshotPanel
+                  group={active}
+                  projectId={receipt.content.projectId}
+                  document={!!documentDraft}
+                  disabled={
+                    unresolved ||
+                    !collaboration.connected ||
+                    !collaboration.synced
+                  }
+                  imageFailed={imageFailed}
+                  imageRetry={imageRetry}
+                  annotationTrigger={annotationTrigger}
+                  replacementTrigger={replacementTrigger}
+                  removalTrigger={removalTrigger}
+                  attachmentTrigger={attachmentTrigger}
+                  onAttach={() => screenshotFlow.open(active, unresolved, "attach")}
+                  heading={screenshotHeading}
+                  onImageError={() => {
+                    setImageFailed(true);
+                    collaboration.retry();
+                  }}
+                  onRetryImage={() => {
+                    setImageFailed(false);
+                    setImageRetry((value) => value + 1);
+                  }}
+                  onAnnotate={() => screenshotFlow.open(active, unresolved, "annotate")}
+                  onReplace={() => screenshotFlow.open(active, unresolved, "replace")}
+                  onRemove={() => screenshotFlow.open(active, unresolved, "remove")}
+                />
+              )}
+              </>}
+            emptyContent={blankSection && <div className="document-first-text">
+              <EmptyStateIllustration kind="documents" /><h3>Start writing your Document</h3>
+              <DocumentInsertionActions first disabled={insertionDisabled}
+                anchor={{ sectionId: blankSection.id, previousBlockId: null, nextBlockId: null }}
+                onText={addText} onGif={openGif} onDivider={openDivider} onHeader={openHeader} onStep={openStep} onCallout={openCallout} />
+            </div>}
+            renderInsertion={anchor => <DocumentInsertionMenu key={`${actorUserId}:${receipt.content.id}:${receipt.content.generation}:${collaboration.getMetadata()?.roomIdentity ?? "unavailable"}`} anchor={anchor} disabled={insertionDisabled || stagedDialog || publication.overlayOpen || publication.blocked}
+              name={anchor.previousBlockId ? `after ${all.find(group => group.id === anchor.previousBlockId)?.title ?? "this block"}` : `at start of ${documentDraft.sections.find(section => section.id === anchor.sectionId)?.title ?? "this Section"}`}
+              onText={addText} onGif={openGif} onDivider={openDivider} onHeader={openHeader} onStep={openStep} onCallout={openCallout} />} />}
+          <DocumentEditorInspector title={active?.id === "draft" ? "Draft details" : selectedStep ? "Step details" : selectedBlock ? `${documentBlockKindName(selectedBlock.type)} details` : "Section details"}
+            open={inspectorOpen} onOpenChange={setInspectorOpen} trigger={inspectorTrigger} focusMetadata={active?.id === "draft" && metadata.pending} focusCreatedTitle={createdTitle === active?.id}
+            suspended={stagedDialog || publication.overlayOpen || screenshotFlow.preparing || lifecycleOpen} connectionNotice={!collaboration.connected || collaboration.error ? status : undefined}>
+            {ready && active?.id === "draft" && <DraftCoverEditor saved={collaboration.getCover()} cover={cover} projectId={receipt.content.projectId} contentLanguage={documentDraft?.locale} disabled={sourceDisabled || source.pending || metadata.pending || icon.pending || !collaboration.sourceReady} onFailure={mediaFailure} />}
+            {ready && active?.id === "draft" && <DraftIconEditor saved={collaboration.getIcon()} icon={icon} disabled={sourceDisabled || source.pending || metadata.pending || cover.pending || !collaboration.sourceReady} />}
+            {ready && active?.id === "draft" && <DraftMetadataEditor saved={collaboration.getMetadata()} metadata={metadata} focusInitially={metadata.pending} disabled={sourceDisabled || source.pending || cover.pending || icon.pending || !collaboration.sourceReady} />}
+            {active?.gif && <Button variant="danger" disabled={insertionDisabled} onClick={() => { collaboration.boundary(); void gifDeletion.open(active.id); }}>Delete GIF</Button>}
+            {active?.divider && <Button variant="danger" disabled={insertionDisabled} onClick={() => { collaboration.boundary(); void dividerDeletion.open(active.id); }}>Delete Divider</Button>}
+            {active?.headerTitle !== undefined && <Button variant="danger" disabled={insertionDisabled} onClick={() => { collaboration.boundary(); void headerDeletion.open(active.id); }}>Delete Header</Button>}
             {documentDraft && active?.blockId && (
               <Button
                 variant="neutral"
@@ -749,87 +828,12 @@ function DocumentDraftEditor({
               return block && <Button variant="neutral" disabled={insertionDisabled || stagedDialog || publication.overlayOpen || publication.blocked}
                 onClick={() => blockDuplication.open(block)}>Duplicate {documentBlockKindName(block.type)}</Button>;
             })()}
-            {documentDraft &&
-              !documentDraft.sections.some(
-                (section) => section.blocks.length,
-              ) &&
-              blankSection && (
-                <div className="document-first-text">
-                  <EmptyStateIllustration kind="documents" />
-                  <h3>Start writing your Document</h3>
-                  <DocumentInsertionActions first disabled={insertionDisabled}
-                    anchor={{ sectionId: blankSection.id, previousBlockId: null, nextBlockId: null }}
-                    onText={addText} onGif={openGif} onDivider={openDivider} onHeader={openHeader} onStep={openStep} onCallout={openCallout} />
-                </div>
-              )}
             {active && documentDraft?.sections.some(section => section.blocks.some(block => block.id === active.id && block.type === "text")) && <Button variant="danger" disabled={insertionDisabled || textDeletion.preparing}
               onClick={() => { collaboration.boundary(); void textDeletion.open(active.id); }}>Delete Text</Button>}
             {active && documentDraft?.sections.some(section => section.blocks.some(block => block.id === active.id && block.type === "step")) && <Button variant="danger" disabled={insertionDisabled || stepDeletion.preparing}
               onClick={() => { collaboration.boundary(); void stepDeletion.open(active.id); }}>Delete Step</Button>}
-            <DraftSelectedBlockPreview group={active} projectId={receipt.content.projectId}
-              disabled={insertionDisabled}
-              gifResetKey={`editor:${receipt.content.generation}:${active?.id}:${collaboration.stale}:${gifDeletion.isOpen}:${gifDeletion.preparing}`}
-              onImageFailure={() => collaboration.retry()}
-              onDeleteGif={() => { collaboration.boundary(); void gifDeletion.open(active!.id); }}
-              onDeleteDivider={() => { collaboration.boundary(); void dividerDeletion.open(active!.id); }}
-              onDeleteHeader={() => { collaboration.boundary(); void headerDeletion.open(active!.id); }} />
             {active?.calloutType && <Button variant="danger" disabled={insertionDisabled}
               onClick={() => { collaboration.boundary(); void calloutDeletion.open(active.id); }}>Delete {active.calloutType === "tip" ? "Tip" : "Alert"}</Button>}
-            {body && <DraftSelectedBodyEditor
-              body={body} blockId={active!.blockId!} calloutType={active?.calloutType}
-              caretsEnabled={collaboration.connected && collaboration.synced && !collaboration.stale}
-              disabled={collaboration.stale || moving} focusInitially={focusInserted === active!.blockId}
-              onBoundary={collaboration.boundary}
-              onUndo={() => {
-                if (source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) return;
-                setHistoryDirection("undo");
-                if (!Object.keys(proposals).length) void collaboration.runHistory("undo");
-              }}
-              onRedo={() => {
-                if (source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) return;
-                setHistoryDirection("redo");
-                if (!Object.keys(proposals).length) void collaboration.runHistory("redo");
-              }}
-              onFocus={focused => collaboration.focusBody(focused ? active!.blockId! : null)} />}
-            {active && (
-              <DraftScreenshotPanel
-                group={active}
-                projectId={receipt.content.projectId}
-                document={!!documentDraft}
-                disabled={
-                  unresolved ||
-                  !collaboration.connected ||
-                  !collaboration.synced
-                }
-                imageFailed={imageFailed}
-                imageRetry={imageRetry}
-                annotationTrigger={annotationTrigger}
-                replacementTrigger={replacementTrigger}
-                removalTrigger={removalTrigger}
-                attachmentTrigger={attachmentTrigger}
-                onAttach={() => screenshotFlow.open(active, unresolved, "attach")}
-                heading={screenshotHeading}
-                onImageError={() => {
-                  setImageFailed(true);
-                  collaboration.retry();
-                }}
-                onRetryImage={() => {
-                  setImageFailed(false);
-                  setImageRetry((value) => value + 1);
-                }}
-                onAnnotate={() => screenshotFlow.open(active, unresolved, "annotate")}
-                onReplace={() => screenshotFlow.open(active, unresolved, "replace")}
-                onRemove={() => screenshotFlow.open(active, unresolved, "remove")}
-              />
-            )}
-            {active?.anchor &&
-              documentDraft &&
-              documentDraft.sections.some(
-                (section) => section.blocks.length,
-              ) && (
-                <DocumentInsertionActions anchor={active.anchor} disabled={insertionDisabled}
-                  onText={addText} onGif={openGif} onDivider={openDivider} onHeader={openHeader} onStep={openStep} onCallout={openCallout} />
-              )}
             {documentDraft?.sections.some(
               (section) => section.id === active?.id,
             ) && (
@@ -891,7 +895,7 @@ function DocumentDraftEditor({
               onApply={clear => !sourceDisabled && !cover.pending && !icon.pending && collaboration.sourceReady && source.apply(selectedStep.id, clear)} onReset={() => source.reset(selectedStep.id)} />}
             {active && selectedStep && <DraftLabelFields fields={active.fields.filter(field => field.path.field !== "title")} proposals={proposals} errors={errors}
               disabled={collaboration.stale || moving} getValue={collaboration.getLabelValue} focus={collaboration.focus} edit={edit} />}
-          </div>
+          </DocumentEditorInspector>
         </div>
       )}
       {calloutCreation.dialog}
