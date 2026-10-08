@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { CaptureEditorPreparation, CAPTURE_EDITOR_PREPARATION_KEY, type CaptureEditorPreparationScope } from '../src/capture-editor-preparation';
-import type { CaptureEditorHint } from '@ossie/shared';
+import type { CaptureEditorHint, DemoCaptureEditorHint } from '@ossie/shared';
 
 const id = (n: number) => `01K6M00000000000000000000${n}`;
 const scope = (): CaptureEditorPreparationScope => ({ instanceId: id(1), origin: 'https://ossie.example', userId: id(2), organizationId: id(3), projectId: id(4) });
@@ -26,7 +26,8 @@ test('preparation owns exact bounded scope and hint copies; returned data cannot
   expect(f.stored()).toEqual({ version: 1, scope: scope(), hint: hint() });
   expect(JSON.stringify(f.stored()).length).toBeLessThan(8192);
   const read = await f.slot.read(scope()); expect(read).toEqual(hint());
-  read!.destination.expectedRevision = 99; read!.destination.placement.nextBlockId = null;
+  if (read?.destination.kind !== 'document') throw Error('Expected the original Document proposal');
+  read.destination.expectedRevision = 99; read.destination.placement.nextBlockId = null;
   expect(await f.slot.read(scope())).toEqual(hint());
 });
 test('every mismatched scope dimension removes preparation instead of transferring it', async () => {
@@ -72,4 +73,14 @@ test('a failed operation does not poison later clear or preparation', async () =
   const f = fixture(undefined, async () => { if (fail) { fail = false; throw new Error('session unavailable'); } });
   await expect(f.slot.prepare(scope(), hint())).rejects.toThrow('session unavailable');
   await f.slot.clear(); await f.slot.prepare(scope(), hint()); expect(await f.slot.read(scope())).toEqual(hint());
+});
+test('session slot owns Demo gaps and can replace a Document proposal without storing checked authority', async () => {
+  const f = fixture(); await f.slot.prepare(scope(), hint());
+  const demo: DemoCaptureEditorHint = { ...hint(), destination: { type: 'existing', kind: 'demo', contentId: id(5),
+    expectedGeneration: 2, expectedRevision: 9, placement: { chapterId: id(6), previousScreenId: null, nextScreenId: id(7) } } };
+  const writing = f.slot.prepare(scope(), demo); demo.destination.placement.nextScreenId = null; await writing;
+  const expected = { ...demo, destination: { ...demo.destination, placement: { ...demo.destination.placement, nextScreenId: id(7) } } };
+  expect(await f.slot.read(scope())).toEqual(expected);
+  expect(f.stored()).toEqual({ version: 1, scope: scope(), hint: expected });
+  await f.slot.clear(); expect(await f.slot.read(scope())).toBeNull();
 });

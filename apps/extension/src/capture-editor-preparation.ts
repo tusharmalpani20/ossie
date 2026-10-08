@@ -1,4 +1,4 @@
-import { validateCaptureEditorHint, type CaptureEditorHint } from '@ossie/shared';
+import { validateAnyCaptureEditorHint, type AnyCaptureEditorHint } from '@ossie/shared';
 import { normalizeInstanceOrigin } from './instance-origin';
 export const CAPTURE_EDITOR_PREPARATION_KEY = 'ossie.capture-editor-preparation';
 export type CaptureEditorPreparationScope = { instanceId: string; origin: string; userId: string; organizationId: string; projectId: string };
@@ -38,7 +38,7 @@ export class CaptureEditorPreparation {
     this.tail = pending.then(() => {}, () => {});
     return pending;
   }
-  async read(scope: CaptureEditorPreparationScope): Promise<CaptureEditorHint | null> {
+  async read(scope: CaptureEditorPreparationScope): Promise<AnyCaptureEditorHint | null> {
     const expected = copyScope(scope);
     if (!expected) throw invalid();
     return this.enqueue(async () => {
@@ -46,22 +46,22 @@ export class CaptureEditorPreparation {
       const descriptor = Object.getOwnPropertyDescriptor(values, CAPTURE_EDITOR_PREPARATION_KEY);
       if (!descriptor) return null;
       const raw: unknown = Object.hasOwn(descriptor, 'value') ? descriptor.value : null;
-      let hint: CaptureEditorHint | null = null;
+      let hint: AnyCaptureEditorHint | null = null;
       if (plain(raw, ['version', 'scope', 'hint']) && raw.version === 1) {
         const storedScope = copyScope(raw.scope);
         if (storedScope && scopeKeys.every(key => storedScope[key] === expected[key])) {
           // The shared grammar both bounds and copies the untrusted descriptor.
-          hint = validateCaptureEditorHint(raw.hint, expected);
+          hint = validateAnyCaptureEditorHint(raw.hint, expected);
         }
       }
       if (!hint) await this.storage.remove(CAPTURE_EDITOR_PREPARATION_KEY);
       return hint;
     });
   }
-  async prepare(scope: CaptureEditorPreparationScope, hint: CaptureEditorHint): Promise<void> {
+  async prepare(scope: CaptureEditorPreparationScope, hint: AnyCaptureEditorHint): Promise<void> {
     // Snapshot before queueing: caller mutation while an earlier operation awaits cannot retarget it.
     const copiedScope = copyScope(scope);
-    const copiedHint = copiedScope && validateCaptureEditorHint(hint, copiedScope);
+    const copiedHint = copiedScope && validateAnyCaptureEditorHint(hint, copiedScope);
     if (!copiedScope || !copiedHint) throw invalid();
     const record = { version: 1 as const, scope: copiedScope, hint: copiedHint };
     if (JSON.stringify(record).length > 8192) throw invalid();

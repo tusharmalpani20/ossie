@@ -9,11 +9,14 @@ const connection = { version: 1, instance: { id: id(4), origin, label: 'Fixture'
   user: { id: id(1), name: 'Member', email: 'member@example.test' }, credential,
   sessionExpiresAt: '2099-01-01T00:00:00.000Z', organization, project, handoff: null, signoutUnknown: false };
 let local: Record<string, unknown> = { 'ossie.connection': connection }, session: Record<string, unknown> = {};
-const hint = { version: 1, origin, projectId: project.id, destination: { type: 'existing', kind: 'document', contentId: id(5),
-  expectedGeneration: 2, expectedRevision: 7, placement: { sectionId: id(6), previousBlockId: null, nextBlockId: null } } };
-const review = { content: { id: id(5), projectId: project.id, kind: 'document', title: 'Document', generation: 2, revision: 7 },
-  gap: { kind: 'document', parent: { id: id(6), title: 'Section', position: 1 }, position: 1, previous: null, next: null } };
-const url = `${origin}/projects/${project.id}?view=documents&contentId=${id(5)}`;
+const kind = scenario === 'demo' ? 'demo' : 'document';
+const hint = { version: 1, origin, projectId: project.id, destination: { type: 'existing', kind, contentId: id(5),
+  expectedGeneration: 2, expectedRevision: 7, placement: kind === 'document'
+    ? { sectionId: id(6), previousBlockId: null, nextBlockId: null }
+    : { chapterId: id(6), previousScreenId: null, nextScreenId: null } } };
+const review = { content: { id: id(5), projectId: project.id, kind, title: 'Content', generation: 2, revision: 7 },
+  gap: { kind, parent: { id: id(6), title: 'Parent', position: 1 }, position: 1, previous: null, next: null } };
+const url = `${origin}/projects/${project.id}?view=${kind === 'document' ? 'documents' : 'demos'}&contentId=${id(5)}`;
 const tab = { id: 10, windowId: 20, url, title: 'Document', active: true, status: 'complete' };
 type Reply = { ok: boolean; data?: unknown; error?: string; status?: number };
 let listener!: (message: unknown, sender: { id: string; url: string }, respond: (value: Reply) => void) => boolean;
@@ -45,6 +48,8 @@ globalThis.fetch = (async (input: RequestInfo | URL, options?: RequestInit) => {
   assert.equal(target.origin, origin); assert.equal(new Headers(options?.headers).get('Authorization'), `Bearer ${credential}`);
   if (target.pathname.endsWith('/session/signout')) { assert.equal(options?.method, 'POST'); return Response.json({}); }
   assert.equal(target.pathname, `/api/extension/projects/${project.id}/capture-destinations/${id(5)}/review`);
+  assert.equal(target.searchParams.get('kind'), kind);
+  assert.equal(target.searchParams.get('parentId'), id(6));
   assert.equal(options?.method, 'GET'); assert.equal(options?.credentials, 'omit'); assert.equal(options?.body, undefined);
   if (scenario === 'late-credential') (local['ossie.connection'] as typeof connection).credential = 'B'.repeat(43);
   return Response.json(scenario === 'stale' ? { ...review, content: { ...review.content, revision: 8 } } : review);
@@ -86,6 +91,7 @@ if (scenario === 'setup-retry') {
   assert.deepEqual(await dispatch('captureEditorPrepare'), { ok: true, data: { hint, review } });
   assert.equal(trusted, 1); assert.equal(scripts, 2);
   assert(!JSON.stringify(session).includes(credential)); assert.equal(Object.keys(session).length, 1);
+  if (scenario === 'demo') tab.url = 'https://recording.example/target';
   assert.deepEqual(await dispatch('captureEditorReview'), { ok: true, data: { hint, review } }); assert.equal(scripts, 2);
   assert.equal(requests.length, 2);
   if (scenario === 'signout') { assert.equal((await dispatch('signout')).ok, true); assert.deepEqual(session, {}); }

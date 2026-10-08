@@ -1,9 +1,9 @@
-import { validateCaptureEditorHint, validateCaptureDestinationReview, type CaptureEditorHint, type CaptureDestinationReview } from '@ossie/shared';
+import { validateAnyCaptureEditorHint, validateCaptureDestinationReview, type AnyCaptureEditorHint, type CaptureDestinationReview } from '@ossie/shared';
 import type { CaptureEditorPreparation, CaptureEditorPreparationScope } from './capture-editor-preparation';
 export type CaptureEditorAuthority = { scope: CaptureEditorPreparationScope; credential: string; expiresAt: number };
 export type CaptureEditorBrokerPorts = { preparation: CaptureEditorPreparation; authority(): Promise<CaptureEditorAuthority>;
-  captureRecord(): Promise<unknown | null>; readHint(scope: CaptureEditorPreparationScope): Promise<CaptureEditorHint | null>;
-  review(hint: CaptureEditorHint): Promise<unknown> };
+  captureRecord(): Promise<unknown | null>; readHint(scope: CaptureEditorPreparationScope): Promise<AnyCaptureEditorHint | null>;
+  review(hint: AnyCaptureEditorHint): Promise<unknown> };
 export class CaptureEditorBrokerError extends Error {
   constructor(public status = 0) { super('The editor capture destination could not be confirmed. Review it again before recording.'); }
 }
@@ -38,7 +38,7 @@ export class CaptureEditorBroker {
     const after = await this.authority(generation);
     if (JSON.stringify(after) !== JSON.stringify(original)) throw new CaptureEditorBrokerError(403);
   }
-  private run(fromEditor: boolean): Promise<{ hint: CaptureEditorHint; review: CaptureDestinationReview } | null> {
+  private run(fromEditor: boolean): Promise<{ hint: AnyCaptureEditorHint; review: CaptureDestinationReview } | null> {
     const generation = ++this.generation;
     return this.enqueue(async () => {
       try {
@@ -46,7 +46,7 @@ export class CaptureEditorBroker {
         const raw = fromEditor ? await this.ports.readHint(original.scope) : await this.ports.preparation.read(original.scope);
         await this.fence(original, generation);
         if (raw === null) { await this.ports.preparation.clear(); await this.fence(original, generation); return null; }
-        const hint = validateCaptureEditorHint(raw, original.scope);
+        const hint = validateAnyCaptureEditorHint(raw, original.scope);
         if (!hint) throw new CaptureEditorBrokerError(422);
         const rawReview = await this.ports.review(structuredClone(hint));
         await this.fence(original, generation);
