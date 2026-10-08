@@ -4,7 +4,7 @@ import { DraftSelectedBodyEditor } from "./DraftSelectedBodyEditor";
 type SelectedBodyProps = ComponentProps<typeof DraftSelectedBodyEditor>;
 export type DemoTextNoteBodyEditorProps = Pick<
   SelectedBodyProps,
-  "body" | "onBoundary" | "onFocus" | "onUndo" | "onRedo"
+  "body" | "onBoundary" | "onFocus" | "onUndo" | "onRedo" | "onViewInteractionChange"
 > & {
   noteId: string;
   connected: boolean;
@@ -27,6 +27,7 @@ export function DemoTextNoteBodyEditor({
   onFocus,
   onUndo,
   onRedo,
+  onViewInteractionChange,
 }: DemoTextNoteBodyEditorProps) {
   const blocked = stale || disabled || !selected;
   return <>
@@ -38,6 +39,7 @@ export function DemoTextNoteBodyEditor({
       caretsEnabled={connected && !blocked}
       focusInitially={focusInitially && !blocked}
       onBoundary={onBoundary}
+      onViewInteractionChange={onViewInteractionChange}
       onFocus={focused => onFocus(focused && !blocked)}
       onUndo={() => { if (!blocked) onUndo(); }}
       onRedo={() => { if (!blocked) onRedo(); }}

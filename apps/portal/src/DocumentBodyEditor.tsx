@@ -29,6 +29,7 @@ export function DocumentBodyEditor({
   onFocus,
   onUndo,
   onRedo,
+  onViewInteractionChange,
 }: {
   fragment: Y.XmlFragment;
   awareness: Awareness | null;
@@ -43,11 +44,14 @@ export function DocumentBodyEditor({
   onUndo: () => void;
   onRedo: () => void;
   onFocus: (focused: boolean) => void;
+  onViewInteractionChange?: (active: boolean) => void;
 }) {
   const [linkOpen, setLinkOpen] = useState(false),
     [href, setHref] = useState(""),
     [error, setError] = useState("");
   const [, update] = useState(0);
+  const [composing, setComposing] = useState(false);
+  const compositionEnding = useRef(false);
   const caretGate = useRef(caretsEnabled && !disabled);
   caretGate.current = caretsEnabled && !disabled;
   const callbacks = useRef({ onBoundary, onFocus, onUndo, onRedo });
@@ -84,10 +88,23 @@ export function DocumentBodyEditor({
         callbacks.current.onBoundary();
         callbacks.current.onFocus(false);
       },
-      onTransaction: () => update((value) => value + 1),
+      onTransaction: ({ editor: currentEditor, transaction }) => {
+        update((value) => value + 1);
+        // compositionend can precede the final DOM-to-Yjs transaction. A
+        // viewport change may replace this view only after committed content.
+        if (compositionEnding.current && transaction.docChanged && transaction.getMeta("composition") !== undefined && !currentEditor.view.composing) {
+          compositionEnding.current = false; setComposing(false);
+        }
+      },
     },
     [fragment, manager, awareness, blockId, accessibleLabel],
   );
+  useEffect(() => {
+    onViewInteractionChange?.(linkOpen || composing);
+  }, [linkOpen, composing, onViewInteractionChange]);
+  useEffect(() => () => {
+    onViewInteractionChange?.(false);
+  }, [onViewInteractionChange]);
   useEffect(() => {
     editor?.setEditable(!disabled);
   }, [editor, disabled]);
@@ -108,7 +125,20 @@ export function DocumentBodyEditor({
     onBoundary();
   };
   return (
-    <div className="document-body-editor">
+    <div className="document-body-editor"
+      onCompositionStartCapture={onViewInteractionChange ? event => {
+        if (!editor?.view.dom.contains(event.target as Node)) return;
+        compositionEnding.current = false;
+        onViewInteractionChange(true);
+        setComposing(true);
+      } : undefined}
+      onCompositionEndCapture={onViewInteractionChange ? event => {
+        if (!editor?.view.dom.contains(event.target as Node)) return;
+        // Capture precedes ProseMirror's end handler and final transaction.
+        // A cancelled/no-change composition conservatively retains this
+        // presentation until selection disposal. Peer updates cannot release it.
+        compositionEnding.current = true;
+      } : undefined}>
       <h3>Body</h3>
       <div
         className="document-body-toolbar"
@@ -195,6 +225,7 @@ export function DocumentBodyEditor({
           disabled={!editor || disabled}
           aria-pressed={editor?.isActive("link") ?? false}
           onClick={() => {
+            onViewInteractionChange?.(true);
             setHref(editor?.getAttributes("link").href ?? "");
             setError("");
             setLinkOpen(true);
