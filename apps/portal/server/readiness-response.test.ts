@@ -140,3 +140,40 @@ test("late query rejection and cancellation errors do not release a still-pendin
   await expect(probe(cancelled.signal)).rejects.toThrow();
   expect(starts).toBe(1);
 });
+
+test('live media failure withholds ready without leaking paths, and a restored probe may recover', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'ossie-readiness-120-'));
+  const index = join(directory, 'index.html');
+  let mediaChecks = 0;
+  const media = async () => { mediaChecks++; throw Error('synthetic-private-storage-path'); };
+  try {
+    await writeFile(index, '<!doctype html><title>Synthetic portal</title>');
+    const failed = await readinessResponse(async () => {}, index, async () => {}, media);
+    expect(failed.status).toBe(503);
+    expect(await failed.json()).toEqual({ status: 'media_storage_unavailable' });
+    expect(mediaChecks).toBe(1);
+    const databaseDown = await readinessResponse(async () => { throw Error('private SQL'); }, index, async () => {}, media);
+    expect(await databaseDown.json()).toEqual({ status: 'database_unavailable' });
+    expect(mediaChecks).toBe(1);
+    const leaseDown = await readinessResponse(async () => {}, index, async () => { throw Error('private lease'); }, media);
+    expect(await leaseDown.json()).toEqual({ status: 'collaboration_unavailable' });
+    expect(mediaChecks).toBe(1);
+    const recovered = await readinessResponse(async () => {}, index, async () => {}, async () => {});
+    expect(recovered.status).toBe(200); expect(await recovered.json()).toEqual({ status: 'ready' });
+  } finally { await rm(directory, { recursive: true, force: true }); }
+});
+
+test('filesystem readiness shares the service deadline and late success cannot produce ready', async () => {
+  let release!: () => void, signal: AbortSignal | undefined;
+  const held = new Promise<void>(resolve => { release = resolve; });
+  const started = performance.now();
+  try {
+    const response = await readinessResponse(async () => {}, '/synthetic-private-index', async () => {}, async current => {
+      signal = current; await held;
+    });
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ status: 'media_storage_unavailable' });
+    expect(signal?.aborted).toBe(true);
+    expect(performance.now() - started).toBeLessThan(3500);
+  } finally { release(); }
+}, 5000);

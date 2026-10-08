@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { SQL } from "bun";
-import { mkdtemp, readdir, rm, stat, writeFile } from "node:fs/promises";
+import { chmod, mkdtemp, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -69,6 +69,20 @@ describe.skipIf(!configured)("actual isolated PostgreSQL startup", () => {
       const ready = await fetch(`${origin}/api/ready`, { signal: AbortSignal.timeout(4000) });
       expect(ready.status).toBe(200);
       expect(await ready.json()).toEqual({ status: "ready" });
+      // The entry must observe a media permission loss after its successful
+      // startup write probe; process liveness alone must remain independent.
+      try {
+        await chmod(mediaRoot, 0o500);
+        const unavailable = await fetch(`${origin}/api/ready`, { signal: AbortSignal.timeout(4000) });
+        expect(unavailable.status).toBe(503);
+        expect(await unavailable.json()).toEqual({ status: "media_storage_unavailable" });
+        const alive = await fetch(`${origin}/api/health`, { signal: AbortSignal.timeout(2000) });
+        expect(alive.status).toBe(200); expect(await alive.json()).toEqual({ status: "ok" });
+        expect((await stat(mediaRoot)).mode & 0o777).toBe(0o500);
+        expect(await readdir(mediaRoot)).toEqual([]);
+      } finally { await chmod(mediaRoot, 0o700); }
+      const recovered = await fetch(`${origin}/api/ready`, { signal: AbortSignal.timeout(4000) });
+      expect(recovered.status).toBe(200); expect(await recovered.json()).toEqual({ status: "ready" });
       const migrations = (await readdir(new URL("./migrations/", import.meta.url)))
         .filter(name => /^\d+.*\.sql$/.test(name)).sort();
       const ledger = await db`SELECT name FROM schema_migrations ORDER BY name`;
