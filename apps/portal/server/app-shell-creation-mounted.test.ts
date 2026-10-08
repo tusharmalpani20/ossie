@@ -34,7 +34,7 @@ async function browser(...args: string[]) {
 async function evaluate(code: string) { return JSON.parse(await browser('eval', '-b', Buffer.from(code).toString('base64'))); }
 async function click(name: string, keyboard = false) {
   const snapshot = await browser('snapshot', '-i');
-  await evaluate(`(() => {window.shellLastClick=null;document.addEventListener('click',e=>{window.shellLastClick={trusted:e.isTrusted,label:e.target.closest('button')?.textContent.trim()};},{once:true,capture:true});return true;})()`);
+  await evaluate(`(() => {window.shellLastClick=null;document.addEventListener('click',e=>{window.shellLastClick={trusted:e.isTrusted,label:e.target.closest('button')?.getAttribute('aria-label')||e.target.closest('button')?.textContent.trim()};},{once:true,capture:true});return true;})()`);
   if (keyboard) {
     const line = snapshot.split('\n').find(line => line.includes(`button ${JSON.stringify(name)}`));
     const ref = line?.match(/\[ref=(\w+)\]/)?.[1];
