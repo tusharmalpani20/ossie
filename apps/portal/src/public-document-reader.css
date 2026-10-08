@@ -1,6 +1,11 @@
 body:has(.public-document-page) { min-width:0; }
 .public-document-page { min-height: 100dvh; min-width:0; background: var(--background); color: var(--foreground); }
 .public-document-header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:1rem; padding:1rem 2rem; background:var(--surface); border-bottom:2px solid var(--border); }
+.public-document-share { min-width:0; max-width:100%; display:grid; gap:.5rem; }
+.public-document-share > button { justify-self:end; }
+.public-document-share p { font-size:.875rem; max-width:28rem; }
+.public-document-share:has(textarea) { flex-basis:100%; }
+.public-document-share textarea { width:100%; min-width:0; overflow-wrap:anywhere; }
 .public-document-page > .document-reader,.public-document-status { padding:1rem 2rem; }
 .public-document-status:empty { padding:0; }
 .public-document-unavailable { max-width:58rem; margin:6rem auto; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.5fr); gap:2rem; padding:2rem; border:2px solid var(--border); border-radius:var(--radius); background:var(--surface); box-shadow:var(--shadow); }
@@ -25,7 +30,7 @@ body:has(.public-document-page) { min-width:0; }
 .public-document-page .document-reader-toolbar progress { max-width:100%; }
 @media(max-width:700px) { .public-document-header,.public-document-page > .document-reader,.public-document-status { padding:1rem; } .public-document-unavailable { margin:2rem 1rem; padding:1rem; grid-template-columns:minmax(0,1fr); } .public-document-unavailable svg { max-width:13rem; } }
 .document-embed-viewer:has(> .document-reader) { min-height:0; }
-.document-embed-viewer .public-document-header { padding:.5rem 1rem; gap:.5rem; flex-wrap:nowrap; }
+.document-embed-viewer .public-document-header { padding:.5rem 1rem; gap:.5rem; flex-wrap:wrap; }
 .document-embed-viewer .public-document-header h1 { flex:1; min-width:0; font-size:.875rem; font-weight:700; }
 .document-embed-viewer .public-document-header a { font-size:.75rem; min-height:44px; display:flex; align-items:center; text-decoration:underline; }
 .document-embed-viewer > .document-reader { padding:.5rem 1rem; }

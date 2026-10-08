@@ -6,6 +6,7 @@ import { Brand } from './Entry';
 import { DocumentReader } from './DocumentReader';
 import { PublicDocumentReaderController, type PublicDocumentView } from './public-document-reader';
 import { PublicDocumentAnalytics } from './public-document-analytics';
+import { PublicDocumentShare } from './PublicDocumentShare';
 import './public-document-reader.css';
 
 type PreviewScope = { contentId: string; linkId: string };
@@ -72,8 +73,10 @@ function DocumentLinkViewer({path,address,preview}:{path:string;address:string;p
     const retry=()=>void controller.current?.refresh(true);
     return <main aria-label={preview?'Private Document Embed preview':'Public shared Document'} className={`public-document-page${compact?' document-embed-viewer':''}`}>
         <header className="public-document-header viewer-chrome" data-embed-chrome={chrome}>
-            <Brand />{compact&&view.payload?<h1>{view.payload.draft.title}</h1>:<span>Shared document</span>}
+            <Brand />{compact&&view.payload?<h1>{view.payload.draft.title}</h1>:!view.payload?<span>Shared document</span>:null}
             {compact&&view.payload&&<a href={address} target="_blank" rel="noopener noreferrer">{preview?'Open preview':'Open full guide'} ↗</a>}
+            {!preview&&view.payload&&<PublicDocumentShare path={path} address={address}
+                available={!view.loading&&!view.error&&!view.unavailable} onUnavailable={()=>controller.current?.markUnavailable()} />}
         </header>
         {view.payload?<>
             <div className="public-document-status" role="status">{view.error&&<><p>{view.error} The last confirmed copy remains below.</p><Button variant="neutral" onClick={retry}>Retry availability check</Button></>}</div>
