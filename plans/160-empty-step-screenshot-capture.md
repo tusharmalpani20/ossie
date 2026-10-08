@@ -1,7 +1,8 @@
 # One screenshot attached to the existing empty Step
 
-Status: proposed source-only plan; root review precedes implementation. No build,
-native permission, browser/database test or production behavior is claimed here.
+Status: shared/server preparation implemented and locally checked; end-to-end
+one-shot capture is not yet implemented. No installed native permission or
+one-shot browser/database acceptance is claimed here.
 
 ## Accepted behavior and scope
 
@@ -105,9 +106,9 @@ ports must not supply server success or claim an installed permission grant.
 Inspect desktop/390 portal and380/320 extension, explicit Return/Attach, alt/purpose,
 Cancel retention, exact lost-response Check and actor Undo/Redo. Verify original
 Step/native identities, durable History/Audit/references and immutable bytes.
-Use existing031 Doop references indexed in design-reference.md; inspect matching
-populated/empty/narrow/failure frames before UI implementation. No frames were
-changed for this source plan. Serialize owned fixtures and required `bun run check`;
+Use existing031 and additive160 Doop references indexed in design-reference.md;
+inspect matching populated/empty/narrow/failure frames before UI implementation.
+Serialize owned fixtures and required `bun run check`;
 record small local commits and limitations after root review. Do not retry the
 previously unavailable installed native permission path.
 
@@ -133,4 +134,32 @@ Root personally reviewed ten additive desktop/narrow Doop renders, indexed in
 Bearer media operation/status, capture-only031 guard, native/broker ownership,
 portal/extension UI and composed verification remain pending. No one-shot route,
 media write, acquisition or attachment is shipped by this preparation checkpoint.
-The coordinated required repository check is pending at this checkpoint.
+The coordinated required repository check69979 passed before the additions below.
+
+Independent extension-compatible saved-source target validation is implemented
+(55deb9a), preserving portal-only Draft authority and allowing unrelated Content
+revision changes. Root reviewed the source and ran the target, existing destination
+freeze and review suites: 15 tests, 349 assertions passed. Pure encoded-source
+checks do not prove real SQL/session locks.
+
+The shared optional capture attachment reference preserves exact omitted-field
+canonical bytes and the historical receipt digest (e7e2a6c). The existing server
+attachment parser explicitly refuses that reference until trusted receipt/causal
+resolution is integrated; it cannot silently ignore the prepared field. The
+bounded one-shot multipart input parser accepts an original target and actual
+PNG bytes without workflow/source/click metadata (4c88383). It uses the existing
+decoder and upload/body limits, cancels oversized/interrupted reads, and fixes
+the server filename. Bun may infer multipart File.type from filename; actual
+decoded PNG bytes establish format. Root's combined six focused suites passed
+24 tests, 206 assertions, including intended failing input/admission regressions.
+These separate commands overlap. A final required repository check remains
+pending after these additions.
+
+Backend receipt design: use a separate actor/UUID table and kind-specific status,
+with complete original scope/target/result fields or a fully stripped tombstone.
+Integrate explicit asset deletion, Content/Project purge and Project operation
+counts. A live independent one-shot acquisition must also be excluded from
+automatic workflow-expiry asset cleanup, like a manual upload; SHA reuse must not
+erase it when an unrelated workflow expires. This adds no media reference and
+must not prevent explicit deletion of an otherwise unused asset. No migration or
+receipt route is implemented at this checkpoint.
