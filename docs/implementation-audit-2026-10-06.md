@@ -371,3 +371,14 @@ cleanup/main72/latest072/lease0/no fixture schemas. Actual desktop/narrow menu
 and dialog captures were inspected against Doop. Menu Rename and fixed-footer
 focus clearance remain targets, alongside full design, mixed Crop, installed
 capture and supported release. Commits are local; the whole goal remains active.
+
+
+[Slice138](../plans/138-draft-menu-rename.md) adds Rename to the shared Draft More
+menu in `5c89353`, focusing the existing title field after menu closure. Actual
+full-App keyboard checks at desktop/narrow preserve Document selection, select
+Demo Draft details, clear bottom navigation and conserve saved SQL/media/analytics.
+Final App 6/246, Demo 2/95 and Document 1/109 pass; required check and exact cleanup
+confirm main 72/latest072, zero leases and no fixture schemas. Actual menu/focus
+captures were inspected against Doop. General fixed-footer focus clearance, full
+design/themes/devices, mixed Crop, installed capture and supported release remain.
+All commits are local and the whole goal stays active.

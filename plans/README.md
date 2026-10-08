@@ -602,3 +602,9 @@ Demo. Final App5/203, Demo2/95 and Document1/109 pass with required checks, exac
 cleanup/main72/lease0 and inspected desktop/narrow menu/dialog evidence. Menu
 Rename and fixed-footer focus clearance remain, as do full design, mixed Crop,
 installed recording and release. Local focused commits retain the active goal.
+
+[Plan138](138-draft-menu-rename.md) adds the required Rename shortcut through
+existing Document/Demo title fields. Actual full-App keyboard focus and narrow
+navigation clearance pass, with conserved data, affected Demo/Document checks,
+required check and exact cleanup/main72/lease0. Global footer focus, full design,
+mixed Crop, installed capture and supported release remain. Goal stays active.
