@@ -1,5 +1,17 @@
 # Implemented behavior
 
+[Slice148](../plans/148-explicit-server-binding.md) locally validates
+`SERVER_BIND_ADDRESS` before SQL and explicitly binds the upstream; default
+127.0.0.1 suits the same-host HTTPS proxy (`f5b45c0`). Generic invalid configuration
+refuses startup; canonical public origin remains independent. Actual final
+config/entry36/315 proves owned default/explicit IPv4 and IPv6 loopback sockets
+(`29a6b3c`). Real production PostgreSQL/nginx HTTPS/wss1/77 passes (`725b1ea`),
+with secure sessions, canonical URLs and immutable public media. Required
+check17593 passes; exact disposable database/private files/runtime cleanup
+confirms main72/latest072/lease0. Wider/container/remote layouts, firewall,
+supported platforms/package/OS failure, installed capture, mixed Crop and
+complete design/application checks remain. Commits are local; goal stays active.
+
 [Slice147](../plans/147-demo-overlay-stage-position.md) locally adds direct
 saved CTA/Highlight/Text note stage position entry via selection-relative Edit
 position, double-click or F2 (`7a14cce`, `42c290f`). Existing guarded settings,

@@ -28,6 +28,12 @@ checks pass. Capacity, retained-file availability after root replacement and
 portal-index filesystem stalls remain separate; existing maintenance can recreate
 missing roots independently.
 
+[Plan148](../plans/148-explicit-server-binding.md) validates the operator's
+`SERVER_BIND_ADDRESS` IP literal before SQL construction, defaults to127.0.0.1,
+and passes it explicitly to Bun. Canonical public origin and proxy trust remain
+independent. Actual Linux-owned socket and HTTPS/wss proxy evidence establish
+local loopback operation, not a firewall or supported container/platform recipe.
+
 Startup configuration in [slice089](../plans/089-startup-configuration.md) validates production database/public-origin requirements and existing media configuration before connecting/migrating. Canonical root origin is shared by API/collaboration; development retains optional database and explicit loopback HTTP. Database-dependent media verification remains after migration. Synthetic actual-entry tests prove invalid configuration fails before SQL construction and no-database development stays unready. Actual isolated PostgreSQL entry acceptance now verifies all71 migrations, private media write/remove probes and health/readiness responses, and refuses a non-directory media root before listening. Ongoing disk health, deployed proxy/TLS and supported release readiness remain separate.
 
 Ossie is one Git repository and one Bun workspace. The portal and browser extension are React applications built with Vite. The portal's production assets and its secure HTTP routes are served by `Bun.serve`, without a separate Fastify service.

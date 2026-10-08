@@ -15,7 +15,8 @@ acceptance runs nginx foreground as the current unprivileged user, with an owned
 
 Configure the Bun process using a protected operator-managed environment file:
 `NODE_ENV=production`, `DATABASE_URL`, HTTPS origin-only `PUBLIC_BASE_URL`,
-`MEDIA_ROOT` and `PORT`. The synthetic example values are in
+`MEDIA_ROOT` and `PORT`. `SERVER_BIND_ADDRESS` defaults to `127.0.0.1` for this
+same-host proxy; it accepts an IPv4 or unbracketed IPv6 literal. The synthetic example values are in
 [.env.example](../.env.example); never copy private development credentials into
 Git. Build with `bun run build`, then run
 `bun --env-file=/private/operator/ossie.env run start`. Normal startup applies
@@ -25,10 +26,11 @@ schema or assume an older binary can read a newer schema. Back up database and
 media together before upgrades; see the separate stopped-source restore proof
 in [plan112](../plans/112-local-backup-restore-acceptance.md).
 
-Keep the Bun HTTP port inaccessible to untrusted networks. The current entry
-does not set a loopback-only hostname; testing a loopback nginx endpoint does
-not prove upstream network isolation. Arrange that boundary in the deployment
-environment. This reference does not modify a firewall or choose privileged
+The Bun entry now binds loopback by default; [plan148](../plans/148-explicit-server-binding.md)
+verifies its actual owned kernel socket and HTTPS/wss forwarding. A proxy in a
+separate container or host needs an explicit reachable `SERVER_BIND_ADDRESS`
+and an appropriate deployment network boundary. Binding does not configure a
+firewall or establish complete network isolation. This reference does not choose privileged
 port binding, service supervision, certificate issuance or rotation policy.
 
 The proxy preserves Host and explicitly forwards WebSocket Upgrade/Connection
@@ -41,8 +43,8 @@ application's `MEDIA_MAX_FILE_BYTES` when changing that deployment limit.
 For a local trusted certificate check, use
 `curl --cacert /private/operator/test-ca.pem https://127.0.0.1:8443/api/ready`
 after substituting the actual listener. `/api/health` reports liveness;
-`/api/ready` checks database, current collaboration ownership and built portal
-index. [Plan117](../plans/117-database-outage-readiness.md) verifies that lost
+`/api/ready` checks database, current collaboration ownership, media root and
+manifest-declared built portal dependencies. [Plan117](../plans/117-database-outage-readiness.md) verifies that lost
 ownership stays unready after database recovery until Bun restarts. Neither
 endpoint establishes complete release readiness. The HTTPS acceptance explicitly trusts only its ephemeral CA for
 HTTP and wss and requires hostname/certificate verification; default trust

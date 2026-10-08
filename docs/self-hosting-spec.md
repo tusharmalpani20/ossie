@@ -9,6 +9,7 @@ Configuration belongs to the installation, not an Organization theme or Project.
 | Setting | Purpose and validation | User-facing safe status |
 | --- | --- | --- |
 | Public base URL | Absolute HTTPS origin used for sign-in callbacks, shared Links, Embed code, and extension discovery; localhost exception for development | Origin only; valid/invalid/mismatch with request host |
+| Server bind address | `SERVER_BIND_ADDRESS`, default `127.0.0.1`; explicit IPv4 or unbracketed IPv6 literal for the Bun upstream; validated before SQL | Installation configuration only; no tenant status surface |
 | Database URL | PostgreSQL connection and migration target | Connected, migration pending, unreachable; never reveal credentials |
 | Local media root | Durable directory for Project Media Assets and generated output | Writable, low space, full, unavailable; do not reveal private paths to tenant users |
 | Session credential handling | Opaque database-backed login sessions use independent fully random credentials; invitation and extension one-time codes also use random expiring credentials. A stable environment signing secret is needed only if another signed payload is later introduced. | Future diagnostics may show configuration state without revealing credentials; no scheduled rotation UI now. |
@@ -52,8 +53,8 @@ Startup's write/sync/remove remains separate. Actual non-root permissions and
 production-entry loss/restoration pass35/234 plus1/29; required checks pass.
 This cannot guarantee free capacity or future writes; complete asset availability,
 actual full disks/readonly mounts/network filesystem stalls remain unverified.
-Existing maintenance may independently recreate a missing root. Portal-index
-inspection remains outside the dependency deadline. No operator UI is supplied.
+Existing maintenance may independently recreate a missing root. Plan146 below adds portal artifact
+inspection to the dependency deadline. No operator UI is supplied.
 
 [Plan146](../plans/146-portal-build-readiness.md) now additionally checks the
 built portal under the same3s readiness deadline after SQL, collaboration and
@@ -68,6 +69,18 @@ settlement after expiry. Actual built-output10/148 and focused14/111 checks pass
 with required workspace check. This is availability, not a file-integrity or atomic
 deployment check; copied public files, OS filesystem stalls/capacity and the
 broader supported-platform/TLS/installation gates remain.
+
+[Plan148](../plans/148-explicit-server-binding.md) makes the Bun upstream binding
+explicit through `SERVER_BIND_ADDRESS`. Absence defaults to IPv4 loopback for the
+same-host proxy. Supplied values must be IP literals: blank, hostname, URL, port,
+bracketed IPv6 and zone-identifier values fail generically before SQL construction
+or migration. Wider addresses are explicit operator choices; a separate-container
+or remote proxy needs a suitable reachable address and deployment network policy.
+`PUBLIC_BASE_URL` remains the independent canonical HTTPS origin. The startup log
+reports the actual listener URL. Linux-owned kernel sockets establish actual
+default/explicit IPv4 and IPv6 loopback binding; actual production PostgreSQL/nginx
+HTTPS and authenticated wss forwarding pass. This is one local configuration,
+not a firewall, container, DNS or supported-platform/deployment proof.
 
 ## Implemented Document export runtime
 

@@ -1,5 +1,12 @@
 # Plans
 
+[Plan148](148-explicit-server-binding.md) locally validates/applies an explicit
+Bun upstream address, default loopback. Actual owned IPv4/IPv6 listeners and
+configuration36/315 plus production/nginx HTTPS/wss1/77 pass, with required
+check17593 and exact disposable/main72/lease0 cleanup. Wider network layouts,
+platform/package/OS/capture/Crop/design acceptance remain; commits are local and
+the whole goal stays active.
+
 [Plan147](147-demo-overlay-stage-position.md) locally adds guarded rectangular
 Overlay stage position editing with scoped visible focus return. Full Demo10/705
 and final affected2/376 pass; native pointer/keyboard handles at1280/390/320 and
