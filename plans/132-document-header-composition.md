@@ -29,4 +29,43 @@ This improves composition; full App branding/navigation, overflow actions,
 compact inline field presentation and broader theme/zoom/touch remain separate
 requirements rather than claimed by this bounded editor fixture.
 
-Status: native regression and implementation pending.
+Status: implemented locally in28d7292; native regression in e5d529d. The header
+uses the current authored title, preserving its full accessible text and title
+attribute when visually truncated. A presentation-only Untitled Document fallback
+keeps an empty/whitespace title's focus target named; saved data stays unchanged.
+Action, proposal, Undo/Redo and reconnect guards remain in the coordinator.
+
+Meaningful RED80928 found actual Edit Document instead of durable Saved title.
+Initial full90651 had9pass/2fail/500: header/reconnect and other cases passed,
+but nearest-scroll restoration put correct repair targets at fractional viewport
+edges (empty first Text bottom844.125 in844). Strict visibility assertions were
+retained. Local210ae42 centers selected-heading and publication-repair focus,
+leaving room for fractional rounding rather than relaxing acceptance.
+
+Final full69730 passes all11/575 in73.57s on final source/assets, log
+/tmp/ossie-document-header-132-focus-final.log. Header measures129.21875 desktop
+and382.75 narrow in the isolated five-action fixture. Authored heading, integrated
+save/presence/UndoRedo, visible44px non-overlapping actions and native History/
+Reconnect focus pass with write-free SQL/media conservation. Earlier duplication,
+media Retry/actual Member removal, metadata, canvas/creation, cover/Step/empty/
+supporting repair, inline invalid/saves and retired-response cases pass together.
+The Member case exercises actual native Retry. The earlier failed full run is
+recorded in /tmp/ossie-document-header-132-native-full.log.
+
+Required checks62604/51914 pass before centered focus; final99751 passes after it,
+log /tmp/ossie-document-header-132-focus-check.log, existing Vite chunk warning
+only. Final evidence /tmp/ossie-block-duplicate-evidence-125-nWWmrn was personally
+inspected by root for desktop/narrow header, actual outage/recovery, invalid labels,
+empty repair and cover sheet; actual Doop reference screenshots were inspected.
+Selected h2 now top410.125/bottom434.125; empty Text action top580.125/bottom624.125
+at390, both fully visible. Owned browser/services/schema/storage are cleaned;
+independent /tmp/ossie-document-header-132-main-final.log confirms main72/latest072,
+lease0/schemas0. Unrelated shared test edits remain untouched.
+
+This improves hierarchy and removes redundant framing, but remains taller than
+Doop at narrow widths because actions are direct and inline fields retain full
+form anatomy. Full App branding/navigation, permission-dependent duplicate/delete
+actions in actual shell, overflow, compact inline fields, long-title/blank-fallback
+native acceptance and broader theme/zoom/touch remain required. Crop/installed
+extension/release work remains. The full goal stays active with local commits;
+no deployment or overall completion percentage is established.

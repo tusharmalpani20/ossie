@@ -555,3 +555,11 @@ checks, final workspace check and cleanup/main72/lease0 pass. Equivalent test
 cleanup factoring resolves the final TypeScript narrowing error.
 Full App/same-mounted scope/room races, Crop, installed recording and release
 remain. All commits are local and the full goal continues.
+
+[Plan132](132-document-header-composition.md) gives Document its authored heading
+and one compact save/presence/actor-history header. Native header RED and full
+regression found fractional edge clipping; centered Dialog repair focus fixes it
+without relaxing visibility. Final all11/575 and required checks pass, with exact
+cleanup/main72/lease0. Actual desktop/narrow/outage/recovery/invalid/empty renders
+were compared with actual Doop. Full App/overflow/compact fields/theme/device,
+Crop/installed recording and release remain. All commits stay local.

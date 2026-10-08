@@ -303,3 +303,13 @@ owned cleanup and main72/latest072/lease0/schemas0 pass. Production checks pass;
 final checks pass after equivalent test cleanup factoring in41e5d90. Broader
 App/scope/room/Doop/Crop/
 installed recording and release acceptance remain.
+
+Plan132 locally implements authored Document identity and compact header in
+28d7292, centered repair focus in210ae42 and native regression in e5d529d. Final
+all11/575 passes on final assets/source, including prior media lifetime/cleanup
+and actual-authority cases. Required checks and exact cleanup/main72/latest072/
+lease0 pass. Strict viewport assertions caught fractional edge clipping and were
+preserved through the correction. Root inspected actual Doop and runtime desktop/
+narrow/outage/recovery/invalid/empty/cover-sheet evidence. The five-action fixture
+does not prove full App permission-dependent controls, overflow, compact inline
+fields or all-theme/device/release acceptance; these remain unfinished.

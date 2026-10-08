@@ -1227,3 +1227,16 @@ helper corrected TypeScript narrowing.
 This is bounded editor lifetime proof, not full App routing or all same-mounted
 scope/room races. Compact Doop alignment, Crop, installed recording and release
 remain unfinished; the full goal continues with local commits.
+
+Plan132 now uses the authored Document title and one header for save status,
+presence and actor history, removing the generic writing banner and separate
+presence card. Local28d7292, centered focus210ae42 and native e5d529d pass final
+all11/575 and required checks. Full editor regression covers prior duplication,
+media/access, metadata, recovery, canvas/creation, publication repair, inline
+labels and retired authority checks together. Actual populated header measures
+129px desktop/383px narrow in its five-action fixture. Strict focus visibility
+exposed fractional edge clipping; centering fixes it. Root inspected Doop and
+actual desktop/narrow/outage/recovery/invalid/empty/sheet renders; exact cleanup
+and main72/latest072/lease0/schemas0 pass. Full App, optional permission-dependent
+actions, overflow/compact fields and broader theme/device/authority/release work
+remain. This is local verified progress, not full visual alignment or deployment.
