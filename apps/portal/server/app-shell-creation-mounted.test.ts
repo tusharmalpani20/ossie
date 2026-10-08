@@ -1,0 +1,224 @@
+import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { resolve } from 'node:path';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { decodeDraft } from '@ossie/shared';
+import { createHttpFixture, type Client } from './http-test-fixture';
+import { createCollaboration } from './collaboration';
+import { createApi } from './api';
+
+// Opt-in full production App acceptance; build portal before running.
+// OSSIE_BROWSER_ACCEPTANCE=1 bun --env-file=.env.local test apps/portal/server/app-shell-creation-mounted.test.ts
+// Browser-only one-shot faults cover both a POST before HTTP and a lost actual
+// committed acknowledgement. All status/creation/authority uses real SQL/HTTP.
+const enabled = Bun.env.OSSIE_BROWSER_ACCEPTANCE === '1';
+const native = enabled ? test : test.skip;
+const session = `ossie-app-shell-${crypto.randomUUID().slice(0, 8)}`;
+let root: string, fixture: ReturnType<typeof createHttpFixture>;
+let service: Awaited<ReturnType<typeof createCollaboration>>;
+let server: ReturnType<typeof Bun.serve>, auth: Client;
+let owner: Awaited<ReturnType<typeof fixture.signup>>, member: typeof owner;
+let projectId: string, organizationId: string;
+
+async function browser(...args: string[]) {
+  const process = Bun.spawn(['agent-browser', '--session', session, ...args], { stdout: 'pipe', stderr: 'pipe' });
+  const [out, err, code] = await Promise.all([new Response(process.stdout).text(), new Response(process.stderr).text(), process.exited]);
+  if (code) throw new Error(`Browser ${args[0]} failed: ${err || out}`);
+  return out;
+}
+async function evaluate(code: string) { return JSON.parse(await browser('eval', '-b', Buffer.from(code).toString('base64'))); }
+async function click(name: string, keyboard = false) {
+  const snapshot = await browser('snapshot', '-i');
+  await evaluate(`(() => {window.shellLastClick=null;document.addEventListener('click',e=>{window.shellLastClick={trusted:e.isTrusted,label:e.target.closest('button')?.textContent.trim()};},{once:true,capture:true});return true;})()`);
+  if (keyboard) {
+    const line = snapshot.split('\n').find(line => line.includes(`button ${JSON.stringify(name)}`));
+    const ref = line?.match(/\[ref=(\w+)\]/)?.[1];
+    if (!ref) throw new Error(`Snapshot has no ${name} button.`);
+    await browser('focus', `@${ref}`); await browser('press', 'Enter');
+  } else await browser('find', 'role', 'button', 'click', '--name', name, '--exact');
+  const event = await evaluate('window.shellLastClick');
+  console.info('Native shell action', name, JSON.stringify(event));
+  expect(event).toEqual({ trusted: true, label: name });
+}
+async function fill(label: string, value: string) { await browser('snapshot', '-i'); await browser('find', 'label', label, 'fill', value); }
+async function waitText(text: string, phase: string) {
+  try { await browser('wait', '--text', text); } catch (error) {
+    await browser('screenshot', `/tmp/${session}-${phase}-failed.png`, '--full');
+    await Bun.write(`/tmp/${session}-${phase}-failed.json`, JSON.stringify(await evaluate('({url:location.href,text:document.body.innerText,reads:window.shellReads})'), null, 2));
+    throw error;
+  }
+}
+async function widths(phase: string) {
+  for (const [w, h, name] of [[1280, 800, 'desktop'], [390, 844, 'narrow']] as const) {
+    await browser('set', 'viewport', String(w), String(h));
+    await browser('screenshot', `/tmp/${session}-${phase}-${name}.png`, '--full');
+    expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
+  }
+  await browser('set', 'viewport', '1280', '800');
+}
+const key = (actor: string, kind: 'document' | 'demo') => `ossie:content-create:${actor}:${projectId}:${kind}`;
+async function open(path: string, client = owner.client) {
+  auth = client;
+  await browser('open', `${server.url.origin}/__auth`);
+  await browser('open', `${server.url.origin}${path}`);
+}
+async function waitEditor(kind: 'document' | 'demo') {
+  // A saved inspection view offers Edit Document/Demo; successful creation must
+  // instead enter the connected, live editor directly.
+  await waitText('All changes saved', `${kind}-editor`);
+  const heading = kind === 'document' ? 'Edit Document' : 'Edit Demo';
+  await browser('wait', '--fn', `document.activeElement?.tagName==='H1' && document.activeElement.textContent.trim()===${JSON.stringify(heading)}`);
+  expect(await evaluate('document.activeElement.textContent.trim()')).toBe(heading);
+  expect(await evaluate(`new URLSearchParams(location.search).get('contentEdit')`)).toBe('1');
+  expect(await evaluate(`['history','historyPreview','demoPreview','documentsStatus','demosStatus'].some(k=>new URLSearchParams(location.search).has(k))`)).toBe(false);
+  expect(await evaluate(`Array.from(document.querySelectorAll('button')).some(b=>b.textContent.trim()==='Edit ${kind === 'document' ? 'Document' : 'Demo'}')`)).toBe(false);
+}
+async function installedFault(path: string, afterCommit = false) {
+  await evaluate(`(() => {
+    const real=window.fetch.bind(window); window.shellRequests=[]; let stop=true;
+    window.fetch=async(input,init)=>{
+      const url=new URL(typeof input==='string'?input:input.url,location.href);
+      if(url.pathname===${JSON.stringify(path)} && init?.method==='POST'){
+        const body=JSON.parse(init.body); window.shellRequests.push(body);
+        if(stop){stop=false;
+          if(${afterCommit}){const response=await real(input,init);if(!response.ok)return response;await response.arrayBuffer();}
+          throw new TypeError('Synthetic creation transport interruption');}
+      }
+      return real(input,init);
+    }; return true;
+  })()`);
+}
+async function durable(id: string, kind: 'document' | 'demo', title: string, operationId: string, actor = owner.userId) {
+  const c = (await fixture.db`SELECT id::text,kind,title,generation,revision FROM contents WHERE id=${id}`)[0];
+  expect(c).toMatchObject({ id, kind, title, generation: 1, revision: 1 });
+  const d = (await fixture.db`SELECT encoded_state,projection FROM content_drafts WHERE content_id=${id}`)[0];
+  const draft = decodeDraft(new Uint8Array(d.encoded_state));
+  expect(draft).toEqual(d.projection); expect(draft.kind).toBe(kind); expect(draft.title).toBe(title);
+  if (draft.kind === 'document') { expect(draft.sections).toHaveLength(1); expect(draft.sections[0]!.blocks).toEqual([]); }
+  else { expect(draft.chapters).toHaveLength(1); expect(draft.chapters[0]!.screens).toEqual([]); }
+  const history = await fixture.db`SELECT actor_id::text,audit_event_id::text,generation,revision,encoded_state,projection FROM content_history WHERE content_id=${id}`;
+  expect(history).toHaveLength(1); expect(history[0]).toMatchObject({ actor_id: actor, generation: 1, revision: 1, projection: d.projection });
+  expect(Buffer.from(history[0].encoded_state)).toEqual(Buffer.from(d.encoded_state));
+  const audits = await fixture.db`SELECT id::text,actor_id::text,operation,summary FROM audit_events WHERE target_id=${id}`;
+  expect(audits).toHaveLength(1); expect(audits[0]).toMatchObject({ id: history[0].audit_event_id, actor_id: actor, operation: 'content.draft.created', summary: { kind, source: 'blank', generation: 1, revision: 1 } });
+  const operations = await fixture.db`SELECT operation_id,content_id::text FROM content_create_operations WHERE actor_id=${actor} AND operation_id=${operationId}`;
+  expect(operations).toEqual([{ operation_id: operationId, content_id: id }]);
+  const media = await fixture.db`SELECT asset_id FROM media_references WHERE reference_id=${id}`;
+  expect(media).toEqual([]);
+}
+beforeAll(async () => {
+  if (!enabled) return;
+  const url = new URL(Bun.env.DATABASE_URL ?? 'http://missing');
+  if (url.hostname !== '127.0.0.1' || url.port !== '5432' || url.pathname !== '/ossie_rebuild') throw new Error('Use only the approved local acceptance database.');
+  root = await mkdtemp('/tmp/ossie-app-shell-115-');
+  fixture = createHttpFixture({ storageRoot: root }, { schemaPrefix: 'ossie_app_shell' });
+  await fixture.setup();
+  owner = await fixture.signup('shell-owner'); organizationId = await fixture.organization(owner.client, 'shell-organization');
+  const created = await fixture.request(`/api/organizations/${organizationId}/projects`, owner.client, { name: 'Shell acceptance Project', slug: 'shell-project' });
+  expect(created.status).toBe(201); projectId = created.data.project.id;
+  member = await fixture.signup('shell-member');
+  await fixture.db`INSERT INTO organization_memberships(organization_id,user_id,role) VALUES(${organizationId},${member.userId},'member')`;
+  expect((await fixture.request(`/api/projects/${projectId}/members`, owner.client, { userId: member.userId })).status).toBe(200);
+  expect((await fixture.request('/api/organizations/select', member.client, { organizationId })).status).toBe(200);
+  let api: ReturnType<typeof createApi>;
+  const websocket = { open: (...args: any[]) => (service.adapter.websocket.open as any)(...args), message: (...args: any[]) => (service.adapter.websocket.message as any)(...args), close: (...args: any[]) => (service.adapter.websocket.close as any)(...args) };
+  const dist = resolve('apps/portal/dist');
+  if (!await Bun.file(`${dist}/index.html`).exists()) throw new Error('Build portal before this acceptance test.');
+  server = Bun.serve({ hostname: '127.0.0.1', port: 0, websocket, fetch(req, listener) {
+    const path = new URL(req.url).pathname;
+    if (path === '/__auth') return new Response('Synthetic acceptance session installed.', { headers: { 'Set-Cookie': `${auth.cookie}; Path=/; HttpOnly; SameSite=Lax` } });
+    if (path.startsWith('/api/collaboration/')) return service.adapter.handleUpgrade(req, listener);
+    if (path.startsWith('/api/')) return api(req);
+    if (/^\/(assets|brand)\/[a-zA-Z0-9_.-]+$/.test(path)) return new Response(Bun.file(`${dist}${path}`));
+    return new Response(Bun.file(`${dist}/index.html`), { headers: { 'Content-Type': 'text/html' } });
+  } });
+  service = await createCollaboration(fixture.db, server.url.origin, { storageRoot: root });
+  api = createApi(fixture.db, server.url.origin, { storageRoot: root }, service);
+});
+afterAll(async () => {
+  if (!enabled) return;
+  try { await browser('close'); } finally {
+    try { await service?.close(); } finally {
+      server?.stop(true);
+      try { await fixture?.teardown(); } finally { if (root) await rm(root, { recursive: true, force: true }); }
+    }
+  }
+  console.info('App shell fixture closed', JSON.stringify({ schema: fixture?.schema, root, session }));
+});
+
+native('full App: Overview creation, precommit absence and same-operation retry enter the Document editor', async () => {
+  await open(`/projects/${projectId}?documentsStatus=deleted&history=1&historyPreview=obsolete&demoPreview=1&contentEdit=1`); await browser('wait', '--text', 'Make your first guide');
+  await widths('overview-empty');
+  await click('New blank Document'); await fill('Title', 'Overview recovery Document'); await fill('Summary', 'Retained only in this page');
+  await installedFault(`/api/projects/${projectId}/contents`); await click('Create Document');
+  await waitText('Creation is unconfirmed', 'document-unknown');
+  const proposal = (await evaluate('window.shellRequests'))[0];
+  expect(await evaluate(`sessionStorage.getItem(${JSON.stringify(key(owner.userId, 'document'))})`)).toBe(proposal.operationId);
+  const before = await fixture.db`SELECT id FROM contents`;
+  expect(before).toEqual([]);
+  expect(await evaluate(`Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()==='Cancel').disabled`)).toBe(true);
+  await widths('document-unknown'); await click('Check creation status', true);
+  await waitText('No Draft was created by this attempt. Retry the same creation', 'document-absence');
+  expect(await evaluate(`document.getElementById('content-title').value`)).toBe(proposal.title);
+  await click('Retry creation', true);
+  await browser('wait', '--fn', "new URLSearchParams(location.search).has('contentId')");
+  const id = await evaluate("new URLSearchParams(location.search).get('contentId')");
+  await durable(id, 'document', proposal.title, proposal.operationId);
+  expect(await evaluate('window.shellRequests')).toEqual([proposal, proposal]);
+  await waitEditor('document');
+  await widths('document-created');
+  await Bun.write(`/tmp/${session}-document-created-dom.json`, JSON.stringify(await evaluate("({url:location.href,text:document.body.innerText})"), null, 2));
+  // Recents retain saved-inspection semantics even after stale recovery flags.
+  await open(`/projects/${projectId}?documentsStatus=deleted&history=1&historyPreview=obsolete&demoPreview=1&contentEdit=1`);
+  await browser('wait', '--text', proposal.title); await browser('snapshot', '-i');
+  await browser('find', 'text', proposal.title, 'click', '--exact');
+  await browser('wait', '--text', 'You are inspecting the saved Draft. Open the editor to work together.');
+  expect(await evaluate(`['contentEdit','history','historyPreview','demoPreview','documentsStatus'].some(k=>new URLSearchParams(location.search).has(k))`)).toBe(false);
+  expect(await evaluate("new URLSearchParams(location.search).get('contentId')")).toBe(id);
+  await widths('document-recent-inspection');
+}, 120000);
+
+native('full App: cold absent Demo UUID requires status before explicit fresh creation', async () => {
+  await open(`/projects/${projectId}?view=demos`); await browser('wait', '--text', 'New blank Demo');
+  const absent = crypto.randomUUID(), storage = key(owner.userId, 'demo');
+  await evaluate(`sessionStorage.setItem(${JSON.stringify(storage)},${JSON.stringify(absent)}); true`);
+  await browser('open', `${server.url.origin}/__auth`);
+  await browser('open', `${server.url.origin}/projects/${projectId}?view=demos`);
+  await browser('wait', '--text', 'Check Draft creation'); await widths('demo-cold-unknown');
+  expect(await evaluate(`document.querySelector('#content-title')===null`)).toBe(true);
+  await evaluate(`(() => {const real=fetch.bind(window);window.shellReads=[];window.fetch=async(input,init)=>{const r=await real(input,init);if(new URL(input,location.href).pathname.includes('/content-operations/'))window.shellReads.push({status:r.status,body:await r.clone().json()});return r;};return true;})()`);
+  await click('Check creation status', true); await waitText('No Draft was created by this attempt. You can start a new blank Draft.', 'demo-cold-absence');
+  expect(await evaluate(`sessionStorage.getItem(${JSON.stringify(storage)})`)).toBeNull();
+  await fill('Title', 'Cold recovered Demo');
+  // Log real submission without interrupting it.
+  await evaluate(`(() => { const real=fetch.bind(window); window.demoPosts=[]; window.fetch=(input,init)=>{if(init?.method==='POST'&&new URL(input,location.href).pathname===${JSON.stringify(`/api/projects/${projectId}/contents`)})window.demoPosts.push(JSON.parse(init.body));return real(input,init);}; return true; })()`);
+  await click('Create Demo', true); await browser('wait', '--fn', "new URLSearchParams(location.search).has('contentId')");
+  const id = await evaluate("new URLSearchParams(location.search).get('contentId')"), posts = await evaluate('window.demoPosts');
+  expect(posts).toHaveLength(1); expect(posts[0].operationId).not.toBe(absent);
+  await durable(id, 'demo', 'Cold recovered Demo', posts[0].operationId);
+  await waitEditor('demo'); await widths('demo-created');
+}, 120000);
+
+native('full App: actual membership loss during unknown creation clears private context and stored attempt', async () => {
+  await open(`/projects/${projectId}`, member.client); await browser('wait', '--text', 'New blank Document');
+  await click('New blank Document'); await fill('Title', 'Member private proposal');
+  await installedFault(`/api/projects/${projectId}/contents`, true); await click('Create Document'); await browser('wait', '--text', 'Creation is unconfirmed');
+  const proposal = (await evaluate('window.shellRequests'))[0];
+  const committed = await fixture.db`SELECT content_id::text FROM content_create_operations WHERE actor_id=${member.userId} AND operation_id=${proposal.operationId}`;
+  expect(committed).toHaveLength(1);
+  const id = committed[0].content_id as string;
+  await durable(id, 'document', 'Member private proposal', proposal.operationId, member.userId);
+  expect((await fixture.request(`/api/projects/${projectId}/members/${member.userId}/remove`, owner.client, {})).status).toBe(200);
+  await click('Check creation status', true); await browser('wait', '--text', 'This Project is unavailable');
+  await browser('wait', '--fn', "document.activeElement?.textContent==='Back to Projects'");
+  expect(await evaluate(`sessionStorage.getItem(${JSON.stringify(key(member.userId, 'document'))})`)).toBeNull();
+  const text = await evaluate('document.body.innerText');
+  for (const hidden of ['Shell acceptance Project', 'shell-organization', 'Member private proposal', 'Overview recovery Document', 'Cold recovered Demo']) expect(text.includes(hidden)).toBe(false);
+  expect(await evaluate('document.querySelectorAll("[role=dialog]").length')).toBe(0);
+  expect(await evaluate('window.shellRequests')).toHaveLength(1);
+  const operations = await fixture.db`SELECT operation_id FROM content_create_operations WHERE actor_id=${member.userId}`;
+  const contents = await fixture.db`SELECT id FROM contents WHERE creator_id=${member.userId}`;
+  expect(operations).toEqual([{ operation_id: proposal.operationId }]); expect(contents).toHaveLength(1);
+  expect((await fixture.request(`/api/projects/${projectId}/content-operations/${proposal.operationId}`, member.client)).status).toBe(404);
+  await durable(id, 'document', 'Member private proposal', proposal.operationId, member.userId);
+  await widths('member-denied');
+}, 120000);
