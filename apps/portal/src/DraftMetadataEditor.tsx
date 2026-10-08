@@ -1,4 +1,4 @@
-import { useId, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { Button } from "@ossie/ui/components/button";
 import { Field, fieldDescription } from "@ossie/ui/components/field";
 import { Input } from "@ossie/ui/components/input";
@@ -7,11 +7,16 @@ import type { DraftMetadataReview } from "./draft-metadata-actions";
 import { sameMetadataReview, type useDraftMetadata } from "./useDraftMetadata";
 import "./draft-metadata.css";
 
-export function DraftMetadataEditor({ saved, metadata, disabled }: {
-  saved: DraftMetadataReview | null; metadata: ReturnType<typeof useDraftMetadata>; disabled: boolean;
+export function DraftMetadataEditor({ saved, metadata, disabled, focusInitially = false }: {
+  saved: DraftMetadataReview | null; metadata: ReturnType<typeof useDraftMetadata>; disabled: boolean; focusInitially?: boolean;
 }) {
   const id = useId(), language = useRef<HTMLInputElement>(null), tags = useRef<HTMLTextAreaElement>(null);
   const proposal = metadata.proposal;
+  // Reopening a retained proposal focuses its field once, without moving focus
+  // back to Language when the author subsequently types in Tags.
+  useEffect(() => {
+    if (focusInitially && metadata.isCurrentScope() && !language.current?.disabled) language.current?.focus();
+  }, []);
   // Room/access loss must not leave private labels visible in this independent panel.
   if (!saved) return <section className="draft-metadata-editor workspace-card"><h2>Document metadata</h2><p>Metadata is unavailable until the authorized Draft is ready.</p></section>;
   const stale = !!proposal && !sameMetadataReview(proposal.review, saved);

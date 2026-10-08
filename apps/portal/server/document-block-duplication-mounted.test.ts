@@ -419,6 +419,75 @@ nativeTest('a real missing owned original retains review without writes and nati
  finally { try { if (missing) await rename(displaced, s.image.path); } finally { await peer.close(); } }
 }, 90000);
 
+nativeTest('Document metadata follows Draft details and retained proposals survive native block selection', async () => {
+ const s = await setup('metadata-context-126'), peer = connect(s.peer.client, s.id);
+ const before = await conserved(s.id, s.projectId), source = (await durable(s.id)).draft.sections[0]!.blocks[0]!;
+ const initialPin = await pin(s.id, s.projectId);
+ const noMetadataForm = "document.querySelector('.draft-metadata-editor')===null&&!Array.from(document.querySelectorAll('label')).some(label=>['Language','Tags'].includes(label.textContent.trim()))";
+ async function details() {
+  if (await evaluate('innerWidth<768')) await click('Open Contents');
+  await click('Draft details');
+  await browser('wait', '--fn', "document.querySelector('input[id$=\"-locale\"]')!==null");
+ }
+ async function field(label: string, value: string) {
+  await browser('snapshot', '-i'); await browser('find', 'label', label, 'fill', value);
+ }
+ async function reviewByKeyboard() {
+  const line = (await browser('snapshot', '-i')).split('\n').find(value => value.includes('button "Review metadata proposal"'));
+  const ref = line?.match(/\[ref=(\w+)\]/)?.[1];
+  if (!ref) throw Error('Current Review metadata proposal control is unavailable');
+  await browser('focus', `@${ref}`); await browser('press', 'Enter');
+  await browser('wait', '--fn', "document.activeElement?.matches('input[id$=\"-locale\"]')===true");
+  expect(await evaluate('document.activeElement.labels[0].textContent.trim()')).toBe('Language');
+  expect(await evaluate('document.activeElement.value')).toBe('hi-IN');
+  expect(await evaluate("document.querySelector('.draft-metadata-editor textarea').value")).toBe('भारत\nLiteral <tag>');
+  expect(await evaluate("(()=>{const r=document.activeElement.getBoundingClientRect();return r.width>0&&r.height>0&&r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight})()")).toBe(true);
+ }
+ try {
+  await peer.ready();
+  mount = { receipt: (await fixture.request(`/api/contents/${s.id}`, s.actor.client)).data, actorId: s.actor.userId, cookie: s.actor.client.cookie };
+  await browser('set', 'viewport', '1280', '800'); await browser('open', `${server.url.origin}/mount`); await saved();
+  // Keep initial selection unchanged; test the ordinary native block choice.
+  await selectSource(source); expect(await evaluate(noMetadataForm)).toBe(true);
+  await capture('metadata-step-pristine'); await details();
+  await field('Language', 'hi-IN'); await field('Tags', 'भारत\nLiteral <tag>');
+  expect(await conserved(s.id, s.projectId)).toEqual(before);
+  await selectSource(source); expect(await evaluate(noMetadataForm)).toBe(true);
+  await browser('wait', '--text', 'Unapplied metadata · Not saved');
+  expect(await evaluate("Array.from(document.querySelectorAll('button')).find(button=>button.textContent.trim()==='Document history').disabled")).toBe(true);
+  await capture('metadata-step-proposal');
+  await reviewByKeyboard(); await capture('metadata-details-proposal');
+  await browser('set', 'viewport', '390', '844'); await selectSource(source);
+  expect(await evaluate(noMetadataForm)).toBe(true); await reviewByKeyboard();
+  expect(await conserved(s.id, s.projectId)).toEqual(before);
+  await click('Apply metadata'); await saved();
+  await waitFor(() => (canonical(peer.doc) as DocumentDraft).locale === 'hi-IN', 'contextual metadata Apply fanout');
+  const applied = await pin(s.id, s.projectId);
+  expect(applied).toEqual({ revision: initialPin.revision + 1, project: initialPin.project + 1, history: initialPin.history + 1, audit: initialPin.audit + 1 });
+  expect((await durable(s.id)).draft).toMatchObject({ locale: 'hi-IN', tags: ['भारत', 'Literal <tag>'] });
+  const event = (await fixture.db`SELECT h.projection,a.actor_id::text,a.operation FROM content_history h JOIN audit_events a ON a.id=h.audit_event_id WHERE h.content_id=${s.id} ORDER BY h.revision DESC LIMIT 1`)[0];
+  expect(event.projection).toEqual((await durable(s.id)).draft); expect(event.actor_id).toBe(s.actor.userId); expect(event.operation).toBe('content.draft.edited');
+  await selectSource(source); expect(await evaluate(noMetadataForm)).toBe(true);
+  await click('Undo'); await saved(); await waitFor(() => (canonical(peer.doc) as DocumentDraft).locale === 'en', 'metadata Undo from Step');
+  expect((await durable(s.id)).draft).toMatchObject({ locale: 'en', tags: [] });
+  await click('Redo'); await saved(); await waitFor(() => (canonical(peer.doc) as DocumentDraft).locale === 'hi-IN', 'metadata Redo from Step');
+  expect((await durable(s.id)).draft).toMatchObject({ locale: 'hi-IN', tags: ['भारत', 'Literal <tag>'] });
+  expect(await pin(s.id, s.projectId)).toEqual({ revision: applied.revision + 2, project: applied.project + 2, history: applied.history + 2, audit: applied.audit + 2 });
+  const beforeDiscard = await conserved(s.id, s.projectId);
+  await details(); await field('Language', 'fr'); await field('Tags', 'Unapplied only');
+  await selectSource(source); expect(await evaluate(noMetadataForm)).toBe(true); await click('Discard metadata proposal');
+  await browser('wait', '--fn', "!document.body.innerText.includes('Unapplied metadata · Not saved')");
+  await browser('wait', '--fn', "document.activeElement?.id==='draft-selected-heading'");
+  expect(await evaluate(noMetadataForm)).toBe(true); expect(await conserved(s.id, s.projectId)).toEqual(beforeDiscard);
+  await details(); expect(await evaluate("document.querySelector('input[id$=\"-locale\"]').value")).toBe('hi-IN');
+  expect(await evaluate("document.querySelector('.draft-metadata-editor textarea').value")).toBe('भारत\nLiteral <tag>');
+  await capture('metadata-details-saved');
+  expect((await durable(s.id)).draft.sections[0]!.blocks[0]).toEqual(source);
+  expect(await readFile(s.image.path)).toEqual(s.image.bytes); expect(peer.prematureCloses()).toBe(0);
+ } catch (error) { await failureEvidence('metadata-context'); throw error; }
+ finally { await peer.close(); }
+}, 90000);
+
 nativeTest('real Project Member removal refuses media and authority and disposes the private duplicate review', async () => {
  const s = await setup('duplicate-access-125');
  const before = await conserved(s.id, s.projectId), displaced = `${s.image.path}.owned-access-125`; let missing = false;

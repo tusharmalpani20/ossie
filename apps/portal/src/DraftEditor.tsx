@@ -707,9 +707,14 @@ function DocumentDraftEditor({
       </div>}
       {icon.pending && active?.id !== "draft" && <div className="draft-editor-status" role="status"><p>Icon proposal · Not saved</p><Button variant="neutral" onClick={() => setSelected("draft")}>Review icon proposal</Button><Button variant="neutral" onClick={icon.discard}>Discard icon proposal</Button></div>}
       {cover.pending && active?.id !== "draft" && <div className="draft-editor-status" role="status"><p>Cover proposal · Not saved</p><Button variant="neutral" onClick={() => setSelected("draft")}>Review cover proposal</Button><Button variant="neutral" onClick={cover.discard}>Discard cover proposal</Button></div>}
+      {metadata.pending && active?.id !== "draft" && <div className="draft-editor-status" role="status">
+        <p>Unapplied metadata · Not saved</p>
+        <Button variant="neutral" onClick={() => { if (metadata.isCurrentScope()) setSelected("draft"); }}>Review metadata proposal</Button>
+        <Button variant="neutral" onClick={() => { if (!metadata.isCurrentScope()) return; metadata.discard(); document.getElementById("draft-selected-heading")?.focus(); }}>Discard metadata proposal</Button>
+      </div>}
       {ready && active?.id === "draft" && <DraftCoverEditor saved={collaboration.getCover()} cover={cover} projectId={receipt.content.projectId} contentLanguage={documentDraft?.locale} disabled={sourceDisabled || source.pending || metadata.pending || icon.pending || !collaboration.sourceReady} onFailure={mediaFailure} />}
       {ready && active?.id === "draft" && <DraftIconEditor saved={collaboration.getIcon()} icon={icon} disabled={sourceDisabled || source.pending || metadata.pending || cover.pending || !collaboration.sourceReady} />}
-      {ready && <DraftMetadataEditor saved={collaboration.getMetadata()} metadata={metadata} disabled={sourceDisabled || source.pending || cover.pending || icon.pending || !collaboration.sourceReady} />}
+      {ready && active?.id === "draft" && <DraftMetadataEditor saved={collaboration.getMetadata()} metadata={metadata} focusInitially={metadata.pending} disabled={sourceDisabled || source.pending || cover.pending || icon.pending || !collaboration.sourceReady} />}
       {!ready ? (
         <div className="workspace-card" aria-busy="true">
           <p>Waiting for the authorized shared Draft…</p>
