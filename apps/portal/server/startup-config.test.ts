@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { startupConfiguration, startupPort } from './startup-config';
+import { startupBindAddress, startupConfiguration, startupPort } from './startup-config';
 
 test('production requires database and explicit HTTPS public origin', () => {
   for (const database of [undefined, '', '   ']) {
@@ -42,5 +42,26 @@ test('listener port validation retains defaults and rejects unusable values with
   for (const [value, expected] of [['0',0],['4000',4000],['65535',65535]] as const) expect(startupPort(value)).toBe(expected);
   for (const value of ['synthetic-private-port','-1','1.5','65536','Infinity','NaN']) {
     expect(() => startupPort(value)).toThrow('PORT must be an integer from 0 to 65535.');
+  }
+});
+
+test('bind address defaults to loopback and accepts explicit IP literals without resolution', () => {
+  expect(startupBindAddress()).toBe('127.0.0.1');
+  for (const address of ['127.0.0.1', '0.0.0.0', '192.0.2.10', '::1', '::', '2001:db8::1', '::ffff:127.0.0.1']) {
+    expect(startupBindAddress(address)).toBe(address);
+    expect(startupBindAddress(` ${address} `)).toBe(address);
+  }
+});
+
+test('invalid bind values fail generically instead of falling back or exposing values', () => {
+  for (const value of ['', ' ', 'localhost', 'synthetic-private-address', 'http://127.0.0.1',
+    '127.0.0.1:4000', '[::1]', '[::1]:4000', 'fe80::1%synthetic-private-interface',
+    '999.0.0.1', '127.000.0.1', 'x'.repeat(1000)]) {
+    try { startupBindAddress(value); throw new Error('Expected rejection'); }
+    catch (error) {
+      expect(error).toBeInstanceOf(Error);
+      expect((error as Error).message).toBe('SERVER_BIND_ADDRESS must be an IPv4 or IPv6 address without a port or zone identifier.');
+      expect((error as Error).message).not.toContain('synthetic-private');
+    }
   }
 });

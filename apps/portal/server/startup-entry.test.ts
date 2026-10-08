@@ -4,11 +4,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { listeningSockets } from "./owned-listening-sockets";
+
 const entry = fileURLToPath(new URL("./index.ts", import.meta.url));
 const databaseSentinel = "ossie-config-sentinel://synthetic.invalid/database";
 let workingDirectory: string;
 beforeAll(async () => { workingDirectory = await mkdtemp(join(tmpdir(), "ossie-startup-entry-089-")); });
-afterAll(async () => { await rm(workingDirectory, { recursive: true, force: true }); });
+afterAll(async () => { await rm(workingDirectory, { recursive: true, force: true }); console.info("Closed actual startup fixture", workingDirectory); });
 
 function environment(overrides: Record<string, string> = {}) {
   // Deliberately omit the caller's environment and run away from its dotenv files.
@@ -30,6 +32,7 @@ async function startup(overrides: Record<string, string>) {
 
 const originError = "PUBLIC_BASE_URL must be an HTTP(S) origin without credentials, path, query or fragment.";
 const cases: { name: string; overrides: Record<string, string>; error: string }[] = [
+  ...['', 'localhost', 'https://synthetic-secret.invalid', '127.0.0.1:4000', '[::1]', 'fe80::1%lo', '999.0.0.1'].map(address => ({ name: `invalid bind address ${address || '(blank)'}`, overrides: { SERVER_BIND_ADDRESS: address }, error: 'SERVER_BIND_ADDRESS must be an IPv4 or IPv6 address without a port or zone identifier.' })),
   ...['synthetic-private-port', '-1', '1.5', '65536', 'Infinity'].map(port => ({ name: `invalid port ${port}`, overrides: { PORT: port }, error: 'PORT must be an integer from 0 to 65535.' })),
   { name: "missing production database", overrides: { DATABASE_URL: "" }, error: "Set DATABASE_URL for production startup." },
   { name: "missing production public origin", overrides: { PUBLIC_BASE_URL: "" }, error: "Set PUBLIC_BASE_URL to an HTTPS origin for production startup." },
@@ -48,6 +51,9 @@ const cases: { name: string; overrides: Record<string, string>; error: string }[
   { name: "invalid media byte limit", overrides: { MEDIA_MAX_FILE_BYTES: "0" }, error: "Media upload limit must be a positive byte count." },
 ];
 
+const ipv6Loopback = process.platform === 'linux'
+    && await Bun.file('/proc/net/if_inet6').text().then(value => value.includes('00000000000000000000000000000001')).catch(() => false);
+
 describe("actual startup entry configuration order", () => {
   for (const { name, overrides, error } of cases) test(`rejects ${name} before SQL construction or listening`, async () => {
     // Unsupported SQL protocol is a constructor sentinel, never a database URL.
@@ -61,9 +67,13 @@ describe("actual startup entry configuration order", () => {
     expect(result.output).not.toContain(databaseSentinel);
   }, 10_000);
 
-  test("development without a database serves health but remains unready", async () => {
+  for (const binding of [
+    { name: 'development without a database', address: undefined, family: 'tcp', kernel: '0100007F', host: '127.0.0.1' },
+    { name: 'explicit IPv4 loopback development', address: '127.0.0.1', family: 'tcp', kernel: '0100007F', host: '127.0.0.1' },
+    ...(ipv6Loopback ? [{ name: 'explicit IPv6 loopback development', address: '::1', family: 'tcp6', kernel: '00000000000000000000000001000000', host: '[::1]' }] : [])
+  ]) test(`${binding.name} serves health but remains unready`, async () => {
     const child = Bun.spawn([process.execPath, entry], { cwd: workingDirectory,
-      env: environment({ NODE_ENV: "development", DATABASE_URL: "", PUBLIC_BASE_URL: "", MEDIA_ROOT: "" }), stdout: "pipe", stderr: "pipe" });
+      env: environment({ NODE_ENV: "development", DATABASE_URL: "", PUBLIC_BASE_URL: "", MEDIA_ROOT: "", ...(binding.address ? { SERVER_BIND_ADDRESS: binding.address } : {}) }), stdout: "pipe", stderr: "pipe" });
     const reader = child.stdout.getReader();
     const stderr = new Response(child.stderr).text();
     let timedOut = false;
@@ -75,11 +85,16 @@ describe("actual startup entry configuration order", () => {
         const chunk = await reader.read();
         if (chunk.done) throw new Error(`Development server exited before listening: ${await stderr}`);
         output += new TextDecoder().decode(chunk.value);
-        port = output.match(/Ossie Bun server listening on http:\/\/localhost:(\d+)/)?.[1];
+        port = output.match(/Ossie Bun server listening on http:\/\/[^\n]+:(\d+)/)?.[1];
         if (port) break;
       }
       expect(Number(port)).toBeGreaterThan(0);
-      const origin = `http://127.0.0.1:${port}`;
+      if (process.platform === 'linux') {
+        const sockets = await listeningSockets(child.pid);
+        expect(sockets).toEqual([{ family: binding.family, address: binding.kernel, port: Number(port) }]);
+        console.info('Actual owned entry socket', JSON.stringify(sockets));
+      }
+      const origin = `http://${binding.host}:${port}`;
       const health = await fetch(`${origin}/api/health`, { signal: AbortSignal.timeout(1000) });
       expect(health.status).toBe(200);
       expect(await health.json()).toEqual({ status: "ok" });
