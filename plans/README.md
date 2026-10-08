@@ -1,5 +1,13 @@
 # Plans
 
+[Plan157](157-document-capture-handoff.md) prepares strict exact-position
+Capture hints, fresh saved-gap validation, a serialized temporary extension slot
+and an original-document read adapter (`e1b6fc1`, `1135706`, `f4900b0`, `d28ec8b`).
+Focused preparation16/133, adapter8/76 and final required check62455 pass.
+These are unmounted modules: Document Add menu, broker lifetime/retirement and
+extension review wiring plus composed acceptance remain required. No installed
+Chrome grant, browser/database fixture or shipped Capture entry is claimed.
+
 [Plan156](156-public-document-copy-link.md) implements freshly authorized
 public Document Copy Link, guarded deadlines and manual fallback (`7c889dd`,
 `783e59d`, `498821a`). HTTP1/71, pure21/119, final mounted native1/98 and required
