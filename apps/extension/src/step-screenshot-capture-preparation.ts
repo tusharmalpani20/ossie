@@ -6,6 +6,7 @@ export type StepScreenshotCapturePreparationRecord = { version: 1; scope: StepSc
 export class StepScreenshotCapturePreparationError extends Error {}
 
 const invalid = () => new StepScreenshotCapturePreparationError('Keep the original temporary screenshot intent until its outcome is resolved.');
+const current = (isCurrent: () => boolean) => { if (!isCurrent()) throw new StepScreenshotCapturePreparationError('This screenshot preparation command was retired. Check its original intent.'); };
 const uuid = (value: unknown): value is string => typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 function plain(value: unknown, keys: string[]): asserts value is Record<string, unknown> {
   if (!value || typeof value !== 'object' || Object.getPrototypeOf(value) !== Object.prototype
@@ -40,38 +41,49 @@ export class StepScreenshotCapturePreparation {
     return raw === undefined ? null : validateStepScreenshotCapturePreparationRecord(raw);
   }
   read(): Promise<StepScreenshotCapturePreparationRecord | null> { return this.queue(() => this.current()); }
-  prepare(scope: StepScreenshotCaptureRecoveryScope, hint: StepScreenshotCaptureHint, operationId: string): Promise<void> {
+  prepare(scope: StepScreenshotCaptureRecoveryScope, hint: StepScreenshotCaptureHint, operationId: string, isCurrent: () => boolean = () => true): Promise<void> {
     let copy: StepScreenshotCapturePreparationRecord;
     try { copy = validateStepScreenshotCapturePreparationRecord({ version: 1, scope, hint, operationId, attempted: false }); }
     catch (error) { return Promise.reject(error); }
     return this.queue(async () => {
+      current(isCurrent);
       const prior = await this.current();
+      current(isCurrent);
       if (prior && (prior.attempted || JSON.stringify(prior.scope) !== JSON.stringify(copy.scope))) throw invalid();
       // A replacement intent uses a fresh UUID so an old popup cannot begin a different target under its old identity.
       if (prior?.operationId === copy.operationId && JSON.stringify(prior.hint) !== JSON.stringify(copy.hint)) throw invalid();
-      await this.write(copy);
+      await this.write(copy, isCurrent);
     });
   }
-  begin(operationId: string): Promise<void> {
+  begin(operationId: string, isCurrent: () => boolean = () => true): Promise<void> {
     if (!uuid(operationId)) return Promise.reject(invalid());
     return this.queue(async () => {
+      current(isCurrent);
       const prior = await this.current();
+      current(isCurrent);
       if (!prior || prior.operationId !== operationId || prior.attempted) throw invalid();
-      await this.write({ ...prior, attempted: true });
+      await this.write({ ...prior, attempted: true }, isCurrent);
     });
   }
-  clear(operationId: string): Promise<void> {
+  clear(operationId: string, isCurrent: () => boolean = () => true): Promise<void> {
     if (!uuid(operationId)) return Promise.reject(invalid());
-    return this.queue(async () => { const prior = await this.current(); if (!prior) return; if (prior.operationId !== operationId) throw invalid(); await this.remove(); });
+    return this.queue(async () => {
+      current(isCurrent); const prior = await this.current(); current(isCurrent);
+      if (!prior) return; if (prior.operationId !== operationId) throw invalid(); await this.remove(isCurrent);
+    });
   }
   retireReady(): Promise<void> {
     return this.queue(async () => { const prior = await this.current(); if (prior && !prior.attempted) await this.remove(); });
   }
-  private async write(record: StepScreenshotCapturePreparationRecord) {
+  private async write(record: StepScreenshotCapturePreparationRecord, isCurrent: () => boolean) {
+    // Retirement prevents starting a mutation, but cannot retract a dispatched
+    // Chrome write; preserve the existing unknown-acknowledgement recovery barrier.
+    current(isCurrent);
     try { await this.adapter.set({ [STEP_SCREENSHOT_CAPTURE_PREPARATION_KEY]: record }); }
     catch { throw new StepScreenshotCapturePreparationError('Temporary screenshot storage could not confirm the write. Check the original intent before continuing.'); }
   }
-  private async remove() {
+  private async remove(isCurrent: () => boolean = () => true) {
+    current(isCurrent);
     try { await this.adapter.remove(STEP_SCREENSHOT_CAPTURE_PREPARATION_KEY); }
     catch { throw new StepScreenshotCapturePreparationError('Temporary screenshot storage could not confirm removal. Check the original intent before continuing.'); }
   }

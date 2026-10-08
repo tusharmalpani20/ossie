@@ -8,6 +8,7 @@ export type StepScreenshotCaptureRecoveryRecord = StepScreenshotCapturePendingRe
 export class StepScreenshotCaptureStorageError extends Error {}
 
 const invalid = () => new StepScreenshotCaptureStorageError('The original screenshot recovery item is unavailable or invalid. Keep it until its outcome is resolved.');
+const current = (isCurrent: () => boolean) => { if (!isCurrent()) throw new StepScreenshotCaptureStorageError('This screenshot storage command was retired. Check its original recovery item.'); };
 const uuid = (value: unknown): value is string => typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 const id = (value: unknown): value is string => typeof value === 'string' && /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/.test(value);
 function plain(value: unknown, keys: string[]): asserts value is Record<string, unknown> {
@@ -65,45 +66,55 @@ export class StepScreenshotCaptureStorage {
     return raw === undefined ? null : validateStepScreenshotCaptureRecoveryRecord(raw);
   }
   read(): Promise<StepScreenshotCaptureRecoveryRecord | null> { return this.queue(() => this.current()); }
-  savePending(record: StepScreenshotCapturePendingRecord, expectedOperationId: string | null): Promise<void> {
+  savePending(record: StepScreenshotCapturePendingRecord, expectedOperationId: string | null, isCurrent: () => boolean = () => true): Promise<void> {
     let copy: StepScreenshotCaptureRecoveryRecord;
     try {
       copy = validateStepScreenshotCaptureRecoveryRecord(record);
       if (copy.recovery.type !== 'pending' || expectedOperationId !== null && !uuid(expectedOperationId)) throw invalid();
     } catch (error) { return Promise.reject(error); }
     return this.queue(async () => {
+      current(isCurrent);
       const prior = await this.current();
+      current(isCurrent);
       if ((prior?.operationId ?? null) !== expectedOperationId || prior && (prior.recovery.type !== 'pending' || JSON.stringify(prior) !== JSON.stringify(copy)))
         throw new StepScreenshotCaptureStorageError('Resolve the original screenshot operation before replacing its recovery item.');
       if (prior) return;
-      await this.write(copy);
+      await this.write(copy, isCurrent);
     });
   }
-  confirm(expectedOperationId: string, operation: StepScreenshotCaptureOperation): Promise<void> {
+  confirm(expectedOperationId: string, operation: StepScreenshotCaptureOperation, isCurrent: () => boolean = () => true): Promise<void> {
     let copy: StepScreenshotCaptureOperation;
     try { if (!uuid(expectedOperationId)) throw invalid(); copy = operationCopy(operation, expectedOperationId); }
     catch (error) { return Promise.reject(error); }
     return this.queue(async () => {
+      current(isCurrent);
       const prior = await this.current();
+      current(isCurrent);
       if (!prior || prior.operationId !== expectedOperationId) throw invalid();
       const checked = validateStepScreenshotCaptureOperation(copy, { ...prior.scope, operationId: prior.operationId, target: prior.target });
       if (!checked || prior.recovery.type === 'confirmed' && JSON.stringify(prior.recovery.operation) !== JSON.stringify(checked)) throw invalid();
       if (prior.recovery.type === 'confirmed') return;
       // One durable write replaces bytes with the exact confirmed receipt. A lost reply requires a fresh read.
-      await this.write({ ...prior, recovery: { type: 'confirmed', operation: checked } });
+      await this.write({ ...prior, recovery: { type: 'confirmed', operation: checked } }, isCurrent);
     });
   }
-  clear(expectedOperationId: string): Promise<void> {
+  clear(expectedOperationId: string, isCurrent: () => boolean = () => true): Promise<void> {
     if (!uuid(expectedOperationId)) return Promise.reject(invalid());
     return this.queue(async () => {
+      current(isCurrent);
       const prior = await this.current();
+      current(isCurrent);
       if (!prior) return;
       if (prior.operationId !== expectedOperationId) throw invalid();
+      current(isCurrent);
       try { await this.adapter.remove(STEP_SCREENSHOT_CAPTURE_STORAGE_KEY); }
       catch { throw new StepScreenshotCaptureStorageError('Device storage could not clear the original screenshot recovery item.'); }
     });
   }
-  private async write(value: StepScreenshotCaptureRecoveryRecord) {
+  private async write(value: StepScreenshotCaptureRecoveryRecord, isCurrent: () => boolean) {
+    // Chrome writes already dispatched cannot be cancelled; lost acknowledgement
+    // remains recoverable through a fresh read of the original operation.
+    current(isCurrent);
     try { await this.adapter.set({ [STEP_SCREENSHOT_CAPTURE_STORAGE_KEY]: value }); }
     catch { throw new StepScreenshotCaptureStorageError('Device storage could not confirm the screenshot write. Check the original recovery item before continuing.'); }
   }

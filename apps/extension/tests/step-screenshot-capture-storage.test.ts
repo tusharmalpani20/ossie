@@ -85,3 +85,41 @@ test('committed-but-rejected storage replies fail the barrier while a fresh read
   const confirmed = await store.read(); expect(confirmed?.recovery.type).toBe('confirmed'); expect(JSON.stringify(confirmed)).not.toContain(png); expect(writes).toBe(2);
   await store.confirm(operationId, receipt()); expect(writes).toBe(2);
 });
+
+test('retirement during a held recovery read prevents late pending writes, confirmation and deletion', async () => {
+  for (const mutation of ['savePending', 'confirm', 'clear'] as const) {
+    let raw: unknown = mutation === 'savePending' ? undefined : record(), live = true, writes = 0, removals = 0;
+    const before = structuredClone(raw);
+    let entered!: () => void, release!: () => void;
+    const started = new Promise<void>(resolve => { entered = resolve; }), gate = new Promise<void>(resolve => { release = resolve; });
+    const store = new StepScreenshotCaptureStorage({ async get() { entered(); await gate; return { [key]: raw }; },
+      async set(values) { writes++; raw = structuredClone(values[key]); }, async remove() { removals++; raw = undefined; } });
+    const pending = mutation === 'savePending' ? store.savePending(record(), null, () => live)
+      : mutation === 'confirm' ? store.confirm(operationId, receipt(), () => live) : store.clear(operationId, () => live);
+    void pending.catch(() => {});
+    await started; live = false; release(); await expect(pending).rejects.toThrow();
+    expect(writes).toBe(0); expect(removals).toBe(0); expect(raw).toEqual(before);
+  }
+});
+test('already retired recovery mutations do not enter protected storage', async () => {
+  let reads = 0, writes = 0;
+  const store = new StepScreenshotCaptureStorage({ async get() { reads++; return {}; }, async set() { writes++; }, async remove() { writes++; } });
+  await expect(store.savePending(record(), null, () => false)).rejects.toThrow();
+  await expect(store.confirm(operationId, receipt(), () => false)).rejects.toThrow();
+  await expect(store.clear(operationId, () => false)).rejects.toThrow();
+  expect(reads).toBe(0); expect(writes).toBe(0);
+});
+test('a queued recovery mutation rechecks ownership before reading after an earlier operation settles', async () => {
+  for (const mutation of ['savePending', 'confirm', 'clear'] as const) {
+    let raw: unknown = mutation === 'savePending' ? undefined : record(), live = true, reads = 0, changes = 0;
+    const before = structuredClone(raw); let entered!: () => void, release!: () => void;
+    const started = new Promise<void>(resolve => { entered = resolve; }), gate = new Promise<void>(resolve => { release = resolve; });
+    const store = new StepScreenshotCaptureStorage({ async get() { reads++; entered(); await gate; return { [key]: raw }; },
+      async set(values) { changes++; raw = values[key]; }, async remove() { changes++; raw = undefined; } });
+    const reading = store.read(); await started;
+    const queued = mutation === 'savePending' ? store.savePending(record(), null, () => live)
+      : mutation === 'confirm' ? store.confirm(operationId, receipt(), () => live) : store.clear(operationId, () => live);
+    void queued.catch(() => {}); live = false; release(); await reading;
+    await expect(queued).rejects.toThrow(); expect(reads).toBe(1); expect(changes).toBe(0); expect(raw).toEqual(before);
+  }
+});

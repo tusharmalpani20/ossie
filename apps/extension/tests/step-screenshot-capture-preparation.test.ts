@@ -57,3 +57,41 @@ test('a ready UUID cannot be rebound to another target and queued retirement pre
   await expect(f.store.prepare(scope(), { ...hint(), target: { ...hint().target, generation: 2 } }, operationId)).rejects.toThrow();
   const begin = f.store.begin(operationId), retirement = f.store.retireReady(); await Promise.all([begin, retirement]); expect((await f.store.read())?.attempted).toBe(true);
 });
+
+test('retirement during a held intent read prevents late prepare, begin and clear mutations', async () => {
+  for (const mutation of ['prepare', 'begin', 'clear'] as const) {
+    let raw: unknown = mutation === 'prepare' ? undefined : { version: 1, scope: scope(), hint: hint(), operationId, attempted: false };
+    const before = structuredClone(raw); let live = true, writes = 0, removals = 0;
+    let entered!: () => void, release!: () => void;
+    const started = new Promise<void>(resolve => { entered = resolve; }), gate = new Promise<void>(resolve => { release = resolve; });
+    const store = new StepScreenshotCapturePreparation({ async get() { entered(); await gate; return { [key]: raw }; },
+      async set(values) { writes++; raw = structuredClone(values[key]); }, async remove() { removals++; raw = undefined; } });
+    const pending = mutation === 'prepare' ? store.prepare(scope(), hint(), operationId, () => live)
+      : mutation === 'begin' ? store.begin(operationId, () => live) : store.clear(operationId, () => live);
+    void pending.catch(() => {});
+    await started; live = false; release(); await expect(pending).rejects.toThrow();
+    expect(writes).toBe(0); expect(removals).toBe(0); expect(raw).toEqual(before);
+  }
+});
+test('already retired intent mutations do not enter protected storage', async () => {
+  let reads = 0, writes = 0;
+  const store = new StepScreenshotCapturePreparation({ async get() { reads++; return {}; }, async set() { writes++; }, async remove() { writes++; } });
+  await expect(store.prepare(scope(), hint(), operationId, () => false)).rejects.toThrow();
+  await expect(store.begin(operationId, () => false)).rejects.toThrow();
+  await expect(store.clear(operationId, () => false)).rejects.toThrow();
+  expect(reads).toBe(0); expect(writes).toBe(0);
+});
+test('a queued intent mutation rechecks ownership before reading after an earlier operation settles', async () => {
+  for (const mutation of ['prepare', 'begin', 'clear'] as const) {
+    let raw: unknown = mutation === 'prepare' ? undefined : { version: 1, scope: scope(), hint: hint(), operationId, attempted: false };
+    const before = structuredClone(raw); let live = true, reads = 0, changes = 0, entered!: () => void, release!: () => void;
+    const started = new Promise<void>(resolve => { entered = resolve; }), gate = new Promise<void>(resolve => { release = resolve; });
+    const store = new StepScreenshotCapturePreparation({ async get() { reads++; entered(); await gate; return { [key]: raw }; },
+      async set(values) { changes++; raw = values[key]; }, async remove() { changes++; raw = undefined; } });
+    const reading = store.read(); await started;
+    const queued = mutation === 'prepare' ? store.prepare(scope(), hint(), operationId, () => live)
+      : mutation === 'begin' ? store.begin(operationId, () => live) : store.clear(operationId, () => live);
+    void queued.catch(() => {}); live = false; release(); await reading;
+    await expect(queued).rejects.toThrow(); expect(reads).toBe(1); expect(changes).toBe(0); expect(raw).toEqual(before);
+  }
+});
