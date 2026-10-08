@@ -436,3 +436,11 @@ stale review and existing Document regression pass. Plan070 records actual Doop
 comparison, two native defects/fixes, cleanup and limits. The Dialog remains
 unmounted in the saved editor; Crop renderer/player, full browser journey and
 rectangular Overlay policy remain required. No SQL or app data changed.
+
+Plan115 verifies current full App creation/recovery with production assets, real
+HTTP/PostgreSQL/collaboration and native desktop/narrow checks. New/recovered
+creation opens the live editor, stale inspection/recovery flags clear, and cold
+UUID-only absence offers explicit Create. Root3 tests/107 assertions and required
+check pass, including same-attempt retry and removed-member denial of a committed
+receipt; fixtures are gone, main72/lease0. Existing Recent inspection is retained.
+The plan records the post-resize pointer diagnostic and broader acceptance limits.

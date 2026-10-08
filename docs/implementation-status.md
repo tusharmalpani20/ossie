@@ -1020,3 +1020,14 @@ stale review and existing Document regression pass. Plan070 records actual Doop
 comparison, two native defects/fixes, cleanup and limits. The Dialog remains
 unmounted in the saved editor; Crop renderer/player, full browser journey and
 rectangular Overlay policy remain required. No SQL or app data changed.
+
+Current full App creation/recovery is verified locally in plan115. New Document
+and Demo creation opens the corresponding connected editor with heading focus;
+stale History/Preview/deleted-library flags clear. Cold UUID-only absence offers
+Create, while in-page retained proposals retry the same UUID after exact absence.
+Root's real HTTP/PostgreSQL/collaboration/native suite passes3 tests/107 assertions
+plus bun run check. Actual membership removal denies a committed lost-response
+receipt, clears private context/storage and preserves committed records. Desktop/
+narrow renders and fixture cleanup are verified; main remains72, lease0. Existing
+Recent inspection, shell composition and broader theme/device/release limits are
+recorded separately. Crop editor/player integration remains pending.
