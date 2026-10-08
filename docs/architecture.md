@@ -9,6 +9,16 @@ shutdown/restart, second-process exclusion and fresh socket persistence are
 verified in [plan117](../plans/117-database-outage-readiness.md). This does not
 claim media capacity, complete asset health or supported release readiness.
 
+[Plan120](../plans/120-live-media-readiness.md) additionally verifies current
+private media-root directory/access/identity under that same dependency deadline.
+The read-only single-flight probe changes no files/SQL and rejects missing,
+non-directory, symlink, insecure or inaccessible roots with generic503. Expired
+native filesystem work owns its slot until actual settlement; restored access may
+recover. Real non-root filesystem and production-entry permissions/liveness
+checks pass. Capacity, retained-file availability after root replacement and
+portal-index filesystem stalls remain separate; existing maintenance can recreate
+missing roots independently.
+
 Startup configuration in [slice089](../plans/089-startup-configuration.md) validates production database/public-origin requirements and existing media configuration before connecting/migrating. Canonical root origin is shared by API/collaboration; development retains optional database and explicit loopback HTTP. Database-dependent media verification remains after migration. Synthetic actual-entry tests prove invalid configuration fails before SQL construction and no-database development stays unready. Actual isolated PostgreSQL entry acceptance now verifies all71 migrations, private media write/remove probes and health/readiness responses, and refuses a non-directory media root before listening. Ongoing disk health, deployed proxy/TLS and supported release readiness remain separate.
 
 Ossie is one Git repository and one Bun workspace. The portal and browser extension are React applications built with Vite. The portal's production assets and its secure HTTP routes are served by `Bun.serve`, without a separate Fastify service.

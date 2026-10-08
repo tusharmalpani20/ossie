@@ -476,3 +476,9 @@ cover/icon/language → Publication/current Draft → all-format export integrat
 gap. Root actual1/125 plus route11/213, native page inspection, complete synthetic
 read-only pins and workspace checks pass. Full App download and wider release
 acceptance remain; the complete goal stays active with local commits.
+
+
+[Plan120](120-live-media-readiness.md) fixes false ready after live private media
+directory/access loss, without writing files or SQL. Root35/234, actual isolated
+startup1/29 and workspace checks pass. Capacity, broader filesystem failure and
+supported release remain unfinished; the full goal continues with local commits.

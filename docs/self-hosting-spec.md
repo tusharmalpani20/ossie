@@ -19,7 +19,7 @@ Configuration belongs to the installation, not an Organization theme or Project.
 
 The exact environment variable names and defaults should be documented only after the runtime implements them. An example config must use synthetic values, never local credentials copied from another installation. Startup should fail clearly on an invalid public URL, incompatible database, unwritable media root, or a secret actually required by an implemented signed payload; it must not require a signing key solely for opaque database sessions or run with insecure silent defaults in production.
 
-[Slice089](../plans/089-startup-configuration.md) validates public-origin/production requirements and existing media configuration before connecting or migrating. `NODE_ENV=production` requires `DATABASE_URL`, explicit HTTPS `PUBLIC_BASE_URL` and `MEDIA_ROOT`; supplied public bases are root origins without credentials/path/query/fragment. Development preserves optional database/origin and explicit loopback HTTP. This is startup configuration validation, not proof of database compatibility, media writability, proxy operation or release readiness; those gates remain below. The listener port is validated before database work. `/api/health` reports process liveness; `/api/ready` requires configured/reachable PostgreSQL and a readable nonempty regular built portal index. It returns a generic503 when either prerequisite is unavailable. This narrow service check does not establish complete built assets, ongoing media writability or release readiness.
+[Slice089](../plans/089-startup-configuration.md) validates public-origin/production requirements and existing media configuration before connecting or migrating. `NODE_ENV=production` requires `DATABASE_URL`, explicit HTTPS `PUBLIC_BASE_URL` and `MEDIA_ROOT`; supplied public bases are root origins without credentials/path/query/fragment. Development preserves optional database/origin and explicit loopback HTTP. This is startup configuration validation, not proof of database compatibility, media writability, proxy operation or release readiness; those gates remain below. The listener port is validated before database work. `/api/health` reports process liveness; `/api/ready` requires configured/reachable PostgreSQL and a readable nonempty regular built portal index. It returns a generic503 when either prerequisite is unavailable. Later slices117/120 add live collaboration ownership and private media-directory access checks; this narrow service check does not establish complete built assets, available upload capacity or release readiness.
 
 The implemented True Redaction renderer reads `MEDIA_REDACTION_MAX_DECODED_BYTES` (default `67108864`, minimum `4`), `MEDIA_REDACTION_MAX_FRAMES` (default `1000`), and `MEDIA_REDACTION_TIMEOUT_SECONDS` (default `30`). Values must be positive safe integers. The decoded-byte and frame bounds include expanded animation frames; generated originals and thumbnails each use `MEDIA_MAX_FILE_BYTES`. One renderer runs at a time per server process; a busy renderer returns a scoped service error. These limits protect derivative generation and do not prevent reading an already retained original because today's upload limit is lower. Configuration examples are in [`.env.example`](../.env.example); this runtime configuration does not establish supported self-hosted release readiness.
 
@@ -41,6 +41,19 @@ and refusing persistence of an unacknowledged outage edit. This is controlled
 database shutdown/recovery evidence, not a real network-blackhole cancellation,
 filesystem stall, disk-full or migration rollback proof. The broader storage and
 deployment gates remain required.
+
+[Plan120](../plans/120-live-media-readiness.md) adds live read-only private
+media-root checks under the same SQL/collaboration three-second deadline.
+Missing/non-directory/symlink/public or inaccessible roots return generic503
+`media_storage_unavailable`; valid restored permissions can recover200. The
+probe checks current read/write/search access and directory identity, changes no
+files/SQL and retains one timed-out filesystem task until actual settlement.
+Startup's write/sync/remove remains separate. Actual non-root permissions and
+production-entry loss/restoration pass35/234 plus1/29; required checks pass.
+This cannot guarantee free capacity or future writes; complete asset availability,
+actual full disks/readonly mounts/network filesystem stalls remain unverified.
+Existing maintenance may independently recreate a missing root. Portal-index
+inspection remains outside the dependency deadline. No operator UI is supplied.
 
 ## Implemented Document export runtime
 

@@ -2,6 +2,18 @@
 
 Updated 2026-10-08. Specifications and Doop frames remain targets unless listed here with runtime evidence.
 
+## Live private media readiness — slice120
+
+[Plan120](../plans/120-live-media-readiness.md) withholds ready when the live
+private media directory becomes missing, non-directory, symlinked, insecure or
+inaccessible. The read-only probe shares the SQL/lease deadline and retains actual
+pending filesystem ownership; it changes no media/SQL. Root35/234 and actual
+fresh PostgreSQL entry1/29 verify safe status, real non-root permission loss,
+independent liveness and restoration. Workspace checks and exact owned cleanup
+pass; main72/lease0 remains. Disk capacity/full/readonly-mount/stalled-filesystem,
+retained-file availability and broader release remain separate. No UI change,
+remote push or deployment is claimed.
+
 ## Current Document export source integration — slice119
 
 [Plan119](../plans/119-current-document-export-sources.md) verifies saved cover,
