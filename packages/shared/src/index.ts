@@ -172,4 +172,5 @@ export { validateDemoCardInput, initialDemoCard, canonicalInitialDemoCard, creat
 export { canonicalCaptureRedactionProposal, validateCaptureRedactionProposal, validateCaptureRedactionOperation, type CaptureRedactionProposal, type CaptureRedactionOperation, type CaptureRedactionScope } from './capture-redactions';
 export { setDemoScreenCrop, restoreDemoScreenCrop } from './demo-screen-crop';
 export { canonicalDemoScreenCropProposal, validateDemoScreenCropOperation, type DemoScreenCropProposal, type DemoScreenCropOperation, type DemoScreenCropStatus, type DemoScreenCropOutcome } from './demo-screen-crop-operations';
-export { validateCaptureEditorHint, parseCaptureEditorHint, type CaptureEditorHint, type CaptureEditorHintScope } from './capture-editor-hint';
+export { validateCaptureEditorHint, parseCaptureEditorHint, validateDemoCaptureEditorHint, parseDemoCaptureEditorHint, validateAnyCaptureEditorHint,
+  type CaptureEditorHint, type DemoCaptureEditorHint, type AnyCaptureEditorHint, type CaptureEditorHintScope } from './capture-editor-hint';

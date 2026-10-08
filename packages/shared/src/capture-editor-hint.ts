@@ -1,6 +1,8 @@
 import { validateCaptureDestination, type CaptureDestination } from './capture-destination';
 import { draftId } from './draft-validation';
 export type CaptureEditorHint = { version: 1; origin: string; projectId: string; destination: Extract<CaptureDestination, { type: 'existing'; kind: 'document' }> };
+export type DemoCaptureEditorHint = { version: 1; origin: string; projectId: string; destination: Extract<CaptureDestination, { type: 'existing'; kind: 'demo' }> };
+export type AnyCaptureEditorHint = CaptureEditorHint | DemoCaptureEditorHint;
 export type CaptureEditorHintScope = { origin: string; projectId: string; contentId?: string };
 
 /** Page data is an untrusted hint, never capture or Project authority. */
@@ -40,4 +42,29 @@ export function parseCaptureEditorHint(value: unknown, expected: CaptureEditorHi
   if (typeof value !== 'string' || value.length > 4096) return null;
   try { return validateCaptureEditorHint(JSON.parse(value), expected); }
   catch { return null; }
+}
+
+/** Demo preparation has its own exact grammar; the Document public contract stays Document-only. */
+export function validateDemoCaptureEditorHint(value: unknown, expected: CaptureEditorHintScope): DemoCaptureEditorHint | null {
+  try {
+    if (!plainData(value, ['version', 'origin', 'projectId', 'destination']) || value.version !== 1
+      || !canonicalOrigin(value.origin) || value.origin !== expected.origin || draftId(value.projectId) !== expected.projectId) return null;
+    const destination = value.destination;
+    if (!plainData(destination, ['type', 'kind', 'contentId', 'expectedGeneration', 'expectedRevision', 'placement'])
+      || destination.type !== 'existing' || destination.kind !== 'demo'
+      || !plainData(destination.placement, ['chapterId', 'previousScreenId', 'nextScreenId'])) return null;
+    const checked = validateCaptureDestination(destination);
+    if (checked.type !== 'existing' || checked.kind !== 'demo'
+      || expected.contentId !== undefined && checked.contentId !== expected.contentId) return null;
+    return { version: 1, origin: value.origin, projectId: value.projectId as string, destination: checked };
+  } catch { return null; }
+}
+export function parseDemoCaptureEditorHint(value: unknown, expected: CaptureEditorHintScope): DemoCaptureEditorHint | null {
+  if (typeof value !== 'string' || value.length > 4096) return null;
+  try { return validateDemoCaptureEditorHint(JSON.parse(value), expected); }
+  catch { return null; }
+}
+/** Only internal transport accepts both kinds; consumers still validate their selected kind. */
+export function validateAnyCaptureEditorHint(value: unknown, expected: CaptureEditorHintScope): AnyCaptureEditorHint | null {
+  return validateCaptureEditorHint(value, expected) ?? validateDemoCaptureEditorHint(value, expected);
 }

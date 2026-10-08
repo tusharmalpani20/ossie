@@ -1,11 +1,50 @@
 import { expect, test } from 'bun:test';
-import { parseCaptureEditorHint, validateCaptureEditorHint, type CaptureEditorHint } from './capture-editor-hint';
+import { parseCaptureEditorHint, validateCaptureEditorHint, validateDemoCaptureEditorHint, parseDemoCaptureEditorHint, validateAnyCaptureEditorHint, type CaptureEditorHint, type DemoCaptureEditorHint } from './capture-editor-hint';
 const projectId = '01K6M000000000000000000001', contentId = '01K6M000000000000000000002';
 const sectionId = '01K6M000000000000000000003', previous = '01K6M000000000000000000004', next = '01K6M000000000000000000005';
 const origin = 'https://ossie.example';
 const scope = { origin, projectId, contentId };
 const hint = (): CaptureEditorHint => ({ version: 1, origin, projectId, destination: { type: 'existing', kind: 'document', contentId,
   expectedGeneration: 2, expectedRevision: 9, placement: { sectionId, previousBlockId: previous, nextBlockId: next } } });
+const demoHint = (): DemoCaptureEditorHint => ({ version: 1, origin, projectId, destination: { type: 'existing', kind: 'demo', contentId,
+  expectedGeneration: 2, expectedRevision: 9, placement: { chapterId: sectionId, previousScreenId: previous, nextScreenId: next } } });
+
+test('Demo companion preserves exact first/middle/end/empty gaps while the Document parser remains Document-only', () => {
+  for (const placement of [{ chapterId: sectionId, previousScreenId: null, nextScreenId: null },
+    { chapterId: sectionId, previousScreenId: null, nextScreenId: next }, demoHint().destination.placement,
+    { chapterId: sectionId, previousScreenId: previous, nextScreenId: null }]) {
+    const value = { ...demoHint(), destination: { ...demoHint().destination, placement } };
+    expect(validateDemoCaptureEditorHint(value, scope)).toEqual(value);
+    expect(parseDemoCaptureEditorHint(JSON.stringify(value), scope)).toEqual(value);
+    expect(validateAnyCaptureEditorHint(value, scope)).toEqual(value);
+    expect(validateCaptureEditorHint(value, scope)).toBeNull(); expect(parseCaptureEditorHint(JSON.stringify(value), scope)).toBeNull();
+  }
+  expect(validateDemoCaptureEditorHint(hint(), scope)).toBeNull();
+  expect(validateAnyCaptureEditorHint(hint(), scope)).toEqual(hint());
+});
+test('Demo grammar owns copies and rejects mixed-kind fields, malformed fences and hidden/accessor properties', () => {
+  const input = demoHint(), checked = validateDemoCaptureEditorHint(input, scope)!;
+  expect(checked).toEqual(input); input.destination.placement.previousScreenId = next;
+  expect(checked.destination.placement.previousScreenId).toBe(previous);
+  checked.destination.placement.nextScreenId = null; expect(input.destination.placement.nextScreenId).toBe(next);
+  const base = demoHint(); let invoked = false;
+  const accessor = { ...base, destination: Object.defineProperty({ ...base.destination }, 'placement', { enumerable: true,
+    get() { invoked = true; return base.destination.placement; } }) };
+  for (const value of [{ ...base, prose: 'private' }, { ...base, origin: origin + '/' },
+    { ...base, destination: { ...base.destination, placement: hint().destination.placement } },
+    { ...base, destination: { ...base.destination, placement: { ...base.destination.placement, nextBlockId: next } } },
+    { ...base, destination: { ...base.destination, expectedRevision: -1 } },
+    { ...base, destination: { ...base.destination, expectedGeneration: 0 } },
+    Object.defineProperty({ ...base }, 'projectId', { value: projectId, enumerable: false }), Object.create(base), accessor]) {
+    expect(validateDemoCaptureEditorHint(value, scope)).toBeNull(); expect(validateAnyCaptureEditorHint(value, scope)).toBeNull();
+  }
+  expect(invoked).toBe(false);
+  expect(validateDemoCaptureEditorHint(base, { ...scope, contentId: next })).toBeNull();
+  expect(validateAnyCaptureEditorHint(base, { ...scope, projectId: next })).toBeNull();
+  for (const value of ['x'.repeat(4097), '{', null, JSON.stringify({ ...base, destination: { ...base.destination, kind: 'other' } })]) {
+    expect(parseDemoCaptureEditorHint(value, scope)).toBeNull();
+  }
+});
 
 test('checked hints own literal saved fences and exact neighbors independently of caller mutations', () => {
   const input = hint(), before = JSON.stringify(input);
