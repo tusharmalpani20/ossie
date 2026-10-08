@@ -52,6 +52,14 @@ At 390px, keep the stage readable and the active Screen obvious. The rail become
 
 ## Screen and Chapter operations
 
+[Slice144](../plans/144-persistent-desktop-editor-header.md) locally keeps the
+shared desktop Document/Demo identity, existing actions and compact save summary
+visible while scrolling. Detailed live recovery, presence and help stay normal
+flow. Measured header clearance protects focused fields and is retired on leaving
+the editor. Narrow remains normal flow. Actual scroll/menu/focus, real disconnect/
+reconnect, Preview/history disposal and required checks pass; full compact toolbar,
+theme/device and release acceptance remain.
+
 [Slice143](../plans/143-demo-chapter-insertion-boundaries.md) locally adds named
 Chapter-end rows and explicit Demo-end entry in the desktop rail/narrow picker,
 including empty Chapters. Clicked canonical gaps remain independent of selection;

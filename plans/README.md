@@ -1,5 +1,12 @@
 # Plans
 
+[Plan144](144-persistent-desktop-editor-header.md) locally adds shared persistent
+desktop Document/Demo identity/actions/save summary with measured, owned focus
+clearance. Detailed recovery/presence and narrow headers remain normal flow.
+Full-App12/516, real Document recovery1/115 and Demo header1/61 pass, including
+route retirement and conserved saved state. Broader design, mixed Crop, installed
+capture and release remain.
+
 [Plan143](143-demo-chapter-insertion-boundaries.md) locally adds named Chapter-end
 and Demo-end insertion controls with canonical anchors, including empty Chapters.
 Native focused2/81, seven affected Demo cases plus corrected numbering1/37, and

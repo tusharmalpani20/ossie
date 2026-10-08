@@ -1,5 +1,18 @@
 # Implemented behavior
 
+[Slice144](../plans/144-persistent-desktop-editor-header.md) locally keeps shared
+Document/Demo desktop identity, actions and plain save summary visible while
+scrolling (`5e789b8`, `1720d58`). Detailed status/recovery, presence and help remain
+normal flow; narrow headers remain normal flow. Measured viewport clearance has
+owned resize/breakpoint updates and route cleanup. Full-App12/516, actual Document
+disconnect/reconnect1/115 and Demo header1/61 pass, with menus, Rename focus,
+Preview/history retirement and retained saved state verified. Root inspected real
+desktop/narrow/recovery results against Doop. Final required check51791 passes
+with existing chunk warnings; cleanup confirms main72/latest072/lease0/no owned
+schemas. Complete design/themes/devices,
+mixed Crop, installed capture/restart and supported release remain; the full goal
+stays active. Commits are local.
+
 [Slice143](../plans/143-demo-chapter-insertion-boundaries.md) locally adds explicit
 Chapter-end and Demo-end controls (`289b1ea`, `2454f1a`), including empty Chapters,
 with scoped type/review focus return (`26c3992`). Selection cannot redirect the
