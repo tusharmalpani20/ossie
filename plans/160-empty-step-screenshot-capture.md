@@ -1,8 +1,9 @@
 # One screenshot attached to the existing empty Step
 
-Status: one-shot media backend and lifecycle checks verified against isolated
-PostgreSQL; end-to-end capture and attachment are not yet implemented. Native
-acquisition uses a tested adapter; installed permission and restart remain unverified.
+Status: one-shot capture, recovery and Return-to-attachment are locally implemented;
+backend and lifecycle checks are verified against isolated PostgreSQL. Composed
+browser acceptance is in progress. Native acquisition uses a tested adapter;
+installed permission and restart remain unverified.
 
 ## Accepted behavior and scope
 
@@ -398,3 +399,58 @@ and required11706 pass. Browser-visible mounted acceptance remains pending.
 Extension controls, Return-to-031 Portal integration and composed browser
 acceptance remain in progress. This checkpoint does not claim the whole one-shot
 user flow ships.
+
+## Return and controls checkpoint — 2026-10-09
+
+Strict copied attachment destination validation is implemented in618acd9. The
+fixed cookie lookup in671d585 resolves only the authenticated author's original
+capture UUID, Project, Document generation and Step. It reuses the saved empty
+target and capture-only031 causal guard; the response exposes asset/UUID only.
+Read-only lookup cannot create a reference, change the Draft, revive a tombstone
+or use another author's receipt. It follows existing room/Project/Draft locks
+without introducing an inverted capture-operation advisory lock.
+
+Actual HTTP/PostgreSQL mapping checks77699 pass2/138 with seven filtered tests
+(`/tmp/ossie-step-capture160-return-mapping-http.log`). They cover real Bearer
+capture followed by cookie mapping/review, a same-Project peer's refusal, stale
+generation and target, malformed/duplicate queries, absent/foreign receipts,
+authentication and method boundaries, deleted-asset tombstones, and an own target
+edit away/back. Reads pin Draft, History, references, Audit, Media, Project,
+Publication and Link records unchanged. These overlap earlier attachment cases;
+counts are separate commands, not a combined total. The initial sandbox database
+connection failed before fixture setup; the authorized isolated run passed.
+Independent cleanup confirms the exact owned schema and seven known storage
+roots absent, main72/latest072 and zero leases. Migration073 remains isolated.
+Evidence: `/tmp/ossie-step-capture160-return-mapping-cleanup.json`.
+
+Extension controls are implemented in6455b4e/d17ef6c. Popup and SidePanel share the
+same explicit Prepare, Take, Check-before-Retry, Return and Discard controls.
+Failed Take/Retry reads safe state only; reopened pending recovery cannot acquire
+again or enable Retry without Check. Connection expiry and scope changes mask
+stale replies. Workflow and screenshot controls combine ownership rather than
+overwriting each other's busy/recovery flags. Visible scope uses authoritative
+instance/Organization/Project labels and does not invent Document or Step titles.
+The owner inspected all matching Take/confirmed/unknown/unavailable Doop pairs.
+Focused extension typecheck80190 passed; pure client and route checks pass13/69
+in a separate overlapping command. Browser composition is still pending here.
+
+Portal Return reads and ownership are implemented in0e74228; original empty-Step
+review wiring in32390e9. Exact identifier-only Return parsing enters the original
+Document editor. Bounded cookie lookup gates every await on the original actor,
+room and native Step identity. Late denied replies cannot retire a replacement
+owner. Return waits for existing unresolved031 recovery, then opens capture-bound
+031 comparison with the stored asset/UUID and no Library fallback. After opening,
+031 owns exact submitted-operation recovery; Return does not recheck a now-changed
+target first. Alt/purpose and Attach remain explicit; Cancel retains the asset.
+Independent source review found no consequential blocker. Focused client/controller
+tests pass25/122 across three files, including the existing attachment controller
+(`/tmp/ossie-step-capture160-return-client-final.log`).
+
+The owner inspected additive Return failure frames6AAPKb5tsr/Jkyuqw97OO and the
+existing031 comparison pair. They are indexed in the design references; Retry
+checks the original capture/Step and Close exits without choosing other media.
+Required `bun run check`20012 passed all package typechecks and both builds with
+the existing Vite chunk-size advisory only
+(`/tmp/ossie-step-capture160-return-workspace.log`). Composed actual App/Popup/
+HTTP/collaboration/SQL acceptance is the next verification; synthetic native ports
+will not be described as installed Chrome permission or restart proof.

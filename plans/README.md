@@ -15,8 +15,11 @@ cleanup confirms main72/zero leases/no owned test schemas or known storage roots
 Native/storage ports are synthetic. Separate hint/transport and worker Start
 admission are implemented. Take/recovery/Return dispatch and Portal empty-Step
 preparation now pass focused broker/Portal35/188 plus worker assertions; required
-workspace check11706 passes. Extension controls, return-to-attachment integration
-and composed acceptance remain; the complete user flow is not shipped.
+workspace check11706 passes. Popup/SidePanel controls and Portal Return-to-031
+comparison are now implemented in6455b4e/d17ef6c/0e74228/32390e9. Original-author
+cookie mapping passes actual HTTP/SQL2/138; Return client/controller checks pass
+25/122 and required repository check20012 passes. Composed browser acceptance
+is in progress; installed native grants and restart remain unverified.
 
 [Plan158](158-relocated-source-installation.md) verifies a copied source workspace
 on current Linux/Bun: actual startup/migrations, resources and first normal HTTP
@@ -46,8 +49,8 @@ data/media conservation. Synthetic broker/bootstrap checks do not prove installe
 Chrome permissions/acquisition/storage/restart. Final required check32157 passes.
 
 Remaining build includes empty-Step screenshot Capture and Demo Crop
-editor/Undo/playback/Publish integration. Demo Add Screen Capture now needs
-composed acceptance. Broader themes/device/accessibility, installed
+editor/Undo/playback/Publish integration. Demo Add Screen Capture has bounded
+composed acceptance in159. Broader themes/device/accessibility, installed
 capture/restart, export/physical storage capacity, self-hosted release and whole-spec
 acceptance remain. These commits are local; the whole goal remains active.
 

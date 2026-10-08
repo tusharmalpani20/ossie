@@ -32,8 +32,13 @@ are now implemented with attempted-before-pixels and durable-before-POST barrier
 Queued storage, account transitions and Return deadlines are guarded. Portal
 empty-Step Capture preparation is implemented with native target retirement.
 Focused broker/Portal checks pass35/188, plus worker harness assertions; final
-required workspace check11706 passes. Extension controls, return-to-attachment
-integration and composed browser acceptance remain; the complete flow is not shipped.
+required workspace check11706 passes. Extension Popup/SidePanel controls and Portal
+Return-to-031 comparison are now implemented in6455b4e/d17ef6c/0e74228/32390e9.
+The original-author cookie mapping passes actual HTTP/SQL2/138, including stale
+target and deleted receipt refusal with no Draft mutation. Client/controller
+checks pass25/122; required repository check20012 passes. Composed browser
+acceptance remains in progress; these checks do not prove installed native grants
+or restart. The plan records separate overlapping counts and exact cleanup.
 
 [Slice157](../plans/157-document-capture-handoff.md) implements Document Add-gap Capture handoff with fresh
 saved checks and explicit extension review/Start. Actual App/Popup/HTTP/SQL
@@ -57,8 +62,8 @@ data/media conservation. Synthetic broker/bootstrap checks do not prove installe
 Chrome permissions/acquisition/storage/restart. Final required check32157 passes.
 
 Remaining build includes empty-Step screenshot Capture and Demo Crop
-editor/Undo/playback/Publish integration. Demo Add Screen Capture now needs
-composed acceptance. Broader themes/device/accessibility, installed
+editor/Undo/playback/Publish integration. Demo Add Screen Capture has bounded
+composed acceptance in159. Broader themes/device/accessibility, installed
 capture/restart, export/physical storage capacity, self-hosted release and whole-spec
 acceptance remain. These commits are local; the whole goal remains active.
 
