@@ -1,8 +1,8 @@
 # Sandboxed PDF preparation under private temporary capacity
 
-Status: proposed capability probe only. No namespace, mount, renderer, database or
-browser execution has been performed for this slice. Do not claim capacity proof
-until the non-root production renderer baseline succeeds in the exact fixture.
+Status: capability probe attempted; inner non-root namespace failed before the
+renderer launched. The exact owned temporary mount is cleaned. PDF temporary-full
+behavior remains unverified; no capacity proof is claimed.
 
 ## Boundary
 
@@ -76,3 +76,21 @@ HTTP acceptance only if needed for a distinct failure exposed by this probe.
 This preparation does not add a broad browser harness. After eventual
 code/test changes, run focused PDF regressions and coordinated `bun run check`;
 keep actual capability and proof limitations explicit.
+
+## Capability result — 2026-10-09
+
+Reviewed driver SHA256
+`a5d59c870e61676ed5ade5bb45a96644722958c39f294354ca6aca735e6c1649`
+passed static shell parsing. Its sole probe attempt exited1 at the inner namespace
+boundary: `unshare: write failed /proc/self/setgroups: Operation not permitted`.
+The non-root renderer and production PDF baseline never launched. No filler,
+ENOSPC, PDF failure/recovery, SQL, browser UI or source change is proved by this run.
+The test did not disable the sandbox or retry another privilege path.
+
+The outer driver recorded successful exact unmount and parent cleanup. Independent
+read-only inventory confirms no owned probe outer directories or matching mount
+targets. Evidence directory `/tmp/ossie-pdf-capacity161-evidence-zjc6H4` is empty
+because launch never began; terminal evidence is
+`/tmp/ossie-pdf-capacity161-probe.log`. This is a local fixture capability limit,
+not an application PDF regression or a release acceptance pass. Remaining
+independent application verification continues.

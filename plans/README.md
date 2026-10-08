@@ -54,7 +54,7 @@ Chrome permissions/acquisition/storage/restart. Final required check32157 passes
 
 Remaining build includes Demo Crop editor/Undo/playback/Publish integration.
 Empty-Step and Demo Add Screen Capture have bounded
-composed acceptance in159. Broader themes/device/accessibility, installed
+composed acceptance in160/159. Broader themes/device/accessibility, installed
 capture/restart, export/physical storage capacity, self-hosted release and whole-spec
 acceptance remain. These commits are local; the whole goal remains active.
 
