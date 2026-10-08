@@ -273,3 +273,12 @@ were inspected; owned cleanup/main72/latest072/lease0 pass. Publication-repair
 portal focus and complete App/device/theme/release acceptance remain separate.
 The plan records evidence, corrected harness readiness and concrete design gaps;
 no overall completion percentage or remote delivery is inferred.
+
+Plan129 locally corrects empty-content publication Fix navigation inb5f891e and
+verifies cover/image/empty/supporting-only handoff in1404847. Focused3/99 and
+earlier six editor6/371 pass on final source; required checks and exact owned
+cleanup/main72/latest072/lease0 pass. Actual HTTP readiness, native visible
+controls/sheet ownership and write-free saved-table conservation are verified
+at both widths. Doop/reference and runtime captures were inspected. This closes
+128's cover/image repair-focus limit; saved-title/crop repair, performing repair
+through final Publish, complete App/design/device/races and release remain.

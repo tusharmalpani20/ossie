@@ -529,3 +529,10 @@ retained proposals, empty states and conserved media/prior records. Actual Doop
 and desktop/narrow/failure renders were inspected; cleanup/main72/lease0 pass.
 Full App/header/inline title/summary, publication-repair focus, wider design/races,
 Crop/installed-extension and release work remain. All commits are local.
+
+[Plan129](129-document-publication-repair-handoff.md) verifies real Publish-review
+repair links for missing covers/images and fixes empty-content navigation to an
+action that can add content. Native focused3/99 and earlier editor6/371 pass,
+along with required workspace checks and cleanup/main72/lease0. Root inspected
+desktop/narrow focus and actual Doop references. Title/crop repair, completing
+repair-to-Publish, broader App/design/device/races and release remain separate.

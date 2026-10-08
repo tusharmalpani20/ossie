@@ -1189,3 +1189,15 @@ records required workspace checks and limits: full App composition, compact
 header/inline Draft title/summary/overflow, publication repair portal focus,
 broader themes/zoom/touch/authority races and release remain unfinished. This
 increment does not establish a whole-project completion percentage or deployment.
+
+Plan129 now verifies real publication review's cover/image repair handoff and
+fixes required-content navigation: an empty Document focuses Add first Text,
+while a supporting-only Draft focuses its first exact-gap Add control without a
+blocking details sheet. Local productionb5f891e and native1404847 pass focused
+3/99 plus earlier editor6/371 and required workspace checks. Real HTTP readiness,
+native visible focus, literal cover retention and write-free SQL conservation
+pass at1280/390; owned cleanup/main72/latest072/lease0/schemas0 pass. Root inspected
+actual Doop and runtime renders. Saved-empty-title/crop repair, full App routing,
+complete repair-to-Publish and broader design/device/authority/release acceptance
+remain separate; these fixtures contain no existing public copies. The full goal
+continues with local commits and no invented completion percentage.
