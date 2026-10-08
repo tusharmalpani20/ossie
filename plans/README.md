@@ -493,3 +493,7 @@ pass. Broader editor entry, preparation variants, Crop/capture and release remai
 Retake, explicit source choice and protected recovery. Focused117/985, actual
 both-kind/new-existing HTTP/SQL8/220, native mounted components7/63 and required
 checks pass. Native installed recording/restart, Crop and release remain.
+
+[Plan123](123-failed-upgrade-rollback.md) verifies actual failed-upgrade pending
+transaction rollback, unchanged saved rows/media directory and repaired startup
+1/118. Checks/owned cleanup/main72/lease0 pass; supported release remains.

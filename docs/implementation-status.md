@@ -2,6 +2,16 @@
 
 Updated 2026-10-08. Specifications and Doop frames remain targets unless listed here with runtime evidence.
 
+## Failed upgrade rollback acceptance — slice123
+
+[Plan123](../plans/123-failed-upgrade-rollback.md) verifies actual startup
+failure after pending migration DDL, complete pending-transaction rollback,
+unchanged saved rows/media-directory identity and successful repaired retry
+with authenticated Document/Demo reads. Actual1/118 and required checks pass;
+owned schemas/temp roots/child listeners are removed and main72/lease0 remains.
+This verifies existing behavior; it adds no runtime/UI migration or supported
+release claim. Committed-upgrade downgrade and broader storage failures remain.
+
 ## Supported capture Retake — slice122
 
 [Plan122](../plans/122-capture-retake.md) mounts one-shot Retake on the original

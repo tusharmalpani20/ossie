@@ -116,8 +116,9 @@ separate; successful schema migration is no longer the only database evidence.
    Redaction Create/Check and explicit derivative selection into frozen new/existing
    Finish, with actual server12/433, existing live-service2/126 and mounted15/70.
    Composed real-controller/modeled-transport and six-theme420/320 browser checks
-   pass; these do not establish installed native recording/restart. Retake remains
-   separate and is specified only where supported.
+   pass; these do not establish installed native recording/restart. Plan122 now
+   mounts supported Retake with guarded original-tab one-shot/explicit choice,
+   focused117/985, real source-selection Finish8/220 and mounted7/63 evidence.
    Event metadata now has validated UTC time, viewport,
    original sequence and a loaded-image click marker with bounded component proof
    in plan104. New Document source-link inclusion now has mounted UI,
@@ -125,7 +126,7 @@ separate; successful schema migration is no longer the only database evidence.
    component checks in plan103; native extension/database acceptance remains.
    Side-panel recents now have a bounded authorized route/broker and mounted
    mixed-kind list with component state/width checks in plan105; actual native
-   extension/database acceptance remains. Retake is specified “where supported”; do not silently count it as built.
+   extension/database acceptance remains. Installed Retake permission/recording/restart composition remains separate.
 3. **User-authored Demo crop/fit.** Optional geometry/coordinate compatibility exists;
    semantic server Save/Clear/inverses/recovery now pass real14/483 with replacement
    and purge regressions in070. Actor browser controls and playback are incomplete.

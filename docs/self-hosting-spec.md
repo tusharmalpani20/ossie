@@ -87,6 +87,16 @@ health/readiness responses. A regular file configured as the media root prevents
 listening. This verifies the local startup path, not ongoing disk capacity,
 complete asset delivery, deployed TLS/proxy or a supported release.
 
+[Plan123](../plans/123-failed-upgrade-rollback.md) now verifies controlled
+failed-upgrade rollback through the actual production entry against a disposable
+schema. A final072 index collision rolls back all pending071/072 DDL and ledger
+entries, conserves every original owned table row and leaves the media directory
+untouched. Startup exits before listening. Removing the owned fault permits
+current72 readiness and the same authenticated saved Document/Demo reads.
+Actual1/118, required checks and independent fixture/lease cleanup pass. This
+adds no rollback of already committed upgrades, media-byte conservation, full-
+disk/readonly-mount proof or supported-release claim. No operator UI is added.
+
 ## Deferred backup and restore preparation
 
 Future operator backup instructions must include PostgreSQL data, local media originals and derived assets, configuration needed to reproduce public URLs, and any implemented signing secrets under operator custody. Opaque session records are database data; no separate session-signing key is required. Never package secrets into a convenience download exposed to an Organization Admin. Restore verification uses synthetic data to confirm:
