@@ -1,0 +1,23 @@
+.demo-preview-text-notes {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.demo-preview-text-notes > h3 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+.demo-preview-text-notes > article {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.demo-preview-text-notes h4 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+.demo-preview-text-notes .document-saved-body a {
+  color: var(--foreground);
+  text-decoration: underline;
+}

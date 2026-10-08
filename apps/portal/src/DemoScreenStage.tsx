@@ -251,7 +251,7 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
       <figcaption>{loaded ? editorZoom && zoom !== "fit" ? `Screenshot shown at ${zoom}% of its original size without cropping.` : "Screenshot fits the stage without cropping." : "Loading screenshot…"}
         {asset.mimeType === "image/gif" && " GIF shown as a still."}
         {loaded && screen.overlays.some(overlay=>overlay.type==="cta") && <span>CTA buttons fit this stage without changing their saved rectangles. {playback ? "Full labels and actions are below the screenshot." : "Full labels are retained in Overlay details."}</span>}
-        {loaded && screen.overlays.some(overlay=>overlay.type==="text") && <span>Text notes fit this stage for readability without changing their saved rectangles. Scroll each caption to read its full body.</span>}
+        {loaded && screen.overlays.some(overlay=>overlay.type==="text") && <span>Text notes fit this stage for readability without changing their saved rectangles. {playback && !screen.crop ? "Full notes are below the screenshot." : "Scroll each caption to read its full body."}</span>}
         {loaded && selectedGuideId && !placing && <>
           {appearance?.proposed && <span role="status">Unsaved local appearance.</span>}
           {bubbleFit.adjusted && <span>Bubble adjusted to fit this Screen.</span>}

@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { resolveDemoGuideDestination, type DemoDraft, type DemoOverlay } from "@ossie/shared";
+import { resolveDemoGuideDestination, type DemoDraft, type DemoOverlay, type DemoTextNote } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ossie/ui/components/select";
 import { DraftCoverImage } from "./DraftCoverImage";
 import { DemoScreenStage, type DemoScreenMediaScope } from "./DemoScreenStage";
+import { DemoPlaybackTextNotes } from "./DemoPlaybackTextNotes";
 import { beginDemoPlayback, transitionDemoPlayback, type DemoPlaybackAction } from "./demo-playback";
 import { usePublicationAppearanceScope } from "./PublicationAppearanceScope";
 import "./demo-private-preview.css";
@@ -109,6 +110,9 @@ function Playback(props: Props) {
           {actions.length > 1 && <><label htmlFor="demo-preview-guide">Instruction</label><Select open={verified && guideOpen} onOpenChange={setGuideOpen} disabled={!verified} items={actions.map((item, i) => ({ value: item.id, label: `${i + 1}. ${item.title}` }))} value={guide.id} onValueChange={value => { if (verified) setSelectedGuide(value); }}><SelectTrigger id="demo-preview-guide"><SelectValue /></SelectTrigger><SelectContent {...scope} hidden={!verified}>{actions.map((item, i) => <SelectItem key={item.id} value={item.id}>{i + 1}. {item.title}</SelectItem>)}</SelectContent></Select></>}
         </> : <p>{readOnly ? "This saved Screen has no navigation actions. Use Skip to browse the next Screen; this copy is read-only." : historical ? "This saved Screen has no navigation actions. Use Skip to inspect the next Screen; this historical Draft cannot be edited here." : "This Screen has no navigation actions. Use Skip to inspect the next Screen; add a Guide or CTA in the editor to define an action."}</p>}
       </div>}
+      {/* Crop rectangle visibility remains unresolved; this readable surface
+          does not introduce a new policy for cropped saved Screens. */}
+      {!('cardKind' in current.screen) && !current.screen.crop && <DemoPlaybackTextNotes notes={overlays.filter((item): item is DemoTextNote => item.type === "text")} />}
       {historical && !('cardKind' in current.screen) && loadedScreen !== current.screen.id && onLibrary && <div className="content-note">
         <p>The recorded screenshot is not ready. Saved Screen and Guide values remain retained; this historical Draft is read-only.</p>
         <Button variant="neutral" disabled={!verified} onClick={onLibrary}>Open Project Media Library</Button>
