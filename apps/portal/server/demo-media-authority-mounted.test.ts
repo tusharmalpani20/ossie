@@ -4,7 +4,7 @@ import { mkdtemp, rm, rename, readFile } from 'node:fs/promises';
 import sharp from 'sharp';
 import * as Y from 'yjs';
 import { HocuspocusProvider, HocuspocusProviderWebsocket } from '@hocuspocus/provider';
-import { buildCaptureDraft, decodeDraft, createDemoChapter, createId, moveDemoScreen, demoScreenPlacement } from '@ossie/shared';
+import { buildCaptureDraft, decodeDraft, createDemoChapter, createId, moveDemoScreen, demoScreenPlacement, createDemoCta, createDemoHighlight, createDemoTextNote } from '@ossie/shared';
 import { createContent } from './content-store';
 import type { Session } from './core';
 import { createHttpFixture } from './http-test-fixture';
@@ -166,7 +166,7 @@ afterAll(async () => {
     }
     console.info('Closed native134 fixture', JSON.stringify({ schema: fixture?.schema, root, evidence }));
 });
-async function setup(label: string, twoChapters = false, emptyChapter = false) {
+async function setup(label: string, twoChapters = false, emptyChapter = false, rectangles = false) {
     const actor = await fixture.signup(label), org = await fixture.organization(actor.client, label), project = (await fixture.request(`/api/organizations/${org}/projects`, actor.client, { name: label, slug: label })).data.project.id as string;
     const auth = (await fixture.db `SELECT s.id::text,user_id::text,u.name,u.email,active_organization_id::text FROM sessions s JOIN users u ON u.id=s.user_id WHERE user_id=${actor.userId} AND kind='portal'`)[0] as Session;
     const bytes = await sharp({ create: { width: 80, height: 48, channels: 4, background: 'purple' } }).png().toBuffer();
@@ -187,6 +187,26 @@ async function setup(label: string, twoChapters = false, emptyChapter = false) {
         createDemoChapter(doc, chapter, { title: 'Later Chapter142' }, { previousChapterId: draft.chapters[0]!.id, nextChapterId: null }, {});
         moveDemoScreen(doc, { screenId: second.id, from: demoScreenPlacement(draft, second.id), to: { chapterId: chapter, previousScreenId: null, nextScreenId: null } }, {});
         if(emptyChapter)createDemoChapter(doc,createId(),{title:'Empty Chapter143'},{previousChapterId:chapter,nextChapterId:null},{});
+        const state = Y.encodeStateAsUpdate(doc); bootstrap = { state, canonical: decodeDraft(state) }; doc.destroy();
+    }
+    if (rectangles) {
+        // Saved synthetic authored Overlays exist before this fixture is created;
+        // the native case below exercises entry/navigation, not creation writes.
+        const doc = new Y.Doc(); Y.applyUpdate(doc, bootstrap.state);
+        const draft = decodeDraft(bootstrap.state);
+        if (draft.kind !== 'demo') throw Error('Expected screenshot Demo seed');
+        const screen = draft.chapters[0]!.screens[0]!;
+        let previous = screen.overlays.at(-1)?.id ?? null;
+        const cta = createId(), highlight = createId(), note = createId();
+        createDemoCta(doc, cta, { title: 'Position CTA147', accessibleText: 'Position CTA147',
+            rect: { x: .05, y: .65, width: .25, height: .2 }, destination: { type: 'finish' }, style: 'primary' },
+            { screenId: screen.id, previousOverlayId: previous, nextOverlayId: null }, {});
+        previous = cta;
+        createDemoHighlight(doc, highlight, { title: 'Position Highlight147', tooltip: '',
+            rect: { x: .6, y: .1, width: .3, height: .25 }, style: 'outline', intensity: 'medium', color: 'primary' },
+            { screenId: screen.id, previousOverlayId: previous, nextOverlayId: null }, {});
+        createDemoTextNote(doc, note, { title: 'Position Note147', rect: { x: .6, y: .65, width: .3, height: .25 } },
+            { screenId: screen.id, previousOverlayId: highlight, nextOverlayId: null }, {});
         const state = Y.encodeStateAsUpdate(doc); bootstrap = { state, canonical: decodeDraft(state) }; doc.destroy();
     }
     const created = await fixture.db.begin(tx => createContent(tx, auth, { id: project, organizationId: org }, bootstrap, 'capture', [asset]));
@@ -744,3 +764,112 @@ nativeTest('Demo contextual editing tools group preserves selected and placement
         expect(await readFile(s.path)).toEqual(s.bytes);expect(await readFile(s.thumbnail)).toEqual(s.thumbnailBytes);
     }catch(error){await failure();throw error;}
 },90000);
+
+async function stageRectangleTarget(name: string, action: 'click' | 'focus' | 'dblclick') {
+    const snapshot = await browser('snapshot', '-i', '-s', '.demo-screen-image');
+    const ref = snapshot.split('\n').find(line => line.includes(`button "${name}"`))?.match(/\bref=(\w+)/)?.[1];
+    if (!ref) throw Error(`Saved stage target unavailable: ${name}`);
+    await browser(action, '@' + ref);
+}
+async function positionHandle(kind: string) {
+    const name = `Move proposed ${kind} rectangle`;
+    await browser('wait', '--fn', `!!document.querySelector('[aria-label="${name}"]')`);
+    const snapshot = await browser('snapshot', '-i', '-s', '.demo-screen-image');
+    const ref = snapshot.split('\n').find(line => line.includes(`button "${name}"`))?.match(/\bref=(\w+)/)?.[1];
+    if (!ref) throw Error(`Position handle unavailable: ${name}`);
+    await browser('focus', '@' + ref);
+}
+async function rectanglePointerHandles(kind: string, width: number) {
+    // Native Tab exposes the lower resize handle; Shift+Tab returns to move.
+    // Both centers must be in the viewport before classifying overlap.
+    await browser('press','Tab'); await browser('press','Shift+Tab');
+    const handles = await evaluate(`Array.from(document.querySelectorAll('.demo-cta-placement-handle')).map(button=>{const r=button.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return {name:button.getAttribute('aria-label'),rect:{top:r.top,bottom:r.bottom,left:r.left,right:r.right},visible:r.top>=0&&r.bottom<=innerHeight,hit:hit?.outerHTML,reachable:hit?.closest('button')===button}})`);
+    await Bun.write(`${evidence}/position147-handles-${kind.replace(' ','-')}-${width}.json`,JSON.stringify(handles,null,2));
+    expect(handles.length).toBe(2);
+    expect(handles.map((handle:{visible:boolean})=>handle.visible)).toEqual([true,true]);
+    expect(handles.map((handle:{reachable:boolean})=>handle.reachable)).toEqual([true,true]);
+    const snapshot = await browser('snapshot','-i','-s','.demo-screen-image');
+    const name = `Resize proposed ${kind} rectangle from bottom right`;
+    const ref = snapshot.split('\n').find(line=>line.includes(`button "${name}"`))?.match(/\bref=(\w+)/)?.[1];
+    if (!ref) throw Error('Actual resize handle is unavailable');
+    await browser('click','@'+ref);
+    expect(await evaluate("document.activeElement?.getAttribute('aria-label')")).toBe(name);
+    await browser('press','ArrowDown');
+}
+async function positionReturnFocus(name: string) {
+    await browser('wait', '--fn', `(document.activeElement?.getAttribute('aria-label')||document.activeElement?.textContent.trim())===${JSON.stringify(name)}`);
+    const focus = await evaluate(`(()=>{const button=document.activeElement,r=button.getBoundingClientRect(),header=document.querySelector('[aria-label="Demo editor header"]')?.getBoundingClientRect();return {name:button.getAttribute('aria-label')||button.textContent.trim(),tag:button.tagName,disabled:button.disabled,rect:{top:r.top,bottom:r.bottom,left:r.left,right:r.right,width:r.width},width:innerWidth,height:innerHeight,headerBottom:header?.bottom||0}})()`);
+    await Bun.write(`${evidence}/position147-return-${name.replace(/[^a-z0-9]/gi,'-')}-${focus.width}.json`, JSON.stringify(focus,null,2));
+    expect(focus.tag==='BUTTON'&&!focus.disabled&&focus.rect.width>0&&focus.rect.top>=Math.max(0,focus.width>=1050?focus.headerBottom:0)&&focus.rect.bottom<=focus.height).toBe(true);
+}
+nativeTest('selected rectangular Overlay position editing is reachable directly from the screenshot stage', async () => {
+    const s = await setup('stage-position147', false, false, true), before = await pin(s);
+    try {
+        for (const width of [1280, 390, 320]) {
+            await open(s, width);
+            await browser('wait', '--fn', "document.querySelector('.demo-screen-image img')?.naturalWidth===80");
+            for (const [kind, name] of [
+                ['CTA', 'Position CTA147'], ['Highlight', 'Select Highlight: Position Highlight147'],
+                ['Text note', 'Select Text note: Position Note147']
+            ]) {
+                await stageRectangleTarget(name!, 'click');
+                expect(await evaluate("document.activeElement?.getAttribute('aria-pressed')")).toBe('true');
+                expect(await evaluate("Array.from(document.querySelectorAll('[role=dialog]')).filter(element=>element.getBoundingClientRect().width>0).length")).toBe(0);
+                const edit = `Edit ${kind} position`;
+                expect(await evaluate(`!!Array.from(document.querySelectorAll('.demo-editor-tools button')).find(button=>(button.getAttribute('aria-label')||button.textContent.trim())==='${edit}'&&!button.disabled)`)).toBe(true);
+                await click(edit); await positionHandle(kind!);
+                await rectanglePointerHandles(kind!, width); await positionHandle(kind!);
+                expect(await evaluate("document.querySelector('.demo-tool-context')?.textContent")).toContain(`Editing ${kind} position`);
+                await browser('screenshot', `${evidence}/position147-${kind!.replace(' ', '-')}-${width}.png`);
+                await browser('press', 'ArrowRight'); await browser('press', 'Tab');
+                expect(await evaluate("document.activeElement?.getAttribute('aria-label')")).toBe(`Resize proposed ${kind} rectangle from bottom right`);
+                await browser('press', 'ArrowDown'); await browser('press', 'Escape');
+                await positionReturnFocus(edit);
+                expect(await pin(s)).toEqual(before);
+                await stageRectangleTarget(name!, 'focus'); await browser('press', 'F2');
+                await positionHandle(kind!); await browser('press', 'Enter');
+                await browser('wait', '--fn', "!!document.querySelector('[role=dialog]')");
+                await click(kind === 'Text note' ? 'Cancel position' : 'Cancel');
+                await positionReturnFocus(name!);
+                expect(await pin(s)).toEqual(before);
+                await stageRectangleTarget(name!, 'dblclick'); await positionHandle(kind!);
+                await browser('press', 'Escape'); await positionReturnFocus(name!); expect(await pin(s)).toEqual(before);
+            }
+        }
+        // One real position Save plus actor Undo exercises persistence; the
+        // remaining kinds above deliberately establish navigation/conservation.
+        await stageRectangleTarget('Select Text note: Position Note147', 'focus');
+        await browser('press', 'F2'); await positionHandle('Text note');
+        await browser('press', 'ArrowRight'); await browser('press', 'Enter');
+        await browser('wait', '--fn', "Array.from(document.querySelectorAll('[role=dialog] button')).some(button=>button.textContent.trim()==='Save position'&&!button.disabled)");
+        await click('Save position'); await boundarySaved(s, before.draft.revision + 1);
+        const saved = await pin(s), baseline = decodeDraft(new Uint8Array(before.draft.encoded_state));
+        const projected = decodeDraft(new Uint8Array(saved.draft.encoded_state));
+        if (baseline.kind !== 'demo' || projected.kind !== 'demo') throw Error('Expected saved Demo projections');
+        const priorNote = baseline.chapters[0]!.screens[0]!.overlays.find(overlay=>overlay.type==='text')!;
+        const nextNote = projected.chapters[0]!.screens[0]!.overlays.find(overlay=>overlay.id===priorNote.id)!;
+        if (priorNote.type !== 'text') throw Error('Expected saved Text note');
+        expect(nextNote).toEqual({...priorNote, rect:{...priorNote.rect, x:.61}});
+        expect(projected.chapters[0]!.screens[0]!.overlays.filter(overlay=>overlay.id!==priorNote.id)).toEqual(baseline.chapters[0]!.screens[0]!.overlays.filter(overlay=>overlay.id!==priorNote.id));
+        expect(await evaluate("!!document.querySelector('[role=dialog]')")).toBe(false);
+        await positionReturnFocus('Select Text note: Position Note147');
+        await click('Undo'); await boundarySaved(s, saved.draft.revision + 1);
+        const undone = await pin(s);
+        expect(decodeDraft(new Uint8Array(undone.draft.encoded_state))).toEqual(baseline);
+        for (const [state, writes] of [[saved, 1], [undone, 2]] as const) {
+            expect(state.content.revision).toBe(before.content.revision + writes);
+            expect(state.project.revision).toBe(before.project.revision + writes);
+            expect(state.history.length).toBe(before.history.length + writes);
+            expect(state.audit.length).toBe(before.audit.length + writes);
+            expect(state.history.slice(0,before.history.length)).toEqual(before.history);
+            expect(state.audit.slice(0,before.audit.length)).toEqual(before.audit);
+            expect(state.audit.slice(before.audit.length).map((row:{actor_id:string})=>row.actor_id)).toEqual(Array(writes).fill(s.actor.userId));
+            for (const key of ['media','publications','links','visits','events'] as const) expect(state[key]).toEqual(before[key]);
+            expect(state.references.filter((row:{reference_id:string})=>before.references.some((prior:{reference_id:string})=>prior.reference_id===row.reference_id))).toEqual(before.references);
+            const historyIds:string[] = state.history.slice(before.history.length).map((row:{id:string})=>row.id);
+            expect(state.references.filter((row:{reference_id:string})=>!before.references.some((prior:{reference_id:string})=>prior.reference_id===row.reference_id)))
+                .toEqual(historyIds.map(id=>({asset_id:s.asset,project_id:s.project,reference_id:id,reference_kind:'history'})).sort((a,b)=>a.reference_id.localeCompare(b.reference_id)));
+        }
+        expect(await readFile(s.path)).toEqual(s.bytes); expect(await readFile(s.thumbnail)).toEqual(s.thumbnailBytes);
+    } catch (error) { await failure(); throw error; }
+}, 180000);
