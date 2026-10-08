@@ -1,3 +1,4 @@
+import type { StepScreenshotCaptureAttachmentDestination } from "@ossie/shared";
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import type { ContentReceipt } from "./content-types";
 import type { Group } from "./draft-editor-fields";
@@ -67,6 +68,7 @@ export function useDraftScreenshotFlow({
   const [attachment, setAttachment] = useState<{
     id: string;
     title: string;
+    capture?: StepScreenshotCaptureAttachmentDestination;
   } | null>(null);
   const attachmentTrigger = useRef<HTMLButtonElement>(null),
     wasAttaching = useRef(false);
@@ -84,39 +86,38 @@ export function useDraftScreenshotFlow({
     alive.current = true;
     return () => { alive.current = false; };
   }, []);
-  function open(
+  async function open(
     active: Group | undefined,
     unresolved: boolean,
     action: "annotate" | "replace" | "remove" | "attach",
+    capture?: StepScreenshotCaptureAttachmentDestination,
+    current = () => true,
   ) {
     if (
       !active || preparing.current || unresolved ||
       !collaboration.connected || !collaboration.synced ||
       (action === "attach" ? active.assetId !== null : !active.assetId)
-    ) return;
+      || !current() || capture && (!collaboration.sourceReady || collaboration.attachment.unknown || collaboration.attachment.pending)
+    ) return false;
     const candidate = {
       id: active.id,
       title: active.fields[0]?.value ?? active.title,
       assetId: active.assetId,
     };
     preparing.current = true; setPreparing(true);
-    void collaboration.prepareAnnotations()
-      .then(() => {
-        if (!alive.current) return;
-        onSelect(candidate.id);
-        if (action === "attach") setAttachment(candidate);
-        else if (action === "annotate") setAnnotationStep(candidate);
-        else if (action === "replace" && candidate.assetId)
-          setReplacement({ ...candidate, assetId: candidate.assetId });
-        else setRemoval(candidate);
-        collaboration.focus(null);
-      })
-      .catch((reason) => {
-        if (alive.current) onNotice(
-          reason instanceof Error ? reason.message : "Reconnect before changing this screenshot.",
-        );
-      })
-      .finally(() => { preparing.current = false; if (alive.current) setPreparing(false); });
+    try {
+      await collaboration.prepareAnnotations();
+      if (!alive.current || !current()) return false;
+      onSelect(candidate.id);
+      if (action === "attach") setAttachment({ ...candidate, capture });
+      else if (action === "annotate") setAnnotationStep(candidate);
+      else if (action === "replace" && candidate.assetId) setReplacement({ ...candidate, assetId: candidate.assetId });
+      else setRemoval(candidate);
+      collaboration.focus(null); return true;
+    } catch (reason) {
+      if (alive.current) onNotice(reason instanceof Error ? reason.message : "Reconnect before changing this screenshot.");
+      return false;
+    } finally { preparing.current = false; if (alive.current) setPreparing(false); }
   }
   let view: ReactNode = null;
   if (removal)
@@ -228,6 +229,7 @@ export function useDraftScreenshotFlow({
         stepId={attachment.id}
         stepTitle={attachment.title}
         currentAssetId={null}
+        initialCapture={attachment.capture}
         connected={
           collaboration.connected && collaboration.synced &&
           !collaboration.invalidLabels && collaboration.pending === 0
@@ -251,7 +253,7 @@ export function useDraftScreenshotFlow({
       />
     );
   return {
-    view, open, preparing: isPreparing, isPreparing: () => preparing.current, annotationTrigger, replacementTrigger,
+    view, open, openCaptured: (active: Group, unresolved: boolean, capture: StepScreenshotCaptureAttachmentDestination, current: () => boolean) => open(active, unresolved, "attach", capture, current), preparing: isPreparing, isPreparing: () => preparing.current, annotationTrigger, replacementTrigger,
     removalTrigger, attachmentTrigger, screenshotHeading,
   };
 }

@@ -1,3 +1,4 @@
+import { useStepScreenshotCaptureReturn } from "./useStepScreenshotCaptureReturn";
 import { DraftEditorHeader } from "./DraftEditorHeader";
 import { useDraftCapturePreparation } from "./useDraftCapturePreparation";
 import { useDraftTitleFocus } from "./useDraftTitleFocus";
@@ -29,7 +30,7 @@ import { documentBlockName } from "./document-block-name";
 import { useDraftHeaderCreation } from "./useDraftHeaderCreation";
 import { useDraftStepCreation } from "./useDraftStepCreation";
 import { useEffect, useRef, useState } from "react";
-import type { DocumentBlockPlacement } from "@ossie/shared";
+import type { StepScreenshotCaptureReturn, DocumentBlockPlacement } from "@ossie/shared";
 import { useDraftSectionCreation } from "./useDraftSectionCreation";
 import { useDraftSectionDeletion } from "./useDraftSectionDeletion";
 import { DocumentSectionMoveDialog } from "./DocumentSectionMoveDialog";
@@ -58,7 +59,7 @@ type DraftEditorProps = {
   onHistory?: () => void;
   onDelete?: (invoker: HTMLButtonElement) => void;
   onDuplicate?: (invoker: HTMLButtonElement) => void;
-  lifecycleOpen?: boolean;
+  lifecycleOpen?: boolean; screenshotCaptureReturn?: StepScreenshotCaptureReturn;
 };
 export function DraftEditor(props: DraftEditorProps) {
   return props.receipt.content.kind === "demo" ? <DemoDraftEditor {...props} /> : <DocumentDraftEditor {...props} />;
@@ -68,7 +69,7 @@ function DocumentDraftEditor({
   receipt, actorUserId,
   onBack,
   onAccessLost,
-  onHistory, onDelete, onDuplicate, lifecycleOpen = false,
+  onHistory, onDelete, onDuplicate, lifecycleOpen = false, screenshotCaptureReturn,
 }: DraftEditorProps) {
   const collaboration = useDraftCollaboration(receipt, onAccessLost, actorUserId);
   const mediaFailure = useDraftMediaFailure({ actorUserId, content: receipt.content, onAccessLost });
@@ -251,6 +252,8 @@ function DocumentDraftEditor({
     scopeKey: `${actorUserId}:${receipt.content.projectId}:${receipt.content.id}:${receipt.content.generation}:${collaboration.getMetadata()?.roomIdentity ?? "unavailable"}`, draft: documentDraft,
     allowed: ready && !unresolved && !otherStagedDialog && !publication.overlayOpen && !publication.blocked && !screenshotFlow.preparing && collaboration.sourceReady && !collaboration.error,
     canPrepare: () => collaboration.sourceReady && !collaboration.hasUnconfirmedChanges() && !(source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()), boundary: collaboration.boundary, onAccessLost });
+  const captureReturnView = useStepScreenshotCaptureReturn({ request: screenshotCaptureReturn, receipt, actorUserId, collaboration, flow: screenshotFlow, allowed: ready && !unresolved && !otherStagedDialog && !publication.overlayOpen && !publication.blocked && collaboration.sourceReady && !collaboration.error,
+    canPrepare: () => collaboration.sourceReady && !collaboration.hasUnconfirmedChanges() && !(source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()), onSelect: setSelected, onAccessLost });
   const stagedDialog = otherStagedDialog || captureHandoff.isOpen || screenshotCapture.isOpen;
   const deleteDisabled = !ready || unresolved || publication.blocked || publication.overlayOpen || stagedDialog ||
     screenshotFlow.preparing || !collaboration.connected || !collaboration.synced || !!collaboration.error;
@@ -435,6 +438,7 @@ function DocumentDraftEditor({
       }));
     }
   }
+  if (captureReturnView) return captureReturnView;
   if (screenshotFlow.view) return screenshotFlow.view;
   if (publication.reader) return publication.reader;
   return (

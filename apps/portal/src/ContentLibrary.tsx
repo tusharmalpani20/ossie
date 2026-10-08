@@ -1,3 +1,4 @@
+import { parseDocumentScreenshotReturn } from "./step-screenshot-capture-return";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { DraftKind } from "@ossie/shared";
 import { FileText, Play, Search } from "lucide-react";
@@ -69,6 +70,7 @@ export function ContentLibrary({
     : 25;
   const recoveryView = params.get(`${prefix}Status`) === 'deleted';
   const selected = params.get("contentId");
+  const screenshotCaptureReturn = selected ? parseDocumentScreenshotReturn(window.location.href, { origin: window.location.origin, projectId: project.id, contentId: selected, kind }) : null;
   // A manually reopened saved/editor URL must resolve the same pending operation
   // before it can mount a new collaboration room.
   const recoveryScope = useRef<string | null>(null);
@@ -182,6 +184,7 @@ export function ContentLibrary({
     if (Object.hasOwn(values, "contentId") && values.contentId !== selected) {
       next.delete("contentEdit");
       next.delete("demoPreview");
+      next.delete("stepId"); next.delete("captureOperationId");
       for (const name of [...next.keys()])
         if (name.startsWith("history")) next.delete(name);
     }
@@ -379,7 +382,8 @@ export function ContentLibrary({
         actorUserId={actorUserId}
         project={project}
         kind={kind}
-        initialEditing={params.get("contentEdit") === "1" || (kind === "demo" && params.get("demoPreview") === "1")}
+        screenshotCaptureReturn={screenshotCaptureReturn ?? undefined}
+        initialEditing={!!screenshotCaptureReturn || params.get("contentEdit") === "1" || (kind === "demo" && params.get("demoPreview") === "1")}
         checkAuthority={checkAuthority}
         onAccessLost={loseAccess}
         onAnalytics={() => navigate(`/projects/${project.id}?${new URLSearchParams({ view: "analytics", contentId: selected, analyticsKind: kind })}`)}

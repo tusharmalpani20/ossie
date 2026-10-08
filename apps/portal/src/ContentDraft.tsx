@@ -1,3 +1,4 @@
+import type { StepScreenshotCaptureReturn } from "@ossie/shared";
 import { DocumentDivider } from "./DocumentDivider";
 import { describeDemoGuideDestination } from "./demo-guide-destination-description";
 import { DemoGuideBody } from "./DemoGuideBody";
@@ -74,6 +75,7 @@ export function ContentDraft({
   onHistory,
   onAnalytics,
   initialEditing = false,
+  screenshotCaptureReturn,
   checkAuthority,
   onAccessLost,
   onDelete,
@@ -88,6 +90,7 @@ export function ContentDraft({
   onHistory: () => void;
   onAnalytics?: () => void;
   initialEditing?: boolean;
+  screenshotCaptureReturn?: StepScreenshotCaptureReturn;
   checkAuthority: () => Promise<boolean>;
   onAccessLost: () => void;
   onDelete?: (invoker: HTMLButtonElement) => void;
@@ -95,6 +98,7 @@ export function ContentDraft({
   lifecycleOpen?: boolean;
 }) {
   const [editing, setEditing] = useState(initialEditing);
+  useEffect(() => { if (screenshotCaptureReturn && kind === "document") setEditing(true); }, [screenshotCaptureReturn?.captureOperationId, screenshotCaptureReturn?.stepId, kind]);
   const [result, setResult] = useState<ContentReceipt | null>(null),
     [loading, setLoading] = useState(true),
     [error, setError] = useState(""),
@@ -217,6 +221,7 @@ export function ContentDraft({
     return (
       <DraftEditor
         receipt={result}
+        screenshotCaptureReturn={screenshotCaptureReturn}
         actorUserId={actorUserId}
         onHistory={onHistory}
         onDelete={onDelete}

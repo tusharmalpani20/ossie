@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type {
   DocumentAttachmentReview,
   DocumentAttachmentStatus,
+  StepScreenshotCaptureAttachmentDestination,
 } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
 import {
@@ -43,6 +44,7 @@ export function DocumentScreenshotAttachmentDialog({
   onDone,
   onReconnect,
   finalFocus,
+  initialCapture,
 }: {
   contentId: string;
   projectId: string;
@@ -50,6 +52,7 @@ export function DocumentScreenshotAttachmentDialog({
   stepId: string;
   stepTitle: string;
   currentAssetId: null;
+  initialCapture?: StepScreenshotCaptureAttachmentDestination;
   connected: boolean;
   onDenied: () => void;
   onAccepted: (value: DocumentAttachmentStatus) => Promise<void>;
@@ -60,7 +63,7 @@ export function DocumentScreenshotAttachmentDialog({
 }) {
   const [, render] = useState(0),
     [candidate, setCandidate] = useState<MediaAsset | null>(null),
-    [confirmation, setConfirmation] = useState(false),
+    [confirmation, setConfirmation] = useState(!!initialCapture),
     [conflict, setConflict] = useState(false),
     [imageLoaded, setImageLoaded] = useState(false),
     [imageFailed, setImageFailed] = useState(false),
@@ -166,6 +169,7 @@ export function DocumentScreenshotAttachmentDialog({
       clear,
     );
     controller.current = instance;
+    if (initialCapture) void instance.review(initialCapture.attachmentAssetId, initialCapture.captureOperationId);
     let authorityRead = 0;
     const check = async () => {
       const sequence = ++authorityRead;
@@ -214,7 +218,7 @@ export function DocumentScreenshotAttachmentDialog({
       window.removeEventListener(beforeNavigateEvent, guard);
       window.removeEventListener("beforeunload", unload);
     };
-  }, [contentId, generation, stepId]);
+  }, [contentId, generation, stepId, initialCapture?.attachmentAssetId, initialCapture?.captureOperationId]);
   const view = controller.current?.view,
     review = frozen.current,
     locked = !!controller.current?.blocked || uploading,
@@ -255,9 +259,10 @@ export function DocumentScreenshotAttachmentDialog({
     setFieldError("");
   }
   function reviewChoice() {
-    if (!candidate || locked || uploadOpen.current) return;
+    const assetId = initialCapture?.attachmentAssetId ?? candidate?.id;
+    if (!assetId || locked || uploadOpen.current) return;
     setConfirmation(true);
-    void controller.current?.review(candidate.id);
+    void controller.current?.review(assetId, initialCapture?.captureOperationId);
   }
   async function attach() {
     const value = { ...proposal.current },
@@ -314,7 +319,7 @@ export function DocumentScreenshotAttachmentDialog({
               : "Choose or upload a Project screenshot"}
         </DialogTitle>
         <DialogDescription>
-          {stepTitle} · Choose or upload a Project image, then review it for this screenshot-less Step.
+          {stepTitle} · {initialCapture ? "Review the captured screenshot for this original Step, then explicitly attach it." : "Choose or upload a Project image, then review it for this screenshot-less Step."}
         </DialogDescription>
         {authorityError && (
           <div role="alert">
@@ -611,6 +616,7 @@ export function DocumentScreenshotAttachmentDialog({
               <Button variant="neutral" disabled={locked} onClick={close}>
                 Cancel
               </Button>
+              {!initialCapture && <>
               <Button
                 variant="neutral"
                 disabled={locked}
@@ -623,6 +629,7 @@ export function DocumentScreenshotAttachmentDialog({
               >
                 Choose another image
               </Button>
+              </>}
               {view?.phase === "unknown" ? (
                 <Button
                   disabled={view.checking}
