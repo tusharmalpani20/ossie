@@ -12,6 +12,8 @@
 .document-share-body {
   padding: 24px;
   overflow-y: auto;
+  /* Keep native keyboard focus clear of the fixed dialog footer. */
+  scroll-padding-block: 12px;
   min-height: 0;
   display: flex;
   flex-direction: column;
