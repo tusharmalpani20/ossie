@@ -9,10 +9,19 @@ release acceptance remain separate.
 
 [Slice159](../plans/159-demo-capture-handoff.md) locally implements Demo Add Screen
 Capture at its original Chapter gap, with kind-bound extension preparation,
-fresh review and explicit Start. Root source review and focused checks pass;
-final required workspace check47309 passes. Composed Demo browser/SQL insertion,
-Guide continuation, Undo/Redo and responsive acceptance are still pending.
-This is an implementation checkpoint, not completed native capture acceptance.
+fresh review and explicit Start. Actual App/extension/HTTP/collaboration/SQL
+insertion, next-Guide continuation and guarded Undo/Redo pass1/231; changed-gap,
+real denial and selected-scope retirement pass separately. Root desktop/narrow
+review and independent main72/lease0/schema/storage cleanup pass. Synthetic native
+ports qualify acquisition/permission evidence; installed grants, restart and broad
+visual/device acceptance remain. Final coordinated required check22593 passes.
+
+[Slice160](../plans/160-empty-step-screenshot-capture.md) prepares strict one-shot
+empty-Step targets, an independent locked source reader, bounded actual-PNG input
+and compatible capture attachment references. Focused checks and reviewed Doop
+targets are recorded in the plan. Receipt storage/routes, upload/recovery ownership,
+portal/extension wiring and composed acceptance remain pending. The server refuses
+capture attachment references until trusted receipt/causal resolution is integrated.
 
 [Slice157](../plans/157-document-capture-handoff.md) implements Document Add-gap Capture handoff with fresh
 saved checks and explicit extension review/Start. Actual App/Popup/HTTP/SQL

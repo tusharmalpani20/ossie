@@ -1,7 +1,8 @@
 # Capture into a Demo's exact editor position
 
-Status: local implementation and focused checks complete; composed browser/database
-acceptance remains required. Root reviewed and committed the plan before production work.
+Status: local implementation and bounded composed browser/database acceptance
+complete. Root reviewed and committed the plan before production work. Installed
+native capture and broader release/device acceptance remain separate.
 
 ## Required behavior and existing boundary
 
@@ -175,7 +176,51 @@ The prior Document mounted fixture changed only to assert its Document
 discriminant after the internal transport became a union; its native acceptance
 was not rerun here. User-owned destination-choice test edits remain untouched.
 
-No composed Demo browser/SQL acceptance is claimed yet. Middle/empty/end positions,
-popup reopen, real stale review, inserted Guide continuation, guarded Undo/Redo,
-refused admission focus and desktop/narrow output are the next owned checks.
+## Composed acceptance checkpoint — 2026-10-08
+
+`apps/portal/server/demo-capture-editor-handoff-mounted.test.ts` mounts the actual
+App and extension main entry, production broker/controller, HTTP/Bearer routes,
+collaboration and isolated PostgreSQL. Active-tab/script identity, temporary
+session storage and screenshot pixels use explicit synthetic native ports. No
+installed grant, worker restart or real acquisition is established.
+
+First-case final run82215 exits0: one test, 231 assertions; second case was filtered
+out. `/tmp/ossie-demo-capture-handoff159-native-first-final.log` and evidence
+`/tmp/ossie-demo-handoff159-evidence-ZMmRy7` record first-Screen, Chapter-end,
+Demo-end and middle preparation at1280/390/320, refused Capture Cancel focus,
+original saved target across popup closure/reopen, actual stale409 after remote
+title edit, explicit refresh and native Tab/Enter Start. Real action persistence
+and Finish insert exactly one Screen between retained neighbors. Its last Guide
+continues to the following original Screen. Native actor Undo/Redo restores exact
+before/after canonical Drafts, adding durable matching History/Audit while keeping
+original media bytes/references, Publications, Links and analytics unchanged.
+
+Second-case run43316 passed independently; its log
+`/tmp/ossie-demo-capture-handoff159-native-ready.log` reports one pass/one fail
+because the first case still had a narrow-outline fixture assertion. Evidence
+`/tmp/ossie-demo-handoff159-evidence-oreCmY` proves real Member insertion breaking
+the original gap,409 and hint retirement, explicit new gap preparation, actual
+credential signout denial and selected-Project clearing without Start. The earlier
+two setup/readiness failures are retained in the native and native-room logs;
+corrections use a real editor room, bounded mounted-menu/input waits and explicit
+per-tab viewport selection. No application guard or SQL assertion was weakened.
+There is no claim of a single all-green two-case run or additive assertion total.
+
+Root personally inspected actual desktop/narrow preparation, Start focus, stale
+gap, saved extension result and inserted-outline images against the governing Doop
+references. Whole Start focus/hit/font checks pass at320. The inserted row is
+confirmed in the actual outline DOM, but its screenshot does not show that row
+inside the scroll viewport; inserted-row visual reachability remains a broader
+acceptance limitation. Existing editor-shell composition differs from the static
+Doop targets; this slice does not claim full editor visual parity, six-theme,
+zoom, assistive-technology or device acceptance.
+
+All owned schemas, storage, harnesses, services and named browser sessions close.
+Root's independent read-only observer confirms main72/latest072, lease0, no159
+schemas and all four exact storage roots absent, recorded in
+`/tmp/ossie-demo-handoff159-cleanup-observer.json`. Coordinated required check69979
+passed before final fixture/160 additions. Final coordinated required check22593
+exits0 (`/tmp/ossie-demo-capture-handoff159-workspace-native-final.log`), covering
+the final639-line fixture and all160 preparation additions. Existing Vite chunk
+advisories remain.
 Installed native permission/storage/restart remain outside synthetic-port proof.

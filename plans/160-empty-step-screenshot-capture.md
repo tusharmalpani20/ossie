@@ -152,8 +152,8 @@ decoder and upload/body limits, cancels oversized/interrupted reads, and fixes
 the server filename. Bun may infer multipart File.type from filename; actual
 decoded PNG bytes establish format. Root's combined six focused suites passed
 24 tests, 206 assertions, including intended failing input/admission regressions.
-These separate commands overlap. A final required repository check remains
-pending after these additions.
+These separate commands overlap. Final required repository check22593 exits0
+after these additions (`/tmp/ossie-demo-capture-handoff159-workspace-native-final.log`).
 
 Backend receipt design: use a separate actor/UUID table and kind-specific status,
 with complete original scope/target/result fields or a fully stripped tombstone.
