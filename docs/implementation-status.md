@@ -1,5 +1,12 @@
 # Implemented behavior
 
+[Slice158](../plans/158-relocated-source-installation.md) verifies actual copied
+Linux/Bun source startup, migrations, resource bytes/MIME and first normal HTTP
+account/Organization/Admin creation. The owned test and independent cleanup/main72
+observer pass; final required check47309 passes. This uses provisioned dependencies
+and development loopback HTTP; clean installs, browser/native capture and supported
+release acceptance remain separate.
+
 [Slice159](../plans/159-demo-capture-handoff.md) locally implements Demo Add Screen
 Capture at its original Chapter gap, with kind-bound extension preparation,
 fresh review and explicit Start. Root source review and focused checks pass;

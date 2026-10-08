@@ -1,5 +1,16 @@
 # Plans
 
+[Plan159](159-demo-capture-handoff.md) locally implements Demo Add Screen Capture
+at its original Chapter gap with kind-bound extension review and explicit Start.
+Focused checks and final required workspace check47309 pass; composed browser/SQL
+insertion, navigation, Undo/Redo and responsive acceptance are still pending.
+
+[Plan158](158-relocated-source-installation.md) verifies a copied source workspace
+on current Linux/Bun: actual startup/migrations, resources and first normal HTTP
+account/Organization/Admin. The test and independent cleanup/main72 checks pass.
+Provisioned dependencies and development HTTP qualify this evidence; no clean
+install, browser/native capture or supported release claim is made.
+
 [Plan157](157-document-capture-handoff.md) implements Document Add-gap Capture handoff with fresh
 saved checks and explicit extension review/Start. Actual App/Popup/HTTP/SQL
 insertion and guarded Undo pass1/146; real signout denial and changed-scope checks
@@ -21,8 +32,9 @@ Native1/303 proves retained focus, real ENOSPC and same-UUID recovery with prote
 data/media conservation. Synthetic broker/bootstrap checks do not prove installed
 Chrome permissions/acquisition/storage/restart. Final required check32157 passes.
 
-Remaining build includes Demo Add Screen Capture at its Chapter gap, empty-Step
-screenshot Capture and Demo Crop editor/Undo/playback/Publish integration. Broader themes/device/accessibility, installed
+Remaining build includes empty-Step screenshot Capture and Demo Crop
+editor/Undo/playback/Publish integration. Demo Add Screen Capture now needs
+composed acceptance. Broader themes/device/accessibility, installed
 capture/restart, export/physical storage capacity, self-hosted release and whole-spec
 acceptance remain. These commits are local; the whole goal remains active.
 

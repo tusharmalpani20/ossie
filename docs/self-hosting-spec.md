@@ -94,6 +94,15 @@ PDF additionally requires an operator-installed Chromium executable, selected by
 
 ## First start and upgrades
 
+[Plan158](../plans/158-relocated-source-installation.md) verifies an explicit copied
+source workspace and provisioned dependencies on the current Linux/Bun machine.
+Its copied root entry starts against an empty dedicated PostgreSQL database,
+applies all72 migrations, serves actual built JS/CSS/fonts/brand/notices bytes and
+MIME, and admits normal HTTP signup plus the first Organization/Admin. Source
+and copied byte receipts remain unchanged; owned process/listener/database/private
+roots are cleaned and independently checked. This uses development loopback HTTP,
+not a clean dependency install, production TLS, browser UI or supported release.
+
 [Plan116](../plans/116-local-https-proxy-acceptance.md) verifies the actual
 production entry behind a local nginx TLS proxy, including all72 migrations,
 secure sign-in, canonical URLs, authenticated wss editing, immutable public

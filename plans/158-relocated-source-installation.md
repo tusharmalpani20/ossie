@@ -1,7 +1,7 @@
 # Relocated source installation acceptance
 
-Status: proposed bounded acceptance slice; no relocated installation has been
-verified by this plan. Root review precedes implementation and runtime work.
+Status: bounded copied Linux/Bun source startup acceptance passes. This does not
+establish a supported release, clean dependency install or installed extension.
 
 ## Contract and scope
 
@@ -158,3 +158,36 @@ passes**. The real copy/startup/database path and required workspace check for
 this new fixture have not run yet. Coordinate a source freeze and sole runtime
 owner before execution; this preparation does not prove relocated installation
 or a supported release.
+
+## Composed acceptance and cleanup
+
+Actual test handle **48410 exits 0**: one composed test passes in 6.69 seconds,
+recorded in `/tmp/ossie-relocated-installation158-live.log`. Its 39,770 assertions
+include per-file source/copied byte conservation; this is one installation path,
+not that many independent product scenarios. It proves the copied root entry's
+actual kernel listener and working directory, health/readiness, all 72 copied
+migrations, emitted JS/CSS/fonts/brand/notices bytes and MIME, discovery origin,
+normal HTTP signup and first Organization/Admin session/SQL readback.
+
+The first provisioning attempt used unavailable noninteractive sudo and failed
+before creating a database. The existing authorized local `tm` peer operator then
+provisioned the dedicated database through explicit `/run/postgresql:5432`, using
+an unpredictable owned name, template0 and the installed ulid extension. No main
+database mutation or credential output was needed.
+
+Fixture cleanup verified owned process retirement, listener closure, zero lease
+and other fixture connections, and removed copied workspace/media/temporary roots.
+The owner independently checked zero database connections, dropped the exact
+database, verified zero remaining catalog rows and removed the private environment
+root; receipt: `/tmp/ossie-relocated-installation158-cleanup.json`. Root's separate
+read-only observer confirms main **72/latest072**, zero collaboration leases,
+absence of the exact fixture database and private root. Copy path/listener PID
+were checked inside the fixture but were not retained in output; no ID receipt
+is invented. Final required workspace check **47309 exits 0** for this fixture and
+slice159's corrected source. Small local fixture commits: `af70496`, `e5cd55d`.
+
+This verifies one relocated source payload with already provisioned dependencies
+on the current Linux/Bun machine, explicit development loopback configuration and
+actual HTTP/SQL. It does not prove a fresh dependency installation, production
+TLS, browser UI, native extension permissions/restart, atomic upgrade, physical
+device/storage capacity or complete supported-platform release acceptance.
