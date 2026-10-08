@@ -57,7 +57,7 @@ describe.skipIf(!configured)("actual isolated PostgreSQL startup", () => {
           const chunk = await reader.read();
           if (chunk.done) throw new Error("Isolated startup exited before listening; private diagnostics withheld.");
           output += new TextDecoder().decode(chunk.value);
-          const match = output.match(/Ossie Bun server listening on http:\/\/localhost:(\d+)/);
+          const match = output.match(/Ossie Bun server listening on http:\/\/127\.0\.0\.1:(\d+)/);
           if (match) { port = Number(match[1]); break; }
         }
       } finally { clearTimeout(deadline); reader.releaseLock(); }

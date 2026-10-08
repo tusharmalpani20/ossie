@@ -58,7 +58,7 @@ test('failed upgrade rolls back every pending migration and refuses to listen; r
   await stop();await fixture.db`DROP INDEX demo_screen_crop_latest`;await fixture.db`DROP TABLE upgrade_fault_control`;
   const baseline=await snapshot(),running=spawn(),reader=running.stdout.getReader();let stdout='';
   const deadline=setTimeout(()=>running.kill('SIGKILL'),15000);
-  try{for(;;){const next=await reader.read();if(next.done)throw Error('Repaired entry exited before listening; diagnostics withheld.');stdout+=new TextDecoder().decode(next.value);const match=stdout.match(/Ossie Bun server listening on http:\/\/localhost:(\d+)/);if(match){origin=`http://127.0.0.1:${match[1]}`;break;}}}finally{clearTimeout(deadline);reader.releaseLock();}
+  try{for(;;){const next=await reader.read();if(next.done)throw Error('Repaired entry exited before listening; diagnostics withheld.');stdout+=new TextDecoder().decode(next.value);const match=stdout.match(/Ossie Bun server listening on http:\/\/127\.0\.0\.1:(\d+)/);if(match){origin=`http://127.0.0.1:${match[1]}`;break;}}}finally{clearTimeout(deadline);reader.releaseLock();}
   const ready=await fetch(`${origin}/api/ready`,{signal:AbortSignal.timeout(4000)});expect(ready.status).toBe(200);expect(await ready.json()).toEqual({status:'ready'});
   const after=await snapshot();expect(after.rows.schema_migrations).toHaveLength(72);
   for(const [table,rows] of Object.entries(baseline.rows)){if(table!=='schema_migrations')expect(after.rows[table]).toEqual(rows);}

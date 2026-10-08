@@ -9,6 +9,8 @@ import * as Y from 'yjs';
 import { HocuspocusProvider, HocuspocusProviderWebsocket } from '@hocuspocus/provider';
 import { decodeDraft, documentEmbedUrl } from '@ossie/shared';
 
+import { listeningSockets } from './owned-listening-sockets';
+
 const configured = Bun.env.OSSIE_HTTPS_TEST_DATABASE_URL;
 const entry = fileURLToPath(new URL('./index.ts', import.meta.url));
 const hash = (value: string | Uint8Array) => createHash('sha256').update(value).digest('hex');
@@ -114,7 +116,7 @@ describe.skipIf(!configured)('production entry through an isolated HTTPS nginx p
         for (;;) {
           const chunk = await reader.read(); if (chunk.done) throw Error('Production entry exited before listening; private diagnostics withheld.');
           output += new TextDecoder().decode(chunk.value);
-          const match = output.match(/Ossie Bun server listening on http:\/\/localhost:(\d+)/);
+          const match = output.match(/Ossie Bun server listening on http:\/\/127\.0\.0\.1:(\d+)/);
           if (match) { upstream = `http://127.0.0.1:${match[1]}`; break; }
         }
       } finally { clearTimeout(timer); reader.releaseLock(); }
@@ -123,6 +125,11 @@ describe.skipIf(!configured)('production entry through an isolated HTTPS nginx p
         try { for (;;) { const chunk = await remaining.read(); if (chunk.done) return text; text += new TextDecoder().decode(chunk.value); } }
         finally { remaining.releaseLock(); }
       })());
+      if (process.platform === 'linux') {
+        const sockets = await listeningSockets(child.pid);
+        expect(sockets).toEqual([{ family: 'tcp', address: '0100007F', port: Number(new URL(upstream).port) }]);
+        await writeFile(join(evidence, 'production-owned-listener148.json'), JSON.stringify(sockets, null, 2));
+      }
       const cert = join(root, 'certificate.pem'), key = join(root, 'private-key.pem');
       await command(['openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', key, '-out', cert,
         '-days', '1', '-subj', '/CN=localhost', '-addext', 'subjectAltName=IP:127.0.0.1,DNS:localhost']);

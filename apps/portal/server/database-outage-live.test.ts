@@ -84,7 +84,7 @@ describe.skipIf(!enabled)('actual production database outage and lease recovery'
         for (;;) {
           const chunk = await reader.read(); if (chunk.done) throw Error('Production outage entry exited before listening.');
           output += new TextDecoder().decode(chunk.value);
-          const match = output.match(/Ossie Bun server listening on http:\/\/localhost:(\d+)/);
+          const match = output.match(/Ossie Bun server listening on http:\/\/127\.0\.0\.1:(\d+)/);
           if (match) { origin = `http://127.0.0.1:${match[1]}`; origins.push(origin); break; }
         }
       } finally { clearTimeout(timer); reader.releaseLock(); }
