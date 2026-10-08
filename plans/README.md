@@ -503,3 +503,8 @@ all-seven duplication path: root1/119 verifies real cookies/providers/SQL, copie
 payload/provenance, native body independence, Undo/Redo and retained originals.
 Desktop/narrow keyboard reach and required checks pass. Image Retry/access-loss,
 broader design/device cases, Crop/installed-extension and release remain.
+
+[Plan125](125-duplicate-media-recovery.md) closes the real duplicate image Retry
+and access-loss callback gap: root3/189 verifies original503→repair200 and real
+Member removal→media/Content404, preserved saved rows/media and bounded parent
+disposal. Full App routing and broader design/device/release limits remain.

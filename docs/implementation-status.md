@@ -1142,3 +1142,12 @@ isolated editor. Required checks and exact owned cleanup pass; main72/lease0 is
 unchanged. Flush narrow dialog width and scrollable full source cards differ from
 static references; real image Retry/access loss, broader stale peer/theme/zoom/
 touch, installed extension, Crop and release acceptance remain separate.
+
+Plan125 now verifies duplicate image recovery against real original-file failure
+and repaired delivery, plus real removed Member media/Content denial. Root3/189
+includes the all-seven124 regression. Failed review retains accepted content and
+ordered mark text without saved writes; repaired native Retry enables one exact
+copy. The real access-loss callback causes bounded React parent disposal while
+saved rows/media stay unchanged. Root inspected desktop/narrow states; exact
+cleanup/main72/lease0 pass. Full App routing, broader design/device/races and
+release remain separate. No production source change was required.

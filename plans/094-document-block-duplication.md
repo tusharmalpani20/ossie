@@ -1,6 +1,6 @@
 # Retained Document block duplication
 
-Status: locally implemented with bounded PostgreSQL, composed browser and all-seven successful full-editor acceptance (plan124). Retry recovery after image failure, broader full-editor failure coverage and whole-Project purge remain unverified; the complete application goal continues.
+Status: locally implemented with bounded PostgreSQL, composed browser and all-seven successful full-editor acceptance (plan124). Real image Retry/access-loss callback acceptance passes in125; broader full-editor failure coverage and whole-Project purge remain unverified. The complete application goal continues.
 
 Close the explicit authoring requirement that existing Document blocks can be duplicated. Support Step, Text, Header, Divider, Tip, Alert and GIF through one reviewed operation. The visible source is copied exactly into independent block/native containers with fresh annotation IDs. Preserve padded accepted title/body/alt, rich formatting, source URL, Crop, Decorative and ordered marks. Reuse immutable same-Project assets; do not upload, render derivatives or modify the source. No invented title suffix or renumbering: reader Step numbers remain derived from order.
 
@@ -90,3 +90,10 @@ frames. The isolated editor excludes the App shell; narrow flush dialog width,
 readable scrolling cards and remaining real image Retry/access-loss, stale peer,
 theme/zoom/touch limits are recorded in124. This supersedes this plan's earlier
 successful full-editor wiring gap, without completing its other acceptance gaps.
+
+[Plan125](125-duplicate-media-recovery.md) now verifies the earlier missing-image
+Retry/media-authority gap using real file503→repair200 and Member removal→media/
+Content404. Root3/189 includes124's all-seven path. Complete failed-state saved
+rows/originals are conserved; the editor's actual access-loss callback and bounded
+parent unmount are verified. Full App routing and other design/device/race/purge
+gates remain separate; no production source fix was needed.
