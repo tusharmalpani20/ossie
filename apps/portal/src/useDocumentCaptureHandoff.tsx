@@ -6,7 +6,7 @@ import { documentCaptureGapPresent } from './document-capture-gap';
 import { DocumentCaptureHandoffDialog } from './DocumentCaptureHandoffDialog';
 const empty: DocumentCapturePreparationView = { pending: false, hint: null, error: '' };
 
-/** Own the proposal outside the Dialog; any editor change removes the page hint synchronously. */
+/** Own the proposal outside the Dialog; unconfirmed edits or a changed original gap retire its hint. */
 export function useDocumentCaptureHandoff({ scope, scopeKey, draft, allowed, canPrepare, boundary, onAccessLost }: {
  scope: DocumentCaptureHandoffScope; scopeKey: string; draft: DocumentDraft | null; allowed: boolean;
  canPrepare: () => boolean; boundary: () => void; onAccessLost: () => void;
