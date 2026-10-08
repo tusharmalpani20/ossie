@@ -174,3 +174,8 @@ export { setDemoScreenCrop, restoreDemoScreenCrop } from './demo-screen-crop';
 export { canonicalDemoScreenCropProposal, validateDemoScreenCropOperation, type DemoScreenCropProposal, type DemoScreenCropOperation, type DemoScreenCropStatus, type DemoScreenCropOutcome } from './demo-screen-crop-operations';
 export { validateCaptureEditorHint, parseCaptureEditorHint, validateDemoCaptureEditorHint, parseDemoCaptureEditorHint, validateAnyCaptureEditorHint,
   type CaptureEditorHint, type DemoCaptureEditorHint, type AnyCaptureEditorHint, type CaptureEditorHintScope } from './capture-editor-hint';
+
+export { STEP_SCREENSHOT_CAPTURE_HINT_ATTRIBUTE, validateStepScreenshotCaptureTarget, validateStepScreenshotCaptureHint,
+  parseStepScreenshotCaptureHint, validateStepScreenshotCaptureReturn, parseStepScreenshotCaptureReturn,
+  type StepScreenshotCaptureTarget, type StepScreenshotCaptureHint, type StepScreenshotCaptureScope,
+  type StepScreenshotCaptureReturn, type StepScreenshotCaptureReturnScope } from './step-screenshot-capture';
