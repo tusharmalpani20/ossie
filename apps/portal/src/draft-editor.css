@@ -1,3 +1,8 @@
+/* Authoring replaces the workspace rail with its own outline. Override the
+   compact shell's two-column grid even when its stylesheet loads last. */
+.workspace-shell .workspace-frame:has(.draft-editor) { grid-template-columns: minmax(0, 1fr); }
+.workspace-frame:has(.draft-editor) > .workspace-sidebar { display: none; }
+.workspace-content:has(.draft-editor) > .organization-heading { display: none; }
 .draft-editor {
   display: grid;
   gap: 16px;

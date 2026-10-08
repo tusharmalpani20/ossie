@@ -1,7 +1,3 @@
-.workspace-frame:has(.demo-draft-editor) { grid-template-columns: minmax(0, 1fr); }
-/* Demo authoring gives its Chapter rail and screenshot stage the workspace width. */
-.workspace-frame:has(.demo-draft-editor) > .workspace-sidebar { display: none; }
-.workspace-content:has(.demo-draft-editor) > .organization-heading { display: none; }
 .demo-draft-editor > .draft-editor-status { padding: 8px 0; border: 0; background: transparent; }
 .demo-draft-editor { gap: 12px; }
 .demo-editor-layout { display: grid; grid-template-columns: minmax(180px, 220px) minmax(0, 1fr) minmax(240px, 290px); gap: 24px; align-items: start; }
