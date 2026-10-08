@@ -25,6 +25,7 @@ import { DemoGuideDeleteDialog } from "./DemoGuideDeleteDialog";
 import { DemoGuidePlacementPanel } from "./DemoGuidePlacementPanel";
 import type { GuidePoint } from "./demo-guide-position";
 import { DemoGuideDestinationFields } from "./DemoGuideDestinationFields";
+import { DemoGuideDestinationOwner } from "./DemoGuideDestinationOwner";
 import { describeDemoGuideDestination } from "./demo-guide-destination-description";
 import { useEffect, useId, useRef, useState } from "react";
 import { demoNavigation } from "@ossie/shared";
@@ -631,7 +632,13 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
           onCancel={cancelHighlightPlacement} onReview={()=>setHighlightReview(true)} /> : ctaSettings && screen && !('cardKind' in screen) ? <DemoCtaPlacementPanel rect={ctaSettings.rect} editingTitle={cta?.title??"CTA"} disabled={moving||!collaboration.connected||!collaboration.synced||loadedScreen!==ctaSettings.screenId}
           onCancel={cancelCtaSettings} onReview={()=>setCtaSettingsReview(true)} /> : ctaPlacement ? <DemoCtaPlacementPanel rect={ctaPlacement.rect} disabled={moving||!collaboration.connected||!collaboration.synced||loadedScreen!==ctaPlacement.screenId}
           onCancel={cancelCtaPlacement} onReview={()=>setCtaReview(true)} /> : guidePlacement ? <DemoGuidePlacementPanel point={guidePlacement.point} disabled={moving || !collaboration.connected || !collaboration.synced || loadedScreen !== guidePlacement.screenId}
-          onCancel={cancelGuidePlacement} onReview={() => setGuideReview(true)} /> : <section className="workspace-card demo-inspector"><h2>{screen?.id === active?.id ? "Screen details" : active?.id === chapter?.id ? "Chapter details" : active?.title}</h2>
+          onCancel={cancelGuidePlacement} onReview={() => setGuideReview(true)} /> : <DemoGuideDestinationOwner
+          key={`${actorUserId}:${receipt.content.projectId}:${receipt.content.id}:${receipt.content.generation}:${collaboration.getMetadata()?.roomIdentity ?? "unavailable"}`}
+          draft={draft} guide={guide} state={collaboration.demoGuideDestination} connected={collaboration.connected && collaboration.synced}
+          disabled={cover.pending || moving || collaboration.stale || guidePosition.dirty || guideAppearance.dirty || collaboration.invalidLabels || Object.keys(proposals).length > 0}
+          onReview={collaboration.reviewDemoGuideDestination} onApply={collaboration.changeDemoGuideDestination}
+          onCheck={() => void collaboration.checkDemoGuideDestination()} onDismiss={collaboration.dismissDemoGuideDestination} onDirty={setDestinationDirty}>
+          <section className="workspace-card demo-inspector"><h2>{screen?.id === active?.id ? "Screen details" : active?.id === chapter?.id ? "Chapter details" : active?.title}</h2>
           {active?.id === "draft" && <DraftCoverEditor saved={collaboration.getCover()} cover={cover} projectId={receipt.content.projectId} disabled={moving || collaboration.stale || collaboration.invalidLabels || collaboration.pending > 0 || Object.keys(proposals).length > 0 || guidePosition.dirty || guideAppearance.dirty || destinationDirty || !!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings || !collaboration.sourceReady || !!collaboration.error || publication.blocked || publication.overlayOpen || stagedDialogOpen} onFailure={mediaFailure} />}
           {cta && <div className="content-note"><strong>CTA · {cta.title}</strong><p>{cta.accessibleText}</p>{screen && !('cardKind' in screen) && <p>Source rectangle: X {cta.rect.x*100}% · Y {cta.rect.y*100}% · Width {cta.rect.width*100}% · Height {cta.rect.height*100}%</p>}<p>Style: {cta.style} · {describeDemoGuideDestination(draft,cta.id).choice} · {describeDemoGuideDestination(draft,cta.id).target}</p><p>Button text and accessible name save automatically. Preview follows this button’s saved action.</p></div>}
           {(overlay?.type === "highlight" || overlay?.type === "text") && <DemoRetainedGuideReview draft={draft} guide={overlay} />}
@@ -666,11 +673,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
             onRedo={() => { if (!Object.keys(proposals).length) { setHistoryDirection("redo"); void runHistory("redo"); } }} />
             : <p role="status">Waiting for the Text note body editor to connect…</p>)}
           {guide && <DemoGuidePositionFields guide={guide} position={guidePosition} disabled={cover.pending || moving || collaboration.stale || destinationDirty || guideAppearance.dirty} />}
-          {guide && <DemoGuideDestinationFields key={`${receipt.content.generation}:${guide.id}`} draft={draft} guide={guide}
-            state={collaboration.demoGuideDestination} connected={collaboration.connected && collaboration.synced}
-            disabled={cover.pending || moving || collaboration.stale || guidePosition.dirty || guideAppearance.dirty || collaboration.invalidLabels || Object.keys(proposals).length > 0}
-            onReview={collaboration.reviewDemoGuideDestination} onApply={collaboration.changeDemoGuideDestination}
-            onCheck={() => void collaboration.checkDemoGuideDestination()} onDismiss={collaboration.dismissDemoGuideDestination} onDirty={setDestinationDirty} />}
+          {guide && <DemoGuideDestinationFields />}
           {guide && <DemoGuideAppearanceFields appearance={guideAppearance} disabled={cover.pending || moving||collaboration.stale||guidePosition.dirty||destinationDirty||(!!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings)} connected={collaboration.connected&&collaboration.synced} />}
           {guide && <Button variant="danger" disabled={insertionDisabled} onClick={openGuideDeletion}>Delete Guide</Button>}
           {noteSettings && textNote && <div className="demo-note-position-proposal">
@@ -691,7 +694,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
           {active?.id === chapter?.id && chapter?.screens.length === 0 && <div className="demo-overlay-summary"><strong>No Screens in this Chapter</strong><p>Add a Project image or an authored card.</p></div>}
           {screen && <Button className="demo-insert-narrow" disabled={insertionDisabled} onClick={openInsertion}>Add Screen</Button>}
           <Button className="demo-insert-narrow" variant="neutral" disabled={insertionDisabled} onClick={openChapterInsertion}>Add Chapter</Button>
-        </section>}
+        </section></DemoGuideDestinationOwner>}
       </div>}
     <Dialog open={outlineOpen} onOpenChange={setOutlineOpen}><DialogContent><DialogTitle>Chapters &amp; Screens</DialogTitle><DialogDescription>Choose Draft details, a Chapter, a Screen or an overlay.</DialogDescription>{outline}</DialogContent></Dialog>
     {noteReview&&notePlacement&&draft&&<DemoTextNoteInsertDialog key={`${receipt.content.id}:${receipt.content.generation}:${notePlacement.screenId}`} draft={draft} screenId={notePlacement.screenId} rect={notePlacement.rect} state={collaboration.demoTextNote}
