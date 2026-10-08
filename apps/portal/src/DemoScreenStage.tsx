@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { DemoHighlightTarget } from "./DemoHighlightTarget";
 import { DemoTextNoteCaption } from "./DemoTextNoteCaption";
 import { DemoCtaButton } from "./DemoCtaButton";
@@ -33,6 +33,7 @@ type Props = DemoScreenMediaScope & {
   appearance?: {value:DemoGuideAppearance;proposed:boolean};
   onReady?: (screenId: string, ready: boolean) => void;
   editorZoom?: boolean;
+  editorActions?: ReactNode;
   onReplace?: () => void;
   replaceDisabled?: boolean;
   placement?: { point: GuidePoint; onPoint: (point: GuidePoint) => void; onReview: () => void; onCancel: () => void } | null;
@@ -45,11 +46,14 @@ type Props = DemoScreenMediaScope & {
 export function DemoScreenStage(props: Props) {
   const scope = props.publicMediaBase !== undefined ? `public:${props.publicMediaBase}`
     : props.privatePreviewMediaBase !== undefined ? `private-preview:${props.privatePreviewMediaBase}` : `project:${props.projectId}`;
-  if ('cardKind' in props.screen) return <DemoCardStage key={`${scope}:${props.screen.id}:${props.resetKey}`} screen={props.screen} onReady={props.onReady} selectedGuideId={props.selectedGuideId} onSelectGuide={props.onSelectGuide} onInspectGuide={props.onInspectGuide} playback={props.playback} disabled={props.positionDisabled} />;
+  if ('cardKind' in props.screen) return <>
+    {props.editorActions && <div className="demo-editor-tools" role="group" aria-label="Demo editing tools">{props.editorActions}</div>}
+    <DemoCardStage key={`${scope}:${props.screen.id}:${props.resetKey}`} screen={props.screen} onReady={props.onReady} selectedGuideId={props.selectedGuideId} onSelectGuide={props.onSelectGuide} onInspectGuide={props.onInspectGuide} playback={props.playback} disabled={props.positionDisabled} />
+  </>;
   return <ScreenImage key={`${scope}:${props.screen.id}:${props.screen.assetId}:${props.resetKey}`} {...props} screen={props.screen} />;
 }
 
-function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePreviewMediaBase, screen, onFailure, position, selectedGuideId, onSelectGuide, onInspectGuide, playback, positionDisabled, appearance, onReady, placement, ctaPlacement, highlightPlacement, textNotePlacement, editorZoom, onReplace, replaceDisabled }: Props & {screen:DemoScreenshotScreen}) {
+function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePreviewMediaBase, screen, onFailure, position, selectedGuideId, onSelectGuide, onInspectGuide, playback, positionDisabled, appearance, onReady, placement, ctaPlacement, highlightPlacement, textNotePlacement, editorZoom, editorActions, onReplace, replaceDisabled }: Props & {screen:DemoScreenshotScreen}) {
   const [loaded, setLoaded] = useState(false);
   const [zoom, setZoom] = useState<DemoStageZoom>("fit");
   const [availableWidth, setAvailableWidth] = useState(0);
@@ -121,6 +125,8 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
     return () => { active = false; abort.abort(); position?.cancel(); ready.current?.(screen.id, false); };
   }, [base, attempt, imageRetryKey, projectId, publicMediaBase, privatePreviewMediaBase, screen.assetId, screen.width, screen.height]);
   return <figure className="demo-screen-stage">
+    {(editorActions || editorZoom) && <div className="demo-editor-tools" role="group" aria-label="Demo editing tools">
+    {editorActions}
     {editorZoom && <div className="demo-stage-zoom-controls">
       <label>Stage zoom<Select value={zoom} onValueChange={value => changeZoom(value as DemoStageZoom)} disabled={!loaded || !!error}>
         <SelectTrigger aria-label="Stage zoom"><SelectValue>{zoom === "fit" ? "Fit stage" : `${zoom}%`}</SelectValue></SelectTrigger>
@@ -128,6 +134,7 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
       </Select></label>
       <Button variant="neutral" disabled={!loaded || !!error || zoom === "fit"} onClick={() => changeZoom("fit")}>Fit stage</Button>
       <small>Zoom changes this view only. Scroll to inspect the screenshot.</small>
+    </div>}
     </div>}
     {error ? <div className="content-image-error" role="status">
       <strong>Screenshot unavailable</strong>

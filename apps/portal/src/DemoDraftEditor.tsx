@@ -1,6 +1,7 @@
 import { DraftEditorHeader } from "./DraftEditorHeader";
 import { demoDialogReturnFocus } from "./demo-dialog-return-focus";
 import { DemoOutline } from "./DemoOutline";
+import { DemoEditorTools } from "./DemoEditorTools";
 import { DraftEditorInspector } from "./DraftEditorInspector";
 import { useDraftTitleFocus } from "./useDraftTitleFocus";
 import { DraftCaptureBatchHistoryStatus } from "./DraftCaptureBatchHistoryStatus";
@@ -532,6 +533,29 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     editorScope={outlineScope} projectId={receipt.content.projectId}
     selectionDisabled={destinationDirty || guideAppearance.dirty || moving || !!notePlacement || !!noteSettings}
     insertionDisabled={insertionDisabled} onSelect={selectDetails} onMediaFailure={mediaFailure} onInsert={openInsertionAt} />;
+  const activeTool = guidePlacement || guidePosition.dirty ? 'guide' : highlightPlacement || highlightSettings ? 'highlight'
+    : notePlacement || noteSettings ? 'text' : ctaPlacement || ctaSettings ? 'cta' : null;
+  const toolContext = guidePlacement ? 'Placing Guide' : highlightPlacement ? 'Placing Highlight'
+    : notePlacement ? 'Placing Text note' : ctaPlacement ? 'Placing CTA'
+    : highlightSettings ? `Editing Highlight position: ${highlight?.title ?? 'Highlight'}`
+    : noteSettings ? `Editing Text note position: ${textNote?.title ?? 'Text note'}`
+    : ctaSettings ? `Editing CTA position: ${cta?.title ?? 'CTA'}`
+    : guidePosition.dirty ? `Editing Guide position: ${guide?.title ?? 'Guide'}`
+    : overlay ? `Selected ${overlay.type === 'text' ? 'Text note' : overlay.type === 'cta' ? 'CTA' : overlay.type === 'guide' ? 'Guide' : 'Highlight'}: ${overlay.title}`
+    : screen ? `Selected Screen: ${screen.title}` : chapter ? `Selected Chapter: ${chapter.title}` : 'Demo details';
+  const stageTools = <DemoEditorTools screenshot={!!screen && !('cardKind' in screen)} insertionDisabled={insertionDisabled || !chapter}
+    mediaReady={!!screen && loadedScreen === screen.id} activePlacement={activeTool} context={toolContext}
+    addGuideRef={addGuideTrigger} addHighlightRef={addHighlightTrigger} addTextNoteRef={addNoteTrigger} addCtaRef={addCtaTrigger}
+    onAddScreen={openInsertion} onAddGuide={openGuidePlacement} onAddHighlight={openHighlightPlacement} onAddTextNote={openNotePlacement} onAddCta={openCtaPlacement}>
+          {active?.id !== "draft" && <DemoStageActionsMenu
+            key={`${inspectorScope}:${active?.id}:${screen?.id}:${chapter?.id}`}
+            screen={screen ?? null} chapter={chapter ?? null} screenshot={!!screen && !('cardKind' in screen)}
+            unavailable={inspectorSuspended || moving || collaboration.stale}
+            insertionDisabled={insertionDisabled} orderingDisabled={orderingUnavailable}
+            onReplace={openReplacement} onDuplicate={openDuplication} onMoveScreen={openMove}
+            onDeleteScreen={openScreenDeletion} onMoveChapter={openChapterMove} onDeleteChapter={openChapterDeletion} />}
+          <Button ref={outlineTrigger} className="demo-outline-toggle" variant="neutral" disabled={destinationDirty || guideAppearance.dirty || moving || !!notePlacement || !!noteSettings} onClick={() => setOutlineOpen(true)}>Choose Chapter &amp; Screen</Button>
+  </DemoEditorTools>;
   const status = lifecycleOpen ? "Saved Demo review open · Editing paused" : collaboration.stale ? "Draft generation changed · Local proposals retained"
     : collaboration.demoTextNoteSave.unknown ? "Text note position unverified · Check outcome"
     : collaboration.demoTextNote.unknown ? "Text note action unverified · Check outcome"
@@ -658,21 +682,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
             disabled={inspectorSuspended} onClick={() => { titleFocusScope.current = null; setInspectorOpen(true); }}>Edit details</Button>
           {screen && <p className="content-meta">Chapter {(draft.chapters.indexOf(chapter!) + 1)} · Screen {orderedScreens.findIndex(candidate => candidate.id === screen.id) + 1} of {orderedScreens.length} · {'cardKind' in screen ? `${screen.cardKind === 'welcome' ? 'Welcome' : 'Finish'} card · No image` : `Screenshot ${screen.width} × ${screen.height}`}</p>}
           {active?.id === chapter?.id && <p className="content-meta">Chapter {draft.chapters.indexOf(chapter!) + 1} of {draft.chapters.length} · {chapter!.screens.length ? `${chapter!.screens.length} Screens` : "No Screens"}</p>}
-          <div className="demo-stage-actions">
-          {screen && !('cardKind' in screen) && <Button ref={addGuideTrigger} disabled={insertionDisabled || loadedScreen !== screen.id} onClick={openGuidePlacement}>Add Guide</Button>}
-          {screen && !('cardKind' in screen) && <Button ref={addHighlightTrigger} disabled={insertionDisabled||loadedScreen!==screen.id} onClick={openHighlightPlacement}>Add Highlight</Button>}
-          {screen && !('cardKind' in screen) && <Button ref={addNoteTrigger} disabled={insertionDisabled || loadedScreen !== screen.id} onClick={openNotePlacement}>Add Text note</Button>}
-          {screen && !('cardKind' in screen) && <Button ref={addCtaTrigger} disabled={insertionDisabled || loadedScreen !== screen.id} onClick={openCtaPlacement}>Add CTA</Button>}
-          {active?.id !== "draft" && <DemoStageActionsMenu
-            key={`${inspectorScope}:${active?.id}:${screen?.id}:${chapter?.id}`}
-            screen={screen ?? null} chapter={chapter ?? null} screenshot={!!screen && !('cardKind' in screen)}
-            unavailable={inspectorSuspended || moving || collaboration.stale}
-            insertionDisabled={insertionDisabled} orderingDisabled={orderingUnavailable}
-            onReplace={openReplacement} onDuplicate={openDuplication} onMoveScreen={openMove}
-            onDeleteScreen={openScreenDeletion} onMoveChapter={openChapterMove} onDeleteChapter={openChapterDeletion} />}
-          <Button ref={outlineTrigger} className="demo-outline-toggle" variant="neutral" disabled={destinationDirty || guideAppearance.dirty || moving || !!notePlacement || !!noteSettings} onClick={() => setOutlineOpen(true)}>Choose Chapter &amp; Screen</Button>
-          </div>
-          {screen ? <DemoScreenStage editorZoom imageRetryKey={noteImageRetry} projectId={receipt.content.projectId} screen={screen} resetKey={`${receipt.content.generation}:${collaboration.stale}`} onFailure={mediaFailure} onReplace={openReplacement} replaceDisabled={insertionDisabled}
+          {screen ? <DemoScreenStage editorZoom editorActions={stageTools} imageRetryKey={noteImageRetry} projectId={receipt.content.projectId} screen={screen} resetKey={`${receipt.content.generation}:${collaboration.stale}`} onFailure={mediaFailure} onReplace={openReplacement} replaceDisabled={insertionDisabled}
             position={guidePosition} appearance={{value:guideAppearance.values,proposed:guideAppearance.dirty}} selectedGuideId={overlay?.id ?? null} onSelectGuide={setSelected} onInspectGuide={selectDetails} positionDisabled={moving || collaboration.stale || destinationDirty || guideAppearance.dirty || (!!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings)}
             onReady={(id, ready) => setLoadedScreen(previous => ready ? id : previous === id ? null : previous)}
             textNotePlacement={notePlacement?.screenId===screen.id&&!noteReview&&!collaboration.stale ? {
@@ -707,8 +717,8 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
               onReview: () => { if (!moving && collaboration.connected && collaboration.synced && loadedScreen === screen.id) setGuideReview(true); },
               onCancel: cancelGuidePlacement,
             } : null} />
-            : <div className="workspace-card demo-empty"><EmptyStateIllustration kind="demos" /><h3>{chapter?.screens.length ? "Choose a Screen to view its screenshot" : `Add the first Screen to ${chapter?.title ?? "this Chapter"}`}</h3>
-              <p>Choose a Project image or create a Welcome or Finish card.</p><Button disabled={insertionDisabled} onClick={openInsertion}>Add Screen</Button></div>}
+            : <><div className="demo-editor-tools" role="group" aria-label="Demo editing tools">{stageTools}</div><div className="workspace-card demo-empty"><EmptyStateIllustration kind="demos" /><h3>{chapter?.screens.length ? "Choose a Screen to view its screenshot" : `Add the first Screen to ${chapter?.title ?? "this Chapter"}`}</h3>
+              <p>Choose a Project image or create a Welcome or Finish card.</p><Button disabled={insertionDisabled} onClick={openInsertion}>Add Screen</Button></div></>}
         </div>
         {/* Position controls stay reachable while the narrow details sheet is suspended.
             Desktop keeps the embedded controls and its existing rich-body view. */}
