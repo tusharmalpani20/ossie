@@ -49,3 +49,11 @@ test('outer editor retirement interrupts an in-flight fetch and cleans its indep
  const job=readDocumentCaptureHint(scope,placement,abort.signal,{deadline:()=>()=>{stopped++;},transport:async(_input,init)=>{signal=init?.signal as AbortSignal;start.resolve();return reply.promise;}});
  await start.promise;abort.abort();await expect(job).rejects.toThrow();expect(signal?.aborted).toBe(true);expect(stopped).toBe(1);reply.resolve(Response.json(saved()));
 });
+
+test('editor retirement between shared transport cleanup and kind-specific validation refuses a hint',async()=>{
+ const abort=new AbortController(),response=Response.json(saved()),body=response.body!;
+ const getReader=body.getReader.bind(body);
+ body.getReader=(()=>{ const reader=getReader();const release=reader.releaseLock.bind(reader);
+  reader.releaseLock=()=>{release();abort.abort();};return reader; }) as typeof body.getReader;
+ await expect(readDocumentCaptureHint(scope,placement,abort.signal,{transport:async()=>response})).rejects.toMatchObject({status:408});
+});
