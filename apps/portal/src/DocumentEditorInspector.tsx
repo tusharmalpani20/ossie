@@ -34,7 +34,13 @@ export function DocumentEditorInspector({ title, children, open, suspended, onOp
         const selector = focusMetadata ? 'input[id$="-locale"]' : focusCreatedTitle ? 'input[id$="-title"]' : null;
         return selector ? document.querySelector<HTMLInputElement>(`.document-editor-inspector ${selector}`) ?? heading.current : heading.current;
       }}
-      finalFocus={() => document.getElementById("draft-selected-heading") ?? trigger.current}>
+      finalFocus={() => {
+        const target = document.getElementById("draft-selected-heading") ?? trigger.current;
+        // Dialog restores focus without scrolling; the selected card may be
+        // below the viewport after editing a taller canvas header.
+        target?.scrollIntoView({ block: "nearest" });
+        return target;
+      }}>
       <DialogTitle ref={heading} tabIndex={-1}>{title}</DialogTitle>
       <DialogDescription>{connectionNotice ? `${connectionNotice}. Close details to reconnect. Unapplied changes are retained.` : "Edit this selection. Closing details retains unapplied changes."}</DialogDescription>
       <div className="document-editor-inspector-fields">{children}</div>

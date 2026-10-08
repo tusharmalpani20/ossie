@@ -29,6 +29,7 @@ export function useDocumentPublicationFlow(inputs: Inputs) {
   const [shareBusy, setShareBusy] = useState(false);
   const shareTrigger = useRef<HTMLButtonElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const repairFocus = useRef<{ issue: DocumentPublicationReviewIssue; contentId: string; projectId: string; generation: number } | null>(null);
   const callbacks = useRef(inputs);
   callbacks.current = inputs;
   const alive = useRef(true), reads = useRef(0);
@@ -67,6 +68,7 @@ export function useDocumentPublicationFlow(inputs: Inputs) {
     else requestAnimationFrame(() => trigger.current?.focus());
   }
   async function review() {
+    repairFocus.current = null;
     inputs.boundary(); setError(""); setOpen(true);
     await publication.review();
   }
@@ -78,13 +80,16 @@ export function useDocumentPublicationFlow(inputs: Inputs) {
     setSnapshot({ draft: structuredClone(draft), context: "draft-preview", returnToReview: reviewed });
   }
   function fix(issue: DocumentPublicationReviewIssue) {
-    const owner = {contentId:inputs.contentId,projectId:inputs.projectId,generation:inputs.generation};
+    repairFocus.current = {issue,contentId:inputs.contentId,projectId:inputs.projectId,generation:inputs.generation};
     setOpen(false);
     const blockId = "blockId" in issue.location ? issue.location.blockId : null;
     inputs.onSelect(blockId ?? "draft", issue);
-    // Selection mounts the field before focus is moved out of the review dialog.
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      if (!alive.current || callbacks.current.contentId !== owner.contentId || callbacks.current.projectId !== owner.projectId || callbacks.current.generation !== owner.generation) return;
+  }
+  function returnReviewFocus() {
+      const owner = repairFocus.current;
+      if (!owner) return trigger.current;
+      if (!alive.current || callbacks.current.contentId !== owner.contentId || callbacks.current.projectId !== owner.projectId || callbacks.current.generation !== owner.generation) return null;
+      const {issue} = owner, blockId = "blockId" in issue.location ? issue.location.blockId : null;
       // A non-substantive Draft may be truly empty or contain only supporting
       // blocks. Focus writing when empty, otherwise the first exact-gap action.
       const target = issue.code === "content-required" ? document.querySelector<HTMLElement>(".document-first-text [data-first-document-text]") ?? document.querySelector<HTMLElement>(".document-editor-canvas-gap button")
@@ -92,8 +97,11 @@ export function useDocumentPublicationFlow(inputs: Inputs) {
         : issue.code === "title-required" ? document.getElementById("draft-label-draft--title")
         : blockId ? Array.from(document.querySelectorAll<HTMLButtonElement>(".draft-screenshot-panel button")).find(button =>
           button.textContent?.trim() === (issue.code === "crop-unpreviewable" ? "Annotate image" : "Replace screenshot")) : null;
-      (target ?? document.getElementById("draft-selected-heading"))?.focus();
-    }));
+      const destination = target ?? document.getElementById("draft-selected-heading");
+      // Let the closing Dialog own its handoff instead of racing its delayed
+      // focus restoration with animation frames. Its focus does not scroll.
+      destination?.scrollIntoView({block:"nearest"});
+      return destination;
   }
   async function readCopy(id: string) {
     const sequence = ++reads.current;
@@ -130,12 +138,12 @@ export function useDocumentPublicationFlow(inputs: Inputs) {
     <Button variant="neutral" disabled={!inputs.draft || !inputs.savedSafe() || blocked} onClick={() => preview(false)}>Preview Document</Button>
     <Button ref={trigger} disabled={blocked || !online || !inputs.connected || !inputs.savedSafe()} onClick={() => void review()}>Review &amp; publish</Button>
     <Button ref={shareTrigger} variant="neutral" disabled={blocked} onClick={() => share()}>Share Document</Button>
-    {!open && publication.view.review && <Button variant="neutral" onClick={() => setOpen(true)}>Return to publication review · {publication.view.review.readiness.issues.length} issues</Button>}
+    {!open && publication.view.review && <Button variant="neutral" onClick={() => { repairFocus.current = null; setOpen(true); }}>Return to publication review · {publication.view.review.readiness.issues.length} issues</Button>}
     {!open && error && <p className="form-error" role="alert">{error}</p>}
   </div>;
   const dialog = <><DocumentPublicationDialog open={open} view={publication.view} preparing={publication.preparing || reading} online={online} readError={error}
-    onClose={() => setOpen(false)} onReview={() => void review()} onPublish={() => void publication.publish()} onCheck={() => void publication.check()}
-    onFix={fix} onPreview={() => preview(true)} onRead={id => void readCopy(id)} onShare={share} finalFocus={() => trigger.current} />
+    onClose={() => { repairFocus.current = null; setOpen(false); }} onReview={() => void review()} onPublish={() => void publication.publish()} onCheck={() => void publication.check()}
+    onFix={fix} onPreview={() => preview(true)} onRead={id => void readCopy(id)} onShare={share} finalFocus={returnReviewFocus} />
     <DocumentShareDialog open={shareOpen} contentId={inputs.contentId} projectId={inputs.projectId} publication={sharePublication}
       onClose={() => setShareOpen(false)} onBusyChange={setShareBusy} finalFocus={() => shareTrigger.current}
       onAccessLost={() => { setShareOpen(false); setSharePublication(undefined); setSnapshot(null); setOpen(false); callbacks.current.onAccessLost(); }} />
