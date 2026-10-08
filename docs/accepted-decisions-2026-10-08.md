@@ -18,7 +18,14 @@ unmentioned rectangle visibility/clipping rules for other Overlay kinds.
 
 ## Empty-Step Capture
 
-Status: accepted design target; implementation and integration remain required.
+Status: locally implemented with bounded composed acceptance in
+[slice160](../plans/160-empty-step-screenshot-capture.md) and the Midnight/default
+theme follow-up in [slice162](../plans/162-dark-capture-attachment.md). Actual
+App/extension controls, HTTP, collaboration and isolated PostgreSQL verify one
+screenshot, explicit reviewed attachment to the existing Step and guarded
+Undo/Redo. Chrome acquisition/storage ports are controlled fixture adapters;
+installed permissions and restart remain unverified. Migration073 was exercised
+only in isolated fixtures, not applied to the main local database.
 
 The user explicitly selected **“Take one screenshot and attach it to the
 existing Step”** for Capture in an empty Step's screenshot area. Take one
