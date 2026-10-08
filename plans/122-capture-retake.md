@@ -44,3 +44,43 @@ annotation/redaction reset, both-kind/new/existing real Finish/Audit/media
 conservation. Native desktop/narrow review and bun run check are required. Keep
 small local commits and unrelated work. Crop rectangle rule remains pending;
 work here chooses no Crop policy or completion percentage.
+
+## Recovery/controller and server checkpoints
+
+Local `27543d2` implements bounded optional private review recovery, checked
+actual metadata joining and append-only confirmed associations/choices. Root
+focused model/storage/review checks pass38 tests/508 assertions. Local `918eada`
+implements one-shot recording, fresh original-tab binding, durable intent/PNG,
+explicit choice and exact upload reconciliation. Root controller checks pass24/72.
+Cancel during binding was reproduced with recording incorrectly enabled and
+fixed by the early epoch fence and a second stop inside guarded cancellation.
+Candidate choice intentionally permits blank alt text in unfinished review;
+normal Finish validation still requires the new image description. It clears
+old-image annotations/redaction selection and preserves the reviewed position.
+These controller checks model Chrome/transport and are not native permission proof.
+
+Root actual HTTP/PostgreSQL source-selection acceptance passes8 tests/220
+assertions: both Document/Demo, new/existing destinations, Use candidate/Keep
+original. Distinct original/following/candidate pixels and click geometry join
+only through actual actor-owned action IDs. Reviewed order differs from capture
+sequence. Native encoded Draft/latest History, retained titles/summary, all
+immutable action/asset rows and original PNG bytes match; exact Finish replay
+adds no Audit/History/reference writes. This tests the existing server boundary,
+not controller-to-installed-Chrome composition or loaded-peer Undo.
+Owned schema `ossie_retake_122_c6b4ac98c000437d929ebdd72ef6c60e` and media
+`/tmp/ossie-retake-http-122-LUm4hN` are removed. Independent read-only observer
+confirms main72/latest072, zero collaboration leases and zero122 schemas.
+Evidence: `/tmp/ossie-retake-122-sql-first-authorized.log` and
+`/tmp/ossie-retake-122-main-final.log`. First sandboxed SQL attempt could not open
+the socket; the authorized isolated local run above passed. No production
+repository failure or missing database credential is inferred from that denial.
+
+Actual additive Doop references personally inspected at420/320: preflight
+`xWF6nwGGdu`/`bLYLUj-BXS`; armed/Cancel `vLCJiVuvxr`/`tVoB6DJaYz`;
+comparison `075IKcJVnD`/`obwzRi0_PI`; unknown upload
+`N8hlMsmD0O`/`A163RB93it`; definite failure `Tn-K7MmaSa`/`PxwgyuN9B5`;
+unsupported restart `l8ZGK_TsZO`/`TRyDRrStt8` on canvas `nfLcJbOMIl`.
+Original references are preserved. Mounted browser verification and final
+workspace check are pending; the intermediate workspace check passes with the
+existing Vite large-chunk warning. Protected broker and UI are being reviewed
+and are not yet accepted here. Installed native capture remains separate.
