@@ -1,0 +1,43 @@
+import {useEffect,useRef,useState} from 'react';
+import type {CaptureDestination} from '@ossie/shared';
+import {Button} from '@ossie/ui/components/button';
+import {CaptureEditorReviewClient} from './capture-editor-review';
+import type {ConnectionState} from './extension-types';
+
+/** The selected editor position survives popup closure as a proposal, never checked authority. */
+export function CaptureEditorDestination({connection,disabled,onChecked,onAuthorityLost}:{connection:ConnectionState;disabled:boolean;
+ onChecked(destination:Extract<CaptureDestination,{type:'existing'}>|null):void;onAuthorityLost():void}){
+ const key=JSON.stringify(connection),keyNow=useRef(key);keyNow.current=key;
+ const callback=useRef(onChecked);callback.current=onChecked;
+ const lost=useRef(onAuthorityLost);lost.current=onAuthorityLost;
+ const disabledNow=useRef(disabled);disabledNow.current=disabled;
+ const [owner,setOwner]=useState<{key:string;client:CaptureEditorReviewClient}|null>(null);
+ const [,redraw]=useState(0);
+ useEffect(()=>{
+  let active=true;
+  const client=new CaptureEditorReviewClient(connection,()=>{
+   if(!active||keyNow.current!==key)return;
+   callback.current(disabledNow.current?null:client.view.checked?.hint.destination??null);redraw(value=>value+1);
+  },undefined,undefined,()=>{if(active&&keyNow.current===key)lost.current();});
+  setOwner({key,client});callback.current(null);
+  if(!disabled)void client.read('captureEditorReview');
+  return()=>{active=false;client.dispose();};
+ },[key,disabled]);
+ const client=owner?.key===key?owner.client:null,view=client?.view,checked=view?.checked;
+ const busy=disabled||!client||!!view?.loading;
+ return <div className="capture-destination-chooser">
+  <p>Use the exact position selected in the Document editor. Check it here, then close the popup and open Ossie on the page you want to record.</p>
+  {view?.loading?<p role="status">Checking the editor position…</p>:checked?<div className="capture-scope" role="status">
+   <h3>{checked.review.content.title}</h3>
+   <p>Section: {checked.review.gap.parent.title}</p>
+   <p>{checked.review.gap.previous?`After ${checked.review.gap.previous.title??checked.review.gap.previous.type}`:'At the start'} · {checked.review.gap.next?`Before ${checked.review.gap.next.title??checked.review.gap.next.type}`:'At the end'}</p>
+   <p>Position checked. Open Ossie from the recording tab and review this position again before Start.</p>
+  </div>:!view?.error?<p>No editor position is prepared. In the Document, choose Capture at the required position, then check that editor tab here.</p>:null}
+  {view?.error&&<p role="alert" className="field-error">{view.error}</p>}
+  <div className="capture-destination-search-actions">
+   <Button variant="neutral" disabled={busy} onClick={()=>void client?.read('captureEditorPrepare')}>Check editor position</Button>
+   {checked&&<Button variant="neutral" disabled={busy} onClick={()=>void client?.read('captureEditorReview')}>Review saved position</Button>}
+   {checked&&<Button variant="neutral" disabled={busy} onClick={()=>void client?.read('captureEditorClear')}>Clear position</Button>}
+  </div>
+ </div>;
+}

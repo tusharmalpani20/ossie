@@ -15,6 +15,7 @@ import { connectionError, type ConnectionState } from "./extension-types";
 import { CaptureRetake } from "./CaptureRetake";
 import { CaptureReview } from "./CaptureReview";
 import { RadioGroup, RadioGroupItem } from "@ossie/ui/components/radio-group";
+import { CaptureEditorDestination } from "./CaptureEditorDestination";
 import { CaptureExistingDestinationChooser } from "./CaptureExistingDestinationChooser";
 import type {
   CaptureKind,
@@ -62,13 +63,13 @@ export function CaptureControls({
     checkExpiry();
     return () => window.clearTimeout(timer);
   }, [connection?.sessionExpiresAt]);
-  const [destinationMode, setDestinationMode] = useState<"new" | "existing">("new");
+  const [destinationMode, setDestinationMode] = useState<"new" | "existing" | "editor">("new");
   const [startBinding, setStartBinding] = useState("");
   const [checkedStart, setCheckedStart] = useState<{ context: string; kind: CaptureKind; destination: Extract<CaptureDestination, { type: "existing" }> } | null>(null);
   const checkedStartNow = useRef(checkedStart); checkedStartNow.current = checkedStart;
   const connectionNow = useRef(connection); connectionNow.current = connection;
   const startContext = JSON.stringify(connection);
-  const startGuard = useRef({ binding: "", context: "", mode: "new" as "new" | "existing", dialog: null as typeof dialog, ready: false, expiresAt: 0 });
+  const startGuard = useRef({ binding: "", context: "", mode: "new" as "new" | "existing" | "editor", dialog: null as typeof dialog, ready: false, expiresAt: 0 });
   const alive = useRef(false),
     epoch = useRef(0),
     reads = useRef(0),
@@ -198,7 +199,7 @@ export function CaptureControls({
     if (action === "captureStart") {
       const guard = startGuard.current;
       if (!guard.ready || guard.expiresAt <= Date.now() || guard.binding !== guard.context || (guard.dialog !== "document" && guard.dialog !== "demo") || args.kind !== guard.dialog) return;
-      if (guard.mode === "existing") {
+      if (guard.mode !== "new") {
         const checked = checkedStartNow.current;
         if (!checked || checked.context !== guard.context || checked.kind !== guard.dialog ||
           JSON.stringify(args.destination) !== JSON.stringify(checked.destination)) return;
@@ -731,7 +732,7 @@ export function CaptureControls({
               <fieldset className="capture-destination-mode" disabled={busy || uncertain}>
                 <legend>{dialog === "demo" ? "Demo" : "Document"} destination</legend>
                 <RadioGroup value={destinationMode} onValueChange={value => {
-                  if (value !== "new" && value !== "existing") return;
+                  if (value !== "new" && value !== "existing" && !(value === "editor" && dialog === "document")) return;
                   if (startGuard.current.context !== startContext || startGuard.current.binding !== startContext || startGuard.current.dialog !== dialog) return;
                   checkedStartNow.current = null; setCheckedStart(null);
                   startGuard.current.mode = value;
@@ -739,8 +740,15 @@ export function CaptureControls({
                 }}>
                   <label><RadioGroupItem value="new" />New {dialog === "demo" ? "Demo" : "Document"}</label>
                   <label><RadioGroupItem value="existing" />Existing {dialog === "demo" ? "Demo" : "Document"}</label>
+                  {dialog === "document" && <label><RadioGroupItem value="editor" />Position from editor</label>}
                 </RadioGroup>
               </fieldset>
+              {destinationMode === "editor" && dialog === "document" && connection && <CaptureEditorDestination connection={connection} disabled={busy || uncertain} onAuthorityLost={() => callbacks.current.onRefreshConnection()} onChecked={destination => {
+                if (startGuard.current.context !== startContext || startGuard.current.binding !== startContext || startGuard.current.dialog !== "document" || startGuard.current.mode !== "editor") return;
+                let checked: typeof checkedStart = null;
+                try { const value = destination && validateCaptureDestination(destination); if (value?.type === "existing" && value.kind === "document") checked = { context: startContext, kind: "document", destination: value }; } catch { /* Unchecked page data cannot enable Start. */ }
+                checkedStartNow.current = checked; setCheckedStart(checked);
+              }} />}
               {destinationMode === "existing" && connection && <CaptureExistingDestinationChooser kind={dialog} connection={connection} disabled={busy || uncertain} onAuthorityLost={() => callbacks.current.onRefreshConnection()} onChecked={destination => {
                 if (startGuard.current.context !== startContext || startGuard.current.binding !== startContext || startGuard.current.dialog !== dialog || startGuard.current.mode !== "existing") return;
                 let checked: typeof checkedStart = null;
@@ -765,12 +773,12 @@ export function CaptureControls({
               <Button
                 variant={dialog === "discard" ? "danger" : "default"}
                 disabled={
-                  busy || uncertain || (dialog !== "discard" && (!canStart || !!readError || (destinationMode === "existing" && (!checkedStart || checkedStart.context !== startContext || checkedStart.kind !== dialog))))
+                  busy || uncertain || (dialog !== "discard" && (!canStart || !!readError || (destinationMode !== "new" && (!checkedStart || checkedStart.context !== startContext || checkedStart.kind !== dialog))))
                 }
                 onClick={() =>
                   void act(
                     dialog === "discard" ? "captureDiscard" : "captureStart",
-                    dialog === "discard" ? {} : { kind: dialog as CaptureKind, ...(destinationMode === "existing" && checkedStart ? { destination: structuredClone(checkedStart.destination) } : {}) },
+                    dialog === "discard" ? {} : { kind: dialog as CaptureKind, ...(destinationMode !== "new" && checkedStart ? { destination: structuredClone(checkedStart.destination) } : {}) },
                   )
                 }
               >
