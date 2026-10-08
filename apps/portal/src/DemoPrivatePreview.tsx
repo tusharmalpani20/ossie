@@ -1,4 +1,5 @@
 import type { DemoDraft } from "@ossie/shared";
+import { useLayoutEffect, useRef } from "react";
 import { Button } from "@ossie/ui/components/button";
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
 import { DemoPlayback } from "./DemoPlayback";
@@ -9,7 +10,14 @@ export function DemoPrivatePreview({ state, verified, outdated, onClose, onReloa
   state: DemoPreviewSnapshotState; verified: boolean; outdated: boolean;
   onClose: () => void; onReload: () => void; onFailure: (reason: unknown) => Promise<boolean>;
 }) {
-  return <section className="demo-private-preview" aria-label="Private Demo Draft preview">
+  const root = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    // The editor's sheet restores selection focus farther down the page.
+    // Enter each loading/result view at its header. Loading can shorten the
+    // page before the saved snapshot expands it again and restores scrolling.
+    root.current?.scrollIntoView({ block: "start" });
+  }, [state.status]);
+  return <section ref={root} className="demo-private-preview" aria-label="Private Demo Draft preview">
     <header className="demo-preview-header">
       <div><strong>Saved Draft preview</strong><p>Private to Project editors · No public analytics</p></div>
       <Button variant="neutral" aria-label="Back to editor" onClick={onClose}><span className="demo-preview-return-full">Back to editor</span><span className="demo-preview-return-compact" aria-hidden="true">Editor</span></Button>
@@ -23,7 +31,7 @@ export function DemoPrivatePreview({ state, verified, outdated, onClose, onReloa
     </div> : <>
       {!verified && <p className="form-error" role="status">Connection or saved state is unconfirmed. Playback is paused; return to the editor to reconnect and check.</p>}
       {outdated && <div className="content-note" role="status"><p>The saved Draft has changed. This Preview keeps its loaded snapshot.</p><Button variant="neutral" disabled={!verified} onClick={onReload}>Reload saved Preview</Button></div>}
-      <DemoPlayback draft={state.receipt.draft as DemoDraft} projectId={state.receipt.content.projectId} snapshotKey={`${state.receipt.content.generation}:${state.receipt.content.revision}`} verified={verified} onClose={onClose} onFailure={onFailure} />
+      <DemoPlayback initialFocusPreventScroll draft={state.receipt.draft as DemoDraft} projectId={state.receipt.content.projectId} snapshotKey={`${state.receipt.content.generation}:${state.receipt.content.revision}`} verified={verified} onClose={onClose} onFailure={onFailure} />
     </>}
   </section>;
 }

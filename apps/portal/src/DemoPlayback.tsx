@@ -23,6 +23,7 @@ type Props = DemoScreenMediaScope & {
   onScreenReady?: (screenId: string | null) => void;
   onFinish?: (screenId: string, guideId: string) => void;
   onComplete?: (complete: boolean) => void;
+  initialFocusPreventScroll?: boolean;
 };
 /** A loaded canonical snapshot has an independent, read-only viewer journey. */
 export function DemoPlayback(props: Props) {
@@ -43,6 +44,7 @@ function Playback(props: Props) {
   const sourceLabel = context === "publication" || context === "public-link" ? "Published copy" : context === "review" ? "Reviewed saved Demo" : historical ? "Historical Draft" : "Draft";
   const returnLabel = closeLabel ?? (historical ? "Back to saved change" : "Back to editor");
   const heading = useRef<HTMLHeadingElement>(null);
+  const focusedInitially = useRef(false);
   const sequence = draft.chapters.flatMap(chapter => chapter.screens.map(screen => ({ chapter, screen })));
   const current = sequence.find(item => item.screen.id === result.state.screenId);
   const index = sequence.findIndex(item => item.screen.id === result.state.screenId);
@@ -66,7 +68,10 @@ function Playback(props: Props) {
   useEffect(() => {
     setSelectedGuide(null);
     setLoadedScreen(null);
-    heading.current?.focus();
+    // Private editor entry already exposes its return header; initial title
+    // focus must not scroll that header away. Journey changes still scroll.
+    heading.current?.focus({ preventScroll: !focusedInitially.current && !!props.initialFocusPreventScroll });
+    focusedInitially.current = true;
   }, [result.state.screenId, result.state.complete]);
   function act(action: DemoPlaybackAction) {
     if (!verified) return;
