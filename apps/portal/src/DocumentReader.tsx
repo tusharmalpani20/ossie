@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import type { DocumentDraft, DocumentPublication } from '@ossie/shared';
+import { validateDraftSourceUrl, type DocumentDraft, type DocumentPublication } from '@ossie/shared';
 import { Button } from '@ossie/ui/components/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@ossie/ui/components/dialog';
 import { EmptyStateIllustration } from '@ossie/ui/components/empty-state-illustration';
@@ -7,7 +7,6 @@ import { DraftCoverImage } from './DraftCoverImage';
 import { DocumentBodyRenderer } from './DocumentBodyRenderer';
 import { DocumentCallout } from './DocumentCallout';
 import { DocumentDivider } from './DocumentDivider';
-import { safeBodyLink } from './document-body-schema';
 import { DocumentReaderGif, DocumentReaderScreenshot, type DocumentReaderMediaProps } from './DocumentReaderMedia';
 import { documentReaderItems, documentReaderNeighbor, documentReaderStepProgress, type DocumentReaderItem } from './document-reader-navigation';
 import { DocumentStepQualification, documentStepHalfVisible } from './document-step-qualification';
@@ -26,6 +25,11 @@ export type DocumentReaderProps = DocumentReaderMediaProps & {
 };
 function readerDocumentVisible() {
     return document.visibilityState==='visible'&&(document as Document & {prerendering?:boolean}).prerendering!==true;
+}
+function safeSourceLink(value: string) {
+    // Source URLs retain their literal spelling under the source contract;
+    // rich-body links have a different whitespace grammar.
+    try { return validateDraftSourceUrl(value) !== null; } catch { return false; }
 }
 /** One visible snapshot serves private preview and authorized immutable reading, without an editor runtime. */
 export function DocumentReader({draft,context,publication,mediaUrl,onMediaFailure,onBack,onReview,chrome='current',onStepReached,presentationAvailable=true}:DocumentReaderProps) {
@@ -151,7 +155,7 @@ export function DocumentReader({draft,context,publication,mediaUrl,onMediaFailur
         return <article key={item.id} id={`${prefix}-block-${item.id}`} data-reader-item={item.id} ref={element=>{if(element)articles.current.set(item.id,element);else articles.current.delete(item.id);}} className="document-reader-block">
             <h3 ref={headingRef(item.id)} tabIndex={-1} className="document-reader-block-heading">{name}</h3>
             {block.type==='step'&&<><DocumentBodyRenderer body={block.body} lang={draft.locale} />{block.assetId?<DocumentReaderScreenshot key={`${block.id}:${block.assetId}`} step={block} contentLanguage={draft.locale} mediaUrl={mediaUrl} onMediaFailure={onMediaFailure} onZoomOpenChange={zoomChanged} presentationAvailable={presentationAvailable} />:<p className="document-reader-note">This Step has no screenshot.</p>}
-                {block.sourceUrl&&safeBodyLink(block.sourceUrl)&&<p className="document-reader-source"><a href={block.sourceUrl} target="_blank" rel="noopener noreferrer nofollow">Open captured source: {block.sourceUrl} <span>(opens in a new tab)</span></a></p>}</>}
+                {block.sourceUrl&&safeSourceLink(block.sourceUrl)&&<p className="document-reader-source"><a href={block.sourceUrl} target="_blank" rel="noopener noreferrer nofollow">Open captured source: {block.sourceUrl} <span>(opens in a new tab)</span></a></p>}</>}
                         {block.type==='divider'&&<DocumentDivider />}
             {block.type==='gif'&&<DocumentReaderGif key={`${block.id}:${block.assetId}`} gif={block} contentLanguage={draft.locale} mediaUrl={mediaUrl} onMediaFailure={onMediaFailure} />}
             {(block.type==='text'||block.type==='tip'||block.type==='alert')&&<DocumentCallout type={block.type==='text'?undefined:block.type}><DocumentBodyRenderer body={block.body} lang={draft.locale} /></DocumentCallout>}
