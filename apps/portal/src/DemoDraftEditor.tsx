@@ -566,7 +566,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     onClose={preview.close} onReload={() => void preview.reload()} onFailure={mediaFailure} />;
   if (previewGenerationChanged) return <section className="collection-state"><h1>The Draft was replaced</h1><p>Reopen the current saved Draft before editing or previewing it.</p><Button onClick={onBack}>Reopen saved Draft</Button></section>;
   return <section className="draft-editor demo-draft-editor">
-    <DraftEditorHeader kind="demo" title={draft?.title ?? receipt.draft.title} heading={heading}
+    <DraftEditorHeader kind="demo" title={draft?.title ?? receipt.draft.title} heading={heading} summary={status}
       status={<div className="draft-editor-status" role="status"><strong>{status}</strong>
       {(!collaboration.connected || collaboration.error) && !collaboration.stale && <Button variant="neutral" onClick={collaboration.retry}>Reconnect &amp; check</Button>}
       {collaboration.demoGuideDestination.unknown && !guide && <Button variant="neutral" disabled={collaboration.demoGuideDestination.pending} onClick={() => void collaboration.checkDemoGuideDestination()}>Check destination outcome</Button>}

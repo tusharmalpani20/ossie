@@ -437,7 +437,7 @@ function DocumentDraftEditor({
   if (publication.reader) return publication.reader;
   return (
     <section className="draft-editor document-draft-editor">
-      <DraftEditorHeader kind="document" title={documentDraft?.title ?? receipt.draft.title} heading={heading}
+      <DraftEditorHeader kind="document" title={documentDraft?.title ?? receipt.draft.title} heading={heading} summary={status}
         status={<div className="draft-editor-status document-save-status" role="status" aria-live="polite">
           <strong>{status}</strong>
           {(!collaboration.connected || collaboration.error) && !collaboration.stale &&

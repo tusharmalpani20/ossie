@@ -1,27 +1,35 @@
-import type { ReactNode, RefObject } from "react";
+import { useRef, type ReactNode, type RefObject } from "react";
+import { useDraftHeaderClearance } from "./useDraftHeaderClearance";
 import "./draft-editor-header.css";
 
 /** One Draft identity/status owner; action guards remain in the coordinator. */
-export function DraftEditorHeader({ kind, title, heading, children, status, presence, help }: {
+export function DraftEditorHeader({ kind, title, heading, children, summary, status, presence, help }: {
   kind: "document" | "demo";
   title: string;
   heading: RefObject<HTMLHeadingElement | null>;
   children: ReactNode;
+  summary?: string;
   status: ReactNode;
   presence: ReactNode;
   help?: ReactNode;
 }) {
+  const bar = useRef<HTMLElement>(null);
+  useDraftHeaderClearance(bar);
   const noun = kind === "document" ? "Document" : "Demo";
   const displayTitle = title.trim() ? title : `Untitled ${noun}`;
-  return <header className="draft-editor-header" aria-label={`${noun} editor header`}>
+  return <>
+    <header ref={bar} className="draft-editor-header" aria-label={`${noun} editor header`}>
     <div className="draft-editor-header-main">
       <div className="draft-editor-header-identity">
         <h1 ref={heading} tabIndex={-1} title={displayTitle}>{displayTitle}</h1>
-        <p>Private Working Draft</p>
+        <p className="draft-editor-header-tagline"><span>Private Working Draft</span>{summary && <span className="draft-editor-header-summary">{summary}</span>}</p>
       </div>
       <div className="draft-editor-header-actions">{children}</div>
     </div>
-    <div className="draft-editor-header-context">{status}{presence}</div>
-    {help}
-  </header>;
+    </header>
+    <div className="draft-editor-header-details">
+      <div className="draft-editor-header-context">{status}{presence}</div>
+      {help}
+    </div>
+  </>;
 }
