@@ -217,6 +217,37 @@ test("unsafe rich text/source destinations never become executable anchors and h
   expect(html).not.toContain("<img src=x");
   expect(html).toContain("&lt;img src=x onerror=alert(3)&gt;");
 });
+test.each([
+  ['  https://example.test/source  ', 'https://example.test/source'],
+  ['https://example.test/wiki/A page', 'https://example.test/wiki/A%20page'],
+])('HTML archive retains an accepted literal source destination %s', async (sourceUrl, destination) => {
+  const fixture = structuredClone(input), step = fixture.draft.sections[0]!.blocks[0]!;
+  if (step.type !== 'step') throw Error('fixture');
+  step.sourceUrl = sourceUrl;
+  const before = structuredClone(fixture), archive = unzipSync((await buildDocumentHtmlArchive(fixture)).bytes);
+  const sources: string[] = [];
+  await new HTMLRewriter().on('a', { element(element) {
+    if (element.getAttribute('lang') === 'en' && element.getAttribute('target') === '_blank')
+      sources.push(new URL(element.getAttribute('href')!).href);
+  } }).transform(new Response(strFromU8(archive['index.html']!))).text();
+  expect(sources).toContain(destination);
+  expect(Array.from(archive['media/asset-1.gif']!)).toEqual(Array.from(before.assets[0]!.bytes));
+  expect(fixture).toEqual(before);
+});
+test.each([
+  'javascript:alert(1)', 'ftp://example.test/source', 'https://user:secret@example.test/source',
+  'https://example.test/source?private=1', 'https://example.test/source#private',
+])('HTML source links enforce the accepted source grammar independently of body links: %s', async sourceUrl => {
+  const fixture = structuredClone(input), step = fixture.draft.sections[0]!.blocks[0]!;
+  if (step.type !== 'step') throw Error('fixture');
+  step.sourceUrl = sourceUrl;
+  const before = structuredClone(fixture), archive = unzipSync((await buildDocumentHtmlArchive(fixture)).bytes);
+  const html = strFromU8(archive['index.html']!);
+  expect(html).not.toContain('Source page</a>');
+  expect(html).toContain('href="https://example.test/?a=1&amp;b=2"');
+  expect(Array.from(archive['media/asset-1.gif']!)).toEqual(Array.from(before.assets[0]!.bytes));
+  expect(fixture).toEqual(before);
+});
 test("operator output budget bounds fonts, markup and ZIP, and cancelled preparation returns no archive", async () => {
   await expect(buildDocumentHtmlArchive(input, {
     ...documentExportLimits({}),

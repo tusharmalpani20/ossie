@@ -7,6 +7,7 @@ import {
   displayedDocumentArrow,
   documentExportFilename,
   draftBodyLink,
+  validateDraftSourceUrl,
   validateDocumentIcon,
   type DraftBodyBlock,
   type DraftInline,
@@ -36,6 +37,10 @@ const safeLink = (value: string) => {
   catch {
     return false;
   }
+};
+const safeSourceLink = (value: string) => {
+  try { return validateDraftSourceUrl(value) !== null; }
+  catch { return false; }
 };
 
 function inline(node: DraftInline): string {
@@ -164,7 +169,7 @@ export async function buildDocumentHtmlFiles(input: DocumentHtmlExportInput, lim
     if (block.type === "gif")
       return `<figure class="gif"><img src="${paths.get(block.assetId)!}" alt="${escape(block.decorative ? "" : block.altText)}"></figure>`;
     if (block.type === "step")
-      return `<article><h3>${++stepNumber}. ${escape(block.title)}</h3>${block.body.content.map(bodyBlock).join("")}${image(block)}${input.options.includeSourceLinks && block.sourceUrl && safeLink(block.sourceUrl) ? `<p><a href="${escape(block.sourceUrl)}" lang="en" target="_blank" rel="noopener noreferrer nofollow">Source page</a></p>` : ""}</article>`;
+      return `<article><h3>${++stepNumber}. ${escape(block.title)}</h3>${block.body.content.map(bodyBlock).join("")}${image(block)}${input.options.includeSourceLinks && block.sourceUrl && safeSourceLink(block.sourceUrl) ? `<p><a href="${escape(block.sourceUrl)}" lang="en" target="_blank" rel="noopener noreferrer nofollow">Source page</a></p>` : ""}</article>`;
     return `<div${block.type === "text" ? "" : ` class="callout ${block.type}"`} >${block.type === "text" ? "" : `<p lang="en" class="callout-label">${block.type === "tip" ? "Tip" : "Alert"}</p>`}${block.body.content.map(bodyBlock).join("")}</div>`;
   }).join("")}</section>`).join("");
   const contents = input.options.includeContents ? `<nav lang="en" aria-label="Contents"><h2>Contents</h2><ol>${input.draft.sections.map((s, i) => `<li><a lang="${s.title ? escape(input.draft.locale) : "en"}" href="#section-${i + 1}">${escape(s.title || `Section ${i + 1}`)}</a></li>`).join("")}</ol></nav>` : "";
