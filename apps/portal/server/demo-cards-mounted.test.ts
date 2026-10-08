@@ -215,7 +215,13 @@ async function waitSql(check: () => Promise<boolean>, label: string) {
     }
     throw Error(`SQL timeout: ${label}`);
 }
+let historyCheckpoint=0;
+async function recordHistory(id:string,phase:string) {
+    const rows=await fixture.db`SELECT h.revision,h.projection,a.operation,a.actor_id::text FROM content_history h JOIN audit_events a ON a.id=h.audit_event_id WHERE h.content_id=${id} ORDER BY h.revision`;
+    await Bun.write(`/tmp/${browserSession}-history143-${++historyCheckpoint}-${phase}.json`,JSON.stringify(rows,null,2));
+}
 async function saved() { await browser('wait', '--text', 'All changes saved'); }
+
 async function durable(id: string) { const row = (await fixture.db`SELECT encoded_state,projection,revision FROM content_drafts WHERE content_id=${id}`)[0]; return { draft: decodeDraft(new Uint8Array(row.encoded_state)), row }; }
 function screens(doc: Y.Doc) {
     const d = canonical(doc);
@@ -239,7 +245,8 @@ async function widths(phase: string) {
 }
 async function cardFields(kind: 'welcome' | 'finish', title: string) {
     if (await evaluate('innerWidth < 700')) await click('Edit details');
-    await click('Add Screen');
+    const selectedScreen=await evaluate("!!document.querySelector('[aria-label=\"Screen actions\"]')");
+    await click(await evaluate('innerWidth>=700')&&selectedScreen?'Add Screen at Demo end':'Add Screen');
     await browser('find', 'role', 'button', 'click', '--name', kind === 'welcome' ? 'Welcome card' : 'Finish card');
     await fill('Card title (required)', title);
     await fill('Button label (required)', kind === 'welcome' ? 'Continue' : 'Finish');
@@ -298,7 +305,9 @@ nativeTest('authored cards: full authenticated editor creates, edits and retains
         const editableRef = editableLine?.match(/\bref=(\w+)/)?.[1];
         if (!editableRef) throw Error('Visible desktop Card body is unavailable');
         await browser('focus', `@${editableRef}`); await browser('press', 'Control+a');
-        await browser('type', `@${editableRef}`, 'Authored body after creation');
+        // One whole-literal native edit keeps the declared history action atomic;
+        // character-by-character typing can legitimately autosave intermediate prose.
+        await browser('fill', `@${editableRef}`, 'Authored body after creation');
         await Bun.write(`/tmp/${browserSession}-card-body140-edited.json`, JSON.stringify(await evaluate('({body:document.querySelector("[contenteditable=true]").outerHTML,focus:document.activeElement.outerHTML})'), null, 2));
         await browser('press', 'Tab');
         await saved();
@@ -455,6 +464,7 @@ nativeTest('authored cards: full authenticated editor creates, edits and retains
         expect(retainedAction.get('destination')).toBe(originalDestination);
         expect(JSON.stringify((screens(peer.doc)[1] as any).body)).toBe(peerBodyValue);
         const history = await fixture.db`SELECT h.encoded_state,h.projection,a.actor_id::text FROM content_history h JOIN audit_events a ON a.id=h.audit_event_id WHERE h.content_id=${s.id} ORDER BY h.revision`;
+        await recordHistory(s.id,'final');
         expect(history.length).toBe(14);
         for (const h of history)
             expect(decodeDraft(new Uint8Array(h.encoded_state))).toEqual(h.projection);
