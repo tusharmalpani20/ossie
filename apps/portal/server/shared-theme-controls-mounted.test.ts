@@ -33,6 +33,15 @@ async function widths(selector:string,expected:number){
   const rows=await evaluate(`Array.from(document.querySelectorAll(${JSON.stringify(selector)})).map(e=>{const s=getComputedStyle(e);return {slot:e.dataset.slot,tag:e.tagName,sides:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth].map(parseFloat)}})`);
   expect(rows.length).toBeGreaterThan(0);for(const row of rows)expect(row.sides).toEqual([expected,expected,expected,expected]);return rows;
 }
+async function invalidColors(name:string,key:string){
+  const diagnostic=await evaluate(`(()=>{const scope=document.querySelector('[data-scope="${name}"]'),probe=scope?.querySelector('[data-error-token-probe]');if(!scope||!probe)throw Error('Missing scoped semantic error probe');return {scope:${JSON.stringify(name)},tokenPresent:!!getComputedStyle(probe).getPropertyValue('--error').trim(),expected:getComputedStyle(probe).color,controls:Array.from(scope.querySelectorAll('[data-slot=input],[data-slot=textarea]')).map(e=>{const s=getComputedStyle(e);return {slot:e.dataset.slot,invalid:e.getAttribute('aria-invalid'),colors:[s.borderTopColor,s.borderRightColor,s.borderBottomColor,s.borderLeftColor]}})}})()`);
+  // Persist actual browser-resolved colors before assertions: the intended RED
+  // must identify the Textarea mismatch, rather than losing its evidence.
+  await Bun.write(join(evidence,`${key}-${name.toLowerCase()}-invalid-colors.json`),JSON.stringify(diagnostic,null,2));
+  expect(diagnostic.controls.map((control:any)=>control.slot)).toEqual(['input','textarea']);expect(diagnostic.tokenPresent).toBe(true);expect(diagnostic.expected).not.toBe('');
+  for(const control of diagnostic.controls){expect(control.invalid).toBe('true');expect(control.colors).toEqual(Array(4).fill(diagnostic.expected));}
+  return diagnostic;
+}
 async function focused(minimum=44){
   const state=await evaluate(`(()=>{const e=document.activeElement,r=e.getBoundingClientRect(),s=getComputedStyle(e),h=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {name:e.getAttribute('aria-label')||e.textContent.trim(),role:e.getAttribute('role'),height:r.height,width:r.width,rect:{top:r.top,bottom:r.bottom,left:r.left,right:r.right},viewport:{width:innerWidth,height:innerHeight,scrollY},visible:r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth,hit:e===h||e.contains(h),focusVisible:e.matches(':focus-visible'),outline:s.outline,shadow:s.boxShadow,overflow:document.documentElement.scrollWidth>innerWidth}})()`);
   await Bun.write(join(evidence,'last-focus.json'),JSON.stringify(state,null,2));
@@ -59,7 +68,7 @@ import {Tabs,TabsList,TabsTrigger,TabsContent} from '@ossie/ui/components/tabs';
 import {Attachment,AttachmentMedia,AttachmentContent,AttachmentTitle,AttachmentActions,AttachmentAction} from '@ossie/ui/components/attachment';
 const params=new URL(location.href).searchParams,rootTheme=params.get('theme'),preview=params.get('preview')||(['midnight-signal','atelier','quiet-current'].includes(rootTheme)?'ossie-pop':'midnight-signal');
 function Scope({name,nested=false}){return <section data-scope={name} {...(nested?{'data-ossie-theme':preview,'data-ossie-font-pair':preview}:{})}>
-<h2>{name} controls</h2><div className="buttons"><Button aria-label={name+' ordinary'}>Ordinary</Button><Button className="border-0" aria-label={name+' border zero'}>Zero</Button><Button className="border-4" aria-label={name+' border four'}>Four</Button></div>
+<h2>{name} controls</h2><span data-error-token-probe aria-hidden="true" style={{color:'var(--error)',position:'absolute',width:0,height:0,overflow:'hidden'}}>Semantic error probe</span><div className="buttons"><Button aria-label={name+' ordinary'}>Ordinary</Button><Button className="border-0" aria-label={name+' border zero'}>Zero</Button><Button className="border-4" aria-label={name+' border four'}>Four</Button></div>
 <Field id={name+'-input'} label={name+' invalid input'} error="Example required field"><Input id={name+'-input'} aria-invalid="true" aria-describedby={name+'-input-error'} /></Field>
 <Field id={name+'-textarea'} label={name+' invalid textarea'} error="Example required description"><Textarea id={name+'-textarea'} aria-invalid="true" aria-describedby={name+'-textarea-error'} /></Field>
 <div className="choice-row"><Checkbox aria-label={name+' checkbox'} /><span>{name} checkbox</span></div>
@@ -89,9 +98,9 @@ native('six shared theme border contracts, nested scopes, caller overrides and n
     const expected=thin.has(theme)?1:2,preview=thin.has(theme)?2:1,key=`${theme}-${viewport}`;
     await browser('set','viewport',String(viewport),'900');await browser('open',`${server.url.origin}/?theme=${theme}`);
     await browser('wait','--text','Shared theme control contract');await evaluate('document.fonts.ready.then(()=>true)');
-    const rows=[];
+    const rows=[],colors=[];
     for(const [name,width] of [['Root',expected],['Preview',preview]] as const){
-      const scope=`[data-scope="${name}"]`;
+      const scope=`[data-scope="${name}"]`;colors.push(await invalidColors(name,key));
       const ordinaryRows=await widths(`${scope} button[aria-label="${name} ordinary"],${scope} [data-slot=input],${scope} [data-slot=textarea],${scope} [data-slot=tabs-list],${scope} [data-slot=tabs-trigger],${scope} [data-slot=attachment],${scope} [data-slot=attachment-media]`,width);expect(ordinaryRows).toHaveLength(8);rows.push(...ordinaryRows);
       await widths(`${scope} button[aria-label="${name} border zero"],${scope} [data-slot=attachment-action]`,0);
       await widths(`${scope} button[aria-label="${name} border four"]`,4);
@@ -127,17 +136,18 @@ native('six shared theme border contracts, nested scopes, caller overrides and n
     await focus('button','Done');await browser('press','Tab');const dialogFocus=await focused();expect(dialogFocus.focusVisible).toBe(true);
     expect(await evaluate(`!!document.activeElement.closest('[role=dialog]')`)).toBe(true);await browser('screenshot',join(evidence,`${key}-dialog.png`));
     await browser('press','Escape');await closed('[data-slot=dialog-content]','[data-slot=dialog-trigger]');expect((await focused()).name).toBe('Root dialog');
-    await browser('screenshot',join(evidence,`${key}-controls.png`));proof.push({theme,viewport,expected,preview,rows,selectRows,menuRows,dialogFocus});
+    await browser('screenshot',join(evidence,`${key}-controls.png`));proof.push({theme,viewport,expected,preview,rows,colors,selectRows,menuRows,dialogFocus});
   }
   // Additional inherited scopes: two-pixel Confetti/Citrus inside one-pixel
   // Midnight, reset by route rendering rather than live DOM token mutation.
   for(const preview of ['confetti','citrus-field']){
     await browser('set','viewport','320','900');await browser('open',`${server.url.origin}/?theme=midnight-signal&preview=${preview}`);
     await browser('wait','--text','Shared theme control contract');await evaluate('document.fonts.ready.then(()=>true)');
+    const colors=[await invalidColors('Root',`nested-${preview}-320`),await invalidColors('Preview',`nested-${preview}-320`)];
     const root=await widths('[data-scope="Root"] button[aria-label="Root ordinary"]',1);
     const nested=await widths('[data-scope="Preview"] button[aria-label="Preview ordinary"],[data-scope="Preview"] [data-slot=input],[data-scope="Preview"] [data-slot=checkbox]>span,[data-scope="Preview"] [data-slot=radio-group-item]>span',2);
     expect(nested).toHaveLength(5);await focus('checkbox','Preview checkbox');await browser('press','Space');expect((await focused()).focusVisible).toBe(true);
-    await browser('screenshot',join(evidence,`nested-${preview}-320.png`));proof.push({rootTheme:'midnight-signal',preview,viewport:320,root,nested});
+    await browser('screenshot',join(evidence,`nested-${preview}-320.png`));proof.push({rootTheme:'midnight-signal',preview,viewport:320,root,nested,colors});
   }
   await Bun.write(join(evidence,'proof.json'),JSON.stringify({controlOnly:true,portalScope:'root',proof},null,2));}
   catch(error){if(browserStarted){
