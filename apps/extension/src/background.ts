@@ -1,3 +1,5 @@
+import { CaptureAdmission } from './capture-admission';
+import { StepScreenshotCaptureStorage } from './step-screenshot-capture-storage';
 import { captureRetakeCommand, type CaptureRetakeCommand } from "./capture-retake-protocol";
 import { CaptureEditorBroker, CaptureEditorBrokerError, captureEditorCommand, type CaptureEditorAuthority } from "./capture-editor-broker";
 import { CaptureEditorPreparation } from "./capture-editor-preparation";
@@ -299,6 +301,9 @@ async function captureChoices(args: Record<string, unknown>, operation: "parents
   return result;
 }
 const captureStorage = new CaptureStorage(chrome.storage.local);
+const stepScreenshotStorage = new StepScreenshotCaptureStorage(chrome.storage.local);
+const captureAdmission = new CaptureAdmission({ workflowRecord: () => captureStorage.read(),
+  stepScreenshotRecord: () => stepScreenshotStorage.read() });
 const capture = new CaptureController(captureStorage, new CaptureTransport(async (scope) => {
   const value = await read(), auth = requireSignedIn(value);
   if (value.instance!.id !== scope.instanceId || auth.origin !== scope.origin || value.user!.id !== scope.actorId) throw new CaptureError("Sign in as the original capture author at the original instance to recover this capture.", 401);
@@ -472,7 +477,7 @@ async function captureAction(args: Record<string, unknown>, sender: chrome.runti
     case "captureParents": return captureChoices(args, "parents");
     case "captureEntries": return captureChoices(args, "entries");
     case "captureState": await refreshCaptureShortcut(); return capture.state();
-    case "captureStart": { const result = await capture.start(args.kind, args.destination); await editorBroker.clear(); return result; }
+    case "captureStart": { const result = await captureAdmission.workflowStart(() => capture.start(args.kind, args.destination)); await editorBroker.clear(); return result; }
     case "capturePause": return capture.pause();
     case "captureResume": return capture.resume();
     case "captureCheck": return capture.check();
