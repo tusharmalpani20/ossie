@@ -13,9 +13,10 @@ receipt lifecycle, capture-only031 attachment and bounded recovery storage. Actu
 new attachment cases pass2/142; ordinary Library regression passes11/138. Root
 cleanup confirms main72/zero leases/no owned test schemas or known storage roots.
 Native/storage ports are synthetic. Separate hint/transport and worker Start
-admission are implemented; final workspace check36949 passes. Take dispatch,
-broker recovery enforcement, UI wiring and composed acceptance remain; the
-complete user flow is not shipped.
+admission are implemented. Take/recovery/Return dispatch and Portal empty-Step
+preparation now pass focused broker/Portal35/188 plus worker assertions; required
+workspace check11706 passes. Extension controls, return-to-attachment integration
+and composed acceptance remain; the complete user flow is not shipped.
 
 [Plan158](158-relocated-source-installation.md) verifies a copied source workspace
 on current Linux/Bun: actual startup/migrations, resources and first normal HTTP

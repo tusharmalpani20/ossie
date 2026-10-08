@@ -27,8 +27,13 @@ confirms main72, zero leases and no owned schemas/known storage; migration073 ra
 only in isolated schemas. Native/storage ports remain synthetic. The separate original-Document hint reader and fixed-route transport are implemented;
 worker Workflow Start now blocks pending screenshot recovery through shared admission.
 Focused native/transport/worker harness checks and required workspace check36949 pass.
-Reciprocal Take dispatch, broker recovery/Check-before-Retry enforcement, UI wiring
-and composed acceptance remain.
+Single-screenshot Take/Check/Retry/Discard/Return dispatch and recovery enforcement
+are now implemented with attempted-before-pixels and durable-before-POST barriers.
+Queued storage, account transitions and Return deadlines are guarded. Portal
+empty-Step Capture preparation is implemented with native target retirement.
+Focused broker/Portal checks pass35/188, plus worker harness assertions; final
+required workspace check11706 passes. Extension controls, return-to-attachment
+integration and composed browser acceptance remain; the complete flow is not shipped.
 
 [Slice157](../plans/157-document-capture-handoff.md) implements Document Add-gap Capture handoff with fresh
 saved checks and explicit extension review/Start. Actual App/Popup/HTTP/SQL

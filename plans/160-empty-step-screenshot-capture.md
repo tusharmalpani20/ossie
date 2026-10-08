@@ -336,3 +336,65 @@ PNG before POST, preserve unknown operations, check exact status before Retry,
 and retain confirmed Library assets on Cancel. Clear/scope retirement invalidates
 the native epoch immediately; late callbacks must neither save nor upload pixels.
 Then wire the Portal/extension controls and verify the composed Doop-aligned path.
+
+## Broker lifecycle checkpoint — 2026-10-09
+
+Temporary intent preparation is implemented in2bcd42a; strict action/intent command
+parsing infae0b4a; queued storage retirement in949713f; the controller and abortable
+shared reservation in7f4ad6d; own-extension dispatch and fixed Return in420c746.
+The controller writes an attempted marker before pixels and persists the original
+PNG before POST. Check reads exact status before current-target preflight; Retry
+checks again and submits only the original UUID and saved bytes. Restart recovery
+uses durable local state without requiring the temporary preparation. Private
+scope or credential changes withhold replies and preserve original recovery.
+Explicit Discard removes local recovery, retaining confirmed Library assets.
+
+Independent review reproduced two cancellation defects and their regressions now
+pass: ignored admission reads no longer reserve capture indefinitely, and retired
+queued storage mutations cannot begin writes/removal after a held read. The owned
+liveness callback guards queue execution, post-read continuation and dispatch;
+already dispatched Chrome writes cannot be retracted. Lost acknowledgments still
+require a fresh original-state read, never rollback writes or automatic capture.
+
+Root's final focused combined run passed50 tests/351 Bun assertions across seven
+files, plus Node assertions inside the actual-worker harness. The worker harness
+verifies trusted popup/panel Check, identifier-only Return and explicit Discard
+with no temporary preparation, script injection or pixel acquisition. Foreign
+senders and extra caller authority fields reject before HTTP; a changed account
+during receipt reading withholds the reply and preserves original pending bytes.
+An initial scope-change fixture expected403; the transport intentionally returns
+an unknown outcome0 when its private authority fence changes. The corrected
+assertion passes; the earlier failed expectation is not a passing authorization
+status test. HTTP/native/Chrome storage ports are synthetic; no actual native
+permission, acquisition, protected storage or installed restart proof is claimed.
+Extension typecheck81400 passed after transient store-arity errors in68807 were
+resolved by the completed guard API. Final required workspace check11706 passed
+all package typechecks and both builds, with the existing Vite chunk-size advisory
+only (`/tmp/ossie-step-capture160-broker-portal-workspace.log`).
+
+Later review closed three broker integration gaps in975ff9e: Return now owns its
+status, authority reads and tab dispatch under the controller deadline/epoch; a
+synchronous transition gate blocks new screenshot commands throughout account
+persistence; hosts without a session-storage API can still discard durable local
+recovery. An actual session-storage read failure remains an error, not absence.
+Return tests cover held initial/final authority reads, retirement and bounded
+already-dispatched tab creation. Worker fixtures verify recovery/discard without
+the session API and denial during held signout cleanup. Already dispatched tabs
+cannot be retracted; no stronger cancellation claim is made. Root's final affected
+broker/Portal run passed35/188 across six files, plus worker Node assertions
+(`/tmp/ossie-step-capture160-broker-portal-pure-final.log`). These counts overlap
+the earlier combined run and must not be summed.
+
+Portal preparation is implemented inb7313f0/372ad57/f6f3eac. Native observational
+Step tokens retire relevant screenshot edits away/back, map replacement and
+disappearance while retaining unrelated prose/source/order changes. The fixed
+cookie GET and owned dialog expose only the separate inert saved-target script;
+no pixels or attachment are created there. Workflow and one-shot dialogs share
+exclusive ownership that resets across room/scope replacement. The agent inspected
+the actual desktop/narrow Portal preparation Doop frames before implementation.
+Agent Portal tests passed21/94, overlapping root's affected run; both typechecks
+and required11706 pass. Browser-visible mounted acceptance remains pending.
+
+Extension controls, Return-to-031 Portal integration and composed browser
+acceptance remain in progress. This checkpoint does not claim the whole one-shot
+user flow ships.
