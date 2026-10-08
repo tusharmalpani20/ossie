@@ -19,6 +19,7 @@ export function DraftScreenshotPanel({
   onReplace,
   onRemove,
   onAttach,
+  onCapture, captureDisabled, captureTrigger,
   annotationTrigger,
   replacementTrigger,
   removalTrigger,
@@ -37,6 +38,7 @@ export function DraftScreenshotPanel({
   onReplace: () => void;
   onRemove: () => void;
   onAttach: () => void;
+  onCapture: () => void; captureDisabled: boolean; captureTrigger: RefObject<HTMLButtonElement | null>;
   annotationTrigger: RefObject<HTMLButtonElement | null>;
   replacementTrigger: RefObject<HTMLButtonElement | null>;
   removalTrigger: RefObject<HTMLButtonElement | null>;
@@ -103,9 +105,8 @@ export function DraftScreenshotPanel({
           <EmptyStateIllustration kind="media" />
           <p>Keep editing this Step’s instruction.</p>
           {document && (
-            <Button ref={attachmentTrigger} disabled={disabled} onClick={onAttach}>
-              Select from Library
-            </Button>
+            <div className="draft-screenshot-actions"><Button ref={captureTrigger} disabled={captureDisabled} onClick={onCapture}>Capture</Button>
+            <Button ref={attachmentTrigger} disabled={disabled} onClick={onAttach}>Select from Library</Button></div>
           )}
         </div>
       )}

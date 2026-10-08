@@ -1,5 +1,5 @@
 import { DraftEditorHeader } from "./DraftEditorHeader";
-import { useDocumentCaptureHandoff } from "./useDocumentCaptureHandoff";
+import { useDraftCapturePreparation } from "./useDraftCapturePreparation";
 import { useDraftTitleFocus } from "./useDraftTitleFocus";
 import { DocumentEditorCanvas } from "./DocumentEditorCanvas";
 import { DocumentEditorDraftFields } from "./DocumentEditorDraftFields";
@@ -246,11 +246,12 @@ function DocumentDraftEditor({
     dividerCreation.isOpen || gifCreation.isOpen || calloutCreation.isOpen ||
     [sectionDeletion, stepDeletion, textDeletion, calloutDeletion, headerDeletion, gifDeletion, dividerDeletion]
       .some(flow => flow.isOpen || flow.preparing);
-  const captureHandoff = useDocumentCaptureHandoff({ scope: { origin: window.location.origin, projectId: receipt.content.projectId, contentId: receipt.content.id, generation: receipt.content.generation },
+  const { workflow: captureHandoff, step: screenshotCapture } = useDraftCapturePreparation({ actorUserId, organizationId: receipt.content.organizationId, activeId: active?.blockId, getIdentity: collaboration.getStepScreenshotCaptureIdentity,
+    scope: { origin: window.location.origin, projectId: receipt.content.projectId, contentId: receipt.content.id, generation: receipt.content.generation },
     scopeKey: `${actorUserId}:${receipt.content.projectId}:${receipt.content.id}:${receipt.content.generation}:${collaboration.getMetadata()?.roomIdentity ?? "unavailable"}`, draft: documentDraft,
     allowed: ready && !unresolved && !otherStagedDialog && !publication.overlayOpen && !publication.blocked && !screenshotFlow.preparing && collaboration.sourceReady && !collaboration.error,
     canPrepare: () => collaboration.sourceReady && !collaboration.hasUnconfirmedChanges() && !(source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()), boundary: collaboration.boundary, onAccessLost });
-  const stagedDialog = otherStagedDialog || captureHandoff.isOpen;
+  const stagedDialog = otherStagedDialog || captureHandoff.isOpen || screenshotCapture.isOpen;
   const deleteDisabled = !ready || unresolved || publication.blocked || publication.overlayOpen || stagedDialog ||
     screenshotFlow.preparing || !collaboration.connected || !collaboration.synced || !!collaboration.error;
   const deleteReady = useRef(false); deleteReady.current = !deleteDisabled;
@@ -768,6 +769,7 @@ function DocumentDraftEditor({
                   removalTrigger={removalTrigger}
                   attachmentTrigger={attachmentTrigger}
                   onAttach={() => screenshotFlow.open(active, unresolved, "attach")}
+                  onCapture={screenshotCapture.open} captureDisabled={!screenshotCapture.canOpen} captureTrigger={screenshotCapture.trigger}
                   heading={screenshotHeading}
                   onImageError={() => {
                     setImageFailed(true);
@@ -889,7 +891,7 @@ function DocumentDraftEditor({
           </DraftEditorInspector>
         </div>
       )}
-      {captureHandoff.dialog}{calloutCreation.dialog}
+      {captureHandoff.dialog}{screenshotCapture.dialog}{calloutCreation.dialog}
       {calloutDeletion.dialog}
       {textDeletion.dialog}
       {blockDuplication.dialog}

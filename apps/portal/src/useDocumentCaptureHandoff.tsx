@@ -7,9 +7,9 @@ import { DocumentCaptureHandoffDialog } from './DocumentCaptureHandoffDialog';
 const empty: DocumentCapturePreparationView = { pending: false, hint: null, error: '' };
 
 /** Own the proposal outside the Dialog; unconfirmed edits or a changed original gap retire its hint. */
-export function useDocumentCaptureHandoff({ scope, scopeKey, draft, allowed, canPrepare, boundary, onAccessLost }: {
+export function useDocumentCaptureHandoff({ scope, scopeKey, draft, allowed, canPrepare, boundary, onAccessLost, onOpenChange }: {
  scope: DocumentCaptureHandoffScope; scopeKey: string; draft: DocumentDraft | null; allowed: boolean;
- canPrepare: () => boolean; boundary: () => void; onAccessLost: () => void;
+ canPrepare: () => boolean; boundary: () => void; onAccessLost: () => void; onOpenChange?: (open: boolean) => void;
 }) {
  const [intent, setIntent] = useState<{ owner: string; placement: DocumentBlockPlacement; position: string } | null>(null);
  const [view, setView] = useState(empty);
@@ -20,7 +20,7 @@ export function useDocumentCaptureHandoff({ scope, scopeKey, draft, allowed, can
  const mounted = useRef<string | null>(scopeKey);
  useLayoutEffect(() => { mounted.current = scopeKey; return () => { mounted.current = null; controller.current?.dispose(); controller.current = null; }; }, [scopeKey]);
  useLayoutEffect(() => { if (!confirmed) controller.current?.retire(); }, [confirmed]);
- const close = () => { controller.current?.dispose(); controller.current = null; setIntent(null); setView(empty); };
+ const close = () => { controller.current?.dispose(); controller.current = null; setIntent(null); setView(empty); onOpenChange?.(false); };
  const valid = (owner: string) => mounted.current === owner && latest.current.scopeKey === owner && latest.current.allowed && latest.current.canPrepare();
  return {
   canOpen: confirmed && valid(scopeKey) && !controller.current,
@@ -33,7 +33,7 @@ export function useDocumentCaptureHandoff({ scope, scopeKey, draft, allowed, can
    const current = new DocumentCapturePreparation(scope, anchor, () => valid(scopeKey),
     () => { if (controller.current === current && mounted.current === scopeKey) setView({ ...current.view }); },
     () => { if (valid(scopeKey)) latest.current.onAccessLost(); });
-   controller.current = current; setIntent({ owner: scopeKey, placement: { ...anchor }, position }); void current.check();
+   controller.current = current; setIntent({ owner: scopeKey, placement: { ...anchor }, position }); onOpenChange?.(true); void current.check();
   },
   dialog: intent && intent.owner === scopeKey && draft ? <DocumentCaptureHandoffDialog position={intent.position}
    hint={confirmed && valid(scopeKey) ? view.hint : null} pending={confirmed && view.pending} error={view.error} disabled={!confirmed}
