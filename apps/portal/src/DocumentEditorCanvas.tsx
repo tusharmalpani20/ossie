@@ -1,0 +1,132 @@
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import type { DocumentBlock, DocumentBlockPlacement, DocumentDraft } from '@ossie/shared';
+import { Button } from '@ossie/ui/components/button';
+import { DraftCoverImage } from './DraftCoverImage';
+import { DocumentBodyRenderer } from './DocumentBodyRenderer';
+import { DocumentCallout } from './DocumentCallout';
+import { DocumentDivider } from './DocumentDivider';
+import { DocumentGif } from './DocumentGif';
+import { DocumentHeader } from './DocumentHeader';
+import { DocumentReaderScreenshot, type DocumentReaderMediaProps } from './DocumentReaderMedia';
+import { documentReaderItems, documentReaderItemName, type DocumentReaderItem } from './document-reader-navigation';
+import { safeBodyLink } from './document-body-schema';
+import './document-editor-canvas.css';
+
+export type DocumentEditorCanvasProps = {
+  draft: DocumentDraft;
+  selectedId: string;
+  projectId: string;
+  /** The sole native editor/screenshot owner, mounted at its selected block. */
+  activeContent: ReactNode;
+  emptyContent: ReactNode;
+  onSelect: (id: string) => void;
+  renderInsertion: (anchor: DocumentBlockPlacement, first?: boolean) => ReactNode;
+  onMediaFailure: (reason: unknown) => Promise<boolean>;
+  resetKey: string;
+  unavailable?: boolean;
+};
+
+function blockHeading(item: DocumentReaderItem, language: string) {
+  const block = item.block;
+  if (block.type === 'step') return <><span className="document-editor-canvas-step-number">{item.stepNumber}</span><span lang={language}>{block.title}</span></>;
+  if (block.type === 'header') return <>Header: <span lang={language}>{block.title}</span></>;
+  return block.type === 'gif' ? 'GIF block' : block.type === 'divider' ? 'Divider block' :
+    block.type === 'tip' ? 'Tip block' : block.type === 'alert' ? 'Alert block' : 'Text block';
+}
+
+/** Selection retires zoom without resetting a healthy bitmap or its Retry state. */
+function CanvasScreenshot({ step, selectedId, unavailable, ...media }: DocumentReaderMediaProps & {
+  step: Extract<DocumentBlock, { type: 'step' }>;
+  selectedId: string;
+  unavailable: boolean;
+}) {
+  const [zoomSelection, setZoomSelection] = useState<string | null>(null);
+  useEffect(() => { setZoomSelection(null); }, [selectedId, unavailable]);
+  return <DocumentReaderScreenshot step={step} {...media}
+    presentationAvailable={!unavailable && zoomSelection === selectedId}
+    onZoomOpenChange={(_id, open) => setZoomSelection(open ? selectedId : null)} />;
+}
+
+/** The ordered canvas displays saved content without mounting additional native editors. */
+export function DocumentEditorCanvas({
+  draft, selectedId, projectId, activeContent, emptyContent, onSelect,
+  renderInsertion, onMediaFailure, resetKey, unavailable = false,
+}: DocumentEditorCanvasProps) {
+  const items = useMemo(() => documentReaderItems(draft), [draft]);
+  const itemById = useMemo(() => new Map(items.map(item => [item.id, item])), [items]);
+  const globalEmpty = items.length === 0;
+  // Root's first-action proposal targets the selected empty Section, falling
+  // back to the first. Keep its visible placement and the omitted gap aligned.
+  const emptySectionId = globalEmpty ? draft.sections.find(section => section.id === selectedId)?.id ?? draft.sections[0]?.id : null;
+  const mediaUrl = (assetId: string, variant: 'original' | 'thumbnail') =>
+    `/api/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(assetId)}/${variant}`;
+  // Selection changes retire every local GIF playback, including unselected cards.
+  const mediaReset = `${resetKey}:${selectedId}:${unavailable}`;
+  const failedGif = () => {
+    void onMediaFailure(new Error('The protected GIF could not be loaded.')).catch(() => {});
+  };
+  function readOnly(block: DocumentBlock) {
+    if (block.type === 'step') return <>
+      <DocumentBodyRenderer body={block.body} lang={draft.locale} />
+      {block.assetId ? <CanvasScreenshot key={`${projectId}:${resetKey}:${block.id}:${block.assetId}`}
+        step={block} contentLanguage={draft.locale} mediaUrl={mediaUrl}
+        onMediaFailure={onMediaFailure} selectedId={selectedId} unavailable={unavailable} /> : <p>This Step has no screenshot.</p>}
+      {block.sourceUrl && safeBodyLink(block.sourceUrl) && <p className="document-editor-canvas-source">
+        <a href={block.sourceUrl} target="_blank" rel="noopener noreferrer nofollow">Open captured source: <span lang={draft.locale}>{block.sourceUrl}</span></a>
+      </p>}
+    </>;
+    if (block.type === 'header') return <DocumentHeader title={block.title} />;
+    if (block.type === 'divider') return <DocumentDivider />;
+    if (block.type === 'gif') return <DocumentGif projectId={projectId} gif={block}
+      resetKey={mediaReset} previewOnly={unavailable} onImageFailure={failedGif} />;
+    return <DocumentCallout type={block.type === 'text' ? undefined : block.type}>
+      <DocumentBodyRenderer body={block.body} lang={draft.locale} />
+    </DocumentCallout>;
+  }
+  function gap(anchor: DocumentBlockPlacement, first = false) {
+    return <div className="document-editor-canvas-gap" data-canvas-gap-section={anchor.sectionId}
+      data-canvas-gap-after={anchor.previousBlockId ?? ''}>
+      {renderInsertion(anchor, first)}
+    </div>;
+  }
+  return <div className="document-editor-canvas" role="region" aria-label="Document canvas">
+    <header className="document-editor-canvas-header">
+      <div className="document-editor-canvas-title">
+        {draft.icon && <span className="document-editor-canvas-icon" aria-hidden="true">{draft.icon}</span>}
+        <h2 lang={draft.locale}>{draft.title}</h2>
+      </div>
+      {draft.summary && <p className="document-editor-canvas-summary" lang={draft.locale}>{draft.summary}</p>}
+      <Button variant="neutral" aria-pressed={selectedId === 'draft'} onClick={() => onSelect('draft')}>Edit Draft details</Button>
+      <DraftCoverImage key={resetKey} cover={draft.cover ?? null} contentLanguage={draft.locale}
+        mediaUrl={mediaUrl} onMediaFailure={onMediaFailure} />
+    </header>
+    {draft.sections.map(section => <section key={section.id}
+      className="document-editor-canvas-section" data-canvas-section={section.id}>
+      <h3 className="document-editor-canvas-section-heading">
+        <Button variant="neutral" aria-pressed={selectedId === section.id} onClick={() => onSelect(section.id)}>
+          Section: <span lang={draft.locale}>{section.title}</span>
+        </Button>
+      </h3>
+      {globalEmpty && section.id === emptySectionId ? <div className="document-editor-canvas-empty">{emptyContent}</div> :
+        gap({ sectionId: section.id, previousBlockId: null, nextBlockId: section.blocks[0]?.id ?? null }, !section.blocks.length)}
+      {!section.blocks.length && !(globalEmpty && section.id === emptySectionId) && <p className="document-editor-canvas-empty-note">This Section has no blocks yet.</p>}
+      {section.blocks.map((block, index) => {
+        const item = itemById.get(block.id)!;
+        const selected = selectedId === block.id;
+        return <div key={block.id} className="document-editor-canvas-unit">
+          <article className={`document-editor-canvas-block${selected ? ' document-editor-canvas-block-selected' : ''}`}
+            data-document-block-id={block.id} data-canvas-selected={selected ? 'true' : 'false'}>
+            {selected ? activeContent : <>
+              <h3 className="document-editor-canvas-block-heading">
+                <Button variant="neutral" aria-label={`Edit ${documentReaderItemName(item)}`} onClick={() => onSelect(block.id)}>{blockHeading(item, draft.locale)}</Button>
+              </h3>
+              {readOnly(block)}
+            </>}
+          </article>
+          {gap({ sectionId: section.id, previousBlockId: block.id, nextBlockId: section.blocks[index + 1]?.id ?? null })}
+        </div>;
+      })}
+    </section>)}
+    {!draft.sections.length && <div className="document-editor-canvas-empty">{emptyContent}</div>}
+  </div>;
+}

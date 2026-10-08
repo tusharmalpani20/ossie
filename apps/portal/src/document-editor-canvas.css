@@ -1,0 +1,68 @@
+.document-editor-canvas {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+  color: var(--foreground);
+}
+.document-editor-canvas :is(h2,h3,p,a,button) { overflow-wrap: anywhere; }
+.document-editor-canvas-header { display: grid; gap: 16px; min-width: 0; }
+.document-editor-canvas-title { display: flex; align-items: start; gap: 12px; min-width: 0; }
+.document-editor-canvas-title h2 { font-family: var(--font-display); font-size: clamp(1.5rem,3vw,2rem); font-weight: 700; min-width: 0; }
+.document-editor-canvas-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  font-size: 28px;
+  background: var(--highlight);
+  color: var(--highlight-foreground);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+}
+.document-editor-canvas-summary { white-space: pre-wrap; }
+.document-editor-canvas-section, .document-editor-canvas-unit { display: grid; gap: 16px; min-width: 0; }
+.document-editor-canvas-section-heading { font-family: var(--font-display); font-size: 1.125rem; font-weight: 700; }
+.document-editor-canvas button { min-height: 44px; height: auto; white-space: normal; }
+.document-editor-canvas-header > button { justify-self: start; }
+.document-editor-canvas-block {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  min-width: 0;
+}
+.document-editor-canvas-block-selected { box-shadow: var(--shadow); border-color: var(--main); }
+.document-editor-canvas-block-heading { font-size: 1.125rem; font-weight: 700; }
+.document-editor-canvas-block-heading > button { justify-content: start; text-align: left; width: 100%; }
+.document-editor-canvas-step-number {
+  display: grid;
+  place-items: center;
+  flex: 0 0 32px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 4px;
+  background: var(--highlight);
+  color: var(--highlight-foreground);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.document-editor-canvas-source a { text-decoration: underline; }
+.document-editor-canvas-gap { display: flex; justify-content: center; min-width: 0; }
+.document-editor-canvas-empty { min-width: 0; }
+.document-editor-canvas-empty-note { color: var(--muted-ink); }
+.document-editor-canvas .document-reader-screenshot { display: grid; gap: 12px; min-width: 0; }
+.document-editor-canvas .document-reader-media-error {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--secondary-background);
+}
+@media (max-width: 700px) {
+  .document-editor-canvas { gap: 16px; }
+  .document-editor-canvas-block { padding: 16px; }
+}
