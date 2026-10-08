@@ -1,7 +1,10 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { resolve } from 'node:path';
 import { mkdtemp, rm } from 'node:fs/promises';
-import { decodeDraft } from '@ossie/shared';
+import { buildCaptureDraft, decodeDraft } from '@ossie/shared';
+import sharp from 'sharp';
+import { createContent } from './content-store';
+import type { Session } from './core';
 import { createHttpFixture, type Client } from './http-test-fixture';
 import { createCollaboration } from './collaboration';
 import { createApi } from './api';
@@ -263,4 +266,89 @@ native('full App: actual membership loss during unknown creation clears private 
   expect((await fixture.request(`/api/projects/${projectId}/content-operations/${proposal.operationId}`, member.client)).status).toBe(404);
   await durable(id, 'document', 'Member private proposal', proposal.operationId, member.userId);
   await widths('member-denied');
+}, 120000);
+
+
+native('full App: private captured Demo Preview fills the workspace and retains the selected Screen', async () => {
+  const title = 'Private workspace Demo136', instruction = 'Captured Screen136';
+  const bytes = await sharp({ create: { width: 80, height: 48, channels: 4, background: 'purple' } }).png().toBuffer();
+  const upload = await fetch(`${server.url.origin}/api/projects/${projectId}/media/uploads/${crypto.randomUUID()}?filename=synthetic136.png`, {
+    method: 'POST', headers: { cookie: owner.client.cookie, origin: server.url.origin, 'content-type': 'image/png' }, body: bytes,
+  });
+  expect(upload.status).toBe(201);
+  const assetId = (await upload.json()).asset.id as string;
+  const actor = (await fixture.db`SELECT s.id::text,user_id::text,u.name,u.email,active_organization_id::text FROM sessions s JOIN users u ON u.id=s.user_id WHERE user_id=${owner.userId} AND kind='portal'`)[0] as Session;
+  const created = await fixture.db.begin(tx => createContent(tx, actor, { id: projectId, organizationId },
+    buildCaptureDraft('demo', title, 'Private saved preview summary', [{ assetId, width: 80, height: 48,
+      instruction, altText: 'Private captured screenshot136', sourceUrl: null, click: { x: .2, y: .3 } }]), 'capture', [assetId]));
+  const id = created.content.id;
+  const originalKey = (await fixture.db`SELECT original_key FROM media_assets WHERE id=${assetId}`)[0].original_key;
+  async function pin() {
+    return {
+      content: await fixture.db`SELECT * FROM contents WHERE id=${id}`,
+      draft: await fixture.db`SELECT * FROM content_drafts WHERE content_id=${id}`,
+      history: await fixture.db`SELECT * FROM content_history WHERE content_id=${id} ORDER BY revision`,
+      audit: await fixture.db`SELECT * FROM audit_events WHERE target_id=${id} ORDER BY id`,
+      media: await fixture.db`SELECT * FROM media_assets WHERE id=${assetId}`,
+      references: await fixture.db`SELECT * FROM media_references WHERE asset_id=${assetId} ORDER BY reference_kind,reference_id`,
+      publications: await fixture.db`SELECT * FROM demo_publications WHERE content_id=${id} ORDER BY id`,
+      links: await fixture.db`SELECT * FROM demo_links WHERE content_id=${id} ORDER BY id`,
+      visits: await fixture.db`SELECT * FROM demo_link_visits WHERE content_id=${id} ORDER BY id`,
+      events: await fixture.db`SELECT * FROM demo_link_events WHERE content_id=${id} ORDER BY id`,
+      original: new Uint8Array(await Bun.file(resolve(root, originalKey)).arrayBuffer()),
+    };
+  }
+  const before = await pin();
+  for (const [width, height] of [[1280, 800], [390, 844]] as const) {
+    await browser('set', 'viewport', String(width), String(height));
+    await open(`/projects/${projectId}?view=demos&contentId=${id}&contentEdit=1`);
+    await waitText('All changes saved', `preview136-editor-${width}`);
+    if (width === 390) await click('Choose Chapter & Screen');
+    const scope = width === 390 ? '[role=dialog]' : '.demo-outline';
+    const line = (await browser('snapshot', '-i', '-s', scope)).split('\n').find(line => line.includes('button "Screen '));
+    const ref = line?.match(/\bref=(\w+)/)?.[1];
+    if (!ref) throw Error('Captured Screen selection is unavailable');
+    await browser('click', `@${ref}`);
+    await browser('wait', '--fn', "document.querySelector('.demo-screen-image img')?.naturalWidth===80");
+    await click('Preview Demo');
+    await browser('wait', '--fn', "document.querySelector('.demo-private-preview .demo-screen-image img')?.complete && document.querySelector('.demo-private-preview .demo-screen-image img')?.naturalWidth===80");
+    const geometry = await evaluate(`(() => {
+      const frame = document.querySelector('.workspace-frame');
+      const content = document.querySelector('.workspace-content');
+      const preview = document.querySelector('.demo-private-preview');
+      const back = preview.querySelector('button[aria-label="Back to editor"]');
+      const header = preview.querySelector('.demo-preview-header');
+      const image = preview.querySelector('.demo-screen-image img');
+      return {
+        frame: frame.getBoundingClientRect().toJSON(), tracks: getComputedStyle(frame).gridTemplateColumns,
+        padding: parseFloat(getComputedStyle(content).paddingLeft) + parseFloat(getComputedStyle(content).paddingRight),
+        preview: preview.getBoundingClientRect().toJSON(), back: back.getBoundingClientRect().toJSON(),
+        headerCopy: header.firstElementChild.getBoundingClientRect().toJSON(), image: image.getBoundingClientRect().toJSON(),
+        imageSource: image.getAttribute('src'), naturalWidth: image.naturalWidth, naturalHeight: image.naturalHeight,
+        overflow: document.documentElement.scrollWidth > innerWidth,
+      };
+    })()`);
+    await Bun.write(`/tmp/${session}-private-preview136-${width}-layout.json`, JSON.stringify(geometry, null, 2));
+    await browser('screenshot', `/tmp/${session}-private-preview136-${width}.png`, '--full');
+    expect(geometry.naturalWidth).toBe(80); expect(geometry.naturalHeight).toBe(48);
+    expect(geometry.imageSource).toContain(assetId); expect(geometry.imageSource).toContain('/original');
+    expect(geometry.preview.width >= Math.min(1180, geometry.frame.width - geometry.padding) - 4).toBe(true);
+    expect(geometry.preview.width <= 1180).toBe(true); expect(geometry.overflow).toBe(false);
+    expect(geometry.back.width >= 44 && geometry.back.height >= 44 && geometry.back.top >= 0
+      && geometry.back.bottom <= height && geometry.back.right <= width).toBe(true);
+    expect(geometry.headerCopy.right <= geometry.back.left || geometry.headerCopy.bottom <= geometry.back.top).toBe(true);
+    await click('Finish Demo'); await waitText('You reached Finish', `preview136-finish-${width}`);
+    await browser('screenshot', `/tmp/${session}-private-preview136-finish-${width}.png`, '--full');
+    await click('Restart Demo');
+    await browser('wait', '--fn', "!document.querySelector('.demo-preview-complete') && document.querySelector('.demo-private-preview .demo-screen-image img')?.naturalWidth===80");
+    await browser('snapshot', '-i');
+    await browser('find', 'role', 'button', 'click', '--name', 'Back to editor', '--exact');
+    await waitText('All changes saved', `preview136-return-${width}`);
+    await browser('wait', '--fn', `document.activeElement?.id==='demo-selected-heading' && document.activeElement.textContent.trim()===${JSON.stringify(instruction)}`);
+    expect(await evaluate("document.querySelector('[aria-label=\"Demo editor header\"] h1').textContent")).toBe(title);
+    expect(await evaluate("document.querySelector('#demo-selected-heading').textContent")).toBe(instruction);
+    expect(await evaluate("new URLSearchParams(location.search).has('demoPreview')")).toBe(false);
+    expect(await pin()).toEqual(before);
+    await browser('screenshot', `/tmp/${session}-private-preview136-return-${width}.png`, '--full');
+  }
 }, 120000);
