@@ -8,6 +8,7 @@ import { DemoShareDialog } from './DemoShareDialog';
 import { PrivateDemoReader } from './PrivateDemoReader';
 import { readPrivateDemoPublication } from './private-demo-publication';
 import { useDemoPublication } from './useDemoPublication';
+import { demoPublicationRepairTarget } from './demo-publication-repair-focus';
 
 type Inputs = {
   actorUserId: string; contentId: string; projectId: string; generation: number;
@@ -15,6 +16,7 @@ type Inputs = {
   savedSafe(): boolean; currentDraft(): Draft | null;
   onAccessLost(): void; onSelect(id: string): void; boundary(): void;
   onNotice(message: string): void;
+  onRepairFocus?(issue: DemoPublicationReviewIssue): boolean;
 };
 type Snapshot = {
   identity: string; draft: DemoDraft; context: 'review' | 'publication'; publication?: DemoPublication;
@@ -75,23 +77,11 @@ export function useDemoPublicationFlow(inputs: Inputs) {
     callbacks.current.onSelect(overlayId ?? screenId ?? chapterId ?? 'draft');
     if (location.field === 'crop') callbacks.current.onNotice(
       'This Screen retains its crop. Cropped publication playback is unavailable; the crop has not been changed.');
+    if (callbacks.current.onRepairFocus?.(issue)) return;
     // Selection mounts the exact inspector before focus leaves the review sheet.
     requestAnimationFrame(() => requestAnimationFrame(() => {
       if (!belongs(identity) || callbacks.current.generation !== generation) return;
-      let target: HTMLElement | null = null;
-      if (location.field === 'cover') {
-        target = document.querySelector<HTMLElement>('[data-cover-control]');
-      } else if (location.field === 'title' || location.field === 'altText' || location.field === 'accessibleText') {
-        const kind = overlayId ? 'guide' : screenId ? 'screen' : 'draft';
-        target = document.getElementById(`demo-label-${kind}-${overlayId ?? screenId ?? ''}-${location.field}`);
-      } else if (location.field === 'point' && overlayId) {
-        target = document.getElementById('demo-guide-x');
-      } else if (location.field === 'image') {
-        target = Array.from(document.querySelectorAll<HTMLButtonElement>('.demo-draft-editor button'))
-          .find(button => button.textContent?.trim() === 'Replace screenshot') ?? null;
-      } else if (location.field === 'destination' && overlayId) {
-        target = document.querySelector<HTMLElement>('.demo-guide-destination-fields [role="radio"], #demo-destination-url');
-      }
+      const target = demoPublicationRepairTarget(issue);
       (target ?? document.getElementById('demo-selected-heading'))?.focus();
     }));
   }

@@ -1,0 +1,18 @@
+import type { DemoPublicationReviewIssue } from '@ossie/shared';
+
+/** Resolve after the selected details view mounts, never while it is hidden. */
+export function demoPublicationRepairTarget(issue: DemoPublicationReviewIssue): HTMLElement | null {
+  const location = issue.location;
+  const overlayId = 'overlayId' in location ? location.overlayId : null;
+  const screenId = 'screenId' in location ? location.screenId : null;
+  if (location.field === 'cover') return document.querySelector<HTMLElement>('[data-cover-control]');
+  if (location.field === 'title' || location.field === 'altText' || location.field === 'accessibleText') {
+    const kind = overlayId ? 'guide' : screenId ? 'screen' : 'draft';
+    return document.getElementById(`demo-label-${kind}-${overlayId ?? screenId ?? ''}-${location.field}`);
+  }
+  if (location.field === 'point' && overlayId) return document.getElementById('demo-guide-x');
+  if (location.field === 'image') return Array.from(document.querySelectorAll<HTMLButtonElement>('.demo-draft-editor button'))
+    .find(button => button.textContent?.trim() === 'Replace screenshot') ?? null;
+  if (location.field === 'destination' && overlayId) return document.querySelector<HTMLElement>('.demo-guide-destination-fields [role="radio"], #demo-destination-url');
+  return null;
+}
