@@ -411,6 +411,10 @@ nativeTest('authored cards: full authenticated editor creates, edits and retains
             expect(previews).toEqual([{name:'Screen 1: Welcome authors',kind:'welcome',images:0,number:'1'},{name:'Screen 2: All done',kind:'finish',images:0,number:'2'}]);
             await browser('screenshot',`/tmp/${browserSession}-card-outline142-${width}.png`);
             if(width<700)await browser('press','Escape');
+            const cardTools=await evaluate("Array.from(document.querySelectorAll('.demo-editor-tools button')).map(button=>button.getAttribute('aria-label')||button.textContent.trim())");
+            expect(cardTools).toContain('Add Screen');
+            expect(cardTools.filter((name:string)=>['Add Guide','Add Highlight','Add Text note','Add CTA'].includes(name))).toEqual([]);
+            expect(await evaluate("!!document.querySelector('.demo-editor-tools [aria-label=\"Stage zoom\"]')")).toBe(false);
             expect(await durable(s.id)).toEqual(cardPreviewPin);expect(mediaReads).toBe(cardPreviewReads);
         }
         // Menus never offer screenshot replacement for media-free authored cards.

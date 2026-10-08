@@ -230,6 +230,8 @@ nativeTest('controlled Demo media authority denial retires with editor lifetime 
             missing = true;
             await open(s, width);
             await wait(() => old.entered, 'failed Screen original starts held Content authority read');
+            expect(await evaluate("Array.from(document.querySelectorAll('.demo-editor-tools button')).filter(button=>['Add Guide','Add Highlight','Add Text note','Add CTA'].includes(button.getAttribute('aria-label')||button.textContent.trim())).map(button=>button.disabled)")).toEqual([true,true,true,true]);
+            expect(await evaluate("!!Array.from(document.querySelectorAll('.demo-editor-tools button')).find(button=>(button.getAttribute('aria-label')||button.textContent.trim())==='Add Screen'&&!button.disabled)")).toBe(true);
             await browser('screenshot', `${evidence}/controlled-failure-${width}.png`);
             await click('Leave test editor');
             await browser('wait', '--fn', "!document.querySelector('.demo-draft-editor')");
@@ -685,3 +687,60 @@ nativeTest('Demo explicit end insertion retains stale peer review then creates o
         expect(await readFile(s.path)).toEqual(s.bytes);expect(await readFile(s.thumbnail)).toEqual(s.thumbnailBytes);
     }catch(error){await failure();throw error;}finally{peer.close();}
 },60000);
+
+nativeTest('Demo contextual editing tools group preserves selected and placement context without saved writes',async()=>{
+    const s=await setup('demo-tools145'),before=await pin(s);
+    try {
+        for(const width of [1280,390,320]) {
+            await open(s,width);await browser('wait','--fn',"document.querySelector('.demo-screen-image img')?.naturalWidth===80");
+            expect(await evaluate("!!document.querySelector('.demo-editor-tools[role=group][aria-label=\"Demo editing tools\"]')")).toBe(true);
+            await evaluate("window.image145=document.querySelector('.demo-screen-image img');true");
+            const tools=await evaluate("Array.from(document.querySelectorAll('.demo-editor-tools button')).map(button=>({name:button.getAttribute('aria-label')||button.textContent.trim(),rect:button.getBoundingClientRect().toJSON()}))");
+            for(const name of ['Add Screen','Add Guide','Add Highlight','Add Text note','Add CTA']) {
+                const tool=tools.find((tool:{name:string})=>tool.name===name);expect(tool).toBeDefined();
+                expect(tool.rect.height>=44&&tool.rect.left>=0&&tool.rect.right<=width).toBe(true);
+            }
+            expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
+            await browser('snapshot','-i');await browser('find','role','combobox','click','--name','Stage zoom','--exact');
+            await browser('wait','[role=option]');await browser('snapshot','-i');await browser('find','role','option','click','--name','100%','--exact');
+            await browser('wait','--fn',"document.querySelector('.demo-screen-image figcaption')?.textContent.includes('100%')||Array.from(document.querySelectorAll('figcaption')).some(caption=>caption.textContent.includes('100%'))");
+            await selectContext('Guide: Captured Screen134',width);
+            expect(await evaluate("document.querySelector('.demo-tool-context').textContent")).toBe('Selected Guide: Captured Screen134');
+            expect(await evaluate("document.querySelector('.demo-screen-image img')===window.image145")).toBe(true);
+            await browser('screenshot',`${evidence}/tools145-selected-${width}.png`);
+            for(const [name,kind,target] of [['Add Guide','Guide','Proposed Guide point'],['Add Highlight','Highlight','Move proposed Highlight rectangle'],['Add Text note','Text note','Move proposed Text note rectangle'],['Add CTA','CTA','Move proposed CTA rectangle']]) {
+                for(const cancel of ['button','escape']) {
+                    await click(name!);
+                    await browser('wait','--fn',`document.querySelector('.demo-tool-context')?.textContent==='Placing ${kind}'`);
+                    expect(await evaluate("Array.from(document.querySelectorAll('.demo-editor-tools button[aria-pressed=true]')).map(button=>button.getAttribute('aria-label')||button.textContent.trim())")).toEqual([name]);
+                    expect(await evaluate("document.querySelector('.demo-screen-image img')===window.image145")).toBe(true);
+                    expect(await evaluate("Array.from(document.querySelectorAll('figcaption')).some(caption=>caption.textContent.includes('100%'))")).toBe(true);
+                    await browser('screenshot',`${evidence}/tools145-${kind!.replace(' ','-')}-${width}-${cancel}.png`);
+                    if(cancel==='button')await click('Cancel placement');
+                    else {await browser('snapshot','-i');await browser('focus',`[aria-label="${target}"]`);await browser('press','Escape');}
+                    await browser('wait','--fn',`(document.activeElement?.getAttribute('aria-label')||document.activeElement?.textContent.trim())===${JSON.stringify(name)}`);
+                    expect(await evaluate("document.querySelectorAll('.demo-editor-tools button[aria-pressed=true]').length")).toBe(0);
+                    const rect=await evaluate('document.activeElement.getBoundingClientRect().toJSON()');
+                    expect(rect.top>=0&&rect.bottom<=(width===1280?800:844)).toBe(true);
+                    expect(await pin(s)).toEqual(before);
+                }
+            }
+            await click('Add Screen');await browser('wait','--fn',"document.querySelector('[role=dialog]')?.textContent.includes('Choose what to add')");
+            await click('Finish card Show a closing message and one explicit Finish action.');
+            expect(await evaluate("Array.from(document.querySelector('[role=dialog] .demo-card-review > .demo-reviewed-gap').children).map(child=>child.textContent)")).toEqual(['Proposed Screen position','Workflow','After “Captured Screen134”','At the end of the Chapter']);
+            await click('Cancel');await browser('wait','--fn',"!document.querySelector('[role=dialog]')&&(document.activeElement?.getAttribute('aria-label')||document.activeElement?.textContent.trim())==='Add Screen'");
+            expect(await pin(s)).toEqual(before);
+            await browser('screenshot',`${evidence}/tools145-${width}.png`);
+        }
+        const empty=await setup('demo-tools-empty145',true,true),emptyPin=await pin(empty);
+        await open(empty,320);await click('Choose Chapter & Screen');
+        await browser('focus','[role=dialog] [role=list]');await browser('press','End');
+        await browser('wait','--fn',"document.activeElement?.textContent.trim()==='Add Screen at end of Empty Chapter143'");await browser('press','ArrowUp');
+        await browser('wait','--fn',"document.activeElement?.textContent.trim()==='Chapter: Empty Chapter143'");
+        await browser('press','Enter');await closeDetails();
+        expect(await evaluate("Array.from(document.querySelectorAll('.demo-editor-tools button')).map(button=>button.getAttribute('aria-label')||button.textContent.trim()).filter(name=>['Add Guide','Add Highlight','Add Text note','Add CTA'].includes(name))")).toEqual([]);
+        expect(await evaluate("Array.from(document.querySelectorAll('.demo-editor-tools button')).some(button=>button.textContent.trim()==='Add Screen')")).toBe(true);
+        expect(await pin(empty)).toEqual(emptyPin);await browser('screenshot',`${evidence}/tools145-empty-320.png`);
+        expect(await readFile(s.path)).toEqual(s.bytes);expect(await readFile(s.thumbnail)).toEqual(s.thumbnailBytes);
+    }catch(error){await failure();throw error;}
+},90000);
