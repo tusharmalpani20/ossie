@@ -51,6 +51,49 @@ async function widths(phase: string) {
   for (const [w, h, name] of [[1280, 800, 'desktop'], [390, 844, 'narrow']] as const) {
     await browser('set', 'viewport', String(w), String(h));
     await browser('screenshot', `/tmp/${session}-${phase}-${name}.png`, '--full');
+    if (['document-created', 'demo-created'].includes(phase) && w === 1280) {
+      const layout = await evaluate(`(() => {
+        const frame = document.querySelector('.workspace-frame');
+        const content = document.querySelector('.workspace-content');
+        const editor = document.querySelector('.draft-editor');
+        const stage = document.querySelector('.demo-editor-stage,.document-editor-canvas');
+        const inspector = document.querySelector('.demo-inspector,.document-editor-inspector');
+        return {
+          frame: frame?.getBoundingClientRect().toJSON(),
+          frameClass: frame?.className,
+          tracks: frame ? getComputedStyle(frame).gridTemplateColumns : null,
+          children: frame ? Array.from(frame.children).map(node => ({
+            class: node.className,
+            display: getComputedStyle(node).display,
+            rect: node.getBoundingClientRect().toJSON(),
+          })) : [],
+          content: content?.getBoundingClientRect().toJSON(),
+          padding: content
+            ? parseFloat(getComputedStyle(content).paddingLeft) + parseFloat(getComputedStyle(content).paddingRight)
+            : 0,
+          editor: editor?.getBoundingClientRect().toJSON(),
+          stage: stage?.getBoundingClientRect().toJSON(),
+          inspector: inspector?.getBoundingClientRect().toJSON(),
+          ancestors: editor ? Array.from((function* (node) {
+            while (node) {
+              yield node;
+              node = node.parentElement;
+            }
+          })(editor)).map(node => ({
+            class: node.className,
+            width: node.getBoundingClientRect().width,
+            tracks: getComputedStyle(node).gridTemplateColumns,
+          })) : [],
+        };
+      })()`);
+      await Bun.write(`/tmp/${session}-${phase}-${name}-layout.json`, JSON.stringify(layout));
+      expect(layout.editor.width >= layout.frame.width - layout.padding - 4).toBe(true);
+      expect(
+        layout.stage.width > 0 && layout.inspector.width > 0
+        && layout.stage.right <= layout.inspector.left
+        && layout.inspector.right <= layout.editor.right,
+      ).toBe(true);
+    }
     expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
   }
   await browser('set', 'viewport', '1280', '800');
@@ -61,11 +104,10 @@ async function open(path: string, client = owner.client) {
   await browser('open', `${server.url.origin}/__auth`);
   await browser('open', `${server.url.origin}${path}`);
 }
-async function waitEditor(kind: 'document' | 'demo') {
+async function waitEditor(kind: 'document' | 'demo', heading: string) {
   // A saved inspection view offers Edit Document/Demo; successful creation must
   // instead enter the connected, live editor directly.
   await waitText('All changes saved', `${kind}-editor`);
-  const heading = kind === 'document' ? 'Edit Document' : 'Edit Demo';
   await browser('wait', '--fn', `document.activeElement?.tagName==='H1' && document.activeElement.textContent.trim()===${JSON.stringify(heading)}`);
   expect(await evaluate('document.activeElement.textContent.trim()')).toBe(heading);
   expect(await evaluate(`new URLSearchParams(location.search).get('contentEdit')`)).toBe('1');
@@ -164,7 +206,7 @@ native('full App: Overview creation, precommit absence and same-operation retry 
   const id = await evaluate("new URLSearchParams(location.search).get('contentId')");
   await durable(id, 'document', proposal.title, proposal.operationId);
   expect(await evaluate('window.shellRequests')).toEqual([proposal, proposal]);
-  await waitEditor('document');
+  await waitEditor('document', proposal.title);
   await widths('document-created');
   await Bun.write(`/tmp/${session}-document-created-dom.json`, JSON.stringify(await evaluate("({url:location.href,text:document.body.innerText})"), null, 2));
   // Recents retain saved-inspection semantics even after stale recovery flags.
@@ -195,7 +237,7 @@ native('full App: cold absent Demo UUID requires status before explicit fresh cr
   const id = await evaluate("new URLSearchParams(location.search).get('contentId')"), posts = await evaluate('window.demoPosts');
   expect(posts).toHaveLength(1); expect(posts[0].operationId).not.toBe(absent);
   await durable(id, 'demo', 'Cold recovered Demo', posts[0].operationId);
-  await waitEditor('demo'); await widths('demo-created');
+  await waitEditor('demo', 'Cold recovered Demo'); await widths('demo-created');
 }, 120000);
 
 native('full App: actual membership loss during unknown creation clears private context and stored attempt', async () => {

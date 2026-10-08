@@ -594,7 +594,9 @@ nativeTest('Document header actions fit both widths and healthy editors omit Rec
    await browser('press','Escape');await browser('wait','--fn',"!document.querySelector('[role=menu]')");
    expect(await evaluate("document.activeElement.getAttribute('aria-label')")).toBe('More Document actions');
    expect(await evaluate("(()=>{const rect=document.activeElement.getBoundingClientRect();return rect.width>0&&rect.height>=44&&rect.left>=0&&rect.right<=innerWidth&&rect.top>=0&&rect.bottom<=innerHeight})()")).toBe(true);
-   await browser('press','Enter');await browser('wait','--fn',"document.querySelector('[role=menuitem]')!==null");await browser('press','Home');await browser('press','Enter');
+   // Menu autofocus follows DOM mount; wait for native focus before Home and Enter.
+   await browser('press','Enter');await browser('wait','--fn',"document.activeElement?.getAttribute('role')==='menuitem'");await browser('press','Home');
+   await browser('wait','--fn',"document.activeElement?.getAttribute('role')==='menuitem'&&document.activeElement.textContent.trim()==='Document history'&&document.activeElement.getAttribute('aria-disabled')!=='true'");await browser('press','Enter');
    expect(await evaluate('window.duplicationHistory')).toBe(true);expect(await conserved(s.id,s.projectId)).toEqual(before);
    await browser('screenshot',`${evidence}/document-header-127-${label}-viewport.png`);
   }

@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { resolve, join } from 'node:path';
 import { mkdtemp, rm, rename, readFile } from 'node:fs/promises';
 import sharp from 'sharp';
-import { buildCaptureDraft } from '@ossie/shared';
+import { buildCaptureDraft, decodeDraft } from '@ossie/shared';
 import { createContent } from './content-store';
 import type { Session } from './core';
 import { createHttpFixture } from './http-test-fixture';
@@ -212,7 +212,7 @@ nativeTest('controlled Demo media authority denial retires with editor lifetime 
             await click('Reopen test editor');
             await browser('wait', '--text', 'All changes saved');
             await selectScreen(width);
-            await browser('wait','--fn',"(()=>{const image=document.querySelector('.demo-screen-image img');return !!image&&image.complete&&image.naturalWidth===80&&image.naturalHeight===48})()");
+            await browser('wait', '--fn', "(()=>{const image=document.querySelector('.demo-screen-image img');return !!image&&image.complete&&image.naturalWidth===80&&image.naturalHeight===48})()");
             expect(await evaluate("!!document.querySelector('.demo-draft-editor')&&!window.media134Denied")).toBe(true);
             old.release();
             await wait(() => old.complete, 'old controlled404 completed');
@@ -245,7 +245,8 @@ nativeTest('controlled Demo media authority denial retires with editor lifetime 
             await wait(() => current.complete, 'current controlled404 completed');
             await browser('wait', '--text', 'Project unavailable');
             expect(await evaluate("window.media134Denied===true&&!document.querySelector('.demo-draft-editor,img,input,textarea,[contenteditable=true]')")).toBe(true);
-            for(const literal of ['Controlled Demo134','Saved summary','Captured Screen134','Private captured image134'])expect(await evaluate('document.body.textContent')).not.toContain(literal);
+            for (const literal of ['Controlled Demo134', 'Saved summary', 'Captured Screen134', 'Private captured image134'])
+                expect(await evaluate('document.body.textContent')).not.toContain(literal);
             expect(await pin(currentSource)).toEqual(currentBefore);
             await browser('screenshot', `${evidence}/controlled-current-cleared-${width}.png`);
         }
@@ -260,3 +261,43 @@ nativeTest('controlled Demo media authority denial retires with editor lifetime 
         }
     }
 }, 45000);
+nativeTest('Demo authored header composes save state presence and reachable actions without durable writes', async () => {
+    const s = await setup('demo-header135'), before = await pin(s), title = decodeDraft(new Uint8Array(before.draft.encoded_state)).title;
+    try {
+        await open(s, 1280);
+        expect(await evaluate("document.querySelector('.demo-draft-editor h1').textContent")).toBe(title);
+        for (const [width, height] of [[1280, 800], [390, 844]]) {
+            await browser('set', 'viewport', String(width), String(height));
+            await browser('scroll', 'up', '10000');
+            const header = await evaluate("(()=>{const h=document.querySelector('[aria-label=\"Demo editor header\"]');return h?{rect:h.getBoundingClientRect().toJSON(),heading:h.querySelector('h1')?.textContent,text:h.textContent,save:!!Array.from(h.querySelectorAll('[role=status]')).find(node=>node.textContent.includes('All changes saved')),buttons:Array.from(h.querySelectorAll('button')).map(button=>({name:button.textContent.trim(),rect:button.getBoundingClientRect().toJSON()}))}:null})()");
+            expect(header).not.toBeNull();
+            expect(header.heading).toBe(title);
+            expect(header.save).toBe(true);
+            expect(header.text).toContain('No other editors connected');
+            const historyHelp=await evaluate("(()=>{const button=Array.from(document.querySelectorAll('[aria-label=\"Demo editor header\"] button')).find(node=>node.textContent.trim()==='Demo history');return (button?.getAttribute('aria-describedby')??'').split(/\\s+/).map(id=>document.getElementById(id)?.textContent??'').join(' ')})()");
+            expect(historyHelp).toContain('Undo session');expect(historyHelp).toContain('Saved changes remain available in history');
+            expect(header.buttons.map((button: any) => button.name)).toContain('Undo');
+            expect(header.buttons.map((button: any) => button.name)).toContain('Redo');
+            expect(header.rect.height <= (width === 1280 ? 260 : 420)).toBe(true);
+            const names = ['Back to saved Draft', 'Demo history', 'Preview Demo', 'Review & publish', 'Share Demo'], bounds = header.buttons.filter((button: any) => names.includes(button.name));
+            expect(bounds).toHaveLength(5);
+            for (const { rect } of bounds)
+                expect(rect.height >= 44 && rect.width > 0 && rect.left >= 0 && rect.right <= width && rect.top >= 0 && rect.bottom <= height).toBe(true);
+            for (let first = 0; first < bounds.length; first++)
+                for (let second = first + 1; second < bounds.length; second++) {
+                    const a = bounds[first].rect, b = bounds[second].rect;
+                    expect(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top).toBe(true);
+                }
+            expect(await evaluate("!Array.from(document.querySelectorAll('button')).some(button=>button.textContent.trim()==='Reconnect & check')")).toBe(true);
+            expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
+            expect(await pin(s)).toEqual(before);
+            await Bun.write(`${evidence}/demo-header135-${width}-layout.json`, JSON.stringify(header));
+            await browser('screenshot', `${evidence}/demo-header135-${width}.png`);
+        }
+        expect(await readFile(s.path)).toEqual(s.bytes);
+    }
+    catch (error) {
+        await failure();
+        throw error;
+    }
+}, 30000);
