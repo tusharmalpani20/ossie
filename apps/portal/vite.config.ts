@@ -5,6 +5,7 @@ import { fontLicenseNotices } from "@ossie/ui/build/font-license-notices";
 import { dataLicenseNotices } from "@ossie/shared/build/data-license-notices";
 
 export default defineConfig({
+  build: { manifest: true },
   plugins: [react(), tailwindcss(), fontLicenseNotices(), dataLicenseNotices()],
   server: {
     proxy: {
