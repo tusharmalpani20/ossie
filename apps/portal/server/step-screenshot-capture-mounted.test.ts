@@ -56,6 +56,9 @@ async function click(name:string){
   await browser('wait','--fn',`Array.from(document.querySelectorAll('button')).some(b=>(b.getAttribute('aria-label')||b.textContent.trim())===${JSON.stringify(name)}&&!b.disabled&&b.getClientRects().length)`);
   await browser('snapshot','-i');await browser('find','role','button','click','--name',name,'--exact');
 }
+async function readyButton(name:string){
+  await browser('wait','--fn',`Array.from(document.querySelectorAll('button')).some(b=>b.textContent.trim()===${JSON.stringify(name)}&&!b.disabled&&b.getAttribute('aria-disabled')!=='true')`);
+}
 async function until(check:()=>boolean|Promise<boolean>,label:string){
   const end=Date.now()+10000;while(!await check()){if(Date.now()>end)throw Error(`Timed out: ${label}`);await Bun.sleep(20);}
 }
@@ -254,13 +257,14 @@ async function darkEvidence(phase:string){
       return {text:e.textContent.trim().slice(0,180),color:style.color,ratio,incomplete:reason||(!ratio?'Non-opaque/unresolved color':null)};
     });
     const a=document.activeElement,s=getComputedStyle(a),h=root.querySelector('h1,h2,h3');
-    return {theme:document.documentElement.dataset.ossieTheme,bodyFont:getComputedStyle(document.body).fontFamily,headingFont:h?getComputedStyle(h).fontFamily:null,loadedFamilies:Array.from(document.fonts).filter(f=>f.status==='loaded').map(f=>f.family),sora:document.fonts.check('16px "Sora Variable"'),manrope:document.fonts.check('16px "Manrope Variable"'),focus:{visible:a.matches(':focus-visible'),outline:s.outlineStyle,width:s.outlineWidth,shadow:s.boxShadow},borders:Array.from(root.querySelectorAll('[data-slot=button],textarea,[role=combobox]')).filter(e=>e.getClientRects().length).map(e=>({tag:e.tagName,role:e.getAttribute('role'),name:e.getAttribute('aria-label')||e.textContent.trim().slice(0,80),borderTopWidth:getComputedStyle(e).borderTopWidth})),pairs};
+    return {theme:document.documentElement.dataset.ossieTheme,bodyFont:getComputedStyle(document.body).fontFamily,headingFont:h?getComputedStyle(h).fontFamily:null,headingWeight:h?getComputedStyle(h).fontWeight:null,loadedFamilies:Array.from(document.fonts).filter(f=>f.status==='loaded').map(f=>f.family),sora:document.fonts.check('16px "Sora Variable"'),manrope:document.fonts.check('16px "Manrope Variable"'),focus:{visible:a.matches(':focus-visible'),outline:s.outlineStyle,width:s.outlineWidth,shadow:s.boxShadow},borders:Array.from(root.querySelectorAll('[data-slot=button],textarea,[role=combobox]')).filter(e=>e.getClientRects().length).map(e=>({tag:e.tagName,role:e.getAttribute('role'),name:e.getAttribute('aria-label')||e.textContent.trim().slice(0,80),borderTopWidth:getComputedStyle(e).borderTopWidth})),pairs};
   })()`);
   await Bun.write(join(evidence,`${phase}-dark.json`),JSON.stringify(result,null,2));
   expect(result.theme).toBe('midnight-signal');expect(result.bodyFont).toContain('Manrope');
   expect(result.sora).toBe(true);expect(result.manrope).toBe(true);
   expect(result.loadedFamilies.some((f:string)=>f.includes('Sora'))).toBe(true);expect(result.loadedFamilies.some((f:string)=>f.includes('Manrope'))).toBe(true);
   if(result.headingFont)expect(result.headingFont).toContain('Sora');
+  if(phase==='portal-prepare390')expect(result.headingWeight).toBe('800');
   expect(result.pairs.some((pair:any)=>pair.ratio!==null)).toBe(true);
   for(const pair of result.pairs)if(pair.ratio!==null)expect(pair.ratio).toBeGreaterThanOrEqual(4.5);
   // Style evidence is not a focus contrast measurement; composited rings need visual review.
@@ -270,7 +274,11 @@ async function invalidDarkComparison(id:string,saved:Awaited<ReturnType<typeof p
   await browser('snapshot','-i');await browser('find','role','combobox','click','--name','Screenshot purpose','--exact');
   await browser('wait','--fn',`Array.from(document.querySelectorAll('[role=option]')).some(o=>o.textContent.trim()==='Informative screenshot'&&o.getClientRects().length)`);
   await browser('snapshot','-i');await browser('find','role','option','click','--name','Informative screenshot','--exact');
-  await browser('snapshot','-i');await browser('find','label','Resulting screenshot alt text (required)','fill','');
+  const altSnapshot=await browser('snapshot','-i'),altRef=altSnapshot.split('\n').find(line=>line.includes('textbox "Resulting screenshot alt text (required)"'))?.match(/\bref=(\w+)/)?.[1];
+  if(!altRef)throw Error('Missing actual required screenshot alt text');
+  await browser('focus',`@${altRef}`);await browser('press','Control+a');await browser('press','Backspace');
+  expect(await evaluate(`({id:document.activeElement.id,value:document.activeElement.value})`)).toEqual({id:'attachment-alt',value:''});
+  expect(await pin(id)).toEqual(saved);
   await click('Attach screenshot');await browser('wait','--text','Describe the chosen screenshot, or explicitly choose Decorative.');
   expect(await evaluate(`(()=>{const a=document.activeElement;return {tag:a.tagName,invalid:a.getAttribute('aria-invalid'),description:(a.getAttribute('aria-describedby')||'').split(/\\s+/).map(id=>document.getElementById(id)?.textContent||'').join(' '),overflow:document.documentElement.scrollWidth>innerWidth}})()`)).toMatchObject({tag:'TEXTAREA',invalid:'true',description:expect.stringContaining('Describe the chosen screenshot, or explicitly choose Decorative.'),overflow:false});
   await darkEvidence('dark-portal-invalid390');await browser('screenshot',join(evidence,'dark-portal-invalid390.png'));screenshotPaths.push(join(evidence,'dark-portal-invalid390.png'));
@@ -309,14 +317,19 @@ native('empty Step Capture through actual Popup lost-response Check, explicit Re
   const assertNative=()=>[nativeStep(s.stepId),block.get('title'),block.get('altText'),block.get('annotations'),getDocumentBody(observer!.doc,s.stepId)].forEach((value,i)=>expect(value).toBe(containers[i]));
   try{
     await browser('set','viewport',dark?'390':'1280',dark?'844':'900');await browser('open',server.url.origin+'/__auth');await browser('open',`${server.url.origin}/projects/${project}?view=documents&contentId=${s.id}`);
-    await click('Edit Document');await browser('wait','--text','All changes saved');await click('Step 1: Stable existing Step160');await click('Capture');
+    await click('Edit Document');await browser('wait','--text','All changes saved');
+    // Narrow authoring exposes the outline through the real Contents dialog.
+    if(dark)await click('Open Contents');
+    await click('Step 1: Stable existing Step160');
+    if(dark){await click('Done editing');await browser('wait','--fn',`!document.querySelector('[role=dialog]')&&!document.getAnimations().some(a=>(a.playState==='running'||a.pending)&&Number.isFinite(a.effect?.getComputedTiming().endTime))`);}
+    await click('Capture');
     await browser('wait','--fn',`document.querySelectorAll('script[type="application/json"][data-ossie-step-screenshot-capture-hint]').length===1`);
     observed=await evaluate(`(()=>{const n=document.querySelector('script[type="application/json"][data-ossie-step-screenshot-capture-hint]');return {href:location.href,text:n.textContent}})()`);
     const hint=parseStepScreenshotCaptureHint(observed!.text,{origin:scope.origin,projectId:project,actorUserId:owner.userId,organizationId:org,contentId:s.id});expect(hint?.target.stepId).toBe(s.stepId);
     target={...target,url:observed!.href,title:'Actual original editor160'};
     if(!dark)await focus('Refresh saved target','portal-prepare1280');await browser('set','viewport','390','844');await focus('Refresh saved target','portal-prepare390');
     expect(await pin(s.id)).toEqual(before);expect(pixelCalls).toBe(0);
-    await browser('set','viewport',dark?'320':'380',dark?'568':'600');await popup();await click('Check empty Step from editor');if(!dark)await focus('Take screenshot','popup-prepared380');
+    await browser('set','viewport',dark?'320':'380',dark?'568':'600');await popup();await click('Check empty Step from editor');await readyButton('Take screenshot');if(!dark)await focus('Take screenshot','popup-prepared380');
     const ready=await preparation.read();expect(ready?.attempted).toBe(false);const operationId=ready!.operationId;expect(hintReads).toBe(2);expect(pixelCalls).toBe(0);
     // Closing/reopening changes the controlled active native target; it does not auto-acquire.
     target={...target,url:server.url.origin+'/__target',title:'Controlled screenshot target160'};await browser('open',target.url);
@@ -327,7 +340,7 @@ native('empty Step Capture through actual Popup lost-response Check, explicit Re
     expect(await evaluate(`Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()==='Retry same screenshot').disabled`)).toBe(true);
     expect(pixelCalls).toBe(1);expect(mediaPosts).toBe(1);expect((await preparation.read())?.attempted).toBe(true);
     await browser('open',target.url);await browser('set','viewport',dark?'320':'380',dark?'568':'600');await popup();if(!dark)await focus('Check screenshot outcome','popup-pending380');else await focus('Check screenshot outcome','dark-popup-reopened320');expect(pixelCalls).toBe(1);
-    await click('Check screenshot outcome');if(!dark)await focus('Review attachment in Ossie','popup-confirmed380');
+    await click('Check screenshot outcome');await readyButton('Review attachment in Ossie');if(!dark)await focus('Review attachment in Ossie','popup-confirmed380');
     const confirmed=await local.read();expect(confirmed?.operationId).toBe(operationId);expect(confirmed?.recovery.type).toBe('confirmed');expect(JSON.stringify(confirmed)).not.toContain('pngDataUrl');
     if(confirmed?.recovery.type!=='confirmed')throw Error('Expected checked receipt');const assetId=confirmed.recovery.operation.assetId;
     expect(pixelCalls).toBe(1);expect(mediaPosts).toBe(1);expect(commands.some(row=>row.action==='captureStepScreenshotRetry')).toBe(false);
