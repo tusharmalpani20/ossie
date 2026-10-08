@@ -1,5 +1,12 @@
 # Plans
 
+[Plan149](149-six-theme-demo-composition.md) verifies six actual internal and
+independent public themes through the compiled Demo editor and one existing
+immutable Link at1280/390/320. Native1/504 and required check86622 pass, with
+declared Admin/analytics writes, saved-data conservation and exact cleanup/main72/
+lease0. Narrow fitted CTA/note overlap, broader accessibility/Document/extension/
+device/Crop/capture/release remain; commits are local and the whole goal continues.
+
 [Plan148](148-explicit-server-binding.md) locally validates/applies an explicit
 Bun upstream address, default loopback. Actual owned IPv4/IPv6 listeners and
 configuration36/315 plus production/nginx HTTPS/wss1/77 pass, with required

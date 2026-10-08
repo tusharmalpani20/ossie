@@ -1,5 +1,17 @@
 # Implemented behavior
 
+[Slice149](../plans/149-six-theme-demo-composition.md) verifies current six-theme
+Demo editor/public composition (`a03ec4d`). Actual App/HTTP/PostgreSQL native1/504
+passes at1280/390/320, including loaded fonts, CTA proposal handles/Cancel/focus
+and independent internal/current public choices on one immutable Publication/Link.
+Saved content/history/media are conserved;12 explicit Admin appearance changes
+and6view/6reached analytics writes are reconciled separately. Required check86622
+and exact cleanup/main72/latest072/lease0 pass. Root inspected actual captures
+against Doop direction. Narrow fitted CTA/note overlap remains observed; computed
+colors are qualified diagnostics, not a complete accessibility audit. Document/
+extension themes, broader states/devices, mixed Crop, installed capture and release
+remain. Commits are local; the complete application goal stays active.
+
 [Slice148](../plans/148-explicit-server-binding.md) locally validates
 `SERVER_BIND_ADDRESS` before SQL and explicitly binds the upstream; default
 127.0.0.1 suits the same-host HTTPS proxy (`f5b45c0`). Generic invalid configuration
