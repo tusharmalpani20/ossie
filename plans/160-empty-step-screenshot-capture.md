@@ -1,0 +1,116 @@
+# One screenshot attached to the existing empty Step
+
+Status: proposed source-only plan; root review precedes implementation. No build,
+native permission, browser/database test or production behavior is claimed here.
+
+## Accepted behavior and scope
+
+The user chose “Take one screenshot and attach it to the existing Step”; see
+[`accepted-decisions-2026-10-08.md#empty-step-capture`](../docs/accepted-decisions-2026-10-08.md#empty-step-capture).
+This closes authoring-spec's Capture entry in an empty screenshot area. It takes
+one screenshot of the chosen tab, records no workflow and creates no additional
+Steps, Guides, Capture Session or new Document. Preserve Step identity, title,
+body, source link, native containers and order. Reuse031 informative alt/purpose,
+fresh screenshot verification, explicit Attach, exact recovery and guarded Undo.
+
+Read product/product-spec permissions, authoring-spec capture/empty screenshot
+requirements, distribution-spec immutable snapshots and architecture's media,
+broker and attachment boundaries. Accepted2026-10-01 decisions govern original
+instance/account/Project, independent credentials and bounded unconfirmed recovery.
+No new authorization, image deletion, screenshot masking or origin-transfer policy.
+Plans157/159 workflow gap hints and CaptureDestination remain unchanged.
+
+## Smallest coherent flow
+
+The empty-Step panel gains Capture beside Select from Library. Portal explicitly
+prepares the original saved empty Step: origin, actor/Organization/Project,
+Document ID/generation, Step ID, empty screenshot baseline and target causal fence.
+Require current saved room/actor ownership and no unconfirmed local proposals
+before/after bounded preparation, including the room's independent confirmed
+authority (`sourceReady`), not merely connected/synced transport. Retire the inert intent when those conditions,
+target or scope change. Reject unknown fields/accessors/prototypes/oversized input.
+
+Extension reads only that bounded inert hint on explicit toolbar invocation,
+using original-document double-read and actual connected-origin/Project/Document
+route checks. Keep the own-extension sender boundary, temporary trusted session
+scope and explicit Clear. The user switches to the desired browser tab and
+invokes Ossie there, then explicitly chooses Take screenshot. No web-triggered
+acquisition, click collector, recording indicator or background automatic retry.
+
+Use a separate read-only native snapshot binding and exact active tab/window/
+main-document pre/post pixel checks, sharing existing validation responsibilities.
+Read no cookies, inputs, scripts or application globals; invent no click/Guide
+metadata. Do not relax the existing workflow capture gate. Preserve the exact
+popup startup allowance only where the existing original-window checks prove it.
+
+Persist only a bounded unconfirmed PNG with original scope/target and stable media
+UUID before submission; share the existing byte/quota protections. Check the exact
+original operation before replay. Confirmation removes local pixels. Popup closure
+or restart can recover that operation but cannot reacquire pixels or resume capture.
+Any active workflow recovery blocks a second capture owner. Unsupported storage or
+permission fails closed; never request blanket persistent host access.
+The reciprocal guard also blocks workflow Start while a one-shot acquisition or
+unconfirmed image owns capture. Enforce this at the broker boundary, including
+concurrent popup/side-panel requests; disabled controls alone are insufficient.
+
+After media confirmation, explicit Review attachment in Ossie opens the original
+Document/Step with bounded untrusted receipt identifiers, not credentials. Portal
+independently resolves the same actor/Project/target/asset and invokes031 review.
+User reviews alt/purpose and explicitly Attach; Cancel leaves the confirmed Project
+asset available. No automatic attachment, source-link change or target relocation.
+
+## Shared/server minimum and guards
+
+Current `capture-actions.ts` requires a Session and click metadata; do not fabricate
+them. `media-upload.ts` is portal-origin protected. Add one-shot Bearer PNG media
+operation/status routes under extension-auth, using fresh same-Project authority,
+independent UUID/receipt recovery and final session/signal checks. Share only the
+existing bounded decode, same-Project SHA reuse, original/thumbnail writes and
+cleanup reservation responsibilities. Use capture provenance without overwriting
+reused asset metadata. Operation-kind separation must prevent upload/screenshot
+UUID aliasing; retain durable receipt scope and original target fences with the
+minimum migration, lifecycle cleanup and purge tombstones needed for that receipt.
+
+Freeze a server-checked Step baseline and target causal sequence at preparation;
+recheck it before accepting the image and before Attach. Existing screenshot
+causality already records image/marks/alt/native-alt ownership and Step deletion
+in `document_screenshot_watermarks`; compare a bounded decimal bigint fence across
+all actors. This prevents image attach→remove or target edit→restore from reviving
+old intent, while preserving031's unrelated prose/order behavior. A projected
+baseline digest alone cannot prove this requirement. Preparation needs a bounded
+authorized target read exposing this fence, not client-claimed authority.
+
+Reuse existing031 `reviewAttachment`, `readAttachment`, `attachScreenshot` room
+services and persistence. Add only an optional capture-operation reference for
+this return flow to the attachment proposal/digest. Inside the existing attachment
+transaction resolve the server-owned receipt, original actor/Project/Document/
+generation/Step/asset and unchanged target fence. Ordinary Library proposals keep
+their current grammar and behavior. Exact prior receipt recovery precedes current
+target checks as031 already requires. Keep final room lease/session guards and
+fanout. No new Bearer attachment or media-preview proxy is necessary.
+
+## Verification
+
+First demonstrate absent empty-Step Capture entry and missing one-shot media route.
+Pure tests cover strict target/return parsing, copied inputs, scope/expiry/deadline
+retirement, one explicit pixel call without collector/Start, and bounded original
+operation recovery. Real HTTP/SQL tests verify same-Project media confirmation,
+sameUUID replay/status, receipt-kind isolation, cleanup after failed writes,
+authority loss, causal changes away/back and generation/deleted/imaged targets.
+Assert no Capture Session/action, added Step, rewritten prose/source or Publication.
+
+One composed mounted portal→extension→portal path uses real saved target reads,
+Bearer media writes, cookie attachment and collaboration/SQL. Synthetic native
+ports must not supply server success or claim an installed permission grant.
+Inspect desktop/390 portal and380/320 extension, explicit Return/Attach, alt/purpose,
+Cancel retention, exact lost-response Check and actor Undo/Redo. Verify original
+Step/native identities, durable History/Audit/references and immutable bytes.
+Use existing031 Doop references indexed in design-reference.md; inspect matching
+populated/empty/narrow/failure frames before UI implementation. No frames were
+changed for this source plan. Serialize owned fixtures and required `bun run check`;
+record small local commits and limitations after root review. Do not retry the
+previously unavailable installed native permission path.
+
+No consequential product rule remains unresolved for this scope. One-shot media
+receipt storage and capture-only causal attachment guard need root implementation
+review, rather than inventing workflow/Retake/annotation or retention behavior.
