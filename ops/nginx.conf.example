@@ -1,0 +1,45 @@
+# Local reference for plan116; substitute origin, certificates and paths.
+# Keep Bun's HTTP port inaccessible to untrusted networks.
+worker_processes 1;
+error_log stderr warn;
+pid /run/nginx.pid;
+
+events { worker_connections 1024; }
+
+http {
+    access_log off;
+    # Create this base directory with ownership for the nginx worker user.
+    # Explicit paths avoid distribution defaults in system-owned directories.
+    client_body_temp_path /srv/ossie/nginx/client-body;
+    proxy_temp_path /srv/ossie/nginx/proxy;
+    fastcgi_temp_path /srv/ossie/nginx/fastcgi;
+    scgi_temp_path /srv/ossie/nginx/scgi;
+    uwsgi_temp_path /srv/ossie/nginx/uwsgi;
+    map $http_upgrade $connection_upgrade {
+        default upgrade;
+        '' close;
+    }
+
+    server {
+        listen 443 ssl;
+        server_name ossie.example;
+        ssl_certificate /etc/ossie/tls/fullchain.pem;
+        ssl_certificate_key /etc/ossie/tls/privkey.pem;
+        ssl_protocols TLSv1.2 TLSv1.3;
+
+        # Default original limit is 25 MiB plus bounded multipart overhead.
+        # Match this to MEDIA_MAX_FILE_BYTES when changing the application limit.
+        client_max_body_size 26m;
+
+        location / {
+            proxy_pass http://127.0.0.1:4000;
+            proxy_http_version 1.1;
+            proxy_set_header Host $http_host;
+            proxy_set_header Upgrade $http_upgrade;
+            proxy_set_header Connection $connection_upgrade;
+            proxy_read_timeout 120s;
+            proxy_buffering off;
+            proxy_request_buffering off;
+        }
+    }
+}
