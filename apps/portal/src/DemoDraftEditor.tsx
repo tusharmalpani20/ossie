@@ -58,7 +58,7 @@ import { useDemoPreview } from "./useDemoPreview";
 import { isDemoPreviewTransition } from "./demo-preview-route";
 import { DemoChapterInsertDialog } from "./DemoChapterInsertDialog";
 import { useDemoPublicationFlow } from "./useDemoPublicationFlow";
-import { ContentDeleteButton } from "./ContentDeleteButton";
+import { DraftActionsMenu } from "./DraftActionsMenu";
 import "./draft-editor.css";
 import "./demo-draft-editor.css";
 
@@ -265,6 +265,8 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
   }
   const deleteDisabled = !draft || insertionDisabled || guideBodyPreparing() || !!collaboration.error || publication.blocked
     || publication.overlayOpen || preview.requested || previewGenerationChanged || stagedDialogOpen;
+  const historyDisabled = unresolved || publication.blocked || guidePosition.dirty || guideAppearance.dirty || destinationDirty || !!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings;
+  const duplicateDisabled = deleteDisabled || guidePosition.dirty || guideAppearance.dirty || destinationDirty || (!!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings);
   function readyToDelete() {
     // Flushing collaboration must not discard any direct Guide or staged proposal.
     return !cover.hasProposals() && !deleteDisabled && !lifecycleOpen && !guidePosition.dirty && !guideAppearance.dirty
@@ -509,16 +511,26 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     </div>}
       help={onHistory && <p id={historyHelpId} className="draft-editor-header-help">Opening saved history ends this editor’s in-memory Undo session. Saved changes remain available in history.</p>}>
       <Button variant="neutral" disabled={publication.blocked || unresolved || guidePosition.dirty || guideAppearance.dirty || destinationDirty || (!!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings)} onClick={onBack}>Back to saved Draft</Button>
-      {onHistory && <Button variant="neutral" disabled={unresolved || publication.blocked || guidePosition.dirty || guideAppearance.dirty || destinationDirty || !!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings} aria-describedby={historyHelpId} onClick={onHistory}>Demo history</Button>}
+      <DraftActionsMenu kind="demo" key={`${actorUserId}:${receipt.content.id}:${receipt.content.generation}:${collaboration.getMetadata()?.roomIdentity ?? "unavailable"}`}
+        unavailable={stagedDialogOpen || publication.overlayOpen || lifecycleOpen}
+        historyDisabled={historyDisabled} duplicateDisabled={duplicateDisabled} deleteDisabled={deleteDisabled}
+        historyDescriptionId={historyHelpId}
+        onHistory={onHistory && (() => {
+          if (historyDisabled) return false;
+          onHistory(); return true;
+        })}
+        onDuplicate={onDuplicate && (invoker => {
+          collaboration.boundary();
+          if (duplicateDisabled || !readyToDelete()) return false;
+          onDuplicate(invoker); return true;
+        })}
+        onDelete={onDelete && (invoker => {
+          collaboration.boundary();
+          if (deleteDisabled || !readyToDelete()) return false;
+          onDelete(invoker); return true;
+        })} />
       <Button disabled={publication.blocked || insertionDisabled || !!collaboration.error || !orderedScreens.length} onClick={preview.open}>Preview Demo</Button>
       {publication.toolbar}
-      {onDelete && <ContentDeleteButton kind="demo" disabled={deleteDisabled}
-        boundary={collaboration.boundary} ready={readyToDelete} onDelete={onDelete} />}
-      {onDuplicate && <Button variant="neutral" disabled={deleteDisabled || guidePosition.dirty || guideAppearance.dirty || destinationDirty || (!!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings)} onClick={event => {
-        collaboration.boundary();
-        if (readyToDelete()) onDuplicate(event.currentTarget);
-      }}>Duplicate saved Demo</Button>}
-
     </DraftEditorHeader>
     {collaboration.stale && <Button className="draft-editor-reopen" variant="neutral" disabled={moving || publication.blocked} onClick={() => setDiscard(true)}>Discard old proposals and reopen current Draft</Button>}
     {(notice || collaboration.error) && <p role="alert" className="form-error">{notice || collaboration.error}</p>}

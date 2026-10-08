@@ -6,16 +6,19 @@ import { Menu, MenuTrigger, MenuContent, MenuItem, MenuSeparator } from "@ossie/
 type Action = (invoker: HTMLButtonElement) => boolean;
 
 /** Lifecycle dialogs retain this button after their menu item has disappeared. */
-export function DocumentActionsMenu({ unavailable, historyDisabled, duplicateDisabled,
-  deleteDisabled, onHistory, onDuplicate, onDelete }: {
+export function DraftActionsMenu({ kind, unavailable, historyDisabled, duplicateDisabled,
+  deleteDisabled, onHistory, onDuplicate, onDelete, historyDescriptionId }: {
+  kind: "document" | "demo";
   unavailable: boolean;
   historyDisabled: boolean;
   duplicateDisabled: boolean;
   deleteDisabled: boolean;
   onHistory?: () => boolean;
+  historyDescriptionId?: string;
   onDuplicate?: Action;
   onDelete?: Action;
 }) {
+  const noun = kind === "document" ? "Document" : "Demo";
   const trigger = useRef<HTMLButtonElement | null>(null);
   const handingOff = useRef(false);
   const [open, setOpen] = useState(false);
@@ -34,17 +37,17 @@ export function DocumentActionsMenu({ unavailable, historyDisabled, duplicateDis
     setOpen(value && !unavailable);
   }}>
     <MenuTrigger ref={trigger} disabled={unavailable} render={<Button variant="neutral" />}
-      aria-label="More Document actions"><Ellipsis aria-hidden="true" />More</MenuTrigger>
-    <MenuContent aria-label="Document actions" align="end"
+      aria-label={`More ${noun} actions`}><Ellipsis aria-hidden="true" />More</MenuTrigger>
+    <MenuContent aria-label={`${noun} actions`} align="end"
       finalFocus={() => unavailable || handingOff.current ? false : trigger.current}>
-      {onHistory && <MenuItem disabled={historyDisabled}
-        onClick={() => choose(historyDisabled, onHistory)}>Document history</MenuItem>}
+      {onHistory && <MenuItem disabled={historyDisabled} aria-describedby={historyDescriptionId}
+        onClick={() => choose(historyDisabled, onHistory)}>{noun} history</MenuItem>}
       {onDuplicate && <MenuItem disabled={duplicateDisabled}
-        onClick={() => choose(duplicateDisabled, onDuplicate)}>Duplicate saved Document</MenuItem>}
+        onClick={() => choose(duplicateDisabled, onDuplicate)}>Duplicate saved {noun}</MenuItem>}
       {onDelete && <>
         {(onHistory || onDuplicate) && <MenuSeparator />}
         <MenuItem variant="danger" disabled={deleteDisabled}
-          onClick={() => choose(deleteDisabled, onDelete)}>Delete Document</MenuItem>
+          onClick={() => choose(deleteDisabled, onDelete)}>Delete {noun}</MenuItem>
       </>}
     </MenuContent>
   </Menu>;

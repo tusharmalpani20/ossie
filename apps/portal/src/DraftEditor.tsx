@@ -13,7 +13,7 @@ import { DraftMetadataEditor } from "./DraftMetadataEditor";
 import { useDraftMetadata } from "./useDraftMetadata";
 import { useDraftStepSource } from "./useDraftStepSource";
 import { documentBlockKindName } from "./document-block-duplication-review";
-import { DocumentActionsMenu } from "./DocumentActionsMenu";
+import { DraftActionsMenu } from "./DraftActionsMenu";
 import { useDraftBlockDeletions } from "./useDraftBlockDeletions";
 import { DraftSelectedBodyEditor } from "./DraftSelectedBodyEditor";
 import { DraftSelectedBlockPreview } from "./DraftSelectedBlockPreview";
@@ -496,7 +496,7 @@ function DocumentDraftEditor({
         <Button variant="neutral" disabled={unresolved || publication.blocked} onClick={onBack}>
           Back to saved Draft
         </Button>
-        <DocumentActionsMenu key={`${actorUserId}:${receipt.content.id}:${receipt.content.generation}:${collaboration.getMetadata()?.roomIdentity ?? "unavailable"}`}
+        <DraftActionsMenu kind="document" key={`${actorUserId}:${receipt.content.id}:${receipt.content.generation}:${collaboration.getMetadata()?.roomIdentity ?? "unavailable"}`}
           unavailable={stagedDialog || publication.overlayOpen || screenshotFlow.preparing || lifecycleOpen}
           deleteDisabled={deleteDisabled}
           duplicateDisabled={deleteDisabled || source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()}
