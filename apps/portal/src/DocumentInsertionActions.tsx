@@ -16,7 +16,7 @@ export function DocumentInsertionActions({ anchor, first = false, disabled, onTe
   const suffix = first ? "" : anchor.previousBlockId ? " after this block" : " at start of Section";
   return <div className="document-insertion-actions">
     <Button variant="neutral" disabled={disabled} onClick={() => onStep(anchor)}>{first ? "Add first Step" : `Add Step${suffix}`}</Button>
-    <Button variant="neutral" disabled={disabled} onClick={() => onText(anchor)}>{first ? "Add first Text block" : `Add Text${suffix}`}</Button>
+    <Button data-first-document-text={first ? "" : undefined} variant="neutral" disabled={disabled} onClick={() => onText(anchor)}>{first ? "Add first Text block" : `Add Text${suffix}`}</Button>
     <Button variant="neutral" disabled={disabled} onClick={() => onGif(anchor)}>Add GIF{suffix}</Button>
     <Button variant="neutral" disabled={disabled} onClick={() => onDivider(anchor)}>Add Divider{suffix}</Button>
     <Button variant="neutral" disabled={disabled} onClick={() => onHeader(anchor)}>Add Header{suffix}</Button>

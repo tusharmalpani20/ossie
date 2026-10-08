@@ -188,7 +188,7 @@ function DocumentDraftEditor({
     connected: collaboration.connected, currentDraft: collaboration.currentDraft,
     savedSafe: () => !(source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) && !unresolved && collaboration.synced && !collaboration.error &&
       !collaboration.hasUnconfirmedChanges(),
-    onAccessLost, onSelect: id => { if (id === "draft") selectDetails(id); else { setSelected(id); setInspectorOpen(false); } }, boundary: collaboration.boundary,
+    onAccessLost, onSelect: (id, issue) => { if (id === "draft" && issue?.code !== "content-required") selectDetails(id); else { setSelected(id); setInspectorOpen(false); } }, boundary: collaboration.boundary,
   });
   guarded.current = unresolved || publication.blocked;
   const sectionCreation = useDraftSectionCreation({

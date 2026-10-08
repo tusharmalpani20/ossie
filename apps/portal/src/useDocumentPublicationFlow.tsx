@@ -14,7 +14,7 @@ type Snapshot = { draft: DocumentDraft; context: "draft-preview" | "publication"
 type Inputs = {
   contentId: string; projectId: string; generation: number; draft: DocumentDraft | null;
   connected: boolean; savedSafe: () => boolean; currentDraft: () => Draft | null;
-  onAccessLost: () => void; onSelect: (id: string) => void; boundary: () => void;
+  onAccessLost: () => void; onSelect: (id: string, issue?: DocumentPublicationReviewIssue) => void; boundary: () => void;
 };
 
 /** Reading replaces editor presentation while its collaboration/Undo runtime stays mounted. */
@@ -81,11 +81,14 @@ export function useDocumentPublicationFlow(inputs: Inputs) {
     const owner = {contentId:inputs.contentId,projectId:inputs.projectId,generation:inputs.generation};
     setOpen(false);
     const blockId = "blockId" in issue.location ? issue.location.blockId : null;
-    inputs.onSelect(blockId ?? "draft");
+    inputs.onSelect(blockId ?? "draft", issue);
     // Selection mounts the field before focus is moved out of the review dialog.
     requestAnimationFrame(() => requestAnimationFrame(() => {
       if (!alive.current || callbacks.current.contentId !== owner.contentId || callbacks.current.projectId !== owner.projectId || callbacks.current.generation !== owner.generation) return;
-      const target = issue.location.field === "cover" ? document.querySelector<HTMLElement>("[data-cover-control]")
+      // A non-substantive Draft may be truly empty or contain only supporting
+      // blocks. Focus writing when empty, otherwise the first exact-gap action.
+      const target = issue.code === "content-required" ? document.querySelector<HTMLElement>(".document-first-text [data-first-document-text]") ?? document.querySelector<HTMLElement>(".document-editor-canvas-gap button")
+        : issue.location.field === "cover" ? document.querySelector<HTMLElement>("[data-cover-control]")
         : issue.code === "title-required" ? document.getElementById("draft-label-draft--title")
         : blockId ? Array.from(document.querySelectorAll<HTMLButtonElement>(".draft-screenshot-panel button")).find(button =>
           button.textContent?.trim() === (issue.code === "crop-unpreviewable" ? "Annotate image" : "Replace screenshot")) : null;
