@@ -605,7 +605,7 @@ native('full App: narrow Demo picker native focus clears fixed workspace navigat
       && focused.rect.bottom + 2 <= focused.navigation.top && focused.rect.right <= width).toBe(true);
     expect(await pin()).toEqual(before);
     await browser('press', 'Shift+Tab');
-    expect(await evaluate("document.activeElement.textContent.trim()")).toBe('Delete Chapter');
+    expect(await evaluate("document.activeElement.textContent.trim()")).toBe('Screen actions');
     await browser('scroll', 'up', '10000');
     await browser('press', 'Tab');
     const tabbed = await evaluate(`(() => {

@@ -167,6 +167,14 @@ async function setup() {
 }
 async function waitButton(name:string){await browser('wait','--fn',`Array.from(document.querySelectorAll('button')).some(b=>b.textContent.trim()===${JSON.stringify(name)}&&!b.disabled&&b.getClientRects().length)`);}
 async function click(name: string) {
+    if (['Duplicate Screen', 'Move Screen', 'Delete Screen', 'Move Chapter', 'Delete Chapter'].includes(name)) {
+        await browser('snapshot', '-i');
+        await browser('find', 'role', 'button', 'click', '--name', 'Screen actions', '--exact');
+        await browser('wait', '--fn', `Array.from(document.querySelectorAll('[role=menuitem]')).some(item=>item.textContent.trim()===${JSON.stringify(name)}&&item.getAttribute('aria-disabled')!=='true')`);
+        await browser('snapshot', '-i');
+        await browser('find', 'role', 'menuitem', 'click', '--name', name, '--exact');
+        return;
+    }
     await waitButton(name);
     const line = (await browser('snapshot', '-i')).split('\n').find(line => line.includes(`button "${name}"`));
     const ref = line?.match(/\[ref=(\w+)\]/)?.[1];
@@ -183,9 +191,9 @@ async function keyboardCancel(expected: string, selectedHeading = false) {
     await browser('wait', '--fn', `document.activeElement?.textContent.trim()===${JSON.stringify(expected)}`);
     expect(await evaluate('document.activeElement.textContent.trim()')).toBe(expected);
     if (selectedHeading) {
-        const focus = await evaluate('({id:document.activeElement.id,rect:document.activeElement.getBoundingClientRect().toJSON()})');
+        const focus = await evaluate('({id:document.activeElement.id,height:innerHeight,rect:document.activeElement.getBoundingClientRect().toJSON()})');
         expect(focus.id).toBe('demo-selected-heading');
-        expect(focus.rect.top >= 0 && focus.rect.bottom <= 844 && focus.rect.width > 0).toBe(true);
+        expect(focus.rect.top >= 0 && focus.rect.bottom <= focus.height && focus.rect.width > 0).toBe(true);
     }
 }
 async function option(name: string) {
@@ -383,26 +391,47 @@ nativeTest('authored cards: full authenticated editor creates, edits and retains
         await saved();
         await waitFor(() => screens(peer.doc).length === 2, 'Delete Redo');
         await widths('saved');
-        // Reopen each real review at narrow width without mutating its proposal.
+        // Menus never offer screenshot replacement for media-free authored cards.
+        const beforeMenus = await durable(s.id);
+        for (const width of [1280, 390, 320]) {
+            await browser('set', 'viewport', String(width), width === 1280 ? '800' : '844');
+            await browser('snapshot', '-i'); await browser('focus', '[aria-label="Screen actions"]'); await browser('press', 'Enter');
+            await browser('wait', '--fn', "document.querySelectorAll('[role=menuitem]').length===5");
+            await browser('wait', '--fn', "!document.querySelector('[role=menu]').hasAttribute('data-starting-style')&&document.querySelector('[role=menu]').getAnimations().every(animation=>!animation.pending&&animation.playState!=='running')");
+            expect(await evaluate("Array.from(document.querySelectorAll('[role=menuitem]')).map(item=>item.textContent.trim())")).toEqual(['Duplicate Screen', 'Move Screen', 'Move Chapter', 'Delete Screen', 'Delete Chapter']);
+            await browser('screenshot', `/tmp/${browserSession}-card-stage141-${width}.png`);
+            await browser('press', 'Escape');
+            await browser('wait', '--fn', "!document.querySelector('[role=menu]')&&document.activeElement?.getAttribute('aria-label')==='Screen actions'");
+            expect(await durable(s.id)).toEqual(beforeMenus);
+        }
+        // Reopen each real review at desktop and both narrow widths without mutating its proposal.
         const beforeNarrowCancel = await durable(s.id);
-        await browser('set', 'viewport', '390', '844');
-        await browser('snapshot', '-i');
-        await browser('find', 'role', 'button', 'click', '--name', 'Finish the card Demo', '--exact');
-        await click('Edit action');
-        await browser('wait', '--text', 'Edit card action');
-        await waitButton('Cancel');await widths('finish-action');
-        await keyboardCancel('All done',true);
-        expect(await durable(s.id)).toEqual(beforeNarrowCancel);
-        await click('Duplicate Screen');
-        await browser('wait', '--text', 'Duplicate Finish card?');
-        await waitButton('Duplicate card');
-        await widths('copy-review');
-        await keyboardCancel('Duplicate Screen');
-        await click('Delete Screen');
-        await browser('wait', '--text', 'Delete Finish card?');
-        await waitButton('Delete card');
-        await widths('delete-review');
-        await keyboardCancel('Delete Screen');
+        for (const width of [1280, 390, 320]) {
+            await browser('set', 'viewport', String(width), width === 1280 ? '800' : '844');
+            await browser('snapshot', '-i');
+            await browser('find', 'role', 'button', 'click', '--name', 'Finish the card Demo', '--exact');
+            await click('Edit action');
+            await browser('wait', '--text', 'Edit card action');
+            await waitButton('Cancel');await widths(`finish-action-${width}`);
+            await keyboardCancel(width === 1280 ? 'Edit action' : 'All done',width !== 1280);
+            expect(await durable(s.id)).toEqual(beforeNarrowCancel);
+            await click('Duplicate Screen');
+            await browser('wait', '--text', 'Duplicate Finish card?');
+            await waitButton('Duplicate card');
+            await widths(`copy-review-${width}`);
+            await keyboardCancel('All done',true);
+            await click('Delete Screen');
+            await browser('wait', '--text', 'Delete Finish card?');
+            await waitButton('Delete card');
+            await widths(`delete-review-${width}`);
+            await keyboardCancel('All done',true);
+            for (const [action, title] of [['Move Screen', 'Move Screen'], ['Move Chapter', 'Move Chapter'], ['Delete Chapter', 'Keep at least one Chapter']]) {
+                await click(action!); await browser('wait', '--text', title!);
+                await browser('screenshot', `/tmp/${browserSession}-card-stage141-${width}-${action!.replaceAll(' ', '-')}.png`);
+                await keyboardCancel('All done',true);
+            }
+            expect(await durable(s.id)).toEqual(beforeNarrowCancel);
+        }
         await browser('set', 'viewport', '1280', '800');
         const final = await durable(s.id);
         expect(final.draft).toEqual(canonical(peer.doc));
