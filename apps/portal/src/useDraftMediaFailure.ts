@@ -9,7 +9,7 @@ type Inputs = {
 };
 
 /** Image failures may finish after Back/reopen has replaced their editor. */
-export function useDocumentMediaFailure({ actorUserId, content, onAccessLost }: Inputs) {
+export function useDraftMediaFailure({ actorUserId, content, onAccessLost }: Inputs) {
   const key = JSON.stringify([actorUserId, content.projectId, content.id, content.generation]);
   const binding = useRef({ key });
   if (binding.current.key !== key) binding.current = { key };

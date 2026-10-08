@@ -18,7 +18,7 @@ import { useDraftBlockDeletions } from "./useDraftBlockDeletions";
 import { DraftSelectedBodyEditor } from "./DraftSelectedBodyEditor";
 import { DraftSelectedBlockPreview } from "./DraftSelectedBlockPreview";
 import { useDraftGifCreation } from "./useDraftGifCreation";
-import { useDocumentMediaFailure } from "./useDocumentMediaFailure";
+import { useDraftMediaFailure } from "./useDraftMediaFailure";
 import { navigate } from "./navigation";
 import { useDraftDividerCreation } from "./useDraftDividerCreation";
 import { DocumentInsertionActions } from "./DocumentInsertionActions";
@@ -74,7 +74,7 @@ function DocumentDraftEditor({
   onHistory, onDelete, onDuplicate, lifecycleOpen = false,
 }: DraftEditorProps) {
   const collaboration = useDraftCollaboration(receipt, onAccessLost, actorUserId);
-  const mediaFailure = useDocumentMediaFailure({ actorUserId, content: receipt.content, onAccessLost });
+  const mediaFailure = useDraftMediaFailure({ actorUserId, content: receipt.content, onAccessLost });
   const source = useDraftStepSource(collaboration);
   const metadata = useDraftMetadata(collaboration, { scopeKey: `${actorUserId}:${receipt.content.projectId}` });
   const cover = useDraftCover(collaboration, { scopeKey: `${actorUserId}:${receipt.content.projectId}` });

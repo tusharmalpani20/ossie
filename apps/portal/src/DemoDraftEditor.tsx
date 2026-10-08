@@ -1,6 +1,7 @@
 import { DraftCaptureBatchHistoryStatus } from "./DraftCaptureBatchHistoryStatus";
 import { DraftCoverEditor } from "./DraftCoverEditor";
 import { useDraftCover } from "./useDraftCover";
+import { useDraftMediaFailure } from "./useDraftMediaFailure";
 import { DemoTextNoteSaveDialog } from "./DemoTextNoteSaveDialog";
 import { DemoTextNoteInsertDialog } from "./DemoTextNoteInsertDialog";
 import { DemoTextNoteDeleteDialog } from "./DemoTextNoteDeleteDialog";
@@ -33,7 +34,6 @@ import { Textarea } from "@ossie/ui/components/textarea";
 import { DemoGuideBody } from "./DemoGuideBody";
 import { VirtualList } from "@ossie/ui/components/virtual-list";
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
-import { api, ApiError } from "./api";
 import type { ContentReceipt } from "./content-types";
 import { groups, type Field } from "./draft-editor-fields";
 import { labelKey, useDraftCollaboration } from "./useDraftCollaboration";
@@ -72,6 +72,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
   lifecycleOpen?: boolean;
 }) {
   const collaboration = useDraftCollaboration(receipt, onAccessLost, actorUserId);
+  const mediaFailure = useDraftMediaFailure({ actorUserId, content: receipt.content, onAccessLost });
   const cover = useDraftCover(collaboration, { scopeKey: `${actorUserId}:${receipt.content.projectId}` });
   const acceptedRoute = useBrowserLocation();
   const acceptedRouteRef = useRef(acceptedRoute);
@@ -216,15 +217,6 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     const field = document.getElementById(focusInserted.current.type === "highlight" ? `demo-edit-highlight-${focusInserted.current.id}` : `demo-label-${focusInserted.current.type}-${focusInserted.current.id}-title`);
     if (field) { field.focus(); focusInserted.current = null; }
   }, [draft, active?.id, guideReview, ctaReview, ctaSettingsReview, highlightReview, highlightSettingsReview, noteSettingsReview, noteReview, deletingNote, deletingHighlight, deletingGuide, deletingCta, placement, replacingScreen, duplicatingScreen, chapterPlacement, movingScreen, movingChapter]);
-  async function mediaFailure(reason: unknown) {
-    if (reason instanceof ApiError && reason.status === 401) { onAccessLost(); return true; }
-    try { await api<ContentReceipt>(`/api/contents/${receipt.content.id}`); }
-    catch (authority) {
-      if (authority instanceof ApiError && [401, 403, 404, 410].includes(authority.status)) { onAccessLost(); return true; }
-      throw authority;
-    }
-    return false;
-  }
   function edit(field: Field, value: string) {
     if (lifecycleOpen) return;
     setNotice("");
