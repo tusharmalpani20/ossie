@@ -641,6 +641,10 @@ Portal preparation: `e0Ydv-X04j`/`witukkJBUv` (1280/390). Extension pairs at
 380/320: Take `LIFWEAkoXZ`/`Kh528br1zx`; confirmed return to review
 `M447ax3iNz`/`6a4JqMPZv7`; unknown Check-before-Retry `gZlFAMHq-9`/`XnwAEGQ1Md`;
 unavailable target `ArbWb2Z70-`/`OtdsjP5DS6`. Root inspected all actual renders.
+Portal original capture Return check failure uses `6AAPKb5tsr`/`Jkyuqw97OO`
+(1280/390), inspected by the Portal owner. Retry retains the original capture and
+Step; Close exits without Library fallback. Successful Return uses031 comparison
+`_a1ArCtvGD`/`HYXljb1788` with explicit alt/purpose and Attach.
 Additive static targets preserve earlier frames and original branding. They do not
 establish shipped acquisition, recovery or attachment behavior; see
 [plan160](../plans/160-empty-step-screenshot-capture.md) and the review in

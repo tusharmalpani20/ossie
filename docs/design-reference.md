@@ -1263,6 +1263,7 @@ preserved; these references implement the accepted single-screenshot direction.
 | Confirmed asset, explicit return to review, 380/320 | `M447ax3iNz` | `6a4JqMPZv7` |
 | Unknown outcome, Check before Retry, 380/320 | `gZlFAMHq-9` | `XnwAEGQ1Md` |
 | Unavailable target before acquisition, 380/320 | `ArbWb2Z70-` | `OtdsjP5DS6` |
+| Portal original capture Return check failure, 1280/390 | `6AAPKb5tsr` | `Jkyuqw97OO` |
 
 Fit: complete text and actions fit each frame. Spacing: target, status and actions
 remain distinct. Hierarchy: original Document/Step and primary action are clear.
@@ -1274,3 +1275,11 @@ confirmed assets require separate Review and Attach, and unavailable previous
 targets withhold acquisition. These are static proposed targets, not native grant,
 upload/recovery, image geometry, persistence or keyboard evidence. See
 [plan160](../plans/160-empty-step-screenshot-capture.md) for implementation status.
+
+The Portal Return owner inspected both additive failure renders before wiring the
+failure dialog. Retry checks the same original capture and Step; Close exits the
+check. Neither action chooses Library media or attaches an image. Both widths fit
+the original target, failure explanation and actions, with shared semantic error
+and button treatments. These frames are design references, not HTTP, persistence
+or recovery evidence. Successful Return reuses the inspected031 attachment
+comparison pair `_a1ArCtvGD` / `HYXljb1788` and its explicit alt/purpose/Attach flow.
