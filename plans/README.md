@@ -1,5 +1,11 @@
 # Plans
 
+[Plan145](145-contextual-demo-editor-tools.md) locally composes Add Screen,
+four contextual placement tools and existing owned zoom, retaining meaningful
+selection/mode labels and44px targets. Demo9/568, Cards1/170 and all12 full-App
+cases pass with saved data conserved. Whole design, direct rectangle editing,
+mixed Crop, installed capture and supported release remain.
+
 [Plan144](144-persistent-desktop-editor-header.md) locally adds shared persistent
 desktop Document/Demo identity/actions/save summary with measured, owned focus
 clearance. Detailed recovery/presence and narrow headers remain normal flow.

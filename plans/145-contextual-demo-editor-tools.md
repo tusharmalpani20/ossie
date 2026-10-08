@@ -40,3 +40,41 @@ and main72/latest072/lease0; small local commits; preserve user test edits.
 
 Whole design/theme/device/zoom/touch/OS IME, mixed Crop, installed capture/restart
 and supported release remain. The whole goal stays active.
+
+## Implementation and evidence
+
+Local `e354e45` extracts product-specific tool presentation with shared Buttons,
+short visible labels/full existing accessible names, truthful pressed state,
+context and44px scoped styling. `7825821` derives context from existing selected/
+placement/settings state and composes tools with existing image-owned zoom.
+Screenshot identity keys and zoom ownership remain unchanged. Cards retain Add
+Screen/menu/picker with no image tools or zoom; empty Chapters retain insertion.
+No editor actions are passed by public/private/historical playback callers.
+
+Native RED7615 fails on the missing named group after an actual protected80px
+original loads. Focused GREEN93275 passes1/203 at1280/390/320: four tools, actual
+Cancel/Escape/focus, one pressed mode, truthful selected Guide/placement label,
+same image and100%zoom retained, named selected-relative Add Screen gap/focus,
+empty Chapter and exact saved pins/original bytes. Initial54687 completed198
+assertions before a virtual-row pointer click was covered by another row at320;
+the empty-Chapter test now uses the real list's End/ArrowUp/Enter path, waiting
+for the literal focused row. No forced click, hidden overlay or waived pin.
+Evidence: `/tmp/ossie-demo-media134-evidence-XKULUW`. Both fixtures are cleaned.
+
+Required initial check87039 passes with existing chunk warnings. Root inspected
+actual1280/320 controls against Doop and source review finds no owner/admission
+regression. Full affected Demo8263 passes9/568 including real media loss/Member
+denial, peer insertion/Undo and Chapter boundaries. Cards74761 passes1/170 with
+strict14-history accounting and media/analytics conserved; all widths expose
+Add Screen and omit screenshot-only tools/zoom. Full-App84115 passes9 cases but
+three trusted native click checks expect old visible Add labels. Its click
+observer now records aria-label with text fallback, matching the actual existing
+accessible names without weakening trusted-event checks. Only the affected three
+were rerun:32985 passes3/168. Together all12 existing full-App cases pass.
+Final evidence: `/tmp/ossie-demo-media134-evidence-gvXCQ7`, card session reported
+in `/tmp/ossie-demo-tools-145-cards-final.log`, and
+`/tmp/ossie-app-shell-fec20105`. Every owned fixture/browser is exactly cleaned;
+read-only main confirms72/latest072/lease0/no owned schemas. Final source check
+passes64533 with existing chunk-size warnings (log
+`/tmp/ossie-demo-tools-145-final-check.log`). Native sources are saved in
+`902195d` and `7fae896`; broader complete design/release is not claimed.

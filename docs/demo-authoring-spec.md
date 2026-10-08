@@ -52,6 +52,16 @@ At 390px, keep the stage readable and the active Screen obvious. The rail become
 
 ## Screen and Chapter operations
 
+[Slice145](../plans/145-contextual-demo-editor-tools.md) locally composes
+selection-relative Add Screen, image-only Guide/Highlight/Text note/CTA and
+existing zoom in one contextual tool group. The active creation/position proposal
+and selected Overlay have truthful labels from existing state. Shared controls
+retain full accessible names,44px targets, admission guards and reviewed actions;
+selection/Cancel retain zoom and loaded-image identity. Cards/empty Chapters omit
+image tools; media failure disables placement while preserving recovery/insertion.
+Actual desktop/390/320 tools, affected Demo/card and full-App checks pass. Direct
+rectangle manipulation, complete theme/device design and release remain.
+
 [Slice144](../plans/144-persistent-desktop-editor-header.md) locally keeps the
 shared desktop Document/Demo identity, existing actions and compact save summary
 visible while scrolling. Detailed live recovery, presence and help stay normal

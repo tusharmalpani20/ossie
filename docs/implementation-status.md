@@ -1,5 +1,20 @@
 # Implemented behavior
 
+[Slice145](../plans/145-contextual-demo-editor-tools.md) locally composes
+selection-relative Add Screen and contextual Guide/Highlight/Text note/CTA
+controls with existing stage-owned zoom (`e354e45`, `7825821`). Selected Overlay
+and placement labels derive from current state; one active tool is pressed.
+Native1280/390/320 mode/Cancel/Escape/zoom/focus checks preserve exact saved data.
+Affected Demo9/568, Cards1/170 and all12 full-App cases pass; actual media loss,
+Member denial, peer insertion/Undo, card exclusions and original bytes are covered.
+Root inspected actual desktop/narrow controls against Doop. Final required check
+64533 passes with existing chunk warnings; cleanup confirms main72/latest072/
+lease0/no owned schemas. Native checks are saved in `902195d` and `7fae896`.
+Broader complete
+design/themes/devices, direct rectangular-overlay manipulation, mixed Crop,
+installed capture/restart and supported release remain; commits are local and the
+whole goal stays active.
+
 [Slice144](../plans/144-persistent-desktop-editor-header.md) locally keeps shared
 Document/Demo desktop identity, actions and plain save summary visible while
 scrolling (`5e789b8`, `1720d58`). Detailed status/recovery, presence and help remain
