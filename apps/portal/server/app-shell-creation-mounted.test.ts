@@ -602,3 +602,34 @@ native('full App: narrow Demo picker native focus clears fixed workspace navigat
     expect(await pin()).toEqual(before);
   }
 }, 120000);
+
+native('full App: retained Guide destination owner validates and cancels a literal proposal without saved writes', async () => {
+  const instruction = 'Destination owner140';
+  const { id, pin } = await capturedDraft('demo', 'Guide owner140', instruction, 'pink');
+  const before = await pin(), proposal = '  not-a-url140  ';
+  await browser('set', 'viewport', '1280', '800');
+  await open(`/projects/${projectId}?view=demos&contentId=${id}&contentEdit=1`);
+  await waitText('All changes saved', 'destination-owner140');
+  await browser('snapshot', '-i', '-s', '.demo-outline');
+  await browser('find', 'role', 'button', 'click', '--name', `Guide: ${instruction}`, '--exact');
+  await browser('snapshot', '-i');
+  await browser('find', 'role', 'radio', 'click', '--name', 'External URL', '--exact');
+  await browser('wait', '--fn', "document.querySelector('#demo-destination-url')!==null&&!document.querySelector('#demo-destination-url').disabled&&Array.from(document.querySelectorAll('button')).some(button=>button.textContent.trim()==='Cancel destination proposal'&&!button.disabled)");
+  await browser('snapshot', '-i');
+  await browser('find', 'role', 'textbox', 'fill', proposal, '--name', 'External URL', '--exact');
+  await Bun.write(`/tmp/${session}-destination-owner140-filled.json`, JSON.stringify(await evaluate("({value:document.querySelector('#demo-destination-url').value,disabled:document.querySelector('#demo-destination-url').disabled,text:document.querySelector('.demo-guide-destination-fields').textContent})"), null, 2));
+  expect(await evaluate("document.querySelector('#demo-destination-url').value")).toBe(proposal);
+  expect(await evaluate("Array.from(document.querySelectorAll('button')).find(button=>button.textContent.trim()==='Preview Demo').disabled")).toBe(true);
+  await browser('wait', '--fn', "Array.from(document.querySelectorAll('button')).some(button=>button.textContent.trim()==='Apply destination'&&!button.disabled)");
+  await click('Apply destination');
+  await browser('wait', '--fn', "document.activeElement?.id==='demo-destination-url'&&document.querySelector('#demo-destination-error')!==null");
+  expect(await evaluate("document.querySelector('#demo-destination-error').textContent")).toContain('absolute HTTPS URL');
+  expect(await evaluate("document.activeElement.value")).toBe(proposal);
+  expect(await pin()).toEqual(before);
+  await browser('screenshot', `/tmp/${session}-destination-owner140-invalid.png`);
+  await click('Cancel destination proposal');
+  await browser('wait', '--fn', "document.querySelector('#demo-destination-url')===null&&!Array.from(document.querySelectorAll('button')).find(button=>button.textContent.trim()==='Preview Demo').disabled");
+  expect(await evaluate("document.querySelector('.demo-guide-destination-fields').textContent")).toContain('Finish');
+  expect(await pin()).toEqual(before);
+  await browser('screenshot', `/tmp/${session}-destination-owner140-cancelled.png`);
+}, 120000);
