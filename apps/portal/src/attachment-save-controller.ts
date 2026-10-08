@@ -34,6 +34,7 @@ export class AttachmentSaveController {
   };
   private active = true;
   private sequence = 0;
+  private reviewedCaptureOperationId: string | undefined;
   private attempt: {
     id: string;
     proposal: DocumentAttachmentProposal;
@@ -63,6 +64,7 @@ export class AttachmentSaveController {
   clear() {
     this.sequence++;
     this.attempt = null;
+    this.reviewedCaptureOperationId = undefined;
     this.view = {
       phase: "loading",
       review: null,
@@ -77,6 +79,7 @@ export class AttachmentSaveController {
     this.active = false;
     this.sequence++;
     this.attempt = null;
+    this.reviewedCaptureOperationId = undefined;
     this.view = {
       phase: "loading",
       review: null,
@@ -120,13 +123,16 @@ export class AttachmentSaveController {
     }
     return false;
   }
-  async review(attachmentAssetId: string) {
+  async review(attachmentAssetId: string, captureOperationId?: string) {
     if (!this.active || this.blocked) return;
     const sequence = ++this.sequence;
+    this.reviewedCaptureOperationId = undefined;
     this.publish({ phase: "loading", error: "", outcome: null });
     try {
+      if (captureOperationId !== undefined && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(captureOperationId))
+        throw new Error("This capture attachment reference is unavailable.");
       const value = await this.request<DocumentAttachmentReview>(
-        `/api/contents/${this.contentId}/steps/${this.stepId}/attachment-review?generation=${this.generation}&attachmentAssetId=${encodeURIComponent(attachmentAssetId)}`,
+        `/api/contents/${this.contentId}/steps/${this.stepId}/attachment-review?generation=${this.generation}&attachmentAssetId=${encodeURIComponent(attachmentAssetId)}${captureOperationId !== undefined ? `&captureOperationId=${encodeURIComponent(captureOperationId)}` : ""}`,
       );
       if (!this.active || sequence !== this.sequence) return;
       if (
@@ -135,10 +141,15 @@ export class AttachmentSaveController {
         value.content.generation !== this.generation ||
         value.step.id !== this.stepId ||
         value.attachment.id !== attachmentAssetId ||
-        value.step.assetId !== null
+        value.step.assetId !== null ||
+        (captureOperationId === undefined
+          ? Object.hasOwn(value, "captureOperationId") || "captureOperationId" in value
+          : !Object.hasOwn(value, "captureOperationId") || value.captureOperationId !== captureOperationId)
       )
         throw new Error("This Step attachment review is unavailable.");
-      this.publish({ phase: "ready", review: value, error: "" });
+      // Keep the reviewed reference private; staged alt/purpose fields cannot replace it.
+      this.reviewedCaptureOperationId = captureOperationId;
+      this.publish({ phase: "ready", review: structuredClone(value), error: "" });
     } catch (failure) {
       if (!this.active || sequence !== this.sequence) return;
       try {
@@ -254,13 +265,15 @@ export class AttachmentSaveController {
     this.publish({ phase: "pending", error: "" });
     try {
       const proposal: DocumentAttachmentProposal = {
-        ...structuredClone(staged),
+        altText: staged.altText,
+        decorative: staged.decorative,
         confirmation: true,
         generation: this.generation,
         stepId: this.stepId,
         assetId: reviewed.step.assetId,
         baselineDigest: reviewed.baselineDigest,
         attachmentAssetId: reviewed.attachment.id,
+        ...(this.reviewedCaptureOperationId !== undefined ? { captureOperationId: this.reviewedCaptureOperationId } : {}),
       };
       const encoded = new TextEncoder().encode(
         canonicalAttachmentProposal({

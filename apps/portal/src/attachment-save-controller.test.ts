@@ -441,3 +441,62 @@ test("eligible attachment history binds the original hidden alt and reviewed res
     expect(controller.view.currentMatches).toBe(false);
   }
 });
+
+const captureId = '8465ef57-1081-4244-b68b-94e5982248ef';
+test('capture attachment review requires exact server echo; ordinary Library rejects any unexpected capture reference', async () => {
+  for (const returned of [undefined, 'a465ef57-1081-4244-b68b-94e5982248ef', captureId]) {
+    let posts = 0;
+    const request = (async (_path: string, body?: unknown) => {
+      if (body) posts++;
+      return { ...structuredClone(review), ...(returned !== undefined ? { captureOperationId: returned } : {}) };
+    }) as typeof api;
+    const controller = new AttachmentSaveController(id, 1, stepId, () => {}, async () => 'allowed', () => {}, request);
+    await controller.review(attachmentId, captureId);
+    expect(controller.view.phase).toBe(returned === captureId ? 'ready' : 'failed');
+    if (returned !== captureId) { await controller.save(candidate); expect(posts).toBe(0); }
+  }
+  for (const returned of [captureId, undefined]) {
+    const request = (async () => Object.assign(structuredClone(review), { captureOperationId: returned })) as typeof api;
+    const controller = new AttachmentSaveController(id, 1, stepId, () => {}, async () => 'allowed', () => {}, request);
+    await controller.review(attachmentId); expect(controller.view.phase).toBe('failed');
+  }
+});
+test('capture review query and immutable Attach freeze server reference despite staged and response mutations', async () => {
+  const calls: { path: string; body?: DocumentAttachmentProposal }[] = [];
+  const serverReview = { ...structuredClone(review), captureOperationId: captureId };
+  const request = (async (path: string, body?: DocumentAttachmentProposal) => {
+    calls.push({ path, body });
+    if (!body) return serverReview;
+    return receipt(path.split('/').at(-1)!);
+  }) as typeof api;
+  const controller = new AttachmentSaveController(id, 1, stepId, () => {}, async () => 'allowed', () => {}, request);
+  await controller.review(attachmentId, captureId);
+  serverReview.captureOperationId = 'a465ef57-1081-4244-b68b-94e5982248ef';
+  await controller.save({ ...candidate, captureOperationId: serverReview.captureOperationId } as typeof candidate);
+  expect(calls[0]!.path).toContain('&captureOperationId=' + encodeURIComponent(captureId));
+  expect(calls[1]!.body?.captureOperationId).toBe(captureId); expect(controller.view.phase).toBe('saved');
+});
+test('ordinary Library candidate cannot introduce a capture reference and unknown capture saves check exact digest without retry', async () => {
+  for (const captured of [false, true]) {
+    const calls: { path: string; body?: DocumentAttachmentProposal }[] = [];
+    let operationId = '';
+    const request = (async (path: string, body?: DocumentAttachmentProposal) => {
+      calls.push({ path, body });
+      if (path.includes('attachment-review')) return { ...structuredClone(review), ...(captured ? { captureOperationId: captureId } : {}) };
+      if (body) { operationId = path.split('/').at(-1)!; throw new ApiError('Lost response'); }
+      return receipt(operationId);
+    }) as typeof api;
+    const controller = new AttachmentSaveController(id, 1, stepId, () => {}, async () => 'allowed', () => {}, request);
+    await controller.review(attachmentId, captured ? captureId : undefined);
+    await controller.save({ ...candidate, captureOperationId: captureId } as typeof candidate);
+    expect(controller.view.phase).toBe('unknown');
+    await controller.check(); expect(controller.view.phase).toBe('saved');
+    const proposal = calls.find(call => call.body)!.body!;
+    expect(Object.hasOwn(proposal, 'captureOperationId')).toBe(captured);
+    const { canonicalAttachmentProposal } = await import('@ossie/shared');
+    const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonicalAttachmentProposal({ contentId: id, ...proposal })));
+    const digest = [...new Uint8Array(bytes)].map(byte => byte.toString(16).padStart(2, '0')).join('');
+    expect(calls.at(-1)!.path).toContain('proposalDigest=' + digest);
+    expect(calls.filter(call => call.body)).toHaveLength(1);
+  }
+});
