@@ -170,7 +170,7 @@ describe.skipIf(!configured || process.platform !== "linux")("relocated source i
         expect(asset.status).toBe(200);
         expect(asset.bytes.length).toBe(file.bytes);
         expect(createHash("sha256").update(asset.bytes).digest("hex")).toBe(file.sha256);
-        const mime = asset.headers.get("content-type")?.split(";")[0];
+        const mime = asset.headers.get("content-type")?.split(";")[0] ?? "";
         if (path.endsWith(".js")) expect(["application/javascript", "text/javascript"]).toContain(mime);
         else if (path.endsWith(".css")) expect(mime).toBe("text/css");
         else if (path.endsWith(".woff2")) expect(mime).toBe("font/woff2");
@@ -197,8 +197,10 @@ describe.skipIf(!configured || process.platform !== "linux")("relocated source i
       expect(state.activeOrganizationId).toBe(state.organizations[0]!.id);
       const readback = await request("/api/session", { headers: { cookie: sessionCookie } });
       expect(readback.status).toBe(200); expect(JSON.parse(readback.bytes.toString())).toEqual(state);
-      expect((await db`SELECT id::text,name FROM users`)).toEqual([{ id: first.user!.id, name: "Relocated first author" }]);
-      expect((await db`SELECT user_id::text,organization_id::text,role FROM organization_memberships`)).toEqual([{ user_id: first.user!.id, organization_id: state.activeOrganizationId!, role: "admin" }]);
+      const users: { id: string; name: string }[] = await db`SELECT id::text,name FROM users`;
+      const memberships: { user_id: string; organization_id: string; role: string }[] = await db`SELECT user_id::text,organization_id::text,role FROM organization_memberships`;
+      expect(users).toEqual([{ id: first.user!.id, name: "Relocated first author" }]);
+      expect(memberships).toEqual([{ user_id: first.user!.id, organization_id: state.activeOrganizationId!, role: "admin" }]);
       expect(await db`SELECT id FROM projects`).toHaveLength(0);
       for (const file of receipt.files) {
         expect(createHash("sha256").update(await readFile(join(source, file.path))).digest("hex")).toBe(file.sha256);
