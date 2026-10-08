@@ -1042,3 +1042,13 @@ The isolated database, credentials, media, certificates and services are removed
 main72/lease0 remains. See the local HTTPS reference for explicit CA trust,
 separate browser bypass and unverified upstream network isolation. No supported
 release or native installed-extension recording/reconnect is claimed.
+
+Plan117 now corrects false readiness after actual database recovery. Production
+readiness verifies its existing collaboration owner under the same bounded SQL/
+lease deadline; lost/missing/closed ownership stays generic503 until a fresh Bun
+restart. Root actual1/39 and focused32/247 checks pass, including second-owner
+exclusion, unchanged saved rows, no failed-edit persistence and fresh-provider
+durable editing. Owned cluster/password/media/processes are removed; independent
+main observation remains72/lease0 with no outage databases there. Controlled
+shutdown/recovery does not establish network-blackhole, disk-full or failed
+migration/rollback behavior. The full build and design/device gates remain.

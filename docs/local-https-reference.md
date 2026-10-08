@@ -41,8 +41,10 @@ application's `MEDIA_MAX_FILE_BYTES` when changing that deployment limit.
 For a local trusted certificate check, use
 `curl --cacert /private/operator/test-ca.pem https://127.0.0.1:8443/api/ready`
 after substituting the actual listener. `/api/health` reports liveness;
-`/api/ready` checks database and built portal index. Neither establishes complete
-release readiness. The acceptance explicitly trusts only its ephemeral CA for
+`/api/ready` checks database, current collaboration ownership and built portal
+index. [Plan117](../plans/117-database-outage-readiness.md) verifies that lost
+ownership stays unready after database recovery until Bun restarts. Neither
+endpoint establishes complete release readiness. The HTTPS acceptance explicitly trusts only its ephemeral CA for
 HTTP and wss and requires hostname/certificate verification; default trust
 rejects that certificate. Its separate disposable Chromium session bypasses
 certificate errors. Browser trust provisioning is therefore not verified.
@@ -67,6 +69,7 @@ falls back to the main application's `DATABASE_URL`.
 Root verification passed 1 test/82 assertions and `bun run check` on
 2026-10-08 using Bun 1.4.0, nginx 1.30.4, OpenSSL 3.6.4, PostgreSQL 18.6 and Chrome
 for Testing 152.0.7977.82. This is one local configuration, not a compatibility
-matrix. Real installed-extension recording/reconnect, disk-full/database-down,
-failed migration/rollback, all themes/devices and complete Doop layout alignment
-remain separate gates.
+matrix. Controlled database shutdown/recovery is separately verified in plan117;
+network-blackhole behavior, real installed-extension recording/reconnect,
+disk-full, failed migration/rollback, all themes/devices and complete Doop layout
+alignment remain separate gates.

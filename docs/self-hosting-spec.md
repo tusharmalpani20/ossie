@@ -29,9 +29,18 @@ concurrent checks. Timeout requests best-effort cancellation once; a stuck query
 keeps its slot until actual settlement, and later checks fail immediately rather
 than accumulating queries. A late result cannot make an expired check ready.
 This bounds the database check, not filesystem stalls or complete service/release
-readiness. Focused promise/cancellation tests do not establish cancellation of a
-real unavailable PostgreSQL connection. The storage and deployment gates below
-remain required.
+readiness. [Plan117](../plans/117-database-outage-readiness.md) now independently
+verifies actual loss/restart of a separately owned PostgreSQL cluster. Production
+readiness also checks its pinned collaboration backend/advisory lease within the
+same three-second deadline. Reachable ordinary SQL cannot make a process with a
+lost, missing or closed collaboration owner ready: it returns generic
+`collaboration_unavailable`503. Database failure retains priority. A fresh Bun
+restart reacquires ownership; no automatic old-room revival is implemented.
+Root1/39 actual assertions and32/247 focused checks pass, preserving saved rows
+and refusing persistence of an unacknowledged outage edit. This is controlled
+database shutdown/recovery evidence, not a real network-blackhole cancellation,
+filesystem stall, disk-full or migration rollback proof. The broader storage and
+deployment gates remain required.
 
 ## Implemented Document export runtime
 

@@ -1,5 +1,14 @@
 # Architecture
 
+Current service readiness additionally verifies the existing collaboration
+owner's reserved backend/advisory lease after ordinary SQL reachability, under
+one three-second deadline. A lost, missing or closed owner returns generic503
+instead of becoming ready through a reconnected SQL pool. A fresh Bun restart
+reacquires ownership; no automatic lease/room revival occurs. Real owned-cluster
+shutdown/restart, second-process exclusion and fresh socket persistence are
+verified in [plan117](../plans/117-database-outage-readiness.md). This does not
+claim media capacity, complete asset health or supported release readiness.
+
 Startup configuration in [slice089](../plans/089-startup-configuration.md) validates production database/public-origin requirements and existing media configuration before connecting/migrating. Canonical root origin is shared by API/collaboration; development retains optional database and explicit loopback HTTP. Database-dependent media verification remains after migration. Synthetic actual-entry tests prove invalid configuration fails before SQL construction and no-database development stays unready. Actual isolated PostgreSQL entry acceptance now verifies all71 migrations, private media write/remove probes and health/readiness responses, and refuses a non-directory media root before listening. Ongoing disk health, deployed proxy/TLS and supported release readiness remain separate.
 
 Ossie is one Git repository and one Bun workspace. The portal and browser extension are React applications built with Vite. The portal's production assets and its secure HTTP routes are served by `Bun.serve`, without a separate Fastify service.

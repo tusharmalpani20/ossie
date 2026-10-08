@@ -453,3 +453,11 @@ The exact checked recipe uses explicit owned temp paths; a fresh-login test wait
 is corrected without changing the product. All disposable resources are removed,
 main72/lease0 remains. Trust, upstream isolation, existing Doop layout differences
 and broader release gates are recorded; the full goal stays active.
+
+[Plan117](117-database-outage-readiness.md) verifies a real, separately owned
+PostgreSQL shutdown/restart and corrects false ready status after collaboration
+ownership loss. Root1/39 actual and32/247 focused checks pass: missing/closed
+ownership, retained data, absent failed edit and fresh-owner socket persistence.
+All owned cluster/media/password/listener resources retire, main72/lease0 remains.
+Network-blackhole, disk-full, migration rollback and broader release/UI/Crop gates
+remain separate; no automatic lease revival or operator UI is added.
