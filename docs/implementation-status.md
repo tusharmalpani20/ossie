@@ -1,5 +1,17 @@
 # Implemented behavior
 
+[Slice150](../plans/150-current-document-source-editing.md) fixes DocumentReader
+omitting accepted source URLs with surrounding spaces (`8160863`). Sources use
+the existing source scalar validator; literal href/text and rich-body grammar
+remain distinct. Current full-App native1/116 verifies390/320 proposal retention,
+invalid no-save, Apply/Clear/Undo with three exact actor-linked durable/peer saves,
+current preview/saved inspection and unchanged old Publication/Link (`62cc822`).
+Public1view/1reached analytics are reconciled separately. Focused reader25/165,
+required check25958 and exact cleanup/main72/latest072/lease0 pass; root inspected
+actual narrow source states against Doop. HTML/Markdown/PDF source guard mismatch
+remains identified for follow-up. Complete themes/devices/design, Demo caption
+readability, mixed Crop, installed capture and release remain; goal stays active.
+
 [Slice149](../plans/149-six-theme-demo-composition.md) verifies current six-theme
 Demo editor/public composition (`a03ec4d`). Actual App/HTTP/PostgreSQL native1/504
 passes at1280/390/320, including loaded fonts, CTA proposal handles/Cancel/focus

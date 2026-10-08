@@ -582,8 +582,12 @@ atomic Draft/revision/History/Audit persistence. The live-ready adapter rechecks
 Content/generation/Step and native map/source identity before Apply/Clear.
 Typing remains a local proposal; peer source changes require explicit review.
 Current source state does not imply a durable ACK. Composed controls and bounded
-PostgreSQL store acceptance are verified; socket/full-editor acceptance remains
-separate. No endpoint, migration, URL fetch, privacy or media-copy policy is added.
+PostgreSQL store acceptance are verified; later slice150 additionally verifies
+the current full-App narrow inspector with actual peer and durable source saves,
+three actor-linked History/Audit changes and old Publication preservation.
+DocumentReader validates source links with this scalar grammar, preserving their
+literal href/text independently of rich-body links. No endpoint, migration, URL
+fetch, privacy or media-copy policy is added.
 
 ## Saved whole-content duplication
 

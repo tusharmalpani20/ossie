@@ -1,5 +1,12 @@
 # Plans
 
+[Plan150](150-current-document-source-editing.md) fixes a native-reproduced valid
+literal source URL omission in Document readers. Current full-App native1/116
+proves narrow Apply/Clear/Undo, actual peer/durable saves and unchanged older
+Publication. Reader25/165 and required check25958 pass; exact cleanup/main72/lease0
+is verified. Export source validation, Demo caption readability and broader
+Crop/capture/design/release remain; small commits are local and goal stays active.
+
 [Plan149](149-six-theme-demo-composition.md) verifies six actual internal and
 independent public themes through the compiled Demo editor and one existing
 immutable Link at1280/390/320. Native1/504 and required check86622 pass, with
