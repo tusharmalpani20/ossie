@@ -190,7 +190,8 @@ for (const kind of ['document', 'demo'] as const)
                 await fill('Tags', 'भारत\nLiteral <tag>');
                 expect((await durable(s.id)).draft).toMatchObject({ locale: 'en', tags: [] });
                 expect(await evaluate("Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()==='Undo').disabled")).toBe(true);
-                expect(await evaluate("Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()==='Document history').disabled")).toBe(true);
+                await click('More Document actions');await browser('wait','--fn',"document.querySelector('[role=menuitem]')!==null");
+                expect(await evaluate("Array.from(document.querySelectorAll('[role=menuitem]')).find(item=>item.textContent.trim()==='Document history').getAttribute('aria-disabled')")).toBe('true');await browser('press','Escape');
                 await widths(kind, 'local');
                 await click('Apply metadata');
                 await saved();
@@ -228,6 +229,7 @@ for (const kind of ['document', 'demo'] as const)
             }
             for (const [w, h] of [[1280, 800], [390, 844]]) {
                 await browser('set', 'viewport', String(w), String(h));
+                if(kind==='document'&&w===390)await click('Edit details');
                 await click('Choose cover from Library');
                 await browser('wait', '--text', 'Choose this image');
                 const cancelLine = (await browser('snapshot', '-i')).split('\n').find(line => line.includes('button "Cancel image selection"'));
@@ -250,6 +252,7 @@ for (const kind of ['document', 'demo'] as const)
             await browser('wait', '--text', 'Cover image unavailable. Your proposal is retained.');
             expect(await evaluate("Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()==='Apply cover').disabled")).toBe(true);
             await widths(kind, 'cover-failed');
+            await browser('wait','--fn',"Array.from(document.querySelectorAll('button')).some(button=>button.textContent.trim()==='Retry cover image'&&!button.disabled)");
             await browser('network', 'unroute', originalRoute);
             await click('Retry cover image');
             await widths(kind, 'cover-local');

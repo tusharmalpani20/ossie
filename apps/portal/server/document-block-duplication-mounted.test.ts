@@ -25,6 +25,7 @@ let mount: {
     actorId: string;
     cookie: string;
     lifecycle?: boolean;
+    manage?: unknown;
 } | null = null;
 let browserBundle: string;
 let stylePath: string;
@@ -57,7 +58,7 @@ async function openService() {
             if (path === '/mount.js')
                 return new Response(browserBundle, { headers: { 'Content-Type': 'text/javascript' } });
             if (path === '/mount/bootstrap')
-                return Response.json({ receipt: mount!.receipt, actorId: mount!.actorId, lifecycle:mount!.lifecycle });
+                return Response.json({ receipt: mount!.receipt, actorId: mount!.actorId, lifecycle:mount!.lifecycle,manage:mount!.manage });
             if (path.startsWith('/api/collaboration/')) return service.adapter.handleUpgrade(req, listener);
             return Promise.resolve(api(req)).then(async response => {
                 const held=heldAuthority131;
@@ -157,9 +158,11 @@ async function buildHarness() {
     await Bun.write(entry, `import React from '${repo}/apps/portal/node_modules/react/index.js';
 import {createRoot} from '${repo}/apps/portal/node_modules/react-dom/client.js';
 import {DraftEditor} from '${repo}/apps/portal/src/DraftEditor.tsx';
+import {ContentEditorLifecycle} from '${repo}/apps/portal/src/ContentEditorLifecycle.tsx';
 const bootstrap=await(await fetch('/mount/bootstrap')).json();
 // Match the App shell's access-loss disposal while keeping this editor fixture bounded.
-function MountedEditor(){const [denied,setDenied]=React.useState(false),[editing,setEditing]=React.useState(true),[epoch,setEpoch]=React.useState(0);const editor=denied?React.createElement('section',{role:'status'},React.createElement('h1',null,'Project unavailable'),React.createElement('p',null,'Check your access and open an available Project.')):editing?React.createElement(DraftEditor,{key:epoch,receipt:bootstrap.receipt,actorUserId:bootstrap.actorId,onBack:()=>{window.duplicationLeft=true},onHistory:()=>{window.duplicationHistory=true},onAccessLost:()=>{window.duplicationDenied=true;setDenied(true)}}):null;return React.createElement(React.Fragment,null,bootstrap.lifecycle&&React.createElement('nav',{'aria-label':'Controlled editor lifetime fixture'},React.createElement('button',{onClick:()=>setEditing(false)},'Leave test editor'),React.createElement('button',{onClick:()=>{setDenied(false);setEpoch(value=>value+1);setEditing(true)}},'Reopen test editor')),editor)}
+function ManagedEditor(){return React.createElement(ContentEditorLifecycle,{project:bootstrap.manage,id:bootstrap.receipt.content.id,actorUserId:bootstrap.actorId,kind:'document',initialEditing:true,onBack:()=>{},onHistory:()=>{window.duplicationHistory=true},onBusy:()=>{},onOpenCopy:()=>{},onAccessLost:()=>{window.duplicationDenied=true},checkAuthority:async()=>{const response=await fetch('/api/projects/'+bootstrap.manage.id);return response.ok}})}
+function MountedEditor(){if(bootstrap.manage)return React.createElement(ManagedEditor);const [denied,setDenied]=React.useState(false),[editing,setEditing]=React.useState(true),[epoch,setEpoch]=React.useState(0);const editor=denied?React.createElement('section',{role:'status'},React.createElement('h1',null,'Project unavailable'),React.createElement('p',null,'Check your access and open an available Project.')):editing?React.createElement(DraftEditor,{key:epoch,receipt:bootstrap.receipt,actorUserId:bootstrap.actorId,onBack:()=>{window.duplicationLeft=true},onHistory:()=>{window.duplicationHistory=true},onAccessLost:()=>{window.duplicationDenied=true;setDenied(true)}}):null;return React.createElement(React.Fragment,null,bootstrap.lifecycle&&React.createElement('nav',{'aria-label':'Controlled editor lifetime fixture'},React.createElement('button',{onClick:()=>setEditing(false)},'Leave test editor'),React.createElement('button',{onClick:()=>{setDenied(false);setEpoch(value=>value+1);setEditing(true)}},'Reopen test editor')),editor)}
 createRoot(document.getElementById('root')).render(React.createElement(MountedEditor));`);
     const result = await Bun.build({ entrypoints: [entry], target: 'browser', define: { 'process.env.NODE_ENV': '"development"' } });
     if (!result.success)
@@ -205,7 +208,7 @@ async function setup(label: string) {
     const stepParagraph = new Y.XmlElement("paragraph"), stepText = new Y.XmlText();
     stepText.insert(0, " Rich saved Step prose ", { italic: {} }); stepParagraph.insert(0, [stepText]);
     stepBody.delete(0, stepBody.length); stepBody.insert(0, [stepParagraph]);
-    step.set("crop", { x: .1, y: .1, width: .8, height: .8 }); 
+    step.set("crop", { x: .1, y: .1, width: .8, height: .8 });
     (step.get("annotations") as Y.Array<unknown>).push([{ id: createId(), type: "box", x: .1, y: .1, width: .2, height: .2, label: " Saved Box " }, {id:createId(),type:"arrow",x:.2,y:.2,endX:.7,endY:.6,label:" Saved Arrow " }]);
     for (const kind of ["text", "tip", "alert", "header", "divider", "gif"] as const) {
       const id = createId();
@@ -403,6 +406,7 @@ async function waitFailedImageAuthority(s: Awaited<ReturnType<typeof setup>>, st
 async function failureEvidence(phase: string) {
  await browser('screenshot', `${evidence}/${phase}-failure.png`);
  await Bun.write(`${evidence}/${phase}-failure.snapshot.txt`, await browser('snapshot'));
+ await Bun.write(`${evidence}/${phase}-failure-focus.json`,JSON.stringify(await evaluate("(()=>{const e=document.activeElement;return {html:e?.outerHTML.slice(0,1200),disabled:e?.disabled,inert:!!e?.closest('[inert]'),rect:e?.getBoundingClientRect().toJSON()}})()")));
 }
 nativeTest('a real missing owned original retains review without writes and native Retry repairs duplication', async () => {
  const s = await setup('duplicate-repair-125'), peer = connect(s.peer.client, s.id);
@@ -483,7 +487,8 @@ nativeTest('Document metadata follows Draft details and retained proposals survi
   expect(await conserved(s.id, s.projectId)).toEqual(before);
   await selectSource(source); expect(await evaluate(noMetadataForm)).toBe(true);
   await browser('wait', '--text', 'Unapplied metadata · Not saved');
-  expect(await evaluate("Array.from(document.querySelectorAll('button')).find(button=>button.textContent.trim()==='Document history').disabled")).toBe(true);
+  await click('More Document actions');await browser('wait','--fn',"document.querySelector('[role=menuitem]')!==null");
+  expect(await evaluate("Array.from(document.querySelectorAll('[role=menuitem]')).find(item=>item.textContent.trim()==='Document history').getAttribute('aria-disabled')")).toBe('true');await browser('press','Escape');
   await capture('metadata-step-proposal');
   await reviewByKeyboard(); await capture('metadata-details-proposal');
   await browser('set', 'viewport', '390', '844'); await selectSource(source);
@@ -573,7 +578,7 @@ nativeTest('Document header actions fit both widths and healthy editors omit Rec
    expect(header.text).toContain('No other editors connected');expect(header.actions).toContain('Undo');expect(header.actions).toContain('Redo');
    expect(header.rect.height<= (width===1280?260:420)).toBe(true);
    await Bun.write(`${evidence}/document-header-132-${label}-layout.json`,JSON.stringify(header));
-   const names = ['Back to saved Draft', 'Document history', 'Preview Document', 'Review & publish', 'Share Document'];
+   const names = ['Back to saved Draft', 'More', 'Preview Document', 'Review & publish', 'Share Document'];
    for(const name of names)expect(header.actions).toContain(name);
    const bounds = await evaluate(`Array.from(document.querySelectorAll('button')).filter(button=>${JSON.stringify(names)}.includes(button.textContent.trim())).map(button=>({name:button.textContent.trim(),rect:button.getBoundingClientRect().toJSON()}))`);
    expect(bounds).toHaveLength(5);
@@ -583,14 +588,17 @@ nativeTest('Document header actions fit both widths and healthy editors omit Rec
     expect(a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top).toBe(true);
    }
    expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
-   const line=(await browser('snapshot','-i')).split('\n').find(value=>value.includes('button "Back to saved Draft"'));
-   const ref=line?.match(/\bref=(\w+)/)?.[1]; if(!ref)throw Error('Current header Back control is unavailable');
-   await browser('focus',`@${ref}`); await browser('press','Tab');
-   expect(await evaluate('document.activeElement.textContent.trim()')).toBe('Document history');
-   expect(await evaluate("(()=>{const rect=document.activeElement.getBoundingClientRect();return rect.width>0&&rect.height>0&&rect.left>=0&&rect.right<=innerWidth&&rect.top>=0&&rect.bottom<=innerHeight})()")).toBe(true);
+   const line=(await browser('snapshot','-i')).split('\n').find(value=>value.includes('button "More Document actions"'));
+   const ref=line?.match(/\bref=(\w+)/)?.[1]; if(!ref)throw Error('Current header More control is unavailable');
+   await browser('focus',`@${ref}`);await browser('press','Enter');await browser('wait','--fn',"document.querySelector('[role=menu][aria-label=\"Document actions\"]')!==null");
+   await browser('press','Escape');await browser('wait','--fn',"!document.querySelector('[role=menu]')");
+   expect(await evaluate("document.activeElement.getAttribute('aria-label')")).toBe('More Document actions');
+   expect(await evaluate("(()=>{const rect=document.activeElement.getBoundingClientRect();return rect.width>0&&rect.height>=44&&rect.left>=0&&rect.right<=innerWidth&&rect.top>=0&&rect.bottom<=innerHeight})()")).toBe(true);
+   await browser('press','Enter');await browser('wait','--fn',"document.querySelector('[role=menuitem]')!==null");await browser('press','Home');await browser('press','Enter');
+   expect(await evaluate('window.duplicationHistory')).toBe(true);expect(await conserved(s.id,s.projectId)).toEqual(before);
    await browser('screenshot',`${evidence}/document-header-127-${label}-viewport.png`);
   }
-  await browser('press','Enter'); expect(await evaluate('window.duplicationHistory')).toBe(true);
+
   await selectSource((await durable(s.id)).draft.sections[0]!.blocks[0]!);
   expect(await evaluate("!Array.from(document.querySelectorAll('button')).some(button=>button.textContent.trim()==='Reconnect & check')")).toBe(true);
   expect(await evaluate("document.querySelector('.draft-editor h1').textContent")).toBe((await durable(s.id)).draft.title);
@@ -618,6 +626,24 @@ nativeTest('Document header actions fit both widths and healthy editors omit Rec
   expect(await evaluate("(()=>{const rect=document.activeElement.getBoundingClientRect();return rect.width>0&&rect.height>0&&rect.left>=0&&rect.right<=innerWidth&&rect.top>=0&&rect.bottom<=innerHeight})()")).toBe(true);
   expect(await conserved(s.id,s.projectId)).toEqual(before);
   await browser('scroll', 'up', '10000'); await browser('screenshot',`${evidence}/document-header-127-reconnected-narrow.png`);
+  const project=(await fixture.request(`/api/projects/${s.projectId}`,s.actor.client)).data.project;
+  mount={receipt:(await fixture.request(`/api/contents/${s.id}`,s.actor.client)).data,actorId:s.actor.userId,cookie:s.actor.client.cookie,manage:project};
+  await browser('open',`${server.url.origin}/mount`);await saved();const lifecycleBase=await repairPin129(s.id,s.projectId);
+  for(const width of [1280,390])for(const action of ['Duplicate saved Document','Delete Document'])for(const cancel of ['Cancel','Escape']){
+   await browser('set','viewport',String(width),width===390?'844':'800');await browser('scroll','up','10000');await click('More Document actions');
+   await browser('wait','--fn',`Array.from(document.querySelectorAll('[role=menuitem]')).some(item=>item.textContent.trim()===${JSON.stringify(action)})`);
+   await browser('screenshot',`${evidence}/document-more-133-${width}-${action.startsWith('Duplicate')?'duplicate':'delete'}-menu.png`);
+   await browser('snapshot','-i');await browser('find','role','menuitem','click','--name',action,'--exact');await browser('wait','--fn',"document.querySelector('[role=dialog]')!==null&&!document.querySelector('[role=menu]')");
+   await browser('wait','--fn',"document.activeElement.closest('[role=dialog]')!==null");
+   expect(await evaluate("document.querySelectorAll('[role=dialog]').length===1&&document.activeElement.closest('[role=dialog]')!==null")).toBe(true);
+   if(cancel==='Cancel')await browser('wait','--fn',"Array.from(document.querySelectorAll('[role=dialog] button')).some(button=>button.textContent.trim()==='Cancel'&&!button.disabled)");
+   await browser('screenshot',`${evidence}/document-more-133-${width}-${action.startsWith('Duplicate')?'duplicate':'delete'}-dialog.png`);
+   await Bun.write(`${evidence}/document-more-133-${width}-${action.startsWith('Duplicate')?'duplicate':'delete'}-dialog-focus.json`,JSON.stringify(await evaluate("({html:document.activeElement.outerHTML.slice(0,1200),insideDialog:!!document.activeElement.closest('[role=dialog]')})")));
+   if(cancel==='Escape')await browser('press','Escape');else await click('Cancel',true);
+   await browser('wait','--fn',"!document.querySelector('[role=dialog],[role=menu]')&&document.activeElement.getAttribute('aria-label')==='More Document actions'");
+   expect(await evaluate("(()=>{const e=document.activeElement,r=e.getBoundingClientRect();return e.isConnected&&!e.disabled&&r.height>=44&&r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight&&!!document.querySelector('[aria-label=\"Document canvas\"]')})()")).toBe(true);
+   expect(await repairPin129(s.id,s.projectId)).toEqual(lifecycleBase);await browser('screenshot',`${evidence}/document-more-133-${width}-${action.startsWith('Duplicate')?'duplicate':'delete'}-${cancel.toLowerCase()}.png`);
+  }
   expect(await readFile(s.image.path)).toEqual(s.image.bytes); expect(await readFile(s.gif.path)).toEqual(s.gif.bytes);
  } catch(error) { await failureEvidence('document-header-127'); throw error; }
  finally { if(serviceStopped) await restoreService(); }
