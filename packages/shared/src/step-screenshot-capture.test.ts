@@ -1,11 +1,23 @@
 import { expect, test } from 'bun:test';
 import { validateStepScreenshotCaptureTarget, validateStepScreenshotCaptureHint, parseStepScreenshotCaptureHint,
-  validateStepScreenshotCaptureReturn, parseStepScreenshotCaptureReturn, type StepScreenshotCaptureHint } from './step-screenshot-capture';
+  validateStepScreenshotCaptureReturn, parseStepScreenshotCaptureReturn, validateStepScreenshotCaptureAttachmentDestination, type StepScreenshotCaptureHint } from './step-screenshot-capture';
 const projectId = '01K6M000000000000000000001', contentId = '01K6M000000000000000000002', stepId = '01K6M000000000000000000003';
 const actorUserId = '01K6M000000000000000000004', organizationId = '01K6M000000000000000000005', origin = 'https://ossie.example';
 const scope = { origin, projectId, actorUserId, organizationId, contentId };
 const returnScope = { origin, projectId, contentId, stepId };
 const captureOperationId = 'aab876ae-e374-4c0c-9459-59e9c301b84d';
+test('attachment destination copies only the original UUID and a valid asset identifier', () => {
+  const input = {attachmentAssetId:stepId,captureOperationId};
+  const checked=validateStepScreenshotCaptureAttachmentDestination(input,captureOperationId)!;
+  expect(checked).toEqual(input);expect(checked).not.toBe(input);
+  input.attachmentAssetId=actorUserId;expect(checked.attachmentAssetId).toBe(stepId);
+  let getters=0;
+  for(const value of [{attachmentAssetId:stepId,captureOperationId:'invalid'}, {attachmentAssetId:'invalid',captureOperationId},
+    {attachmentAssetId:stepId,captureOperationId,target:{}}, Object.create(input),
+    Object.defineProperty({...input},'attachmentAssetId',{enumerable:true,get(){getters++;return stepId;}})])
+    expect(validateStepScreenshotCaptureAttachmentDestination(value,captureOperationId)).toBeNull();
+  expect(getters).toBe(0);
+});
 const returned = () => ({ projectId, contentId, stepId, captureOperationId });
 const returnUrl = () => `${origin}/projects/${projectId}?view=documents&contentId=${contentId}&stepId=${stepId}&captureOperationId=${captureOperationId}`;
 const hint = (): StepScreenshotCaptureHint => ({ version: 1, origin, projectId, actorUserId, organizationId,

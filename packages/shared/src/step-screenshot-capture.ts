@@ -3,6 +3,7 @@ export type StepScreenshotCaptureHint = { version: 1; origin: string; projectId:
 export type StepScreenshotCaptureScope = { origin: string; projectId: string; actorUserId: string; organizationId: string; contentId?: string };
 export type StepScreenshotCaptureReturn = { projectId: string; contentId: string; stepId: string; captureOperationId: string };
 export type StepScreenshotCaptureReturnScope = { origin: string; projectId: string; contentId: string; stepId: string };
+export type StepScreenshotCaptureAttachmentDestination = { attachmentAssetId: string; captureOperationId: string };
 export const STEP_SCREENSHOT_CAPTURE_HINT_ATTRIBUTE = 'data-ossie-step-screenshot-capture-hint';
 const id = (value: unknown): value is string => typeof value === 'string' && /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/.test(value);
 const uuid = (value: unknown): value is string => typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
@@ -81,6 +82,15 @@ export function parseStepScreenshotCaptureReturn(value: unknown, expected: StepS
       stepId: url.searchParams.get('stepId'), captureOperationId: url.searchParams.get('captureOperationId') }, expected);
     if (!checked || value !== `${expected.origin}/projects/${checked.projectId}?view=documents&contentId=${checked.contentId}&stepId=${checked.stepId}&captureOperationId=${checked.captureOperationId}`) return null;
     return checked;
+  } catch { return null; }
+}
+/** Cookie-authorized mapping only; subsequent attachment review independently
+ * verifies the original receipt, target, image and current author authority. */
+export function validateStepScreenshotCaptureAttachmentDestination(value: unknown, operationId: string): StepScreenshotCaptureAttachmentDestination | null {
+  try {
+    if (!uuid(operationId) || !plainData(value, ['attachmentAssetId', 'captureOperationId'])
+      || !id(value.attachmentAssetId) || value.captureOperationId !== operationId) return null;
+    return { attachmentAssetId: value.attachmentAssetId, captureOperationId: operationId };
   } catch { return null; }
 }
 

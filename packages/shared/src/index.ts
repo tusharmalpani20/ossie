@@ -179,4 +179,5 @@ export { STEP_SCREENSHOT_CAPTURE_HINT_ATTRIBUTE, validateStepScreenshotCaptureTa
   parseStepScreenshotCaptureHint, validateStepScreenshotCaptureReturn, parseStepScreenshotCaptureReturn,
   type StepScreenshotCaptureTarget, type StepScreenshotCaptureHint, type StepScreenshotCaptureScope,
   type StepScreenshotCaptureReturn, type StepScreenshotCaptureReturnScope, validateStepScreenshotCaptureOperation,
-  type StepScreenshotCaptureOperation, type StepScreenshotCaptureOperationScope } from './step-screenshot-capture';
+  type StepScreenshotCaptureOperation, type StepScreenshotCaptureOperationScope,
+  validateStepScreenshotCaptureAttachmentDestination, type StepScreenshotCaptureAttachmentDestination } from './step-screenshot-capture';
