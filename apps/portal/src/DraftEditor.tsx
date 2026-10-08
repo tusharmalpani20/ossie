@@ -17,7 +17,7 @@ import { useDraftBlockDeletions } from "./useDraftBlockDeletions";
 import { DraftSelectedBodyEditor } from "./DraftSelectedBodyEditor";
 import { DraftSelectedBlockPreview } from "./DraftSelectedBlockPreview";
 import { useDraftGifCreation } from "./useDraftGifCreation";
-import { api, ApiError } from "./api";
+import { useDocumentMediaFailure } from "./useDocumentMediaFailure";
 import { navigate } from "./navigation";
 import { useDraftDividerCreation } from "./useDraftDividerCreation";
 import { DocumentInsertionActions } from "./DocumentInsertionActions";
@@ -73,6 +73,7 @@ function DocumentDraftEditor({
   onHistory, onDelete, onDuplicate, lifecycleOpen = false,
 }: DraftEditorProps) {
   const collaboration = useDraftCollaboration(receipt, onAccessLost, actorUserId);
+  const mediaFailure = useDocumentMediaFailure({ actorUserId, content: receipt.content, onAccessLost });
   const source = useDraftStepSource(collaboration);
   const metadata = useDraftMetadata(collaboration, { scopeKey: `${actorUserId}:${receipt.content.projectId}` });
   const cover = useDraftCover(collaboration, { scopeKey: `${actorUserId}:${receipt.content.projectId}` });
@@ -220,15 +221,6 @@ function DocumentDraftEditor({
     check: collaboration.checkDivider, review: collaboration.reviewDivider,
     onSelect: setSelected, onNotice: setSectionNotice,
   });
-  async function mediaFailure(reason: unknown) {
-    if (reason instanceof ApiError && reason.status === 401) { onAccessLost(); return true; }
-    try { await api<ContentReceipt>(`/api/contents/${receipt.content.id}`); }
-    catch (authority) {
-      if (authority instanceof ApiError && [401, 403, 404, 410].includes(authority.status)) { onAccessLost(); return true; }
-      throw authority;
-    }
-    return false;
-  }
   const gifCreation = useDraftGifCreation({
     draft: documentDraft, activeId: active?.id, state: collaboration.gif,
     stale: collaboration.stale, create: collaboration.createGif,
