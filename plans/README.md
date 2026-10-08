@@ -608,3 +608,10 @@ existing Document/Demo title fields. Actual full-App keyboard focus and narrow
 navigation clearance pass, with conserved data, affected Demo/Document checks,
 required check and exact cleanup/main72/lease0. Global footer focus, full design,
 mixed Crop, installed capture and supported release remain. Goal stays active.
+
+[Plan139](139-workspace-footer-scroll-clearance.md) fixes the reproduced native
+narrow picker overlap with shared footer scroll clearance. Actual focus/Tab/
+pointer/Escape pass at390/320; final App7/265 passes after removing earlier wheel
+workarounds. Required check, exact cleanup/main72/lease0 and inspected Doop/runtime
+evidence pass. Broader fields/themes/devices/design, mixed Crop, installed capture
+and supported release remain; local focused commits retain the full active goal.

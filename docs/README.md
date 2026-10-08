@@ -69,3 +69,14 @@ confirm main 72/latest072, zero leases and no fixture schemas. Actual menu/focus
 captures were inspected against Doop. General fixed-footer focus clearance, full
 design/themes/devices, mixed Crop, installed capture and supported release remain.
 All commits are local and the whole goal stays active.
+
+
+[Slice139](../plans/139-workspace-footer-scroll-clearance.md) fixes native narrow
+scrolling behind the fixed workspace navigation in `a7d7c10`. Actual 390/320 focus,
+ShiftTab/Tab, pointer activation and Escape return now expose the Chapter/Screen
+picker; prior Preview/Menu/Rename scrolling workarounds are removed. Final App
+7/265 and required check pass, with conserved saved data and exact cleanup/main
+72/latest072/lease0/no fixture schemas. Root inspected failure and final captures
+against Doop. All-field, theme/device/zoom/safe-area acceptance, complete design,
+mixed Crop, installed capture and supported release remain. Commits are local;
+the whole goal remains active.
