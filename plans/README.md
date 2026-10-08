@@ -615,3 +615,9 @@ pointer/Escape pass at390/320; final App7/265 passes after removing earlier whee
 workarounds. Required check, exact cleanup/main72/lease0 and inspected Doop/runtime
 evidence pass. Broader fields/themes/devices/design, mixed Crop, installed capture
 and supported release remain; local focused commits retain the full active goal.
+
+[Plan140](140-demo-narrow-inspector.md) is in progress. The reviewed destination
+state prerequisite and native invalid-URL/Cancel regression are locally verified,
+with required checks and exact cleanup/main72/lease0. The actual narrow sheet,
+close/reopen and resize/local-state proof remain required; preparation does not
+establish the UI. The complete application goal continues.

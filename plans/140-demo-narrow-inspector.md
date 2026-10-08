@@ -46,6 +46,28 @@ atomic persistence. Required check, affected native regressions, root screenshot
 QA against Doop, exact cleanup/main observer and small local commits. Preserve
 unrelated user edits and prior external/installed-extension permission boundaries.
 
-Status: in progress, starting with state ownership prerequisite. The full sheet
+Status: in progress. State ownership prerequisite is implemented in160da34,
+with its verified native regression in3562b20,
+separate from the still-unimplemented sheet. Reviewer confirms extraction retains
+all prior prepare/apply/cancel, connection/stale/unknown guards and validation/ref
+focus, while placing onDirty lifetime above the future view. Required checks23501
+and final54106 pass with existing chunk-size warnings. Actual desktop native
+43163 passes1/10: literal invalid URL, Preview dirty guard, reviewed Apply error
+and actual field focus, Cancel restoring Finish/readiness, unchanged exact
+SQL/history/Audit/media/originals/Publications/Links/analytics. This guards current
+wiring, not future view-disposal behavior. Earlier27405/45523 fixture failures
+were corrected by waiting actual enabled controls and filling the unambiguous
+textbox; radio and textbox share the External URL label. Assertions stayed intact.
+
+Logs: /tmp/ossie-demo-destination-owner-140-{native,ready,textbox}.log,
+/tmp/ossie-demo-inspector-140-owner-{check,final-check,main}.log. Root inspected
+actual invalid destination focus screenshot under
+/tmp/ossie-app-shell-1ec95a8e-destination-owner140-*.png/JSON. All native handles
+are terminal and exact-cleaned; main observer confirms72/latest072, lease0 and no
+owned fixture schemas. Prepared sheet acceptance changes remain unstaged until
+their actual implementation passes. Closed subtree/width-crossing/body/Link/IME
+proof is still required as described above. No push/deployment is claimed.
+
+The full sheet
 and its acceptance remain required; do not call preparation shipped UI. Mixed
 Crop, complete themes/devices/design, installed capture and release remain.

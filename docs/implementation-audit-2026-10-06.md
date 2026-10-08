@@ -393,3 +393,13 @@ picker; prior Preview/Menu/Rename scrolling workarounds are removed. Final App
 against Doop. All-field, theme/device/zoom/safe-area acceptance, complete design,
 mixed Crop, installed capture and supported release remain. Commits are local;
 the whole goal remains active.
+
+
+[Slice140](../plans/140-demo-narrow-inspector.md) is in progress: `160da34` moves
+Guide destination proposal/review ownership above the future responsive inspector;
+`3562b20` verifies current native invalid-URL correction, dirty guard and Cancel
+without saved writes. Required checks and exact cleanup/main72/latest072/lease0
+pass. Root inspected actual validation focus. The Demo sheet is still required
+and not implemented; close/reopen, resize and local editor-state retention must
+pass before that UI is accepted. Complete design/themes/devices, mixed Crop,
+installed capture and supported release remain. The full goal remains active.
