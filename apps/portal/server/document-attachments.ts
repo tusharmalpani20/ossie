@@ -1,3 +1,4 @@
+import { resolveStepScreenshotCaptureAttachment } from './step-screenshot-capture-attachment';
 import type { SQL, TransactionSQL } from "bun";
 import * as Y from "yjs";
 import { replacementState, removalState, canonicalAttachmentBaseline, canonicalAttachmentProposal, canonicalAttachmentState, editDraftLabel, type DocumentAttachmentProposal, type DocumentAttachmentOperation, type DocumentAttachmentStep, type DocumentDraft } from "@ossie/shared";
@@ -9,9 +10,7 @@ import { documentStep, retainedStep, screenshotAuthority, screenshotCurrent, scr
 import type { MediaStorage } from "./media-storage";
 export function attachmentProposal(contentId: string, body: Record<string, unknown>): DocumentAttachmentProposal {
     try {
-        // The shared one-shot grammar is prepared, but capture attachment awaits
-        // trusted receipt resolution and its causal fence in this transaction.
-        if (Object.hasOwn(body, "contentId") || Object.hasOwn(body, "captureOperationId"))
+        if (Object.hasOwn(body, "contentId"))
             throw new Error("Untrusted scope");
         const { contentId: _id, ...proposal } = JSON.parse(canonicalAttachmentProposal({ contentId, ...body } as DocumentAttachmentProposal & {
             contentId: string;
@@ -58,15 +57,20 @@ function emptyBaseline(target: DocumentAttachmentStep) {
     return { assetId: null as null, annotations: [] as [
         ], altText: target.altText, decorative: false as false };
 }
-export async function reviewDocumentAttachment(db: SQL, storage: MediaStorage, auth: Session, id: string, stepId: string, generation: number, attachmentAssetId: string, assertOwner: () => Promise<void>) {
+export async function reviewDocumentAttachment(db: SQL, storage: MediaStorage, auth: Session, id: string, stepId: string, generation: number, attachmentAssetId: string, assertOwner: () => Promise<void>, capture?: { operationId: string; origin?: string }) {
     return authenticatedMutation(db, auth, async (tx) => {
         const row = await screenshotAuthority(tx, auth, id), saved = screenshotCurrent(row, id);
         if (row.generation !== generation)
             throw new ApiError(409, "This Draft changed generation. Reopen its current saved state.");
         const target = emptyStep(saved.draft, stepId);
+        if (capture) await resolveStepScreenshotCaptureAttachment(tx, auth, {
+            organizationId: row.organization_id, projectId: row.project_id, contentId: id,
+            generation, stepId, attachmentAssetId,
+        }, capture.operationId, capture.origin);
         const attachment = await verifiedLibraryScreenshot(tx, storage, row.project_id, attachmentAssetId);
         await finish(tx, auth, assertOwner);
         return { content: saved.content, step: target, attachment,
+            ...(capture ? { captureOperationId: capture.operationId } : {}),
             baselineDigest: annotationDigest(canonicalAttachmentBaseline(emptyBaseline(target))) };
     });
 }
@@ -84,7 +88,7 @@ export async function readDocumentAttachment(db: SQL, auth: Session, id: string,
         return { operation: prior ? receipt(prior) : null, ...saved };
     });
 }
-export async function commitDocumentAttachment(db: SQL, storage: MediaStorage, auth: Session, id: string, operationId: string, proposal: DocumentAttachmentProposal, roomRevision: number | null, assertOwner: () => Promise<void>) {
+export async function commitDocumentAttachment(db: SQL, storage: MediaStorage, auth: Session, id: string, operationId: string, proposal: DocumentAttachmentProposal, roomRevision: number | null, assertOwner: () => Promise<void>, origin?: string) {
     return authenticatedMutation(db, auth, async (tx) => {
         await tx `SELECT pg_advisory_xact_lock(hashtextextended(${`${auth.user_id}:document-attachment:${operationId}`},0))`;
         const row = await screenshotAuthority(tx, auth, id), prior = await operation(tx, auth, operationId);
@@ -104,6 +108,10 @@ export async function commitDocumentAttachment(db: SQL, storage: MediaStorage, a
         const target = emptyStep(previous.draft, proposal.stepId);
         if (target.assetId !== proposal.assetId || annotationDigest(canonicalAttachmentBaseline(emptyBaseline(target))) !== proposal.baselineDigest)
             throw new ApiError(409, "This Step's screenshot, annotations, viewport or description changed. Review its current saved state.");
+        if (proposal.captureOperationId !== undefined) await resolveStepScreenshotCaptureAttachment(tx, auth, {
+            organizationId: row.organization_id, projectId: row.project_id, contentId: id,
+            generation: proposal.generation, stepId: proposal.stepId, attachmentAssetId: proposal.attachmentAssetId,
+        }, proposal.captureOperationId, origin);
         await verifiedLibraryScreenshot(tx, storage, row.project_id, proposal.attachmentAssetId);
         const assetId = proposal.attachmentAssetId;
         const doc = new Y.Doc();

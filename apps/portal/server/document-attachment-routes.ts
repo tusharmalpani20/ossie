@@ -4,8 +4,8 @@ import { moveGeneration, moveOperationId } from "./document-moves";
 import { attachmentProposal } from "./document-attachments";
 import type { createCollaboration } from "./collaboration";
 export type DocumentAttachmentService = Pick<Awaited<ReturnType<typeof createCollaboration>>, "moveRequest" | "reviewAttachment" | "readAttachment" | "attachScreenshot">;
-function query(url: URL, keys: string[]) {
-    if ([...url.searchParams.keys()].some(key => !keys.includes(key)) || keys.some(key => url.searchParams.getAll(key).length !== 1))
+function query(url: URL, keys: string[], optional: string[] = []) {
+    if ([...url.searchParams.keys()].some(key => !keys.includes(key) && !optional.includes(key)) || keys.some(key => url.searchParams.getAll(key).length !== 1) || optional.some(key => url.searchParams.getAll(key).length > 1))
         throw new ApiError(422, "Check the exact attachment proposal.");
 }
 function generation(url: URL) {
@@ -24,11 +24,12 @@ export async function documentAttachmentRoutes(request: Request, auth: Session |
     if (review) {
         if (request.method !== "GET")
             throw new ApiError(405, "Use GET to review screenshot attachments.");
-        query(url, ["generation", "attachmentAssetId"]);
+        query(url, ["generation", "attachmentAssetId"], ["captureOperationId"]);
+        const captureOperationId = url.searchParams.has("captureOperationId") ? moveOperationId(url.searchParams.get("captureOperationId")!) : undefined;
         const stepId = requiredDraftId(review[2]!), gen = generation(url), attachmentAssetId = requiredDraftId(url.searchParams.get("attachmentAssetId")!);
         if (!service)
             throw new ApiError(503, "Attachment editing is temporarily unavailable.");
-        const result = await service.moveRequest(auth, id, () => service.reviewAttachment(auth, id, stepId, gen, attachmentAssetId));
+        const result = await service.moveRequest(auth, id, () => service.reviewAttachment(auth, id, stepId, gen, attachmentAssetId, captureOperationId));
         return Response.json(result, { headers: { "Cache-Control": "no-store" } });
     }
     const operationId = moveOperationId(action![2]);

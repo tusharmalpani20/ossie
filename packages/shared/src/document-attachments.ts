@@ -15,6 +15,7 @@ export type DocumentAttachmentStep = {
     decorative: false;
 };
 export type DocumentAttachmentReview = {
+    captureOperationId?: string;
     content: DocumentHistoryContext;
     step: DocumentAttachmentStep;
     baselineDigest: string;

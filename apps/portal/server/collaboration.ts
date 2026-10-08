@@ -733,8 +733,8 @@ export async function createCollaboration(db: SQL, origin?: string, storageOptio
       return mutateScreenshotRoom(auth, contentId, proposal.generation, revision =>
         commitDocumentRemoval(db, auth, contentId, operationId, proposal, revision, () => lease!.check()));
     },
-    async reviewAttachment(auth: Session, contentId: string, stepId: string, generation: number, attachmentAssetId: string) {
-      return inRoom(`draft:${contentId}:${generation}`, () => reviewDocumentAttachment(db, storage, auth, contentId, stepId, generation, attachmentAssetId, () => lease!.check()));
+    async reviewAttachment(auth: Session, contentId: string, stepId: string, generation: number, attachmentAssetId: string, captureOperationId?: string) {
+      return inRoom(`draft:${contentId}:${generation}`, () => reviewDocumentAttachment(db, storage, auth, contentId, stepId, generation, attachmentAssetId, () => lease!.check(), captureOperationId === undefined ? undefined : { operationId: captureOperationId, origin }));
     },
     prepareStepScreenshotCapture(auth: Session, projectId: string, contentId: string, generation: number, stepId: string, signal: AbortSignal) {
       captureReadNotAborted(signal);
@@ -750,7 +750,7 @@ export async function createCollaboration(db: SQL, origin?: string, storageOptio
     },
     async attachScreenshot(auth: Session, contentId: string, operationId: string, proposal: DocumentAttachmentProposal) {
       return mutateScreenshotRoom(auth, contentId, proposal.generation, revision =>
-        commitDocumentAttachment(db, storage, auth, contentId, operationId, proposal, revision, () => lease!.check()));
+        commitDocumentAttachment(db, storage, auth, contentId, operationId, proposal, revision, () => lease!.check(), origin));
     },
     async reviewRestore(auth: Session, contentId: string, historyId: string) {
       const current = (await db`SELECT generation FROM contents WHERE id=${contentId}`)[0];
