@@ -2,6 +2,22 @@
 
 Updated 2026-10-08. Specifications and Doop frames remain targets unless listed here with runtime evidence.
 
+## Compact Workspace shell — slice118
+
+[Plan118](../plans/118-compact-workspace-shell.md) records the compact branded
+header, desktop rail, narrow bottom navigation and searchable Workspace menu.
+Existing shared controls/theme tokens and Organization/session/editor guards
+remain central. A real double-guard defect is corrected: an accepted dirty
+Appearance switch now leaves for Projects before its single session write.
+Root actual App/SQL/browser4/266, creation/recovery3/107 and required workspace
+checks pass. Normal session
+refresh retires an open removed-Organization menu while preserving other
+authorized Organizations. Desktop/390/320 and six scoped theme checks pass,
+with zero axe violations and six retained narrow subtitle contrast incompletes
+supplemented by opaque/visible11.49–16.71:1 checks. Shared narrow sheet and
+collection-body differences, native zoom/touch and broader acceptance remain
+qualified. Main72/lease0 and owned cleanup are verified; all commits are local.
+
 ## Capture True Redaction — slice111
 
 Source-bound canonical proposals and strict receipt validation are implemented.

@@ -461,3 +461,11 @@ ownership, retained data, absent failed edit and fresh-owner socket persistence.
 All owned cluster/media/password/listener resources retire, main72/lease0 remains.
 Network-blackhole, disk-full, migration rollback and broader release/UI/Crop gates
 remain separate; no automatic lease revival or operator UI is added.
+
+[Plan118](118-compact-workspace-shell.md) implements the compact Workspace
+header/rail/bottom navigation and shared searchable menu, retaining guarded
+actions and role/context boundaries. Root actual4/266, creation regression
+3/107 and required workspace checks pass. A double Appearance guard and closed invalid controls reference
+are corrected. Settled desktop/narrow/six-theme scoped checks retain qualified
+subtitle contrast incompletes; owned cleanup and main72/lease0 pass. Broader
+collection composition, touch/zoom/Crop/installed-extension/release gates remain.
