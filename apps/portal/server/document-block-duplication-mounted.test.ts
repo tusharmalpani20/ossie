@@ -5,7 +5,7 @@ import { mkdtemp, rm, readFile, rename } from 'node:fs/promises';
 import sharp from 'sharp';
 import * as Y from 'yjs';
 import { HocuspocusProvider, HocuspocusProviderWebsocket } from '@hocuspocus/provider';
-import { createDocumentSection, decodeDraft, buildCaptureDraft, buildBlankDraft, createId, createDocumentText, createDocumentCallout, createDocumentHeader, createDocumentDivider, createDocumentGif, editDraftLabel, type DocumentDraft, type DocumentBlock } from '@ossie/shared';
+import { createDocumentSection, decodeDraft, buildCaptureDraft, buildBlankDraft, createId, createDocumentText, createDocumentCallout, createDocumentHeader, createDocumentDivider, createDocumentGif, editDraftCover, editDraftLabel, type DocumentDraft, type DocumentBlock } from '@ossie/shared';
 import { createContent } from './content-store';
 import type { Session } from './core';
 import { createHttpFixture, type Client } from './http-test-fixture';
@@ -163,8 +163,8 @@ createRoot(document.getElementById('root')).render(React.createElement(MountedEd
     if (!stylePath)
         throw new Error('Build portal before mounted acceptance.');
 }
-async function upload(projectId: string, client: Client, gif: boolean) {
-  const image = sharp({ create: { width: 80, height: 48, channels: 4, background: { r: 100, g: 20, b: 180, alpha: 1 } } });
+async function upload(projectId: string, client: Client, gif: boolean, red = 100) {
+  const image = sharp({ create: { width: 80, height: 48, channels: 4, background: { r: red, g: 20, b: 180, alpha: 1 } } });
   const bytes = await (gif ? image.gif() : image.png()).toBuffer();
   const response = await fetch(`${server.url.origin}/api/projects/${projectId}/media/uploads/${crypto.randomUUID()}?filename=original.${gif ? "gif" : "png"}`, {
     method: "POST", headers: { cookie: client.cookie, origin: server.url.origin, "content-type": gif ? "image/gif" : "image/png" }, body: bytes,
@@ -769,3 +769,82 @@ async function waitDraft128(id:string,check:(draft:DocumentDraft)=>boolean,label
  while(Date.now()<until){if(check((await durable(id)).draft))return;await Bun.sleep(20);}
  throw Error(`Timed out: ${label}`);
 }
+
+// Slice129 checks the real review-to-repair transition; missing originals are
+// displaced only after a valid saved Draft exists and restored in every exit.
+async function repairPin129(id:string,projectId:string){
+ return {...await conserved(id,projectId),project:(await fixture.db`SELECT * FROM projects WHERE id=${projectId}`)[0],
+  publications:await fixture.db`SELECT * FROM document_publications WHERE content_id=${id} ORDER BY id`,
+  operations:await fixture.db`SELECT * FROM document_publication_operations WHERE content_id=${id} ORDER BY id`,
+  links:await fixture.db`SELECT * FROM document_links WHERE content_id=${id} ORDER BY id`};
+}
+async function repairMount129(s:Awaited<ReturnType<typeof setup>>,id:string,width:number){
+ mount={receipt:(await fixture.request(`/api/contents/${id}`,s.actor.client)).data,actorId:s.actor.userId,cookie:s.actor.client.cookie};
+ await browser('set','viewport',String(width),width===390?'844':'800');await browser('open',`${server.url.origin}/mount`);await saved();
+}
+async function repairReview129(s:Awaited<ReturnType<typeof setup>>,id:string,code:string,field:string){
+ const review=await fixture.request(`/api/contents/${id}/publication-review`,s.actor.client);
+ expect(review.status).toBe(200);expect(review.data.readiness.ready).toBe(false);
+ expect(review.data.readiness.issues.some((issue:any)=>issue.code===code&&issue.location.field===field)).toBe(true);
+ await click('Review & publish');await browser('wait','--fn',"document.querySelector('[aria-label=\"Publication issues\"]')!==null");
+ const index=review.data.readiness.issues.findIndex((issue:any)=>issue.code===code&&issue.location.field===field);
+ await click(field==='cover'?'Fix Document cover':`Fix issue ${index+1}`,true);
+ await browser('wait','--fn',"document.getAnimations().every(animation=>animation.playState!=='running'||!Number.isFinite(animation.effect?.getTiming().iterations))");
+}
+async function repairFocus129(label:string,width:number,expectedDialogs:number,selector:string){
+ await browser('snapshot','-i');
+ const focus=await evaluate(`(()=>{const e=document.activeElement,r=e?.getBoundingClientRect();return {name:e?.textContent?.trim(),matches:!!e?.matches(${JSON.stringify(selector)}),enabled:!e?.disabled,dialogs:document.querySelectorAll('[role=dialog]').length,visible:!!r&&r.width>0&&r.height>=44&&r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight,rect:r?.toJSON()}})()`);
+ await Bun.write(`${evidence}/${label}-${width}-focus.json`,JSON.stringify(focus));
+ await browser('screenshot',`${evidence}/${label}-${width}.png`);expect(focus.matches).toBe(true);expect(focus.enabled).toBe(true);expect(focus.visible).toBe(true);expect(focus.dialogs).toBe(expectedDialogs);
+}
+nativeTest('publication Fix missing saved Document cover reaches its visible enabled owner at both widths',async()=>{
+ const s=await setup('publication-cover129'),cover=await upload(s.projectId,s.actor.client,false,150),doc=new Y.Doc();
+ let id:string;
+ try{
+  const state=(await fixture.db`SELECT encoded_state FROM content_drafts WHERE content_id=${s.id}`)[0].encoded_state;
+  Y.applyUpdate(doc,new Uint8Array(state));editDraftCover(doc,null,{assetId:cover.id,altText:'Literal saved cover129'},{});
+  const created=await fixture.db.begin(tx=>createContent(tx,s.auth,{id:s.projectId,organizationId:s.org},{state:Y.encodeStateAsUpdate(doc),canonical:canonical(doc) as DocumentDraft},'capture',[s.image.id,s.gif.id,cover.id]));id=created.content.id as string;
+ }finally{doc.destroy();}
+ const held=cover.path+'.held129';await rename(cover.path,held);
+ try{
+  for(const width of [1280,390]){
+   const before=await repairPin129(id,s.projectId);await repairMount129(s,id,width);await repairReview129(s,id,'media-unavailable','cover');
+   await repairFocus129('publication-cover129',width,width===390?1:0,'[data-cover-control]');
+   expect(await evaluate("document.querySelector('[aria-label=\"Draft cover\"] textarea').value")).toBe('Literal saved cover129');
+   expect(await repairPin129(id,s.projectId)).toEqual(before);
+  }
+ }catch(error){await failureEvidence('publication-cover129');throw error;}
+ finally{await rename(held,cover.path);expect(await readFile(cover.path)).toEqual(cover.bytes);}
+},30000);
+nativeTest('publication Fix missing Step original reaches visible Replace screenshot without a details sheet',async()=>{
+ const s=await setup('publication-step129'),held=s.image.path+'.held129';await rename(s.image.path,held);
+ try{
+  for(const width of [1280,390]){
+   const before=await repairPin129(s.id,s.projectId);await repairMount129(s,s.id,width);await repairReview129(s,s.id,'media-unavailable','image');
+   await repairFocus129('publication-step129',width,0,'.draft-screenshot-panel button');
+   expect(await evaluate('document.activeElement.textContent.trim()')).toBe('Replace screenshot');
+   expect(await repairPin129(s.id,s.projectId)).toEqual(before);
+  }
+ }catch(error){await failureEvidence('publication-step129');throw error;}
+ finally{await rename(held,s.image.path);expect(await readFile(s.image.path)).toEqual(s.image.bytes);}
+},30000);
+nativeTest('publication Fix empty saved Document reaches a visible first-content action',async()=>{
+ const s=await setup('publication-empty129'),samples:Array<{id:string;supporting:boolean}>=[];
+ for(const supporting of [false,true]){
+  const bootstrap=buildBlankDraft('document',supporting?'Divider only repair129':'Empty repair129',''),doc=new Y.Doc();
+  try{
+   Y.applyUpdate(doc,bootstrap.state);
+   if(supporting){const sectionId=(canonical(doc) as DocumentDraft).sections[0]!.id;createDocumentDivider(doc,createId(),{sectionId,previousBlockId:null,nextBlockId:null},{});}
+   const created=await fixture.db.begin(tx=>createContent(tx,s.auth,{id:s.projectId,organizationId:s.org},{state:Y.encodeStateAsUpdate(doc),canonical:canonical(doc) as DocumentDraft},'blank'));
+   samples.push({id:created.content.id as string,supporting});
+  }finally{doc.destroy();}
+ }
+ try{
+  for(const {id,supporting} of samples)for(const width of [1280,390]){
+   const before=await repairPin129(id,s.projectId);await repairMount129(s,id,width);await repairReview129(s,id,'content-required','sections');
+   await repairFocus129(supporting?'publication-supporting129':'publication-empty129',width,0,supporting?'[data-canvas-gap-after=""] button':'[data-first-document-text]');
+   expect(await evaluate('document.activeElement.textContent.trim()')).toBe(supporting?'Add content':'Add first Text block');
+   expect(await repairPin129(id,s.projectId)).toEqual(before);
+  }
+ }catch(error){await failureEvidence('publication-empty129');throw error;}
+},30000);
