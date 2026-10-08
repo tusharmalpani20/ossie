@@ -11,7 +11,7 @@ import { CaptureController } from '../../extension/src/capture-controller';
 import { CaptureStorage, type CaptureStorageAdapter } from '../../extension/src/capture-storage';
 import { CaptureError, type CaptureTransport } from '../../extension/src/capture-transport';
 import type { CaptureScope, PendingCaptureAction, ServerCaptureReceipt } from '../../extension/src/capture-types';
-import { buildCaptureDraft, decodeDraft } from '@ossie/shared';
+import { buildCaptureDraft, decodeDraft, validateRecentContents } from '@ossie/shared';
 import { createContent } from './content-store';
 import { createHttpFixture } from './http-test-fixture';
 import { createApi } from './api';
@@ -24,6 +24,8 @@ import { cleanupMediaFiles, mediaStorageConfig } from './media-storage';
 // through production CaptureStorage before their first submission.
 const enabled = Bun.env.OSSIE_CAPTURE_CAPACITY_ACCEPTANCE === '1';
 const native = enabled ? test : test.skip;
+const fullShell = Bun.env.OSSIE_CAPTURE_FULL_SHELL_ACCEPTANCE === '1';
+const recentReads: Array<{ status: number; projectId: string }> = [];
 const session = `ossie-capture-capacity154-${crypto.randomUUID().slice(0, 8)}`;
 let storage: string, evidence: string, browserStarted = false;
 let fixture: ReturnType<typeof createHttpFixture>;
@@ -74,13 +76,25 @@ beforeAll(async () => {
   const dist = resolve('apps/portal/dist');
   server = Bun.serve({ hostname: '127.0.0.1', port: 0, async fetch(req) {
     const path = new URL(req.url).pathname;
-    if (path === '/__capture') return new Response(Bun.file(join(harness, 'dist/index.html')), { headers: { 'Content-Type': 'text/html' } });
+    if (['/__capture', '/popup.html', '/sidepanel.html'].includes(path)) return new Response(Bun.file(join(harness, 'dist/index.html')), { headers: { 'Content-Type': 'text/html' } });
+    if (path === '/icons/ossie-48.png') return new Response(Bun.file(resolve('apps/extension/public/icons/ossie-48.png')));
     if (path.startsWith('/harness-assets/')) return new Response(Bun.file(join(harness, 'dist', path)));
     if (path === '/__broker' && req.method === 'POST') {
       const command = await req.json();
       try {
-        if (!['captureState', 'captureCheck'].includes(command.action)) throw Error('Unexpected synthetic broker command');
-        const data = command.action === 'captureState' ? await controller.state() : await controller.check();
+        if (!command || typeof command !== 'object' || Array.isArray(command) ||
+          Object.keys(command).length !== 1 || !Object.hasOwn(command, 'action')) throw Error('Invalid synthetic broker envelope');
+        const allowed = fullShell ? ['captureState', 'captureCheck', 'refresh', 'extensionRecentContents'] : ['captureState', 'captureCheck'];
+        if (!allowed.includes(command.action)) throw Error('Unexpected synthetic broker command');
+        let data: unknown;
+        if (command.action === 'refresh') data = safeConnection();
+        else if (command.action === 'extensionRecentContents') {
+          // Real authenticated read; the same production response validator used by
+          // the broker rejects wrong-scope or private/malformed response shapes.
+          const raw = await extension(`/api/extension/projects/${project}/recent-contents`);
+          data = validateRecentContents(raw, project);
+          if (!data) throw Error('Invalid recent contents response');
+        } else data = command.action === 'captureState' ? await controller.state() : await controller.check();
         return Response.json({ ok: true, data });
       } catch (error) { return Response.json({ ok: false, status: error instanceof CaptureError ? error.status : 0, error: error instanceof Error ? error.message : 'Capture failed' }); }
     }
@@ -88,6 +102,7 @@ beforeAll(async () => {
       { headers: { 'Set-Cookie': `${owner.client.cookie}; Path=/; HttpOnly; SameSite=Lax` } });
     if (path.startsWith('/api/') || path === '/.well-known/ossie') {
       const response = await api(req);
+      if (path === `/api/extension/projects/${project}/recent-contents`) recentReads.push({ status: response.status, projectId: project });
       const action = path.match(/\/capture-sessions\/[^/]+\/actions\/([^/?]+)$/);
       if (action) transport.push({ method: req.method, operation: action[1]!, status: response.status, data: await response.clone().json() });
       return response;
@@ -181,6 +196,7 @@ async function focusControl(name: string, phase = name.replaceAll(' ', '-'), ref
   if (!ref) throw Error(`Missing native ${name}: ${snapshot}`);
   if (refocus) await browser('focus', `@${ref}`);
   const state = await evaluate(`(()=>{const b=document.activeElement,r=b.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {name:b.getAttribute('aria-label')||b.textContent.trim(),disabled:b.disabled,height:r.height,width:r.width,visible:r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth,hit:b===hit||b.contains(hit),target:hit?.outerHTML,rect:{top:r.top,bottom:r.bottom,left:r.left,right:r.right},pointerEvents:getComputedStyle(b).pointerEvents,toolbar:(()=>{const r=document.querySelector('.capture-toolbar')?.getBoundingClientRect();return r?{top:r.top,bottom:r.bottom,left:r.left,right:r.right}:null})(),scrollTop:document.querySelector('.extension-content')?.scrollTop,owner:(()=>{const o=document.querySelector('.extension-content'),r=o.getBoundingClientRect();return {scrollHeight:o.scrollHeight,clientHeight:o.clientHeight,maxScroll:o.scrollHeight-o.clientHeight,scrollPaddingBottom:getComputedStyle(o).scrollPaddingBottom,rect:{top:r.top,bottom:r.bottom},controlsHeight:document.querySelector('.capture-controls').getBoundingClientRect().height}})()}})()`);
+  if (fullShell) await shellBounds(state.rect, phase);
   await Bun.write(join(evidence, `focus-${phase}.json`), JSON.stringify(state));
   if (!state.hit || !state.visible || state.rect.bottom > state.toolbar.top - 2) {
     await shot(`failure-${phase}`);
@@ -193,6 +209,33 @@ async function focusControl(name: string, phase = name.replaceAll(' ', '-'), ref
   expect(state.rect.bottom).toBeLessThanOrEqual(state.toolbar.top - 2);
   expect(state.height).toBeGreaterThanOrEqual(44); expect(state.width).toBeGreaterThanOrEqual(44);
   await Bun.write(join(evidence, `focus-${phase}.json`), JSON.stringify(state));
+}
+async function shellBounds(control: { top: number; bottom: number }, phase: string) {
+  const bounds = await evaluate(`(()=>{
+    const rect = selector => {
+      const r = document.querySelector(selector).getBoundingClientRect();
+      return { top:r.top, bottom:r.bottom, left:r.left, right:r.right, height:r.height };
+    };
+    const change = [...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Change instance');
+    const brand = document.querySelector('.extension-brand img');
+    return { header:rect('.extension-header'), footer:rect('.extension-footer'),
+      content:rect('.extension-content'), width:innerWidth, height:innerHeight,
+      scrollWidth:document.documentElement.scrollWidth, changeDisabled:change?.disabled,
+      iconReady:brand.complete && brand.naturalWidth===48,
+      sidepanel:document.documentElement.classList.contains('extension-sidepanel'),
+      popup:document.documentElement.classList.contains('extension-action-popup') };
+  })()`);
+  await Bun.write(join(evidence, `shell-${phase}.json`), JSON.stringify(bounds, null, 2));
+  expect(bounds.changeDisabled).toBe(true);
+  expect(bounds.iconReady).toBe(true);
+  expect(bounds.scrollWidth).toBeLessThanOrEqual(bounds.width);
+  expect(bounds.header.top).toBeGreaterThanOrEqual(0);
+  expect(bounds.header.right).toBeLessThanOrEqual(bounds.width);
+  expect(bounds.footer.bottom).toBeLessThanOrEqual(bounds.height);
+  expect(bounds.footer.right).toBeLessThanOrEqual(bounds.width);
+  expect(control.top).toBeGreaterThanOrEqual(Math.max(bounds.header.bottom, bounds.content.top));
+  expect(control.bottom).toBeLessThanOrEqual(Math.min(bounds.footer.top, bounds.content.bottom));
+  expect(bounds.sidepanel || bounds.popup).toBe(true);
 }
 async function keyboard(name: string) { await focusControl(name); await browser('press', 'Enter'); }
 async function shot(name: string) {
@@ -244,12 +287,25 @@ async function prepareCapture(bytes: Uint8Array) {
   await buildHarness();
   return { pending, receipt: result.captureSession };
 }
+function safeConnection() {
+  return {
+    instance: { id: scope.instanceId, origin: scope.origin, label: scope.instanceLabel, protocolMajor: 1, capture: true },
+    user: { id: scope.actorId, name: 'capacity154-author', email: 'capacity154-author@example.test' },
+    organization: { id: org, name: scope.organizationName, slug: 'capacity154-organization', role: 'admin', internalTheme: 'ossie-pop', internalFontPair: 'ossie-pop' },
+    project: { id: project, organizationId: org, name: scope.projectName, slug: 'capacity154-project', role: 'owner' },
+    sessionExpiresAt: '2099-01-01T00:00:00.000Z', pendingSignIn: false, exchangeUnknown: false, signoutUnknown: false
+  };
+}
 async function buildHarness() {
   harness = await mkdtemp('/tmp/ossie-capture-capacity154-harness-');
   await symlink(resolve('apps/extension/node_modules'), join(harness, 'node_modules'));
   const repo = resolve('.');
   const connection = { instance: { id: scope.instanceId, origin: scope.origin }, user: { id: scope.actorId }, sessionExpiresAt: '2099-01-01T00:00:00.000Z' };
-  await Bun.write(join(harness, 'fixture.tsx'), `
+  const brokerAdapter = `window.chrome={runtime:{sendMessage:async message=>{const response=await fetch('/__broker',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(message)});return response.json();}},extension:{getViews:()=>[window]}};`;
+  // Full-shell mode uses the actual entry and its path/class selection. This
+  // synthetic message/view adapter grants no installed permission or storage.
+  await Bun.write(join(harness, 'fixture.tsx'), fullShell ? `${brokerAdapter}
+await import('${repo}/apps/extension/src/main.tsx');` : `
 import React from 'react';import {createRoot} from 'react-dom/client';
 import {CaptureControls} from '${repo}/apps/extension/src/CaptureControls.tsx';
 import '${repo}/packages/ui/src/styles/globals.css';import '${repo}/apps/extension/src/popup.css';import '${repo}/apps/extension/src/capture.css';
@@ -259,9 +315,10 @@ createRoot(document.getElementById('root')).render(<main className="extension-co
   await Bun.write(join(harness, 'index.html'), '<!doctype html><html data-ossie-theme="ossie-pop"><body><div id="root"></div><script type="module" src="/fixture.tsx"></script></body></html>');
   await build({ configFile: false, root: harness, logLevel: 'warn', plugins: [react(), tailwindcss()],
     resolve: { alias: { react: resolve('apps/extension/node_modules/react'), 'react-dom': resolve('apps/extension/node_modules/react-dom') } },
-    build: { outDir: join(harness, 'dist'), assetsDir: 'harness-assets' } });
+    build: { target: 'esnext', outDir: join(harness, 'dist'), assetsDir: 'harness-assets' } });
 }
 native('real capture Check preserves pending pixels under ENOSPC and recovers the exact action once', async () => {
+  await Bun.write(join(evidence, 'scope.json'), JSON.stringify({ slice: fullShell ? 155 : 154, fullShell, installedChrome: false, schemaPrefix: 'ossie_capture_capacity154' }));
   const s = await seed();
   const bytes = await sharp({ create: { width: 240, height: 180, channels: 4, background: '#098A76' } }).png().toBuffer();
   expect(createHash('sha256').update(bytes).digest('hex')).not.toBe(createHash('sha256').update(s.bytes).digest('hex'));
@@ -280,7 +337,17 @@ native('real capture Check preserves pending pixels under ENOSPC and recovers th
     const exhausted = await statfs(storage); expect(exhausted.bavail).toBe(0);
     await Bun.write(join(evidence, 'capacity.json'), JSON.stringify({ code, written, exhausted }, null, 2));
     await protectedBytes(s.asset, s.bytes);
-    await browser('set', 'viewport', '380', '600'); await browser('open', server.url.origin + '/__capture');
+    if (fullShell) {
+      // Read-only CSS contract at a synthetic provisional viewport. This does
+      // not claim installed Chrome's native popup bootstrap was exercised.
+      await browser('set', 'viewport', '100', '100');
+      await browser('open', server.url.origin + '/popup.html');
+      await browser('wait', '--fn', "document.documentElement.classList.contains('extension-action-popup')");
+      const bootstrap = await evaluate(`(()=>{const s=getComputedStyle(document.documentElement);return {width:s.width,minWidth:s.minWidth,height:s.height,viewport:[innerWidth,innerHeight]}})()`);
+      await Bun.write(join(evidence, 'synthetic-bootstrap-css.json'), JSON.stringify(bootstrap));
+      expect(bootstrap).toMatchObject({width:'380px',minWidth:'380px',height:'600px',viewport:[100,100]});
+    }
+    await browser('set', 'viewport', '380', '600'); await browser('open', server.url.origin + (fullShell ? '/popup.html' : '/__capture'));
     await browser('wait', '--text', 'Check capture status');
     expect(await evaluate(`Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()==='Finish & review').disabled`)).toBe(true);
     expect(await evaluate(`Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()==='Resume capture').disabled`)).toBe(true);
@@ -301,7 +368,20 @@ native('real capture Check preserves pending pixels under ENOSPC and recovers th
     const partial = (await readdir(storage)).filter(key => key !== '.owned-filler154' && !live.includes(key));
     expect(partial.length).toBeLessThanOrEqual(2); expect(partial.every(key => keys.includes(key))).toBe(true);
     await Bun.write(join(evidence, 'failed-reservations.json'), JSON.stringify({ reserved, partial }));
-    for (const [width, height] of [[380, 600], [320, 568], [320, 844]]) {
+    const surfaces: Array<[string, number, number]> = fullShell
+      ? [['popup', 380, 600], ['popup', 320, 568], ['sidepanel', 420, 800], ['sidepanel', 320, 844]]
+      : [['slot', 380, 600], ['slot', 320, 568], ['slot', 320, 844]];
+    let currentSurface = fullShell ? 'popup' : 'slot';
+    for (const [surface, width, height] of surfaces) {
+      if (surface !== currentSurface) {
+        await browser('set', 'viewport', String(width), String(height));
+        await browser('open', `${server.url.origin}/${surface}.html`);
+        await browser('wait', '--text', 'Check capture status');
+        await browser('wait', '--text', 'Protected Document154');
+        expect(recentReads.length).toBeGreaterThan(0);
+        expect(recentReads.every(row => row.status === 200 && row.projectId === project)).toBe(true);
+        currentSurface = surface;
+      }
       await focusControl('Check capture status', `before-resize-${width}-${height}`);
       await browser('set', 'viewport', String(width), String(height));
       await browser('wait', '--fn', 'document.documentElement.scrollWidth<=innerWidth');
@@ -362,5 +442,15 @@ native('real capture Check preserves pending pixels under ENOSPC and recovers th
     await Bun.write(join(evidence, 'transport.json'), JSON.stringify(transport, null, 2));
     await Bun.write(join(evidence, 'final-accounting.json'), JSON.stringify({ operation: pending.operationId, action: action.id, asset: added.id,
       projectRevisionDelta: 2, captureRevisionDelta: 2, audits: audit.map((row: {operation: string}) => row.operation), removedReservations: 2 }, null, 2));
+  } catch (error) {
+    if (browserStarted) {
+      await shot('terminal-failure').catch(() => {});
+      await Bun.write(join(evidence, 'terminal-failure.json'), JSON.stringify({
+        message: error instanceof Error ? error.message : String(error),
+        geometry: await evaluate(`({width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,classes:document.documentElement.className,focus:document.activeElement?.outerHTML})`).catch(() => null),
+        recentReads
+      }, null, 2));
+    }
+    throw error;
   } finally { await unlink(filler).catch(error => { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }); }
 }, 180_000);
