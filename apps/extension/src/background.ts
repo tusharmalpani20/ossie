@@ -1,3 +1,5 @@
+import { captureRetakeCommand, type CaptureRetakeCommand } from "./capture-retake-protocol";
+import { validateCaptureRetakeReview } from "./capture-retake";
 import { CaptureController } from "./capture-controller";
 import { CaptureStorage, CaptureStorageError, CAPTURE_STORAGE_KEY, validateCaptureRecord, sameCaptureScope } from "./capture-storage";
 import { CapturePageError } from "./capture-page";
@@ -380,6 +382,43 @@ async function redactionAction(command: RedactionCommand) {
       failure instanceof BrokerError || failure instanceof CaptureError ? failure.status : 0);
   }
 }
+async function retakeAction(command: CaptureRetakeCommand) {
+  let retireRecording: (() => void) | undefined;
+  try {
+    const original = await redactionSnapshot(), record = original.record;
+    if (!record?.serverReceipt || record.serverReceipt.id !== command.captureSessionId)
+      throw new BrokerError("This original capture is unavailable.", 409);
+    const credential = redactionAuthority(original.connection, record);
+    if (!(Date.parse(record.serverReceipt.recoveryDeadline) > Date.now()) || !['active', 'paused'].includes(record.serverReceipt.state)
+      || record.finish || record.saved || record.redaction?.pending)
+      throw new BrokerError("Resolve the original capture before Retake.", 409);
+    if (command.action === 'captureArmRetake') validateCaptureRetakeReview(command.review, record.scope.kind);
+    if (command.action === 'captureChooseRetake' && command.replacement?.includeSourceLink !== undefined && record.scope.kind !== 'document')
+      throw new BrokerError("Use the original capture review format.", 422);
+    const result = command.action === 'captureArmRetake' ? await capture.armRetake(command.captureSessionId, command.sourceActionId, command.review)
+      : command.action === 'captureCancelRetake' ? await capture.cancelRetake(command.captureSessionId)
+      : await capture.chooseRetake(command.captureSessionId, command.operationId, command.choice, command.replacement);
+    if (command.action === 'captureArmRetake' && result?.retake?.pending)
+      retireRecording = capture.retakeRecordingRetirement(record.createOperationId, command.captureSessionId, result.retake.pending.operationId);
+    const current = await redactionSnapshot(), latest = current.record;
+    if (!latest || redactionAuthority(current.connection, latest) !== credential || latest.createOperationId !== record.createOperationId
+      || latest.serverReceipt?.id !== command.captureSessionId || !sameCaptureScope(record.scope, latest.scope)
+      || !(Date.parse(latest.serverReceipt.recoveryDeadline) > Date.now()) || !['active', 'paused'].includes(latest.serverReceipt.state))
+      throw new BrokerError("The original capture changed before this result was confirmed.");
+    if (!result || JSON.stringify(result.scope) !== JSON.stringify(latest.scope) || JSON.stringify(result.session) !== JSON.stringify(latest.serverReceipt)
+      || JSON.stringify(result.retake) !== JSON.stringify(latest.retake) || JSON.stringify(result.redaction) !== JSON.stringify(latest.redaction)
+      || result.pending !== !!latest.pendingAction || result.finishUnknown !== !!latest.finish || JSON.stringify(result.saved) !== JSON.stringify(latest.saved)
+      || result.error !== latest.error || result.status !== latest.localState)
+      throw new BrokerError("The original capture changed before this result was confirmed.");
+    return result;
+  } catch (failure) {
+    // Rejecting the reply must also close the exact page gate that this arm enabled.
+    // Keep durable intent/PNG untouched; no credential retry or unrelated-record rewrite.
+    retireRecording?.();
+    throw new BrokerError("The original retake result could not be confirmed. Check this capture again.",
+      failure instanceof BrokerError || failure instanceof CaptureError ? failure.status : 0);
+  }
+}
 async function captureAction(args: Record<string, unknown>, sender: chrome.runtime.MessageSender) {
   switch (args.action) {
     case "captureDestinations": return captureDestinations(args);
@@ -504,6 +543,12 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, respond) => {
   }
   const allowedUrls=[chrome.runtime.getURL("popup.html"),chrome.runtime.getURL("sidepanel.html")];
   if (!sender.url || !allowedUrls.includes(sender.url.split("?")[0]!.split("#")[0]!)) { respond({ok:false,error:"This action must come from the Ossie extension."});return false; }
+  if (['captureArmRetake', 'captureCancelRetake', 'captureChooseRetake'].includes(action.value)) {
+    // Parse/copy before readiness or protected storage yields.
+    try { const command = captureRetakeCommand(args); reply(ready.then(() => retakeAction(command)), respond); }
+    catch { reply(Promise.reject(new BrokerError("Use the original capture and a valid retake review.", 422)), respond); }
+    return true;
+  }
   if (args.action === "captureCreateRedaction" || args.action === "captureCheckRedaction" || args.action === "capturePreview" && "redactionOperationId" in args) {
     // Copy the exact proposal synchronously, before readiness or storage can yield.
     try { const command = redactionCommand(args); reply(ready.then(() => redactionAction(command)), respond); }

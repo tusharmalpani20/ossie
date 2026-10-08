@@ -36,6 +36,7 @@ export class CaptureController {
     } | null = null;
     private flight = false;
     private recording = false;
+    private recordingRetake: { createOperationId: string; sessionId: string; operationId: string; epoch: number } | null = null;
     private work: Promise<unknown> = Promise.resolve();
     private local: Promise<unknown> = Promise.resolve();
     private initialized = false;
@@ -71,9 +72,19 @@ export class CaptureController {
     }
     private stopLocal() {
         this.recording = false;
+        this.recordingRetake = null;
         this.epoch++;
         if (this.binding)
             void this.browser.setCapturePageEnabled(this.binding, false).catch(() => { });
+    }
+    /** A broker result may lose authority after arm has enabled the page. Retire only that exact live epoch. */
+    retakeRecordingRetirement(createOperationId: string, sessionId: string, operationId: string): () => void {
+        const armed = this.recordingRetake;
+        if (!armed || armed.createOperationId !== createOperationId || armed.sessionId !== sessionId || armed.operationId !== operationId)
+            return () => {};
+        return () => {
+            if (this.recording && this.recordingRetake === armed && this.epoch === armed.epoch) this.stopLocal();
+        };
     }
     async interrupt(message: string) {
         this.stopLocal();
@@ -362,6 +373,8 @@ export class CaptureController {
                     await this.browser.setCapturePageEnabled(this.binding, false);
                     return this.state();
                 }
+                this.recordingRetake = value.retake?.pending ? { createOperationId: value.createOperationId,
+                    sessionId: value.serverReceipt!.id, operationId: value.retake.pending.operationId, epoch: this.epoch } : null;
                 this.recording = true;
                 await this.patch(value.createOperationId, record => { record.localState = 'recording'; record.error = null; });
                 return this.state();
