@@ -1,5 +1,11 @@
 import { CaptureAdmission } from './capture-admission';
 import { StepScreenshotCaptureStorage } from './step-screenshot-capture-storage';
+import { StepScreenshotCapturePreparation } from './step-screenshot-capture-preparation';
+import { StepScreenshotCaptureController, StepScreenshotCaptureControllerError } from './step-screenshot-capture-controller';
+import { StepScreenshotCaptureTransport } from './step-screenshot-capture-transport';
+import { stepScreenshotCaptureCommand, type StepScreenshotCaptureCommand } from './step-screenshot-capture-protocol';
+import { readStepScreenshotCapturePage } from './step-screenshot-capture-page';
+import { takeStepScreenshot } from './step-screenshot-page';
 import { captureRetakeCommand, type CaptureRetakeCommand } from "./capture-retake-protocol";
 import { CaptureEditorBroker, CaptureEditorBrokerError, captureEditorCommand, type CaptureEditorAuthority } from "./capture-editor-broker";
 import { CaptureEditorPreparation } from "./capture-editor-preparation";
@@ -13,7 +19,7 @@ import type { CaptureRecord, CaptureScope } from "./capture-types";
 import type { ConnectionState, Organization, Project, CollectionPage } from "./extension-types";
 import { instanceHostPermission, normalizeInstanceOrigin } from "./instance-origin";
 import { validateCaptureDestination, validateCaptureDestinationCollection, validateCaptureDestinationReview, validateCaptureFinishDestinationReview,
-  validateCaptureRedactionProposal, type CaptureRedactionProposal, validateCaptureTarget, validateCaptureParentPage, validateCaptureEntryPage, validateRecentContents,
+  validateCaptureRedactionProposal, type CaptureRedactionProposal, validateCaptureTarget, validateCaptureParentPage, validateCaptureEntryPage, validateRecentContents, parseStepScreenshotCaptureReturn,
   type CaptureTarget, type CaptureDestination, type CaptureDestinationCollectionQuery } from "@ossie/shared";
 
 type Handoff = { verifier: string; credential: string; challenge: string; credentialDigest: string; exchangeUnknown: boolean };
@@ -40,7 +46,13 @@ function storedConnection(raw: unknown): StoredConnection {
   return value as StoredConnection;
 }
 async function save(value: StoredConnection) {
-  if (preparationIdentity(await read()) !== preparationIdentity(value)) await editorBroker.clear();
+  if (preparationIdentity(await read()) !== preparationIdentity(value)) {
+    stepScreenshotCapture.retire();
+    // Losing authority must remain possible even on hosts with unavailable or
+    // damaged temporary storage. The private controller fence retires immediately.
+    if (chrome.storage.session) void stepScreenshotPreparation.retireReady().catch(() => {});
+    await editorBroker.clear();
+  }
   try { await chrome.storage.local.set({ [storageKey]: value }); authorityOverlay = null; }
   catch { throw new BrokerError("Device storage could not save the connection. Free space and check the original instance before trying again."); }
 }
@@ -356,6 +368,60 @@ const editorBroker = new CaptureEditorBroker({ preparation: editorPreparation, a
   captureRecord: () => captureStorage.read(), readHint: readCaptureEditorPage,
   review: hint => captureDestinationReview({ action: 'captureDestinationReview', destination: hint.destination }),
 });
+const stepScreenshotPreparation = new StepScreenshotCapturePreparation({
+  async get(key) { return (await trustedPreparationStorage()).get(key); },
+  async set(record) { await (await trustedPreparationStorage()).set(record); },
+  async remove(key) { if (chrome.storage.session) await (await trustedPreparationStorage()).remove(key); },
+});
+async function stepScreenshotAuthority() {
+  const value = await editorAuthority();
+  return { ...value, scope: { instanceId: value.scope.instanceId, origin: value.scope.origin,
+    actorId: value.scope.userId, organizationId: value.scope.organizationId, projectId: value.scope.projectId } };
+}
+const stepScreenshotCapture = new StepScreenshotCaptureController({
+  storage: stepScreenshotStorage, preparation: stepScreenshotPreparation, admission: captureAdmission,
+  authority: stepScreenshotAuthority,
+  transport: new StepScreenshotCaptureTransport(async scope => {
+    const current = await stepScreenshotAuthority();
+    if (JSON.stringify(current.scope) !== JSON.stringify(scope)) throw new BrokerError('Restore the original screenshot account and Project.', 403);
+    return current;
+  }),
+  readHint: scope => readStepScreenshotCapturePage({ origin: scope.origin, projectId: scope.projectId,
+    actorUserId: scope.actorId, organizationId: scope.organizationId }),
+  take: takeStepScreenshot,
+});
+async function stepScreenshotAction(command: StepScreenshotCaptureCommand) {
+  try {
+    switch (command.action) {
+      case 'captureStepScreenshotState': return await stepScreenshotCapture.state();
+      case 'captureStepScreenshotPrepare': return await stepScreenshotCapture.prepare();
+      case 'captureStepScreenshotTake': return await stepScreenshotCapture.take(command.operationId);
+      case 'captureStepScreenshotCheck': return await stepScreenshotCapture.check(command.operationId);
+      case 'captureStepScreenshotRetry': return await stepScreenshotCapture.retry(command.operationId);
+      case 'captureStepScreenshotClear': return await stepScreenshotCapture.clear(command.operationId);
+      case 'captureStepScreenshotDiscard': return await stepScreenshotCapture.discard(command.operationId);
+      case 'captureStepScreenshotReturn': {
+        // Recheck the original receipt before opening a fixed, identifier-only Portal route.
+        const original = await stepScreenshotAuthority();
+        const checked = await stepScreenshotCapture.check(command.operationId), operation = checked.operation;
+        if (checked.phase !== 'confirmed' || !operation) throw new BrokerError('Confirm the original screenshot before returning.', 409);
+        const authority = await stepScreenshotAuthority();
+        if (JSON.stringify(original) !== JSON.stringify(authority)
+          || operation.instanceId !== authority.scope.instanceId || operation.origin !== authority.scope.origin
+          || operation.organizationId !== authority.scope.organizationId || operation.projectId !== authority.scope.projectId)
+          throw new BrokerError('Restore the original screenshot account and Project.', 403);
+        const url = `${operation.origin}/projects/${operation.projectId}?view=documents&contentId=${operation.target.contentId}&stepId=${operation.target.stepId}&captureOperationId=${operation.operationId}`;
+        if (!parseStepScreenshotCaptureReturn(url, { origin: operation.origin, projectId: operation.projectId,
+          contentId: operation.target.contentId, stepId: operation.target.stepId })) throw new BrokerError('The original return route is unavailable.');
+        await chrome.tabs.create({ url });
+        return checked;
+      }
+    }
+  } catch (failure) {
+    throw new BrokerError('The original screenshot command could not be confirmed. Check its outcome before continuing.',
+      failure instanceof StepScreenshotCaptureControllerError || failure instanceof BrokerError ? failure.status : 0);
+  }
+}
 async function refreshCaptureShortcut() {
   // Chrome shortcut settings can change without restarting the worker. Failure
   // clears the hint rather than advertising a key that may no longer work.
@@ -593,6 +659,11 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, respond) => {
   }
   const allowedUrls=[chrome.runtime.getURL("popup.html"),chrome.runtime.getURL("sidepanel.html")];
   if (!sender.url || !allowedUrls.includes(sender.url.split("?")[0]!.split("#")[0]!)) { respond({ok:false,error:"This action must come from the Ossie extension."});return false; }
+  if (action.value.startsWith('captureStepScreenshot')) {
+    try { const command = stepScreenshotCaptureCommand(args); reply(ready.then(() => stepScreenshotAction(command)), respond); }
+    catch { reply(Promise.reject(new BrokerError('Use a valid screenshot action for its original intent.', 422)), respond); }
+    return true;
+  }
   if (['captureEditorPrepare', 'captureEditorReview', 'captureEditorClear'].includes(action.value)) {
     // Exact action-only parsing happens before protected storage or readiness yields.
     try {
