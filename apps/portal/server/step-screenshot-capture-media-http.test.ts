@@ -5,7 +5,8 @@ import { join } from 'node:path';
 import sharp from 'sharp';
 import * as Y from 'yjs';
 import { HocuspocusProvider, HocuspocusProviderWebsocket } from '@hocuspocus/provider';
-import { buildCaptureDraft, editDraftLabel, type StepScreenshotCaptureTarget } from '@ossie/shared';
+import { buildCaptureDraft, decodeDraft, editDraftLabel, getDocumentBody, canonicalAttachmentProposal,
+  type DocumentAttachmentProposal, type DocumentDraft, type StepScreenshotCaptureTarget } from '@ossie/shared';
 import { createHttpFixture, type Client } from './http-test-fixture';
 import { createApi } from './api';
 import { createCollaboration } from './collaboration';
@@ -77,7 +78,7 @@ function connect(client: Client, contentId: string): Connection {
     async close() { if (closed) return; closed = true; provider.destroy(); websocket.destroy(); doc.destroy(); } };
   connections.push(connection); return connection;
 }
-async function setup(label: string) {
+async function setup(label: string, prose?: string) {
   const actor = await fixture.signup(label), organizationId = await fixture.organization(actor.client, label);
   const projectId = (await fixture.request(`/api/organizations/${organizationId}/projects`, actor.client, { name: label, slug: label })).data.project.id as string;
   const bytes = await sharp({ create: { width: 40, height: 30, channels: 4, background: '#6748ee' } }).png().toBuffer();
@@ -88,6 +89,15 @@ async function setup(label: string) {
     instruction: 'Stable existing Step', altText: 'Original purple screenshot', sourceUrl: 'https://example.test/original160', click: { x: .2, y: .3 } }]);
   if (initial.canonical.kind !== 'document') throw Error('Expected Document fixture');
   const stepId = initial.canonical.sections[0]!.blocks[0]!.id;
+  if (prose) {
+    const doc = new Y.Doc();
+    try {
+      Y.applyUpdate(doc, initial.state);
+      const paragraph = getDocumentBody(doc, stepId).get(0) as Y.XmlElement, text = new Y.XmlText();
+      text.insert(0, prose); paragraph.insert(0, [text]);
+      initial.state = Y.encodeStateAsUpdate(doc); initial.canonical = decodeDraft(initial.state);
+    } finally { doc.destroy(); }
+  }
   const auth = (await fixture.db`SELECT s.id::text,user_id::text,u.name,u.email,active_organization_id::text
     FROM sessions s JOIN users u ON u.id=s.user_id WHERE user_id=${actor.userId} AND kind='portal'`)[0] as Session;
   const created = await fixture.db.begin(tx => createContent(tx, auth, { id: projectId, organizationId }, initial, 'capture', [assetId]));
@@ -137,11 +147,12 @@ async function pins(scope: Scope) {
     project: (await fixture.db`SELECT * FROM projects WHERE id=${scope.projectId}`)[0],
     assets: await fixture.db`SELECT * FROM media_assets WHERE project_id=${scope.projectId} ORDER BY id`,
     operations: await fixture.db`SELECT * FROM step_screenshot_capture_operations WHERE project_id=${scope.projectId} ORDER BY id`,
+    attachments: await fixture.db`SELECT * FROM document_attachment_operations WHERE content_id=${scope.contentId} ORDER BY created_at,id`,
     audit: await fixture.db`SELECT * FROM audit_events WHERE project_id=${scope.projectId} ORDER BY id`,
     cleanup: await fixture.db`SELECT * FROM media_file_cleanup ORDER BY storage_key` };
 }
 function unchangedDraft(before: Awaited<ReturnType<typeof pins>>, after: Awaited<ReturnType<typeof pins>>) {
-  for (const key of ['content', 'draft', 'history', 'references', 'publications', 'links', 'visits', 'events', 'sessions', 'actions'] as const) expect(after[key]).toEqual(before[key]);
+  for (const key of ['content', 'draft', 'history', 'references', 'publications', 'links', 'visits', 'events', 'sessions', 'actions', 'attachments'] as const) expect(after[key]).toEqual(before[key]);
 }
 async function originalBytes(scope: Scope) {
   expect(await readFile(join(storageRoot, scope.media.original_key))).toEqual(scope.bytes);
@@ -299,4 +310,136 @@ test('real operation-lock wait rechecks database-clock extension expiry before d
   const preflight = await bearer(preflightPath(scope), scope.credential, { target });
   expect(preflight.status).toBe(401); expect(preflight.data).not.toHaveProperty('target');
   expect(await pins(scope)).toEqual(before); await originalBytes(scope);
+});
+
+async function confirmedAttachment(scope: Scope, color: string) {
+  const target = await prepare(scope), captureOperationId = crypto.randomUUID();
+  const bytes = await sharp({ create: { width: 48, height: 32, channels: 4, background: color } }).png().toBuffer();
+  const captured = await bearer(operationPath(scope, captureOperationId), scope.credential, image(target, bytes));
+  expect(captured.status).toBe(201);
+  expect(captured.data.operation).toMatchObject({ operationId: captureOperationId, target,
+    projectId: scope.projectId, organizationId: scope.organizationId, origin: fixture.origin });
+  return { target, captureOperationId, assetId: captured.data.operation.assetId as string, operation: captured.data.operation, bytes };
+}
+function attachmentReviewPath(scope: Scope, assetId: string, captureOperationId?: string) {
+  return `/api/contents/${scope.contentId}/steps/${scope.stepId}/attachment-review?generation=1&attachmentAssetId=${assetId}`
+    + (captureOperationId ? `&captureOperationId=${captureOperationId}` : '');
+}
+const attachmentPath = (scope: Scope, id: string) => `/api/contents/${scope.contentId}/attachment-operations/${id}`;
+async function reviewedAttachment(scope: Scope, assetId: string, captureOperationId?: string): Promise<DocumentAttachmentProposal> {
+  const before = await pins(scope), reviewed = await request(attachmentReviewPath(scope, assetId, captureOperationId), scope.actor.client);
+  expect(reviewed.status).toBe(200);
+  expect(reviewed.data.step).toMatchObject({ id: scope.stepId, assetId: null });
+  expect(reviewed.data.attachment.id).toBe(assetId);
+  if (captureOperationId) expect(reviewed.data.captureOperationId).toBe(captureOperationId);
+  else expect(reviewed.data).not.toHaveProperty('captureOperationId');
+  expect(await pins(scope)).toEqual(before);
+  return { generation: 1, stepId: scope.stepId, assetId: null, attachmentAssetId: assetId,
+    baselineDigest: reviewed.data.baselineDigest, altText: 'Reviewed newly captured screenshot', decorative: false,
+    confirmation: true, ...(captureOperationId ? { captureOperationId } : {}) };
+}
+function nativeStep(scope: Scope) {
+  return (scope.connection.doc.getMap('draft').get('blocks') as Y.Map<Y.Map<unknown>>).get(scope.stepId)!;
+}
+function canonicalDocument(scope: Scope): DocumentDraft {
+  const draft = decodeDraft(Y.encodeStateAsUpdate(scope.connection.doc));
+  if (draft.kind !== 'document') throw Error('Expected native Document');
+  return draft;
+}
+function attachmentChanges(scope: Scope, before: Awaited<ReturnType<typeof pins>>, after: Awaited<ReturnType<typeof pins>>, assetId: string) {
+  for (const key of ['publications', 'links', 'visits', 'events', 'sessions', 'actions', 'assets', 'operations', 'cleanup'] as const)
+    expect(after[key]).toEqual(before[key]);
+  expect(after.draft.revision).toBe(before.draft.revision + 1);
+  expect(after.project.revision).toBe(before.project.revision + 1);
+  expect(after.history.slice(0, before.history.length)).toEqual(before.history);
+  expect(after.history).toHaveLength(before.history.length + 1);
+  expect(after.audit.slice(0, before.audit.length)).toEqual(before.audit);
+  expect(after.audit).toHaveLength(before.audit.length + 1);
+  expect(after.audit.at(-1)).toMatchObject({ actor_id: scope.actor.userId, target_id: scope.contentId,
+    operation: 'content.draft.screenshot-attached' });
+  expect(after.history.at(-1).audit_event_id).toBe(after.audit.at(-1).id);
+  expect(after.attachments.slice(0, before.attachments.length)).toEqual(before.attachments);
+  expect(after.attachments).toHaveLength(before.attachments.length + 1);
+  for (const row of before.references) expect(after.references).toContainEqual(row);
+  const added = after.references.filter((row: { asset_id: string; reference_kind: string; reference_id: string }) =>
+    !before.references.some((prior: { asset_id: string; reference_kind: string; reference_id: string }) =>
+      prior.asset_id === row.asset_id && prior.reference_kind === row.reference_kind && prior.reference_id === row.reference_id));
+  expect(added).toHaveLength(2);
+  expect(added).toEqual(expect.arrayContaining([
+    expect.objectContaining({ asset_id: assetId, reference_kind: 'draft', reference_id: scope.contentId }),
+    expect.objectContaining({ asset_id: assetId, reference_kind: 'history', reference_id: after.history.at(-1).id }),
+  ]));
+}
+
+test('confirmed capture Attach preserves native Step containers and exact prior attachment recovery preserves later removal', async () => {
+  const scope = await setup('step-capture160-attach', 'Literal native instructions survive capture and Attach.');
+  const captured = await confirmedAttachment(scope, '#287a92');
+  const proposal = await reviewedAttachment(scope, captured.assetId, captured.captureOperationId);
+  const before = await pins(scope), document = canonicalDocument(scope), block = nativeStep(scope);
+  const identities = [block, block.get('title'), block.get('altText'), block.get('annotations'), getDocumentBody(scope.connection.doc, scope.stepId)];
+  const id = crypto.randomUUID(), path = attachmentPath(scope, id);
+  const attached = await request(path, scope.actor.client, proposal);
+  expect(attached.status).toBe(200); expect(attached.data.recovered).toBe(false);
+  expect(attached.data.operation).toMatchObject({ operationId: id, stepId: scope.stepId, assetId: captured.assetId });
+  await wait(() => nativeStep(scope).get('assetId') === captured.assetId, 'actual provider receives attachment');
+  await scope.connection.ready();
+  const expected = structuredClone(document), step = expected.sections[0]!.blocks[0]!;
+  if (step.type !== 'step') throw Error('Expected Step');
+  step.assetId = captured.assetId; step.altText = proposal.altText; delete step.decorative;
+  expect(canonicalDocument(scope)).toEqual(expected); expect(attached.data.draft).toEqual(expected);
+  const currentIdentities = [nativeStep(scope), block.get('title'), block.get('altText'), block.get('annotations'), getDocumentBody(scope.connection.doc, scope.stepId)];
+  currentIdentities.forEach((value, index) => expect(value).toBe(identities[index]));
+  expect(JSON.stringify(expected)).toContain('Literal native instructions survive capture and Attach.');
+  const after = await pins(scope); attachmentChanges(scope, before, after, captured.assetId);
+  const asset = after.assets.find((row: { id: string }) => row.id === captured.assetId)!;
+  expect(await readFile(join(storageRoot, asset.original_key))).toEqual(captured.bytes); await originalBytes(scope);
+
+  // A later real semantic removal retires this capture target. Recovery of the
+  // already committed 031 UUID must preserve that newer empty screenshot state.
+  const review = await request(`/api/contents/${scope.contentId}/steps/${scope.stepId}/removal-review?generation=1`, scope.actor.client);
+  expect(review.status).toBe(200);
+  expect((await request(`/api/contents/${scope.contentId}/removal-operations/${crypto.randomUUID()}`, scope.actor.client,
+    { generation: 1, stepId: scope.stepId, assetId: captured.assetId, baselineDigest: review.data.baselineDigest, confirmation: true })).status).toBe(200);
+  await wait(() => nativeStep(scope).get('assetId') === null, 'actual provider receives later removal');
+  await scope.connection.ready();
+  const later = await pins(scope), laterDraft = canonicalDocument(scope);
+  const query = `?generation=1&stepId=${scope.stepId}&proposalDigest=${hash(canonicalAttachmentProposal({ contentId: scope.contentId, ...proposal }))}`;
+  const status = await request(path + query, scope.actor.client);
+  expect(status.status).toBe(200); expect(status.data.operation).toEqual(attached.data.operation);
+  expect(status.data.draft).toEqual(laterDraft);
+  const replay = await request(path, scope.actor.client, proposal);
+  expect(replay.status).toBe(200); expect(replay.data.recovered).toBe(true);
+  expect(replay.data.operation).toEqual(attached.data.operation); expect(replay.data.draft).toEqual(laterDraft);
+  expect((await bearer(operationPath(scope, captured.captureOperationId), scope.credential)).data.operation).toEqual(captured.operation);
+  expect(await pins(scope)).toEqual(later); expect(canonicalDocument(scope)).toEqual(laterDraft); await originalBytes(scope);
+});
+
+test('own target away/back refuses capture-only review and new Attach while ordinary Library attachment remains independent', async () => {
+  const scope = await setup('step-capture160-attach-stale', 'Preserved native body for Library attachment.');
+  const captured = await confirmedAttachment(scope, '#ba6c24');
+  const proposal = await reviewedAttachment(scope, captured.assetId, captured.captureOperationId);
+  const baseline = await pins(scope), original = (nativeStep(scope).get('altText') as Y.Text).toString();
+  editDraftLabel(scope.connection.doc, { type: 'step', id: scope.stepId, field: 'altText' }, 'Away from original capture target', {});
+  await wait(async () => (await pins(scope)).draft.revision === baseline.draft.revision + 1, 'saved own target edit away');
+  editDraftLabel(scope.connection.doc, { type: 'step', id: scope.stepId, field: 'altText' }, original, {});
+  await wait(async () => (await pins(scope)).draft.revision === baseline.draft.revision + 2, 'saved own target edit back');
+  await scope.connection.ready();
+  const fresh = await prepare(scope); expect(fresh.baselineDigest).toBe(captured.target.baselineDigest);
+  expect(BigInt(fresh.causalSequence)).toBeGreaterThan(BigInt(captured.target.causalSequence));
+  const before = await pins(scope);
+  const refusedReview = await request(attachmentReviewPath(scope, captured.assetId, captured.captureOperationId), scope.actor.client);
+  expect(refusedReview.status).toBe(409); expect(refusedReview.data).not.toHaveProperty('attachment');
+  const refusedAttach = await request(attachmentPath(scope, crypto.randomUUID()), scope.actor.client, proposal);
+  expect(refusedAttach.status).toBe(409); expect(refusedAttach.data).not.toHaveProperty('operation');
+  expect(await pins(scope)).toEqual(before);
+  const ordinary = await reviewedAttachment(scope, captured.assetId), previous = canonicalDocument(scope);
+  const attached = await request(attachmentPath(scope, crypto.randomUUID()), scope.actor.client, ordinary);
+  expect(attached.status).toBe(200); expect(attached.data.recovered).toBe(false);
+  await wait(() => nativeStep(scope).get('assetId') === captured.assetId, 'ordinary Library attachment reaches native provider');
+  await scope.connection.ready();
+  const expected = structuredClone(previous), step = expected.sections[0]!.blocks[0]!;
+  if (step.type !== 'step') throw Error('Expected Step');
+  step.assetId = captured.assetId; step.altText = ordinary.altText; delete step.decorative;
+  expect(canonicalDocument(scope)).toEqual(expected);
+  attachmentChanges(scope, before, await pins(scope), captured.assetId); await originalBytes(scope);
 });
