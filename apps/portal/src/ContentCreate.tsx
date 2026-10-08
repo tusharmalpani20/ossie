@@ -190,7 +190,8 @@ export function ContentCreate({
         return;
       }
       setUnknown(false);
-      setAbsent(true);
+      // A cold recovery retained only the UUID, so it cannot retry the old proposal.
+      setAbsent(attempt.title !== null);
       callbacks.current.onBusy(false);
       if (attempt.title === null) {
         clear();
