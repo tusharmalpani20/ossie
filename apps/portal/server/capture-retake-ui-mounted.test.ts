@@ -1,0 +1,111 @@
+import {beforeAll,afterAll,expect,test} from 'bun:test';
+import {mkdtemp,rm,symlink} from 'node:fs/promises';
+import {resolve} from 'node:path';
+import {build} from 'vite';
+import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
+// Real CaptureReview/Retake controls and images, synthetic Chrome/controller receipts.
+// Does not claim native extension permission, tab recording, SQL or server authorization.
+const enabled=Bun.env.OSSIE_BROWSER_ACCEPTANCE==='1',nativeTest=enabled?test:test.skip;
+const session=`ossie-retake-ui-122-${crypto.randomUUID().slice(0,8)}`;
+let root:string,evidence:string,server:ReturnType<typeof Bun.serve>;
+async function browser(...args:string[]){const p=Bun.spawn(['agent-browser','--session',session,...args],{stdout:'pipe',stderr:'pipe'});const[out,err,code]=await Promise.all([new Response(p.stdout).text(),new Response(p.stderr).text(),p.exited]);if(code)throw Error(err||out);return out;}
+async function evaluate(code:string){return JSON.parse(await browser('eval','-b',Buffer.from(code).toString('base64')));}
+async function click(name:string){await browser('snapshot','-i');await browser('find','role','button','click','--name',name,'--exact');}
+async function wait(text:string){await browser('wait','--text',text);}
+async function reset(mode='ready'){await evaluate(`fixture.reset('${mode}')`);await wait('Retake Step');}
+async function readyChoice(){await browser('wait','--fn',"!![...document.querySelectorAll('button')].find(b=>b.textContent==='Use retake'&&!b.disabled)");}
+beforeAll(async()=>{
+ if(!enabled)return;
+ root=await mkdtemp('/tmp/ossie-retake-mounted-122-');evidence=await mkdtemp('/tmp/ossie-retake-evidence-122-');
+ await symlink(resolve('apps/extension/node_modules'),`${root}/node_modules`);const repo=resolve('.');
+ await Bun.write(`${root}/fixture.tsx`, `import React,{useState} from '${repo}/apps/extension/node_modules/react/index.js';
+import {createRoot} from '${repo}/apps/extension/node_modules/react-dom/client.js';
+import {flushSync} from '${repo}/apps/extension/node_modules/react-dom/index.js';
+import {CaptureReview} from '${repo}/apps/extension/src/CaptureReview.tsx';
+import {CaptureControls} from '${repo}/apps/extension/src/CaptureControls.tsx';
+import '${repo}/packages/ui/src/styles/globals.css';import '${repo}/apps/extension/src/capture.css';
+const id=n=>'01K6M00000000000000000000'+n,op='abcdef01-2345-0000-0000-123456789abc';
+const scope={instanceId:id(1),origin:'http://localhost:4301',instanceLabel:'Ossie local',actorId:id(2),organizationId:id(3),organizationName:'Product team',projectId:id(4),projectName:'Website redesign',kind:'document'};
+const connection={instance:{id:scope.instanceId,origin:scope.origin},user:{id:scope.actorId},sessionExpiresAt:'2099-01-01T00:00:00.000Z'};
+const original={id:id(6),assetId:id(7),sequence:1,instruction:'Select Website redesign',pageTitle:'Your projects',sourceUrl:'https://example.com/projects',viewport:{width:100,height:80},click:{x:.25,y:.4},capturedAt:'2026-10-08T10:12:00.000Z'};
+const candidate={...original,id:id(8),assetId:id(9),sequence:2,click:{x:.6,y:.25},capturedAt:'2026-10-08T10:16:00.000Z'};
+const canvas=document.createElement('canvas');canvas.width=100;canvas.height=80;const ctx=canvas.getContext('2d');ctx.fillStyle='#e9e4ff';ctx.fillRect(0,0,100,80);ctx.fillStyle='#1f0f4d';ctx.fillText('Website redesign',4,24);const oldImage=canvas.toDataURL();ctx.fillStyle='#fff3c5';ctx.fillRect(0,0,100,80);ctx.fillStyle='#1f0f4d';ctx.fillText('Launch planning',4,45);const newImage=canvas.toDataURL();canvas.width=80;canvas.height=80;const incompatibleImage=canvas.toDataURL();
+const baseline=()=>({scope,session:{id:id(5),state:'paused',revision:2,confirmedCount:1,contentId:null},status:'reviewing',pending:false,finishUnknown:false,canRetake:true,error:null,shortcut:null,saved:null});
+const f=window.fixture={mode:'ready',state:baseline(),log:[],choices:[],denied:0,private:true};
+function confirm(){f.state.pending=false;f.state.status='reviewing';f.state.session.confirmedCount=2;f.state.retake.pending=null;f.state.retake.results=[{sourceActionId:id(6),candidateActionId:id(8),operationId:op,choice:null}];}
+window.chrome={runtime:{sendMessage:async m=>{f.log.push(structuredClone(m));
+ if(m.action==='captureState')return{ok:true,data:structuredClone(f.state)};
+ if(m.action==='captureActions'){const rows=f.state.session.confirmedCount===2?[original,candidate]:[original];return{ok:true,data:{items:rows,total:rows.length,totalAll:rows.length,page:1,pageSize:25}};}
+ if(m.action==='capturePreview'){if(f.mode==='preview403')return{ok:false,status:403,error:'Access lost'};return{ok:true,data:{dataUrl:m.actionId===id(8)?(f.mode==='imageMismatch'?incompatibleImage:newImage):oldImage,source:{width:f.mode==='mismatch'&&m.actionId===id(8)?99:f.mode==='dpr'?200:100,height:f.mode==='dpr'?160:80}}};}
+ if(m.action==='captureArmRetake'){f.arm=structuredClone(m);f.state.retake={review:m.review,pending:{sourceActionId:m.sourceActionId,operationId:op},results:[]};f.state.status='recording';return{ok:true,data:structuredClone(f.state)};}
+ if(m.action==='captureCancelRetake'){f.state.retake.pending=null;f.state.status='reviewing';return{ok:true,data:structuredClone(f.state)};}
+ if(m.action==='captureCheck'){confirm();return{ok:true,data:structuredClone(f.state)};}
+ if(m.action==='captureChooseRetake'){if(f.mode==='held')return new Promise(r=>f.deny=()=>r({ok:false,status:403,error:'Access lost'}));f.choices.push(structuredClone(m));const row=f.state.retake.results[0];row.choice=m.choice;if(m.choice==='candidate'){f.state.retake.review.actions[0]={actionId:id(8),...m.replacement};f.state.retake.review.selectedActionId=id(8);}return{ok:true,data:structuredClone(f.state)};}
+ throw Error('Unexpected broker command '+m.action);
+}}};
+const root=createRoot(document.getElementById('root'));
+function App(){const[state,setState]=useState(f.state),[privateView,setPrivate]=useState(true);f.setState=setState;return <><header>Ossie · synthetic capture broker</header><p>Ossie local · Product team · Website redesign</p>{f.mode==='controlsPaused'?<CaptureControls connection={connection} connectionDisabled={false} onBlocked={()=>{}} onHasRecord={()=>{}} onRefreshConnection={()=>{}}/>:privateView?<CaptureReview capture={state} connection={connection} disabled={false} onFinish={p=>f.finish=p} onBack={()=>{}} onError={()=>{}} onState={s=>{f.state=s;setState(s)}}/>:<p>Check access to the original capture.</p>}</>}
+f.reset=(mode='ready')=>{flushSync(()=>root.render(null));f.mode=mode;f.state=baseline();f.log=[];f.choices=[];if(mode==='restart'||mode==='restartArmed')f.state.canRetake=false;if(mode==='restartArmed')f.state.retake={review:{title:'Website redesign',summary:'',actions:[{actionId:id(6),instruction:original.instruction,altText:'Original screenshot description'}],excluded:[],selectedActionId:id(6)},pending:{sourceActionId:id(6),operationId:op},results:[]};if(mode==='controlsPaused'){f.state.retake={review:{title:'Website redesign',summary:'',actions:[{actionId:id(6),instruction:original.instruction,altText:'Original screenshot description'}],excluded:[],selectedActionId:id(6)},pending:{sourceActionId:id(6),operationId:op},results:[]};confirm();f.state.status='paused';f.state.canRetake=false;}flushSync(()=>root.render(<App/>));};
+f.pending=()=>{f.state.pending=true;f.state.status='interrupted';flushSync(()=>f.setState(structuredClone(f.state)));};
+f.confirm=()=>{confirm();flushSync(()=>f.setState(structuredClone(f.state)));};
+f.reset();`);
+ await Bun.write(`${root}/index.html`,'<!doctype html><html data-ossie-theme="ossie-pop"><head><style>body{margin:0;padding:14px;max-width:420px;font-family:var(--font-body);color:var(--foreground);background:var(--background)}header{font-weight:800;padding-bottom:14px;border-bottom:2px solid var(--border)}#root>p{margin:16px 0}</style></head><body><div id="root"></div><script type="module" src="/fixture.tsx"></script></body></html>');
+ await build({configFile:false,root,logLevel:'warn',plugins:[react(),tailwindcss()],resolve:{alias:{react:resolve('apps/extension/node_modules/react'),'react-dom':resolve('apps/extension/node_modules/react-dom')}},build:{outDir:`${root}/dist`}});
+ server=Bun.serve({hostname:'127.0.0.1',port:0,async fetch(req){const path=new URL(req.url).pathname,file=Bun.file(`${root}/dist${path==='/'?'/index.html':path}`);return await file.exists()?new Response(file):new Response('Not found',{status:404});}});
+ console.info(`Retake synthetic broker fixture ${server.url.href}; evidence ${evidence}`);await browser('open',server.url.href);await wait('Retake Step');
+},60000);
+afterAll(async()=>{if(!enabled)return;try{await browser('close');}finally{server?.stop(true);if(root)await rm(root,{recursive:true,force:true});}console.info(`Browser/listener/fixture removed. Retained nonsecret screenshot evidence ${evidence}`);});
+async function arm(){await click('Retake Step');await wait('Start retake');await click('Start retake');await wait('Ready for one retake click');}
+nativeTest('actual Review retains edited input and requires one explicit screenshot choice at420/320',async()=>{
+ for(const width of [420,320]){
+  await browser('set','viewport',String(width),'844');await reset();
+  await browser('find','label','Instruction','fill','Edited Website redesign instruction');
+  await browser('find','label','Screenshot description','fill','Original screenshot description');
+  await click('Retake Step');await wait('Start retake');expect(await evaluate("fixture.log.filter(m=>m.action==='captureArmRetake').length")).toBe(0);
+  await browser('screenshot',`${evidence}/preflight-${width}.png`);await click('Start retake');await wait('Ready for one retake click');
+  expect(await evaluate('fixture.arm.review.actions[0].instruction')).toBe('Edited Website redesign instruction');
+  await browser('screenshot',`${evidence}/armed-${width}.png`);
+  await evaluate('fixture.confirm()');await readyChoice();expect(await evaluate('fixture.choices.length')).toBe(0);
+  expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
+  for(const name of ['Use retake','Keep original']){
+   await browser('press','Tab');
+   const focus=await evaluate("(()=>{const b=document.activeElement,r=b.getBoundingClientRect(),parents=[];for(let p=b.parentElement;p;p=p.parentElement){const c=getComputedStyle(p);if(/auto|scroll|hidden|clip/.test(c.overflowY)){const q=p.getBoundingClientRect();parents.push({top:q.top,bottom:q.bottom});}}return{name:b.textContent,top:r.top,bottom:r.bottom,left:r.left,right:r.right,height:r.height,viewport:{width:innerWidth,height:innerHeight},parents}})()");
+   expect(focus.name).toBe(name);expect(focus.top).toBeGreaterThanOrEqual(0);expect(focus.bottom).toBeLessThanOrEqual(focus.viewport.height);expect(focus.height).toBeGreaterThanOrEqual(44);expect(focus.left).toBeGreaterThanOrEqual(0);expect(focus.right).toBeLessThanOrEqual(focus.viewport.width);
+   for(const parent of focus.parents){expect(focus.top).toBeGreaterThanOrEqual(parent.top);expect(focus.bottom).toBeLessThanOrEqual(parent.bottom);}
+   await Bun.write(`${evidence}/focus-${name.replaceAll(' ','-')}-${width}.json`,JSON.stringify(focus));
+  }
+  expect(await evaluate("(()=>{const b=[...document.querySelectorAll('button')].filter(b=>['Use retake','Keep original'].includes(b.textContent));return b.every(x=>x.getBoundingClientRect().height>=44)})()")).toBe(true);
+  await browser('screenshot',`${evidence}/comparison-${width}.png`);await click('Use retake');await wait('Screenshot description');
+  expect(await evaluate('fixture.choices[0].replacement.altText')).toBe('');expect(await evaluate("document.getElementById('capture-review-altText').value")).toBe('');
+  expect(await evaluate("document.getElementById('capture-review-instruction').value")).toBe('Edited Website redesign instruction');
+  expect(await evaluate('fixture.state.retake.review.actions.length')).toBe(1);
+ }
+},60000);
+nativeTest('exact Check confirms pending candidate without automatic selection; Keep original retains description',async()=>{
+ await reset();await browser('find','label','Screenshot description','fill','Keep this original description');await arm();await evaluate('fixture.pending()');await wait('Check retake outcome');
+ expect(await evaluate("fixture.log.filter(m=>m.action==='captureCheck').length")).toBe(0);expect(await evaluate("[...document.querySelectorAll('button')].some(b=>b.textContent==='Cancel retake')")).toBe(false);
+ await browser('screenshot',`${evidence}/pending-320.png`);await click('Check retake outcome');await readyChoice();expect(await evaluate('fixture.choices.length')).toBe(0);
+ await click('Keep original');await wait('Screenshot description');expect(await evaluate("document.getElementById('capture-review-altText').value")).toBe('Keep this original description');expect(await evaluate('fixture.state.retake.review.actions[0].actionId')).toBe('01K6M000000000000000000006');
+},30000);
+nativeTest('restored session exposes no Start; mismatched candidate geometry cannot Use',async()=>{
+ await reset('restart');await click('Retake Step');await wait('Retake needs the original tab');expect(await evaluate("[...document.querySelectorAll('button')].some(b=>b.textContent==='Start retake')")).toBe(false);await browser('screenshot',`${evidence}/restart-320.png`);await click('Back to review');
+ await reset('mismatch');await arm();await evaluate('fixture.confirm()');await wait('Screenshot preview unavailable. Retry before choosing.');expect(await evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent==='Use retake').disabled")).toBe(true);expect(await evaluate('fixture.choices.length')).toBe(0);await browser('screenshot',`${evidence}/geometry-failure-320.png`);
+},30000);
+nativeTest('late credential denial removes actual Review private pixels and metadata',async()=>{
+ await reset('held');await arm();await evaluate('fixture.confirm()');await readyChoice();await click('Use retake');await browser('wait','--fn','!!fixture.deny');await evaluate('fixture.deny()');await wait('Access to the original capture could not be confirmed.');
+ expect(await evaluate("document.querySelectorAll('.capture-preview,.capture-retake-comparison').length")).toBe(0);expect(await evaluate('document.body.textContent')).not.toContain('Your projects');expect(await evaluate('fixture.choices.length')).toBe(0);await browser('screenshot',`${evidence}/access-denied-320.png`);
+},30000);
+
+nativeTest('restored arm can Cancel without recording authority, and actual incompatible image bytes cannot Use',async()=>{
+ await evaluate("fixture.reset('restartArmed')");await wait('Cancel retake');await click('Cancel retake');await wait('Screenshot description');expect(await evaluate('fixture.state.retake.pending')).toBeNull();expect(await evaluate("fixture.log.some(m=>m.action==='captureArmRetake'||m.action==='captureResume')")).toBe(false);
+ await reset('imageMismatch');await arm();await evaluate('fixture.confirm()');await wait('This image does not match the confirmed viewport. Retry before choosing.');expect(await evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent==='Use retake').disabled")).toBe(true);expect(await evaluate('fixture.choices.length')).toBe(0);
+},30000);
+
+nativeTest('actual CaptureControls reopens an unresolved candidate after restored paused state',async()=>{
+ await evaluate("fixture.reset('controlsPaused')");await readyChoice();expect(await evaluate('document.body.textContent')).toContain('Choose your screenshot');expect(await evaluate('fixture.choices.length')).toBe(0);await click('Keep original');await wait('Screenshot description');expect(await evaluate('fixture.choices.length')).toBe(1);expect(await evaluate('fixture.state.retake.review.actions[0].actionId')).toBe('01K6M000000000000000000006');
+},30000);
+
+nativeTest('valid higher-resolution source metadata permits actual fit-inside thumbnail comparison',async()=>{
+ await reset('dpr');await arm();await evaluate('fixture.confirm()');await readyChoice();expect(await evaluate("[...document.querySelectorAll('.capture-retake-comparison img')].map(x=>[x.naturalWidth,x.naturalHeight])")).toEqual([[100,80],[100,80]]);await click('Keep original');await wait('Screenshot description');expect(await evaluate('fixture.choices.length')).toBe(1);
+},30000);

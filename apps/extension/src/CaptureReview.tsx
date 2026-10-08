@@ -18,6 +18,8 @@ import {
 import { request } from "./runtime-client";
 import { CaptureFinishDestination } from "./CaptureFinishDestination";
 import { CaptureAnnotations } from "./CaptureAnnotations";
+import { CaptureRetake } from "./CaptureRetake";
+import { captureRetakeReview, type CaptureRetakeReviewView } from "./capture-retake-review";
 import { CaptureRedaction } from "./CaptureRedaction";
 import { AnnotationOverlay } from "@ossie/ui/components/annotation-overlay";
 import { annotationImageMatchesSource } from "@ossie/ui/lib/annotation-geometry";
@@ -35,6 +37,7 @@ export function CaptureReview({
   capture,
   connection,
   disabled,
+  retakeDisabled = disabled,
   onFinish,
   onBack,
   onError,
@@ -43,6 +46,7 @@ export function CaptureReview({
   capture: CaptureSnapshot;
   connection: ConnectionState | null;
   disabled: boolean;
+  retakeDisabled?: boolean;
   onFinish: (proposal: CaptureFinishProposal) => void;
   onBack: () => void;
   onError: (message: string) => void;
@@ -70,7 +74,10 @@ export function CaptureReview({
   const [previewDimensions, setPreviewDimensions] = useState<{ width: number; height: number } | null>(null);
   const [annotationEdit, setAnnotationEdit] = useState<{ actionId: string; context: string } | null>(null);
   const [redactionEdit, setRedactionEdit] = useState<{ actionId: string; context: string; receipt?: CaptureRedactionOperation } | null>(null);
-  const reviewLocked = disabled || annotationEdit !== null || redactionEdit !== null || !!capture.redaction?.pending;
+  const [retakeOpen, setRetakeOpen] = useState(false);
+  const [retakeComparison, setRetakeComparison] = useState<CaptureRetakeReviewView["unresolved"]>(null);
+  const retakeWaiting = !!capture.retake?.pending || !!capture.retake?.results.some(row => row.choice === null);
+  const reviewLocked = retakeOpen || retakeWaiting || disabled || annotationEdit !== null || redactionEdit !== null || !!capture.redaction?.pending;
   const redactionDisabled = disabled || !connection?.sessionExpiresAt || !(Date.parse(connection.sessionExpiresAt) > Date.now())
     || connection.pendingSignIn || connection.exchangeUnknown || connection.signoutUnknown;
   const alive = useRef(false),
@@ -136,16 +143,11 @@ export function CaptureReview({
           throw new Error(
             "The captured action list is incomplete. Retry loading before finishing.",
           );
-        const reviewed = rows.map((row) => ({
-          actionId: row.id,
-          instruction: row.instruction,
-          altText: "",
-          source: row,
-        }));
-        setItems(reviewed);
-        setRemoved([]);
+        const view = captureRetakeReview(rows, { kind: capture.scope.kind, confirmedCount: total ?? 0, retake: currentInputs.current.capture.retake });
+        setItems(view.items); setRemoved(view.removed); setTitle(view.title); setSummary(view.summary);
+        setRetakeComparison(view.unresolved);
         const pendingAction = currentInputs.current.capture.redaction?.pending?.proposal.actionId;
-        setSelected(reviewed.find(row => row.actionId === pendingAction)?.actionId ?? reviewed[0]?.actionId ?? null);
+        setSelected(view.items.find(row => row.actionId === pendingAction)?.actionId ?? view.selected);
         window.requestAnimationFrame(() => heading.current?.focus());
       } catch (failure) {
         if (!alive.current || version !== epoch.current) return;
@@ -162,7 +164,7 @@ export function CaptureReview({
       previewReads.current++;
       setPreview(null);
     };
-  }, [sessionId, retry]);
+  }, [sessionId, retry, JSON.stringify(capture.retake)]);
   const active = items.find((item) => item.actionId === selected) ?? items[0],
     index = active ? items.indexOf(active) : -1;
   const currentAction = useRef(active?.actionId); currentAction.current = active?.actionId;
@@ -241,6 +243,7 @@ export function CaptureReview({
     previewReads.current++;
     setPreview(null); setPreviewDimensions(null); setLoadedPreview(null);
     setItems([]); setRemoved([]); setSelected(null); setTitle(''); setSummary('');
+    setRetakeOpen(false); setRetakeComparison(null);
     setProposal(null); setProposalContext(null); setRedactionEdit(null); setAnnotationEdit(null);
     checkedDestination.current = null; setDestinationReview(null);
     setError('Access to the original capture could not be confirmed. Check recovery, then reload review after access is restored.');
@@ -319,6 +322,18 @@ export function CaptureReview({
         ...(capture.scope.kind === "document" && annotations !== undefined ? { annotations: structuredClone(annotations) } : {}),
       })),
     });
+  }
+  if (!loading && !error && (retakeOpen || retakeWaiting || retakeComparison)) {
+    const selection = ({ source, ...row }: Reviewed) => row;
+    return <CaptureRetake key={`${sessionId}:${retakeComparison?.result.operationId ?? capture.retake?.pending?.operationId ?? 'preflight'}`}
+      capture={capture} connection={connection} disabled={retakeDisabled}
+      active={retakeComparison ? items.find(row => row.actionId === retakeComparison.result.sourceActionId) : active}
+      comparison={retakeComparison} review={{ title, summary, actions: items.map(selection), excluded: removed.map(selection), selectedActionId: selected }}
+      onBack={() => setRetakeOpen(false)} onError={() => onErrorRef.current("Check the original capture connection.")} onAccessLost={redactionAccessLost}
+      onState={value => {
+        if (!alive.current || currentContext.current !== finishContext || value.session?.id !== sessionId || JSON.stringify(value.scope) !== JSON.stringify(capture.scope)) return;
+        invalidateImageChoice(); setRetakeOpen(false); onState(value);
+      }} />;
   }
   return (
     <section className="capture-review" aria-busy={loading}>
@@ -502,6 +517,8 @@ export function CaptureReview({
                 </div>
               )}
               {!redactionOpen && !annotationEdit && <div className="capture-reorder">
+                <Button variant="neutral" disabled={reviewLocked || redactionDisabled || (capture.session?.confirmedCount ?? 200) >= 200}
+                  onClick={() => { if (!reviewLocked && !redactionDisabled) { setProposal(null); setRetakeOpen(true); } }}>Retake {capture.scope.kind === "document" ? "Step" : "Screen"}</Button>
                 <Button ref={redactionButton} variant="neutral" disabled={redactionDisabled || reviewLocked || !!active.redactionOperationId || !currentPreview?.source || !previewDimensions || loadedPreview !== currentPreview?.request}
                   onClick={() => {
                     if (redactionDisabled || reviewLocked || active.redactionOperationId || !currentPreview?.source || !previewDimensions || loadedPreview !== currentPreview.request) return;

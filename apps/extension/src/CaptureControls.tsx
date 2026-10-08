@@ -12,6 +12,7 @@ import {
 } from "@ossie/ui/components/dialog";
 import { request } from "./runtime-client";
 import { connectionError, type ConnectionState } from "./extension-types";
+import { CaptureRetake } from "./CaptureRetake";
 import { CaptureReview } from "./CaptureReview";
 import { RadioGroup, RadioGroupItem } from "@ossie/ui/components/radio-group";
 import { CaptureExistingDestinationChooser } from "./CaptureExistingDestinationChooser";
@@ -91,8 +92,8 @@ export function CaptureControls({
       setReview(false);
       setDialog(null);
     } else if (
-      value?.status === "reviewing" &&
-      previous?.status !== "reviewing"
+      (value?.status === "reviewing" && previous?.status !== "reviewing") ||
+      (!!value?.retake?.results.some(row => row.choice === null) && !value?.retake?.pending)
     )
       setReview(true);
   }
@@ -547,6 +548,13 @@ export function CaptureControls({
                   </Button>
                 </div>
               ) : null}
+              {!review && actorMatches && !!capture.retake?.pending && <CaptureRetake
+                capture={capture} connection={connection} disabled={busy || !!readError}
+                onError={() => callbacks.current.onRefreshConnection()}
+                onState={value => {
+                  if (!alive.current || locked.current || !current.current || value.session?.id !== current.current.session?.id || JSON.stringify(value.scope) !== JSON.stringify(current.current.scope)) return;
+                  reads.current++; accept(value); if (!value.retake?.pending) setReview(true);
+                }} />}
               {review && actorMatches && (
                 <div
                   hidden={
@@ -558,6 +566,7 @@ export function CaptureControls({
                     capture={capture}
                     connection={connection}
                     disabled={reviewDisabled}
+                    retakeDisabled={busy || !!readError}
                     onFinish={finish}
                     onBack={() => setReview(false)}
                     onError={() => callbacks.current.onRefreshConnection()}
@@ -590,6 +599,8 @@ export function CaptureControls({
                     disabled={
                       reviewDisabled ||
                       !!capture.redaction?.pending ||
+                      !!capture.retake?.pending ||
+                      !!capture.retake?.results.some(row => row.choice === null) ||
                       !actorMatches ||
                       !capture.session?.confirmedCount ||
                       capture.session.state === "expired"
@@ -606,6 +617,8 @@ export function CaptureControls({
                       busy ||
                       capture.pending ||
                       !!capture.redaction?.pending ||
+                      !!capture.retake?.pending ||
+                      !!capture.retake?.results.some(row => row.choice === null) ||
                       capture.finishUnknown ||
                       capture.status === "interrupted" ||
                       capture.session?.state === "expired" ||

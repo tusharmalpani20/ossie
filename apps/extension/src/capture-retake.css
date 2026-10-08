@@ -1,0 +1,15 @@
+.capture-retake { display:flex; flex-direction:column; gap:16px; min-width:0; }
+.capture-retake h2 { font-size:1.5rem; font-weight:800; line-height:1.15; }
+.capture-retake p,.capture-retake li { overflow-wrap:anywhere; }
+.capture-retake ol { padding-left:24px; list-style:decimal; display:grid; gap:12px; }
+.capture-retake-warning,.capture-retake-notice { border:2px solid var(--border); border-radius:var(--radius); padding:12px; display:grid; gap:6px; }
+.capture-retake-warning { background:color-mix(in srgb, var(--highlight) 18%, var(--surface)); }
+.capture-retake-notice { background:var(--secondary-background); }
+.capture-retake-comparison { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.capture-retake-comparison > div { min-width:0; }
+.capture-retake-comparison h3 { font-size:.85rem; font-weight:700; padding:8px; border:2px solid var(--border); background:var(--secondary-background); }
+.capture-retake-meta { font-size:.7rem; padding-top:6px; }
+.capture-retake-actions { display:grid; gap:10px; padding:12px 0; margin-top:8px; position:sticky; bottom:0; background:var(--background); z-index:3; border-top:2px solid var(--border); }
+.capture-retake-actions button { min-height:44px; width:100%; }
+
+.capture-retake :is(button,[tabindex]) { scroll-margin-block:80px 140px; }
