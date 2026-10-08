@@ -25,7 +25,7 @@ export function checkedCaptureSource(source: CaptureReviewSource, projectId: str
 }
 /** Caller must already hold an authenticated transaction; Project/Content/session checks stay here. */
 export async function readCaptureDestinationSourceInTransaction(tx: TransactionSQL, auth: Session, projectId: string,
-  target: CaptureTarget, signal: AbortSignal): Promise<CaptureReviewSource> {
+  target: Pick<CaptureTarget, 'contentId' | 'kind'>, signal: AbortSignal): Promise<CaptureReviewSource> {
   captureReadNotAborted(signal);
   const project = await projectAccess(tx, auth, projectId);
   captureReadNotAborted(signal);
