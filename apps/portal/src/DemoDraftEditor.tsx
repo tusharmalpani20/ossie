@@ -1,4 +1,5 @@
 import { DraftEditorHeader } from "./DraftEditorHeader";
+import { DemoOutlineScreenRow } from "./DemoOutlineScreenRow";
 import { DraftEditorInspector } from "./DraftEditorInspector";
 import { useDraftTitleFocus } from "./useDraftTitleFocus";
 import { DraftCaptureBatchHistoryStatus } from "./DraftCaptureBatchHistoryStatus";
@@ -218,6 +219,8 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
   }, [active?.id, collaboration.stale, noteSettings, noteSettingsReview]);
   const navigation = draft ? demoNavigation(draft) : null;
   const orderedScreens = draft?.chapters.flatMap(chapter => chapter.screens) ?? [];
+  const outlineScreens = new Map(orderedScreens.map((item, index) => [item.id, { screen: item, position: index + 1 }]));
+  const outlineScope = JSON.stringify([actorUserId, receipt.content.id, receipt.content.generation]);
   useEffect(() => {
     if (focusDeleted.current && !deletingScreen && !deletingChapter && !deletingGuide && !deletingCta && !deletingHighlight && !deletingNote && !replacingScreen) {
       document.getElementById("demo-selected-heading")?.focus();
@@ -508,8 +511,15 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     return true;
   }
   const outline = <VirtualList items={all} getKey={group => group.id} label="Demo Chapters, Screens and overlays" resetKey={`${receipt.content.generation}:${all.map(group => group.id).join(":")}`}
-    renderItem={group => <Button variant="neutral" disabled={destinationDirty || guideAppearance.dirty || moving || !!notePlacement || !!noteSettings} className="demo-outline-item" aria-current={active?.id === group.id ? "true" : undefined}
-      onClick={() => selectDetails(group.id)}>{group.title}</Button>} />;
+    renderItem={group => {
+      const preview = outlineScreens.get(group.id);
+      const disabled = destinationDirty || guideAppearance.dirty || moving || !!notePlacement || !!noteSettings;
+      return preview ? <DemoOutlineScreenRow screen={preview.screen} position={preview.position} label={group.title}
+        projectId={receipt.content.projectId} scopeKey={outlineScope} active={active?.id === group.id}
+        currentScreen={screen?.id === group.id} disabled={disabled} onSelect={() => selectDetails(group.id)}
+        onMediaFailure={mediaFailure} /> : <Button variant="neutral" disabled={disabled} className="demo-outline-item"
+          aria-current={active?.id === group.id ? "true" : undefined} onClick={() => selectDetails(group.id)}>{group.title}</Button>;
+    }} />;
   const status = lifecycleOpen ? "Saved Demo review open · Editing paused" : collaboration.stale ? "Draft generation changed · Local proposals retained"
     : collaboration.demoTextNoteSave.unknown ? "Text note position unverified · Check outcome"
     : collaboration.demoTextNote.unknown ? "Text note action unverified · Check outcome"
