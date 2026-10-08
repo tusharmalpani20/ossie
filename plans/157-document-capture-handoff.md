@@ -80,3 +80,36 @@ deadline and abort-at-every-await pattern, not the unbounded generic api helper.
 Gate current save readiness and no unconfirmed changes both before and after
 reading; also recheck actor, Content generation and room ownership. Fresh extension
 review remains required even for a syntactically valid hint. Whole goal is active.
+
+## Mounted local wiring, composed acceptance pending
+
+`2662078` bounds the fresh saved read and retires unconfirmed/stale-gap proposals.
+`33dab3e` exposes Capture at every Document gap and empty action, with a shared
+preparation Dialog and one inert hint. Explicit Refresh reads the original gap
+again; save readiness or peer gap changes remove the hint, and later autosave
+cannot restore it without another check.
+
+`1da6141` wires exact Prepare/Review/Clear broker actions. Trusted session setup
+is lazy, rejects unsupported storage without a durable fallback and permits Retry
+after setup failure. Private account/credential/expiry and capture fences surround
+all awaits. Clear and signout remain responsive during a held native read; late
+completion cannot resurrect the proposal. Scope retirement, Start, discard and
+Clear Saved retire preparation. Own-extension sender restrictions remain unchanged.
+
+`d00a227` adds the Document-only Position from editor review. Each popup rechecks
+stored proposals; request deadlines, retirement, denied access and malformed replies
+clear checked state. Start independently checks current expiry, context, dialog
+mode and the exact reviewed destination. Preparation never calls Start itself.
+
+Changed wiring suites pass33tests/142assertions in
+`/tmp/ossie-capture-handoff-wiring-157-pure.log`; broader portal23/137 and
+broker/slot/worker22/114 checks pass. Required production check16047 exits0 in
+`/tmp/ossie-capture-editor-handoff157-wiring-check.log`. Review caught and corrected
+temporary-clear serialization, session setup Retry and old-hint autosave recovery.
+No browser/SQL fixture or installed Chrome grant was run for this checkpoint.
+
+The sole runtime owner is preparing
+`apps/portal/server/capture-editor-handoff-mounted.test.ts`. It still needs final
+source review/check and actual full-App/Popup/HTTP/database acceptance, insertion,
+actor Undo, failure and desktop/narrow verification with qualified native adapters.
+Do not call this entire slice accepted yet. Commits remain local; whole goal active.

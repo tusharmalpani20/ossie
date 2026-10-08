@@ -15,6 +15,16 @@ render source links. Focused35tests/378assertions, required checks and bounded a
 component browser checks pass. Native extension-to-database acceptance, broader
 image review/recents and existing-Draft Finish remain separate.
 
+[Slice157](../plans/157-document-capture-handoff.md) locally wires a Document
+editor's exact Capture gap to explicit extension review and Start. One temporary
+trusted-context storage.session proposal contains only account scope and saved
+IDs/fences; it survives popup closure while switching tabs and is cleared on
+browser restart or retirement. It contains no captured activity, credential,
+recording binding or checked authority. Durable captured-action recovery remains
+under the existing storage.local rules. Pure/worker checks and the required build
+pass; composed browser/database acceptance and installed Chrome grants remain
+unverified. No external web Start listener or new manifest permission is added.
+
 ## Purpose and boundaries
 
 [Slice111](../plans/111-capture-true-redaction.md) adds a server boundary for
