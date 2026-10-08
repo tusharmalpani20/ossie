@@ -314,8 +314,6 @@ native('full App: private captured Demo Preview fills the workspace and retains 
     await waitText('All changes saved', `preview136-editor-${width}`);
     await browser('scroll', 'up', '10000');
     if (width === 390) {
-      // Bring the stage control above the full App's fixed bottom navigation.
-      await browser('scroll', 'down', '400');
       await Bun.write(`/tmp/${session}-preview136-outline-before.json`, JSON.stringify(await evaluate(`(() => {
         const control = Array.from(document.querySelectorAll('button')).find(button => button.textContent.trim() === 'Choose Chapter & Screen');
         const rect = control.getBoundingClientRect();
@@ -406,7 +404,7 @@ native('full App: Demo secondary actions use native More and retain lifecycle fo
     await browser('wait', '--fn', "!document.querySelector('[role=menu]')&&document.activeElement?.getAttribute('aria-label')==='More Demo actions'");
     expect(await pin()).toEqual(before);
     expect(await evaluate("document.querySelector('[role=menuitem]')===null")).toBe(true);
-    if (width === 390) { await browser('scroll', 'down', '400'); await click('Choose Chapter & Screen'); }
+    if (width === 390) await click('Choose Chapter & Screen');
     const screenScope = width === 390 ? '[role=dialog]' : '.demo-outline';
     const screenLine = (await browser('snapshot', '-i', '-s', screenScope)).split('\n').find(line => line.includes('button "Screen '));
     const screenRef = screenLine?.match(/\bref=(\w+)/)?.[1];
@@ -481,7 +479,7 @@ native('full App: Rename Document and Demo focus their existing editable title w
       await open(`/projects/${projectId}?view=${kind === 'document' ? 'documents' : 'demos'}&contentId=${id}&contentEdit=1`);
       await waitText('All changes saved', `rename138-${kind}-${width}`);
       if (kind === 'demo') {
-        if (width === 390) { await browser('scroll', 'down', '400'); await click('Choose Chapter & Screen'); }
+        if (width === 390) await click('Choose Chapter & Screen');
         const scope = width === 390 ? '[role=dialog]' : '.demo-outline';
         const line = (await browser('snapshot', '-i', '-s', scope)).split('\n').find(line => line.includes('button "Screen '));
         const ref = line?.match(/\bref=(\w+)/)?.[1];
@@ -526,5 +524,81 @@ native('full App: Rename Document and Demo focus their existing editable title w
       await Bun.write(`/tmp/${session}-rename138-${kind}-${width}-focus.json`, JSON.stringify(focused, null, 2));
       await browser('screenshot', `/tmp/${session}-rename138-${kind}-${width}-focused.png`);
     }
+  }
+}, 120000);
+
+native('full App: narrow Demo picker native focus clears fixed workspace navigation', async () => {
+  const { id, pin } = await capturedDraft('demo', 'Narrow picker139', 'Selected screenshot139', 'maroon');
+  const before = await pin();
+  await browser('set', 'viewport', '1280', '800');
+  await open(`/projects/${projectId}?view=demos&contentId=${id}&contentEdit=1`);
+  await waitText('All changes saved', 'picker139-desktop');
+  const screenLine = (await browser('snapshot', '-i', '-s', '.demo-outline')).split('\n').find(line => line.includes('button "Screen '));
+  const screenRef = screenLine?.match(/\bref=(\w+)/)?.[1];
+  if (!screenRef) throw Error('Desktop captured Screen outline is unavailable');
+  await browser('click', `@${screenRef}`);
+  await browser('wait', '--fn', "document.querySelector('.demo-screen-image img')?.naturalWidth===80");
+  expect(await evaluate("document.querySelector('.demo-outline').getBoundingClientRect().width>0&&document.querySelector('.demo-outline-toggle').getBoundingClientRect().width===0")).toBe(true);
+  expect(await pin()).toEqual(before);
+  await browser('screenshot', `/tmp/${session}-picker139-desktop.png`);
+  for (const width of [390, 320]) {
+    await browser('set', 'viewport', String(width), '844');
+    // The previous Escape returns focus to this picker; leave it natively so
+    // each width tests a fresh focus transition from an offscreen target.
+    if (width === 320) await browser('press', 'Shift+Tab');
+    await browser('scroll', 'up', '10000');
+    const pickerLine = (await browser('snapshot', '-i')).split('\n').find(line => line.includes('button "Choose Chapter & Screen"'));
+    const pickerRef = pickerLine?.match(/\bref=(\w+)/)?.[1];
+    if (!pickerRef) throw Error('Narrow Chapter/Screen picker is unavailable');
+    const beforeFocus = await evaluate(`(() => {
+      const target = document.querySelector('.demo-outline-toggle');
+      return { rect: target.getBoundingClientRect().toJSON(), viewport: innerHeight,
+        navigation: document.querySelector('.workspace-compact-bottom').getBoundingClientRect().toJSON() };
+    })()`);
+    await Bun.write(`/tmp/${session}-picker139-${width}-before.json`, JSON.stringify(beforeFocus, null, 2));
+    await browser('screenshot', `/tmp/${session}-picker139-${width}-before.png`);
+    // Native focus must expose the whole control without a compensating wheel scroll.
+    await browser('focus', `@${pickerRef}`);
+    const focused = await evaluate(`(() => {
+      const target = document.activeElement, rect = target.getBoundingClientRect();
+      const navigation = document.querySelector('.workspace-compact-bottom').getBoundingClientRect();
+      return { name: target.textContent.trim(), rect: rect.toJSON(), navigation: navigation.toJSON(),
+        viewport: innerHeight, hit: document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)?.outerHTML.slice(0, 500) };
+    })()`);
+    await Bun.write(`/tmp/${session}-picker139-${width}-focused.json`, JSON.stringify(focused, null, 2));
+    await browser('screenshot', `/tmp/${session}-picker139-${width}-focused.png`);
+    expect(focused.name).toBe('Choose Chapter & Screen');
+    expect(focused.rect.width > 0 && focused.rect.height >= 44 && focused.rect.top >= 0
+      && focused.rect.bottom + 2 <= focused.navigation.top && focused.rect.right <= width).toBe(true);
+    expect(await pin()).toEqual(before);
+    await browser('press', 'Shift+Tab');
+    expect(await evaluate("document.activeElement.textContent.trim()")).toBe('Delete Chapter');
+    await browser('scroll', 'up', '10000');
+    await browser('press', 'Tab');
+    const tabbed = await evaluate(`(() => {
+      const rect = document.activeElement.getBoundingClientRect();
+      return { name: document.activeElement.textContent.trim(), rect: rect.toJSON(),
+        navigationTop: document.querySelector('.workspace-compact-bottom').getBoundingClientRect().top };
+    })()`);
+    await Bun.write(`/tmp/${session}-picker139-${width}-tabbed.json`, JSON.stringify(tabbed, null, 2));
+    await browser('screenshot', `/tmp/${session}-picker139-${width}-tabbed.png`);
+    expect(tabbed.name).toBe('Choose Chapter & Screen');
+    expect(tabbed.rect.top >= 0 && tabbed.rect.bottom + 2 <= tabbed.navigationTop).toBe(true);
+    await browser('scroll', 'up', '10000');
+    await browser('snapshot', '-i');
+    try { await browser('find', 'role', 'button', 'click', '--name', 'Choose Chapter & Screen', '--exact'); }
+    catch (error) {
+      await browser('screenshot', `/tmp/${session}-picker139-${width}-pointer-failure.png`);
+      throw error;
+    }
+    await browser('wait', '--fn', "document.querySelector('[role=dialog]')!==null");
+    await browser('press', 'Escape');
+    await browser('wait', '--fn', "!document.querySelector('[role=dialog]')&&document.activeElement?.textContent.trim()==='Choose Chapter & Screen'");
+    const returned = await evaluate(`(() => {
+      const rect = document.activeElement.getBoundingClientRect();
+      return { rect: rect.toJSON(), navigationTop: document.querySelector('.workspace-compact-bottom').getBoundingClientRect().top };
+    })()`);
+    expect(returned.rect.top >= 0 && returned.rect.bottom + 2 <= returned.navigationTop).toBe(true);
+    expect(await pin()).toEqual(before);
   }
 }, 120000);
