@@ -10,6 +10,9 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
+        // Tertiary navigation follows shadcn's ghost treatment; selected shape
+        // stays shared and theme-aware instead of being restyled by each shell.
+        ghost: "bg-transparent text-foreground border-2 border-transparent hover:bg-secondary-background aria-[current=page]:bg-secondary-background aria-[current=page]:border-border",
         danger: "text-error-foreground bg-error border-2 border-border shadow-shadow",
         default:
           "text-main-foreground bg-main border-2 border-border shadow-shadow hover:translate-x-boxShadowX hover:translate-y-boxShadowY hover:shadow-none",

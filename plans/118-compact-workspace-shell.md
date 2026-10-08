@@ -16,7 +16,12 @@ architecture.md, themes.md, component-atlas.md, screen-inventory.md and
 design-reference.md. This slice changes no database, server authorization,
 retention, Publication, capture or Crop rules, and adds no dependency or new
 Settings feature. Existing shared Dialog, Button, Input and Select remain the
-control implementation. Use semantic tokens and readable44px targets.
+control implementation. Use semantic tokens and readable44px targets. The
+Neobrutalism Button registry has no ghost variant; the official shadcn Base UI
+Button documentation and `button-ghost` registry example provide the tertiary
+treatment. Adapt that variant in the existing shared Button, with semantic
+hover/selected tokens and an aria-current selected shape. Do not strip borders
+or shadows in workspace CSS or install another Button implementation.
 
 Root retains App state, guarded session actions, session refresh and editor
 callbacks. A small WorkspaceShell composes header, rail, bottom navigation and
