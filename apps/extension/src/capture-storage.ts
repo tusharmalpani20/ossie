@@ -1,5 +1,6 @@
 import { canonicalCaptureRedactionProposal, validateCaptureRedactionOperation, validateCaptureDestination, validateDocumentAnnotations, type CaptureDestination, type CaptureRedactionProposal } from '@ossie/shared';
 import type { CaptureRecord, CaptureMetadata } from "./capture-types";
+import { validateCaptureRetakeRecovery } from "./capture-retake";
 import { normalizeInstanceOrigin } from "./instance-origin";
 
 export const CAPTURE_STORAGE_KEY = "ossie.capture";
@@ -87,7 +88,7 @@ export function pngByteSize(value: unknown) {
   return bytes.length;
 }
 export function validateCaptureRecord(raw: unknown): CaptureRecord {
-  object(raw, ["version", "scope", "createOperationId", "serverReceipt", "localState", "pendingAction", "finish", "saved", "error"], ["redaction"]);
+  object(raw, ["version", "scope", "createOperationId", "serverReceipt", "localState", "pendingAction", "finish", "saved", "error"], ["redaction", "retake"]);
   if (raw.version !== 1 || !uuid(raw.createOperationId) || !["paused", "recording", "interrupted", "reviewing", "finalizing", "saved"].includes(String(raw.localState)) || !(raw.error === null || text(raw.error, 1000))) throw invalid();
   object(raw.scope, ["instanceId", "origin", "actorId", "organizationId", "projectId", "kind", "instanceLabel", "organizationName", "projectName"], ["destination"]);
   const scope = raw.scope;
@@ -143,6 +144,11 @@ export function validateCaptureRecord(raw: unknown): CaptureRecord {
     if (!descriptor.enumerable || !('value' in descriptor)) throw invalid();
     redactionRecovery(descriptor.value, raw);
   }
+  if (Object.hasOwn(raw, 'retake')) {
+    const descriptor = Object.getOwnPropertyDescriptor(raw, 'retake')!;
+    if (!descriptor.enumerable || !('value' in descriptor)) throw invalid();
+    try { validateCaptureRetakeRecovery(descriptor.value, raw as unknown as CaptureRecord); } catch { throw invalid(); }
+  }
   if (raw.saved !== null) {
     object(raw.saved, ["id", "kind", "title", "portalPath"]);
     if (!id(raw.saved.id) || raw.saved.kind !== scope.kind || !text(raw.saved.title, 255, true) || !text(raw.saved.portalPath, 2048, true) || !(raw.saved.portalPath as string).startsWith("/") || (raw.saved.portalPath as string).startsWith("//") || (raw.saved.portalPath as string).includes("\\")) throw invalid();
@@ -188,6 +194,24 @@ export class CaptureStorage {
       for (const field of ["pendingAction", "finish"] as const) {
         if (previous?.[field] && value[field] && JSON.stringify(previous[field]) !== JSON.stringify(value[field])) throw new CaptureStorageError("Resolve the original pending operation before replacing its proposal.");
       }
+      if (previous?.retake) {
+        // Keep immutable candidate identities hidden across every later review.
+        // Only an acknowledged Finish or whole-item clear retires this recovery map.
+        if (!value.retake) {
+          if (value.localState !== 'saved' || !value.saved || value.serverReceipt?.state !== 'finished'
+            || value.serverReceipt.contentId !== value.saved.id || value.pendingAction || value.finish)
+            throw new CaptureStorageError("Keep the original retake recovery until its saved result is confirmed.");
+        } else {
+          const oldResults = previous.retake.results, nextResults = value.retake.results;
+          if (nextResults.length < oldResults.length || oldResults.some((result, index) => {
+            const next = nextResults[index]!;
+            return result.sourceActionId !== next.sourceActionId || result.candidateActionId !== next.candidateActionId
+              || result.operationId !== next.operationId || result.choice !== null && result.choice !== next.choice;
+          })) throw new CaptureStorageError("Keep the confirmed retake associations and choices until the capture is saved.");
+        }
+      }
+      if (previous?.retake?.pending && value.retake?.pending
+        && JSON.stringify(previous.retake.pending) !== JSON.stringify(value.retake.pending)) throw new CaptureStorageError("Resolve the original pending operation before replacing its proposal.");
       if (previous?.redaction?.pending && value.redaction?.pending
         && JSON.stringify(previous.redaction.pending) !== JSON.stringify(value.redaction.pending)) throw new CaptureStorageError("Resolve the original pending operation before replacing its proposal.");
       if (value.redaction?.pending && JSON.stringify(previous?.redaction?.results ?? []) !== JSON.stringify(value.redaction.results)) throw new CaptureStorageError("Resolve the pending redaction before changing its confirmed results.");

@@ -32,6 +32,11 @@ export type CaptureRedactionRecovery = {
   pending: { operationId: string; proposal: CaptureRedactionProposal } | null;
   results: CaptureRedactionOperation[];
 };
+export type CaptureRetakeRecovery = {
+  review: { title: string; summary: string; actions: CaptureFinishAction[]; excluded: CaptureFinishAction[]; selectedActionId: string | null };
+  pending: { sourceActionId: string; operationId: string } | null;
+  results: Array<{ sourceActionId: string; candidateActionId: string; operationId: string; choice: null | 'original' | 'candidate' }>;
+};
 export type CaptureRecord = {
   version: 1; scope: CaptureScope; createOperationId: string; serverReceipt: ServerCaptureReceipt | null;
   localState: "paused" | "recording" | "interrupted" | "reviewing" | "finalizing" | "saved";
@@ -41,6 +46,8 @@ export type CaptureRecord = {
   error: string | null;
   /** Omission preserves legacy bytes; receipts never authorize a server operation. */
   redaction?: CaptureRedactionRecovery;
+  /** Private review choices do not establish server action or live page authority. */
+  retake?: CaptureRetakeRecovery;
 };
 // A persisted tab number never authorizes recording after worker/browser restart.
 export type PageBinding = { tabId: number; windowId: number; documentId: string; nonce: string };

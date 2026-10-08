@@ -285,3 +285,55 @@ test('Demo Finish retains legacy actions but rejects the Document-only source-li
   expect(()=>validateCaptureRecord(changed)).toThrow();
  }
 });
+
+test('retake restart retains exact candidate intent and PNG without restoring recording authority or mutating legacy bytes', async()=>{
+ const f=fake(),store=new CaptureStorage(f.adapter),value=record();
+ const legacy=JSON.stringify(validateCaptureRecord(value));expect(legacy).toBe(JSON.stringify(value));expect(Object.hasOwn(validateCaptureRecord(value),'retake')).toBe(false);
+ value.serverReceipt=serverReceipt(value);value.localState='recording';
+ value.retake={review:{title:'Unfinished',summary:'',actions:[{actionId:targetId(1),instruction:'',altText:''}],excluded:[],selectedActionId:targetId(1)},
+  pending:{sourceActionId:targetId(1),operationId:uuid},results:[]};
+ value.pendingAction={operationId:uuid,metadata:{instruction:'Fresh click',pageTitle:'',sourceUrl:'https://example.test/',viewport:{width:800,height:600},click:{x:.1,y:.9},target:{tag:'button',role:null},capturedAt:'2026-10-05T00:00:00Z'},pngDataUrl:'data:image/png;base64,iVBORw0KGgo='};
+ await store.save(value,null);const restarted=(await store.read({restart:true}))!;
+ expect(restarted.localState).toBe('paused');expect(restarted.pendingAction).toEqual(value.pendingAction);expect(restarted.retake).toEqual(value.retake);
+ restarted.retake!.review.actions[0]!.instruction='Changed copy';expect((await store.read())!.retake!.review.actions[0]!.instruction).toBe('');
+ expect(JSON.stringify(f.writes)).not.toContain('tabId');
+ const replacement={...value,pendingAction:null,retake:{...value.retake,pending:{sourceActionId:targetId(1),operationId:'3b749df4-2b8a-45b1-89e4-a11f9ce4e613'}}};
+ await expect(store.save(replacement,uuid)).rejects.toThrow('original pending');
+ expect((await store.read())!.retake!.pending).toEqual(value.retake.pending);
+});
+
+test('confirmed retake associations remain append-only and choices cannot silently promote or replace candidates', async()=>{
+ const f=fake(),store=new CaptureStorage(f.adapter),value=record();value.serverReceipt=serverReceipt(value);value.localState='reviewing';
+ value.retake={review:{title:'Review',summary:'',actions:[{actionId:targetId(1),instruction:'One',altText:'One'}],excluded:[],selectedActionId:targetId(1)},pending:null,
+  results:[{sourceActionId:targetId(1),candidateActionId:targetId(2),operationId:uuid,choice:null}]};
+ await store.save(value,null);
+ const dropped={...value,retake:{...value.retake,results:[]}};
+ await expect(store.save(dropped,uuid)).rejects.toThrow('confirmed retake');
+ const ordinaryCandidate={...dropped,retake:{...dropped.retake,review:{...dropped.retake.review,actions:[{actionId:targetId(2),instruction:'Candidate',altText:'Candidate'}],selectedActionId:targetId(2)}}};
+ await expect(store.save(ordinaryCandidate,uuid)).rejects.toThrow('confirmed retake');
+ const reassigned={...value,retake:{...value.retake,results:[{...value.retake.results[0]!,candidateActionId:targetId(3)}]}};
+ await expect(store.save(reassigned,uuid)).rejects.toThrow('confirmed retake');
+ const omitted={...value};delete omitted.retake;await expect(store.save(omitted,uuid)).rejects.toThrow('retake recovery');
+ const chosen={...value,retake:{...value.retake,results:[{...value.retake.results[0]!,choice:'original' as const}]}};
+ await store.save(chosen,uuid);
+ await expect(store.save(value,uuid)).rejects.toThrow('confirmed retake');
+ const alternate={...chosen,retake:{...chosen.retake,results:[{...chosen.retake.results[0]!,choice:'candidate' as const}],review:{...chosen.retake.review,actions:[{actionId:targetId(2),instruction:'Candidate',altText:'Candidate'}],selectedActionId:targetId(2)}}};
+ await expect(store.save(alternate,uuid)).rejects.toThrow('confirmed retake');
+ const appended={...chosen,retake:{...chosen.retake,review:{...chosen.retake.review,title:'Edited review',actions:[{actionId:targetId(1),instruction:'Edited',altText:''}]},
+  results:[...chosen.retake.results,{sourceActionId:targetId(1),candidateActionId:targetId(3),operationId:'3b749df4-2b8a-45b1-89e4-a11f9ce4e613',choice:null}]}};
+ await store.save(appended,uuid);expect((await store.read())!.retake).toEqual(appended.retake);
+ const saved={...omitted,localState:'saved' as const,saved:{id:targetId(9),kind:'document' as const,title:'Saved',portalPath:'/documents/'+targetId(9)}};
+ await expect(store.save(saved,uuid)).rejects.toThrow('retake recovery');
+ saved.serverReceipt={...value.serverReceipt,state:'finished',contentId:targetId(9),finishedAt:'2026-10-05T00:01:00Z',revision:2};
+ await store.save(saved,uuid);expect(Object.hasOwn((await store.read())!,'retake')).toBe(false);
+});
+
+test('canceling a standalone retake arm keeps its review recovery until explicit clear', async()=>{
+ const f=fake(),store=new CaptureStorage(f.adapter),value=record();value.serverReceipt=serverReceipt(value);value.localState='reviewing';
+ value.retake={review:{title:'Local edits',summary:'',actions:[{actionId:targetId(1),instruction:'Edit',altText:''}],excluded:[],selectedActionId:targetId(1)},pending:{sourceActionId:targetId(1),operationId:uuid},results:[]};
+ await store.save(value,null);const dropped={...value};delete dropped.retake;
+ await expect(store.save(dropped,uuid)).rejects.toThrow('retake recovery');
+ await store.save({...value,retake:{...value.retake,pending:null}},uuid);
+ expect((await store.read())!.retake!.review).toEqual(value.retake.review);
+ await store.clear(uuid);expect(await store.read()).toBeNull();
+});
