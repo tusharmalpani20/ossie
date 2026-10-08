@@ -36,3 +36,53 @@ actual Doop/runtime review, exact main72/latest072/lease0/fixture cleanup and sm
 focused local commits. Preserve unrelated capture-destination test edits. Full
 design/themes/devices/zoom/touch/OS IME, mixed Crop, installed capture/restart and
 supported release remain; whole application goal stays active.
+
+Implementation:289b1ea extracts the outline and adds canonical Chapter-end gap
+rows;26c3992 preserves invocation focus across type/review handoff;2454f1a mounts
+explicit final gaps while retaining selected/empty-stage insertion entry. Root
+review and independent source review found no introduced anchor/authority blocker.
+Required check28706 passes with existing chunk warnings.
+
+Meaningful RED39587 found the absent named Chapter-end control after actual
+protected original/thumbnail200. Focused48484 passes2/81 at1280/390/320: first
+Screen remains selected while later Chapter/final actions retain literal positions;
+empty final Chapter has null/null; type Cancel returns the persistent visible
+invoker/picker. Actual Member peer creates a final Finish neighbor through the live
+server, invalidating the old gap. Add stays disabled with local prose retained.
+Explicit fresh review keeps the original previous Screen and names the new next
+neighbor; own insertion is exactly between them, and author Undo restores the peer
+projection. Three declared writes advance Content/Project revisions and append
+the expected actor History/Audit plus exact retained History media-reference claims.
+Existing media records/bytes and public analytics stay unchanged.
+
+Evidence: /tmp/ossie-demo-media134-evidence-R3ztpk and focused5 log. Earlier native
+attempts corrected harness accessible-name/paragraph serialization, using the live
+collaboration server for peer creation, exact Cancel/Done selection and declared
+History-reference accounting. They did not weaken missing-gap, focus, conservation
+or stale-review checks. Root inspected actual320px literal/fresh reviewed gaps
+against Doop. Full affected Demo/Card regressions and final closeout remain pending;
+the whole application goal stays active, with no push/deployment claim.
+
+Closeout: full affected Demo10272 passes seven cases/336 assertions; its only
+failure was the new End-row test demanding an aria-label although the visible
+Button text supplies the name. Corrected numbering10317 passes1/37, completing
+all eight affected cases without repeating the seven unchanged passing cases.
+Final Cards72941 passes1/161 with strict14 History entries. Diagnostic35122
+identified two legitimate partial/full native typing autosaves under load; the
+declared single edit now uses supported native whole-literal fill, preserving
+peer/Tab/Undo/Redo checks and the strict History count. No debounce/count change
+was made. Exact diagnostic states remain under
+/tmp/ossie-cards-adbccd2f-history143-14-final.json; final strict History evidence is
+/tmp/ossie-cards-f7e8ce6e-history143-1-final.json.
+
+Native sources are saved in c1d7d17 and4be4262, with erased SQL callback types
+corrected in92ddc66 after finalcheck65183 found implicit-any errors. Required
+finalcheck41430 passes with existing chunk warnings. Read-only observer confirms
+main72/latest072, lease0 and no owned fixture schemas. All native resources are
+closed; root inspected actual1280/320 rail/picker boundary controls and fresh
+review against Doop. Final rail evidence:
+/tmp/ossie-demo-media134-evidence-QL6u2x/boundaries143-rail-*.png.
+Status: locally implemented and verified for this bounded acceptance. The
+unrelated user capture-destination test remains unstaged. Complete design,
+themes/devices/zoom/touch/OS IME, mixed Crop, installed capture/restart and
+supported release remain. Whole goal stays active; no push/deployment claim.

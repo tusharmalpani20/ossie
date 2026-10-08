@@ -1,5 +1,17 @@
 # Implemented behavior
 
+[Slice143](../plans/143-demo-chapter-insertion-boundaries.md) locally adds explicit
+Chapter-end and Demo-end controls (`289b1ea`, `2454f1a`), including empty Chapters,
+with scoped type/review focus return (`26c3992`). Selection cannot redirect the
+clicked gap. Real peer creation invalidates review; explicit fresh review names
+the new neighbor and author Undo restores peer state. Focused2/81, seven affected
+Demo cases plus corrected numbering1/37, and Cards1/161 pass. Required final
+check41430 passes with existing chunk warnings; exact cleanup confirms
+main72/latest072/lease0/no owned schemas. Native checks are saved in `c1d7d17`,
+`4be4262` and `92ddc66`; root inspected actual Doop/runtime controls and reviews.
+All commits are local. Full design/themes/devices/zoom/touch/OS IME, mixed Crop,
+installed capture/restart and supported release remain; the whole goal stays active.
+
 [Slice142](../plans/142-demo-outline-thumbnails.md) locally adds canonical numbered
 protected Screenshot previews and media-free Welcome/Finish previews to the
 desktop rail and accessible narrow picker (`3e5575f`, `9501c57`). Explicit sibling

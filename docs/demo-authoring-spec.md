@@ -52,6 +52,15 @@ At 390px, keep the stage readable and the active Screen obvious. The rail become
 
 ## Screen and Chapter operations
 
+[Slice143](../plans/143-demo-chapter-insertion-boundaries.md) locally adds named
+Chapter-end rows and explicit Demo-end entry in the desktop rail/narrow picker,
+including empty Chapters. Clicked canonical gaps remain independent of selection;
+existing Screenshot/upload/card reviews and server guards remain authoritative.
+Peer changes require explicit fresh position review with retained local content.
+Native desktop/390/320 focus/gap checks, real peer insertion and author Undo,
+thumbnail/card regressions and required workspace check pass. Full design/device
+and release acceptance remain; no deployment is claimed.
+
 Add Screen options: capture a new browser step; select an existing Project asset; upload a new screenshot; duplicate the selected Screen; create an optional welcome/finish card from ordinary editor controls. Show the target Chapter and insertion position before confirming. Each saved upload enters the Media Library. A selected Screen supports rename/caption, replace screenshot, crop/fit, duplicate, move, and delete. Replace prompts whether existing overlays should be kept and previews coordinate impact; an overlay that no longer fits needs correction before Publish. Delete names the Screen and warns about inbound destinations from other Screens and whether a Publication still references its media; it does not delete the Media Asset automatically.
 
 Reordering Screens updates displayed step numbering and **validates** explicit destinations. A destination by durable Screen ID must keep pointing to its intended Screen; a “next Screen” destination follows the new sequence. Moving between Chapters updates the Contents rail and chapter entry point. Keep an empty Chapter in the Draft until explicitly deleted; block Publish when navigation would be invalid. Session Undo/Redo covers 100 grouped local editing actions, actor-scoped in collaboration, and remains separate from persisted history.

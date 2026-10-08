@@ -1,5 +1,12 @@
 # Plans
 
+[Plan143](143-demo-chapter-insertion-boundaries.md) locally adds named Chapter-end
+and Demo-end insertion controls with canonical anchors, including empty Chapters.
+Native focused2/81, seven affected Demo cases plus corrected numbering1/37, and
+Cards1/161 pass; required check and exact cleanup confirm main72/latest072/lease0.
+Peer-created neighbors require explicit fresh review; author Undo retains the peer
+projection. Full design, mixed Crop, installed capture and release remain.
+
 [Plan142](142-demo-outline-thumbnails.md) locally implements canonical numbered
 protected Screen thumbnails and media-free card previews in desktop/narrow Demo
 navigation. Native numbering/recovery/real Member denial2/81, Cards1/161 and owned
