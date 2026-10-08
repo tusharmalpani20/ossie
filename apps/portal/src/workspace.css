@@ -151,6 +151,14 @@
   font-size: 11px;
 }
 @media (max-width: 850px) {
+  /* The footer overlays the document viewport, not the content's scroll box. */
+  html:has(.workspace-compact .workspace-compact-bottom) {
+    --workspace-bottom-clearance: calc(88px + env(safe-area-inset-bottom));
+    scroll-padding-bottom: var(--workspace-bottom-clearance);
+  }
+  .workspace-compact .workspace-content :is(button, input, textarea, select, a[href], [tabindex], [contenteditable="true"]) {
+    scroll-margin-bottom: var(--workspace-bottom-clearance, 0px);
+  }
   .workspace-frame {
     grid-template-columns: 1fr;
   }
@@ -219,7 +227,7 @@
   .workspace-menu-trigger > svg { display: none; }
   .workspace-compact .workspace-frame { grid-template-columns: minmax(0, 1fr); min-height: calc(100dvh - 56px); }
   .workspace-compact .workspace-compact-rail { display: none; }
-  .workspace-compact .workspace-content { padding: 24px 16px calc(88px + env(safe-area-inset-bottom)); }
+  .workspace-compact .workspace-content { padding: 24px 16px var(--workspace-bottom-clearance, calc(88px + env(safe-area-inset-bottom))); }
   .workspace-compact-bottom { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; position: fixed; inset: auto 0 0; z-index: 30; background: var(--surface); border-top: 1px solid var(--border); padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); }
   .workspace-compact-bottom .workspace-nav-button { flex-direction: column; gap: 2px; padding: 3px 2px; min-width: 0; }
   .workspace-compact-bottom .workspace-nav-label { font-size: 11px; }
