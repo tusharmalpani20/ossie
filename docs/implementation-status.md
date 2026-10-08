@@ -1,5 +1,17 @@
 # Implemented behavior
 
+[Slice151](../plans/151-export-source-link-contract.md) corrects source/body URL
+validation in HTML/PDF (`3a38c87`) and Markdown (`c579acf`) exports. HTML retains
+literal accepted source spelling; Markdown serializes an equivalent destination.
+Body URL rules and immutable content/media remain unchanged. Focused48/249,
+native PDF16/85 and required check96705 pass. Actual capture-bootstrap canonical
+output at1280/390/320 and4-pagePDF verifies both links, visible keyboard focus,
+exact input/media conservation and owned cleanup. Root reviewed actual outputs
+against existing Doop direction. No new saved-Publication/HTTP authority claim
+is made; neutral Markdown rendering is reader controlled. Demo caption readability,
+mixed Crop, installed capture, complete design/device/theme/accessibility and
+storage/release acceptance remain. Commits are local; the whole goal stays active.
+
 [Slice150](../plans/150-current-document-source-editing.md) fixes DocumentReader
 omitting accepted source URLs with surrounding spaces (`8160863`). Sources use
 the existing source scalar validator; literal href/text and rich-body grammar
@@ -9,7 +21,7 @@ current preview/saved inspection and unchanged old Publication/Link (`62cc822`).
 Public1view/1reached analytics are reconciled separately. Focused reader25/165,
 required check25958 and exact cleanup/main72/latest072/lease0 pass; root inspected
 actual narrow source states against Doop. HTML/Markdown/PDF source guard mismatch
-remains identified for follow-up. Complete themes/devices/design, Demo caption
+is corrected in151. Complete themes/devices/design, Demo caption
 readability, mixed Crop, installed capture and release remain; goal stays active.
 
 [Slice149](../plans/149-six-theme-demo-composition.md) verifies current six-theme

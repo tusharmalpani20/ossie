@@ -1,10 +1,18 @@
 # Plans
 
+[Plan151](151-export-source-link-contract.md) fixes accepted source links in
+HTML/PDF and Markdown exports (`3a38c87`, `c579acf`). Focused48/249, native PDF16/85
+and required check96705 pass. Actual canonical output archives at1280/390/320
+and4-pagePDF preserve destinations, content and media; exact owned cleanup passes.
+Root reviewed actual outputs and Doop references. Demo caption readability,
+mixed Crop, installed capture, complete design/device and release checks remain;
+small commits are local and the whole goal stays active.
+
 [Plan150](150-current-document-source-editing.md) fixes a native-reproduced valid
 literal source URL omission in Document readers. Current full-App native1/116
 proves narrow Apply/Clear/Undo, actual peer/durable saves and unchanged older
 Publication. Reader25/165 and required check25958 pass; exact cleanup/main72/lease0
-is verified. Export source validation, Demo caption readability and broader
+is verified. Export source validation is corrected in151; Demo caption readability and broader
 Crop/capture/design/release remain; small commits are local and goal stays active.
 
 [Plan149](149-six-theme-demo-composition.md) verifies six actual internal and
