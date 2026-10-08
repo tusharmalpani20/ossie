@@ -1010,3 +1010,13 @@ live-room acceptance3/136, including native interleave, GET-only lost-response
 recovery and peer inverse refusal. Owned fixtures/lease are retired and main072
 remains unchanged. Crop controls/player, full mounted editor/browser acceptance
 and rectangular Overlay policy remain pending. Plan070 records exact limitations.
+
+
+Crop review continuation adds precise candidate fields (`cd9995b`), shared four
+corner controls/native gesture fix (`468c902`/`5c61fc2`) and production local
+DemoCropDialog (`144f4f3`). Root18/1393 and required workspace checks pass; native
+component desktop/narrow/portrait, Apply/Cancel, keyboard/pointer/history, Retry,
+stale review and existing Document regression pass. Plan070 records actual Doop
+comparison, two native defects/fixes, cleanup and limits. The Dialog remains
+unmounted in the saved editor; Crop renderer/player, full browser journey and
+rectangular Overlay policy remain required. No SQL or app data changed.

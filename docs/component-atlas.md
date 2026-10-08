@@ -71,3 +71,12 @@ Danger text is paired with icon/label and never conveyed by red alone. Errors mu
 ## Atlas frames and implementation proof
 
 Maintain Doop frames titled `UI Atlas · ...` for desktop and narrow: (1) buttons/inputs and form errors, (2) select open/combobox/radio/checkbox, (3) dialogs, banners, upload and loading, (4) six-theme comparison. The reviewed desktop references are `e3GY5vueEQ`, `tyVs5A8fgw`, `a6GKor2wn8`, and `vDZBVt6gLB`; the narrow references are `MUEFjDlK-F`, `PqLU6UK1WF`, and `Dc6xm_pXb_`. Every implementation slice should compare the actual browser render against the matching atlas state. `bun run check` and browser keyboard/zoom review verify behavior; Doop frames are visual references only.
+
+
+Shared CropStage now implements four named corners with exact outline markers
+and independent44px hit areas, opposite-anchor resizing and source-pixel Arrow/
+Shift/Alt controls. Frozen gestures retire on source/layout change; Escape cancels
+an active gesture before Dialog dismissal. Plan070 records native Demo/Document
+component checks and the under88px stage limitation; full editor/theme/device
+acceptance remains separate. Demo's local review history does not reach author
+Undo, and image failure/stale review retains candidates without enabling Apply.

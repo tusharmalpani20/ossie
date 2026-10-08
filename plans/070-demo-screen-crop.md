@@ -402,3 +402,87 @@ ephemeral bundle/fixture are retired. Protected responses and outer selection
 state are synthetic; this proves production repair selection/focus, not full
 authenticated editor/server repair, applying coordinates, six themes or touch/zoom.
 No Crop controls/player acceptance is inferred.
+
+
+## Next checkpoint: local Crop review control
+
+Build a production DemoCropDialog before mounting saved Crop controls in the editor.
+Reuse shared CropStage/Dialog/Button/Input and literal projection, with full source
+and candidate pixels at the same viewport, retained source field/Overlay summaries,
+excluded Guide warning, direct draw/move/resize plus source-pixel keyboard actions
+and precise percentages. Local Undo/Redo is separate from author history. Cancel
+and Apply return cloned candidates only; no Draft/server/history write occurs.
+Source failure/Retry blocks Apply until both images load; changed source retains
+candidate read-only and requires explicit fresh review. Pending/offline/access
+constraints are parent inputs, not inferred authority. Match actual reviewed six
+Doop frames at desktop/narrow, scrolling content with fixed actions. Rectangular
+Overlay presentation stays neutral; do not mount a Crop save path before coherent
+stage/player behavior is available. Root owns the exact numeric conversion helper
+and reviews delegated component; focused tests, real browser gestures/keyboard/
+failure/stale/cancel and required workspace check precede focused local commits.
+
+
+## Verified local Crop review component and shared corner controls
+
+Small local checkpoints `cd9995b` precise fields, `468c902` shared corner controls,
+`5c61fc2` native bounds fix and `144f4f3` production DemoCropDialog are committed.
+The new Dialog is not mounted in the application editor yet. It freezes reviewed
+source/src and stages only cloned crop/null candidates with private local history.
+All original source/Overlay payloads remain unchanged. Same-image source/result
+projections, exact excluded-Guide warnings, precise percentages, Remove, Cancel
+and Apply use shared primitives. Failure verifies both intrinsic images before
+Apply, preserves the candidate and offers same-source Retry. Stale props retain
+previous source/candidate read-only with explicit fresh review. Rectangle rules
+remain neutral and no Draft/server/author-history write occurs through this Dialog.
+
+Shared CropStage now offers four named, anchored corner handles and source-pixel
+keyboard alternatives. Exact outline markers stay separate from44px hit areas.
+Frozen gestures cancel on source/layout changes or Escape; pointer IDs and final
+bounds are checked. Near-edge subpixel crops retain valid available space instead
+of being expanded beyond the image by the one-pixel interaction floor. Existing
+Document image/thumbnail intrinsic checks are unchanged. The prior server-render
+Resize-label assertion was removed because handles need client measurement; actual
+mounted Document acceptance verifies its unchanged southeast accessible name.
+
+Final root checks pass18 tests/1393 assertions and `bun run check`; logs:
+`/tmp/ossie-crop-review-root-tests-070.log` and
+`/tmp/ossie-crop-review-root-workspace-070.log`. Existing Vite chunk-size warnings
+remain. Pure helper tests first failed on the missing module; meaningful subpixel
+edge and native DOMRect regressions failed before their fixes. The DOMRect red log
+`/tmp/ossie-crop-domrect-red-070.log` shows prototype getters lost by object spread.
+Coordinates are now explicitly copied; no plain-object-only success is inferred
+as native gesture proof.
+
+Actual native browser acceptance mounts production Demo/Document dialogs with
+synthetic typed source fixtures, protected-delivery simulations and copied settled
+production styles/fonts. All six Doop state references were inspected; root also
+reviewed actual candidate desktop/narrow, failure pairs and stale narrow renders.
+1280×800/390×844/320×844/844×390 candidate checks preserve absent source crop and
+confirm enabled Apply for30/10/60/75, same original pixels and independent image
+scale/offset arithmetic within0.1px, no horizontal overflow and reachable fixed
+footer. Native corner resize/move/draw, pixel/Shift/Alt keys, local Undo/Redo,
+invalid focus, input Undo isolation, cloned Apply and Cancel pass. Portrait and
+existing Document keyboard/name/Cancel regressions pass. Failure preserves values
+with disabled Apply and no substitute; restoring the same URL then Retry restores
+visible controls. Stale review is explicit and performs no Apply.
+
+Native testing found a second actual defect: changing the exclusion warning moved
+the stage during a resize crossing its Guide. The warning is now frozen through
+the gesture and refreshed on commit/cancel. Exact native red x30→17.0466→30
+rollback now progresses x30→17.0466→15.7513 and commits; Undo and Escape restore
+correctly. The initial unstyled fixture failed composition review because a stale
+build CSS URL disappeared; final evidence uses copied settled styles/font assets.
+Final failure polish hides disabled corner glyphs over missing-source panels and
+provides truthful Retry instructions. Its bounded native rerun also passes.
+
+Evidence: `/tmp/ossie-demo-crop-native-070/evidence/report.md`, final-candidate
+PNG/JSON files, `warning-green.log` and `full-edge-handles.json`. All owned browser/
+listeners terminate; temporary bundle/fonts/symlink/live index are removed. No
+database, app record or user tab changed. Composition retains Doop's hierarchy,
+shared themes, comparison and fixed actions; additional local-history controls
+and full retained details require more internal scrolling than the static frames.
+This is component proof, not full authenticated editor/server Save, actor-history
+browser journey, player/Publish, six themes, touch or200% zoom acceptance. Four
+nonoverlapping44px targets cannot fit a stage smaller than88px on both axes; no
+such fit is claimed. Saved editor Crop controls and coherent rendering remain
+required before slice070 is accepted. The complete goal continues; no push.

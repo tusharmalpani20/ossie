@@ -1176,3 +1176,13 @@ requires explicit current review. Rectangle consequences remain neutral/pending.
 Existing frames are preserved. These references establish static targets only;
 [plan070](../plans/070-demo-screen-crop.md) records controller evidence and remaining
 controls, runtime keyboard/drag, browser, player, themes and device acceptance.
+
+
+Crop review continuation adds precise candidate fields (`cd9995b`), shared four
+corner controls/native gesture fix (`468c902`/`5c61fc2`) and production local
+DemoCropDialog (`144f4f3`). Root18/1393 and required workspace checks pass; native
+component desktop/narrow/portrait, Apply/Cancel, keyboard/pointer/history, Retry,
+stale review and existing Document regression pass. Plan070 records actual Doop
+comparison, two native defects/fixes, cleanup and limits. The Dialog remains
+unmounted in the saved editor; Crop renderer/player, full browser journey and
+rectangular Overlay policy remain required. No SQL or app data changed.
