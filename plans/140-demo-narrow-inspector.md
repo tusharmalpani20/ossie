@@ -68,6 +68,36 @@ owned fixture schemas. Prepared sheet acceptance changes remain unstaged until
 their actual implementation passes. Closed subtree/width-crossing/body/Link/IME
 proof is still required as described above. No push/deployment is claimed.
 
-The full sheet
-and its acceptance remain required; do not call preparation shipped UI. Mixed
+The sheet source is now implemented in the working tree, with the shared Dialog's
+opt-in retained mounting, unchanged Document defaults and Demo's700px breakpoint.
+Selection focus stays separate from explicit activation. Narrow Rename, creation
+and Publication Fix resolve their intended control at the mounted sheet boundary;
+desktop and direct image/Crop repair paths retain their existing behavior.
+Checks51907,54370,90119 and80385 pass, with the existing chunk-size warnings.
+
+Actual focused native83662 fails the strict conservation assertion: Screen and
+Guide details, Done/Escape and an unapplied destination across close/reopen/resize
+work, but an ordinary Guide click enters position collaboration and creates a
+revision/Audit/history record. Keep the conservation assertion intact. The source
+now cancels an unmoved provisional pointer gesture; only a real drag commits, and
+its generated click must not activate details. Check29545 passes. Actual rerun
+66027 passes1/53, with strict unchanged SQL/history/Audit/media/analytics across
+desktop/390/320 Screen, Guide, Chapter and Draft sheet navigation, Done/Escape,
+loaded screenshot and destination retention across dismissal and resize. Log:
+/tmp/ossie-demo-inspector-140-focused-click-fixed.log; captures under
+/tmp/ossie-app-shell-cb428e03-inspector140-*.png. The native handle is terminal
+and exact-cleaned. Authoring/repair/drag regressions remain required. RED log:
+/tmp/ossie-demo-inspector-140-focused.log. Root inspected the actual390 Screen
+sheet and desktop capture under /tmp/ossie-app-shell-3cde9f62-inspector140-*.png.
+83662 is terminal and exact-cleaned. Sheet acceptance and production commit are
+still pending; this is not a completed UI slice.
+
+Card/Note local Link/IME state still needs protection during breakpoint changes.
+Closed narrow mounting retains the view; changing responsive branches rebuilds
+it. Source review recommends deferring only presentation changes while a Link or
+composition interaction remains active, without delaying actual scope/access
+retirement. A compositionend event alone is not proof of a committed ProseMirror
+transaction. Preserve borrowed Yjs/Undo ownership and verify the actual behavior.
+
+The full sheet and its acceptance remain required. Mixed
 Crop, complete themes/devices/design, installed capture and release remain.
