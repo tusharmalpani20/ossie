@@ -186,7 +186,7 @@ test.each([
   ["https://example.test/review?label=&#169;", "https://example.test/review?label=&amp;#169;"],
   ["https://example.test/review?label=&#xA9;", "https://example.test/review?label=&amp;#xA9;"],
   ["https://example.test/review?label=&amp;copy;", "https://example.test/review?label=&amp;amp;copy;"],
-])("CommonMark preserves literal entity-like body and source URL %s", async (url, htmlDestination) => {
+])("CommonMark preserves literal entity-like body URL while refusing unsupported source URL %s", async (url, htmlDestination) => {
   const original = await sharp({ create: { width: 40, height: 20, channels: 4, background: "#8956c9" } }).png().toBuffer();
   const input = fixture(original), step = input.draft.sections[0]!.blocks[0]!;
   if (step.type !== "step") throw new Error("fixture");
@@ -199,9 +199,41 @@ test.each([
   const baseline = structuredClone(input);
   const archive = unzipSync((await buildDocumentMarkdownArchive(input)).bytes);
   const html = Bun.markdown.html(strFromU8(archive["guide.md"]!));
-  expect(html.split(`href="${htmlDestination}"`).length - 1).toBe(2);
+  // Rich-body destinations permit queries/entities; captured source destinations
+  // reject query/fragment URLs under the distinct accepted source contract.
+  expect(html.split(`href="${htmlDestination}"`).length - 1).toBe(1);
+  expect(html).not.toContain('>Source page</a>');
   expect(archive["media/asset-1.png"]).toEqual(original);
   expect(input).toEqual(baseline);
+});
+test.each([
+  ['  https://example.test/source  ', 'https://example.test/source'],
+  ['https://example.test/wiki/A page', 'https://example.test/wiki/A%20page'],
+])('CommonMark archive retains an accepted literal source destination %s', async (sourceUrl, destination) => {
+  const bytes = await sharp({ create: { width: 40, height: 20, channels: 4, background: '#8956c9' } }).png().toBuffer();
+  const input = fixture(bytes), step = input.draft.sections[0]!.blocks[0]!;
+  if (step.type !== 'step') throw Error('fixture');
+  step.sourceUrl = sourceUrl;
+  const before = structuredClone(input), archive = unzipSync((await buildDocumentMarkdownArchive(input)).bytes);
+  const html = Bun.markdown.html(strFromU8(archive['guide.md']!));
+  expect(html).toContain(`href="${destination}">Source page</a>`);
+  expect(archive['media/asset-1.png']).toEqual(bytes);
+  expect(input).toEqual(before);
+});
+test.each([
+  'javascript:alert(1)', 'ftp://example.test/source', 'https://user:secret@example.test/source',
+  'https://example.test/source?private=1', 'https://example.test/source#private',
+])('CommonMark source links enforce the accepted source grammar independently of body links: %s', async sourceUrl => {
+  const bytes = await sharp({ create: { width: 40, height: 20, channels: 4, background: '#8956c9' } }).png().toBuffer();
+  const input = fixture(bytes), step = input.draft.sections[0]!.blocks[0]!;
+  if (step.type !== 'step') throw Error('fixture');
+  step.sourceUrl = sourceUrl;
+  const before = structuredClone(input), archive = unzipSync((await buildDocumentMarkdownArchive(input)).bytes);
+  const html = Bun.markdown.html(strFromU8(archive['guide.md']!));
+  expect(html).not.toContain('>Source page</a>');
+  expect(html).toContain('href="https://example.test/a(b)?x=1&amp;y=2"');
+  expect(archive['media/asset-1.png']).toEqual(bytes);
+  expect(input).toEqual(before);
 });
 test("native-pixel crop and ordered marks render to local presentation while exact originals remain retained", async () => {
   const raw = Buffer.alloc(40 * 20 * 4);

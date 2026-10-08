@@ -1,5 +1,5 @@
 import { zipSync, strToU8 } from "fflate";
-import { documentExportFilename, draftBodyLink, validateDocumentIcon, type DraftBodyBlock, type DraftInline } from "@ossie/shared";
+import { documentExportFilename, draftBodyLink, validateDraftSourceUrl, validateDocumentIcon, type DraftBodyBlock, type DraftInline } from "@ossie/shared";
 import type { DocumentExportInput } from "./document-export-input";
 import { documentExportLimits, DocumentExportLimitError, type DocumentExportLimits } from "./document-export-limits";
 import { documentExportAnnotationColors } from "./document-export-theme";
@@ -9,14 +9,25 @@ import { renderMarkdownScreenshot, type MarkdownImageBudget } from "./document-m
 function text(value: string): string {
   return value.replace(/[!-\/:-@\[-`{-~]/g, "\\$&").replace(/^ /, "&#32;").replace(/\t/g, "&#9;").replace(/\r/g, "&#13;").replace(/\n/g, "&#10;");
 }
+function escapedDestination(value: string) {
+  // CommonMark decodes entities in destinations; keep literal URL ampersands.
+  return value.replace(/[<>"\\]/g, character => encodeURIComponent(character)).replace(/&/g, "&amp;");
+}
 function destination(value: string): string | null {
   try {
     draftBodyLink(value);
-    // CommonMark decodes entities in destinations; keep literal URL ampersands.
-    return value.replace(/[<>"\\]/g, character => encodeURIComponent(character)).replace(/&/g, "&amp;");
+    return escapedDestination(value);
   } catch {
     return null;
   }
+}
+function sourceDestination(value: string): string | null {
+  try {
+    validateDraftSourceUrl(value);
+    // Accepted source spelling can contain URL whitespace. CommonMark needs a
+    // serialized destination, while the saved source itself stays literal.
+    return escapedDestination(new URL(value).href);
+  } catch { return null; }
 }
 function inline(node: DraftInline): string {
   if (node.type === "hardBreak") return "<span></span><br />";
@@ -114,7 +125,7 @@ export async function buildDocumentMarkdownArchive(
           if (block.annotations.some(mark => mark.type === "blur")) step.push("Blur changes appearance only. The original screenshot still contains these pixels.");
         }
       }
-      const href = block.sourceUrl && destination(block.sourceUrl);
+      const href = block.sourceUrl && sourceDestination(block.sourceUrl);
       if (input.options.includeSourceLinks && href) step.push(`[Source page](<${href}>)`);
       blocks.push(step.filter(Boolean).join("\n\n"));
     }
