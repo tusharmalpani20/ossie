@@ -1,0 +1,48 @@
+import { useLayoutEffect, useRef, useState } from "react";
+import { Copy, Ellipsis, Image, Move, Trash2 } from "lucide-react";
+import { Button } from "@ossie/ui/components/button";
+import { Menu, MenuContent, MenuGroup, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from "@ossie/ui/components/menu";
+
+type Target = { id: string; title: string };
+type Action = () => boolean;
+
+/** Selected-unit operations use the same reviewed flows as the editor toolbar. */
+export function DemoStageActionsMenu({ screen, chapter, screenshot, unavailable, insertionDisabled, orderingDisabled,
+  onReplace, onDuplicate, onMoveScreen, onDeleteScreen, onMoveChapter, onDeleteChapter }: {
+  screen: Target | null; chapter: Target | null; screenshot: boolean;
+  unavailable: boolean; insertionDisabled: boolean; orderingDisabled: boolean;
+  onReplace: Action; onDuplicate: Action; onMoveScreen: Action; onDeleteScreen: Action;
+  onMoveChapter: Action; onDeleteChapter: Action;
+}) {
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null), handingOff = useRef(false);
+  useLayoutEffect(() => {
+    if (unavailable) { handingOff.current = true; setOpen(false); }
+  }, [unavailable]);
+  function choose(disabled: boolean, action: Action) {
+    if (!unavailable && !disabled) handingOff.current = action();
+  }
+  if (!screen && !chapter) return null;
+  const label = screen ? "Screen actions" : "Chapter actions";
+  return <Menu open={open && !unavailable} onOpenChange={value => {
+    if (value) handingOff.current = false;
+    setOpen(value && !unavailable);
+  }}>
+    <MenuTrigger ref={trigger} disabled={unavailable} render={<Button variant="neutral" />} aria-label={label}>
+      <Ellipsis aria-hidden="true" />{label}
+    </MenuTrigger>
+    <MenuContent aria-label={label} align="end" finalFocus={() => unavailable || handingOff.current ? false : trigger.current}>
+      {screen && <MenuGroup><MenuLabel>Screen · {screen.title}</MenuLabel>
+        {screenshot && <MenuItem disabled={insertionDisabled} onClick={() => choose(insertionDisabled, onReplace)}><Image aria-hidden="true" />Replace screenshot</MenuItem>}
+        <MenuItem disabled={insertionDisabled} onClick={() => choose(insertionDisabled, onDuplicate)}><Copy aria-hidden="true" />Duplicate Screen</MenuItem>
+        <MenuItem disabled={orderingDisabled} onClick={() => choose(orderingDisabled, onMoveScreen)}><Move aria-hidden="true" />Move Screen</MenuItem>
+      </MenuGroup>}
+      {chapter && <>{screen && <MenuSeparator />}<MenuGroup><MenuLabel>Chapter · {chapter.title}</MenuLabel>
+        <MenuItem disabled={orderingDisabled} onClick={() => choose(orderingDisabled, onMoveChapter)}><Move aria-hidden="true" />Move Chapter</MenuItem>
+      </MenuGroup></>}
+      <MenuSeparator />
+      {screen && <MenuItem variant="danger" disabled={insertionDisabled} onClick={() => choose(insertionDisabled, onDeleteScreen)}><Trash2 aria-hidden="true" />Delete Screen</MenuItem>}
+      {chapter && <MenuItem variant="danger" disabled={insertionDisabled} onClick={() => choose(insertionDisabled, onDeleteChapter)}><Trash2 aria-hidden="true" />Delete Chapter</MenuItem>}
+    </MenuContent>
+  </Menu>;
+}
