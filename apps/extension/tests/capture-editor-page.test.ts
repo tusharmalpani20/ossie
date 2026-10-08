@@ -13,6 +13,8 @@ const hint = () => ({ version: 1, origin, projectId, destination: {
   type: 'existing', kind: 'document', contentId, expectedGeneration: 2, expectedRevision: 9,
   placement: { sectionId, previousBlockId: null, nextBlockId: null }
 } });
+const demoHint = () => ({ version: 1, origin, projectId, destination: { type: 'existing', kind: 'demo', contentId,
+  expectedGeneration: 2, expectedRevision: 9, placement: { chapterId: sectionId, previousScreenId: null, nextScreenId: null } } });
 function fixture() {
   const state = {
     tab: { id: 7, windowId: 4, url, title: 'Editor' }, nodes: [JSON.stringify(hint())],
@@ -61,12 +63,30 @@ test('explicit read owns the exact main document and returns only the checked sa
 });
 test('another origin, Project, view or malformed/duplicate Content URL never injects', async () => {
   for (const address of [url.replace(origin, 'https://foreign.example'), url.replace(projectId, contentId),
-    url.replace('view=documents', 'view=demos'), url.replace(contentId, '../content'),
+    url.replace('view=documents', 'view=media'), url.replace(contentId, '../content'),
     url + '&contentId=' + contentId, url + '&view=documents', url.replace('/projects/', '/other/'),
     url.replace('https://', 'https://user:password@')]) {
     const { state, ports } = fixture(); state.tab.url = address;
-    await expect(readCaptureEditorPage(scope, ports)).rejects.toThrow('The current Document editor could not be checked.');
+    await expect(readCaptureEditorPage(scope, ports)).rejects.toThrow('The current editor could not be checked.');
     expect(state.requests).toHaveLength(0);
+  }
+});
+test('Demo route accepts only its exact checked Chapter gap and binds the original document twice', async () => {
+  const { state, ports } = fixture(); state.tab.url = url.replace('view=documents', 'view=demos'); state.nodes = [JSON.stringify(demoHint())];
+  expect(await readCaptureEditorPage(scope, ports)).toEqual(demoHint());
+  expect(state.requests.map(request => request.target)).toEqual([{ tabId: 7, frameIds: [0] }, { tabId: 7, documentIds: ['original-document'] }]);
+  const empty = fixture(); empty.state.tab.url = state.tab.url; empty.state.nodes = [];
+  expect(await readCaptureEditorPage(scope, empty.ports)).toBeNull(); expect(empty.state.requests).toHaveLength(2);
+});
+test('editor route and hinted kind cannot disagree or switch during the native read', async () => {
+  for (const [view, value] of [['demos', hint()], ['documents', demoHint()]] as const) {
+    const { state, ports } = fixture(); state.tab.url = url.replace('view=documents', `view=${view}`); state.nodes = [JSON.stringify(value)];
+    await expect(readCaptureEditorPage(scope, ports)).rejects.toThrow();
+  }
+  for (const phase of [1, 2]) {
+    const { state, ports } = fixture(); state.tab.url = url.replace('view=documents', 'view=demos'); state.nodes = [JSON.stringify(demoHint())];
+    state.afterRead = count => { if (count === phase) state.tab.url = url; };
+    await expect(readCaptureEditorPage(scope, ports)).rejects.toThrow();
   }
 });
 test('absent inert hint is null only after the original document is freshly bound', async () => {
@@ -79,7 +99,7 @@ test('multiple, oversized, malformed and foreign-scope hints fail generically', 
     [JSON.stringify({...hint(),projectId:contentId})],
     [JSON.stringify({...hint(),destination:{...hint().destination,contentId:sectionId}})]]) {
     const { state, ports } = fixture(); state.nodes = nodes;
-    await expect(readCaptureEditorPage(scope, ports)).rejects.toThrow('The current Document editor could not be checked.');
+    await expect(readCaptureEditorPage(scope, ports)).rejects.toThrow('The current editor could not be checked.');
   }
 });
 test('navigation, active tab/window change or lost native authority discards a late read', async () => {
@@ -90,7 +110,7 @@ test('navigation, active tab/window change or lost native authority discards a l
     for (const phase of [1,2]) {
       const { state, ports } = fixture();
       state.afterRead = count => { if (count === phase) change(state); };
-      await expect(readCaptureEditorPage(scope, ports)).rejects.toThrow('The current Document editor could not be checked.');
+      await expect(readCaptureEditorPage(scope, ports)).rejects.toThrow('The current editor could not be checked.');
     }
   }
 });
@@ -99,18 +119,18 @@ test('missing/multiple/subframe/document-swapped results never bind a hint', asy
     [{frameId:1,documentId:'original-document',result:{href:url,text:JSON.stringify(hint())}}],
     [{frameId:0,documentId:'one',result:{}},{frameId:0,documentId:'two',result:{}}]]) {
     const { state, ports } = fixture(); state.results = results;
-    await expect(readCaptureEditorPage(scope, ports)).rejects.toThrow('The current Document editor could not be checked.');
+    await expect(readCaptureEditorPage(scope, ports)).rejects.toThrow('The current editor could not be checked.');
   }
   const { state, ports } = fixture();
   state.afterRead = count => { if(count===1)state.results=[{frameId:0,documentId:'replacement-document',result:{href:url,text:JSON.stringify(hint())}}]; };
-  await expect(readCaptureEditorPage(scope, ports)).rejects.toThrow('The current Document editor could not be checked.');
+  await expect(readCaptureEditorPage(scope, ports)).rejects.toThrow('The current editor could not be checked.');
 });
 test('a same-document hint change or extra injected payload never silently selects another gap', async () => {
   const {state,ports}=fixture();
   state.afterRead=count=>{if(count===1)state.nodes=[JSON.stringify({...hint(),destination:{...hint().destination,expectedRevision:10}})];};
-  await expect(readCaptureEditorPage(scope,ports)).rejects.toThrow('The current Document editor could not be checked.');
+  await expect(readCaptureEditorPage(scope,ports)).rejects.toThrow('The current editor could not be checked.');
   const extra=fixture();extra.state.results=[{frameId:0,documentId:'original-document',result:{href:url,text:JSON.stringify(hint()),cookie:'private'}}];
-  await expect(readCaptureEditorPage(scope,extra.ports)).rejects.toThrow('The current Document editor could not be checked.');
+  await expect(readCaptureEditorPage(scope,extra.ports)).rejects.toThrow('The current editor could not be checked.');
 });
 
 test('the original scope is owned before a deferred native read and cannot retarget to caller mutations', async () => {
@@ -125,7 +145,7 @@ test('the original scope is owned before a deferred native read and cannot retar
     input.projectId=sectionId;input.origin='https://foreign.example';
     if(replaceHint)state.nodes=[JSON.stringify({...hint(),projectId:input.projectId,origin:input.origin})];
     release({...state.tab});
-    if(replaceHint)await expect(pending).rejects.toThrow('The current Document editor could not be checked.');
+    if(replaceHint)await expect(pending).rejects.toThrow('The current editor could not be checked.');
     else expect(await pending).toEqual(hint());
   }
 });

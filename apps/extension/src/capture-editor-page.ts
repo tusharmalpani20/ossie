@@ -1,4 +1,4 @@
-import { parseCaptureEditorHint, type CaptureEditorHint } from '@ossie/shared';
+import { parseCaptureEditorHint, parseDemoCaptureEditorHint, type AnyCaptureEditorHint } from '@ossie/shared';
 import { currentTab } from './capture-page';
 import { normalizeInstanceOrigin } from './instance-origin';
 
@@ -15,25 +15,26 @@ export type CaptureEditorPagePorts = {
   }[]>;
 };
 const ids = /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/;
-const failure = () => Error('The current Document editor could not be checked.');
+const failure = () => Error('The current editor could not be checked.');
 
 // Chrome serializes this function into the isolated main frame. It must remain
 // self-contained and read-only: no application globals, collectors or page writes.
 function readInertHint() {
   const nodes = document.querySelectorAll('script[type="application/json"][data-ossie-capture-editor-hint]');
-  if (nodes.length > 1) throw Error('The current Document editor could not be checked.');
+  if (nodes.length > 1) throw Error('The current editor could not be checked.');
   const text = nodes.length ? nodes[0]!.textContent : null;
-  if (text !== null && text.length > 4096) throw Error('The current Document editor could not be checked.');
+  if (text !== null && text.length > 4096) throw Error('The current editor could not be checked.');
   return { href: location.href, text };
 }
 function editorContent(url: string, scope: { origin: string; projectId: string }) {
   const page = new URL(url);
   const contentId = page.searchParams.get('contentId');
+  const view = page.searchParams.get('view');
   if (page.origin !== scope.origin || page.username || page.password
     || page.pathname !== `/projects/${scope.projectId}`
-    || page.searchParams.getAll('view').length !== 1 || page.searchParams.get('view') !== 'documents'
+    || page.searchParams.getAll('view').length !== 1 || !['documents', 'demos'].includes(view ?? '')
     || page.searchParams.getAll('contentId').length !== 1 || !contentId || !ids.test(contentId)) throw failure();
-  return contentId;
+  return { contentId, kind: view === 'documents' ? 'document' as const : 'demo' as const };
 }
 function payload(value: unknown, url: string): { href: string; text: string | null } {
   if (!value || typeof value !== 'object' || Object.getPrototypeOf(value) !== Object.prototype) throw failure();
@@ -55,12 +56,12 @@ function mainResult(results: Awaited<ReturnType<CaptureEditorPagePorts['executeS
 /** An explicit hint read prepares no capture, binding, permission or mutation. */
 export async function readCaptureEditorPage(scope: { origin: string; projectId: string },
   ports: CaptureEditorPagePorts = { currentTab, executeScript: request => chrome.scripting.executeScript(request) }
-): Promise<CaptureEditorHint | null> {
+): Promise<AnyCaptureEditorHint | null> {
   try {
     const expected = { origin: scope.origin, projectId: scope.projectId };
     if (!ids.test(expected.projectId) || normalizeInstanceOrigin(expected.origin).origin !== expected.origin) throw failure();
     const original = await ports.currentTab();
-    const contentId = editorContent(original.url, expected);
+    const { contentId, kind } = editorContent(original.url, expected);
     const unchanged = async () => {
       // Keep currentTab's native popup-startup allowance: the original last-
       // focused window and its sole active tab must still have this exact URL.
@@ -70,7 +71,8 @@ export async function readCaptureEditorPage(scope: { origin: string; projectId: 
     const first = mainResult(await ports.executeScript({ target: { tabId: original.id, frameIds: [0] }, world: 'ISOLATED', func: readInertHint }));
     await unchanged();
     const initial = payload(first.result, original.url);
-    const checked = initial.text === null ? null : parseCaptureEditorHint(initial.text, { ...expected, contentId });
+    const parser = kind === 'document' ? parseCaptureEditorHint : parseDemoCaptureEditorHint;
+    const checked = initial.text === null ? null : parser(initial.text, { ...expected, contentId });
     if (initial.text !== null && !checked) throw failure();
     // Bind the second read to the original document, rather than another main
     // frame that happens to reuse the same URL after navigation or reload.
