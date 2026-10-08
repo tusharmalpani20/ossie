@@ -60,7 +60,12 @@ export function ContentEditorLifecycle({ project, onBusy, onOpenCopy, ...draft }
       onBusy={value => { busy.current = value; latest.current.onBusy(value); }}
       onUnavailable={() => { void latest.current.draft.checkAuthority().catch(() => {}); }}
       onConfirmed={() => {}}
-      onClose={() => { if (!busy.current) setDuplicateOpen(false); }}
+      onClose={() => {
+        if (busy.current) return;
+        setDuplicateOpen(false);
+        // Wait for the editor's review guards to re-enable its persistent invoker.
+        requestAnimationFrame(() => { if (live.current) finalFocus()?.focus({ preventScroll: true }); });
+      }}
       onOpenCopy={receipt => {
         if (busy.current) return;
         // Source editing stayed paused and entered with no local proposals.
