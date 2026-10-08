@@ -40,6 +40,8 @@ async function expiredCaptureAssets(tx: TransactionSQL, sessionId: string, limit
    ) captured ON captured.asset_id=a.id WHERE a.source_type IN ('capture','derivative')
    AND NOT EXISTS(SELECT 1 FROM media_references refs WHERE refs.asset_id=a.id)
    AND NOT EXISTS(SELECT 1 FROM media_upload_operations manual WHERE manual.asset_id=a.id)
+   -- A separately confirmed one-shot acquisition is a Library use, not resumable workflow staging.
+   AND NOT EXISTS(SELECT 1 FROM step_screenshot_capture_operations screenshot WHERE screenshot.asset_id=a.id)
    ORDER BY a.id::text LIMIT ${limit}`;
 }
 export async function purgeCaptureProject(tx: TransactionSQL, projectId: string) {

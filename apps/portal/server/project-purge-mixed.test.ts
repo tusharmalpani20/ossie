@@ -8,6 +8,7 @@ import { createHttpFixture, type Client } from './http-test-fixture';
 import { createCollaboration } from './collaboration';
 import { createApi } from './api';
 import { readMediaFile, cleanupMediaFiles, mediaStorageConfig } from './media-storage';
+import { seedStepScreenshotCaptureReceipt } from './step-screenshot-capture-lifecycle-test-fixture';
 
 // Mixed current-schema cleanup acceptance, with real HTTP synthetic capture input.
 // Deadline advancement below is isolated test setup, not a thirty-day wait.
@@ -66,7 +67,7 @@ const children = ['project_memberships', 'contents', 'content_drafts', 'content_
   'document_links', 'demo_links', 'document_link_visits', 'document_link_events', 'demo_link_visits', 'demo_link_events', 'audit_events'];
 const receipts = ['project_create_operations', 'capture_create_operations', 'capture_action_operations', 'capture_finish_operations',
   'capture_redaction_operations', 'content_lifecycle_operations', 'document_publication_operations', 'demo_publication_operations',
-  'document_link_operations', 'demo_link_operations'];
+  'document_link_operations', 'demo_link_operations', 'step_screenshot_capture_operations'];
 async function snapshot(projectId: string) {
   const rows: Record<string, unknown> = { project: await fixture.db`SELECT to_jsonb(p) row FROM projects p WHERE id=${projectId}` };
   for (const table of [...children, ...receipts]) rows[table] = await fixture.db.unsafe(`SELECT to_jsonb(r) row FROM ${table} r WHERE project_id=$1::ulid ORDER BY to_jsonb(r)::text`, [projectId]);
@@ -94,7 +95,7 @@ async function captured(actor: Awaited<ReturnType<typeof fixture.signup>>, crede
   expect((await request(path, { cookie: '' })).status).toBe(200); expect((await ingest({ kind: 'view', visitKey })).status).toBe(204);
   if (kind === 'document') { const step = detail.data.draft.sections[0].blocks[0]; expect((await ingest({ kind: 'reached', visitKey, stepId: step.id })).status).toBe(204); }
   else { const screen = detail.data.draft.chapters[0].screens[0], guide = screen.overlays[0]; expect((await ingest({ kind: 'reached', visitKey, screenId: screen.id })).status).toBe(204); expect((await ingest({ kind: 'finish', visitKey, screenId: screen.id, guideId: guide.id })).status).toBe(204); }
-  return { contentId, sessionId, redactionId, path, assetId: redacted.data.operation.assetId as string,
+  return { contentId, sessionId, redactionId, path, assetId: redacted.data.operation.assetId as string, originalAssetId: original.asset.id as string,
     redactionQuery: new URLSearchParams({ actionId: original.action.id, sourceAssetId: original.asset.id, proposalDigest: redacted.data.operation.proposalDigest }).toString() };
 }
 let targetProject: string;
@@ -103,7 +104,11 @@ test('mixed Project purge atomically strips private receipts/copies/analytics, d
   async function project(slug: string) { const result = await fixture.request(`/api/organizations/${org}/projects`, actor.client, { name: slug, slug, operationId: crypto.randomUUID() }); expect(result.status).toBe(201); return result.data.project.id as string; }
   targetProject = await project('mixed-target'); const controlProject = await project('mixed-control');
   const document = await captured(actor, credential, targetProject, label, 'document'), demo = await captured(actor, credential, targetProject, label, 'demo');
-  const control = await captured(actor, credential, controlProject, label, 'document'), controlBefore = await snapshot(controlProject);
+  const control = await captured(actor, credential, controlProject, label, 'document');
+  for (const [projectId, source] of [[targetProject, document], [controlProject, control]] as const)
+    await seedStepScreenshotCaptureReceipt(fixture.db, { actorId: actor.userId, projectId, contentId: source.contentId,
+      assetId: source.originalAssetId, origin: fixture.origin });
+  const controlBefore = await snapshot(controlProject);
   const controlPublic = await request(control.path, { cookie: '' });
   const review = await request(`/api/contents/${document.contentId}/lifecycle?kind=document`, actor.client); expect(review.status).toBe(200);
   const fences = (value: ContentLifecycleReview) => ({ kind: value.content.kind, expectedGeneration: value.content.generation, expectedRevision: value.content.revision, expectedLifecycleRevision: value.content.lifecycleRevision });

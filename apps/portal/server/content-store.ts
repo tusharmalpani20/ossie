@@ -2,7 +2,7 @@ import type { TransactionSQL } from "bun";
 import { decodeDraft, type Draft, type DraftBootstrap } from "@ossie/shared";
 import { ApiError, assertCurrentSession, type Session } from "./core";
 import { projectAccess } from "./projects";
-import { protectMediaReference } from "./media-assets";
+import { protectMediaReference, tombstoneStepScreenshotCaptureOperations } from "./media-assets";
 import { unavailableContent } from "./content-validation";
 
 export const contentSelect = `SELECT c.id::text,c.organization_id::text AS "organizationId",c.project_id::text AS "projectId",c.kind,c.title,c.summary,
@@ -74,6 +74,7 @@ export async function createContent(tx: TransactionSQL, auth: Session, project: 
   return { content: await readContent(tx, contentId), draft, historyId: history[0].id as string, auditEventId: audits[0].id as string };
 }
 export async function purgeProjectContents(tx: TransactionSQL, projectId: string) {
+  await tombstoneStepScreenshotCaptureOperations(tx, projectId);
   // Retain only actor/UUID tombstones before removing their source/copy/history dependencies.
   await tx`UPDATE content_duplicate_operations SET project_id=NULL,source_content_id=NULL,content_id=NULL,kind=NULL,
     source_generation=NULL,source_revision=NULL,source_digest=NULL,source_title=NULL,title=NULL,proposal_digest=NULL,

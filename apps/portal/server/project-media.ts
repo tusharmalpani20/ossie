@@ -1,7 +1,7 @@
 import type { SQL } from "bun";
 import { ApiError, assertCurrentSession, authenticatedMutation, jsonBody, requiredId, value, type Session } from "./core";
 import { projectAccess, projectAudit } from "./projects";
-import { enqueueAssetFiles, mediaSelect, readAsset, tombstoneUploadOperations } from "./media-assets";
+import { enqueueAssetFiles, mediaSelect, readAsset, tombstoneUploadOperations, tombstoneStepScreenshotCaptureOperations } from "./media-assets";
 import { readMediaFile, type MediaStorage } from "./media-storage";
 import { saveUpload, uploadOperationPattern } from "./media-upload";
 import { detachCaptureAssets } from "./capture-maintenance";
@@ -100,6 +100,7 @@ export async function projectMediaRoutes(db: SQL, storage: MediaStorage, request
       await enqueueAssetFiles(tx, projectId, assetId);
       await detachCaptureAssets(tx, projectId, assetId);
       await tombstoneUploadOperations(tx, projectId, assetId);
+      await tombstoneStepScreenshotCaptureOperations(tx, projectId, assetId);
       await tx`DELETE FROM media_assets WHERE project_id=${projectId} AND id=${assetId}`;
       await projectAudit(tx, auth, project, "media.deleted", { assetId, filename: before.filename });
       await tx`UPDATE projects SET revision=revision+1,updated_at=clock_timestamp() WHERE id=${projectId}`;

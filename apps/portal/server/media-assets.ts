@@ -22,6 +22,13 @@ export async function tombstoneUploadOperations(tx: TransactionSQL, projectId: s
   await tx.unsafe(`UPDATE media_upload_operations SET project_id=NULL,asset_id=NULL,sha256=NULL,filename=NULL,duplicate=NULL
     WHERE project_id=$1::ulid ${assetId ? "AND asset_id=$2::ulid" : ""}`, assetId ? [projectId, assetId] : [projectId]);
 }
+export async function tombstoneStepScreenshotCaptureOperations(tx: TransactionSQL, projectId: string, assetId?: string) {
+  // Keep actor/UUID identity so deletion cannot make an old acquisition replay as absent.
+  await tx.unsafe(`UPDATE step_screenshot_capture_operations SET instance_id=NULL,origin=NULL,organization_id=NULL,
+    project_id=NULL,content_id=NULL,generation=NULL,step_id=NULL,baseline_digest=NULL,causal_sequence=NULL,
+    proposal_digest=NULL,sha256=NULL,asset_id=NULL,duplicate=NULL
+    WHERE project_id=$1::ulid ${assetId ? "AND asset_id=$2::ulid" : ""}`, assetId ? [projectId, assetId] : [projectId]);
+}
 // Internal future Draft/history/Publication writers call this only within their
 // authorized Session→Organization→Project transaction. Never expose client reference claims.
 export async function protectMediaReference(tx: TransactionSQL, projectId: string, assetId: string, kind: "draft" | "history" | "publication", referenceId: string) {

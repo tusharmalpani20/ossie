@@ -6,6 +6,7 @@ import { createHttpFixture, type Client } from "./http-test-fixture";
 import { cleanupMediaFiles, newStorageKey, writeMediaFile, mediaStorageConfig, verifyMediaStorage } from "./media-storage";
 import { protectMediaReference } from "./media-assets";
 import { purgeExpiredProjects } from "./project-maintenance";
+import { seedStepScreenshotCaptureReceipt } from "./step-screenshot-capture-lifecycle-test-fixture";
 
 let fixture: ReturnType<typeof createHttpFixture>;
 let db: SQL;
@@ -101,6 +102,27 @@ test("protected references block management deletion and scoped reads never expo
   expect((await fixture.request(path, member.client)).status).toBe(404);
   const original = await fetch(`${fixture.origin}${path}/original`, { headers: { cookie: member.client.cookie } });
   expect(original.status).toBe(404);
+});
+
+test("unattached confirmed one-shot receipt adds no deletion protection and is completely stripped with its asset", async () => {
+  const { actor, id } = await project("media-one-shot-cancel");
+  const saved = await upload(id, actor.client, await image("orange"));
+  const content = await fixture.request(`/api/projects/${id}/contents`, actor.client,
+    { kind: "document", title: "Original attachment target", summary: "", operationId: crypto.randomUUID() });
+  expect(content.status).toBe(201);
+  const receipt = await seedStepScreenshotCaptureReceipt(db, { actorId: actor.userId, projectId: id,
+    contentId: content.data.content.id, assetId: saved.data.asset.id, origin: fixture.origin });
+  const path = `/api/projects/${id}/media/${saved.data.asset.id}`;
+  expect((await fixture.request(path, actor.client)).data).toMatchObject({ canDelete: true, asset: { usageCount: 0 } });
+  const before = (await fixture.request(`/api/projects/${id}/lifecycle`, actor.client)).data.dependencies;
+  expect(before.creationOperations).toBe(3); // Upload, Content creation and independent one-shot receipt.
+  expect((await fixture.request(`${path}/delete`, actor.client, { revision: 1 })).status).toBe(200);
+  const rows = await db`SELECT to_jsonb(r) row FROM step_screenshot_capture_operations r WHERE actor_id=${actor.userId} AND operation_id=${receipt.operationId}`;
+  expect(rows).toHaveLength(1);
+  for (const [key, value] of Object.entries(rows[0].row))
+    expect(value).toEqual(["id", "actor_id", "operation_id", "created_at"].includes(key) ? receipt.row[key] : null);
+  expect((await fixture.request(`/api/projects/${id}/lifecycle`, actor.client)).data.dependencies.creationOperations).toBe(1);
+  expect((await fixture.request(path, actor.client)).status).toBe(404);
 });
 
 test("audit rollback retains committed cleanup tracking, and successful delete queues private files", async () => {

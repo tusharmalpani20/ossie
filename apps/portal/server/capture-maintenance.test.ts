@@ -8,6 +8,7 @@ import { cleanupExpiredCaptures } from "./capture-maintenance";
 import { protectMediaReference } from "./media-assets";
 import { cleanupMediaFiles, mediaStorageConfig } from "./media-storage";
 import { purgeExpiredProjects } from "./project-maintenance";
+import { seedStepScreenshotCaptureReceipt } from "./step-screenshot-capture-lifecycle-test-fixture";
 
 let fixture: ReturnType<typeof createHttpFixture>;
 let db: SQL;
@@ -319,6 +320,47 @@ test("30-day retention removes unprotected captures in bounded passes without re
   ).toBe(410);
   await drainFiles();
   await assertFiles(keys, false);
+});
+
+test("independent confirmed one-shot reuse survives workflow expiry but Cancel never protects explicit deletion", async () => {
+  const scope = await setup("retention-one-shot-reuse"), session = await start(scope);
+  const bytes = await image("orange"), captured = await capture(scope, session.id, bytes);
+  const created = await fixture.request(`/api/projects/${scope.projectId}/contents`, scope.actor.client,
+    { kind: "document", title: "Original one-shot target", summary: "", operationId: crypto.randomUUID() });
+  expect(created.status).toBe(201);
+  // Lifecycle-only setup of an already confirmed independent SHA reuse. No
+  // simulated upload success or current target admission is asserted here.
+  const receipt = await seedStepScreenshotCaptureReceipt(db, { actorId: scope.actor.userId, projectId: scope.projectId,
+    contentId: created.data.content.id, assetId: captured.asset.id, origin: fixture.origin });
+  const keys = await assetKeys(scope.projectId);
+  const assetBefore = await db`SELECT to_jsonb(a) row FROM media_assets a WHERE id=${captured.asset.id}`;
+  await expire(session.id);
+  expect(await cleanupExpiredCaptures(db)).toEqual({ expired: 1, removedAssets: 0, failed: 0 });
+  expect(await db`SELECT to_jsonb(a) row FROM media_assets a WHERE id=${captured.asset.id}`).toEqual(assetBefore);
+  expect(await db`SELECT id FROM capture_sessions WHERE id=${session.id}`).toHaveLength(0);
+  expect(await db`SELECT 1 FROM media_references WHERE asset_id=${captured.asset.id}`).toHaveLength(0);
+  const current = await db`SELECT to_jsonb(r) row FROM step_screenshot_capture_operations r WHERE operation_id=${receipt.operationId} AND actor_id=${scope.actor.userId}`;
+  expect(current).toHaveLength(1); expect(current[0].row).toEqual(receipt.row);
+  expect(await readFile(`${root}/${keys[0]!.original_key}`)).toEqual(bytes);
+  await assertFiles(keys, true);
+  const path = `/api/projects/${scope.projectId}/media/${captured.asset.id}`;
+  expect((await fixture.request(path, scope.actor.client)).data).toMatchObject({ canDelete: true, asset: { usageCount: 0 } });
+  expect((await fixture.request(`${path}/delete`, scope.actor.client, { revision: captured.asset.revision })).status).toBe(200);
+  const stripped = await db`SELECT to_jsonb(r) row FROM step_screenshot_capture_operations r WHERE operation_id=${receipt.operationId} AND actor_id=${scope.actor.userId}`;
+  expect(stripped).toHaveLength(1);
+  for (const [key, value] of Object.entries(stripped[0].row))
+    expect(value).toEqual(["id", "actor_id", "operation_id", "created_at"].includes(key) ? receipt.row[key] : null);
+  const operationPath = `/projects/${scope.projectId}/step-screenshot-capture-operations/${receipt.operationId}`;
+  expect((await extension(operationPath, scope.credential)).status).toBe(410);
+  const replay = new FormData();
+  replay.set("metadata", JSON.stringify({ target: { contentId: receipt.row.content_id, generation: receipt.row.generation,
+    stepId: receipt.row.step_id, baselineDigest: receipt.row.baseline_digest, causalSequence: String(receipt.row.causal_sequence) } }));
+  replay.set("screenshot", new File([new Uint8Array(bytes)], "capture.png", { type: "image/png" }));
+  const late = await fetch(`${fixture.origin}/api/extension${operationPath}`, { method: "POST",
+    headers: { Authorization: `Bearer ${scope.credential}` }, body: replay });
+  expect(late.status).toBe(410);
+  expect(await db`SELECT id FROM media_assets WHERE project_id=${scope.projectId}`).toHaveLength(0);
+  await drainFiles(); await assertFiles(keys, false);
 });
 
 // Future content models are absent: exercise their actual server-only protection
