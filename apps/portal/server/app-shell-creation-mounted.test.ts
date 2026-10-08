@@ -269,7 +269,7 @@ native('full App: actual membership loss during unknown creation clears private 
 }, 120000);
 
 
-async function capturedDemo(title: string, instruction: string, color = 'purple') {
+async function capturedDraft(kind: 'document' | 'demo', title: string, instruction: string, color = 'purple') {
   const bytes = await sharp({ create: { width: 80, height: 48, channels: 4, background: color } }).png().toBuffer();
   const upload = await fetch(`${server.url.origin}/api/projects/${projectId}/media/uploads/${crypto.randomUUID()}?filename=synthetic136.png`, {
     method: 'POST', headers: { cookie: owner.client.cookie, origin: server.url.origin, 'content-type': 'image/png' }, body: bytes,
@@ -278,7 +278,7 @@ async function capturedDemo(title: string, instruction: string, color = 'purple'
   const assetId = (await upload.json()).asset.id as string;
   const actor = (await fixture.db`SELECT s.id::text,user_id::text,u.name,u.email,active_organization_id::text FROM sessions s JOIN users u ON u.id=s.user_id WHERE user_id=${owner.userId} AND kind='portal'`)[0] as Session;
   const created = await fixture.db.begin(tx => createContent(tx, actor, { id: projectId, organizationId },
-    buildCaptureDraft('demo', title, 'Private saved preview summary', [{ assetId, width: 80, height: 48,
+    buildCaptureDraft(kind, title, 'Private saved preview summary', [{ assetId, width: 80, height: 48,
       instruction, altText: 'Private captured screenshot136', sourceUrl: null, click: { x: .2, y: .3 } }]), 'capture', [assetId]));
   const id = created.content.id;
   const originalKey = (await fixture.db`SELECT original_key FROM media_assets WHERE id=${assetId}`)[0].original_key;
@@ -294,6 +294,10 @@ async function capturedDemo(title: string, instruction: string, color = 'purple'
       links: await fixture.db`SELECT * FROM demo_links WHERE content_id=${id} ORDER BY id`,
       visits: await fixture.db`SELECT * FROM demo_link_visits WHERE content_id=${id} ORDER BY id`,
       events: await fixture.db`SELECT * FROM demo_link_events WHERE content_id=${id} ORDER BY id`,
+      documentPublications: await fixture.db`SELECT * FROM document_publications WHERE content_id=${id} ORDER BY id`,
+      documentLinks: await fixture.db`SELECT * FROM document_links WHERE content_id=${id} ORDER BY id`,
+      documentVisits: await fixture.db`SELECT * FROM document_link_visits WHERE content_id=${id} ORDER BY id`,
+      documentEvents: await fixture.db`SELECT * FROM document_link_events WHERE content_id=${id} ORDER BY id`,
       original: new Uint8Array(await Bun.file(resolve(root, originalKey)).arrayBuffer()),
     };
   }
@@ -302,7 +306,7 @@ async function capturedDemo(title: string, instruction: string, color = 'purple'
 
 native('full App: private captured Demo Preview fills the workspace and retains the selected Screen', async () => {
   const title = 'Private workspace Demo136', instruction = 'Captured Screen136';
-  const { id, assetId, pin } = await capturedDemo(title, instruction);
+  const { id, assetId, pin } = await capturedDraft('demo', title, instruction);
   const before = await pin();
   for (const [width, height] of [[1280, 800], [390, 844]] as const) {
     await browser('set', 'viewport', String(width), String(height));
@@ -381,7 +385,7 @@ native('full App: private captured Demo Preview fills the workspace and retains 
 
 native('full App: Demo secondary actions use native More and retain lifecycle focus without writes', async () => {
   const title = 'Demo actions137';
-  const { id, pin } = await capturedDemo(title, 'Actions Screen137', 'teal');
+  const { id, pin } = await capturedDraft('demo', title, 'Actions Screen137', 'teal');
   const before = await pin();
   for (const [width, height] of [[1280, 800], [390, 844]] as const) {
     await browser('set', 'viewport', String(width), String(height));
@@ -395,7 +399,7 @@ native('full App: Demo secondary actions use native More and retain lifecycle fo
     await browser('focus', `@${moreRef}`); await browser('press', 'Enter');
     await browser('wait', '--fn', "document.activeElement?.getAttribute('role')==='menuitem'");
     const items = await evaluate("Array.from(document.querySelectorAll('[role=menu][aria-label=\"Demo actions\"] [role=menuitem]')).map(item=>({name:item.textContent.trim(),disabled:item.getAttribute('aria-disabled')==='true'}))");
-    expect(items).toEqual([{ name: 'Demo history', disabled: false }, { name: 'Duplicate saved Demo', disabled: false }, { name: 'Delete Demo', disabled: false }]);
+    expect(items).toEqual([{ name: 'Rename Demo', disabled: false }, { name: 'Demo history', disabled: false }, { name: 'Duplicate saved Demo', disabled: false }, { name: 'Delete Demo', disabled: false }]);
     expect(await evaluate("Array.from(document.querySelectorAll('[role=menuitem]')).filter(item=>item.classList.contains('text-error')).map(item=>item.textContent.trim())")).toEqual(['Delete Demo']);
     await browser('screenshot', `/tmp/${session}-demo-more137-${width}-menu.png`);
     await browser('press', 'Escape');
@@ -449,7 +453,7 @@ native('full App: Demo secondary actions use native More and retain lifecycle fo
     await browser('press', 'Enter');
     // Wait for native Menu focus before using keyboard navigation to History.
     await browser('wait', '--fn', "document.activeElement?.getAttribute('role')==='menuitem'");
-    await browser('press', 'Home');
+    await browser('press', 'Home'); await browser('press', 'ArrowDown');
     await browser('wait', '--fn', "document.activeElement?.getAttribute('role')==='menuitem'&&document.activeElement.textContent.trim()==='Demo history'");
     await browser('press', 'Enter');
     await browser('wait', '--fn', "new URLSearchParams(location.search).get('history')==='1'&&Array.from(document.querySelectorAll('h1')).some(heading=>heading.textContent.trim()==='Demo history')");
@@ -461,5 +465,66 @@ native('full App: Demo secondary actions use native More and retain lifecycle fo
     expect(await evaluate("new URLSearchParams(location.search).get('contentId')")).toBe(id);
     expect(await evaluate("new URLSearchParams(location.search).has('history')")).toBe(false);
     expect(await pin()).toEqual(before);
+  }
+}, 120000);
+
+
+native('full App: Rename Document and Demo focus their existing editable title without saving navigation', async () => {
+  for (const kind of ['document', 'demo'] as const) {
+    const name = kind === 'document' ? 'Document' : 'Demo';
+    const title = `Rename ${name}138`, instruction = `Selected ${name} item138`;
+    const { id, pin } = await capturedDraft(kind, title, instruction, kind === 'document' ? 'orange' : 'navy');
+    const before = await pin();
+    const fieldId = `${kind === 'document' ? 'draft' : 'demo'}-label-draft--title`;
+    for (const [width, height] of [[1280, 800], [390, 844]] as const) {
+      await browser('set', 'viewport', String(width), String(height));
+      await open(`/projects/${projectId}?view=${kind === 'document' ? 'documents' : 'demos'}&contentId=${id}&contentEdit=1`);
+      await waitText('All changes saved', `rename138-${kind}-${width}`);
+      if (kind === 'demo') {
+        if (width === 390) { await browser('scroll', 'down', '400'); await click('Choose Chapter & Screen'); }
+        const scope = width === 390 ? '[role=dialog]' : '.demo-outline';
+        const line = (await browser('snapshot', '-i', '-s', scope)).split('\n').find(line => line.includes('button "Screen '));
+        const ref = line?.match(/\bref=(\w+)/)?.[1];
+        if (!ref) throw Error('Captured Screen before Rename is unavailable');
+        await browser('click', `@${ref}`);
+      } else {
+        if (width === 390) await click('Open Contents');
+        const scope = width === 390 ? '[role=dialog] [aria-label="Draft contents"]' : '.draft-outline-desktop [aria-label="Draft contents"]';
+        await browser('snapshot', '-i', '-s', scope);
+        await browser('find', 'role', 'button', 'click', '--name', `Step 1: ${instruction}`, '--exact');
+        if (width === 390) await click('Done editing');
+      }
+      await browser('scroll', 'up', '10000');
+      const moreLine = (await browser('snapshot', '-i')).split('\n').find(line => line.includes(`button "More ${name} actions"`));
+      const moreRef = moreLine?.match(/\bref=(\w+)/)?.[1];
+      if (!moreRef) throw Error(`Current More ${name} actions control is unavailable`);
+      await browser('focus', `@${moreRef}`); await browser('press', 'Enter');
+      await browser('wait', '--fn', "document.activeElement?.getAttribute('role')==='menuitem'");
+      const items = await evaluate("Array.from(document.querySelectorAll('[role=menuitem]')).map(item=>({name:item.textContent.trim(),enabled:item.getAttribute('aria-disabled')!=='true'}))");
+      await browser('screenshot', `/tmp/${session}-rename138-${kind}-${width}-menu.png`);
+      expect(items[0]).toEqual({ name: `Rename ${name}`, enabled: true });
+      await browser('press', 'Home');
+      await browser('wait', '--fn', `document.activeElement?.textContent.trim()===${JSON.stringify('Rename '+name)}`);
+      await browser('press', 'Enter');
+      await browser('wait', '--fn', `!document.querySelector('[role=menu]')&&document.activeElement?.id===${JSON.stringify(fieldId)}`);
+      const focused = await evaluate(`(() => {
+        const field = document.activeElement, rect = field.getBoundingClientRect();
+        return { id: field.id, tag: field.tagName, enabled: !field.disabled, value: field.value,
+          rect: rect.toJSON(), count: document.querySelectorAll('#${fieldId}').length,
+          navigationTop: document.querySelector('.workspace-compact-bottom')?.getBoundingClientRect().top ?? innerHeight,
+          selected: document.querySelector('#${kind === 'document' ? 'draft' : 'demo'}-selected-heading')?.textContent,
+          title: document.querySelector('[aria-label="${name} editor header"] h1')?.textContent };
+      })()`);
+      expect(focused.tag).toBe('INPUT'); expect(focused.enabled).toBe(true);
+      expect(focused.value).toBe(title); expect(focused.title).toBe(title); expect(focused.count).toBe(1);
+      expect(focused.rect.width > 0 && focused.rect.height >= 44 && focused.rect.left >= 0
+        && focused.rect.right <= width && focused.rect.top >= 0 && focused.rect.bottom <= height).toBe(true);
+      if (width === 390) expect(focused.rect.bottom <= focused.navigationTop).toBe(true);
+      if (kind === 'document') expect(focused.selected).toContain(instruction);
+      else expect(focused.selected).toBe('Draft details');
+      expect(await pin()).toEqual(before);
+      await Bun.write(`/tmp/${session}-rename138-${kind}-${width}-focus.json`, JSON.stringify(focused, null, 2));
+      await browser('screenshot', `/tmp/${session}-rename138-${kind}-${width}-focused.png`);
+    }
   }
 }, 120000);
