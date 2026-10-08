@@ -100,7 +100,7 @@ export function useDocumentPublicationFlow(inputs: Inputs) {
       const destination = target ?? document.getElementById("draft-selected-heading");
       // Let the closing Dialog own its handoff instead of racing its delayed
       // focus restoration with animation frames. Its focus does not scroll.
-      destination?.scrollIntoView({block:"nearest"});
+      destination?.scrollIntoView({block:"center"});
       return destination;
   }
   async function readCopy(id: string) {

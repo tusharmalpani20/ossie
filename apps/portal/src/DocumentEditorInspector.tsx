@@ -38,7 +38,7 @@ export function DocumentEditorInspector({ title, children, open, suspended, onOp
         const target = document.getElementById("draft-selected-heading") ?? trigger.current;
         // Dialog restores focus without scrolling; the selected card may be
         // below the viewport after editing a taller canvas header.
-        target?.scrollIntoView({ block: "nearest" });
+        target?.scrollIntoView({ block: "center" });
         return target;
       }}>
       <DialogTitle ref={heading} tabIndex={-1}>{title}</DialogTitle>
