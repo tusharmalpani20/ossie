@@ -33,6 +33,7 @@ class BrokerError extends Error {
 const ready = chrome.storage.local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" });
 let serial: Promise<unknown> = ready;
 let authorityOverlay: StoredConnection | null = null;
+let screenshotAuthorityTransitions = 0;
 async function read(): Promise<StoredConnection> {
   if (authorityOverlay) return structuredClone(authorityOverlay);
   return storedConnection((await chrome.storage.local.get(storageKey))[storageKey]);
@@ -46,6 +47,9 @@ function storedConnection(raw: unknown): StoredConnection {
   return value as StoredConnection;
 }
 async function save(value: StoredConnection) {
+  screenshotAuthorityTransitions++;
+  stepScreenshotCapture.retire();
+  try {
   if (preparationIdentity(await read()) !== preparationIdentity(value)) {
     stepScreenshotCapture.retire();
     // Losing authority must remain possible even on hosts with unavailable or
@@ -55,6 +59,7 @@ async function save(value: StoredConnection) {
   }
   try { await chrome.storage.local.set({ [storageKey]: value }); authorityOverlay = null; }
   catch { throw new BrokerError("Device storage could not save the connection. Free space and check the original instance before trying again."); }
+  } finally { screenshotAuthorityTransitions--; }
 }
 async function saveAuthority(value: StoredConnection) {
   // An authoritative removal must clear the display even when local persistence fails.
@@ -369,12 +374,14 @@ const editorBroker = new CaptureEditorBroker({ preparation: editorPreparation, a
   review: hint => captureDestinationReview({ action: 'captureDestinationReview', destination: hint.destination }),
 });
 const stepScreenshotPreparation = new StepScreenshotCapturePreparation({
-  async get(key) { return (await trustedPreparationStorage()).get(key); },
+  async get(key) { return chrome.storage.session ? (await trustedPreparationStorage()).get(key) : {}; },
   async set(record) { await (await trustedPreparationStorage()).set(record); },
   async remove(key) { if (chrome.storage.session) await (await trustedPreparationStorage()).remove(key); },
 });
 async function stepScreenshotAuthority() {
+  if (screenshotAuthorityTransitions) throw new BrokerError('Wait for the account or Project change to finish.', 409);
   const value = await editorAuthority();
+  if (screenshotAuthorityTransitions) throw new BrokerError('Wait for the account or Project change to finish.', 409);
   return { ...value, scope: { instanceId: value.scope.instanceId, origin: value.scope.origin,
     actorId: value.scope.userId, organizationId: value.scope.organizationId, projectId: value.scope.projectId } };
 }
@@ -402,19 +409,12 @@ async function stepScreenshotAction(command: StepScreenshotCaptureCommand) {
       case 'captureStepScreenshotDiscard': return await stepScreenshotCapture.discard(command.operationId);
       case 'captureStepScreenshotReturn': {
         // Recheck the original receipt before opening a fixed, identifier-only Portal route.
-        const original = await stepScreenshotAuthority();
-        const checked = await stepScreenshotCapture.check(command.operationId), operation = checked.operation;
-        if (checked.phase !== 'confirmed' || !operation) throw new BrokerError('Confirm the original screenshot before returning.', 409);
-        const authority = await stepScreenshotAuthority();
-        if (JSON.stringify(original) !== JSON.stringify(authority)
-          || operation.instanceId !== authority.scope.instanceId || operation.origin !== authority.scope.origin
-          || operation.organizationId !== authority.scope.organizationId || operation.projectId !== authority.scope.projectId)
-          throw new BrokerError('Restore the original screenshot account and Project.', 403);
+        return await stepScreenshotCapture.returnToPortal(command.operationId, async operation => {
         const url = `${operation.origin}/projects/${operation.projectId}?view=documents&contentId=${operation.target.contentId}&stepId=${operation.target.stepId}&captureOperationId=${operation.operationId}`;
         if (!parseStepScreenshotCaptureReturn(url, { origin: operation.origin, projectId: operation.projectId,
           contentId: operation.target.contentId, stepId: operation.target.stepId })) throw new BrokerError('The original return route is unavailable.');
         await chrome.tabs.create({ url });
-        return checked;
+        });
       }
     }
   } catch (failure) {

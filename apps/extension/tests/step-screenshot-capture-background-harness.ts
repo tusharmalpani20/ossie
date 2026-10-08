@@ -21,10 +21,18 @@ type Reply = { ok: boolean; data?: Record<string, unknown>; error?: string; stat
 type Sender = { id: string; url: string };
 let listener!: (message: unknown, sender: Sender, respond: (reply: Reply) => void) => boolean;
 let scripts = 0, pixels = 0; const requests: string[] = [], opened: string[] = [];
+let releaseCleanup!: () => void, reachedCleanup!: () => void;
+const cleanupHeld = new Promise<void>(resolve => { releaseCleanup = resolve; });
+const cleanupEntered = new Promise<void>(resolve => { reachedCleanup = resolve; });
 const adapter = (values: Record<string, unknown>) => ({ async setAccessLevel() {}, async get() { return structuredClone(values); },
-  async set(value: Record<string, unknown>) { Object.assign(values, structuredClone(value)); }, async remove(key: string) { delete values[key]; } });
+  async set(value: Record<string, unknown>) { Object.assign(values, structuredClone(value)); }, async remove(key: string) {
+    if (scenario === 'authority-transition' && values === session && key === 'ossie.capture-editor-preparation') {
+      reachedCleanup(); await cleanupHeld;
+    }
+    delete values[key];
+  } });
 (globalThis as unknown as { chrome: unknown }).chrome = {
-  storage: { local: adapter(local), session: adapter(session) },
+  storage: { local: adapter(local), ...(scenario === 'no-session' ? {} : {session: adapter(session)}) },
   permissions: { async contains() { return true; } }, commands: { async getAll() { return []; } },
   tabs: { async create(value: {url: string}) { opened.push(value.url); }, async captureVisibleTab() { pixels++; throw Error('Recovery cannot acquire pixels'); } },
   scripting: { async executeScript() { scripts++; throw Error('Recovery cannot inject a page'); } },
@@ -36,6 +44,7 @@ globalThis.fetch = (async (input: RequestInfo | URL, options?: RequestInit) => {
   assert.equal(url.origin, origin); assert.equal(options?.credentials, 'omit'); assert.equal(options?.redirect, 'error');
   if (url.pathname === '/.well-known/ossie') return Response.json({ instance: { id: id(4), origin }, protocol: { major: 1 } });
   assert.equal(new Headers(options?.headers).get('Authorization'), `Bearer ${credential}`);
+  if (scenario === 'authority-transition' && url.pathname === '/api/extension/session/signout') return Response.json({});
   assert.equal(url.pathname, `/api/extension/projects/${id(3)}/step-screenshot-capture-operations/${operationId}`);
   assert.equal(options?.method, 'GET');
   if (scenario === 'scope-change') (local['ossie.connection'] as typeof connection).user.id = id(9);
@@ -50,6 +59,17 @@ for (const message of [{action: 'captureStepScreenshotCheck', operationId, targe
   {action: 'captureStepScreenshotTake', operationId: new String(operationId)},
   {action: 'captureStepScreenshotState', credential}]) assert.equal((await send(message)).status, 422);
 assert.deepEqual(requests, []);
+if (scenario === 'authority-transition') {
+  const signout = send({action: 'signout'});
+  await cleanupEntered;
+  const during = await send({action: 'captureStepScreenshotState'});
+  assert.equal(during.ok, false); assert.equal(during.status, 409);
+  assert.deepEqual(requests, []); assert.deepEqual(local['ossie.step-screenshot-capture'], original);
+  assert.equal(scripts, 0); assert.equal(pixels, 0);
+  releaseCleanup(); assert.equal((await signout).ok, true);
+  assert.deepEqual(local['ossie.step-screenshot-capture'], original);
+  console.log(JSON.stringify({passed: true, scenario})); process.exit(0);
+}
 const state = await send({action: 'captureStepScreenshotState'});
 assert.equal(state.ok, true); assert.equal(state.data?.phase, 'pending');
 assert(!JSON.stringify(state).includes('pngDataUrl')); assert(!JSON.stringify(state).includes(credential));

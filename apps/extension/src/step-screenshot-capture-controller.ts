@@ -236,6 +236,19 @@ export class StepScreenshotCaptureController {
         return { source, view: { phase: source.local ? 'retry-ready' as const : 'attempted' as const, operationId, target: source.target } };
     }
     check(operationId: string): Promise<StepScreenshotCaptureView> { return this.command(operationId, async (job, original) => (await this.checkRecord(job, original, operationId)).view); }
+    returnToPortal(operationId: string, open: (operation: StepScreenshotCaptureOperation) => Promise<void>): Promise<StepScreenshotCaptureView> {
+        return this.command(operationId, async (job, original) => {
+            const checked = await this.checkRecord(job, original, operationId);
+            if (checked.view.phase !== 'confirmed' || !('operation' in checked.view))
+                throw new StepScreenshotCaptureControllerError('Confirm the original screenshot before returning.', 409);
+            await this.fence(job, original);
+            this.assert(job);
+            // Opening is explicit and owned by this deadline. A tab creation
+            // already dispatched cannot be retracted; late reads never dispatch it.
+            await this.wait(job, open(structuredClone(checked.view.operation)));
+            return checked.view;
+        });
+    }
     retry(operationId: string): Promise<StepScreenshotCaptureView> {
         return this.command(operationId, async (job, original) => {
             const checked = await this.checkRecord(job, original, operationId);

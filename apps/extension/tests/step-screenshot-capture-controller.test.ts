@@ -245,3 +245,82 @@ test('retirement while attempted-marker storage read is held prevents its undisp
     expect(writes).toBe(0); expect((await f.ports.preparation.read())?.attempted).toBe(false);
     expect(f.counts().pixels).toBe(0); expect(f.counts().posts).toBe(0);
 });
+
+test('Return bounds held initial and post-status authority reads and never opens after late completion', async () => {
+    for (const afterStatus of [false, true]) {
+        const f = fixture();
+        await f.ports.storage.savePending({ version: 1, scope, target: target(), operationId,
+            recovery: { type: 'pending', pngDataUrl: png } }, null);
+        f.recover();
+        const authority = f.ports.authority;
+        let release!: () => void, started!: () => void, held = false, opens = 0;
+        const ready = new Promise<void>(resolve => { started = resolve; });
+        f.ports.authority = async () => {
+            if (!held && (!afterStatus || f.events.includes('check'))) {
+                held = true; started(); await new Promise<void>(resolve => { release = resolve; });
+            }
+            return authority();
+        };
+        f.ports.timeoutMs = 20;
+        const returning = f.controller.returnToPortal(operationId, async () => { opens++; });
+        void returning.catch(() => {});
+        await ready;
+        await expect(returning).rejects.toMatchObject({ status: 408 });
+        release();
+        await Bun.sleep(0);
+        expect(opens).toBe(0);
+        expect(f.counts()).toEqual({ pixels: 0, posts: 0, checks: afterStatus ? 1 : 0 });
+        expect((f.values[localKey] as { recovery: {type: string} }).recovery.type).toBe('pending');
+    }
+});
+
+test('retiring Return during a post-status private authority read prevents late tab dispatch', async () => {
+    const f = fixture();
+    await f.ports.storage.savePending({ version: 1, scope, target: target(), operationId,
+        recovery: { type: 'pending', pngDataUrl: png } }, null);
+    f.recover();
+    const authority = f.ports.authority;
+    let release!: () => void, started!: () => void, held = false, opens = 0;
+    const ready = new Promise<void>(resolve => { started = resolve; });
+    f.ports.authority = async () => {
+        if (!held && f.events.includes('check')) {
+            held = true; started(); await new Promise<void>(resolve => { release = resolve; });
+        }
+        return authority();
+    };
+    const returning = f.controller.returnToPortal(operationId, async () => { opens++; });
+    void returning.catch(() => {});
+    await ready;
+    f.controller.retire();
+    await expect(returning).rejects.toMatchObject({ status: 408 });
+    release();
+    await Bun.sleep(0);
+    expect(opens).toBe(0);
+    expect(f.counts()).toEqual({ pixels: 0, posts: 0, checks: 1 });
+    expect((f.values[localKey] as { recovery: {type: string} }).recovery.type).toBe('pending');
+});
+
+test('Return bounds an already-dispatched ignored tab open without pretending to retract it', async () => {
+    const f = fixture();
+    await f.ports.storage.savePending({ version: 1, scope, target: target(), operationId,
+        recovery: { type: 'pending', pngDataUrl: png } }, null);
+    f.recover();
+    f.ports.timeoutMs = 20;
+    let release!: () => void, started!: () => void, opens = 0;
+    const ready = new Promise<void>(resolve => { started = resolve; });
+    const returning = f.controller.returnToPortal(operationId, async operation => {
+        expect(operation).toEqual(receipt()); opens++; started();
+        await new Promise<void>(resolve => { release = resolve; });
+    });
+    void returning.catch(() => {});
+    await ready;
+    await expect(returning).rejects.toMatchObject({ status: 408 });
+    expect(opens).toBe(1);
+    expect((f.values[localKey] as { recovery: {type: string} }).recovery.type).toBe('confirmed');
+    // Ownership is released after the deadline, while the browser operation may still finish.
+    expect((await f.controller.state()).phase).toBe('confirmed');
+    release();
+    await Bun.sleep(0);
+    expect(opens).toBe(1);
+    expect(f.counts()).toEqual({ pixels: 0, posts: 0, checks: 1 });
+});
