@@ -7,7 +7,7 @@ import type { DocumentInsertionActions } from "./DocumentInsertionActions";
 export type DocumentInsertionMenuProps = ComponentProps<typeof DocumentInsertionActions> & { name: string };
 
 /** Opening freezes this exact gap; creation still performs its native stale review. */
-export function DocumentInsertionMenu({ anchor, first = false, disabled, name, onStep, onText, onGif, onDivider, onHeader, onCallout }: DocumentInsertionMenuProps) {
+export function DocumentInsertionMenu({ anchor, first = false, disabled, name, onStep, onText, onGif, onDivider, onHeader, onCallout, onCapture, captureDisabled }: DocumentInsertionMenuProps) {
   const reviewedAnchor = useRef({ ...anchor });
   const choose = (action: (gap: typeof anchor) => void) => {
     if (!disabled) action({ ...reviewedAnchor.current });
@@ -19,6 +19,7 @@ export function DocumentInsertionMenu({ anchor, first = false, disabled, name, o
     <MenuContent aria-label={`Add content ${name}`}>
       <MenuGroup>
         <MenuLabel>{first ? "Start this Document" : "Insert at this position"}</MenuLabel>
+        <MenuItem disabled={disabled || captureDisabled} onClick={() => { if (!captureDisabled) choose(onCapture); }}>Capture</MenuItem>
         <MenuItem disabled={disabled} onClick={() => choose(onStep)}>Step</MenuItem>
         <MenuItem disabled={disabled} onClick={() => choose(onText)}>Text</MenuItem>
         <MenuItem disabled={disabled} onClick={() => choose(onGif)}>GIF</MenuItem>

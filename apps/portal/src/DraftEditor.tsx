@@ -1,4 +1,5 @@
 import { DraftEditorHeader } from "./DraftEditorHeader";
+import { useDocumentCaptureHandoff } from "./useDocumentCaptureHandoff";
 import { useDraftTitleFocus } from "./useDraftTitleFocus";
 import { DocumentEditorCanvas } from "./DocumentEditorCanvas";
 import { DocumentEditorDraftFields } from "./DocumentEditorDraftFields";
@@ -35,12 +36,7 @@ import { DocumentSectionMoveDialog } from "./DocumentSectionMoveDialog";
 import { DocumentMoveDialog } from "./DocumentMoveDialog";
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
 import { Button } from "@ossie/ui/components/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogDescription,
-} from "@ossie/ui/components/dialog";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@ossie/ui/components/dialog";
 import { DraftLabelFields } from "./DraftLabelFields";
 import { StepSourceLinkEditor } from "./StepSourceLinkEditor";
 import { VirtualList } from "@ossie/ui/components/virtual-list";
@@ -245,11 +241,16 @@ function DocumentDraftEditor({
     draft: documentDraft, activeId: active?.id, projectId: receipt.content.projectId, contentId: receipt.content.id, collaboration,
     onSelect: id => { setSelected(id); setFocusInserted(id); }, onNotice: setSectionNotice, onAccessLost,
   });
-  const stagedDialog = blockDuplication.isOpen || !!moveSection || !!moveBlock || discard || outlineOpen ||
+  const otherStagedDialog = blockDuplication.isOpen || !!moveSection || !!moveBlock || discard || outlineOpen ||
     sectionCreation.isOpen || stepCreation.isOpen || headerCreation.isOpen ||
     dividerCreation.isOpen || gifCreation.isOpen || calloutCreation.isOpen ||
     [sectionDeletion, stepDeletion, textDeletion, calloutDeletion, headerDeletion, gifDeletion, dividerDeletion]
       .some(flow => flow.isOpen || flow.preparing);
+  const captureHandoff = useDocumentCaptureHandoff({ scope: { origin: window.location.origin, projectId: receipt.content.projectId, contentId: receipt.content.id, generation: receipt.content.generation },
+    scopeKey: `${actorUserId}:${receipt.content.projectId}:${receipt.content.id}:${receipt.content.generation}:${collaboration.getMetadata()?.roomIdentity ?? "unavailable"}`, draft: documentDraft,
+    allowed: ready && !unresolved && !otherStagedDialog && !publication.overlayOpen && !publication.blocked && !screenshotFlow.preparing && collaboration.sourceReady && !collaboration.error,
+    canPrepare: () => collaboration.sourceReady && !collaboration.hasUnconfirmedChanges() && !(source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()), boundary: collaboration.boundary, onAccessLost });
+  const stagedDialog = otherStagedDialog || captureHandoff.isOpen;
   const deleteDisabled = !ready || unresolved || publication.blocked || publication.overlayOpen || stagedDialog ||
     screenshotFlow.preparing || !collaboration.connected || !collaboration.synced || !!collaboration.error;
   const deleteReady = useRef(false); deleteReady.current = !deleteDisabled;
@@ -786,11 +787,11 @@ function DocumentDraftEditor({
               <EmptyStateIllustration kind="documents" /><h3>Start writing your Document</h3>
               <DocumentInsertionActions first disabled={insertionDisabled}
                 anchor={{ sectionId: blankSection.id, previousBlockId: null, nextBlockId: null }}
-                onText={addText} onGif={openGif} onDivider={openDivider} onHeader={openHeader} onStep={openStep} onCallout={openCallout} />
+                captureDisabled={!captureHandoff.canOpen} onCapture={captureHandoff.open} onText={addText} onGif={openGif} onDivider={openDivider} onHeader={openHeader} onStep={openStep} onCallout={openCallout} />
             </div>}
             renderInsertion={anchor => <DocumentInsertionMenu key={`${actorUserId}:${receipt.content.id}:${receipt.content.generation}:${collaboration.getMetadata()?.roomIdentity ?? "unavailable"}`} anchor={anchor} disabled={insertionDisabled || stagedDialog || publication.overlayOpen || publication.blocked}
               name={anchor.previousBlockId ? `after ${all.find(group => group.id === anchor.previousBlockId)?.title ?? "this block"}` : `at start of ${documentDraft.sections.find(section => section.id === anchor.sectionId)?.title ?? "this Section"}`}
-              onText={addText} onGif={openGif} onDivider={openDivider} onHeader={openHeader} onStep={openStep} onCallout={openCallout} />} />}
+              captureDisabled={!captureHandoff.canOpen} onCapture={captureHandoff.open} onText={addText} onGif={openGif} onDivider={openDivider} onHeader={openHeader} onStep={openStep} onCallout={openCallout} />} />}
           <DraftEditorInspector title={active?.id === "draft" ? "Draft details" : selectedStep ? "Step details" : selectedBlock ? `${documentBlockKindName(selectedBlock.type)} details` : "Section details"}
             open={inspectorOpen} onOpenChange={setInspectorOpen} trigger={inspectorTrigger} focusMetadata={active?.id === "draft" && metadata.pending} focusCreatedTitle={createdTitle === active?.id}
             suspended={stagedDialog || publication.overlayOpen || screenshotFlow.preparing || lifecycleOpen} connectionNotice={!collaboration.connected || collaboration.error ? status : undefined}>
@@ -888,7 +889,7 @@ function DocumentDraftEditor({
           </DraftEditorInspector>
         </div>
       )}
-      {calloutCreation.dialog}
+      {captureHandoff.dialog}{calloutCreation.dialog}
       {calloutDeletion.dialog}
       {textDeletion.dialog}
       {blockDuplication.dialog}
