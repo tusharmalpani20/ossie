@@ -1,5 +1,13 @@
 # Plans
 
+[Plan153](153-real-media-capacity.md) verifies real bounded media-full upload
+recovery (`0648263`). Native1/72 proves ENOSPC, guarded Check/Retry with the same
+UUID, exactly one saved asset and unchanged protected media/publications. Media
+regressions19/228 and final required check49115 pass; exact owned cleanup and
+independent main72/latest072/lease0 checks pass. Root inspected actual desktop/
+narrow states against Doop. Physical disk/capture/export capacity, mixed Crop,
+installed capture and full design/device/release acceptance remain; goal active.
+
 [Plan152](152-demo-caption-readability.md) keeps focused captions below Guide/CTA
 actions (`3702303`) and adds complete passive notes below uncropped Screens
 (`cef8805`). Actual private/public native1/291 proves both saved orders at1280/

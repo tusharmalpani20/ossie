@@ -1,5 +1,16 @@
 # Implemented behavior
 
+[Slice153](../plans/153-real-media-capacity.md) verifies real media-full upload
+recovery in `0648263`, without a production change. An isolated 8MiB tmpfs reaches
+kernel ENOSPC and zero available blocks; native App Check/Retry recovers the same
+UUID to exactly one asset/receipt/audit/revision. Existing private/published media
+and authoring/publication rows remain intact, and failed reservations are cleaned.
+Native1/72, media regressions19/228 and final required check49115 pass. Root reviewed
+actual desktop/narrow output against Doop and independently confirmed cleanup,
+main72/latest072 and zero leases. This is local Linux upload proof; physical disk,
+capture/export capacity, mixed Crop integration, installed recording/restart and
+complete design/device/release acceptance remain. The whole goal stays active.
+
 [Slice152](../plans/152-demo-caption-readability.md) corrects focused caption
 action occlusion (`3702303`) and provides complete passive current-Screen Text
 notes below uncropped screenshots (`cef8805`). Actual private Preview/public Link
