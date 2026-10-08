@@ -1,3 +1,4 @@
+import { StepScreenshotCaptureIdentities } from './step-screenshot-capture-identity';
 import { runDraftSemanticHistory } from "./draft-semantic-history-dispatch";
 import { DraftDemoScreenCropController } from "./draft-demo-screen-crop-controller";
 import { createDraftDemoScreenCropActions } from "./draft-demo-screen-crop-actions";
@@ -96,6 +97,7 @@ export function useDraftCollaboration(
   const runtime = useRef<{
     content: Pick<ContentReceipt["content"], "id" | "projectId" | "generation">;
     doc: Y.Doc;
+    stepScreenshotIdentities: StepScreenshotCaptureIdentities;
     provider: HocuspocusProvider;
     undo: ActorDraftUndo;
     history: DraftSessionHistory;
@@ -147,6 +149,7 @@ export function useDraftCollaboration(
     let active = true,
       authoritySequence = 0;
     const doc = new Y.Doc();
+    const stepScreenshotIdentities = new StepScreenshotCaptureIdentities(doc);
     const undo = new ActorDraftUndo(doc);
     undo.manager.addTrackedOrigin(ySyncPluginKey);
     let connected = false,
@@ -604,6 +607,7 @@ export function useDraftCollaboration(
       nativeMetadataReady: () => active && connected && synced && authorityConfirmed && !invalidLabels && !error,
       content: receipt.content,
       doc,
+      stepScreenshotIdentities,
       provider,
       undo,
       history, captureBatches, captureBatchIntake,
@@ -677,6 +681,7 @@ export function useDraftCollaboration(
       history.destroy();
       undo.destroy();
       provider.destroy();
+      stepScreenshotIdentities.dispose();
       doc.destroy();
     };
   }, [receipt.content.id, receipt.content.generation, actorUserId]);
@@ -686,6 +691,10 @@ export function useDraftCollaboration(
   });
   return {
     ...view,
+    getStepScreenshotCaptureIdentity(id: string) {
+      const current = runtime.current;
+      return current?.nativeSourceReady() && !current.denied && !current.stale ? current.stepScreenshotIdentities.get(id) : null;
+    },
     currentDraft() {
       const current = runtime.current;
       if (!current || current.denied || current.stale) return null;
