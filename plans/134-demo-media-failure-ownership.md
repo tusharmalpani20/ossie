@@ -30,4 +30,44 @@ The unanswered rectangular Overlay crop rule still governs mixed cropped stage,
 player and Publish integration. This fix protects that future path and current
 Demo behavior; it does not deliver Crop controls or settle the pending rule.
 
-Status: planned; implementation and acceptance pending.
+Status: implemented locally in86f3ade. The existing hook body is unchanged;
+useDraftMediaFailure now serves both editors. Document changes are import/call
+renames; Demo removes its duplicate unfenced function. Existing media consumers,
+current denial rules and ordinary errors remain. Independent source review finds
+no blocking defect; rendered identity/lifetime is distinct from room ownership.
+
+Meaningful native RED1062 reproduces the old controlled404 closing a healthy
+reopened Demo after actual original503 followed by restored original200. The
+new fixture mounts production DraftEditor/DemoDraftEditor in a surviving test
+parent; it does not claim full App or ContentDraft routing. The controlled read
+gate begins only after actual selected asset delivery failure, retaining normal
+startup reads and all authenticated persistence/collaboration behavior.
+Log: /tmp/ossie-demo-media-134-red.log; evidence LpmAzC.
+
+Final strengthened Demo51245 passes1/34 in5.25s, log
+/tmp/ossie-demo-media-134-green.log. At1280/390, the newly selected original is
+complete with actual80×48 intrinsic dimensions before the old response releases.
+The editor survives that response and native selection remains usable. Separate
+fresh current-denial fixtures clear private DOM and all literal labels. Complete
+Content/Draft/Project/History/Audit/media/reference/publication/link snapshots
+and restored original bytes remain unchanged. This is controlled denial evidence,
+not actual membership removal. Evidence /tmp/ossie-demo-media134-evidence-wIhzs8
+includes failure, reopened selected Screen and current-cleared captures.
+
+Existing Document86714 passes1/52, log
+/tmp/ossie-demo-media-134-document-regression.log; evidence u7Ja6Y. Its stale/current
+denial behavior survives the shared hook rename. Required check44035 passes,
+log /tmp/ossie-demo-media-134-check.log, existing Vite chunk warning only.
+Final test-source typecheck17699 passes, log
+/tmp/ossie-demo-media-134-final-typecheck.log; product assets are unchanged since44035.
+Owned schemas/storage/browser/services are cleaned. Independent read-only
+/tmp/ossie-demo-media-134-main-final.log confirms72/latest072, lease0 and no owned
+Demo/Document fixture schemas. Root inspected actual selected/failure Doop frames
+VbizG6RUPL/PpAlbuLqJR/jgR2wEgIuU/gigdG3XG1l and runtime failure/reopened/cleared
+captures. No visual-composition change or full Doop alignment is claimed.
+
+Same-mounted room/generation/actor round-trip browser acceptance, complete App
+authority/routing, all themes/devices, Crop controls/player and installed recording/
+release remain separate. Current source review confirms published-copy media
+callbacks already have their own owner checks and are unchanged. Unrelated
+shared test edits remain untouched; all commits remain local and goal stays active.

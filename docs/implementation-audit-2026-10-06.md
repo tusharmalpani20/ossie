@@ -326,3 +326,14 @@ schemas pass. Root inspected actual Doop and runtime desktop/narrow evidence.
 This bounded wrapper does not establish full App History routing, Member action
 visibility, complete Doop alignment or supported release. Crop/installed recording
 and wider theme/device/authority acceptance remain. All commits remain local.
+
+Plan134 locally fixes Demo's retired media authority callback in86f3ade by reusing
+the unchanged Document ownership guard under the general Draft name. Real native
+RED1062 distinguishes startup reads, actual missing-original delivery and delayed
+controlled404 disposal of a healthy reopened Demo. Final Demo51245 passes1/34;
+Document86714 passes1/52. Actual new image completion, retained editor usability,
+fresh current private clearing, SQL/media conservation and exact owned cleanup
+pass at desktop/narrow widths. Required checks and independent main72/latest072/
+lease0/no owned schemas pass. Root inspected actual Doop and bounded runtime
+captures. Full App routing/real membership, room/scope races and broader design/
+device/Crop/installed recording/release remain unverified; no push is claimed.

@@ -1254,3 +1254,14 @@ and main72/latest072/lease0/fixture-schema0 pass, with exact owned cleanup. Earl
 metadata fixture failures are recorded with explicit current-sheet/readiness
 adaptations. Member visibility/full App History routing, wider device/theme/
 authority, Crop, installed recording and release acceptance remain separate.
+
+Plan134 shares owned media authority checks between Document and Demo editors in
+86f3ade. Native RED proves an old Demo controlled404 can close a healthy reopened
+editor. Final Demo1/34 and preserved Document1/52 pass at1280/390, including loaded
+new original before old response release, native usability, fresh current private
+clearing and unchanged SQL/media. Required checks and exact cleanup/main72/
+latest072/lease0/owned-schema0 pass. Root inspected actual Doop and runtime states.
+The fixture excludes full App/ContentDraft routing and real membership removal;
+same-mounted room/scope/device coverage remains. Crop mixed-overlay rendering/
+Publish depends on the unanswered rectangle rule; no Crop delivery is inferred.
+Installed recording, complete design and supported release remain unfinished.

@@ -572,3 +572,10 @@ and affected metadata2/102 pass with exact cleanup/main72/lease0. Actual menus,
 dialogs and desktop/narrow focus were inspected against Doop; header now331px
 narrow in the bounded fixture. Full App/compact fields/themes/devices, Crop,
 installed recording and release remain. Commits stay local; goal stays active.
+
+[Plan134](134-demo-media-failure-ownership.md) corrects the independently reproduced
+Demo media callback lifetime defect using the existing Document guard. Actual
+old/current controlled-denial Demo1/34 and Document1/52 pass at both widths,
+with SQL/media conservation, owned cleanup/main72/lease0 and required checks.
+This protects current Demo and future Crop media paths; pending rectangular Crop
+policy, full App/room/device acceptance, installed recording and release remain.
