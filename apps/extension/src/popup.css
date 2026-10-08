@@ -246,6 +246,19 @@ html.extension-action-popup #root {
   max-height: none;
 }
 
+/* Keep the bootstrap size above for Chrome's tiny provisional viewport. Once a
+   supported narrow viewport is available, fit the complete shell inside it. */
+@media (min-width: 320px) and (max-width: 379px) and (min-height: 320px) {
+  html.extension-action-popup,
+  html.extension-action-popup body,
+  html.extension-action-popup #root {
+    width: 100%;
+    min-width: 0;
+    max-width: 100vw;
+    height: min(600px, 100dvh);
+  }
+}
+
 .extension-recents { margin-top:20px; min-width:0; }
 .extension-recents-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px; }
 .extension-recents-heading h2 { margin:0; }
