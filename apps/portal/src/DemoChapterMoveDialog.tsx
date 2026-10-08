@@ -1,3 +1,4 @@
+import { demoDialogReturnFocus } from "./demo-dialog-return-focus";
 import { useEffect, useRef, useState } from "react";
 import {
   demoChapterPlacement,
@@ -199,8 +200,7 @@ export function DemoChapterMoveDialog({
   }}>
     <DialogContent className="demo-screen-move-dialog demo-ordering-dialog" initialFocus={heading}
       showCloseButton={!locked}
-      finalFocus={() => trigger.current?.isConnected && trigger.current.getClientRects().length
-        ? trigger.current : document.getElementById("demo-selected-heading")}>
+      finalFocus={() => demoDialogReturnFocus(trigger.current)}>
       <div className="demo-ordering-heading">
       <DialogTitle ref={heading} tabIndex={-1}>
         {state.unknown ? "Check the Chapter order" : "Move Chapter"}

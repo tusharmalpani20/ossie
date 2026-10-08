@@ -1,3 +1,4 @@
+import { demoDialogReturnFocus } from "./demo-dialog-return-focus";
 import { useEffect, useRef, useState } from "react";
 import { demoChapterPlacement, demoChapterDeletionConsequences, previewDemoChapterDeletion, type DemoChapter, type DemoChapterPlacement, type DemoDraft } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
@@ -69,7 +70,7 @@ export function DemoChapterDeleteDialog({ projectId, draft, chapterId, state, st
   }
   return <Dialog open onOpenChange={open => { if (!open && !locked && !busy.current) onClose(); }}>
     <DialogContent className="demo-screen-move-dialog demo-chapter-delete-dialog" initialFocus={heading} showCloseButton={!locked}
-      finalFocus={() => confirmed.current ? false : trigger.current?.isConnected && trigger.current.getClientRects().length ? trigger.current : document.getElementById("demo-selected-heading")}>
+      finalFocus={() => confirmed.current ? false : demoDialogReturnFocus(trigger.current)}>
       <DialogTitle ref={heading} tabIndex={-1}>{state.unknown ? "Chapter deletion awaiting confirmation" : draft.chapters.length <= 1 ? "Keep at least one Chapter" : "Delete this Chapter?"}</DialogTitle>
       <DialogDescription>{state.unknown ? "The outcome is unknown. Check this exact attempt before another change or dismissal." : draft.chapters.length <= 1 ? "This Demo has only one Chapter. Add another Chapter before deleting this one." : `Remove “${selected.title}” and its ${selected.screens.length} Screens, including their Overlays, from the Working Draft.`}</DialogDescription>
       <div className={`demo-deletion-snapshots${!locked && needsReview && current ? " demo-deletion-comparing" : ""}`}>

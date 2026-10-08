@@ -1,3 +1,4 @@
+import { demoDialogReturnFocus } from "./demo-dialog-return-focus";
 import { useEffect, useRef, useState } from 'react';
 import { createId, demoNavigation, demoScreenPlacement, type DemoDraft, type DemoScreen, type DemoScreenPlacement } from '@ossie/shared';
 import { Button } from '@ossie/ui/components/button';
@@ -87,7 +88,7 @@ export function DemoScreenDuplicateDialog({ projectId, draft, screenId, state, s
     function choose(placement: DemoScreenPlacement) { setTo(placement); setRevision(null); setError(''); onReview(); }
     return <Dialog open onOpenChange={open => { if (!open && !locked && !busy.current) onClose(); }}>
         <DialogContent className="demo-screen-move-dialog demo-screen-delete-dialog demo-lifecycle-dialog" initialFocus={heading} showCloseButton={!locked}
-            finalFocus={() => confirmed.current ? false : trigger.current?.isConnected && trigger.current.getClientRects().length ? trigger.current : document.getElementById('demo-selected-heading')}>
+            finalFocus={() => confirmed.current ? false : demoDialogReturnFocus(trigger.current)}>
             <div className="demo-lifecycle-header">
               <DialogTitle ref={heading} tabIndex={-1}>{state.unknown ? 'Copy not confirmed' : needsReview ? 'Source or position changed' : cardKind?`Duplicate ${cardKind === 'welcome' ? 'Welcome' : 'Finish'} card?`:'Duplicate Screen?'}</DialogTitle>
               <DialogDescription>{state.unknown ? 'The retained proposal may already be saved. Check its exact outcome before continuing.' : cardKind?'Copy this card and its owned action into a reviewed Chapter position.':'Copy this Screen and its visible Overlays into a reviewed Chapter position.'}</DialogDescription>

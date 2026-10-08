@@ -1,3 +1,4 @@
+import { demoDialogReturnFocus } from "./demo-dialog-return-focus";
 import { useEffect, useRef, useState } from "react";
 import { demoScreenPlacement, demoScreenDeletionConsequences, previewDemoScreenDeletion, type DemoDraft, type DemoScreen, type DemoScreenPlacement } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
@@ -70,7 +71,7 @@ export function DemoScreenDeleteDialog({ projectId, draft, screenId, state, stal
   }
   return <Dialog open onOpenChange={open => { if (!open && !locked && !busy.current) onClose(); }}>
     <DialogContent className="demo-screen-move-dialog demo-screen-delete-dialog demo-lifecycle-dialog" initialFocus={heading} showCloseButton={!locked}
-      finalFocus={() => confirmed.current ? false : trigger.current?.isConnected && trigger.current.getClientRects().length ? trigger.current : document.getElementById("demo-selected-heading")}>
+      finalFocus={() => confirmed.current ? false : demoDialogReturnFocus(trigger.current)}>
       <div className="demo-lifecycle-header">
         <DialogTitle ref={heading} tabIndex={-1}>{state.unknown ? "Screen deletion awaiting confirmation" : cardKind ? `Delete ${cardKind === "welcome" ? "Welcome" : "Finish"} card?` : "Delete this Screen?"}</DialogTitle>
         <DialogDescription>{state.unknown ? "The outcome is unknown. Check this exact attempt before another change or dismissal." : `Remove “${selected.title}” from the Working Draft.`}</DialogDescription>

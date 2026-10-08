@@ -1,3 +1,4 @@
+import { demoDialogReturnFocus } from "./demo-dialog-return-focus";
 import { useEffect, useRef, useState } from 'react';
 import { demoNavigation, type DemoDraft, type DemoScreen, type DemoScreenshotScreen } from '@ossie/shared';
 import { Button } from '@ossie/ui/components/button';
@@ -77,7 +78,7 @@ export function DemoScreenReplaceDialog({ draft, projectId, screenId, state, sta
     }
     return <Dialog open onOpenChange={open => { if (!open && !locked && !busy.current) onClose(); }}>
         <DialogContent className="demo-screen-move-dialog demo-screen-replace-dialog" initialFocus={heading} showCloseButton={!locked}
-            finalFocus={() => confirmed.current ? false : trigger.current?.isConnected && trigger.current.getClientRects().length ? trigger.current : document.getElementById('demo-selected-heading')}>
+            finalFocus={() => confirmed.current ? false : demoDialogReturnFocus(trigger.current)}>
             <DialogTitle ref={heading} tabIndex={-1}>{state.unknown ? 'Replacement not confirmed' : reviewing ? needsReview ? 'Screen changed' : 'Replace this Screen’s screenshot?' : 'Select Project media'}</DialogTitle>
             <DialogDescription>{state.unknown ? 'This exact proposal may already be saved. Check its outcome before continuing.' : 'Choose an existing Project image, then review its dimensions, description and Overlay geometry.'}</DialogDescription>
             {!reviewing && source ? <><ProjectMediaPicker projectId={projectId} currentAssetId={source?.assetId ?? null} selected={selected} onChoose={choose} onFailure={onFailure} targetName="Screen" />

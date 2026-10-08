@@ -1,3 +1,4 @@
+import { demoDialogReturnFocus } from "./demo-dialog-return-focus";
 import { useEffect, useRef, useState } from "react";
 import { demoScreenPlacement, demoScreenMoveConsequences, type DemoDraft, type DemoScreen, type DemoScreenPlacement } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
@@ -87,7 +88,7 @@ export function DemoScreenMoveDialog({ draft, screenId, state, stale, onPrepare,
   }
   return <Dialog open onOpenChange={open => { if (!open && !locked && !busy.current) onClose(); }}>
     <DialogContent className="demo-screen-move-dialog demo-ordering-dialog" initialFocus={heading} showCloseButton={!locked}
-      finalFocus={() => confirmed.current ? false : trigger.current?.isConnected && trigger.current.getClientRects().length ? trigger.current : document.getElementById("demo-selected-heading")}>
+      finalFocus={() => confirmed.current ? false : demoDialogReturnFocus(trigger.current)}>
       <div className="demo-ordering-heading">
       <DialogTitle ref={heading} tabIndex={-1}>{state.unknown ? "Check the Screen order" : "Move Screen"}</DialogTitle>
       <DialogDescription>{state.unknown ? "The outcome is unknown. The order behind this dialog is unverified; check this exact attempt before moving again." : `Choose a Chapter and position for “${selected.title}”.`}</DialogDescription>
