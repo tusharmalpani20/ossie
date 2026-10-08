@@ -24,9 +24,11 @@ the stored original receipt and causal fence; two actual SQL cases pass2/142 and
 ordinary Library attachment passes11/138. Strict receipt validation, controller
 reference freezing and bounded recovery storage pass focused tests. Root cleanup
 confirms main72, zero leases and no owned schemas/known storage; migration073 ran
-only in isolated schemas. Native/storage ports remain synthetic. Broker ownership,
-Check-before-Retry enforcement, UI wiring and composed acceptance remain. Final
-workspace check31883 after attachment/storage integration passes.
+only in isolated schemas. Native/storage ports remain synthetic. The separate original-Document hint reader and fixed-route transport are implemented;
+worker Workflow Start now blocks pending screenshot recovery through shared admission.
+Focused native/transport/worker harness checks and required workspace check36949 pass.
+Reciprocal Take dispatch, broker recovery/Check-before-Retry enforcement, UI wiring
+and composed acceptance remain.
 
 [Slice157](../plans/157-document-capture-handoff.md) implements Document Add-gap Capture handoff with fresh
 saved checks and explicit extension review/Start. Actual App/Popup/HTTP/SQL

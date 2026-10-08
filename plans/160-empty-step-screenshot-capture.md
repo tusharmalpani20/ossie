@@ -289,3 +289,50 @@ Root reran new and legacy storage suites:30/419 passed. These use an injected
 adapter, not real Chrome protected storage or installed restart. The module has no
 broker/UI wiring and does not enforce Check-before-Retry or mutual capture ownership
 by itself. Final coordinated required `bun run check`31883 passed with all code frozen (`/tmp/ossie-step-capture160-attachment-storage-workspace-final.log`): all package types and Portal/extension builds, with the existing Vite chunk-size advisory only.
+
+
+## Extension transport and admission checkpoint — 2026-10-09
+
+The separate original-Document hint reader is implemented in7d3ee83. It copies
+strict private actor/Organization/Project scope before awaiting the native read,
+binds both isolated main-frame reads to the original document ID, checks active
+window/tab/URL throughout and validates any Step URL selector. It reads only the
+bounded separate inert script. Root ran it alongside unchanged workflow reader
+and admission tests:25/222 passed. Native ports are synthetic; this is no installed
+permission or actual browser acquisition proof.
+
+Shared capture admission is implemented inb555f93. One worker reservation is
+claimed before asynchronous storage reads. Workflow Start is wired through it:
+a pending or malformed one-shot item blocks it before page binding/network;
+a confirmed Return receipt permits existing workflow checks. The reciprocal
+single-screenshot acquisition method rejects workflow recovery and any unresolved
+single-screenshot slot, but its Take dispatch is not wired yet. Root ran core and
+actual-worker harness tests:8/31 passed plus harness assertions. Concurrent core
+claims are tested; no actual concurrent workflow/one-shot dispatch is claimed.
+Worker/controller/storage are real code; HTTP/native ports remain synthetic.
+
+The fixed-route one-shot transport is implemented in65e0555. Original deployment
+identity is checked before credentials, permissions and private scope/credential/
+expiry are fenced across every await, reply reads are bounded/cancelled, and an
+overall deadline retires ports that ignore abort. Review, status and PNG save use
+strict target/receipt envelopes; PNG multipart has no workflow/click/source data.
+UUID coercion is rejected before any authority/network call. Root ran new and
+legacy transport suites:15/96 passed. It remains unwired to the broker, so these
+injected transport tests do not establish real one-shot recovery or native grants.
+The separate command counts above overlap and must not be summed.
+
+Final required `bun run check`36949 passed with all code frozen; all package types
+and both builds completed with the existing Vite chunk advisory only. Evidence:
+`/tmp/ossie-step-capture160-hint-admission-transport-workspace.log`. No SQL, browser
+or native permissions were exercised by this checkpoint. Main remains at072 as
+independently verified in the preceding attachment checkpoint.
+
+Next connect protected preparation and explicit Take/Check/Retry/Return, using
+current own-extension sender and private authority. A Take command must match the
+original prepared intent ID so another popup's Prepare cannot silently retarget it.
+Persist an attempted marker before native acquisition: a worker restart with no
+saved PNG must offer recovery/clear, never reacquire for that same intent. Persist
+PNG before POST, preserve unknown operations, check exact status before Retry,
+and retain confirmed Library assets on Cancel. Clear/scope retirement invalidates
+the native epoch immediately; late callbacks must neither save nor upload pixels.
+Then wire the Portal/extension controls and verify the composed Doop-aligned path.
