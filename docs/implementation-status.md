@@ -1,5 +1,16 @@
 # Implemented behavior
 
+[Slice146](../plans/146-portal-build-readiness.md) locally withholds readiness
+for incomplete manifest-declared portal builds (`19e58e5`, `d8453e1`). The
+once-owned read-only probe binds actual index module/styles to bounded Vite
+metadata and checks all declared files under the existing service deadline.
+Real emitted-output loss/restoration10/148 and focused readiness/validation14/111
+pass; final required check59582 passes with existing chunk warnings. Tests are
+saved in `f4ef530` and `7419915`; all owned temp copies were removed and real build
+bytes conserved. This proves availability, with explicit non-atomic pathname and
+copied-public/integrity/OS failure limits; supported release and remaining whole
+application work stay open. Commits are local; the goal remains active.
+
 [Slice145](../plans/145-contextual-demo-editor-tools.md) locally composes
 selection-relative Add Screen and contextual Guide/Highlight/Text note/CTA
 controls with existing stage-owned zoom (`e354e45`, `7825821`). Selected Overlay

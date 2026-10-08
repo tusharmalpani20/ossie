@@ -1,5 +1,14 @@
 # Architecture
 
+[Plan146](../plans/146-portal-build-readiness.md) adds the once-owned portal
+artifact probe to the existing SQL→collaboration→media readiness deadline.
+Bounded Vite metadata is bound to actual index module/style URLs, and every
+declared dependency must be readable, regular and nonempty. Observed directory
+replacement/symlinks refuse readiness; pathname checks are explicitly non-atomic.
+Expired native work retains its slot until actual settlement. Actual build-file
+loss/restoration and focused deadline/validation tests pass. Copied public files,
+integrity/atomic deployment, real OS stalls/capacity and supported release remain.
+
 Current service readiness additionally verifies the existing collaboration
 owner's reserved backend/advisory lease after ordinary SQL reachability, under
 one three-second deadline. A lost, missing or closed owner returns generic503

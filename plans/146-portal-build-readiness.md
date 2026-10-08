@@ -32,3 +32,34 @@ not a bare HTML fallback. Actual emitted output must pass. Run relevant tests,
 required check, exact owned cleanup and small local commits. Broader operating
 system disk-full/stalls, copied-public availability, atomic deployment, supported
 platform/TLS/install recipe and all remaining application acceptance stay open.
+
+## Implementation and evidence
+
+Local `19e58e5` enables Vite's `.vite/manifest.json` and the bounded, sequential
+read-only artifact probe. `d8453e1` creates its owner once in production and adds
+it after media under the same3s deadline. `.vite`/`assets` must be real directories
+whose observed device/inode identities remain unchanged; final files use
+nonblocking/no-follow opens. Pathname checks remain non-atomic: this establishes
+live availability, not immutable deployment integrity or complete race containment.
+
+The actual built-output RED returned200 after its copied HTML-declared entry
+script was removed. A source-review parent-symlink gap was separately reproduced
+(200 instead of503) before adding directory checks. Focused final22818 passes
+14/111 for existing readiness priorities, deadline/late success, malformed/bounded
+metadata, actual index disagreement, shared expired owner, parent symlinks, and
+synthetic static/deferred import files/styles. Tests are saved in `f4ef530`.
+
+Actual emitted-artifact acceptance passes10/148: real HTML-derived script/CSS
+missing/empty/directory/inaccessible files, private manifest loss and actual font
+loss return only generic503, then the same probe recovers200 after exact-byte
+restoration. Ten owned temp copies are exactly removed; real dist bytes remain
+unchanged. Actual Vite output has one bundled script and no imported chunks, so
+an initial nonexistent-import test assumption was replaced by real manifest loss;
+graph coverage remains explicitly synthetic. Tests are saved in `7419915`;
+logs `/tmp/ossie-portal-build-146-{red,parent-red,focused-final,final2}.log`.
+
+Final required check59582 passes with existing chunk warnings; log
+`/tmp/ossie-portal-build-146-final-check.log`. Copied public files, corrupt but
+nonempty assets, full disk/network-filesystem stalls, atomic installation and
+supported deployment remain unverified. No DB/browser/tenant mutation or operator
+UI was added, and this does not establish a complete self-hosted release.

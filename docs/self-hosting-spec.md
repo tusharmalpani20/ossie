@@ -55,6 +55,20 @@ actual full disks/readonly mounts/network filesystem stalls remain unverified.
 Existing maintenance may independently recreate a missing root. Portal-index
 inspection remains outside the dependency deadline. No operator UI is supplied.
 
+[Plan146](../plans/146-portal-build-readiness.md) now additionally checks the
+built portal under the same3s readiness deadline after SQL, collaboration and
+media. Build with `bun run build` and preserve the entire portal dist directory,
+including hidden `.vite/manifest.json`, when packaging or copying it. The private
+manifest is not served by the asset routes. Actual index module/stylesheet URLs
+must agree with its bounded metadata; every declared JS/CSS/chunk/font must be
+regular, readable and nonempty. Missing/incoherent files or observed directory
+replacement return generic `portal_build_unavailable`503; restored coherent
+files recover200. One pending task retains ownership through actual filesystem
+settlement after expiry. Actual built-output10/148 and focused14/111 checks pass
+with required workspace check. This is availability, not a file-integrity or atomic
+deployment check; copied public files, OS filesystem stalls/capacity and the
+broader supported-platform/TLS/installation gates remain.
+
 ## Implemented Document export runtime
 
 HTML, Markdown and PDF share server-process admission and selected-media bounds. `EXPORT_MAX_ASSETS` defaults to `256` (maximum `4096`), `EXPORT_MAX_INPUT_BYTES` to `67108864` (maximum `536870912`), `EXPORT_MAX_OUTPUT_BYTES` to `100663296` (maximum `268435456`), and `EXPORT_MAX_CONCURRENT` to `2` (maximum `16`). These settings require positive safe integers. Preparation returns a scoped error when a bound or admission limit is reached; it does not create a durable job or output in the media root.

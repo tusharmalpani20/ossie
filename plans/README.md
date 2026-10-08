@@ -1,5 +1,11 @@
 # Plans
 
+[Plan146](146-portal-build-readiness.md) locally checks bounded live Vite
+manifest/index/declared dependencies under the shared readiness deadline. Actual
+emitted-output10/148 and focused14/111 pass with required check and exact temp
+cleanup. No integrity, atomic installation, copied-public or supported-release
+claim; all remaining application acceptance continues.
+
 [Plan145](145-contextual-demo-editor-tools.md) locally composes Add Screen,
 four contextual placement tools and existing owned zoom, retaining meaningful
 selection/mode labels and44px targets. Demo9/568, Cards1/170 and all12 full-App
