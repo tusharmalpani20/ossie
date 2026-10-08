@@ -36,9 +36,15 @@ required workspace check11706 passes. Extension Popup/SidePanel controls and Por
 Return-to-031 comparison are now implemented in6455b4e/d17ef6c/0e74228/32390e9.
 The original-author cookie mapping passes actual HTTP/SQL2/138, including stale
 target and deleted receipt refusal with no Draft mutation. Client/controller
-checks pass25/122; required repository check20012 passes. Composed browser
-acceptance remains in progress; these checks do not prove installed native grants
-or restart. The plan records separate overlapping counts and exact cleanup.
+checks pass25/122. Actual App/Popup/HTTP/collaboration/SQL acceptance passes1/143
+after fixing Return's own redundant readiness refresh in67fbdcb. One pixel/POST,
+lost-response Check, explicit Return/Cancel/Attach and native Undo/Redo preserve
+the original Step, source/native bodies, media and immutable Publications/Links.
+Root reviewed desktop/narrow output; exact cleanup confirms main72/zero leases.
+Final required repository check14849 and fixture typecheck84700 pass. Chrome
+native/storage ports remain controlled; installed grants/restart and broader
+visual/device/accessibility acceptance remain. The plan records the final required
+check, separate overlapping counts, retained failures and exact evidence.
 
 [Slice157](../plans/157-document-capture-handoff.md) implements Document Add-gap Capture handoff with fresh
 saved checks and explicit extension review/Start. Actual App/Popup/HTTP/SQL
@@ -61,8 +67,8 @@ Native1/303 proves retained focus, real ENOSPC and same-UUID recovery with prote
 data/media conservation. Synthetic broker/bootstrap checks do not prove installed
 Chrome permissions/acquisition/storage/restart. Final required check32157 passes.
 
-Remaining build includes empty-Step screenshot Capture and Demo Crop
-editor/Undo/playback/Publish integration. Demo Add Screen Capture has bounded
+Remaining build includes Demo Crop editor/Undo/playback/Publish integration.
+Empty-Step and Demo Add Screen Capture have bounded
 composed acceptance in159. Broader themes/device/accessibility, installed
 capture/restart, export/physical storage capacity, self-hosted release and whole-spec
 acceptance remain. These commits are local; the whole goal remains active.

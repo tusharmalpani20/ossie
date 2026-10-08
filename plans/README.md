@@ -18,8 +18,12 @@ preparation now pass focused broker/Portal35/188 plus worker assertions; require
 workspace check11706 passes. Popup/SidePanel controls and Portal Return-to-031
 comparison are now implemented in6455b4e/d17ef6c/0e74228/32390e9. Original-author
 cookie mapping passes actual HTTP/SQL2/138; Return client/controller checks pass
-25/122 and required repository check20012 passes. Composed browser acceptance
-is in progress; installed native grants and restart remain unverified.
+25/122. Actual composed App/Popup/HTTP/collaboration/SQL acceptance now passes
+1/143 after the67fbdcb Return self-retirement fix. Explicit Capture/Check/Return/
+Cancel/Attach and native Undo/Redo preserve the original Step and immutable data.
+Root reviewed desktop/narrow output and exact cleanup; final required14849 and
+fixture types84700 pass. The plan records final required check and evidence;
+controlled Chrome ports do not establish installed grants or restart.
 
 [Plan158](158-relocated-source-installation.md) verifies a copied source workspace
 on current Linux/Bun: actual startup/migrations, resources and first normal HTTP
@@ -48,8 +52,8 @@ Native1/303 proves retained focus, real ENOSPC and same-UUID recovery with prote
 data/media conservation. Synthetic broker/bootstrap checks do not prove installed
 Chrome permissions/acquisition/storage/restart. Final required check32157 passes.
 
-Remaining build includes empty-Step screenshot Capture and Demo Crop
-editor/Undo/playback/Publish integration. Demo Add Screen Capture has bounded
+Remaining build includes Demo Crop editor/Undo/playback/Publish integration.
+Empty-Step and Demo Add Screen Capture have bounded
 composed acceptance in159. Broader themes/device/accessibility, installed
 capture/restart, export/physical storage capacity, self-hosted release and whole-spec
 acceptance remain. These commits are local; the whole goal remains active.

@@ -2,7 +2,7 @@
 
 Status: one-shot capture, recovery and Return-to-attachment are locally implemented;
 backend and lifecycle checks are verified against isolated PostgreSQL. Composed
-browser acceptance is in progress. Native acquisition uses a tested adapter;
+App/Popup/HTTP/collaboration/SQL acceptance passes. Native acquisition uses a tested adapter;
 installed permission and restart remain unverified.
 
 ## Accepted behavior and scope
@@ -454,3 +454,70 @@ the existing Vite chunk-size advisory only
 (`/tmp/ossie-step-capture160-return-workspace.log`). Composed actual App/Popup/
 HTTP/collaboration/SQL acceptance is the next verification; synthetic native ports
 will not be described as installed Chrome permission or restart proof.
+
+## Composed local acceptance — 2026-10-09
+
+The opt-in `apps/portal/server/step-screenshot-capture-mounted.test.ts` runs the
+actual built App and Popup, production one-shot controller/storage/native adapters,
+real independent Bearer and cookie HTTP, collaboration and isolated PostgreSQL.
+Only Chrome acquisition/identity/storage ports and tab creation are controlled.
+The page hint comes from the actual prepared Portal DOM; ports do not supply
+server success. Final80419 passes1/143
+(`/tmp/ossie-step-capture160-mounted.log`). Exact proof and thirteen screenshots:
+`/tmp/ossie-step-screenshot160-evidence-cDIVUc/proof.json`.
+
+Actual preparation checks the original saved empty Step. One explicit pixel call
+and one actual mediaPOST201 occur. A deliberately lost acknowledgment after that
+real commit leaves the exact UUID and PNG pending; Popup reopening cannot acquire
+again or Retry before Check. Explicit Check200 confirms the same receipt and
+removes local pixels. Return opens that exact original Step's capture-bound031
+comparison. Cancel preserves the empty Draft and confirmed asset; returning again,
+editing alt/purpose and explicitly Attach saves the original capture reference.
+Actor Undo/Redo passes with the same native Step/title/alt/annotations/body objects.
+The original source, prose, order, original/thumbnail bytes, old History/Audit,
+Publication and Link records remain intact. No Capture Session/action or new Step
+is created. Three intentional attachment/Undo/Redo revisions and Audit Events,
+two inverse receipts and retained media references are accounted.
+
+The composed RED exposed a real self-retirement defect: generic
+`prepareAnnotations()` refresh temporarily drops confirmed source readiness and
+invalidates the very Return that requested it.67fbdcb fixes only capture-bound
+opening, whose fresh fixed mapping already checks original receipt/session/room
+and causal target. The native scope/identity/no-unconfirmed guards remain in place;
+ordinary Library/annotation openings still prepare normally. Independent source
+review agrees. RED evidence is
+`/tmp/ossie-step-capture160-mounted-self-retirement-red.log`; the unchanged composed
+regression passes after the fix. Affected pure25/122 and required61435 pass.
+
+Earlier fixture failures are retained separately: seed removal needed a real
+loaded observer room; a wait returned a DOM node instead of a boolean; Return
+needed its actual asynchronous callback; focus sampled an unfinished responsive
+animation; and an option text wait matched the already-selected trigger. The
+corrections preserve actual room/URL/UI behavior and all strict assertions. None
+of those setup failures is claimed as a passing check or a product defect. Final
+fixture typecheck84700 passed. Diagnostic focus records prove complete44px
+controls, hit visibility, loaded fonts and no horizontal overflow at Portal
+1280/390 and Popup380/320, after finite animations finish.
+
+Root visually reviewed actual prepared/unknown/confirmed controls and attachment
+comparison/Attach/editor captures against inspected160 and031 Doop references.
+Purple shared controls, original octopus, explicit recovery and alt/purpose/Attach
+follow their direction. Focus captures intentionally scroll to reachable actions;
+they do not show the full comparison heading simultaneously. This is bounded
+responsive/focus evidence, not all-theme, native200% zoom, real touch or complete
+accessibility acceptance.
+
+Named browser `ossie-step-screenshot160-3b24d207`, server, observer and collaboration
+are closed. Schema `ossie_step_screenshot160_mounted_100fc72e455a464c97a3746e43386e93`
+is dropped; exact mediaVfXNc4/harnessykPhkM and all twenty known retry paths are
+absent. Read-only cleanup confirms main72/latest072, zero leases and no owned
+prefix schemas (`/tmp/ossie-step-capture160-mounted-cleanup.json`). Migration073
+remains isolated. Installed native grants/protected Chrome storage/worker restart,
+broader theme/device/accessibility and release acceptance remain unverified.
+Commits are local; no push/deployment is claimed. The whole goal stays active.
+
+Final coordinated required `bun run check`14849 passes with all production and
+acceptance sources frozen: all four package typechecks and both builds complete,
+with the existing chunk-size advisory only
+(`/tmp/ossie-step-capture160-final-check.log`). No new native rerun is needed after
+this check; no source changed. Acceptance test checkpoint is e5ffb10.
