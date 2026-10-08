@@ -1,3 +1,4 @@
+import { stepScreenshotCaptureRoutes } from './step-screenshot-capture-routes';
 import {recentContentRoutes} from './recent-contents';
 import { captureFinishReviewRoutes, readCaptureFinishReview } from './capture-finish-review';
 import { captureFinishRoutes, type CaptureFinishService } from "./capture-finish";
@@ -123,6 +124,8 @@ export async function extensionRoutes(db: SQL, storage: MediaStorage, request: R
       }));
     }
     const auth = await db.begin(tx => sessionByDigest(tx, credentialDigest, origin));
+    const stepScreenshot = await stepScreenshotCaptureRoutes(db, storage, request, auth, identity, origin);
+    if (stepScreenshot) { for (const [key, value] of headers) stepScreenshot.headers.set(key, value); return stepScreenshot; }
     const redaction = await captureRedactionRoutes(db, storage, request, auth, identity, origin);
     if (redaction) { for (const [key, value] of headers) redaction.headers.set(key, value); return redaction; }
     const preview = await capturePreviewRoutes(db, storage, request, auth, identity, origin);
