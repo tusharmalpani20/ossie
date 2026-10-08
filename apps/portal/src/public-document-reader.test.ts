@@ -13,6 +13,13 @@ test('public readers keep credentials omitted and do not interpret an unexpected
  await controller.refresh();await controller.refresh();expect(controller.view.payload).not.toBeNull();expect(controller.view.unavailable).toBe(false);expect(controller.view.error).toBeTruthy();controller.dispose();
 });
 function deferred<T>(){let resolve!:(value:T)=>void;const promise=new Promise<T>(done=>{resolve=done;});return {promise,resolve};}
+test('fresh Share denial clears confirmed content, aborts a prior read and ignores its late result',async()=>{
+ const pending=deferred<Response>();let calls=0,signal:AbortSignal|undefined;
+ const controller=new PublicDocumentReaderController('/public',()=>{},(async(_url:RequestInfo|URL,init?:RequestInit)=>{signal=init?.signal as AbortSignal;return ++calls===1?ok(payload()):pending.promise;}) as unknown as typeof fetch);
+ await controller.refresh();const read=controller.refresh();controller.markUnavailable();
+ expect(signal?.aborted).toBe(true);expect(controller.view.payload).toBeNull();expect(controller.view.unavailable).toBe(true);
+ pending.resolve(ok(payload()));await read;expect(controller.view.payload).toBeNull();expect(controller.view.unavailable).toBe(true);controller.dispose();
+});
 test('font-only refresh applies approved current pair and retains the exact immutable draft',async()=>{
  const value=payload();let calls=0;
  const controller=new PublicDocumentReaderController('/public',()=>{},(async()=>ok(++calls===1?value:{...value,publicationFontPair:'atelier'})) as unknown as typeof fetch);

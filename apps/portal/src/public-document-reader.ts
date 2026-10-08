@@ -56,15 +56,17 @@ export class PublicDocumentReaderController {
     refresh(required=false):Promise<void>{if(!this.active)return Promise.resolve();if(this.request){if(required)this.queued=true;return this.request;}this.abort=new AbortController();this.view={...this.view,loading:true,error:''};this.changed();
         const request=this.read(this.abort.signal);this.request=request;void request.finally(()=>{if(this.request===request){this.request=null;if(this.active&&this.queued){this.queued=false;void this.refresh();}}});return request;
     }
-    private async read(signal:AbortSignal){try{const response=await this.transport(this.path,{credentials:this.options.privatePreview?'same-origin':'omit',cache:'no-store',signal});if(!this.active)return;
+    private async read(signal:AbortSignal){try{const response=await this.transport(this.path,{credentials:this.options.privatePreview?'same-origin':'omit',cache:'no-store',signal});if(!this.active||signal.aborted)return;
         if(response.status===404||(this.options.privatePreview&&(response.status===401||response.status===403))){this.view={payload:null,loading:false,unavailable:true,error:''};this.changed();return;}
         if(!response.ok)throw new Error('We could not check this shared page.');
-        const payload=validatePublicDocumentPayload(await response.json());if(!this.active)return;
+        const payload=validatePublicDocumentPayload(await response.json());if(!this.active||signal.aborted)return;
         const previous=this.view.payload;
         if(previous){if(JSON.stringify(previous.draft)!==JSON.stringify(payload.draft))return failure();payload.draft=previous.draft;}
         this.view={payload,loading:false,unavailable:false,error:''};
-    }catch{if(!this.active)return;this.view={...this.view,loading:false,error:'We could not confirm this shared page. Check your connection and retry.'};}
+    }catch{if(!this.active||signal.aborted)return;this.view={...this.view,loading:false,error:'We could not confirm this shared page. Check your connection and retry.'};}
         if(this.active)this.changed();
     }
+    /** A fresh public share read can deny access before the next scheduled reader check. */
+    markUnavailable(){if(!this.active)return;this.abort?.abort();this.request=null;this.queued=false;this.view={payload:null,loading:false,unavailable:true,error:''};this.changed();}
     dispose(){this.active=false;this.abort?.abort();this.changed=()=>{};}
 }
