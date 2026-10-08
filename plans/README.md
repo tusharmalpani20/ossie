@@ -596,3 +596,9 @@ protected image, desktop/narrow bounds, Finish/restart/return selection/focus an
 SQL/media/analytics conservation. Required check and cleanup/main72/lease0 pass.
 Historical layout is source-reviewed; broader design/failure/device/Crop/recording
 and release remain. All commits are local and the whole goal continues.
+
+[Plan137](137-demo-secondary-actions.md) shares the guarded Draft More menu with
+Demo. Final App5/203, Demo2/95 and Document1/109 pass with required checks, exact
+cleanup/main72/lease0 and inspected desktop/narrow menu/dialog evidence. Menu
+Rename and fixed-footer focus clearance remain, as do full design, mixed Crop,
+installed recording and release. Local focused commits retain the active goal.

@@ -1289,3 +1289,13 @@ latest072/lease0/no fixture schemas. Root inspected actual Doop and failed/final
 runtime captures. Historical Preview shares the selector and is source-reviewed;
 its native journey, missing-image Retry, complete design, mixed Crop, installed
 recording and supported release remain outside this proof. No push is claimed.
+
+
+[Slice137](../plans/137-demo-secondary-actions.md) shares the guarded Draft More
+menu with Demo in856865c; native e5c0a36 verifies actual full-App History/Back,
+keyboard menus, Duplicate/Delete cancellation focus and competing Guide reviews.
+Final App5/203, Demo2/95 and Document1/109 pass with required checks and exact
+cleanup/main72/latest072/lease0/no fixture schemas. Actual desktop/narrow menu
+and dialog captures were inspected against Doop. Menu Rename and fixed-footer
+focus clearance remain targets, alongside full design, mixed Crop, installed
+capture and supported release. Commits are local; the whole goal remains active.
