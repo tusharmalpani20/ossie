@@ -1201,3 +1201,17 @@ actual Doop and runtime renders. Saved-empty-title/crop repair, full App routing
 complete repair-to-Publish and broader design/device/authority/release acceptance
 remain separate; these fixtures contain no existing public copies. The full goal
 continues with local commits and no invented completion percentage.
+
+Plan130 now edits Document title/summary inline in one stable canvas field owner,
+using existing shared controls, save/validation and actor Undo. Selection and
+resizing preserve those controls and unapplied invalid input. Local production
+f419846 and focus correction c06c16a are verified by native6bc082e: initial
+focused1/27, broad8pass/2fail/420, then final affected5/205 after fixing both real
+focus regressions. Inspector closure scrolls its selected heading into view;
+publication repair uses Dialog finalFocus with scope guards instead of racing
+animation frames. Cover/image/empty/supporting repair and creation regressions
+pass. Required checks, exact cleanup and main72/latest072/lease0/schemas0 pass.
+Root inspected actual desktop/narrow/invalid/sheet images. The narrow generic
+header/status/presence stack still needs compact Doop alignment; full App,
+saved-title/repair-to-Publish, wider design/device/authority, Crop, installed
+recording and release remain. No overall percentage or deployment is established.

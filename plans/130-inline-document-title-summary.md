@@ -33,4 +33,41 @@ publication/metadata/canvas regressions and required workspace checks. Rebuild
 before fixtures, remove exact owned resources and confirm main read-only. Keep
 small local commits and preserve unrelated shared test work.
 
-Status: native missing-behavior regression and integration investigation underway.
+Status: implemented locally in f419846, with native regression in6bc082e and
+focus correction in c06c16a. One inline owner remains mounted across selection
+and width changes; the contextual inspector no longer duplicates Draft labels.
+
+Native RED17117 failed for missing canvas fields. Initial GREEN73252 passed1/27.
+Final broad87707 ran all10 and found two genuine regressions (8pass/2fail/420):
+Escape returned focus to a selected heading below the viewport; empty-content
+Fix raced the closing publication dialog and left focus on its trigger at390.
+Assertions were retained. The inspector now scrolls its final-focus target into
+view; publication repair resolves its scoped target at the closing Dialog's
+actual final-focus boundary instead of racing two animation frames. Ordinary
+Cancel/reentry clear prior repair intent. No shared Dialog behavior changed.
+
+Final affected37562 passed5/205 in28.29s: canvas/creation, all three publication
+repair cases and inline labels. This confirms visible Escape focus, empty and
+supporting-only exact-gap actions, cover handoff with one narrow sheet, Step
+repair without a sheet, literal title/summary saves and peer fanout, actor Undo/
+Redo, unchanged control DOM across resize/selection, and local invalid-title
+rejection without saved mutation. Earlier broad passing cases cover duplication,
+image Retry, Member removal, metadata and reconnect before the bounded focus fix;
+the full10 were not redundantly rerun after that fix.
+
+Required bun run check33628 and final focus-check91136 pass, with only the existing
+Vite chunk warning. Logs: /tmp/ossie-inline-document-130-check-final.log,
+/tmp/ossie-inline-document-130-focus-check.log and
+/tmp/ossie-inline-document-130-focus-affected.log. Final runtime evidence is
+/tmp/ossie-block-duplicate-evidence-125-aUnySC; root inspected actual desktop,
+narrow, invalid and cover-sheet images plus final-focus rectangles. Exact owned
+schema/storage/browser/services were cleaned. Independent main observer confirms
+72/latest072-demo-screen-crops.sql, lease0/schemas0 in
+/tmp/ossie-inline-document-130-main-final.log. Unrelated shared test edits remain.
+
+This fulfills inline editing, not full Doop composition. The generic header,
+status/presence stack remains too tall at narrow widths; title/summary reuse the
+visible shared field anatomy rather than the compact static reference. Full App
+navigation, saved-empty-title repair, complete repair-to-Publish, broader themes/
+zoom/touch/authority races, Demo Crop, installed recording and release remain.
+The whole goal stays active; commits are local and no percentage is inferred.

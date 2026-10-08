@@ -282,3 +282,13 @@ controls/sheet ownership and write-free saved-table conservation are verified
 at both widths. Doop/reference and runtime captures were inspected. This closes
 128's cover/image repair-focus limit; saved-title/crop repair, performing repair
 through final Publish, complete App/design/device/races and release remain.
+
+Plan130 locally moves title/summary editing into the Document canvas in f419846.
+Native6bc082e verifies literal saves/peer fanout, actor Undo/Redo, stable controls
+across selection/width and write-free local invalid input. A broad all10 run
+found real offscreen Escape and competing publication focus regressions; c06c16a
+fixes them at closing-dialog focus boundaries. Final affected5/205, required
+checks and exact cleanup/main72/latest072/lease0 pass. Earlier five passing broad
+cases precede that bounded focus change; no final all10 rerun is claimed. Root
+inspected actual desktop/narrow/invalid and cover-sheet evidence. Full compact
+Doop header/App/device/authority/repair-to-Publish and release remain unfinished.

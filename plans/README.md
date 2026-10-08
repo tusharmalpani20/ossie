@@ -536,3 +536,12 @@ action that can add content. Native focused3/99 and earlier editor6/371 pass,
 along with required workspace checks and cleanup/main72/lease0. Root inspected
 desktop/narrow focus and actual Doop references. Title/crop repair, completing
 repair-to-Publish, broader App/design/device/races and release remain separate.
+
+[Plan130](130-inline-document-title-summary.md) moves title/summary editing into
+one stable canvas owner with existing save/validation/actor Undo. Native broad
+10 found two focus regressions; closing-dialog handoffs now preserve visible
+selection/repair focus. Final affected5/205 and workspace checks pass, with
+earlier five broad cases green before the bounded focus fix. Root inspected
+desktop/narrow/invalid/cover-sheet renders; cleanup/main72/lease0 pass. Compact
+header/full App/design/device/authority, Demo Crop, installed recording and
+release remain. All commits are local; the whole goal continues.
