@@ -266,8 +266,8 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     boundary: collaboration.boundary, onNotice: setNotice });
   // The owning Add Screen chooser is permitted; every other proposal still fences preparation.
   const capture = useDemoCaptureHandoff({ scope: { origin: window.location.origin, projectId: receipt.content.projectId, contentId: receipt.content.id, generation: receipt.content.generation }, scopeKey: inspectorScope, draft,
-    allowed: !publication.blocked && !publication.overlayOpen && !preview.requested && !previewGenerationChanged && !insertionDisabled && !collaboration.error && !cover.hasProposals() && !lifecycleOpen && !outlineOpen && !discard && !guideReview && !chapterPlacement && !movingScreen && !movingChapter && !replacingScreen && !duplicatingScreen && !deletingScreen && !deletingChapter && !deletingGuide && !ctaReview && !ctaSettingsReview && !deletingCta && !highlightReview && !highlightSettingsReview && !deletingHighlight && !noteReview && !noteSettingsReview && !deletingNote,
-    canPrepare: () => !cover.hasProposals() && !collaboration.hasUnconfirmedChanges() && collaboration.connected && collaboration.synced,
+    allowed: collaboration.sourceReady && !publication.blocked && !publication.overlayOpen && !preview.requested && !previewGenerationChanged && !insertionDisabled && !collaboration.error && !cover.hasProposals() && !lifecycleOpen && !outlineOpen && !discard && !guideReview && !chapterPlacement && !movingScreen && !movingChapter && !replacingScreen && !duplicatingScreen && !deletingScreen && !deletingChapter && !deletingGuide && !ctaReview && !ctaSettingsReview && !deletingCta && !highlightReview && !highlightSettingsReview && !deletingHighlight && !noteReview && !noteSettingsReview && !deletingNote,
+    canPrepare: () => collaboration.sourceReady && !cover.hasProposals() && !collaboration.hasUnconfirmedChanges() && collaboration.connected && collaboration.synced,
     boundary: collaboration.boundary, onAccessLost });
   guarded.current = guarded.current || capture.isOpen;
   const stagedDialogOpen = capture.isOpen || outlineOpen || discard || guideReview || !!placement || !!chapterPlacement
@@ -914,7 +914,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
       onClose={() => { collaboration.dismissDemoGuide(); setGuideReview(false); setGuidePlacement(null); }} />}
     {draft && <DemoScreenInsertionDialogs draft={draft} placement={placement} screenChoice={screenChoice} projectId={receipt.content.projectId}
       contentId={receipt.content.id} generation={receipt.content.generation} collaboration={collaboration} returnFocus={insertionReturnFocus}
-      onFailure={mediaFailure} onChoose={setScreenChoice} onCapture={() => { if (placement && capture.canOpen && capture.open(placement, insertionReturnFocus)) setPlacement(null); }} captureDisabled={!capture.canOpen}
+      onFailure={mediaFailure} onChoose={setScreenChoice} onCapture={() => { if (!placement || !capture.canOpen || !capture.open(placement, insertionReturnFocus)) return false; setPlacement(null); return true; }} captureDisabled={!capture.canOpen}
       onClose={() => setPlacement(null)} onCreated={(id, message) => { focusInserted.current = { id, type: "screen" }; setSelected(id); setNotice(message); }} />}
     {capture.dialog}
     {chapterPlacement && draft && <DemoChapterInsertDialog draft={draft} placement={chapterPlacement} state={collaboration.demoChapter} stale={collaboration.stale}

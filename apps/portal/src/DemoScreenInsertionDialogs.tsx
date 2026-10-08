@@ -9,7 +9,7 @@ export function DemoScreenInsertionDialogs({draft,placement,screenChoice,project
  returnFocus:insertionReturnFocus,onFailure,onChoose,onCapture,captureDisabled,onClose,onCreated}:{
  draft:DemoDraft;placement:DemoScreenPlacement|null;screenChoice:DemoScreenChoice|null;projectId:string;contentId:string;generation:number;
  collaboration:ReturnType<typeof useDraftCollaboration>;returnFocus:()=>HTMLElement|null;onFailure:(reason:unknown)=>Promise<boolean>;
- onChoose:(choice:DemoScreenChoice)=>void;onCapture:()=>void;captureDisabled:boolean;onClose:()=>void;onCreated:(id:string,notice:string)=>void;
+ onChoose:(choice:DemoScreenChoice)=>void;onCapture:()=>boolean;captureDisabled:boolean;onClose:()=>void;onCreated:(id:string,notice:string)=>void;
 }) { return <>
     {placement && screenChoice === null && <DemoScreenTypeDialog onChoose={onChoose} onCapture={onCapture} captureDisabled={captureDisabled} onClose={onClose} returnFocus={insertionReturnFocus} />}
     {placement && screenChoice && screenChoice !== 'screenshot' && <DemoCardInsertDialog
