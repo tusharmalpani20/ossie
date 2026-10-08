@@ -3,7 +3,7 @@ import { ApiError } from './core';
 import { readStoredDocumentPublication } from './document-publications';
 import { storedDocumentLink } from './document-links';
 import type { MediaStorage } from './media-storage';
-import { validateAppearanceChoice } from '@ossie/shared';
+import { publicLinkPath, validateAppearanceChoice } from '@ossie/shared';
 import { assertDocumentLinkActive, documentLinkViewerMedia, documentLinkViewerHeaders as headers, type DocumentLinkViewerScope as PublicScope } from './document-link-viewer';
 
 let admitted = 0;
@@ -27,10 +27,10 @@ export async function publicScope(tx: TransactionSQL, organizationSlug: string, 
   await assertDocumentLinkActive(tx, scope);
   return scope;
 }
-export async function publicDocumentLinkRoutes(db: SQL, storage: MediaStorage, request: Request): Promise<Response | null> {
+export async function publicDocumentLinkRoutes(db: SQL, storage: MediaStorage, request: Request, configuredOrigin?: string): Promise<Response | null> {
   const url = new URL(request.url);
   if (!url.pathname.startsWith('/api/public/documents/')) return null;
-  const route = /^\/api\/public\/documents\/([a-z0-9]+(?:-[a-z0-9]+)*)\/([a-z0-9]+(?:-[a-z0-9]+)*)\/([a-z0-9]+(?:-[a-z0-9]+)*)(?:\/media\/([0-9A-HJKMNP-TV-Z]{26})\/(original|thumbnail))?$/.exec(url.pathname);
+  const route = /^\/api\/public\/documents\/([a-z0-9]+(?:-[a-z0-9]+)*)\/([a-z0-9]+(?:-[a-z0-9]+)*)\/([a-z0-9]+(?:-[a-z0-9]+)*)(?:\/media\/([0-9A-HJKMNP-TV-Z]{26})\/(original|thumbnail)|\/(share-url))?$/.exec(url.pathname);
   const retry = url.searchParams.get('readerRetry');
   const validQuery = !url.search || !!route?.[4] && [...url.searchParams.keys()].length === 1
     && retry !== null && /^(0|[1-9][0-9]{0,8})$/.test(retry);
@@ -40,11 +40,17 @@ export async function publicDocumentLinkRoutes(db: SQL, storage: MediaStorage, r
   admitted++;
   try {
     return await db.begin(async tx => {
+      if (route[6] && request.signal.aborted) throw unavailable();
       const scope = await publicScope(tx, route[1]!, route[2]!, route[3]!);
-      await storedDocumentLink(tx, scope, scope.linkId);
+      const link = await storedDocumentLink(tx, scope, scope.linkId);
       if (route[4]) return documentLinkViewerMedia(tx, storage, scope, route[4], route[5]!);
       const copy = await readStoredDocumentPublication(tx, scope, scope.publicationId);
       await assertDocumentLinkActive(tx, scope);
+      if (route[6]) {
+        if (request.signal.aborted) throw unavailable();
+        // Copy the stored public path; parent renames and later Drafts do not repoint it.
+        return Response.json({ url: new URL(publicLinkPath(link.path), configuredOrigin ?? url.origin).href }, { headers });
+      }
       return Response.json({ draft: copy.draft, publicationTheme: scope.theme, publicationFontPair: scope.fontPair }, { headers });
     });
   } catch (error) {

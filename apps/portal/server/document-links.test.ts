@@ -12,6 +12,7 @@ import { createHttpFixture } from './http-test-fixture';
 import { commitCollaborationUpdate } from './collaboration-store';
 import { newStorageKey, writeMediaFile } from './media-storage';
 import { purgeExpiredProjects } from './project-maintenance';
+import { createApi } from './api';
 
 const storage = { storageRoot: '', maxFileBytes: 1024 * 1024 };
 const fixture = createHttpFixture(storage);
@@ -69,6 +70,79 @@ async function addMember(s: Setup, label: string) {
     { userId: member.userId })).status).toBe(200);
   return member;
 }
+
+test('public Document share URL uses configured origin and stored path without writes, then denies unavailable Links', async () => {
+  const s = await setup('links-share-url');
+  const created = await fixture.request(`/api/contents/${s.id}/link-operations/${crypto.randomUUID()}`,
+    s.actor.client, createProposal(s));
+  expect(created.status).toBe(200);
+  const canonicalOrigin = 'https://canonical.example:8443';
+  const api = createApi(fixture.db, canonicalOrigin, storage);
+  const server = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: async request =>
+    await api(request) ?? new Response('Not found', { status: 404 }) });
+  try {
+  const tables = await fixture.db`SELECT table_name FROM information_schema.tables
+    WHERE table_schema=current_schema() AND table_type='BASE TABLE' ORDER BY table_name`;
+  async function snapshot() {
+    const result: Record<string, unknown> = {};
+    for (const row of tables) {
+      const name = row.table_name as string;
+      if (!/^[a-z][a-z0-9_]*$/.test(name)) throw Error('Unexpected fixture table');
+      result[name] = await fixture.db.unsafe(`SELECT to_jsonb(t) AS row FROM "${name}" t ORDER BY to_jsonb(t)::text`);
+    }
+    return result;
+  }
+  async function read(path: string, method = 'GET') {
+    const before = await snapshot();
+    const response = await fetch(new URL(path, server.url), { method });
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(response.headers.get('referrer-policy')).toBe('no-referrer');
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+    const result = { status: response.status, body: await response.json() };
+    expect(await snapshot()).toEqual(before);
+    return result;
+  }
+  const path = publicPath(s) + '/share-url';
+  const expected = { status: 200, body: { url: `${canonicalOrigin}/${s.orgSlug}/${s.projectSlug}/share/reader` } };
+  const denied = { status: 404, body: { error: 'This Link is unavailable.' } };
+    expect(await read(path)).toEqual(expected);
+    const project = await fixture.request(`/api/projects/${s.projectId}`, s.actor.client);
+    expect((await fixture.request(`/api/projects/${s.projectId}/slug`, s.actor.client,
+      { slug: 'share-url-renamed', revision: project.data.project.revision, confirmation: true })).status).toBe(200);
+    // Existing Links retain their stored path when the Project's current slug changes.
+    expect(await read(path)).toEqual(expected);
+    expect(await read(publicPath(s, 'never-created') + '/share-url')).toEqual(denied);
+    expect(await read(path + '?readerRetry=1')).toEqual(denied);
+    expect(await read(path, 'POST')).toEqual(denied);
+    await fixture.db`UPDATE contents SET deleted_at=clock_timestamp() WHERE id=${s.id}`;
+    expect(await read(path)).toEqual(denied);
+    await fixture.db`UPDATE contents SET deleted_at=NULL WHERE id=${s.id}`;
+    expect(await read(path)).toEqual(expected);
+    expect((await fixture.request(`/api/contents/${s.id}/link-revoke-operations/${crypto.randomUUID()}`,
+      s.actor.client, { linkId: created.data.operation.link.id, revision: created.data.operation.link.revision })).status).toBe(200);
+    expect(await read(path)).toEqual(denied);
+    const expiry = new Date(Date.now() + 2000).toISOString();
+    const expiring = await fixture.request(`/api/contents/${s.id}/link-operations/${crypto.randomUUID()}`,
+      s.actor.client, { ...createProposal(s, 'expires-soon'), expiresAt: expiry });
+    expect(expiring.status).toBe(200);
+    const expiringPath = `/api/public/documents/${s.orgSlug}/share-url-renamed/expires-soon/share-url`;
+    expect((await read(expiringPath)).status).toBe(200);
+    await Bun.sleep(Math.max(0, Date.parse(expiry) - Date.now()) + 50);
+    expect(await read(expiringPath)).toEqual(denied);
+    const live = await fixture.request(`/api/contents/${s.id}/link-operations/${crypto.randomUUID()}`,
+      s.actor.client, createProposal(s, 'project-deleted'));
+    expect(live.status).toBe(200);
+    const projectPath = `/api/public/documents/${s.orgSlug}/share-url-renamed/project-deleted/share-url`;
+    expect((await read(projectPath)).status).toBe(200);
+    const lifecycle = await fixture.request(`/api/projects/${s.projectId}/lifecycle`, s.actor.client);
+    expect(lifecycle.status).toBe(200);
+    expect((await fixture.request(`/api/projects/${s.projectId}/delete`, s.actor.client, {
+      revision: lifecycle.data.project.revision, dependencies: lifecycle.data.dependencies,
+      confirmationName: 'links-share-url',
+    })).status).toBe(200);
+    expect(await read(projectPath)).toEqual(denied);
+  } finally { await server.stop(true); }
+}, 20000);
 
 test('Owner creates a public Document Link after a real immutable Header-only Publication', async () => {
   const s = await setup('links-owner');

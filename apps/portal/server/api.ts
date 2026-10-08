@@ -103,7 +103,7 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
       if (publicAnalyticsResponse) return publicAnalyticsResponse;
       const neutralPublicLinkResponse = await publicLinkRoutes(db, storage, request);
       if (neutralPublicLinkResponse) return neutralPublicLinkResponse;
-      const publicLinkResponse = await publicDocumentLinkRoutes(db, storage, request);
+      const publicLinkResponse = await publicDocumentLinkRoutes(db, storage, request, configuredOrigin);
       if (publicLinkResponse) return publicLinkResponse;
       const auth = await readPortalSession(db, request);
       const appearanceResponse = await organizationAppearanceRoutes(db, request, auth, configuredOrigin);
