@@ -122,3 +122,21 @@ capacity, atomic upgrades/integrity, supported operator environments, trusted
 browser certificates, installed recording permissions and the unresolved Crop
 policy remain separate. Relocation acceptance supports a bounded local source
 installation recipe; it cannot establish the entire supported-release gate.
+
+## Copy preparation checkpoint
+
+The test-owned `relocated-source-installation-fixture.ts` helper now copies an
+explicit runtime/build payload and provisioned dependency tree, with sorted byte
+hashes and relative-link receipts. Source tests/private fixtures and unrelated
+working test edits are excluded. It requires an empty owned destination, rejects
+escaping or excluded dependency routes, and preserves Bun executable links that
+descend through an internal package-directory alias. Detected source replacement
+fails; this is not an atomic snapshot against an adversarial writer.
+
+Required workspace check1731 exits0 for this frozen preparation.
+Focused filesystem acceptance passes10 tests/49 assertions in
+`/tmp/ossie-relocated-copy-158-green.log`, including failing-first coverage of the
+actual `.bin/tsc` alias shape. Root reviewed source and the installed link shape.
+No real workspace copy, relocated entry, database, install, browser or release
+acceptance is claimed. Those remain the next composed checks after sole runtime
+ownership is released by157.
