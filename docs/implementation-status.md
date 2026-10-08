@@ -17,13 +17,16 @@ ports qualify acquisition/permission evidence; installed grants, restart and bro
 visual/device acceptance remain. Final coordinated required check22593 passes.
 
 [Slice160](../plans/160-empty-step-screenshot-capture.md) implements saved empty-Step
-target reads, a native one-screenshot adapter, independent Bearer PNG save/status
-receipts and deletion/expiry/purge handling. Actual HTTP/SQL cases pass across two
-commands, lifecycle suites pass, and final required check80649 passes. Root cleanup
-confirms main72, zero leases and no owned schemas/storage; migration073 was tested
-only in isolated schemas. Native ports remain synthetic. Pre-pixel review,
-broker recovery, trusted031 attachment, UI wiring and composed acceptance remain.
-The server still refuses capture attachment references pending trusted resolution.
+target reads and fresh pre-pixel Bearer review, a native one-screenshot adapter,
+independent PNG save/status receipts and deletion/expiry/purge handling. Backend
+HTTP/SQL cases pass across separate commands. Capture-only031 attachment now binds
+the stored original receipt and causal fence; two actual SQL cases pass2/142 and
+ordinary Library attachment passes11/138. Strict receipt validation, controller
+reference freezing and bounded recovery storage pass focused tests. Root cleanup
+confirms main72, zero leases and no owned schemas/known storage; migration073 ran
+only in isolated schemas. Native/storage ports remain synthetic. Broker ownership,
+Check-before-Retry enforcement, UI wiring and composed acceptance remain. Final
+workspace check31883 after attachment/storage integration passes.
 
 [Slice157](../plans/157-document-capture-handoff.md) implements Document Add-gap Capture handoff with fresh
 saved checks and explicit extension review/Start. Actual App/Popup/HTTP/SQL

@@ -8,11 +8,13 @@ review and independent cleanup pass. Native ports are synthetic; installed grant
 restart and broader visual/device acceptance remain. Final required check22593
 passes; the plan records exact evidence and limitations.
 
-[Plan160](160-empty-step-screenshot-capture.md) implements the one-shot media backend
-and receipt lifecycle, verified by actual HTTP/SQL and deletion/expiry/purge checks.
-Final required check80649 and independent cleanup pass; main remains migration72.
-Native ports are synthetic. Pre-pixel review, broker recovery, trusted attachment,
-UI wiring and composed acceptance remain; the complete user flow is not shipped.
+[Plan160](160-empty-step-screenshot-capture.md) implements one-shot media/preflight,
+receipt lifecycle, capture-only031 attachment and bounded recovery storage. Actual
+new attachment cases pass2/142; ordinary Library regression passes11/138. Root
+cleanup confirms main72/zero leases/no owned test schemas or known storage roots.
+Native/storage ports are synthetic. Broker ownership/recovery enforcement, UI
+wiring and composed acceptance remain; the complete user flow is not shipped.
+Final coordinated workspace check31883 passes.
 
 [Plan158](158-relocated-source-installation.md) verifies a copied source workspace
 on current Linux/Bun: actual startup/migrations, resources and first normal HTTP

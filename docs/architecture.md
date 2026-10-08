@@ -652,7 +652,9 @@ media. Receipts do not add media references or prevent unused-asset deletion.
 
 The native adapter reads original main-document geometry and checks the active
 window/tab/document around one explicit pixel call. Native ports are synthetic in
-current verification. Durable broker ownership/recovery, UI and trusted031
-attachment are still pending; prepared capture attachment references are refused
-by the server. Backend HTTP/SQL and lifecycle evidence is recorded in the plan.
+current verification. Capture-only031 review/Attach resolves the current actor's stored receipt under
+portal tenant/Draft locks, binds trusted instance/origin/target/asset and checks the
+all-actor causal fence. Prior exact031 recovery precedes those current-target checks.
+Durable broker ownership/recovery and UI remain pending. Backend HTTP/SQL, bounded
+attachment and lifecycle evidence is recorded in the plan.
 Migration073 has been verified only in isolated schemas; main remains at072.

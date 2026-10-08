@@ -230,3 +230,62 @@ signout/foreign-scope denial, abort and expired-session checks are covered acros
 these separate commands. No single all-green six-case run is claimed. The owner
 read-only observer confirms main72, zero leases and all owned schemas/storage
 removed. Final required check85515 passed (`/tmp/ossie-step-capture160-preflight-workspace-final.log`). Root independently confirmed main72/latest072, zero leases, no owned schemas and all five known storage roots absent in a bounded read-only transaction.
+
+
+## Capture attachment source checkpoint
+
+Shared strict protected receipt validation is committed in ece3441; root reran
+12 tests /177 assertions. It copies exact original scope/target and rejects
+foreign metadata, malformed asset/date/flags and descriptor tricks. This validates
+a reply; private broker actor/session authority still needs integration.
+
+The capture-only031 server guard is implemented in fcd8df6. It resolves only the
+current actor's committed screenshot receipt, compares trusted deployment identity,
+configured origin and locked Organization/Project/Content/generation/Step/asset,
+and rechecks the stored baseline plus all-actor causal watermark. It takes no
+capture-operation advisory lock after tenant locks. Exact prior031 recovery remains
+before current capture/target checks. Capture review carries an optional operation
+reference; ordinary Library grammar remains unchanged. The old temporary parser
+rejection is replaced by this atomic trusted resolution.
+
+Controller integration in8b2efc1 requires the exact server review echo and freezes
+it privately in Attach; staged form fields cannot replace or introduce it. Existing
+unknown-proposal recovery remains exact GET without resending. Root's five focused
+attachment/controller/shared suites pass25/148 (overlapping earlier focused runs).
+Independent source review found no concrete blocker. Real capture→031 HTTP/SQL
+acceptance and the coordinated required check after these changes remain pending.
+No empty-Step Capture UI or end-to-end acquisition/Attach flow is claimed yet.
+
+
+The two bounded actual capture→031 HTTP/PostgreSQL cases passed in31863:
+2 tests /142 assertions, six earlier cases filtered. They use real one-shot media
+POST receipts and cookie/collaboration attachment, not lifecycle receipt seeds.
+They verify canonical Step and native container/body/source/order preservation,
+linked History/Audit, exact Draft/history media references and immutable source,
+Publication, Link and workflow records. A later real semantic Remove remains
+intact when prior031 GET/POST recovers the original attachment receipt. Own alt
+away/back produces the same baseline but a newer causal fence: capture review and
+new Attach refuse it409 without writes, while separately reviewed ordinary Library
+attachment succeeds. Affected Portal typecheck40490 passed. Cross-actor capture
+receipt, mismatched asset, tombstone/concurrent-deletion and peer-fence cases remain
+additional acceptance work; the pure scope tests do not prove those SQL races.
+Existing Library attachment regression and final workspace check are in progress.
+
+
+Existing Library attachment regression17563 passed11/138. Standard fixture
+teardown closed its service/server/schema/storage; its random media root was not
+logged, so no independently checked exact Library path is claimed. Root's bounded
+read-only observer independently confirms main72/latest072, zero collaboration
+leases, zero owned capture/generic/purge schemas and all six known media roots
+absent, including the new capture attachment fixture.
+
+Separate one-shot recovery storage is implemented in4bd34df. It stores one strict
+copied pending or confirmed record with original scope/target/UUID, 6MiB PNG and
+9MiB whole-record bounds. Expected identities prevent reassignment; confirmation
+replaces pixels with the exact checked receipt. Invalid/unavailable storage fails
+closed. A write that commits but loses its acknowledgment still fails the caller's
+barrier; a fresh read can recover that valid durable state without rollback writes.
+Root reran new and legacy storage suites:30/419 passed. These use an injected
+adapter, not real Chrome protected storage or installed restart. The module has no
+broker/UI wiring and does not enforce Check-before-Retry or mutual capture ownership
+by itself. Final coordinated required `bun run check`31883 passed with all code frozen (`/tmp/ossie-step-capture160-attachment-storage-workspace-final.log`): all package types and Portal/extension builds, with the existing Vite chunk-size advisory only.
