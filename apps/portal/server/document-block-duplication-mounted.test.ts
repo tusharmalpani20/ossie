@@ -34,6 +34,7 @@ let api: ReturnType<typeof createApi>;
 const privateReads: Array<{ path: string; status: number }> = [];
 let heldAuthority131:{path:string;release:()=>void;released:Promise<void>;entered:boolean;complete:boolean;mediaPath:string;readStart:number}|null=null;
 function holdAuthority131(id:string,projectId:string,assetId:string){let release!:()=>void;const released=new Promise<void>(resolve=>{release=resolve});return heldAuthority131={path:`/api/contents/${id}`,release,released,entered:false,complete:false,mediaPath:`/api/projects/${projectId}/media/${assetId}/`,readStart:privateReads.length};}
+function releaseHeldAuthority131(){heldAuthority131?.release();heldAuthority131=null;}
 const Socket = WebSocket as unknown as new (url: string, options: {
     headers: Record<string, string>;
 }) => WebSocket;
@@ -922,7 +923,7 @@ nativeTest('controlled delayed image authority denial cannot dispose a reopened 
    expect(await repairPin129(s.id,s.projectId)).toEqual(before);
    await browser('screenshot',`${evidence}/controlled-retired-media131-${width}.png`);
   }catch(error){console.info('Controlled131 read metadata',JSON.stringify(privateReads.slice(heldAuthority131?.readStart??0)));await failureEvidence('controlled-retired-media131');throw error;}
-  finally{heldAuthority131?.release();heldAuthority131=null;if(displaced)await rename(heldPath,s.image.path);expect(await readFile(s.image.path)).toEqual(s.image.bytes);expect(await readFile(s.gif.path)).toEqual(s.gif.bytes);}
+  finally{releaseHeldAuthority131();if(displaced)await rename(heldPath,s.image.path);expect(await readFile(s.image.path)).toEqual(s.image.bytes);expect(await readFile(s.gif.path)).toEqual(s.gif.bytes);}
   // A separate fresh asset URL supplies a real current delivery failure; the
   // healthy reopened image above may already be held in the browser's cache.
   const currentSource=await setup(`current-media131-${width}`),currentBefore=await repairPin129(currentSource.id,currentSource.projectId),currentPath=currentSource.image.path+'.held131';
@@ -936,6 +937,6 @@ nativeTest('controlled delayed image authority denial cannot dispose a reopened 
    expect(await repairPin129(currentSource.id,currentSource.projectId)).toEqual(currentBefore);
    await browser('screenshot',`${evidence}/controlled-current-media131-${width}.png`);
   }catch(error){await failureEvidence('controlled-current-media131');throw error;}
-  finally{heldAuthority131?.release();heldAuthority131=null;await rename(currentPath,currentSource.image.path);expect(await readFile(currentSource.image.path)).toEqual(currentSource.image.bytes);expect(await readFile(currentSource.gif.path)).toEqual(currentSource.gif.bytes);}
+  finally{releaseHeldAuthority131();await rename(currentPath,currentSource.image.path);expect(await readFile(currentSource.image.path)).toEqual(currentSource.image.bytes);expect(await readFile(currentSource.gif.path)).toEqual(currentSource.gif.bytes);}
  }
 },45000);
