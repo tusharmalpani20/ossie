@@ -10,6 +10,7 @@ import { createHttpFixture, type Client } from './http-test-fixture';
 import { createCollaboration } from './collaboration';
 import { createApi } from './api';
 import { inspectorLinkGeometry, previewInteractionTrace, captureNativeFailure } from './app-shell-layout-diagnostics';
+import { persistentEditorHeader, focusedHeaderClearance, retiredHeaderClearance } from './persistent-editor-header-native';
 
 // Opt-in full production App acceptance; build portal before running.
 // OSSIE_BROWSER_ACCEPTANCE=1 bun --env-file=.env.local test apps/portal/server/app-shell-creation-mounted.test.ts
@@ -382,7 +383,7 @@ native('full App: private captured Demo Preview fills the workspace and retains 
     await Bun.write(`/tmp/${session}-private-preview136-${width}-layout.json`, JSON.stringify(geometry, null, 2));
     await Bun.write(`/tmp/${session}-private-preview136-${width}-trace.json`, JSON.stringify(await evaluate('({trace:window.previewTrace140,scrollY,focus:document.activeElement.outerHTML})'), null, 2));
     await browser('screenshot', `/tmp/${session}-private-preview136-${width}.png`, '--full');
-    expect(geometry.naturalWidth).toBe(80); expect(geometry.naturalHeight).toBe(48);
+    expect(geometry.naturalWidth).toBe(80); expect(geometry.naturalHeight).toBe(48); await retiredHeaderClearance(evaluate);
     expect(geometry.imageSource).toContain(assetId); expect(geometry.imageSource).toContain('/original');
     expect(geometry.preview.width >= Math.min(1180, geometry.frame.width - geometry.padding) - 4).toBe(true);
     expect(geometry.preview.width <= 1180).toBe(true); expect(geometry.overflow).toBe(false);
@@ -480,12 +481,12 @@ native('full App: Demo secondary actions use native More and retain lifecycle fo
     await browser('wait', '--fn', "document.activeElement?.getAttribute('role')==='menuitem'&&document.activeElement.textContent.trim()==='Demo history'");
     await browser('press', 'Enter');
     await browser('wait', '--fn', "new URLSearchParams(location.search).get('history')==='1'&&Array.from(document.querySelectorAll('h1')).some(heading=>heading.textContent.trim()==='Demo history')");
-    expect(await evaluate("new URLSearchParams(location.search).get('contentId')")).toBe(id);
+    expect(await evaluate("new URLSearchParams(location.search).get('contentId')")).toBe(id); await retiredHeaderClearance(evaluate);
     expect(await pin()).toEqual(before);
     await browser('screenshot', `/tmp/${session}-demo-more137-${width}-history.png`, '--full');
     await click('Back to saved Draft');
     await waitText('You are inspecting the saved Draft. Open the editor to work together.', `more137-return-${width}`);
-    expect(await evaluate("new URLSearchParams(location.search).get('contentId')")).toBe(id);
+    expect(await evaluate("new URLSearchParams(location.search).get('contentId')")).toBe(id); await retiredHeaderClearance(evaluate);
     expect(await evaluate("new URLSearchParams(location.search).has('history')")).toBe(false);
     expect(await pin()).toEqual(before);
   }
@@ -494,7 +495,7 @@ native('full App: Demo secondary actions use native More and retain lifecycle fo
 native('full App: Rename Document and Demo focus their existing editable title without saving navigation', async () => {
   for (const kind of ['document', 'demo'] as const) {
     const name = kind === 'document' ? 'Document' : 'Demo';
-    const title = `Rename ${name}138`, instruction = `Selected ${name} item138`;
+    const title = `Rename ${name}138 with a deliberately long authored identity that wraps safely across desktop and narrow editor layouts`, instruction = `Selected ${name} item138`;
     const { id, pin } = await capturedDraft(kind, title, instruction, kind === 'document' ? 'orange' : 'navy');
     const before = await pin();
     const fieldId = `${kind === 'document' ? 'draft' : 'demo'}-label-draft--title`;
@@ -517,6 +518,7 @@ native('full App: Rename Document and Demo focus their existing editable title w
         await browser('find', 'role', 'button', 'click', '--name', `Step 1: ${instruction}`, '--exact');
         if (width === 390) await click('Done editing');
       }
+      if(width===1280)await persistentEditorHeader({browser,evaluate,kind,evidencePrefix:`/tmp/${session}-persistent144`});
       await browser('scroll', 'up', '10000');
       const moreLine = (await browser('snapshot', '-i')).split('\n').find(line => line.includes(`button "More ${name} actions"`));
       const moreRef = moreLine?.match(/\bref=(\w+)/)?.[1];
@@ -540,7 +542,7 @@ native('full App: Rename Document and Demo focus their existing editable title w
           selected: document.querySelector('#${kind === 'document' ? 'draft' : 'demo'}-selected-heading')?.textContent,
           title: document.querySelector('[aria-label="${name} editor header"] h1')?.textContent };
       })()`);
-      expect(focused.tag).toBe('INPUT'); expect(focused.enabled).toBe(true);
+      expect(focused.tag).toBe('INPUT'); expect(focused.enabled).toBe(true); expect((await evaluate(focusedHeaderClearance)).clear).toBe(true);
       expect(focused.value).toBe(title); expect(focused.title).toBe(title); expect(focused.count).toBe(1);
       expect(focused.rect.width > 0 && focused.rect.height >= 44 && focused.rect.left >= 0
         && focused.rect.right <= width && focused.rect.top >= 0 && focused.rect.bottom <= height).toBe(true);
