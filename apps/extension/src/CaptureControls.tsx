@@ -30,10 +30,14 @@ export function CaptureControls({
   connectionDisabled,
   onBlocked,
   onHasRecord,
+  startBlocked = false,
+  onBusy,
   onRefreshConnection,
 }: {
   connection: ConnectionState | null;
   connectionDisabled: boolean;
+  startBlocked?: boolean;
+  onBusy?: (busy: boolean) => void;
   onBlocked: (blocked: boolean) => void;
   onHasRecord: (hasRecord: boolean) => void;
   onRefreshConnection: () => void;
@@ -49,6 +53,7 @@ export function CaptureControls({
     ),
     [pausing, setPausing] = useState(false),
     [uncertain, setUncertain] = useState(false);
+  useEffect(() => { onBusy?.(loading || busy || pausing); }, [loading, busy, pausing, onBusy]);
   const [panelWindowId, setPanelWindowId] = useState<number | null>(null);
   const [, expireConnection] = useState(0);
   useEffect(() => {
@@ -319,6 +324,7 @@ export function CaptureControls({
       : heading.current;
   const canStart =
     !capture &&
+    !startBlocked &&
     !connectionDisabled &&
     !!connection?.project &&
     !!connection.instance?.capture;
@@ -392,10 +398,9 @@ export function CaptureControls({
             </div>
           ) : connection?.project ? (
             <div className="extension-status">
-              <strong>Capture is unavailable on this instance</strong>
+              <strong>{startBlocked ? "Screenshot attachment owns capture" : "Capture is unavailable on this instance"}</strong>
               <p>
-                Choose a destination or restore the connection. No browsing
-                screenshots have been recorded.
+                {startBlocked ? "Check or clear the original screenshot target before starting a workflow." : "Choose a destination or restore the connection. No browsing screenshots have been recorded."}
               </p>
             </div>
           ) : null}

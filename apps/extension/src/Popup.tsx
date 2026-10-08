@@ -14,6 +14,7 @@ import {
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
 import { InstanceConnection } from "./InstanceConnection";
 import { DestinationPicker } from "./DestinationPicker";
+import { StepScreenshotCaptureControls } from "./StepScreenshotCaptureControls";
 import { CaptureControls } from "./CaptureControls";
 import { RecentContents } from "./RecentContents";
 import {
@@ -41,8 +42,13 @@ export function Popup() {
   const [uncertain, setUncertain] = useState(false);
   const [connect, setConnect] = useState(false);
   const [signoutChecked, setSignoutChecked] = useState(false);
-  const [captureBlocked, setCaptureBlocked] = useState(true);
-  const [captureHasRecord, setCaptureHasRecord] = useState(false);
+  const [workflowBlocked, setWorkflowBlocked] = useState(true);
+  const [workflowHasRecord, setWorkflowHasRecord] = useState(false);
+  const [workflowBusy, setWorkflowBusy] = useState(true);
+  const [screenshotBlocked, setScreenshotBlocked] = useState(true);
+  const [screenshotHasRecord, setScreenshotHasRecord] = useState(false);
+  const captureBlocked = workflowBlocked || workflowBusy || screenshotBlocked;
+  const captureHasRecord = workflowHasRecord || screenshotHasRecord;
   const [showCaptureDestination, setShowCaptureDestination] = useState(false);
   const alive = useRef(true);
   const locked = useRef(false);
@@ -463,8 +469,18 @@ export function Popup() {
         <CaptureControls
           connection={state}
           connectionDisabled={busy || unknown || !!readError}
-          onBlocked={setCaptureBlocked}
-          onHasRecord={setCaptureHasRecord}
+          startBlocked={screenshotBlocked}
+          onBusy={setWorkflowBusy}
+          onBlocked={setWorkflowBlocked}
+          onHasRecord={setWorkflowHasRecord}
+          onRefreshConnection={() => void refresh(true)}
+        />
+        <StepScreenshotCaptureControls
+          connection={state}
+          connectionDisabled={busy || unknown || !!readError}
+          workflowBlocked={workflowBlocked || workflowBusy || workflowHasRecord}
+          onBlocked={setScreenshotBlocked}
+          onHasRecord={setScreenshotHasRecord}
           onRefreshConnection={() => void refresh(true)}
         />
         {location.pathname.endsWith("/sidepanel.html") && state?.user && state.project &&
