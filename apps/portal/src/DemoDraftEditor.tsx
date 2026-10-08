@@ -63,6 +63,7 @@ import { isDemoPreviewTransition } from "./demo-preview-route";
 import { DemoChapterInsertDialog } from "./DemoChapterInsertDialog";
 import { useDemoPublicationFlow } from "./useDemoPublicationFlow";
 import { DraftActionsMenu } from "./DraftActionsMenu";
+import { DemoStageActionsMenu } from "./DemoStageActionsMenu";
 import "./draft-editor.css";
 import "./demo-draft-editor.css";
 
@@ -477,28 +478,34 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     setChapterPlacement({ previousChapterId: draft.chapters[index - 1]?.id ?? null, nextChapterId: draft.chapters[index]?.id ?? null });
   }
   function openReplacement() {
-    if (!screen || insertionDisabled) return;
+    if (!screen || 'cardKind' in screen || insertionDisabled) return false;
     setNotice(""); collaboration.boundary(); collaboration.dismissDemoScreenReplacement(); setReplacingScreen(screen.id);
+    return true;
   }
   function openDuplication() {
-    if (!screen || insertionDisabled) return;
+    if (!screen || insertionDisabled) return false;
     setNotice(""); collaboration.boundary(); collaboration.dismissDemoScreen(); setDuplicatingScreen(screen.id);
+    return true;
   }
   function openMove() {
-    if (!screen || !beginOrdering()) return;
+    if (!screen || !beginOrdering()) return false;
     setNotice(""); collaboration.dismissDemoScreenMove(); setMovingScreen(screen.id);
+    return true;
   }
   function openChapterMove() {
-    if (!chapter || !beginOrdering()) return;
+    if (!chapter || !beginOrdering()) return false;
     setNotice(""); collaboration.dismissDemoChapterMove(); setMovingChapter(chapter.id);
+    return true;
   }
   function openScreenDeletion() {
-    if (!screen || insertionDisabled) return;
+    if (!screen || insertionDisabled) return false;
     setNotice(""); collaboration.boundary(); collaboration.dismissDemoScreen(); setDeletingScreen(screen.id);
+    return true;
   }
   function openChapterDeletion() {
-    if (!chapter || insertionDisabled) return;
+    if (!chapter || insertionDisabled) return false;
     setNotice(""); collaboration.boundary(); collaboration.dismissDemoChapter(); setDeletingChapter(chapter.id);
+    return true;
   }
   const outline = <VirtualList items={all} getKey={group => group.id} label="Demo Chapters, Screens and overlays" resetKey={`${receipt.content.generation}:${all.map(group => group.id).join(":")}`}
     renderItem={group => <Button variant="neutral" disabled={destinationDirty || guideAppearance.dirty || moving || !!notePlacement || !!noteSettings} className="demo-outline-item" aria-current={active?.id === group.id ? "true" : undefined}
@@ -634,12 +641,13 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
           {screen && !('cardKind' in screen) && <Button ref={addHighlightTrigger} disabled={insertionDisabled||loadedScreen!==screen.id} onClick={openHighlightPlacement}>Add Highlight</Button>}
           {screen && !('cardKind' in screen) && <Button ref={addNoteTrigger} disabled={insertionDisabled || loadedScreen !== screen.id} onClick={openNotePlacement}>Add Text note</Button>}
           {screen && !('cardKind' in screen) && <Button ref={addCtaTrigger} disabled={insertionDisabled || loadedScreen !== screen.id} onClick={openCtaPlacement}>Add CTA</Button>}
-          {screen && !('cardKind' in screen) && <Button variant="neutral" disabled={insertionDisabled} onClick={openReplacement}>Replace screenshot</Button>}
-          {screen && <Button variant="neutral" disabled={insertionDisabled} onClick={openDuplication}>Duplicate Screen</Button>}
-          {screen && <Button variant="neutral" disabled={orderingUnavailable} onClick={openMove}>Move Screen</Button>}
-          {screen && <Button variant="danger" disabled={insertionDisabled} onClick={openScreenDeletion}>Delete Screen</Button>}
-          {chapter && active?.id !== "draft" && <Button variant="neutral" disabled={orderingUnavailable} onClick={openChapterMove}>Move Chapter</Button>}
-          {chapter && active?.id !== "draft" && <Button variant="danger" disabled={insertionDisabled} onClick={openChapterDeletion}>Delete Chapter</Button>}
+          {active?.id !== "draft" && <DemoStageActionsMenu
+            key={`${inspectorScope}:${active?.id}:${screen?.id}:${chapter?.id}`}
+            screen={screen ?? null} chapter={chapter ?? null} screenshot={!!screen && !('cardKind' in screen)}
+            unavailable={inspectorSuspended || moving || collaboration.stale}
+            insertionDisabled={insertionDisabled} orderingDisabled={orderingUnavailable}
+            onReplace={openReplacement} onDuplicate={openDuplication} onMoveScreen={openMove}
+            onDeleteScreen={openScreenDeletion} onMoveChapter={openChapterMove} onDeleteChapter={openChapterDeletion} />}
           <Button className="demo-outline-toggle" variant="neutral" disabled={destinationDirty || guideAppearance.dirty || moving || !!notePlacement || !!noteSettings} onClick={() => setOutlineOpen(true)}>Choose Chapter &amp; Screen</Button>
           </div>
           {screen ? <DemoScreenStage editorZoom imageRetryKey={noteImageRetry} projectId={receipt.content.projectId} screen={screen} resetKey={`${receipt.content.generation}:${collaboration.stale}`} onFailure={mediaFailure} onReplace={openReplacement} replaceDisabled={insertionDisabled}
