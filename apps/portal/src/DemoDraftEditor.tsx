@@ -1,3 +1,4 @@
+import { DraftEditorHeader } from "./DraftEditorHeader";
 import { DraftCaptureBatchHistoryStatus } from "./DraftCaptureBatchHistoryStatus";
 import { DraftCoverEditor } from "./DraftCoverEditor";
 import { useDraftCover } from "./useDraftCover";
@@ -24,7 +25,7 @@ import { DemoGuidePlacementPanel } from "./DemoGuidePlacementPanel";
 import type { GuidePoint } from "./demo-guide-position";
 import { DemoGuideDestinationFields } from "./DemoGuideDestinationFields";
 import { describeDemoGuideDestination } from "./demo-guide-destination-description";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { demoNavigation } from "@ossie/shared";
 import type { DemoCtaRect, DemoChapterPlacement, DemoScreenPlacement } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
@@ -131,6 +132,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
   const focusDeleted = useRef(false);
   const [historyDirection, setHistoryDirection] = useState<"undo" | "redo">("undo");
   const heading = useRef<HTMLHeadingElement>(null);
+  const historyHelpId = useId();
   const focusInserted = useRef<{ id: string; type: "screen" | "chapter" | "guide" | "cta" | "highlight" | "text-note" } | null>(null);
   const moving = lifecycleOpen || collaboration.captureBatch.pending || collaboration.captureBatch.unknown || collaboration.demoTextNoteSave.pending || collaboration.demoTextNoteSave.unknown || collaboration.demoTextNote.pending || collaboration.demoTextNote.unknown || collaboration.demoHighlight.pending || collaboration.demoHighlight.unknown || collaboration.demoHighlightSave.pending || collaboration.demoHighlightSave.unknown || collaboration.demoCtaSave.pending || collaboration.demoCtaSave.unknown || collaboration.demoCta.pending || collaboration.demoCta.unknown || collaboration.demoScreenReplacement.pending || collaboration.demoScreenReplacement.unknown || collaboration.demoGuide.pending || collaboration.demoGuide.unknown || collaboration.demoGuideDestination.pending || collaboration.demoGuideDestination.unknown || collaboration.demoScreen.pending || collaboration.demoScreen.unknown || collaboration.demoChapter.pending || collaboration.demoChapter.unknown || collaboration.demoScreenMove.pending || collaboration.demoScreenMove.unknown || collaboration.demoChapterMove.pending || collaboration.demoChapterMove.unknown || collaboration.historyBusy;
   const unresolved = cover.pending || moving || collaboration.stale || collaboration.pending > 0 || collaboration.invalidLabels || Object.keys(proposals).length > 0;
@@ -481,22 +483,8 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     onClose={preview.close} onReload={() => void preview.reload()} onFailure={mediaFailure} />;
   if (previewGenerationChanged) return <section className="collection-state"><h1>The Draft was replaced</h1><p>Reopen the current saved Draft before editing or previewing it.</p><Button onClick={onBack}>Reopen saved Draft</Button></section>;
   return <section className="draft-editor demo-draft-editor">
-    <div className="collection-heading"><div>
-      <Button variant="neutral" disabled={publication.blocked || unresolved || guidePosition.dirty || guideAppearance.dirty || destinationDirty || (!!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings)} onClick={onBack}>Back to saved Draft</Button>
-      <h1 ref={heading} tabIndex={-1}>Edit Demo</h1><p>Private Working Draft · {draft?.title ?? receipt.content.title}</p>
-    </div><div className="document-history-actions">
-      {onHistory && <Button variant="neutral" disabled={unresolved || publication.blocked || guidePosition.dirty || guideAppearance.dirty || destinationDirty || !!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings} onClick={onHistory}>Demo history</Button>}
-      <Button disabled={publication.blocked || insertionDisabled || !!collaboration.error || !orderedScreens.length} onClick={preview.open}>Preview Demo</Button>
-      {publication.toolbar}
-      {onDelete && <ContentDeleteButton kind="demo" disabled={deleteDisabled}
-        boundary={collaboration.boundary} ready={readyToDelete} onDelete={onDelete} />}
-      {onDuplicate && <Button variant="neutral" disabled={deleteDisabled || guidePosition.dirty || guideAppearance.dirty || destinationDirty || (!!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings)} onClick={event => {
-        collaboration.boundary();
-        if (readyToDelete()) onDuplicate(event.currentTarget);
-      }}>Duplicate saved Demo</Button>}
-    </div></div>
-    {onHistory && <p className="content-meta">Opening saved history ends this editor’s in-memory Undo session. Saved changes remain available in history.</p>}
-    <div className="draft-editor-status" role="status"><strong>{status}</strong>
+    <DraftEditorHeader kind="demo" title={draft?.title ?? receipt.draft.title} heading={heading}
+      status={<div className="draft-editor-status" role="status"><strong>{status}</strong>
       {(!collaboration.connected || collaboration.error) && !collaboration.stale && <Button variant="neutral" onClick={collaboration.retry}>Reconnect &amp; check</Button>}
       {collaboration.demoGuideDestination.unknown && !guide && <Button variant="neutral" disabled={collaboration.demoGuideDestination.pending} onClick={() => void collaboration.checkDemoGuideDestination()}>Check destination outcome</Button>}
       {collaboration.demoGuide.unknown && !guideReview && !deletingGuide && <Button variant="neutral" disabled={collaboration.demoGuide.pending} onClick={() => void collaboration.checkDemoGuide()}>Check Guide outcome</Button>}
@@ -511,7 +499,27 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
       {collaboration.demoScreenMove.unknown && <Button variant="neutral" disabled={collaboration.demoScreenMove.pending} onClick={() => void collaboration.checkDemoScreenMove()}>Check Screen move outcome</Button>}
       {collaboration.demoChapterMove.unknown && <Button variant="neutral" disabled={collaboration.demoChapterMove.pending} onClick={() => void collaboration.checkDemoChapterMove()}>Check Chapter move outcome</Button>}
       {collaboration.demoChapter.unknown && <Button variant="neutral" disabled={collaboration.demoChapter.pending} onClick={() => void collaboration.checkDemoChapter()}>Check Chapter outcome</Button>}
-    </div>
+    </div>}
+      presence={<div className="draft-editor-presence"><span>{collaboration.presence.length ? collaboration.presence.map(person => `${person.name} · ${person.field ? "editing a label" : "here"}`).join("; ")
+      : collaboration.connected && collaboration.synced ? "No other editors connected" : "Presence unavailable until connected"}</span>
+      <div>{(["undo", "redo"] as const).map(direction => <Button key={direction} variant="neutral"
+        disabled={cover.pending || moving || !draft || collaboration.stale || !collaboration[direction] || Object.keys(proposals).length > 0 || guidePosition.dirty || guideAppearance.dirty || destinationDirty || (!!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings)}
+        onClick={() => { setNotice(""); setHistoryDirection(direction); void runHistory(direction); }}>{direction === "undo" ? "Undo" : "Redo"}</Button>)}</div>
+      <small>Your Undo: {collaboration.undo}/100 grouped actions. Only your edits; held in this browser’s memory.</small>
+    </div>}
+      help={onHistory && <p id={historyHelpId} className="draft-editor-header-help">Opening saved history ends this editor’s in-memory Undo session. Saved changes remain available in history.</p>}>
+      <Button variant="neutral" disabled={publication.blocked || unresolved || guidePosition.dirty || guideAppearance.dirty || destinationDirty || (!!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings)} onClick={onBack}>Back to saved Draft</Button>
+      {onHistory && <Button variant="neutral" disabled={unresolved || publication.blocked || guidePosition.dirty || guideAppearance.dirty || destinationDirty || !!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings} aria-describedby={historyHelpId} onClick={onHistory}>Demo history</Button>}
+      <Button disabled={publication.blocked || insertionDisabled || !!collaboration.error || !orderedScreens.length} onClick={preview.open}>Preview Demo</Button>
+      {publication.toolbar}
+      {onDelete && <ContentDeleteButton kind="demo" disabled={deleteDisabled}
+        boundary={collaboration.boundary} ready={readyToDelete} onDelete={onDelete} />}
+      {onDuplicate && <Button variant="neutral" disabled={deleteDisabled || guidePosition.dirty || guideAppearance.dirty || destinationDirty || (!!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings)} onClick={event => {
+        collaboration.boundary();
+        if (readyToDelete()) onDuplicate(event.currentTarget);
+      }}>Duplicate saved Demo</Button>}
+
+    </DraftEditorHeader>
     {collaboration.stale && <Button className="draft-editor-reopen" variant="neutral" disabled={moving || publication.blocked} onClick={() => setDiscard(true)}>Discard old proposals and reopen current Draft</Button>}
     {(notice || collaboration.error) && <p role="alert" className="form-error">{notice || collaboration.error}</p>}
     {collaboration.demoTextNoteSave.error && !noteSettingsReview && !collaboration.historyUnavailable && <div role="alert" className="form-error"><p>{collaboration.demoTextNoteSave.error}</p>{!moving&&<Button variant="neutral" onClick={collaboration.dismissDemoTextNoteSave}>Dismiss Text note position error</Button>}</div>}
@@ -534,13 +542,6 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
         checkSource={collaboration.checkCaptureBatchSource} checkInverse={collaboration.checkCaptureBatch}
         dismissInverse={collaboration.dismissCaptureBatchError} unavailable={collaboration.historyUnavailable}
         direction={historyDirection} busy={moving} skip={() => collaboration.skipHistory(historyDirection)} />
-    <div className="draft-editor-presence"><span>{collaboration.presence.length ? collaboration.presence.map(person => `${person.name} · ${person.field ? "editing a label" : "here"}`).join("; ")
-      : collaboration.connected && collaboration.synced ? "No other editors connected" : "Presence unavailable until connected"}</span>
-      <div>{(["undo", "redo"] as const).map(direction => <Button key={direction} variant="neutral"
-        disabled={cover.pending || moving || !draft || collaboration.stale || !collaboration[direction] || Object.keys(proposals).length > 0 || guidePosition.dirty || guideAppearance.dirty || destinationDirty || (!!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings)}
-        onClick={() => { setNotice(""); setHistoryDirection(direction); void runHistory(direction); }}>{direction === "undo" ? "Undo" : "Redo"}</Button>)}</div>
-      <small>Your Undo: {collaboration.undo}/100 grouped actions. Only your edits; held in this browser’s memory.</small>
-    </div>
     {cover.pending && active?.id !== "draft" && <div className="draft-editor-status" role="status"><p>Cover proposal · Not saved</p><Button variant="neutral" onClick={() => setSelected("draft")}>Review cover proposal</Button><Button variant="neutral" onClick={cover.discard}>Discard cover proposal</Button></div>}
     {!draft ? <div className="workspace-card" aria-busy="true"><p>Waiting for the authorized shared Draft…</p><div className="content-skeleton"><div /><div /><div /></div></div>
       : <div className="demo-editor-layout">

@@ -1,4 +1,4 @@
-import { DocumentEditorHeader } from "./DocumentEditorHeader";
+import { DraftEditorHeader } from "./DraftEditorHeader";
 import { DocumentEditorCanvas } from "./DocumentEditorCanvas";
 import { DocumentEditorDraftFields } from "./DocumentEditorDraftFields";
 import { DocumentEditorInspector } from "./DocumentEditorInspector";
@@ -433,7 +433,7 @@ function DocumentDraftEditor({
   if (publication.reader) return publication.reader;
   return (
     <section className="draft-editor document-draft-editor">
-      <DocumentEditorHeader title={documentDraft?.title ?? receipt.draft.title} heading={heading}
+      <DraftEditorHeader kind="document" title={documentDraft?.title ?? receipt.draft.title} heading={heading}
         status={<div className="draft-editor-status document-save-status" role="status" aria-live="polite">
           <strong>{status}</strong>
           {(!collaboration.connected || collaboration.error) && !collaboration.stale &&
@@ -516,7 +516,7 @@ function DocumentDraftEditor({
             onDelete(invoker); return true;
           })} />
         {publication.toolbar}
-      </DocumentEditorHeader>
+      </DraftEditorHeader>
       {publication.dialog}
       {collaboration.gif.unknown && ((!gifCreation.isOpen && !gifDeletion.isOpen && !(blockDuplication.isOpen && blockDuplication.kind === "gif")) || collaboration.stale) && (
         <Button variant="neutral" disabled={collaboration.gif.pending} onClick={() => void collaboration.checkGif()}>Check GIF change status</Button>
