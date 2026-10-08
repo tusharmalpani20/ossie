@@ -83,3 +83,31 @@ export function parseStepScreenshotCaptureReturn(value: unknown, expected: StepS
     return checked;
   } catch { return null; }
 }
+
+export type StepScreenshotCaptureOperationScope = {
+  instanceId: string; origin: string; organizationId: string; projectId: string;
+  operationId: string; target: StepScreenshotCaptureTarget;
+};
+export type StepScreenshotCaptureOperation = StepScreenshotCaptureOperationScope & {
+  assetId: string; duplicate: boolean; createdAt: string;
+};
+/** Protected reply validation only. Actor/session authority remains with the caller's private frozen scope. */
+export function validateStepScreenshotCaptureOperation(value: unknown, expected: StepScreenshotCaptureOperationScope): StepScreenshotCaptureOperation | null {
+  try {
+    if (!plainData(value, ['operationId', 'instanceId', 'origin', 'organizationId', 'projectId', 'target', 'assetId', 'duplicate', 'createdAt'])
+      || !uuid(value.operationId) || value.operationId !== expected.operationId
+      || !id(value.instanceId) || value.instanceId !== expected.instanceId
+      || !canonicalOrigin(value.origin) || value.origin !== expected.origin
+      || !id(value.organizationId) || value.organizationId !== expected.organizationId
+      || !id(value.projectId) || value.projectId !== expected.projectId
+      || !id(value.assetId) || typeof value.duplicate !== 'boolean'
+      || typeof value.createdAt !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value.createdAt)) return null;
+    const date = new Date(value.createdAt);
+    if (!Number.isFinite(date.getTime()) || date.toISOString() !== value.createdAt) return null;
+    const target = validateStepScreenshotCaptureTarget(value.target), original = validateStepScreenshotCaptureTarget(expected.target);
+    if (!target || !original || target.contentId !== original.contentId || target.generation !== original.generation
+      || target.stepId !== original.stepId || target.baselineDigest !== original.baselineDigest || target.causalSequence !== original.causalSequence) return null;
+    return { operationId: value.operationId, instanceId: value.instanceId, origin: value.origin, organizationId: value.organizationId,
+      projectId: value.projectId, target, assetId: value.assetId, duplicate: value.duplicate, createdAt: value.createdAt };
+  } catch { return null; }
+}

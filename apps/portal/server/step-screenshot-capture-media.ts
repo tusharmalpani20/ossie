@@ -1,5 +1,5 @@
 import type { SQL, TransactionSQL } from 'bun';
-import { validateStepScreenshotCaptureHint, validateStepScreenshotCaptureTarget, type StepScreenshotCaptureTarget } from '@ossie/shared';
+import { validateStepScreenshotCaptureHint, validateStepScreenshotCaptureTarget, type StepScreenshotCaptureOperation } from '@ossie/shared';
 import { ApiError, assertCurrentSession, authenticatedMutation, type Session } from './core';
 import { projectAccess, projectAudit, readProject } from './projects';
 import { ensureMediaRoot, newStorageKey, writeMediaFile, type MediaStorage } from './media-storage';
@@ -9,7 +9,6 @@ import { readStepScreenshotCaptureBearerTargetInTransaction } from './step-scree
 import { captureReadNotAborted } from './capture-destination-source';
 
 type Scope = { instanceId: string; origin: string; organizationId: string; projectId: string };
-export type StepScreenshotCaptureOperation = Scope & { operationId: string; target: StepScreenshotCaptureTarget; assetId: string; duplicate: boolean; createdAt: string };
 type OperationRow = Scope & { operationId: string; contentId: string; generation: number; stepId: string; baselineDigest: string; causalSequence: string; proposalDigest: string; sha256: string; assetId: string; duplicate: boolean; createdAt: Date };
 const id = (value: unknown): value is string => typeof value === 'string' && /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/.test(value);
 const sha = (value: unknown): value is string => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);

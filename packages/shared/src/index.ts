@@ -178,4 +178,5 @@ export { validateCaptureEditorHint, parseCaptureEditorHint, validateDemoCaptureE
 export { STEP_SCREENSHOT_CAPTURE_HINT_ATTRIBUTE, validateStepScreenshotCaptureTarget, validateStepScreenshotCaptureHint,
   parseStepScreenshotCaptureHint, validateStepScreenshotCaptureReturn, parseStepScreenshotCaptureReturn,
   type StepScreenshotCaptureTarget, type StepScreenshotCaptureHint, type StepScreenshotCaptureScope,
-  type StepScreenshotCaptureReturn, type StepScreenshotCaptureReturnScope } from './step-screenshot-capture';
+  type StepScreenshotCaptureReturn, type StepScreenshotCaptureReturnScope, validateStepScreenshotCaptureOperation,
+  type StepScreenshotCaptureOperation, type StepScreenshotCaptureOperationScope } from './step-screenshot-capture';
