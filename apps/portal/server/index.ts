@@ -12,9 +12,10 @@ import { fontNoticeResponse } from "./font-notice-response";
 import { dataNoticeResponse } from "./data-notice-response";
 import { portalBuildReadinessProbe } from "./portal-build-readiness";
 import { mediaReadinessProbe } from "./media-readiness";
-import { startupConfiguration, startupPort } from "./startup-config";
+import { startupBindAddress, startupConfiguration, startupPort } from "./startup-config";
 
 const port = startupPort(Bun.env.PORT);
+const hostname = startupBindAddress(Bun.env.SERVER_BIND_ADDRESS);
 const distPath = fileURLToPath(new URL("../dist/", import.meta.url));
 const portalIndexPath = `${distPath}/index.html`;
 // Reject unusable deployment configuration before connecting or applying migrations.
@@ -30,6 +31,7 @@ const portalProbe = portalBuildReadinessProbe(portalIndexPath);
 const mediaProbe = storage ? mediaReadinessProbe(storage) : undefined;
 const server = Bun.serve({
   port,
+  hostname,
   maxRequestBodySize: Math.max(storage ? storage.maxFileBytes + CAPTURE_TRANSPORT_ALLOWANCE : 0, FINISH_BODY_BYTES),
   websocket: collaboration ? { ...collaboration.adapter.websocket, maxPayloadLength: 2 * 1024 * 1024 + 8192, backpressureLimit: 4 * 1024 * 1024, closeOnBackpressureLimit: true } : { message() {} },
   routes: {
@@ -57,4 +59,4 @@ const server = Bun.serve({
     return new Response(index, { headers: portalShellHeaders(new URL(request.url).pathname) });
   },
 });
-console.log(`Ossie Bun server listening on http://localhost:${server.port}`);
+console.log(`Ossie Bun server listening on ${server.url}`);

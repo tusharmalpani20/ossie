@@ -1,3 +1,5 @@
+import { isIP } from 'node:net';
+
 export type StartupEnvironment = { NODE_ENV?: string; DATABASE_URL?: string; PUBLIC_BASE_URL?: string };
 
 export function startupConfiguration(env: StartupEnvironment) {
@@ -29,4 +31,13 @@ export function startupPort(value?: string): number {
   if (!Number.isInteger(port) || port < 0 || port > 65535)
     throw new Error('PORT must be an integer from 0 to 65535.');
   return port;
+}
+
+/** Same-host proxies use loopback; wider interfaces require explicit configuration. */
+export function startupBindAddress(value?: string): string {
+  if (value === undefined) return '127.0.0.1';
+  const address = value.trim();
+  if (address.length > 45 || address.includes('%') || !isIP(address))
+    throw new Error('SERVER_BIND_ADDRESS must be an IPv4 or IPv6 address without a port or zone identifier.');
+  return address;
 }
