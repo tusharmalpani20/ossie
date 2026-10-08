@@ -174,7 +174,20 @@ async function click(name: string) {
         throw Error(`Current button missing: ${name}`);
     await browser('click', `@${ref}`);
 }
-async function keyboardCancel(expected:string){await waitButton('Cancel');const line=(await browser('snapshot','-i')).split('\n').find(line=>line.includes('button "Cancel"'));const ref=line?.match(/\[ref=(\w+)\]/)?.[1];if(!ref)throw Error('Cancel is absent');await browser('focus',`@${ref}`);await browser('press','Enter');await browser('wait','--fn',`document.activeElement?.textContent.trim()===${JSON.stringify(expected)}`);expect(await evaluate('document.activeElement.textContent.trim()')).toBe(expected);}
+async function keyboardCancel(expected: string, selectedHeading = false) {
+    await waitButton('Cancel');
+    const line = (await browser('snapshot', '-i')).split('\n').find(line => line.includes('button "Cancel"'));
+    const ref = line?.match(/\[ref=(\w+)\]/)?.[1];
+    if (!ref) throw Error('Cancel is absent');
+    await browser('focus', `@${ref}`); await browser('press', 'Enter');
+    await browser('wait', '--fn', `document.activeElement?.textContent.trim()===${JSON.stringify(expected)}`);
+    expect(await evaluate('document.activeElement.textContent.trim()')).toBe(expected);
+    if (selectedHeading) {
+        const focus = await evaluate('({id:document.activeElement.id,rect:document.activeElement.getBoundingClientRect().toJSON()})');
+        expect(focus.id).toBe('demo-selected-heading');
+        expect(focus.rect.top >= 0 && focus.rect.bottom <= 844 && focus.rect.width > 0).toBe(true);
+    }
+}
 async function option(name: string) {
     await browser('wait', '[role="option"]');
     const line = (await browser('snapshot', '-i')).split('\n').find(line => line.includes(`option "${name}"`));
@@ -217,6 +230,7 @@ async function widths(phase: string) {
     await browser('set', 'viewport', '1280', '800');
 }
 async function cardFields(kind: 'welcome' | 'finish', title: string) {
+    if (await evaluate('innerWidth < 700')) await click('Edit details');
     await click('Add Screen');
     await browser('find', 'role', 'button', 'click', '--name', kind === 'welcome' ? 'Welcome card' : 'Finish card');
     await fill('Card title (required)', title);
@@ -271,7 +285,13 @@ nativeTest('authored cards: full authenticated editor creates, edits and retains
         await browser('set', 'viewport', '1280', '800');
         const finish = screens(peer.doc)[1]!;
         expect(finish).toMatchObject({ cardKind: 'finish', title: 'All done' });
-        await browser('find', 'role', 'textbox', 'fill', '--name', 'Card body', '--exact', 'Authored body after creation');
+        await browser('wait', '--fn', "document.querySelector('.demo-inspector [contenteditable=true]')?.getBoundingClientRect().width>0&&!document.querySelector('[role=dialog]')");
+        const editableLine = (await browser('snapshot', '-i')).split('\n').find(line => line.includes('textbox \"Card body\"'));
+        const editableRef = editableLine?.match(/\bref=(\w+)/)?.[1];
+        if (!editableRef) throw Error('Visible desktop Card body is unavailable');
+        await browser('focus', `@${editableRef}`); await browser('press', 'Control+a');
+        await browser('type', `@${editableRef}`, 'Authored body after creation');
+        await Bun.write(`/tmp/${browserSession}-card-body140-edited.json`, JSON.stringify(await evaluate('({body:document.querySelector("[contenteditable=true]").outerHTML,focus:document.activeElement.outerHTML})'), null, 2));
         await browser('press', 'Tab');
         await saved();
         await waitFor(() => JSON.stringify(screens(peer.doc)[1]).includes('Authored body after creation'), 'body autosave ACK');
@@ -281,6 +301,28 @@ nativeTest('authored cards: full authenticated editor creates, edits and retains
         await click('Redo');
         await saved();
         await waitFor(() => JSON.stringify(screens(peer.doc)[1]).includes('Authored body after creation'), 'body Redo');
+        const beforeLink = await durable(s.id);
+        const beforeLinkHistory = await fixture.db`SELECT id,revision FROM content_history WHERE content_id=${s.id} ORDER BY revision`;
+        const beforeLinkAudit = await fixture.db`SELECT id FROM audit_events WHERE target_id=${s.id} ORDER BY id`;
+        const bodyLine = (await browser('snapshot', '-i')).split('\n').find(line => line.includes('textbox \"Card body\"'));
+        const bodyRef = bodyLine?.match(/\bref=(\w+)/)?.[1];
+        if (!bodyRef) throw Error('Actual Card body editor is unavailable');
+        await browser('focus', `@${bodyRef}`);
+        await browser('press', 'Control+a');
+        await evaluate("window.cardBody140=document.querySelector('[contenteditable=true]');true");
+        await click('Link'); await fill('Link address', 'https://example.test/card-local140');
+        for (const width of [390, 320, 1280]) {
+            await browser('set', 'viewport', String(width), width === 1280 ? '800' : '844');
+            await browser('wait', '--fn', "document.querySelector('#document-body-link').closest('[role=dialog]').getAnimations().every(animation=>!animation.pending&&animation.playState!=='running')");
+            expect(await evaluate("document.querySelector('#document-body-link').value")).toBe('https://example.test/card-local140');
+            expect(await evaluate("window.cardBody140===document.querySelector('[contenteditable=true]')")).toBe(true);
+            await browser('screenshot', `/tmp/${browserSession}-card-link140-${width}.png`);
+        }
+        await click('Cancel');
+        expect(await durable(s.id)).toEqual(beforeLink);
+        expect(await fixture.db`SELECT id,revision FROM content_history WHERE content_id=${s.id} ORDER BY revision`).toEqual(beforeLinkHistory);
+        expect(await fixture.db`SELECT id FROM audit_events WHERE target_id=${s.id} ORDER BY id`).toEqual(beforeLinkAudit);
+
         const peerRoot = peer.doc.getMap('draft');
         const retainedScreen = (peerRoot.get('screens') as Y.Map<Y.Map<unknown>>).get(finish.id)!;
         const retainedBody = retainedScreen.get('body') as Y.XmlFragment;
@@ -342,13 +384,15 @@ nativeTest('authored cards: full authenticated editor creates, edits and retains
         await waitFor(() => screens(peer.doc).length === 2, 'Delete Redo');
         await widths('saved');
         // Reopen each real review at narrow width without mutating its proposal.
+        const beforeNarrowCancel = await durable(s.id);
         await browser('set', 'viewport', '390', '844');
         await browser('snapshot', '-i');
         await browser('find', 'role', 'button', 'click', '--name', 'Finish the card Demo', '--exact');
         await click('Edit action');
         await browser('wait', '--text', 'Edit card action');
         await waitButton('Cancel');await widths('finish-action');
-        await keyboardCancel('Edit action');
+        await keyboardCancel('All done',true);
+        expect(await durable(s.id)).toEqual(beforeNarrowCancel);
         await click('Duplicate Screen');
         await browser('wait', '--text', 'Duplicate Finish card?');
         await waitButton('Duplicate card');
@@ -406,6 +450,8 @@ nativeTest('authored cards: full authenticated editor creates, edits and retains
         await widths('public-completed');
     }
     catch (error) {
+        await browser('screenshot', `/tmp/${browserSession}-failure.png`, '--full');
+        console.error('Mounted focus:', await evaluate('({active:document.activeElement.outerHTML,rect:document.activeElement.getBoundingClientRect().toJSON(),scrollY})'));
         console.error('Mounted diagnostics:', await evaluate('window.cardNetwork'), JSON.stringify((await durable(s.id)).draft));
         console.error(await browser('snapshot', '-i'));
         throw error;

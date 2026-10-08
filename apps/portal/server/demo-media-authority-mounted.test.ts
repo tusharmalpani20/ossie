@@ -76,6 +76,11 @@ async function selectScreen(width: number) {
     if (!ref)
         throw Error('Actual captured Screen outline control is unavailable');
     await browser('click', `@${ref}`);
+    if (width === 390) {
+        await browser('wait', '--fn', "Array.from(document.querySelectorAll('[role=dialog] button')).some(button=>button.textContent.trim()==='Done editing')");
+        await click('Done editing');
+        await browser('wait', '--fn', "!document.querySelector('[role=dialog]')");
+    }
 }
 beforeAll(async () => {
     if (Bun.env.OSSIE_BROWSER_ACCEPTANCE !== '1')
@@ -223,6 +228,10 @@ nativeTest('controlled Demo media authority denial retires with editor lifetime 
                 await click('Choose Chapter & Screen');
             await click('Draft details');
             await browser('wait', '--fn', "document.querySelector('[id^=demo-label-draft]')!==null");
+            if (width === 390) {
+                expect(await evaluate("document.querySelectorAll('[role=dialog]').length===1&&document.querySelector('[id^=demo-label-draft]').closest('[role=dialog]')!==null")).toBe(true);
+                await click('Done editing');
+            }
             expect(await pin(s)).toEqual(before);
         }
         catch (error) {
