@@ -136,6 +136,8 @@ assertions. The showcase reserves96px footer space and uses supported page
 scrolling to expose its final trigger before testing Dialog. No Dialog scroll-
 restoration product defect is claimed. Earlier partial runs are not final passes.
 
-Remaining app decoration, full-App Step-delete preview, wider theme/device/zoom/
-accessibility acceptance and the separately confirmed hardcoded Textarea invalid
-color remain follow-ups. No remote push, deployment or release is claimed.
+Remaining app decoration, full-App Step-delete preview and wider theme/device/
+zoom/accessibility acceptance remain follow-ups. The separately confirmed
+hardcoded Textarea invalid color is subsequently corrected and verified in
+[slice164](164-textarea-semantic-error.md). No remote push, deployment or release
+is claimed.

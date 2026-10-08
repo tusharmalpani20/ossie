@@ -1,5 +1,10 @@
 # Plans
 
+[Plan164](164-textarea-semantic-error.md) corrects the shared Textarea invalid
+border to each theme's semantic danger color (`b3397f6`). Intended native RED and
+GREEN1/1408 cover all six root themes and nested scopes while retaining163's
+geometry/keyboard guards. Root reviewed actual output; required check3228 passes.
+
 [Plan162](162-dark-capture-attachment.md) verifies the actual Midnight screenshot
 capture/recovery/attachment flow1/398 and default Pop regression1/151. The shared
 Dialog title now uses the display family at its retained800 weight. Root reviewed
@@ -10,7 +15,7 @@ Chrome ports remain controlled; broader App/theme/accessibility coverage remains
 for shared controls in `a0d4352`. Actual six-theme1280/320px control acceptance and
 nested previews/caller overrides pass1/1212. Final required check99961 passes.
 The fixture does not prove full application layout or appearance propagation;
-other app decoration and the Textarea semantic-error correction remain.
+other app decoration remains. Textarea semantic error is corrected in164 above.
 
 [Plan159](159-demo-capture-handoff.md) locally implements Demo Add Screen Capture
 at its original Chapter gap with kind-bound extension review and explicit Start.

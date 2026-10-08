@@ -1,13 +1,20 @@
 # Implemented behavior
 
+[Slice164](../plans/164-textarea-semantic-error.md) fixes the shared Textarea
+invalid-color override in `b3397f6`. An intended native RED reproduces hardcoded
+red instead of the Midnight error token; GREEN1/1408 proves the semantic colors
+across six themes and nested scopes with all163 guards retained. Root reviewed
+actual output, required check3228 passes and owned resources are cleaned. This
+style-only control fixture adds no App propagation or complete accessibility claim.
+
 [Slices162/163](../plans/162-dark-capture-attachment.md) locally correct shared
 Dialog display typography and preset border geometry (`a0d4352`). Actual Midnight
 App/Popup/HTTP/collaboration/SQL capture recovery and attachment pass1/398;
 default Pop regression passes1/151. The separate control-only six-theme desktop/
 320px and nested-scope fixture passes1/1212. Root reviewed actual renders; final
 required check99961 and exact cleanup pass. Counts overlap existing contracts.
-Broader application theme/layout/device/accessibility coverage, other app borders
-and the separately confirmed Textarea invalid-color override remain. See
+Broader application theme/layout/device/accessibility coverage and other app
+borders remain. Textarea invalid color is subsequently corrected in164. See
 [plan163](../plans/163-shared-theme-border-width.md) for scope and retained failures.
 
 [Slice158](../plans/158-relocated-source-installation.md) verifies actual copied

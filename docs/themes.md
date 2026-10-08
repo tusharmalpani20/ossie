@@ -38,7 +38,10 @@ native control/panel behavior. [Slice162](../plans/162-dark-capture-attachment.m
 also corrects shared Dialog titles to the display family and verifies the actual
 Midnight capture/attachment flow. These bounded checks do not establish complete
 App geometry, theme accessibility or all font combinations; app-local decoration
-and the Textarea invalid-color override remain follow-ups.
+remains. [Slice164](../plans/164-textarea-semantic-error.md) subsequently removes
+the Textarea hardcoded invalid-color override and independently verifies Input/
+Textarea borders against the scoped danger token across six themes and nested
+previews. Its native1/1408 and required check pass; no new contrast ratio is claimed.
 
 Theme select UI has separate Internal app and Publication controls, each showing six named preview cards with sample heading, Button, field, color chips, and empty-state SVG. It offers representative portal/editor/extension and public reader/embed previews, two saved-current labels, unsaved change status, Save/Cancel, and a permission state for non-Admins. Admin chooses a curated display/body pair from the six preset families for each choice; unrestricted arbitrary font mixing/upload is later work. The ten preset font packages are installed and self-hosted through Fontsource; their typefaces use OFL licenses in the package metadata. Keep the license notices in distributed builds. Organization selection and atomic persistence are implemented locally in [slice080](../plans/080-organization-appearance.md), including separate choices, fresh authorization, exact recovery and bounded browser checks. That plan records remaining all-surface/theme/accessibility limits; no deployment or complete visual acceptance is claimed.
 
