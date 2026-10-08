@@ -255,6 +255,9 @@ describe.skipIf(!configured)('production entry through an isolated HTTPS nginx p
         await browser('click', 'button[type="submit"]');
         await browser('wait', '--text', 'Choose your Organization');
         await browser('snapshot', '-i');
+        await browser('find', 'role', 'button', 'click', '--name', 'Open Workspace menu', '--exact');
+        await browser('wait', '--text', 'Workspace menu');
+        await browser('snapshot', '-i');
         await browser('find', 'role', 'combobox', 'click', '--name', 'Organization', '--exact');
         await browser('snapshot', '-i');
         await browser('find', 'role', 'option', 'click', '--name', 'HTTPS workspace · Admin', '--exact');
