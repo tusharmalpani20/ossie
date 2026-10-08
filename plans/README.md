@@ -616,8 +616,11 @@ workarounds. Required check, exact cleanup/main72/lease0 and inspected Doop/runt
 evidence pass. Broader fields/themes/devices/design, mixed Crop, installed capture
 and supported release remain; local focused commits retain the full active goal.
 
-[Plan140](140-demo-narrow-inspector.md) is in progress. The reviewed destination
-state prerequisite and native invalid-URL/Cancel regression are locally verified,
-with required checks and exact cleanup/main72/lease0. The actual narrow sheet,
-close/reopen and resize/local-state proof remain required; preparation does not
-establish the UI. The complete application goal continues.
+[Plan140](140-demo-narrow-inspector.md) locally implements and verifies the
+focused Demo details sheet, scoped proposal retention, rich Link width changes,
+Publication repair focus, click/drag conservation and Preview return visibility.
+App12/444, Demo2/96, Document6/314, Cards1/88 and final Note1/70 pass, with required
+check24855 and exact cleanup/main72/lease0. Root inspected desktop/390/320
+captures against Doop. Genuine OS IME, complete design/themes/devices/zoom/touch,
+mixed Crop, installed capture and supported release remain. Small commits are
+local; the complete application goal continues.

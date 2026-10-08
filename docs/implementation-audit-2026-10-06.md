@@ -403,3 +403,17 @@ pass. Root inspected actual validation focus. The Demo sheet is still required
 and not implemented; close/reopen, resize and local editor-state retention must
 pass before that UI is accepted. Complete design/themes/devices, mixed Crop,
 installed capture and supported release remain. The full goal remains active.
+
+
+Slice140 closeout: focused Demo narrow details are locally implemented in465db55
+with shared inspector724eac6, repair focusc258a09, overlay activation05c03ca,
+Preview return39fe31f and rich interaction boundaryf930b6b. Actual native
+App12/444, Demo2/96, Document6/314, Cards1/88 and final Note1/70 pass, plus required
+workspace check24855 (existing chunk-size warnings). Root inspected the actual
+selected sheet, Publication Fix, Preview, settled Link and390/320 Note position
+captures against Doop; native tests conserve saved data for navigation and Cancel.
+Fixtures are exact-cleaned; read-only observer shows main72/latest072, lease0
+and no owned App/Demo/Document/Card schemas. Tests are committed in9d6c7e6 and
+c8dea5d. Genuine OS IME, broad design/themes/devices/zoom/touch, mixed Crop,
+installed capture/restart and supported install/upgrade/release remain. Local
+commits only; whole application goal remains active.

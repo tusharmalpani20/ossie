@@ -1323,11 +1323,17 @@ mixed Crop, installed capture and supported release remain. Commits are local;
 the whole goal remains active.
 
 
-[Slice140](../plans/140-demo-narrow-inspector.md) is in progress: `160da34` moves
-Guide destination proposal/review ownership above the future responsive inspector;
-`3562b20` verifies current native invalid-URL correction, dirty guard and Cancel
-without saved writes. Required checks and exact cleanup/main72/latest072/lease0
-pass. Root inspected actual validation focus. The Demo sheet is still required
-and not implemented; close/reopen, resize and local editor-state retention must
-pass before that UI is accepted. Complete design/themes/devices, mixed Crop,
-installed capture and supported release remain. The full goal remains active.
+[Slice140](../plans/140-demo-narrow-inspector.md) locally implements the Demo
+focused narrow details sheet in `465db55`, following the destination ownership
+prerequisite in `160da34`. Shared responsive inspector, repair focus, overlay
+click/drag separation, Preview entry and rich-interaction boundaries are saved
+in separate focused commits. Native App12/444, Demo2/96, Document6/314, Cards1/88
+and final Note1/70 checks pass. Close/reopen, resize, destination and local Link
+retention, native prose/history, creation/drag, Publication Fix and390/320
+position Cancel/Review are verified with conserved saved data for navigation.
+Final required check24855 passes with existing chunk-size warnings; exact cleanup
+confirms main72/latest072/lease0 and no owned schemas. Root inspected actual
+runtime against Doop. Acceptance sources are in `9d6c7e6` and `c8dea5d`.
+Complete design/themes/devices/zoom/touch, genuine OS IME, mixed Crop, installed
+capture/restart and supported install/upgrade/release remain. Commits are local;
+the whole goal remains active.

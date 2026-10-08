@@ -101,3 +101,69 @@ transaction. Preserve borrowed Yjs/Undo ownership and verify the actual behavior
 
 The full sheet and its acceptance remain required. Mixed
 Crop, complete themes/devices/design, installed capture and release remain.
+
+Verification has progressed beyond the initial navigation proof. Full mounted
+App87582 passes12/444, Demo79268 passes2/96 and Document51337 passes6/314 on
+check40420 assets. Actual Screen/Guide creation and drag use existing atomic
+revision/Audit/history; navigation and destination dismissal/resize conserve the
+complete saved fixture. Cropped Guide Publication Fix focuses the visible X field
+at390/320 without changing the retained point. Note rich prose, native Undo/Redo,
+Link proposal Cancel across390/320/1280 and saved Link Apply/Undo/Redo pass.
+Local Link interactions defer only responsive presentation; composition release
+requires a committed composition transaction. Genuine OS IME acceptance remains
+unverified; no synthetic keyboard run establishes that coverage.
+
+Native Preview uncovered return-header scroll after sheet dismissal. Private
+Preview now enters loading/result views at its header, with initial playback
+heading focus preventing scroll; later journey changes retain normal focus.
+Focused56745 passes1/35 and fullApp87582 includes this regression. Root inspected
+actual390 Preview and the settled centered desktop Link dialog; transition-time
+screenshots were not accepted as final geometry. Logs are
+/tmp/ossie-demo-inspector-140-{app-settled-final,demo-regression,document-regression}.log.
+
+Cards39669 proves native card body/Undo and local Link retention before failing
+narrow action-Cancel focus: its connected return button belongs to the closed
+retained sheet. The source now checks actual button geometry before returning
+focus, otherwise selecting the stage heading. Source inspection also found Note
+position controls inside the suspended narrow sheet. A direct narrow controlled
+position panel preserves the existing desktop embedded panel/body owner; CSS
+ensures one visible position panel even while rich interaction defers inspector
+presentation. No new save authority or rectangle/body owner is introduced. Native
+Card and Note Cancel/Review proof and final required checks remain pending.
+All completed native fixtures above are terminal and exact-cleaned. The complete
+application goal remains active; no push or deployment is claimed.
+
+Final settings regressions pass on required check78699 assets: Cards42510 passes
+1/88 and focused Note60219 passes1/70. Card literal Link and editor DOM persist
+at390/320/1280, action Cancel returns visible selected-heading focus, and existing
+creation/unknown recovery/peer history/media-free publication/public Finish
+analytics guards pass. Note stage-panel Cancel and real reviewed-dialog Cancel
+return visible selected-heading focus without saved mutation. Actual390/320
+Review position controls fit above the fixed footer. Root inspected captures
+/tmp/ossie-app-shell-ee50f700-rich140-position-{panel,panel-320,cancelled}.png and
+/tmp/ossie-cards-e5038edd-card-link140-320.png.
+
+Earlier Note harness attempts did not establish product failure: the closed
+Outline temporarily covered Done; actual animation and native hit-target
+readiness now precede the real click. One created-focus timeout could not be
+reproduced with read-only failure diagnostics; no production behavior or assertion
+was changed to conceal it. Final Note proof retains strict creation title focus,
+rich text and exact history/media/analytics conservation. Logs:
+/tmp/ossie-demo-inspector-140-{note-focus-hit-diagnostic,note-panel-320-final,cards-focus-final}.log.
+
+Production is saved in small local commits: shared inspector724eac6, repair focus
+c258a09, overlay activation/position conservation05c03ca, Preview return39fe31f,
+rich interaction boundaryf930b6b and Demo sheet465db55. Read-only final observer
+confirms main72/latest072, lease0 and no owned App/Demo/Document/Card schemas.
+Required final workspace check and native acceptance-source commits are the
+remaining closeout steps. Broader themes/devices/zoom/touch/design, genuine OS
+IME, mixed Crop, installed capture/restart and supported install/upgrade/release
+remain; this increment does not complete the whole Ossie goal. No push/deployment
+is claimed.
+
+Closeout: final required workspace check24855 passes with existing chunk-size
+warnings; native acceptance sources are committed in9d6c7e6 andc8dea5d. Final
+observer log /tmp/ossie-demo-inspector-140-final-main.log confirms72/latest072,
+lease0 and no owned fixture schemas. Status: locally implemented and verified for
+the bounded acceptance above. Unrelated capture-destination test edits are
+preserved and excluded from these commits. Full Ossie remains active.
