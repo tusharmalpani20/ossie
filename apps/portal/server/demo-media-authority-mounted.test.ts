@@ -299,11 +299,11 @@ nativeTest('Demo authored header composes save state presence and reachable acti
         for (const [width, height] of [[1280, 800], [390, 844]]) {
             await browser('set', 'viewport', String(width), String(height));
             await browser('scroll', 'up', '10000');
-            const header = await evaluate("(()=>{const h=document.querySelector('[aria-label=\"Demo editor header\"]');return h?{rect:h.getBoundingClientRect().toJSON(),heading:h.querySelector('h1')?.textContent,text:h.textContent,save:!!Array.from(h.querySelectorAll('[role=status]')).find(node=>node.textContent.includes('All changes saved')),buttons:Array.from(h.querySelectorAll('button')).map(button=>({name:button.textContent.trim(),rect:button.getBoundingClientRect().toJSON()}))}:null})()");
+            const header = await evaluate("(()=>{const h=document.querySelector('[aria-label=\"Demo editor header\"]');return h?{rect:h.getBoundingClientRect().toJSON(),heading:h.querySelector('h1')?.textContent,text:h.textContent,save:!!Array.from(document.querySelectorAll('.draft-editor-header-details [role=status]')).find(node=>node.textContent.includes('All changes saved')),context:document.querySelector('.draft-editor-header-details').textContent,buttons:Array.from(document.querySelectorAll('.draft-editor-header button,.draft-editor-header-details button')).map(button=>({name:button.textContent.trim(),rect:button.getBoundingClientRect().toJSON()}))}:null})()");
             expect(header).not.toBeNull();
             expect(header.heading).toBe(title);
             expect(header.save).toBe(true);
-            expect(header.text).toContain('No other editors connected');
+            expect(header.context).toContain('No other editors connected');
             await browser('snapshot', '-i');
             await browser('find', 'role', 'button', 'click', '--name', 'More Demo actions', '--exact');
             await browser('wait', '--fn', "Array.from(document.querySelectorAll('[role=menuitem]')).some(item=>item.textContent.trim()==='Demo history')");

@@ -1,3 +1,4 @@
+import { expandedHeaderRecovery } from './persistent-editor-header-native';
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { resolve, join } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -573,9 +574,9 @@ nativeTest('Document header actions fit both widths and healthy editors omit Rec
   for (const [width, height, label] of [[1280,800,'desktop'],[390,844,'narrow']] as const) {
    await browser('set', 'viewport', String(width), String(height)); await browser('scroll', 'up', '10000');
    await browser('wait', '--fn', "document.getAnimations().every(animation=>animation.playState!=='running'||!Number.isFinite(animation.effect?.getTiming().iterations))");
-   const header=await evaluate("(()=>{const h=document.querySelector('[aria-label=\"Document editor header\"]');return h?{rect:h.getBoundingClientRect().toJSON(),heading:h.querySelector('h1')?.textContent,text:h.textContent,actions:Array.from(h.querySelectorAll('button')).map(button=>button.textContent.trim()),save:!!Array.from(h.querySelectorAll('[role=status]')).find(status=>status.textContent.includes('All changes saved'))}:null})()");
+   const header=await evaluate("(()=>{const h=document.querySelector('[aria-label=\"Document editor header\"]');return h?{rect:h.getBoundingClientRect().toJSON(),heading:h.querySelector('h1')?.textContent,text:h.textContent,actions:Array.from(h.querySelectorAll('button')).map(button=>button.textContent.trim()),save:!!Array.from(document.querySelectorAll('.draft-editor-header-details [role=status]')).find(status=>status.textContent.includes('All changes saved')),context:document.querySelector('.draft-editor-header-details').textContent,contextActions:Array.from(document.querySelectorAll('.draft-editor-header-details button')).map(button=>button.textContent.trim())}:null})()");
    expect(header).not.toBeNull();expect(header.heading).toBe((await durable(s.id)).draft.title);expect(header.save).toBe(true);
-   expect(header.text).toContain('No other editors connected');expect(header.actions).toContain('Undo');expect(header.actions).toContain('Redo');
+   expect(header.context).toContain('No other editors connected');expect(header.contextActions).toContain('Undo');expect(header.contextActions).toContain('Redo');
    expect(header.rect.height<= (width===1280?260:420)).toBe(true);
    await Bun.write(`${evidence}/document-header-132-${label}-layout.json`,JSON.stringify(header));
    const names = ['Back to saved Draft', 'More', 'Preview Document', 'Review & publish', 'Share Document'];
@@ -612,6 +613,7 @@ nativeTest('Document header actions fit both widths and healthy editors omit Rec
   // injected. Restore the same listener/authority before the native retry.
   serviceStopped = true; await service.close();
   await browser('wait', '--fn', "Array.from(document.querySelectorAll('button')).some(button=>button.textContent.trim()==='Reconnect & check'&&!button.disabled)");
+  await expandedHeaderRecovery({browser,evaluate,kind:'document',evidencePrefix:`${evidence}/persistent144`});
   expect(await conserved(s.id,s.projectId)).toEqual(before);
   await browser('scroll', 'up', '10000');
   await browser('screenshot',`${evidence}/document-header-127-disconnected-narrow.png`);
