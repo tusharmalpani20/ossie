@@ -12,16 +12,16 @@ const buttonVariants = cva(
       variant: {
         // Tertiary navigation follows shadcn's ghost treatment; selected shape
         // stays shared and theme-aware instead of being restyled by each shell.
-        ghost: "bg-transparent text-foreground border-2 border-transparent hover:bg-secondary-background aria-[current=page]:bg-secondary-background aria-[current=page]:border-border",
-        danger: "text-error-foreground bg-error border-2 border-border shadow-shadow",
+        ghost: "bg-transparent text-foreground border-[length:var(--border-width)] border-transparent hover:bg-secondary-background aria-[current=page]:bg-secondary-background aria-[current=page]:border-border",
+        danger: "text-error-foreground bg-error border-[length:var(--border-width)] border-border shadow-shadow",
         default:
-          "text-main-foreground bg-main border-2 border-border shadow-shadow hover:translate-x-boxShadowX hover:translate-y-boxShadowY hover:shadow-none",
-        noShadow: "text-main-foreground bg-main border-2 border-border",
+          "text-main-foreground bg-main border-[length:var(--border-width)] border-border shadow-shadow hover:translate-x-boxShadowX hover:translate-y-boxShadowY hover:shadow-none",
+        noShadow: "text-main-foreground bg-main border-[length:var(--border-width)] border-border",
         neutral:
-          "bg-secondary-background text-foreground border-2 border-border shadow-shadow hover:translate-x-boxShadowX hover:translate-y-boxShadowY hover:shadow-none",
-        outline: "bg-[var(--surface)] text-foreground border-2 border-border",
+          "bg-secondary-background text-foreground border-[length:var(--border-width)] border-border shadow-shadow hover:translate-x-boxShadowX hover:translate-y-boxShadowY hover:shadow-none",
+        outline: "bg-[var(--surface)] text-foreground border-[length:var(--border-width)] border-border",
         reverse:
-          "text-main-foreground bg-main border-2 border-border hover:translate-x-reverseBoxShadowX hover:translate-y-reverseBoxShadowY hover:shadow-shadow",
+          "text-main-foreground bg-main border-[length:var(--border-width)] border-border hover:translate-x-reverseBoxShadowX hover:translate-y-reverseBoxShadowY hover:shadow-shadow",
       },
       size: {
         default: "h-11 px-4 py-2",

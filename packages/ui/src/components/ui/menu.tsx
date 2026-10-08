@@ -16,7 +16,7 @@ export function MenuContent({ className, align = "start", alignOffset = 0, side 
   return <MenuPrimitive.Portal>
     <MenuPrimitive.Positioner className="isolate z-50 outline-none" align={align} alignOffset={alignOffset} side={side} sideOffset={sideOffset} collisionPadding={12}>
       <MenuPrimitive.Popup data-slot="menu-content" className={cn(
-        "min-w-48 max-w-[calc(100vw-24px)] max-h-[var(--available-height)] overflow-y-auto rounded-base border-2 border-border bg-background p-1 font-base text-foreground shadow-shadow outline-none origin-(--transform-origin)",
+        "min-w-48 max-w-[calc(100vw-24px)] max-h-[var(--available-height)] overflow-y-auto rounded-base border-[length:var(--border-width)] border-border bg-background p-1 font-base text-foreground shadow-shadow outline-none origin-(--transform-origin)",
         className,
       )} {...props} />
     </MenuPrimitive.Positioner>
@@ -25,7 +25,7 @@ export function MenuContent({ className, align = "start", alignOffset = 0, side 
 export function MenuItem({ className, variant = "default", ...props }:
   React.ComponentProps<typeof MenuPrimitive.Item> & { variant?: "default" | "danger" }) {
   return <MenuPrimitive.Item data-slot="menu-item" className={cn(
-    "relative flex min-h-11 cursor-default select-none items-center gap-2 rounded-base border-2 border-transparent px-3 py-2 text-sm font-base whitespace-normal outline-none transition-colors data-highlighted:bg-main data-highlighted:text-main-foreground data-highlighted:border-border data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+    "relative flex min-h-11 cursor-default select-none items-center gap-2 rounded-base border-[length:var(--border-width)] border-transparent px-3 py-2 text-sm font-base whitespace-normal outline-none transition-colors data-highlighted:bg-main data-highlighted:text-main-foreground data-highlighted:border-border data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
     variant === "danger" && "text-error data-highlighted:bg-error data-highlighted:text-error-foreground",
     className,
   )} {...props} />;

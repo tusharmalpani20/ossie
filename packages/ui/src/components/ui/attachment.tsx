@@ -9,7 +9,7 @@ import { Button } from "#components/ui/button"
 import { cn } from "#lib/utils"
 
 const attachmentVariants = cva(
-  "group/attachment relative flex w-fit max-w-full min-w-0 shrink-0 flex-wrap rounded-base border-2 border-border bg-background text-foreground font-base transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 has-[>a,>button]:hover:bg-secondary-background data-[state=error]:bg-error data-[state=error]:text-error-foreground data-[state=idle]:border-dashed",
+  "group/attachment relative flex w-fit max-w-full min-w-0 shrink-0 flex-wrap rounded-base border-[length:var(--border-width)] border-border bg-background text-foreground font-base transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 has-[>a,>button]:hover:bg-secondary-background data-[state=error]:bg-error data-[state=error]:text-error-foreground data-[state=idle]:border-dashed",
   {
     variants: {
       size: {
@@ -49,7 +49,7 @@ function Attachment({
 }
 
 const attachmentMediaVariants = cva(
-  "relative flex aspect-square w-10 shrink-0 items-center justify-center overflow-hidden rounded-base border-2 border-border bg-secondary-background text-foreground group-data-[orientation=vertical]/attachment:w-full group-data-[size=sm]/attachment:w-8 group-data-[size=xs]/attachment:w-7 group-data-[state=error]/attachment:text-error-foreground group-data-[orientation=vertical]/attachment:*:data-[slot=spinner]:size-6! [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 group-data-[orientation=vertical]/attachment:[&_svg:not([class*='size-'])]:size-6 group-data-[size=xs]/attachment:[&_svg:not([class*='size-'])]:size-3.5",
+  "relative flex aspect-square w-10 shrink-0 items-center justify-center overflow-hidden rounded-base border-[length:var(--border-width)] border-border bg-secondary-background text-foreground group-data-[orientation=vertical]/attachment:w-full group-data-[size=sm]/attachment:w-8 group-data-[size=xs]/attachment:w-7 group-data-[state=error]/attachment:text-error-foreground group-data-[orientation=vertical]/attachment:*:data-[slot=spinner]:size-6! [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 group-data-[orientation=vertical]/attachment:[&_svg:not([class*='size-'])]:size-6 group-data-[size=xs]/attachment:[&_svg:not([class*='size-'])]:size-3.5",
   {
     variants: {
       variant: {

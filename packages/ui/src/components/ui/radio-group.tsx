@@ -32,7 +32,7 @@ function RadioGroupItem({
       )}
       {...props}
     >
-      <span className="flex size-4 items-center justify-center rounded-full border-2 border-border [[aria-invalid=true]_&]:border-error">
+      <span className="flex size-4 items-center justify-center rounded-full border-[length:var(--border-width)] border-border [[aria-invalid=true]_&]:border-error">
         <RadioPrimitive.Indicator data-slot="radio-group-indicator" className="flex items-center justify-center">
           <Circle className="size-2 fill-current text-current" />
         </RadioPrimitive.Indicator>

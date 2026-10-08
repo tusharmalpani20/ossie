@@ -18,7 +18,7 @@ function Checkbox({
       )}
       {...props}
     >
-      <span className="flex size-5 items-center justify-center rounded-[min(var(--radius),4px)] border-2 border-border group-data-checked:bg-main group-data-checked:text-main-foreground group-data-indeterminate:bg-main group-data-indeterminate:text-main-foreground group-aria-invalid:border-error">
+      <span className="flex size-5 items-center justify-center rounded-[min(var(--radius),4px)] border-[length:var(--border-width)] border-border group-data-checked:bg-main group-data-checked:text-main-foreground group-data-indeterminate:bg-main group-data-indeterminate:text-main-foreground group-aria-invalid:border-error">
       <CheckboxPrimitive.Indicator
         data-slot="checkbox-indicator"
         className={cn("flex items-center justify-center text-current")}
