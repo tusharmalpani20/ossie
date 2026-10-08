@@ -313,3 +313,16 @@ preserved through the correction. Root inspected actual Doop and runtime desktop
 narrow/outage/recovery/invalid/empty/cover-sheet evidence. The five-action fixture
 does not prove full App permission-dependent controls, overflow, compact inline
 fields or all-theme/device/release acceptance; these remain unfinished.
+
+Plan133 locally implements the Document More menu in385ed66 and fixes actual
+Duplicate cancellation focus in d09ba6a. Meaningful missing-More RED precedes
+implementation; real lifecycle cancellation then reproduces invoker timing.
+Strict ownership/visible-focus checks stay intact through correction. Final
+full11/602, visual1/109 and affected metadata2/102 pass with SQL/media/peer
+conservation. The plan records earlier outdated-sheet/fault-readiness fixture
+failures, actual menus/dialogs and unchanged production behavior. Required checks,
+exact cleanup and independent main72/latest072/lease0/no duplicate-or-metadata
+schemas pass. Root inspected actual Doop and runtime desktop/narrow evidence.
+This bounded wrapper does not establish full App History routing, Member action
+visibility, complete Doop alignment or supported release. Crop/installed recording
+and wider theme/device/authority acceptance remain. All commits remain local.

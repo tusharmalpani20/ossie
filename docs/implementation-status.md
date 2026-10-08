@@ -1240,3 +1240,17 @@ actual desktop/narrow/outage/recovery/invalid/empty/sheet renders; exact cleanup
 and main72/latest072/lease0/schemas0 pass. Full App, optional permission-dependent
 actions, overflow/compact fields and broader theme/device/authority/release work
 remain. This is local verified progress, not full visual alignment or deployment.
+
+Plan133 puts Document history, saved duplication and deletion in shared More,
+keeping fresh action guards and direct Preview/publication/Share/recovery. Local
+385ed66 and d09ba6a preserve the persistent invoker through real lifecycle reviews
+and correct cancellation focus after the editor's paused guards clear. Final
+editor11/602, visual1/109 and affected metadata2/102 pass. Real Duplicate/Delete
+Cancel/Escape at1280/390 return visible enabled More and preserve SQL/media;
+these checks do not commit a copy/deletion. Root inspected actual menu/dialog/
+focus layouts against populated/empty/failure Doop. Header measures129px desktop,
+331px narrow; full branding/navigation/compact fields remain. Required checks
+and main72/latest072/lease0/fixture-schema0 pass, with exact owned cleanup. Earlier
+metadata fixture failures are recorded with explicit current-sheet/readiness
+adaptations. Member visibility/full App History routing, wider device/theme/
+authority, Crop, installed recording and release acceptance remain separate.

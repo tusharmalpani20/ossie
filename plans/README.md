@@ -563,3 +563,12 @@ without relaxing visibility. Final all11/575 and required checks pass, with exac
 cleanup/main72/lease0. Actual desktop/narrow/outage/recovery/invalid/empty renders
 were compared with actual Doop. Full App/overflow/compact fields/theme/device,
 Crop/installed recording and release remain. All commits stay local.
+
+[Plan133](133-document-secondary-actions.md) moves Document history, duplication
+and deletion into the shared More menu, preserving coordinator guards and direct
+publication/recovery controls. Real lifecycle cancellation exposed disabled
+invoker timing; deferred restoration fixes it. Final editor11/602, visual1/109
+and affected metadata2/102 pass with exact cleanup/main72/lease0. Actual menus,
+dialogs and desktop/narrow focus were inspected against Doop; header now331px
+narrow in the bounded fixture. Full App/compact fields/themes/devices, Crop,
+installed recording and release remain. Commits stay local; goal stays active.
