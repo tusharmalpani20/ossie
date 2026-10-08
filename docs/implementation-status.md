@@ -2,6 +2,18 @@
 
 Updated 2026-10-08. Specifications and Doop frames remain targets unless listed here with runtime evidence.
 
+## Actual App Document Share/download — slice121
+
+[Plan121](../plans/121-mounted-document-share-download.md) verifies Project
+Shared Links → Details → Share Export with actual compiled App/HTTP/PostgreSQL
+and native explicit Download. Root3/529 verifies both-source/all-format artifacts,
+read-only conservation, missing-media repair and revoked Member denial/clearing.
+`1b03f9b` fixes native keyboard focus clipping beside the footer; desktop/narrow
+Tab sequences and all PDF pages are inspected. This entry needs no editor lease;
+editor entry, preparation Cancel/failure variants, full themes/device/accessibility,
+Crop, installed capture and release remain separate. Owned fixtures are removed,
+main72/lease0 remains. The full goal continues with local commits.
+
 ## Live private media readiness — slice120
 
 [Plan120](../plans/120-live-media-readiness.md) withholds ready when the live

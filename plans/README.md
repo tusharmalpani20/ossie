@@ -482,3 +482,9 @@ acceptance remain; the complete goal stays active with local commits.
 directory/access loss, without writing files or SQL. Root35/234, actual isolated
 startup1/29 and workspace checks pass. Capacity, broader filesystem failure and
 supported release remain unfinished; the full goal continues with local commits.
+
+[Plan121](121-mounted-document-share-download.md) verifies actual App Share
+source selection and six native explicit downloads, conservation, missing-media
+repair and revoked Member clearing. Root3/529 passes; native Tab exposed and
+fixed narrow focus clipping with scroll padding. Owned cleanup/main72/lease0
+pass. Broader editor entry, preparation variants, Crop/capture and release remain.
