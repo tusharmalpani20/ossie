@@ -42,6 +42,7 @@ import { documentRemovalHistoryRoutes } from "./document-removal-history-routes"
 import { documentReplacementHistoryRoutes } from "./document-replacement-history-routes";
 import { documentAnnotationHistoryRoutes } from "./document-annotation-history-routes";
 import { documentAttachmentRoutes } from "./document-attachment-routes";
+import { stepScreenshotCaptureTargetRoutes, type StepScreenshotCaptureTargetService } from './step-screenshot-capture-target-routes';
 import { documentRemovalRoutes } from "./document-removal-routes";
 import { documentReplacementRoutes } from "./document-replacement-routes";
 import { documentRedactionRoutes } from "./document-redaction-routes";
@@ -74,7 +75,7 @@ function cookie(request: Request, credential: string, clear = false, publicOrigi
   const secure = new URL(publicOrigin || request.url).protocol === "https:";
   return `${cookieName}=${credential}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${clear ? 0 : 2592000}${secure ? "; Secure" : ""}`;
 }
-export function createApi(db: SQL, publicOrigin?: string, storageOptions?: MediaStorageOptions, documentMoves?: (DocumentMoveService & Partial<ContentLifecycleService> & Partial<ContentRecoveryService> & Partial<ContentDuplicateService> & Partial<CaptureBatchService> & Partial<CaptureFinishService>) | null) {
+export function createApi(db: SQL, publicOrigin?: string, storageOptions?: MediaStorageOptions, documentMoves?: (DocumentMoveService & Partial<ContentLifecycleService> & Partial<ContentRecoveryService> & Partial<ContentDuplicateService> & Partial<CaptureBatchService> & Partial<CaptureFinishService> & Partial<StepScreenshotCaptureTargetService>) | null) {
   const configuredOrigin = publicOrigin ? new URL(publicOrigin).origin : undefined;
   const storage = mediaStorageConfig(storageOptions);
   async function state(auth: Session | null, queryDb: SQL | TransactionSQL = db) {
@@ -186,6 +187,8 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
       if(replacementHistoryResponse)return replacementHistoryResponse;
       const annotationHistoryResponse = await documentAnnotationHistoryRoutes(request,auth,documentMoves,configuredOrigin);
       if(annotationHistoryResponse)return annotationHistoryResponse;
+      const screenshotCaptureTargetResponse = await stepScreenshotCaptureTargetRoutes(request, auth, documentMoves);
+      if (screenshotCaptureTargetResponse) return screenshotCaptureTargetResponse;
       const attachmentResponse = await documentAttachmentRoutes(request,auth,documentMoves,configuredOrigin);
       if(attachmentResponse)return attachmentResponse;
       const removalResponse = await documentRemovalRoutes(request,auth,documentMoves,configuredOrigin);

@@ -1,4 +1,6 @@
 import { validateCaptureDestination, type CaptureBatchProposal } from '@ossie/shared';
+import { prepareStepScreenshotCaptureTarget } from './step-screenshot-capture-target';
+import { captureReadNotAborted } from './capture-destination-source';
 import { commitExistingCaptureFinish } from './capture-existing-finish';
 import { captureBatchProposal, commitCaptureBatchOperation, readCaptureBatchOperation, readCaptureBatchSource } from './capture-batch-operations';
 import type {DemoTextNoteSaveProposal} from '@ossie/shared';
@@ -733,6 +735,15 @@ export async function createCollaboration(db: SQL, origin?: string, storageOptio
     },
     async reviewAttachment(auth: Session, contentId: string, stepId: string, generation: number, attachmentAssetId: string) {
       return inRoom(`draft:${contentId}:${generation}`, () => reviewDocumentAttachment(db, storage, auth, contentId, stepId, generation, attachmentAssetId, () => lease!.check()));
+    },
+    prepareStepScreenshotCapture(auth: Session, projectId: string, contentId: string, generation: number, stepId: string, signal: AbortSignal) {
+      captureReadNotAborted(signal);
+      return inRoom(`draft:${contentId}:${generation}`, () => {
+        captureReadNotAborted(signal);
+        return prepareStepScreenshotCaptureTarget(db, auth, projectId, contentId, generation, stepId, async () => {
+          captureReadNotAborted(signal); await lease!.check(); captureReadNotAborted(signal);
+        });
+      });
     },
     async readAttachment(auth: Session, contentId: string, operationId: string, guard: AnnotationGuard) {
       return inRoom(`draft:${contentId}:${guard.generation}`, () => readDocumentAttachment(db, auth, contentId, operationId, guard, () => lease!.check()));
