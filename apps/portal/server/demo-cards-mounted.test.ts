@@ -391,6 +391,19 @@ nativeTest('authored cards: full authenticated editor creates, edits and retains
         await saved();
         await waitFor(() => screens(peer.doc).length === 2, 'Delete Redo');
         await widths('saved');
+        // Numbered Welcome/Finish row previews are labels, never protected media.
+        const cardPreviewPin = await durable(s.id), cardPreviewReads = mediaReads;
+        for (const width of [1280,390,320]) {
+            await browser('set','viewport',String(width),width===1280?'800':'844');
+            if(width<700)await click('Choose Chapter & Screen');
+            const scope=width<700?'[role=dialog]':'.demo-outline';
+            await browser('wait','--fn',`document.querySelectorAll('${scope} [data-demo-outline-screen]').length===2`);
+            const previews=await evaluate(`Array.from(document.querySelectorAll('${scope} [data-demo-outline-screen]')).map(row=>({name:row.querySelector('button').getAttribute('aria-label'),kind:row.querySelector('[data-demo-screen-preview]').getAttribute('data-demo-screen-preview'),images:row.querySelectorAll('img').length,number:row.querySelector('.demo-outline-screen-number').textContent}))`);
+            expect(previews).toEqual([{name:'Screen 1: Welcome authors',kind:'welcome',images:0,number:'1'},{name:'Screen 2: All done',kind:'finish',images:0,number:'2'}]);
+            await browser('screenshot',`/tmp/${browserSession}-card-outline142-${width}.png`);
+            if(width<700)await browser('press','Escape');
+            expect(await durable(s.id)).toEqual(cardPreviewPin);expect(mediaReads).toBe(cardPreviewReads);
+        }
         // Menus never offer screenshot replacement for media-free authored cards.
         const beforeMenus = await durable(s.id);
         for (const width of [1280, 390, 320]) {
