@@ -28,13 +28,13 @@ let mount: {
 let browserBundle: string;
 let stylePath: string;
 let service: Awaited<ReturnType<typeof createCollaboration>>, server: ReturnType<typeof Bun.serve>;
+let api: ReturnType<typeof createApi>;
 // Record only actual private-read status, never credentials or response content.
 const privateReads: Array<{ path: string; status: number }> = [];
 const Socket = WebSocket as unknown as new (url: string, options: {
     headers: Record<string, string>;
 }) => WebSocket;
 async function openService() {
-    let api: ReturnType<typeof createApi>;
     // Reserve the real browser origin before constructing its authenticated service.
     const websocket = { open: (...args: any[]) => (service.adapter.websocket.open as any)(...args),
         message: (...args: any[]) => (service.adapter.websocket.message as any)(...args),
@@ -60,6 +60,11 @@ async function openService() {
                 return response;
             });
         } });
+    service = await createCollaboration(fixture.db, server.url.origin, { storageRoot: root });
+    api = createApi(fixture.db, server.url.origin, { storageRoot: root }, service);
+}
+async function restoreService() {
+    // Keep the real HTTP origin/cookie stable while reacquiring the one owner.
     service = await createCollaboration(fixture.db, server.url.origin, { storageRoot: root });
     api = createApi(fixture.db, server.url.origin, { storageRoot: root }, service);
 }
@@ -513,3 +518,58 @@ nativeTest('real Project Member removal refuses media and authority and disposes
  } catch (error) { await failureEvidence('access'); throw error; }
  finally { if (missing) await rename(displaced, s.image.path); }
 }, 90000);
+
+nativeTest('Document header actions fit both widths and healthy editors omit Reconnect without saved writes', async () => {
+ const s = await setup('document-header-127'), before = await conserved(s.id, s.projectId);
+ let serviceStopped = false;
+ try {
+  mount = { receipt: (await fixture.request(`/api/contents/${s.id}`, s.actor.client)).data, actorId: s.actor.userId, cookie: s.actor.client.cookie };
+  await browser('set', 'viewport', '1280', '800'); await browser('open', `${server.url.origin}/mount`); await saved();
+  expect(await evaluate("!Array.from(document.querySelectorAll('button')).some(button=>button.textContent.trim()==='Reconnect & check')")).toBe(true);
+  for (const [width, height, label] of [[1280,800,'desktop'],[390,844,'narrow']] as const) {
+   await browser('set', 'viewport', String(width), String(height)); await browser('scroll', 'up', '10000');
+   await browser('wait', '--fn', "document.getAnimations().every(animation=>animation.playState!=='running'||!Number.isFinite(animation.effect?.getTiming().iterations))");
+   const names = ['Back to saved Draft', 'Document history', 'Preview Document', 'Review & publish', 'Share Document'];
+   const bounds = await evaluate(`Array.from(document.querySelectorAll('button')).filter(button=>${JSON.stringify(names)}.includes(button.textContent.trim())).map(button=>({name:button.textContent.trim(),rect:button.getBoundingClientRect().toJSON()}))`);
+   expect(bounds).toHaveLength(5);
+   for (const {rect} of bounds) expect(rect.width>0&&rect.height>=44&&rect.left>=0&&rect.right<=width&&rect.top>=0&&rect.bottom<=height).toBe(true);
+   for (let first=0;first<bounds.length;first++) for (let second=first+1;second<bounds.length;second++) {
+    const a=bounds[first].rect,b=bounds[second].rect;
+    expect(a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top).toBe(true);
+   }
+   expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
+   const line=(await browser('snapshot','-i')).split('\n').find(value=>value.includes('button "Back to saved Draft"'));
+   const ref=line?.match(/\[ref=(\w+)\]/)?.[1]; if(!ref)throw Error('Current header Back control is unavailable');
+   await browser('focus',`@${ref}`); await browser('press','Tab');
+   expect(await evaluate('document.activeElement.textContent.trim()')).toBe('Document history');
+   expect(await evaluate("(()=>{const rect=document.activeElement.getBoundingClientRect();return rect.width>0&&rect.height>0&&rect.left>=0&&rect.right<=innerWidth&&rect.top>=0&&rect.bottom<=innerHeight})()")).toBe(true);
+   await browser('screenshot',`${evidence}/document-header-127-${label}-viewport.png`);
+  }
+  await browser('press','Enter'); expect(await evaluate('window.duplicationHistory')).toBe(true);
+  await selectSource((await durable(s.id)).draft.sections[0]!.blocks[0]!);
+  expect(await evaluate("!Array.from(document.querySelectorAll('button')).some(button=>button.textContent.trim()==='Reconnect & check')")).toBe(true);
+  expect(await conserved(s.id,s.projectId)).toEqual(before);
+  // Real owner shutdown closes the authenticated socket; no transport state is
+  // injected. Restore the same listener/authority before the native retry.
+  serviceStopped = true; await service.close();
+  await browser('wait', '--fn', "Array.from(document.querySelectorAll('button')).some(button=>button.textContent.trim()==='Reconnect & check'&&!button.disabled)");
+  expect(await conserved(s.id,s.projectId)).toEqual(before);
+  await browser('scroll', 'up', '10000');
+  await browser('screenshot',`${evidence}/document-header-127-disconnected-narrow.png`);
+  // Invoke the visible real recovery control before restoration, so automatic
+  // reconnect cannot erase the action before its native click is observed.
+  const retryLine=(await browser('snapshot','-i')).split('\n').find(value=>value.includes('button "Reconnect & check"'));
+  const retryRef=retryLine?.match(/\[ref=(\w+)\]/)?.[1]; if(!retryRef)throw Error('Current disconnected recovery control is unavailable');
+  await browser('focus',`@${retryRef}`); await browser('press','Enter');
+  await restoreService(); serviceStopped = false;
+  await saved();
+  await browser('wait', '--fn', "!Array.from(document.querySelectorAll('button')).some(button=>button.textContent.trim()==='Reconnect & check')");
+  await Bun.write(`${evidence}/document-header-127-recovered-focus.json`,JSON.stringify(await evaluate("({tag:document.activeElement.tagName,id:document.activeElement.id,isBody:document.activeElement===document.body,isHeading:document.activeElement===document.querySelector('.draft-editor h1')})")));
+  expect(await evaluate("document.activeElement===document.querySelector('.draft-editor h1')")).toBe(true);
+  expect(await evaluate("(()=>{const rect=document.activeElement.getBoundingClientRect();return rect.width>0&&rect.height>0&&rect.left>=0&&rect.right<=innerWidth&&rect.top>=0&&rect.bottom<=innerHeight})()")).toBe(true);
+  expect(await conserved(s.id,s.projectId)).toEqual(before);
+  await browser('scroll', 'up', '10000'); await browser('screenshot',`${evidence}/document-header-127-reconnected-narrow.png`);
+  expect(await readFile(s.image.path)).toEqual(s.image.bytes); expect(await readFile(s.gif.path)).toEqual(s.gif.bytes);
+ } catch(error) { await failureEvidence('document-header-127'); throw error; }
+ finally { if(serviceStopped) await restoreService(); }
+},90000);

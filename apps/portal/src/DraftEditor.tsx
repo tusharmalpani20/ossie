@@ -114,6 +114,14 @@ function DocumentDraftEditor({
     null,
   );
   const heading = useRef<HTMLHeadingElement>(null);
+  const retryFocus = useRef<string | null>(null), retryScope = `${actorUserId}:${receipt.content.id}:${receipt.content.generation}`;
+  useEffect(() => {
+    if (retryFocus.current !== retryScope || collaboration.stale) { retryFocus.current = null; return; }
+    if (!collaboration.connected || !collaboration.synced || collaboration.error) return;
+    retryFocus.current = null;
+    // The recovered Retry button disappears; restore focus only if it was lost.
+    if (metadata.isCurrentScope() && document.activeElement === document.body) heading.current?.focus();
+  }, [retryScope, collaboration.connected, collaboration.synced, collaboration.error, collaboration.stale]);
   const screenshotFlow = useDraftScreenshotFlow({
     receipt, collaboration, onAccessLost,
     onNotice: setNotice, onSelect: setSelected, editorHeading: heading,
@@ -423,7 +431,7 @@ function DocumentDraftEditor({
   if (screenshotFlow.view) return screenshotFlow.view;
   if (publication.reader) return publication.reader;
   return (
-    <section className="draft-editor">
+    <section className="draft-editor document-draft-editor">
       <div className="collection-heading">
         <div>
           <Button variant="neutral" disabled={unresolved || publication.blocked} onClick={onBack}>
@@ -437,42 +445,30 @@ function DocumentDraftEditor({
             if (deleteReady.current && !(source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) && !screenshotFlow.isPreparing() && !collaboration.hasUnconfirmedChanges()) onDuplicate(event.currentTarget);
           }}>Duplicate saved Document</Button>}
           <h1 ref={heading} tabIndex={-1}>
-            {receipt.content.kind === "document"
-              ? "Edit Document"
-              : "Edit Draft labels"}
+            {receipt.content.kind === "document" ? "Edit Document" : "Edit Draft labels"}
           </h1>
           <p>
             Private Working Draft ·{" "}
             {receipt.content.kind === "document" ? "Document" : "Demo"}
           </p>
+          {onHistory && (
+            <Button variant="neutral" disabled={publication.blocked || metadata.pending || cover.pending || icon.pending} onClick={() => { if (!metadata.hasProposals() && !cover.hasProposals() && !icon.hasProposals()) onHistory(); }}>
+              Document history
+            </Button>
+          )}
+          {publication.toolbar}
         </div>
       </div>
-      {onHistory && (
-        <Button variant="neutral" disabled={publication.blocked || metadata.pending || cover.pending || icon.pending} onClick={() => { if (!metadata.hasProposals() && !cover.hasProposals() && !icon.hasProposals()) onHistory(); }}>
-          Document history
-        </Button>
-      )}
-      {publication.toolbar}
       {publication.dialog}
       <p className="content-note">
         {receipt.content.kind === "document"
           ? "Write your Document and edit its titles and screenshot descriptions."
           : "Edit Draft titles, summary and screenshot descriptions."}
       </p>
-      <div className="draft-editor-status" role="status" aria-live="polite">
+      <div className="draft-editor-status document-save-status" role="status" aria-live="polite">
         <strong>{status}</strong>
-        <Button
-          variant="neutral"
-          onClick={collaboration.retry}
-          disabled={
-            collaboration.stale ||
-            (collaboration.connected &&
-              collaboration.synced &&
-              !collaboration.error)
-          }
-        >
-          Reconnect &amp; check
-        </Button>
+        {(!collaboration.connected || collaboration.error) && !collaboration.stale &&
+          <Button variant="neutral" onClick={event => { retryFocus.current = document.activeElement === event.currentTarget ? retryScope : null; collaboration.retry(); }}>Reconnect &amp; check</Button>}
       </div>
       {collaboration.gif.unknown && ((!gifCreation.isOpen && !gifDeletion.isOpen && !(blockDuplication.isOpen && blockDuplication.kind === "gif")) || collaboration.stale) && (
         <Button variant="neutral" disabled={collaboration.gif.pending} onClick={() => void collaboration.checkGif()}>Check GIF change status</Button>

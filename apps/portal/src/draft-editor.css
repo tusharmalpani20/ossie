@@ -7,6 +7,28 @@
   justify-items: start;
   gap: 12px;
 }
+/* Keep Document actions together without shrinking their narrow touch targets. */
+.document-draft-editor .collection-heading > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  min-width: 0;
+}
+.document-draft-editor .collection-heading h1 { font-size: 28px; margin: 0; }
+.document-draft-editor .collection-heading p { flex-basis: 100%; }
+.document-draft-editor .document-publication-editor-actions { margin-block: 0; min-width: 0; }
+.document-draft-editor .collection-heading button {
+  white-space: normal;
+  height: auto;
+  min-height: 44px;
+  max-width: 100%;
+}
+.document-draft-editor .document-save-status {
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+}
 .draft-editor-reopen {
   white-space: normal;
   height: auto;
