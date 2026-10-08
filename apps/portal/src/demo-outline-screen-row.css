@@ -1,0 +1,46 @@
+.demo-outline-screen-row { display: grid; gap: 8px; min-width: 0; }
+.demo-outline-screen-row[data-current-screen="true"] > .demo-outline-screen-button {
+  outline: 2px solid var(--main);
+  outline-offset: -2px;
+}
+.demo-outline-screen-button { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.demo-outline-screen-preview {
+  display: block;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--secondary-background);
+  color: var(--foreground);
+}
+.demo-outline-screen-preview > img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.demo-outline-screen-number {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--highlight);
+  color: var(--highlight-foreground);
+  font-weight: 700;
+}
+.demo-outline-preview-placeholder, .demo-outline-card-preview {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 12px 8px 8px;
+  text-align: center;
+  font-size: .8rem;
+}
+.demo-outline-screen-title { white-space: pre-wrap; overflow-wrap: anywhere; }
+.demo-outline-screen-error { display: grid; gap: 8px; padding-inline: 4px; font-size: .8rem; overflow-wrap: anywhere; }
+.demo-outline-screen-error button { min-height: 44px; height: auto; white-space: normal; width: 100%; }
