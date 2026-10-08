@@ -24,6 +24,7 @@ let mount: {
     receipt: unknown;
     actorId: string;
     cookie: string;
+    lifecycle?: boolean;
 } | null = null;
 let browserBundle: string;
 let stylePath: string;
@@ -31,6 +32,8 @@ let service: Awaited<ReturnType<typeof createCollaboration>>, server: ReturnType
 let api: ReturnType<typeof createApi>;
 // Record only actual private-read status, never credentials or response content.
 const privateReads: Array<{ path: string; status: number }> = [];
+let heldAuthority131:{path:string;release:()=>void;released:Promise<void>;entered:boolean;complete:boolean;mediaPath:string;readStart:number}|null=null;
+function holdAuthority131(id:string,projectId:string,assetId:string){let release!:()=>void;const released=new Promise<void>(resolve=>{release=resolve});return heldAuthority131={path:`/api/contents/${id}`,release,released,entered:false,complete:false,mediaPath:`/api/projects/${projectId}/media/${assetId}/`,readStart:privateReads.length};}
 const Socket = WebSocket as unknown as new (url: string, options: {
     headers: Record<string, string>;
 }) => WebSocket;
@@ -53,9 +56,11 @@ async function openService() {
             if (path === '/mount.js')
                 return new Response(browserBundle, { headers: { 'Content-Type': 'text/javascript' } });
             if (path === '/mount/bootstrap')
-                return Response.json({ receipt: mount!.receipt, actorId: mount!.actorId });
+                return Response.json({ receipt: mount!.receipt, actorId: mount!.actorId, lifecycle:mount!.lifecycle });
             if (path.startsWith('/api/collaboration/')) return service.adapter.handleUpgrade(req, listener);
-            return Promise.resolve(api(req)).then(response => {
+            return Promise.resolve(api(req)).then(async response => {
+                const held=heldAuthority131;
+                if(req.method==='GET'&&held?.path===path&&!held.entered&&privateReads.slice(held.readStart).some(read=>read.path.startsWith(held.mediaPath)&&read.status>=400)){held.entered=true;await held.released;held.complete=true;return Response.json({error:'Controlled retired-editor authority denial'}, {status:404});}
                 if (req.method === 'GET' && (/^\/api\/contents\//.test(path) || /\/media\//.test(path))) privateReads.push({ path, status: response.status });
                 return response;
             });
@@ -153,7 +158,7 @@ import {createRoot} from '${repo}/apps/portal/node_modules/react-dom/client.js';
 import {DraftEditor} from '${repo}/apps/portal/src/DraftEditor.tsx';
 const bootstrap=await(await fetch('/mount/bootstrap')).json();
 // Match the App shell's access-loss disposal while keeping this editor fixture bounded.
-function MountedEditor(){const [denied,setDenied]=React.useState(false);return denied?React.createElement('section',{role:'status'},React.createElement('h1',null,'Project unavailable'),React.createElement('p',null,'Check your access and open an available Project.')):React.createElement(DraftEditor,{receipt:bootstrap.receipt,actorUserId:bootstrap.actorId,onBack:()=>{window.duplicationLeft=true},onHistory:()=>{window.duplicationHistory=true},onAccessLost:()=>{window.duplicationDenied=true;setDenied(true)}})}
+function MountedEditor(){const [denied,setDenied]=React.useState(false),[editing,setEditing]=React.useState(true),[epoch,setEpoch]=React.useState(0);const editor=denied?React.createElement('section',{role:'status'},React.createElement('h1',null,'Project unavailable'),React.createElement('p',null,'Check your access and open an available Project.')):editing?React.createElement(DraftEditor,{key:epoch,receipt:bootstrap.receipt,actorUserId:bootstrap.actorId,onBack:()=>{window.duplicationLeft=true},onHistory:()=>{window.duplicationHistory=true},onAccessLost:()=>{window.duplicationDenied=true;setDenied(true)}}):null;return React.createElement(React.Fragment,null,bootstrap.lifecycle&&React.createElement('nav',{'aria-label':'Controlled editor lifetime fixture'},React.createElement('button',{onClick:()=>setEditing(false)},'Leave test editor'),React.createElement('button',{onClick:()=>{setDenied(false);setEpoch(value=>value+1);setEditing(true)}},'Reopen test editor')),editor)}
 createRoot(document.getElementById('root')).render(React.createElement(MountedEditor));`);
     const result = await Bun.build({ entrypoints: [entry], target: 'browser', define: { 'process.env.NODE_ENV': '"development"' } });
     if (!result.success)
@@ -897,4 +902,40 @@ nativeTest('Document title and summary edit inline while a Step stays selected w
   expect(await readFile(s.image.path)).toEqual(s.image.bytes);expect(await readFile(s.gif.path)).toEqual(s.gif.bytes);expect(peer.prematureCloses()).toBe(0);
  }catch(error){await failureEvidence('inline-document130');throw error;}
  finally{await peer.close();}
+},45000);
+
+nativeTest('controlled delayed image authority denial cannot dispose a reopened editor but current denial does',async()=>{
+ for(const width of [1280,390]){
+  const s=await setup(`retired-media131-${width}`),before=await repairPin129(s.id,s.projectId),heldPath=s.image.path+'.held131';let displaced=false;
+  try{
+   const hold=holdAuthority131(s.id,s.projectId,s.image.id);await rename(s.image.path,heldPath);displaced=true;
+   mount={receipt:(await fixture.request(`/api/contents/${s.id}`,s.actor.client)).data,actorId:s.actor.userId,cookie:s.actor.client.cookie,lifecycle:true};
+   await browser('set','viewport',String(width),width===390?'844':'800');await browser('open',`${server.url.origin}/mount`);
+   await waitFor(()=>hold.entered,'actual missing-original Content authority request held');
+   await click('Leave test editor');await browser('wait','--fn',"!document.querySelector('[aria-label=\"Document canvas\"]')");
+   await rename(heldPath,s.image.path);displaced=false;await click('Reopen test editor');await saved();
+   expect(await evaluate("document.querySelector('[aria-label=\"Document canvas\"]')!==null")).toBe(true);
+   hold.release();await waitFor(()=>hold.complete,'controlled old authority404 response completed');
+   await browser('snapshot','-i');expect(await evaluate("document.querySelector('[aria-label=\"Document canvas\"]')!==null&&!window.duplicationDenied")).toBe(true);
+   await click('Edit Text');await closeDetails128();await saved();
+   expect(await evaluate("document.querySelector('[aria-label=\"Document canvas\"]')!==null&&!window.duplicationDenied")).toBe(true);
+   expect(await repairPin129(s.id,s.projectId)).toEqual(before);
+   await browser('screenshot',`${evidence}/controlled-retired-media131-${width}.png`);
+  }catch(error){console.info('Controlled131 read metadata',JSON.stringify(privateReads.slice(heldAuthority131?.readStart??0)));await failureEvidence('controlled-retired-media131');throw error;}
+  finally{heldAuthority131?.release();heldAuthority131=null;if(displaced)await rename(heldPath,s.image.path);expect(await readFile(s.image.path)).toEqual(s.image.bytes);expect(await readFile(s.gif.path)).toEqual(s.gif.bytes);}
+  // A separate fresh asset URL supplies a real current delivery failure; the
+  // healthy reopened image above may already be held in the browser's cache.
+  const currentSource=await setup(`current-media131-${width}`),currentBefore=await repairPin129(currentSource.id,currentSource.projectId),currentPath=currentSource.image.path+'.held131';
+  await rename(currentSource.image.path,currentPath);
+  try{
+   const current=holdAuthority131(currentSource.id,currentSource.projectId,currentSource.image.id);
+   mount={receipt:(await fixture.request(`/api/contents/${currentSource.id}`,currentSource.actor.client)).data,actorId:currentSource.actor.userId,cookie:currentSource.actor.client.cookie,lifecycle:true};
+   await browser('open',`${server.url.origin}/mount`);await waitFor(()=>current.entered,'current-editor missing-original authority check held');current.release();
+   await waitFor(()=>current.complete,'controlled current authority404 completed');await browser('wait','--text','Project unavailable');
+   expect(await evaluate("window.duplicationDenied===true&&!document.querySelector('[aria-label=\"Document canvas\"],[contenteditable=true],img')")).toBe(true);
+   expect(await repairPin129(currentSource.id,currentSource.projectId)).toEqual(currentBefore);
+   await browser('screenshot',`${evidence}/controlled-current-media131-${width}.png`);
+  }catch(error){await failureEvidence('controlled-current-media131');throw error;}
+  finally{heldAuthority131?.release();heldAuthority131=null;await rename(currentPath,currentSource.image.path);expect(await readFile(currentSource.image.path)).toEqual(currentSource.image.bytes);expect(await readFile(currentSource.gif.path)).toEqual(currentSource.gif.bytes);}
+ }
 },45000);
