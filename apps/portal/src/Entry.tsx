@@ -6,9 +6,17 @@ import { Field, fieldDescription } from "@ossie/ui/components/field";
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
 import { api, ApiError, type Session } from "./api";
 
-export function Brand() {
+export function Brand({ onNavigate }: { onNavigate?: () => void } = {}) {
   return (
-    <a className="entry-brand" href="/" aria-label="Ossie home">
+    <a className="entry-brand" href="/" aria-label="Ossie home" onClick={event => {
+      // Workspace home participates in the editor's navigation guard; opening
+      // a separate tab keeps the normal link behavior and current work intact.
+      if (onNavigate && !event.defaultPrevented && event.button === 0 &&
+          !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+        event.preventDefault();
+        onNavigate();
+      }
+    }}>
       <img src="/brand/ossie-app-icon-64.png" alt="" />
       <span>Ossie</span>
     </a>

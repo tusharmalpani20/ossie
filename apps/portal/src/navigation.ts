@@ -91,7 +91,7 @@ const subscribe = (notify: () => void) => {
 export function useBrowserLocation() {
   return useSyncExternalStore(subscribe, () => acceptedPath);
 }
-export function navigate(path: string, replace = false) {
+export function navigate(path: string, replace = false, onAccepted?: () => void) {
   permitted(path, () => {
     if (replace)
       history.replaceState(
@@ -104,5 +104,8 @@ export function navigate(path: string, replace = false) {
       history.pushState({ ossieNavigationIndex: currentIndex }, "", path);
     }
     publish();
+    // Context-changing shell actions run after this single accepted transition,
+    // rather than asking a dirty editor again before the session mutation.
+    onAccepted?.();
   });
 }

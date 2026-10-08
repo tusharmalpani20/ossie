@@ -3,14 +3,7 @@ import { appearancePresets } from "@ossie/ui/lib/appearance";
 import { useEffect, useState, useCallback, useRef } from "react";
 import { Button } from "@ossie/ui/components/button";
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
-import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
-} from "@ossie/ui/components/select";
-import { Input } from "@ossie/ui/components/input";
+import { WorkspaceShell } from "./WorkspaceShell";
 import { ProjectsLibrary, ProjectScreen } from "./Projects";
 import { OrganizationOverview } from "./OrganizationOverview";
 import { OrganizationMembers } from "./OrganizationMembers";
@@ -124,14 +117,13 @@ export function App() {
     setAuthMode(false);
   }
   function selectOrganization(id: string) {
-    guardNavigationAction(
-      "/?tab=projects",
+    navigate(
+      "/?tab=projects", false,
       () => void commitOrganizationSelection(id),
     );
   }
   async function commitOrganizationSelection(id: string) {
-    // Leave the reviewed editor before the async session write can rerender it.
-    navigate("/?tab=projects");
+    // The guarded transition already left the reviewed editor before this write.
     setPending(true);
     setError("");
     try {
@@ -293,226 +285,126 @@ export function App() {
       </div>
     );
   return (
-    <div className="workspace-shell">
-      <header className="workspace-header">
-        <Brand />
-        <span>{session.user.name}</span>
-        <Button
-          variant="neutral"
-          onClick={signout}
-          disabled={pending || inProjectSettings}
-        >
-          {pending ? "Please wait…" : "Sign out"}
-        </Button>
-      </header>
-      <div className="workspace-frame">
-        <aside className="workspace-sidebar">
-          <section
-            className="organization-picker"
-            aria-label="Organization selection"
-          >
-            <div>
-              <label htmlFor="organization-search">Find an Organization</label>
-              <Input
-                id="organization-search"
-                type="search"
-                disabled={inProjectSettings}
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search your Organizations"
-              />
-            </div>
-            <div>
-              <label id="organization-label">Organization</label>
-              <Select
-                items={session.organizations.map((o) => ({
-                  value: o.id,
-                  label: o.name,
-                }))}
-                value={organization?.id || null}
-                onValueChange={(id) => {
-                  if (id) void selectOrganization(id);
-                }}
-                disabled={pending || inProjectSettings}
-              >
-                <SelectTrigger aria-labelledby="organization-label">
-                  <SelectValue placeholder="Choose an Organization" />
-                </SelectTrigger>
-                <SelectContent>
-                  {session.organizations
-                    .filter((o) =>
-                      o.name.toLowerCase().includes(query.toLowerCase()),
-                    )
-                    .map((o) => (
-                      <SelectItem key={o.id} value={o.id}>
-                        {o.name} · {o.role === "admin" ? "Admin" : "Member"}
-                      </SelectItem>
-                    ))}
-                  {!session.organizations.some((o) =>
-                    o.name.toLowerCase().includes(query.toLowerCase()),
-                  ) && (
-                    <p className="picker-empty">No matching Organizations.</p>
-                  )}
-                </SelectContent>
-              </Select>
-            </div>
-            <Button
-              variant="neutral"
-              disabled={pending || inProjectSettings}
-              onClick={() =>
-                guardNavigationAction("/organizations/new", () =>
-                  setNewOrganization(true),
-                )
-              }
-            >
-              Create Organization
+    <WorkspaceShell
+      user={session.user}
+      organizations={session.organizations}
+      organization={organization}
+      tab={tab}
+      projectId={projectId}
+      pending={pending}
+      inProjectSettings={inProjectSettings}
+      query={query}
+      onQueryChange={setQuery}
+      onSelectOrganization={selectOrganization}
+      onCreateOrganization={() =>
+        guardNavigationAction("/organizations/new", () => setNewOrganization(true))
+      }
+      onSignout={signout}
+      error={error}
+      loadError={loadError}
+      onRefresh={refresh}
+    >
+      <main className="workspace-content">
+        {loadError && (
+          <div className="ossie-alert" role="alert">
+            Current access could not be refreshed. {loadError}
+            <Button variant="neutral" onClick={refresh}>
+              Check access
             </Button>
-          </section>
-          {organization && (
-            <>
-              {" "}
-              <nav
-                className="workspace-navigation"
-                aria-label="Organization navigation"
-              >
-                <Button variant={tab === "home" && !projectId ? "default" : "neutral"} onClick={() => navigate("/?tab=home")}>Overview</Button>
-                <Button
-                  variant={
-                    tab === "projects" && !projectId ? "default" : "neutral"
-                  }
-                  onClick={() => navigate("/?tab=projects")}
-                >
-                  Projects
-                </Button>
-                {organization.role === "admin" && (
-                  <Button
-                    variant={
-                      tab === "members" && !projectId ? "default" : "neutral"
-                    }
-                    onClick={() => navigate("/?tab=members")}
-                  >
-                    Members
-                  </Button>
-                )}
-                {organization.role === "admin" && (
-                  <Button
-                    variant={
-                      tab === "invitations" && !projectId
-                        ? "default"
-                        : "neutral"
-                    }
-                    onClick={() => navigate("/?tab=invitations")}
-                  >
-                    Invitations
-                  </Button>
-                )}
-                <Button variant={tab === 'appearance' && !projectId ? 'default' : 'neutral'} onClick={() => navigate('/?tab=appearance')}>Appearance</Button>
-              </nav>{" "}
-            </>
-          )}
-        </aside>
-        <main className="workspace-content">
-          {loadError && (
-            <div className="ossie-alert" role="alert">
-              Current access could not be refreshed. {loadError}
-              <Button variant="neutral" onClick={refresh}>
-                Check access
-              </Button>
+          </div>
+        )}
+        {error && (
+          <div className="ossie-alert" role="alert">
+            {error}
+          </div>
+        )}
+        {organization ? (
+          <>
+            <div className="organization-heading">
+              <h2>{organization.name}</h2>
+              <span className="role-badge">
+                {organization.role === "admin"
+                  ? "Organization Admin"
+                  : "Organization Member"}
+              </span>
             </div>
-          )}
-          {error && (
-            <div className="ossie-alert" role="alert">
-              {error}
-            </div>
-          )}
-          {organization ? (
-            <>
-              <div className="organization-heading">
-                <h2>{organization.name}</h2>
-                <span className="role-badge">
-                  {organization.role === "admin"
-                    ? "Organization Admin"
-                    : "Organization Member"}
-                </span>
-              </div>
-              {inProjectSettings && (
-                <p className="field-help">
-                  Return from Project settings to switch Organizations or sign
-                  out.
-                </p>
-              )}
+            {inProjectSettings && (
+              <p className="field-help">
+                Return from Project settings to switch Organizations or sign
+                out.
+              </p>
+            )}
 
-              {projectId ? (
-                <ProjectScreen
-                  key={`${session.user!.id}:${projectId}`}
-                  id={projectId}
-                  actorUserId={session.user!.id}
-                  onContext={ensureProjectContext}
-                  onBack={() => navigate(returnPath)}
-                  onAccessLost={projectAccessLost}
-                />
-              ) : tab === "appearance" ? (
-                <OrganizationAppearance key={organization.id} organization={organization} actorId={session.user!.id}
-                  onBack={() => navigate('/?tab=projects')} onSessionRefresh={() => void refresh()}
-                  onAccessLost={() => forgetOrganization(organization.id)} />
-              ) : tab === "members" ? (
-                <OrganizationMembers
-                  key={organization.id}
-                  organization={organization}
-                  onSessionRefresh={() => void refresh()}
-                  onAccessLost={() => forgetOrganization(organization.id)}
-                  onInvitations={() => navigate("/?tab=invitations")}
-                  onOpenProject={(id) =>
-                    navigate(
-                      `/projects/${id}?view=members&memberAction=transfer&from=${encodeURIComponent(location.pathname + location.search)}`,
-                    )
-                  }
-                />
-              ) : tab === "invitations" ? (
-                <InvitationAdmin
-                  key={organization.id}
-                  organizationId={organization.id}
-                  organizationName={organization.name}
-                  organizationRole={organization.role}
-                  actorUserId={session.user!.id}
-                  onSessionRefresh={() => void refresh()}
-                  onAccessLost={() => forgetOrganization(organization.id)}
-                />
-              ) : tab === "home" ? (
-                <OrganizationOverview key={organization.id} organization={organization} actorUserId={session.user!.id}
-                  onOpenProject={project => navigate(`/projects/${project.id}?from=${encodeURIComponent(location.pathname + location.search)}`)}
-                  onOpenContent={content => navigate(`/projects/${content.projectId}?view=${content.kind === "document" ? "documents" : "demos"}&contentId=${content.id}&from=${encodeURIComponent(location.pathname + location.search)}`)}
-                  onAccessLost={() => forgetOrganization(organization.id)} />
-              ) : (
-                <ProjectsLibrary
-                  key={organization.id}
-                  organization={organization}
-                  onOpen={(project) =>
-                    navigate(
-                      `/projects/${project.id}?from=${encodeURIComponent(location.pathname + location.search)}`,
-                    )
-                  }
-                  onAccessLost={refresh}
-                />
-              )}
-            </>
-          ) : projectId ? (
-            <ProjectScreen
-              key={`${session.user!.id}:${projectId}`}
-              id={projectId}
-              actorUserId={session.user!.id}
-              onContext={ensureProjectContext}
-              onBack={() => navigate(returnPath)}
-              onAccessLost={projectAccessLost}
-            />
-          ) : (
-            <section className="workspace-card">
-              <h1>Choose your Organization</h1>
-              <p>Select an Organization above to continue.</p>
-            </section>
-          )}
-        </main>
-      </div>
-    </div>
+            {projectId ? (
+              <ProjectScreen
+                key={`${session.user!.id}:${projectId}`}
+                id={projectId}
+                actorUserId={session.user!.id}
+                onContext={ensureProjectContext}
+                onBack={() => navigate(returnPath)}
+                onAccessLost={projectAccessLost}
+              />
+            ) : tab === "appearance" ? (
+              <OrganizationAppearance key={organization.id} organization={organization} actorId={session.user!.id}
+                onBack={() => navigate('/?tab=projects')} onSessionRefresh={() => void refresh()}
+                onAccessLost={() => forgetOrganization(organization.id)} />
+            ) : tab === "members" ? (
+              <OrganizationMembers
+                key={organization.id}
+                organization={organization}
+                onSessionRefresh={() => void refresh()}
+                onAccessLost={() => forgetOrganization(organization.id)}
+                onInvitations={() => navigate("/?tab=invitations")}
+                onOpenProject={(id) =>
+                  navigate(
+                    `/projects/${id}?view=members&memberAction=transfer&from=${encodeURIComponent(location.pathname + location.search)}`,
+                  )
+                }
+              />
+            ) : tab === "invitations" ? (
+              <InvitationAdmin
+                key={organization.id}
+                organizationId={organization.id}
+                organizationName={organization.name}
+                organizationRole={organization.role}
+                actorUserId={session.user!.id}
+                onSessionRefresh={() => void refresh()}
+                onAccessLost={() => forgetOrganization(organization.id)}
+              />
+            ) : tab === "home" ? (
+              <OrganizationOverview key={organization.id} organization={organization} actorUserId={session.user!.id}
+                onOpenProject={project => navigate(`/projects/${project.id}?from=${encodeURIComponent(location.pathname + location.search)}`)}
+                onOpenContent={content => navigate(`/projects/${content.projectId}?view=${content.kind === "document" ? "documents" : "demos"}&contentId=${content.id}&from=${encodeURIComponent(location.pathname + location.search)}`)}
+                onAccessLost={() => forgetOrganization(organization.id)} />
+            ) : (
+              <ProjectsLibrary
+                key={organization.id}
+                organization={organization}
+                onOpen={(project) =>
+                  navigate(
+                    `/projects/${project.id}?from=${encodeURIComponent(location.pathname + location.search)}`,
+                  )
+                }
+                onAccessLost={refresh}
+              />
+            )}
+          </>
+        ) : projectId ? (
+          <ProjectScreen
+            key={`${session.user!.id}:${projectId}`}
+            id={projectId}
+            actorUserId={session.user!.id}
+            onContext={ensureProjectContext}
+            onBack={() => navigate(returnPath)}
+            onAccessLost={projectAccessLost}
+          />
+        ) : (
+          <section className="workspace-card">
+            <h1>Choose your Organization</h1>
+            <p>Open the workspace menu to choose an Organization.</p>
+          </section>
+        )}
+      </main>
+    </WorkspaceShell>
   );
 }
