@@ -1,6 +1,7 @@
 import { canonicalCaptureRedactionProposal, validateCaptureRedactionProposal, validateCaptureRedactionOperation, validateCaptureDestination, validateCaptureFinishDestinationReview, type CaptureDestination, type CaptureFinishDestinationReview } from "@ossie/shared";
 import { CaptureStorage, CaptureStorageError } from './capture-storage';
-import type { CaptureRecord, CaptureScope, ServerCaptureReceipt, PageBinding, CapturePageEvent, PageSnapshot } from './capture-types';
+import type { CaptureRecord, CaptureScope, ServerCaptureReceipt, PageBinding, CapturePageEvent, PageSnapshot, CaptureRetakeRecovery } from './capture-types';
+import { validateCaptureRetakeRecovery, validateCaptureRetakeReview } from './capture-retake';
 import type { CaptureState, CaptureFinishProposal, CaptureActionPage } from './capture-ui-types';
 import { CaptureError, CaptureTransport, captureId } from './capture-transport';
 import { CapturePageError, currentTab, bindCapturePage, setCapturePageEnabled, capturePagePixels } from './capture-page';
@@ -14,6 +15,7 @@ const driver: Driver = { currentTab, bindCapturePage, setCapturePageEnabled, cap
 function bindingNonce() { return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
 const errorMessage = (error: unknown) => error instanceof CaptureError || error instanceof CaptureStorageError || error instanceof CapturePageError ? error.message.slice(0, 1000) : 'Browser capture could not be confirmed. Check access to the original tab and instance.';
 const sessionPath = (record: CaptureRecord) => `/api/extension/capture-sessions/${record.serverReceipt!.id}`;
+const retakeWaiting = (record: CaptureRecord) => !!record.retake?.pending || !!record.retake?.results.some(result => result.choice === null);
 function receipt(record: CaptureRecord, value: ServerCaptureReceipt) {
     if (!value || !captureId(value.id) || record.serverReceipt && value.id !== record.serverReceipt.id || value.instanceId !== record.scope.instanceId || value.origin !== record.scope.origin || value.organizationId !== record.scope.organizationId || value.projectId !== record.scope.projectId || value.kind !== record.scope.kind || !Number.isSafeInteger(value.revision) || value.revision < 1 || !Number.isSafeInteger(value.confirmedCount) || value.confirmedCount < 0)
         throw new CaptureError('The original Capture Session could not be confirmed.');
@@ -64,7 +66,8 @@ export class CaptureController {
         if (!value)
             return null;
         return { scope: value.scope, session: value.serverReceipt, status: value.finish ? 'finalizing' : !value.serverReceipt ? 'starting' : this.recording ? 'recording' : value.localState === 'recording' ? 'paused' : value.localState, pending: !!value.pendingAction, finishUnknown: !!value.finish, error: value.error, shortcut: this.shortcut, saved: value.saved,
-            ...(Object.hasOwn(value, 'redaction') ? { redaction: structuredClone(value.redaction!) } : {}) };
+            ...(Object.hasOwn(value, 'redaction') ? { redaction: structuredClone(value.redaction!) } : {}),
+            ...(Object.hasOwn(value, 'retake') ? { retake: structuredClone(value.retake!) } : {}), canRetake: !!this.target };
     }
     private stopLocal() {
         this.recording = false;
@@ -122,11 +125,20 @@ export class CaptureController {
             const pngDataUrl = await this.browser.capturePagePixels(binding, snapshot, () => this.recording && this.epoch === epoch);
             if (!this.recording || epoch !== this.epoch)
                 throw new CaptureError('The screenshot was interrupted before submission.');
-            const pending = { operationId: crypto.randomUUID(), metadata, pngDataUrl };
-            await this.patch(value.createOperationId, record => { record.pendingAction = pending; record.error = null; });
+            const retakeOperation = value.retake?.pending?.operationId;
+            const pending = { operationId: retakeOperation ?? crypto.randomUUID(), metadata, pngDataUrl };
+            await this.patch(value.createOperationId, record => {
+                if (retakeOperation && record.retake?.pending?.operationId !== retakeOperation) throw new CaptureError('The retake changed before its screenshot was retained.');
+                record.pendingAction = pending; record.error = null;
+            });
             // Persisted immutable bytes precede every request; only a confirmed receipt removes them.
             if (!this.recording || epoch !== this.epoch)
                 throw new CaptureError('Capture paused before upload. Check the retained pending action before retrying.');
+            if (retakeOperation) {
+                // One accepted event ends page authority before the upload waits.
+                this.stopLocal();
+                await this.patch(value.createOperationId, record => { record.localState = 'paused'; });
+            }
             await this.queue(() => this.submitPending(value.createOperationId, false));
             return this.state();
         }
@@ -266,8 +278,17 @@ export class CaptureController {
     }) {
         if (!response.action || !captureId(response.action.id) || !captureId(response.action.assetId) || response.action.captureSessionId !== value.serverReceipt!.id || response.action.projectId !== value.scope.projectId || !Number.isSafeInteger(response.confirmedCount) || response.confirmedCount < 1)
             throw new CaptureError('The action and media association could not be confirmed.');
-        await this.patch(value.createOperationId, record => { record.pendingAction = null; record.serverReceipt!.confirmedCount = response.confirmedCount; if (this.recording)
-            record.error = null; });
+        await this.patch(value.createOperationId, record => {
+            if (!record.pendingAction || record.pendingAction.operationId !== value.pendingAction?.operationId) throw new CaptureError('The pending capture changed before confirmation.');
+            if (record.retake?.pending) {
+                if (record.retake.pending.operationId !== record.pendingAction.operationId || response.confirmedCount <= value.serverReceipt!.confirmedCount)
+                    throw new CaptureError('The new retake action could not be confirmed.');
+                record.retake.results.push({ ...record.retake.pending, candidateActionId: response.action!.id, choice: null });
+                record.retake.pending = null; record.localState = 'reviewing'; record.error = null;
+            }
+            record.pendingAction = null; record.serverReceipt!.confirmedCount = response.confirmedCount;
+            if (this.recording) record.error = null;
+        });
         await this.loadSession(value);
     }
     async check() {
@@ -300,7 +321,7 @@ export class CaptureController {
                 value = (await this.read())!;
                 if (value.serverReceipt!.state === 'active')
                     await this.transition(value, 'pause');
-                await this.patch(value.createOperationId, record => { record.localState = 'paused'; record.error = null; });
+                await this.patch(value.createOperationId, record => { record.localState = record.retake?.results.some(result => result.choice === null) ? 'reviewing' : 'paused'; record.error = null; });
                 return this.state();
             }
             catch (error) {
@@ -312,17 +333,26 @@ export class CaptureController {
     }
     async resume() {
         return this.queue(async () => {
-            let value = await this.read();
-            if (!value?.serverReceipt || value.pendingAction || value.finish || value.saved || value.redaction?.pending)
+            const value = await this.read();
+            if (!value?.serverReceipt || value.pendingAction || value.finish || value.saved || value.redaction?.pending || value.retake?.results.some(result => result.choice === null))
                 throw new CaptureError('Check pending work before Resume.');
+            return this.resumeNow(value);
+        });
+    }
+    private async resumeNow(value: CaptureRecord) {
+            // Pause/Cancel may arrive while finding or binding the page.
+            const epoch = this.epoch;
             if (!this.target)
                 throw new CaptureError('Recording authority ended when the browser worker restarted. Review and Finish recovered steps, or discard and start a new capture on this tab.');
             const tab = await this.browser.currentTab();
             if (tab.id !== this.target.tabId || tab.windowId !== this.target.windowId)
                 throw new CaptureError('Reopen Ossie on the original capture tab before Resume.');
             const bound = await this.browser.bindCapturePage(tab.id, tab.windowId, bindingNonce());
+            if (epoch !== this.epoch) {
+                await this.browser.setCapturePageEnabled(bound.binding, false);
+                return this.state();
+            }
             this.binding = bound.binding;
-            const epoch = this.epoch;
             try {
                 value = await this.transition(value, 'resume');
                 if (epoch !== this.epoch)
@@ -340,9 +370,105 @@ export class CaptureController {
                 await this.interrupt(errorMessage(error));
                 throw error;
             }
+    }
+    async armRetake(expectedSessionId: unknown, sourceActionId: unknown, review: unknown) {
+        let proposed: CaptureRetakeRecovery['review'];
+        try { proposed = validateCaptureRetakeReview(review, 'document'); }
+        catch { throw new CaptureError('The exact retake review could not be validated.', 422); }
+        const operationId = crypto.randomUUID();
+        return this.queue(async () => {
+            let value = await this.read();
+            if (!value?.serverReceipt || value.serverReceipt.id !== expectedSessionId || !captureId(sourceActionId)
+                || value.localState !== 'reviewing' || value.pendingAction || value.finish || value.saved || value.redaction?.pending || retakeWaiting(value) || this.flight)
+                throw new CaptureError('Resolve pending work and review the original action before Retake.', 409);
+            if (!this.target) throw new CaptureError('Recording authority ended when the browser worker restarted. Keep the original or start a new capture.');
+            value = await this.loadSession(value);
+            if (!['active', 'paused'].includes(value.serverReceipt!.state) || value.serverReceipt!.confirmedCount >= 200 || Date.parse(value.serverReceipt!.recoveryDeadline) <= Date.now())
+                throw new CaptureError('This Capture Session cannot accept another retake.', 410);
+            let recovery: CaptureRetakeRecovery;
+            try { recovery = validateCaptureRetakeRecovery({ review: proposed, pending: { sourceActionId, operationId }, results: value.retake?.results ?? [] }, value); }
+            catch { throw new CaptureError('The complete retake review could not be validated.', 422); }
+            if (!recovery.review.actions.some(action => action.actionId === sourceActionId)) throw new CaptureError('Choose an included action to retake.', 422);
+            const actions = await this.confirmedActions(value);
+            const known = new Set([...recovery.review.actions, ...recovery.review.excluded].map(action => action.actionId));
+            for (const result of recovery.results) { known.add(result.sourceActionId); known.add(result.candidateActionId); }
+            if (known.size !== actions.length || actions.some(action => !known.has(action.id))) throw new CaptureError('Reload the complete capture review before Retake.', 409);
+            value = await this.patch(value.createOperationId, record => {
+                if (record.serverReceipt!.id !== expectedSessionId || record.pendingAction || retakeWaiting(record)) throw new CaptureError('This retake changed before recording.');
+                record.retake = recovery; record.error = null;
+            });
+            return this.resumeNow(value);
         });
     }
-    async review() { if ((await this.read())?.redaction?.pending) throw new CaptureError('Check the pending redaction before review.'); await this.pause(); const value = await this.read(); if (!value?.serverReceipt || value.pendingAction || value.finish || value.redaction?.pending)
+    private async confirmedActions(value: CaptureRecord) {
+        const rows: CaptureActionPage['items'] = [];
+        for (let page = 1; page <= 8; page++) {
+            const result = await this.actions(page);
+            if (result.total !== value.serverReceipt!.confirmedCount || result.page !== page || (!result.items.length && rows.length < result.total))
+                throw new CaptureError('The complete capture changed during review.', 409);
+            rows.push(...result.items);
+            if (rows.length === result.total) break;
+        }
+        if (rows.length !== value.serverReceipt!.confirmedCount || new Set(rows.map(action => action.id)).size !== rows.length)
+            throw new CaptureError('The complete capture review could not be confirmed.', 409);
+        return rows;
+    }
+    async cancelRetake(expectedSessionId: unknown) {
+        const observed = await this.read();
+        if (!observed?.serverReceipt || observed.serverReceipt.id !== expectedSessionId || !observed.retake?.pending)
+            throw new CaptureError('Check the original pending retake before cancelling.', 409);
+        this.stopLocal();
+        return this.queue(async () => {
+            let value = await this.read();
+            if (!value?.serverReceipt || value.serverReceipt.id !== expectedSessionId || !value.retake?.pending || value.pendingAction || value.finish)
+                throw new CaptureError('Check retained screenshot bytes before cancelling this retake.', 409);
+            // An earlier queued arm may have completed after the first stop.
+            this.stopLocal();
+            value = await this.patch(value.createOperationId, record => { record.retake!.pending = null; record.localState = 'reviewing'; record.error = null; });
+            if (value.serverReceipt!.state === 'active') await this.transition(value, 'pause');
+            return this.state();
+        });
+    }
+    async chooseRetake(expectedSessionId: unknown, operationId: unknown, choice: unknown, replacement?: unknown) {
+        if (choice !== 'original' && choice !== 'candidate') throw new CaptureError('Choose the original or confirmed retake.', 422);
+        let fields: { instruction: string; altText: string; includeSourceLink?: boolean } | undefined;
+        if (choice === 'candidate') {
+            if (!replacement || typeof replacement !== 'object' || Array.isArray(replacement)) throw new CaptureError('Review the new instruction and image description.', 422);
+            const descriptors = Object.getOwnPropertyDescriptors(replacement), prototype = Object.getPrototypeOf(replacement);
+            if (prototype !== Object.prototype && prototype !== null || Reflect.ownKeys(replacement).some(key => typeof key !== 'string' || !['instruction', 'altText', 'includeSourceLink'].includes(key))
+                || !descriptors.instruction || !descriptors.altText || Object.values(descriptors).some(value => !value.enumerable || !('value' in value)))
+                throw new CaptureError('Review the exact retake fields.', 422);
+            fields = Object.fromEntries(Object.entries(descriptors).map(([key, value]) => [key, value.value])) as typeof fields;
+            if (![fields!.instruction, fields!.altText].every(value => typeof value === 'string' && value.length <= 1000 && !value.includes('\0'))
+                || Object.hasOwn(fields!, 'includeSourceLink') && typeof fields!.includeSourceLink !== 'boolean') throw new CaptureError('Enter the new instruction and image description.', 422);
+        } else if (replacement !== undefined) throw new CaptureError('Keep original does not change review fields.', 422);
+        return this.queue(async () => {
+            let value = await this.read();
+            const result = value?.retake?.results.find(result => result.operationId === operationId);
+            if (!value?.serverReceipt || value.serverReceipt.id !== expectedSessionId || !result || result.choice !== null || value.pendingAction || value.retake!.pending || value.finish || value.saved || value.redaction?.pending)
+                throw new CaptureError('Check the original unresolved retake before choosing.', 409);
+            if (value.scope.kind === 'demo' && fields && Object.hasOwn(fields, 'includeSourceLink')) throw new CaptureError('Demo retakes use their fresh Guide target.', 422);
+            value = await this.loadSession(value);
+            if (!['active', 'paused'].includes(value.serverReceipt!.state) || Date.parse(value.serverReceipt!.recoveryDeadline) <= Date.now()) throw new CaptureError('This Capture Session can no longer change its review.', 410);
+            const actions = await this.confirmedActions(value);
+            if (![result.sourceActionId, result.candidateActionId].every(id => actions.some(action => action.id === id))) throw new CaptureError('Both immutable retake actions must remain available.', 409);
+            await this.patch(value.createOperationId, record => {
+                const current = record.retake?.results.find(row => row.operationId === operationId);
+                if (!current || current.choice !== null || current.sourceActionId !== result.sourceActionId || current.candidateActionId !== result.candidateActionId || record.retake?.pending)
+                    throw new CaptureError('The retake choice changed before confirmation.', 409);
+                if (choice === 'candidate') {
+                    const index = record.retake!.review.actions.findIndex(action => action.actionId === current.sourceActionId);
+                    if (index < 0) throw new CaptureError('The original reviewed position is unavailable.', 409);
+                    // A new image cannot inherit annotations or a derivative of the old one.
+                    record.retake!.review.actions[index] = { actionId: current.candidateActionId, ...fields! };
+                    record.retake!.review.selectedActionId = current.candidateActionId;
+                }
+                current.choice = choice; record.localState = 'reviewing'; record.error = null;
+            });
+            return this.state();
+        });
+    }
+    async review() { const current = await this.read(); if (current?.redaction?.pending || current?.retake?.pending) throw new CaptureError('Check or cancel pending work before review.'); await this.pause(); const value = await this.read(); if (!value?.serverReceipt || value.pendingAction || value.finish || value.redaction?.pending)
         throw new CaptureError('Check the pending action before review.'); await this.patch(value.createOperationId, record => { record.localState = 'reviewing'; }); return this.state(); }
     async actions(page: unknown) {
         const value = await this.read();
@@ -392,7 +518,7 @@ export class CaptureController {
         return this.queue(async () => {
             let value = await this.read();
             if (!value?.serverReceipt || value.serverReceipt.id !== expectedSessionId || value.localState !== 'reviewing' || this.recording
-                || value.pendingAction || value.finish || value.saved || value.redaction?.pending)
+                || value.pendingAction || value.finish || value.saved || value.redaction?.pending || retakeWaiting(value))
                 throw new CaptureError('Resolve pending work and review the original capture before creating a redaction.', 409);
             value = await this.loadSession(value);
             if (!['active', 'paused'].includes(value.serverReceipt!.state) || Date.parse(value.serverReceipt!.recoveryDeadline) <= Date.now())
@@ -400,7 +526,7 @@ export class CaptureController {
             this.stopLocal();
             const pending = { operationId: crypto.randomUUID(), proposal: reviewed };
             value = await this.patch(value.createOperationId, record => {
-                if (record.serverReceipt?.id !== expectedSessionId || record.redaction?.pending || record.finish || record.pendingAction || record.saved || record.localState !== 'reviewing')
+                if (record.serverReceipt?.id !== expectedSessionId || record.redaction?.pending || record.finish || record.pendingAction || record.saved || retakeWaiting(record) || record.localState !== 'reviewing')
                     throw new CaptureError('The original capture review changed.', 409);
                 record.redaction = { pending, results: record.redaction?.results ?? [] }; record.error = null;
             });
@@ -481,7 +607,7 @@ export class CaptureController {
         if (value.scope.destination?.type === 'existing' && content.id !== value.scope.destination.contentId)
             throw new CaptureError('The Finish result does not belong to the original Draft.');
         return this.patch(value.createOperationId, record => { if (response.captureSession)
-            record.serverReceipt = receipt(record, response.captureSession); record.saved = { id: content.id, kind: record.scope.kind, title: content.title, portalPath: `/projects/${record.scope.projectId}?view=${record.scope.kind === 'document' ? 'documents' : 'demos'}&contentId=${content.id}` }; record.finish = null; record.pendingAction = null; delete record.redaction; record.localState = 'saved'; record.error = null; });
+            record.serverReceipt = receipt(record, response.captureSession); record.saved = { id: content.id, kind: record.scope.kind, title: content.title, portalPath: `/projects/${record.scope.projectId}?view=${record.scope.kind === 'document' ? 'documents' : 'demos'}&contentId=${content.id}` }; record.finish = null; record.pendingAction = null; delete record.redaction; delete record.retake; record.localState = 'saved'; record.error = null; });
     }
     async finish(proposal: CaptureFinishProposal) {
         // Runtime callers cannot revise nested marks while queued reads or device
@@ -494,6 +620,7 @@ export class CaptureController {
             throw new CaptureError('Review the exact capture Finish fields before submitting.', 422);
         return this.queue(async () => {
             let value = await this.read();
+            if (value && retakeWaiting(value)) throw new CaptureError('Check or choose the pending retake before Finish.');
             if (!value?.serverReceipt || value.pendingAction || value.finish || value.saved || value.redaction?.pending)
                 throw new CaptureError('Check pending work before Finish.');
             value = await this.loadSession(value);

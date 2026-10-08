@@ -2,6 +2,13 @@ import { expect, test } from "bun:test";
 import { fileURLToPath } from "node:url";
 const harness = fileURLToPath(new URL("./capture-controller-harness.ts", import.meta.url));
 const cases = {
+  'retake-choice-candidate': 'using Retake preserves reviewed position and edits, resets old image fields and rejects a repeated choice',
+  'retake-choice-original': 'keeping original hides candidate and retains original review fields',
+  'retake-lost-ack': 'Retake restart reconciles exact confirmed upload without another screenshot or upload',
+  'retake-one-shot': 'Retake persists its original review, captures once and requires explicit candidate choice',
+  'retake-restart': 'Retake arm survives restart without restoring recording authority',
+  'retake-cancel': 'cancelling a Retake arm preserves selected actions and submits no screenshot',
+  'retake-cancel-race': 'Retake Cancel during fresh page binding cannot leave recording enabled',
   'review-metadata': 'confirmed review copies exact event time, original viewport and click without aliasing',
   'invalid-review-time': 'confirmed review rejects missing, malformed and noncanonical captured timestamps',
   pause: "Pause stops heartbeat immediately while upload is stalled",

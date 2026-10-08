@@ -32,8 +32,9 @@ let binding!: PageBinding;
 let screenshots = 0, binds = 0;
 const enabled: boolean[] = [];
 let pixels: (() => Promise<string>) | null = null;
+let tabRead: (() => Promise<void>) | null = null;
 const browser = {
-  currentTab: async () => ({ id: 7, windowId: 9, url: snapshot.href, title: snapshot.title }),
+  currentTab: async () => { await tabRead?.(); return { id: 7, windowId: 9, url: snapshot.href, title: snapshot.title }; },
   bindCapturePage: async (tabId: number, windowId: number, nonce: string) => {
     // The actual page driver requires a cryptographically random32byte nonce.
     assert.match(nonce, /^[A-Za-z0-9_-]{43}$/);
@@ -103,7 +104,67 @@ const controller = new CaptureController(storage, transport, async () => structu
 await controller.start("document");
 assert.equal((await controller.state())?.status, "recording");
 
-if (scenario === "pause") {
+if (scenario.startsWith('retake-')) {
+  await controller.event(event(), sender());await controller.review();
+  const original={id:ids.action,assetId:ids.asset,sequence:1,instruction:'Click button',pageTitle:'Synthetic',sourceUrl:snapshot.href,viewport:{width:800,height:600},click:{x:.25,y:.75},capturedAt:time};
+  reviewPage={items:[original],total:1,totalAll:1,page:1,pageSize:25};
+  const review={title:'Reviewed title',summary:'Retained summary',actions:[{actionId:ids.action,instruction:'Edited original instruction',altText:'Original alt',includeSourceLink:false,annotations:[{id:ids.asset,type:'box' as const,x:.1,y:.2,width:.3,height:.2,label:'Old image mark'}],redactionOperationId:'11111111-1111-4111-8111-111111111111'}],excluded:[],selectedActionId:ids.action};
+  if(scenario==='retake-cancel-race') {
+    const entered=deferred<void>(),release=deferred<void>();
+    tabRead=async()=>{entered.resolve();await release.promise;};
+    const job=controller.armRetake(ids.session,ids.action,review);await entered.promise;
+    const cancel=controller.cancelRetake(ids.session);release.resolve();await job;await cancel;
+    assert.equal(controller.heartbeat(sender(),binding.nonce).recording,false,'Queued cancellation must stop fresh binding too');
+    assert.equal((await storage.read())!.retake!.pending,null);assert.equal(screenshots,1);
+  }else {
+  await controller.armRetake(ids.session,ids.action,review);
+  const armed=(await storage.read())!;
+  assert.deepEqual(armed.retake!.review,review);assert.equal(armed.retake!.pending!.sourceActionId,ids.action);
+  assert.equal(controller.heartbeat(sender(),binding.nonce).recording,true);
+  if(scenario==='retake-restart') {
+    const recovered=new CaptureController(storage,transport,async()=>scope,browser);
+    assert.equal((await recovered.state())!.status,'paused');
+    await assert.rejects(()=>recovered.resume(),/authority ended/);
+    assert.deepEqual((await storage.read())!.retake,armed.retake);assert.equal(screenshots,1);
+  }else if(scenario==='retake-cancel') {
+    await controller.cancelRetake(ids.session);
+    assert.equal(controller.heartbeat(sender(),binding.nonce).recording,false);
+    assert.equal((await storage.read())!.retake!.pending,null);
+    assert.deepEqual((await storage.read())!.retake!.review,review);assert.equal(screenshots,1);
+  }else {
+    const candidateId='01K6DECKBR89TE8WT9PS38EVK9';
+    let retakeUploads=0;
+    upload=async(path)=>{retakeUploads++;assert(path.endsWith(armed.retake!.pending!.operationId));server={...server,revision:server.revision+1,confirmedCount:2};savedAction={action:{...actionResult.action,id:candidateId},confirmedCount:2};if(scenario==='retake-lost-ack')throw new CaptureError('Synthetic lost Retake acknowledgement');return savedAction;};
+    if(scenario==='retake-lost-ack') await assert.rejects(()=>controller.event(event(),sender()),/Synthetic lost Retake acknowledgement/);
+    else await controller.event(event(),sender());
+    if(scenario==='retake-lost-ack') {
+      assert.equal((await storage.read())!.pendingAction!.operationId,armed.retake!.pending!.operationId);
+      const recovered=new CaptureController(storage,transport,async()=>scope,browser);
+      await recovered.check();assert.equal(retakeUploads,1);assert.equal(screenshots,2);
+      assert.equal((await recovered.state())!.canRetake,false);
+    }
+    const captured=(await storage.read())!;
+    assert.equal(controller.heartbeat(sender(),binding.nonce).recording,false);
+    assert.equal(captured.localState,'reviewing');assert.equal(captured.pendingAction,null);
+    assert.equal(captured.retake!.pending,null);assert.equal(captured.retake!.results[0]!.candidateActionId,candidateId);
+    assert.equal(captured.retake!.results[0]!.choice,null);
+    assert.deepEqual(captured.retake!.review.actions,review.actions);
+    await assert.rejects(()=>controller.finish({title:'Reviewed',summary:'',actions:review.actions}),/retake/i);
+    if(scenario==='retake-choice-candidate'||scenario==='retake-choice-original') {
+      reviewPage={items:[original,{...original,id:candidateId,sequence:2,viewport:{width:1024,height:768},click:{x:.6,y:.4}}],total:2,totalAll:2,page:1,pageSize:25};
+      const choice=scenario==='retake-choice-candidate'?'candidate':'original';
+      const fields=choice==='candidate'?{instruction:review.actions[0]!.instruction,altText:'',includeSourceLink:false}:undefined;
+      await controller.chooseRetake(ids.session,armed.retake!.pending!.operationId,choice,fields);
+      const selected=(await storage.read())!.retake!;
+      assert.equal(selected.results[0]!.choice,choice);
+      assert.equal(selected.review.title,review.title);assert.equal(selected.review.summary,review.summary);
+      assert.deepEqual(selected.review.actions,choice==='candidate'?[{actionId:candidateId,...fields!}]:review.actions);
+      assert.equal(selected.review.selectedActionId,choice==='candidate'?candidateId:ids.action);
+      await assert.rejects(()=>controller.chooseRetake(ids.session,armed.retake!.pending!.operationId,choice,fields),/unresolved retake/);
+    }
+  }
+  }
+} else if (scenario === "pause") {
   const entered = deferred<void>(), release = deferred<unknown>();
   upload = async () => { entered.resolve(); return release.promise; };
   const pending = controller.event(event(), sender()); await entered.promise;

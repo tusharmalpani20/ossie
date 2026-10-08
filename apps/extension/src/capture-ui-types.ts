@@ -1,5 +1,5 @@
 import type { CaptureDestination, DocumentAnnotation } from '@ossie/shared';
-import type { CaptureRedactionRecovery } from './capture-types';
+import type { CaptureRedactionRecovery, CaptureRetakeRecovery } from './capture-types';
 
 /** Safe controller responses; no credentials or authenticated URLs reach the UI. */
 export type CaptureKind = "document" | "demo";
@@ -35,6 +35,9 @@ export type CaptureSnapshot = {
   pending: boolean;
   finishUnknown: boolean;
   redaction?: CaptureRedactionRecovery;
+  retake?: CaptureRetakeRecovery;
+  /** Availability is ephemeral; no stored tab identity establishes authority. */
+  canRetake?: boolean;
   error: string | null;
   shortcut: string | null;
   saved: {
