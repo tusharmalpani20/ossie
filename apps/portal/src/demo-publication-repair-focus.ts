@@ -11,8 +11,14 @@ export function demoPublicationRepairTarget(issue: DemoPublicationReviewIssue): 
     return document.getElementById(`demo-label-${kind}-${overlayId ?? screenId ?? ''}-${location.field}`);
   }
   if (location.field === 'point' && overlayId) return document.getElementById('demo-guide-x');
-  if (location.field === 'image') return Array.from(document.querySelectorAll<HTMLButtonElement>('.demo-draft-editor button'))
-    .find(button => button.textContent?.trim() === 'Replace screenshot') ?? null;
+  if (location.field === 'image') {
+    const direct = Array.from(document.querySelectorAll<HTMLButtonElement>('.demo-draft-editor button'))
+      .find(button => button.textContent?.trim() === 'Replace screenshot' && !button.disabled && button.getClientRects().length);
+    // Fresh Publish checks can reject an original while the stage still shows
+    // its loaded image. Replacement then lives in the selected Screen menu.
+    const menu = document.querySelector<HTMLButtonElement>('.demo-stage-actions [data-demo-screen-actions]');
+    return direct ?? (menu && !menu.disabled ? menu : null);
+  }
   if (location.field === 'destination' && overlayId) return document.querySelector<HTMLElement>('.demo-guide-destination-fields [role="radio"], #demo-destination-url');
   return null;
 }

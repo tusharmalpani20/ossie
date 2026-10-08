@@ -28,7 +28,8 @@ export function DemoStageActionsMenu({ screen, chapter, screenshot, unavailable,
     if (value) handingOff.current = false;
     setOpen(value && !unavailable);
   }}>
-    <MenuTrigger ref={trigger} disabled={unavailable} render={<Button variant="neutral" />} aria-label={label}>
+    <MenuTrigger ref={trigger} disabled={unavailable} render={<Button variant="neutral" />} aria-label={label}
+      data-demo-screen-actions={screen ? true : undefined}>
       <Ellipsis aria-hidden="true" />{label}
     </MenuTrigger>
     <MenuContent aria-label={label} align="end" finalFocus={() => unavailable || handingOff.current ? false : trigger.current}>
