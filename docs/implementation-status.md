@@ -1,5 +1,18 @@
 # Implemented behavior
 
+[Slice154](../plans/154-real-capture-capacity.md) fixes capture recovery focus
+hidden by sticky actions (`95c2c0e`) and verifies real media-full capture recovery
+(`f3454b4`). Native1/148 proves whole-button focus survives resize before Tab at
+380/320 widths, plus actual ENOSPC503 retention and same-UUID201/replay200 with
+exactly one action/asset and conserved protected content/media. Failed reservations
+are cleaned. HTTP10/186, controller/storage45/434, bounded retake Review1/4 and
+final required check36168 pass. Root inspected actual output against Doop and
+independently confirmed exact cleanup/main72/latest072/lease0. This mounts actual
+CaptureControls/content CSS; full Popup/SidePanel composition, installed Chrome
+permissions/storage/acquisition/restart, physical disks/export temp capacity,
+mixed Crop and complete design/device/theme/accessibility/release remain. Small
+commits are local; the whole goal stays active.
+
 [Slice153](../plans/153-real-media-capacity.md) verifies real media-full upload
 recovery in `0648263`, without a production change. An isolated 8MiB tmpfs reaches
 kernel ENOSPC and zero available blocks; native App Check/Retry recovers the same

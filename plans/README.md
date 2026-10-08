@@ -1,5 +1,15 @@
 # Plans
 
+[Plan154](154-real-capture-capacity.md) fixes sticky capture actions hiding
+recovery focus (`95c2c0e`) and verifies actual capture media-full recovery
+(`f3454b4`). Native1/148 proves whole-button visibility before post-resize Tab,
+ENOSPC503 retention and same-UUID201/replay200 with exact durable accounting.
+HTTP10/186, pure45/434, bounded retake Review1/4 and required check36168 pass.
+Root inspected actual desktop/narrow states against Doop and independently
+confirmed cleanup/main72/latest072/lease0. Full extension composition/installed
+capture/restart, physical disks/export temp storage, mixed Crop and complete
+design/device/theme/accessibility/release remain; goal active, local commits.
+
 [Plan153](153-real-media-capacity.md) verifies real bounded media-full upload
 recovery (`0648263`). Native1/72 proves ENOSPC, guarded Check/Retry with the same
 UUID, exactly one saved asset and unchanged protected media/publications. Media
