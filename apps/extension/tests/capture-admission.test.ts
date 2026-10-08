@@ -37,3 +37,16 @@ test('ownership lasts through persistence and network work, and rejection releas
   wait.resolve(); await expect(winning).rejects.toThrow('write failed');
   expect(await admission.workflowStart(async () => 'new')).toBe('new');
 });
+test('aborted storage reads release only their own reservation and never resume retired work', async () => {
+  const oldRead = deferred(), newRead = deferred(), abort = new AbortController();
+  let reads = 0, oldCalls = 0, newCalls = 0;
+  const admission = new CaptureAdmission({ workflowRecord: async () => null,
+    stepScreenshotRecord: async () => { await (++reads === 1 ? oldRead.promise : newRead.promise); return null; } });
+  const old = admission.workflowStart(async () => { oldCalls++; }, abort.signal);
+  abort.abort(); await expect(old).rejects.toMatchObject({ status: 408 });
+  const current = admission.workflowStart(async () => { newCalls++; });
+  oldRead.resolve(); await Promise.resolve(); await Promise.resolve();
+  await expect(admission.workflowStart(async () => 'unexpected')).rejects.toMatchObject({ status: 409 });
+  expect(oldCalls).toBe(0); expect(newCalls).toBe(0);
+  newRead.resolve(); await current; expect(newCalls).toBe(1);
+});
