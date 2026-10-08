@@ -1,3 +1,4 @@
+import { DocumentEditorHeader } from "./DocumentEditorHeader";
 import { DocumentEditorCanvas } from "./DocumentEditorCanvas";
 import { DocumentEditorDraftFields } from "./DocumentEditorDraftFields";
 import { DocumentEditorInspector } from "./DocumentEditorInspector";
@@ -432,44 +433,84 @@ function DocumentDraftEditor({
   if (publication.reader) return publication.reader;
   return (
     <section className="draft-editor document-draft-editor">
-      <div className="collection-heading">
-        <div>
-          <Button variant="neutral" disabled={unresolved || publication.blocked} onClick={onBack}>
-            Back to saved Draft
-          </Button>
-          {onDelete && <ContentDeleteButton kind="document" disabled={deleteDisabled}
-            boundary={collaboration.boundary} ready={() => deleteReady.current && !(source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) && !screenshotFlow.isPreparing() && !collaboration.hasUnconfirmedChanges()}
-            onDelete={onDelete} />}
-          {onDuplicate && <Button variant="neutral" disabled={deleteDisabled || (source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals())} onClick={event => {
-            collaboration.boundary();
-            if (deleteReady.current && !(source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) && !screenshotFlow.isPreparing() && !collaboration.hasUnconfirmedChanges()) onDuplicate(event.currentTarget);
-          }}>Duplicate saved Document</Button>}
-          <h1 ref={heading} tabIndex={-1}>
-            {receipt.content.kind === "document" ? "Edit Document" : "Edit Draft labels"}
-          </h1>
-          <p>
-            Private Working Draft ·{" "}
-            {receipt.content.kind === "document" ? "Document" : "Demo"}
-          </p>
-          {onHistory && (
-            <Button variant="neutral" disabled={publication.blocked || metadata.pending || cover.pending || icon.pending} onClick={() => { if (!metadata.hasProposals() && !cover.hasProposals() && !icon.hasProposals()) onHistory(); }}>
-              Document history
+      <DocumentEditorHeader title={documentDraft?.title ?? receipt.draft.title} heading={heading}
+        status={<div className="draft-editor-status document-save-status" role="status" aria-live="polite">
+          <strong>{status}</strong>
+          {(!collaboration.connected || collaboration.error) && !collaboration.stale &&
+            <Button variant="neutral" onClick={event => { retryFocus.current = document.activeElement === event.currentTarget ? retryScope : null; collaboration.retry(); }}>Reconnect &amp; check</Button>}
+        </div>}
+        presence={<div className="draft-editor-presence">
+          <span>
+            {collaboration.presence.length
+              ? collaboration.presence
+                .map(
+                  (person) =>
+                    `${person.name}${person.field ? (person.field.startsWith("body:") ? " · editing a body" : " · editing a label") : " · here"}`,
+                )
+                .join("; ")
+              : collaboration.connected && collaboration.synced
+                ? "No other editors connected"
+                : "Presence unavailable until connected"}
+          </span>
+          <div>
+            <Button
+              variant="neutral"
+              disabled={
+                moving ||
+                !ready ||
+                collaboration.stale ||
+                !collaboration.undo ||
+                Object.keys(proposals).length > 0 || source.pending || metadata.pending || cover.pending || icon.pending
+              }
+              onClick={() => {
+                if (source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) return;
+                setHistoryDirection("undo");
+                void collaboration.runHistory("undo");
+              }}
+            >
+              Undo
             </Button>
-          )}
-          {publication.toolbar}
-        </div>
-      </div>
+            <Button
+              variant="neutral"
+              disabled={
+                moving ||
+                !ready ||
+                collaboration.stale ||
+                !collaboration.redo ||
+                Object.keys(proposals).length > 0 || source.pending || metadata.pending || cover.pending || icon.pending
+              }
+              onClick={() => {
+                if (source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) return;
+                setHistoryDirection("redo");
+                void collaboration.runHistory("redo");
+              }}
+            >
+              Redo
+            </Button>
+          </div>
+          <small>
+            Your Undo: {collaboration.undo}/100 grouped actions. Only your edits;
+            held in this browser's memory.
+          </small>
+        </div>}>
+        <Button variant="neutral" disabled={unresolved || publication.blocked} onClick={onBack}>
+          Back to saved Draft
+        </Button>
+        {onDelete && <ContentDeleteButton kind="document" disabled={deleteDisabled}
+          boundary={collaboration.boundary} ready={() => deleteReady.current && !(source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) && !screenshotFlow.isPreparing() && !collaboration.hasUnconfirmedChanges()}
+          onDelete={onDelete} />}
+        {onDuplicate && <Button variant="neutral" disabled={deleteDisabled || (source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals())} onClick={event => {
+          collaboration.boundary();
+          if (deleteReady.current && !(source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) && !screenshotFlow.isPreparing() && !collaboration.hasUnconfirmedChanges()) onDuplicate(event.currentTarget);
+        }}>Duplicate saved Document</Button>}
+        {onHistory && (
+          <Button variant="neutral" disabled={publication.blocked || metadata.pending || cover.pending || icon.pending} onClick={() => { if (!metadata.hasProposals() && !cover.hasProposals() && !icon.hasProposals()) onHistory(); }}>
+            Document history
+          </Button>
+        )}
+        {publication.toolbar}
+      </DocumentEditorHeader>
       {publication.dialog}
-      <p className="content-note">
-        {receipt.content.kind === "document"
-          ? "Write your Document and edit its titles and screenshot descriptions."
-          : "Edit Draft titles, summary and screenshot descriptions."}
-      </p>
-      <div className="draft-editor-status document-save-status" role="status" aria-live="polite">
-        <strong>{status}</strong>
-        {(!collaboration.connected || collaboration.error) && !collaboration.stale &&
-          <Button variant="neutral" onClick={event => { retryFocus.current = document.activeElement === event.currentTarget ? retryScope : null; collaboration.retry(); }}>Reconnect &amp; check</Button>}
-      </div>
       {collaboration.gif.unknown && ((!gifCreation.isOpen && !gifDeletion.isOpen && !(blockDuplication.isOpen && blockDuplication.kind === "gif")) || collaboration.stale) && (
         <Button variant="neutral" disabled={collaboration.gif.pending} onClick={() => void collaboration.checkGif()}>Check GIF change status</Button>
       )}
@@ -643,60 +684,6 @@ function DocumentDraftEditor({
           do not reload before saving.
         </p>
       )}
-      <div className="draft-editor-presence">
-        <span>
-          {collaboration.presence.length
-            ? collaboration.presence
-              .map(
-                (person) =>
-                  `${person.name}${person.field ? (person.field.startsWith("body:") ? " · editing a body" : " · editing a label") : " · here"}`,
-              )
-              .join("; ")
-            : collaboration.connected && collaboration.synced
-              ? "No other editors connected"
-              : "Presence unavailable until connected"}
-        </span>
-        <div>
-          <Button
-            variant="neutral"
-            disabled={
-              moving ||
-              !ready ||
-              collaboration.stale ||
-              !collaboration.undo ||
-              Object.keys(proposals).length > 0 || source.pending || metadata.pending || cover.pending || icon.pending
-            }
-            onClick={() => {
-              if (source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) return;
-              setHistoryDirection("undo");
-              void collaboration.runHistory("undo");
-            }}
-          >
-            Undo
-          </Button>
-          <Button
-            variant="neutral"
-            disabled={
-              moving ||
-              !ready ||
-              collaboration.stale ||
-              !collaboration.redo ||
-              Object.keys(proposals).length > 0 || source.pending || metadata.pending || cover.pending || icon.pending
-            }
-            onClick={() => {
-              if (source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) return;
-              setHistoryDirection("redo");
-              void collaboration.runHistory("redo");
-            }}
-          >
-            Redo
-          </Button>
-        </div>
-        <small>
-          Your Undo: {collaboration.undo}/100 grouped actions. Only your edits;
-          held in this browser's memory.
-        </small>
-      </div>
       {source.pending && <div className="draft-editor-status" role="status">
         <p>You have unapplied source links. Apply them in their Step, or discard them before leaving or starting another action.</p>
         <Button variant="neutral" onClick={source.discard}>Discard unapplied source links</Button>

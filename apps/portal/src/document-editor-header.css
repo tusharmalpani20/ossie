@@ -1,0 +1,18 @@
+.document-editor-header { display: grid; gap: 12px; min-width: 0; }
+.document-editor-header-main { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 24px; min-width: 0; }
+.document-editor-header-identity { flex: 1 1 240px; min-width: 0; }
+.document-editor-header-identity h1 { margin: 0; font-size: 28px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.document-editor-header-identity p { color: var(--muted-ink); font-size: 13px; }
+.document-editor-header-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.document-editor-header .document-publication-editor-actions { margin-block: 0; min-width: 0; gap: 8px; }
+.document-editor-header button { white-space: normal; height: auto; min-height: 44px; max-width: 100%; }
+.document-editor-header-context { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 24px; min-width: 0; }
+.document-editor-header .document-save-status { padding: 0; gap: 8px; font-size: 13px; border: 0; background: transparent; }
+.document-editor-header .draft-editor-presence { flex: 1 1 320px; min-width: 0; padding: 0; gap: 8px; border: 0; background: transparent; }
+.document-editor-header .draft-editor-presence > span { font-size: 12px; overflow-wrap: anywhere; }
+.document-editor-header .draft-editor-presence small { font-size: 12px; }
+@media (max-width: 1049px) {
+  .document-editor-header-identity { flex-basis: 100%; }
+  .document-editor-header-identity h1 { font-size: 24px; }
+  .document-editor-header .draft-editor-presence > div { margin-left: auto; }
+}
