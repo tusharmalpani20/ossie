@@ -8,7 +8,7 @@ test('explicit prepare and stored review accept only independently checked scope
  const calls:string[]=[],raw=reply();const client=new CaptureEditorReviewClient(connection(),()=>{},async action=>{calls.push(action);return raw;});
  await client.read('captureEditorPrepare');expect(calls).toEqual(['captureEditorPrepare']);expect(client.view.checked?.hint).toEqual(raw.hint);
  raw.hint.destination.expectedRevision=10;expect(client.view.checked?.hint.destination.expectedRevision).toBe(9);
- const checked=client.view.checked!;checked.hint.destination.placement.nextBlockId=id(7);expect(client.view.checked?.hint.destination.placement.nextBlockId).toBeNull();
+ const checked=client.view.checked!;if(checked.hint.destination.kind!=='document')throw new Error('Document expected');checked.hint.destination.placement.nextBlockId=id(7);const owned=client.view.checked!;if(owned.hint.destination.kind!=='document')throw new Error('Document expected');expect(owned.hint.destination.placement.nextBlockId).toBeNull();
  await client.read('captureEditorReview');expect(client.view.checked).toBeNull();expect(client.view.error).not.toBe('');client.dispose();
 });
 test('absent preparation never starts capture; malformed or foreign replies withhold checked destination',async()=>{
@@ -28,4 +28,15 @@ test('fresh permission denial removes checked labels and requests connection ref
  let deny=false,lost=0;const client=new CaptureEditorReviewClient(connection(),()=>{},async()=>{if(deny)throw Object.assign(new Error('private server diagnostics'),{status:403});return reply();},undefined,()=>{lost++;});
  await client.read('captureEditorPrepare');expect(client.view.checked).not.toBeNull();deny=true;
  await client.read('captureEditorReview');expect(client.view.checked).toBeNull();expect(lost).toBe(1);expect(client.view.error).not.toContain('private server diagnostics');client.dispose();
+});
+
+const demoReply=()=>({hint:{...reply().hint,destination:{...reply().hint.destination,kind:'demo',placement:{chapterId:id(6),previousScreenId:null,nextScreenId:null}}},review:{...reply().review,content:{...reply().review.content,kind:'demo'},gap:{...reply().review.gap,kind:'demo'}}});
+test('editor review is bound to the chosen kind; neither kind converts a foreign proposal',async()=>{
+ for(const kind of ['document','demo'] as const){
+  const matching=kind==='demo'?demoReply():reply(),foreign=kind==='demo'?reply():demoReply();
+  let value:unknown=matching;
+  const client=new CaptureEditorReviewClient(connection(),()=>{},async()=>value,undefined,undefined,kind);
+  await client.read('captureEditorPrepare');expect(client.view.checked?.hint.destination.kind).toBe(kind);
+  value=foreign;await client.read('captureEditorReview');expect(client.view.checked).toBeNull();expect(client.view.error).not.toBe('');client.dispose();
+ }
 });

@@ -187,7 +187,9 @@ async function prepareRuntime(bytes: Uint8Array) {
       return [{frameId:0,documentId:'observed-editor-document157',result:structuredClone(observed)}];
     }
   }),review:hint=>{
-    const d=hint.destination,p=d.placement;
+    const d=hint.destination;
+    if(d.kind!=='document')throw new Error('Document-only fixture received a different kind');
+    const p=d.placement;
     const query=new URLSearchParams({kind:d.kind,generation:String(d.expectedGeneration),revision:String(d.expectedRevision),
       parentId:p.sectionId,previousId:p.previousBlockId??'',nextId:p.nextBlockId??''});
     return extension(`/api/extension/projects/${project}/capture-destinations/${d.contentId}/review?${query}`);

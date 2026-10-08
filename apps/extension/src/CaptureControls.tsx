@@ -732,7 +732,7 @@ export function CaptureControls({
               <fieldset className="capture-destination-mode" disabled={busy || uncertain}>
                 <legend>{dialog === "demo" ? "Demo" : "Document"} destination</legend>
                 <RadioGroup value={destinationMode} onValueChange={value => {
-                  if (value !== "new" && value !== "existing" && !(value === "editor" && dialog === "document")) return;
+                  if (value !== "new" && value !== "existing" && value !== "editor") return;
                   if (startGuard.current.context !== startContext || startGuard.current.binding !== startContext || startGuard.current.dialog !== dialog) return;
                   checkedStartNow.current = null; setCheckedStart(null);
                   startGuard.current.mode = value;
@@ -740,13 +740,13 @@ export function CaptureControls({
                 }}>
                   <label><RadioGroupItem value="new" />New {dialog === "demo" ? "Demo" : "Document"}</label>
                   <label><RadioGroupItem value="existing" />Existing {dialog === "demo" ? "Demo" : "Document"}</label>
-                  {dialog === "document" && <label><RadioGroupItem value="editor" />Position from editor</label>}
+                  <label><RadioGroupItem value="editor" />Position from editor</label>
                 </RadioGroup>
               </fieldset>
-              {destinationMode === "editor" && dialog === "document" && connection && <CaptureEditorDestination connection={connection} disabled={busy || uncertain} onAuthorityLost={() => callbacks.current.onRefreshConnection()} onChecked={destination => {
-                if (startGuard.current.context !== startContext || startGuard.current.binding !== startContext || startGuard.current.dialog !== "document" || startGuard.current.mode !== "editor") return;
+              {destinationMode === "editor" && connection && <CaptureEditorDestination kind={dialog} connection={connection} disabled={busy || uncertain} onAuthorityLost={() => callbacks.current.onRefreshConnection()} onChecked={destination => {
+                if (startGuard.current.context !== startContext || startGuard.current.binding !== startContext || startGuard.current.dialog !== dialog || startGuard.current.mode !== "editor") return;
                 let checked: typeof checkedStart = null;
-                try { const value = destination && validateCaptureDestination(destination); if (value?.type === "existing" && value.kind === "document") checked = { context: startContext, kind: "document", destination: value }; } catch { /* Unchecked page data cannot enable Start. */ }
+                try { const value = destination && validateCaptureDestination(destination); if (value?.type === "existing" && value.kind === dialog) checked = { context: startContext, kind: dialog, destination: value }; } catch { /* Unchecked page data cannot enable Start. */ }
                 checkedStartNow.current = checked; setCheckedStart(checked);
               }} />}
               {destinationMode === "existing" && connection && <CaptureExistingDestinationChooser kind={dialog} connection={connection} disabled={busy || uncertain} onAuthorityLost={() => callbacks.current.onRefreshConnection()} onChecked={destination => {

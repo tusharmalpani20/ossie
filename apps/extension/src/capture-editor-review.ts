@@ -1,9 +1,9 @@
-import {validateCaptureEditorHint,validateCaptureDestinationReview,type CaptureEditorHint,type CaptureDestinationReview} from '@ossie/shared';
+import {validateAnyCaptureEditorHint,validateCaptureDestinationReview,type AnyCaptureEditorHint,type CaptureDestinationReview} from '@ossie/shared';
 import { request } from './runtime-client';
 import { connectionStatus } from './extension-types';
 import type { ConnectionState } from './extension-types';
 import { normalizeInstanceOrigin } from './instance-origin';
-export type CheckedEditorCapture={hint:CaptureEditorHint;review:CaptureDestinationReview};
+export type CheckedEditorCapture={hint:AnyCaptureEditorHint;review:CaptureDestinationReview};
 export type CaptureEditorReviewView={loading:boolean;error:string;checked:CheckedEditorCapture|null};
 const schedule=(expire:()=>void)=>{const timer=setTimeout(expire,20000);return()=>clearTimeout(timer);};
 const invalid=()=>new Error('The editor position could not be confirmed. Check it again from the original editor.');
@@ -15,7 +15,7 @@ export class CaptureEditorReviewClient {
  private cancel:(()=>void)|null=null;
  private connection:ConnectionState;
  constructor(connection:ConnectionState,private changed:()=>void,private transport:(action:string)=>Promise<unknown>=request,
-  private deadline:(expire:()=>void)=>()=>void=schedule,private authorityLost:()=>void=()=>{}){this.connection=structuredClone(connection);}
+  private deadline:(expire:()=>void)=>()=>void=schedule,private authorityLost:()=>void=()=>{},private kind:'document'|'demo'='document'){this.connection=structuredClone(connection);}
  private usable(){
   const c=this.connection,id=/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/;
   try{return this.active&&!!c.instance&&c.instance.capture&&c.instance.protocolMajor===1&&!!c.user&&!!c.organization&&!!c.project
@@ -38,9 +38,9 @@ export class CaptureEditorReviewClient {
     if(!raw||typeof raw!=='object'||Object.getPrototypeOf(raw)!==Object.prototype
      ||Reflect.ownKeys(raw).length!==2||!['hint','review'].every(key=>Object.hasOwn(Object.getOwnPropertyDescriptor(raw,key)??{},'value')))throw invalid();
     const row=raw as Record<string,unknown>,c=this.connection;
-    const hint=validateCaptureEditorHint(row.hint,{origin:c.instance!.origin,projectId:c.project!.id});
+    const hint=validateAnyCaptureEditorHint(row.hint,{origin:c.instance!.origin,projectId:c.project!.id});
     const review=hint&&validateCaptureDestinationReview(row.review,{projectId:c.project!.id,destination:hint.destination});
-    if(!hint||!review)throw invalid();checked={hint,review};
+    if(!hint||hint.destination.kind!==this.kind||!review)throw invalid();checked={hint,review};
    }
    this.state={loading:false,error:'',checked};
   }catch(failure){
