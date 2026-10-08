@@ -15,7 +15,7 @@ type Resource="documents"|"demos"|"media"|"links"|"members"|"settings"|"analytic
 type View={key:string;status:"ready";data:OverviewReceipt}|{key:string;status:"loading"|"failed"|"denied"};
 const totals=[{key:"documents",label:"Documents",view:"documents"},{key:"demos",label:"Demos",view:"demos"},{key:"mediaAssets",label:"Media Assets",view:"media"},{key:"activeLinks",label:"Active sharing Links",view:"links"}] as const;
 export function ProjectOverview({project,actorUserId,onBack,onAccessLost,onView,onOpenContent}:{
- project:Project;actorUserId:string;onBack:()=>void;onAccessLost:()=>void;onView:(view:Resource)=>void;onOpenContent:(content:{id:string;kind:"document"|"demo"})=>void;
+ project:Project;actorUserId:string;onBack:()=>void;onAccessLost:()=>void;onView:(view:Resource)=>void;onOpenContent:(content:{id:string;kind:"document"|"demo"},edit?:boolean)=>void;
 }) {
  // Pending creation belongs to this actor/Project; a role refresh preserves its original attempt.
  const ownerKey=JSON.stringify([actorUserId,project.organizationId,project.id]);
@@ -88,7 +88,7 @@ export function ProjectOverview({project,actorUserId,onBack,onAccessLost,onView,
   {(createScope===ownerKey||recovering)&&<ContentCreate key={ownerKey} projectId={project.id} kind="document" storageKey={storageKey} finalFocus={finalFocus}
    onClose={()=>{if(currentOwner.current===ownerKey)setCreateScope(null);}}
    onBusy={value=>{if(currentOwner.current!==ownerKey)return;blocked.current=value;setBusyState({key:ownerKey,value});}}
-   onCreated={content=>{if(currentOwner.current!==ownerKey)return;blocked.current=false;setBusyState({key:ownerKey,value:false});setCreateScope(null);refresh();callbacks.current.onOpenContent(content);}}
+   onCreated={content=>{if(currentOwner.current!==ownerKey)return;blocked.current=false;setBusyState({key:ownerKey,value:false});setCreateScope(null);refresh();callbacks.current.onOpenContent(content,true);}}
    onAccessLost={()=>{if(currentOwner.current===ownerKey)callbacks.current.onAccessLost();}}/>}
   <Dialog open={captureScope===ownerKey} onOpenChange={open=>{if(!open)setCaptureScope(null);}}><DialogContent finalFocus={()=>captureButton.current?.isConnected?captureButton.current:heading.current}><DialogTitle>Capture a workflow with the extension</DialogTitle><DialogDescription>Recording starts in the Ossie extension. This dialog does not start capture or change its destination.</DialogDescription><ol className="project-overview-capture-steps"><li>Open the Ossie extension and connect to this instance: <strong>{location.origin}</strong>.</li><li>Sign in independently in the extension, then select the Organization that owns <strong>{project.name}</strong> and this Project.</li><li>Choose Document or Demo, review the destination, and select Start capture.</li><li>Accepted screenshots upload immediately to this Project's Media Library. Pause before sensitive pages; Finish opens review before creating the Draft.</li></ol><DialogFooter><Button onClick={()=>setCaptureScope(null)}>Done</Button></DialogFooter></DialogContent></Dialog>
  </section>;

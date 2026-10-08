@@ -370,10 +370,17 @@ export function ProjectScreen({
     );
   return <ProjectOverview project={project} actorUserId={actorUserId} onBack={onBack}
     onAccessLost={lifecycleAccessLost} onView={view => detailRoute(view)}
-    onOpenContent={selected => {
+    onOpenContent={(selected, edit = false) => {
       const next = new URLSearchParams(detailParams);
       next.set("view", selected.kind === "document" ? "documents" : "demos");
       next.set("contentId", selected.id);
+      next.delete(selected.kind === "document" ? "documentsStatus" : "demosStatus");
+      // A new selection must not inherit a previous Draft's inspection mode.
+      next.delete("contentEdit");
+      next.delete("demoPreview");
+      for (const name of [...next.keys()])
+        if (name.startsWith("history")) next.delete(name);
+      if (edit) next.set("contentEdit", "1");
       navigate(`/projects/${id}?${next}`);
     }} />;
 

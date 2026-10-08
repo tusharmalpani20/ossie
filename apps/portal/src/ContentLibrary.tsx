@@ -297,7 +297,7 @@ export function ContentLibrary({
     blocked.current = false;
     setBusy(false);
     setCreateOpen(false);
-    update({ contentId: content.id, [`${prefix}Status`]: null });
+    update({ contentId: content.id, contentEdit: 1, [`${prefix}Status`]: null });
     setRetry((value) => value + 1);
   }
   function openCreate(event: React.MouseEvent<HTMLButtonElement>) {
