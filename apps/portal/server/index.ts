@@ -10,6 +10,7 @@ import { portalShellHeaders } from "./portal-shell-headers";
 import { databaseReadinessProbe, readinessResponse } from "./readiness-response";
 import { fontNoticeResponse } from "./font-notice-response";
 import { dataNoticeResponse } from "./data-notice-response";
+import { mediaReadinessProbe } from "./media-readiness";
 import { startupConfiguration, startupPort } from "./startup-config";
 
 const port = startupPort(Bun.env.PORT);
@@ -24,6 +25,7 @@ if (db && storage) { await verifyMediaStorage(db, storage); startProjectMaintena
 const collaboration = db ? await createCollaboration(db, config.publicOrigin, storage || undefined) : null;
 const api = db ? createApi(db, config.publicOrigin, storage || undefined, collaboration) : null;
 const readinessProbe = db ? databaseReadinessProbe(() => db`SELECT 1`) : null;
+const mediaProbe = storage ? mediaReadinessProbe(storage) : undefined;
 const server = Bun.serve({
   port,
   maxRequestBodySize: Math.max(storage ? storage.maxFileBytes + CAPTURE_TRANSPORT_ALLOWANCE : 0, FINISH_BODY_BYTES),
@@ -33,7 +35,7 @@ const server = Bun.serve({
     "/api/ready": () => readinessResponse(readinessProbe, portalIndexPath, async signal => {
       if (!collaboration) throw new Error("Draft collaboration is temporarily unavailable.");
       await collaboration.checkReadiness(signal);
-    }),
+    }, mediaProbe),
     "/assets/*": { dir: `${distPath}/assets` },
     "/brand/*": { dir: `${distPath}/brand` },
     "/font-licenses/*": (request) => fontNoticeResponse(request, `${distPath}/font-licenses`),

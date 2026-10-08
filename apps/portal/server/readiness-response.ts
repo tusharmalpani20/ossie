@@ -28,13 +28,13 @@ export function databaseReadinessProbe(start: () => ReadinessQuery) {
   };
 }
 
-/** Service readiness: reachable SQL, current collaboration ownership and a served shell. */
+/** Service readiness: reachable SQL, current collaboration ownership, private media and a served shell. */
 export async function readinessResponse(databaseProbe: ((signal: AbortSignal) => Promise<unknown>) | null, portalIndex: string,
-  collaborationProbe?: (signal: AbortSignal) => Promise<unknown>) {
+  collaborationProbe?: (signal: AbortSignal) => Promise<unknown>, mediaProbe?: (signal: AbortSignal) => Promise<unknown>) {
   if (!databaseProbe) return Response.json({ status: "missing_database_config" }, { status: 503 });
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let stage: "database_unavailable" | "collaboration_unavailable" = "database_unavailable";
+  let stage: "database_unavailable" | "collaboration_unavailable" | "media_storage_unavailable" = "database_unavailable";
   try {
     await Promise.race([
       Promise.resolve().then(async () => {
@@ -43,6 +43,11 @@ export async function readinessResponse(databaseProbe: ((signal: AbortSignal) =>
         if (collaborationProbe) {
           stage = "collaboration_unavailable";
           await collaborationProbe(controller.signal);
+          controller.signal.throwIfAborted();
+        }
+        if (mediaProbe) {
+          stage = "media_storage_unavailable";
+          await mediaProbe(controller.signal);
           controller.signal.throwIfAborted();
         }
       }),
