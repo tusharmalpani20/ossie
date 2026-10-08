@@ -2,7 +2,7 @@ import { DraftEditorHeader } from "./DraftEditorHeader";
 import { useDraftTitleFocus } from "./useDraftTitleFocus";
 import { DocumentEditorCanvas } from "./DocumentEditorCanvas";
 import { DocumentEditorDraftFields } from "./DocumentEditorDraftFields";
-import { DocumentEditorInspector } from "./DocumentEditorInspector";
+import { DraftEditorInspector } from "./DraftEditorInspector";
 import { DocumentInsertionMenu } from "./DocumentInsertionMenu";
 import { DraftCaptureBatchHistoryStatus } from "./DraftCaptureBatchHistoryStatus";
 import { useDraftBlockDuplication } from "./useDraftBlockDuplication";
@@ -791,7 +791,7 @@ function DocumentDraftEditor({
             renderInsertion={anchor => <DocumentInsertionMenu key={`${actorUserId}:${receipt.content.id}:${receipt.content.generation}:${collaboration.getMetadata()?.roomIdentity ?? "unavailable"}`} anchor={anchor} disabled={insertionDisabled || stagedDialog || publication.overlayOpen || publication.blocked}
               name={anchor.previousBlockId ? `after ${all.find(group => group.id === anchor.previousBlockId)?.title ?? "this block"}` : `at start of ${documentDraft.sections.find(section => section.id === anchor.sectionId)?.title ?? "this Section"}`}
               onText={addText} onGif={openGif} onDivider={openDivider} onHeader={openHeader} onStep={openStep} onCallout={openCallout} />} />}
-          <DocumentEditorInspector title={active?.id === "draft" ? "Draft details" : selectedStep ? "Step details" : selectedBlock ? `${documentBlockKindName(selectedBlock.type)} details` : "Section details"}
+          <DraftEditorInspector title={active?.id === "draft" ? "Draft details" : selectedStep ? "Step details" : selectedBlock ? `${documentBlockKindName(selectedBlock.type)} details` : "Section details"}
             open={inspectorOpen} onOpenChange={setInspectorOpen} trigger={inspectorTrigger} focusMetadata={active?.id === "draft" && metadata.pending} focusCreatedTitle={createdTitle === active?.id}
             suspended={stagedDialog || publication.overlayOpen || screenshotFlow.preparing || lifecycleOpen} connectionNotice={!collaboration.connected || collaboration.error ? status : undefined}>
             {ready && active?.id === "draft" && <DraftCoverEditor saved={collaboration.getCover()} cover={cover} projectId={receipt.content.projectId} contentLanguage={documentDraft?.locale} disabled={sourceDisabled || source.pending || metadata.pending || icon.pending || !collaboration.sourceReady} onFailure={mediaFailure} />}
@@ -885,7 +885,7 @@ function DocumentDraftEditor({
               onApply={clear => !sourceDisabled && !cover.pending && !icon.pending && collaboration.sourceReady && source.apply(selectedStep.id, clear)} onReset={() => source.reset(selectedStep.id)} />}
             {active && selectedStep && <DraftLabelFields fields={active.fields.filter(field => field.path.field !== "title")} proposals={proposals} errors={errors}
               disabled={collaboration.stale || moving} getValue={collaboration.getLabelValue} focus={collaboration.focus} edit={edit} />}
-          </DocumentEditorInspector>
+          </DraftEditorInspector>
         </div>
       )}
       {calloutCreation.dialog}

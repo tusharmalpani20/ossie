@@ -3,8 +3,9 @@ import { Button } from "@ossie/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@ossie/ui/components/dialog";
 import "./document-editor-inspector.css";
 
-/** Only controlled fields move between desktop and the sheet; live prose stays in the canvas. */
-export function DocumentEditorInspector({ title, children, open, suspended, onOpenChange, trigger, focusMetadata = false, focusCreatedTitle = false, connectionNotice }: {
+/** A single details view uses the surface's breakpoint and focus handoff. */
+export function DraftEditorInspector({ kind = "document", title, children, open, suspended, onOpenChange, trigger, focusMetadata = false, focusCreatedTitle = false, connectionNotice, initialFocus, keepMounted = false, interactionActive = false }: {
+  kind?: "document" | "demo";
   title: string;
   children: ReactNode;
   open: boolean;
@@ -14,28 +15,41 @@ export function DocumentEditorInspector({ title, children, open, suspended, onOp
   focusMetadata?: boolean;
   focusCreatedTitle?: boolean;
   connectionNotice?: string;
+  initialFocus?: () => HTMLElement | null;
+  keepMounted?: boolean;
+  interactionActive?: boolean;
 }) {
-  const [narrow, setNarrow] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 1049px)").matches);
+  const query = kind === "demo" ? "(max-width: 700px)" : "(max-width: 1049px)";
+  const [desiredNarrow, setDesiredNarrow] = useState(() => typeof window !== "undefined" && window.matchMedia(query).matches);
+  const [narrow, setNarrow] = useState(desiredNarrow);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    const media = window.matchMedia("(max-width: 1049px)");
-    const change = () => setNarrow(media.matches);
+    const media = window.matchMedia(query);
+    const change = () => setDesiredNarrow(media.matches);
     change(); media.addEventListener("change", change);
     return () => media.removeEventListener("change", change);
-  }, []);
-  if (!narrow) return <aside className="document-editor-inspector workspace-card" aria-label="Selected block details">
+  }, [query]);
+  useEffect(() => {
+    // Preserve the single editor's local Link selection and composition view
+    // until its interaction finishes. Actual scope disposal still unmounts us.
+    if (!interactionActive) setNarrow(desiredNarrow);
+  }, [desiredNarrow, interactionActive]);
+  if (!narrow) return <aside className={`document-editor-inspector workspace-card${kind === "demo" ? " demo-inspector" : ""}`} aria-label={kind === "demo" ? "Selected Demo details" : "Selected block details"}>
     <h2>{title}</h2>{children}
   </aside>;
   return <Dialog open={open && !suspended} onOpenChange={onOpenChange}>
-    <DialogContent className="document-editor-inspector document-editor-inspector-sheet"
+    <DialogContent className="document-editor-inspector document-editor-inspector-sheet" keepMounted={keepMounted}
+      role={open && !suspended ? "dialog" : undefined}
       initialFocus={() => {
+        const requested = initialFocus?.();
+        if (requested?.isConnected) return requested;
         // Creation hooks can run before the sheet portal attaches. Hand off
         // confirmed title focus at Dialog's actual mounted focus boundary.
         const selector = focusMetadata ? 'input[id$="-locale"]' : focusCreatedTitle ? 'input[id$="-title"]' : null;
         return selector ? document.querySelector<HTMLInputElement>(`.document-editor-inspector ${selector}`) ?? heading.current : heading.current;
       }}
       finalFocus={() => {
-        const target = document.getElementById("draft-selected-heading") ?? trigger.current;
+        const target = document.getElementById(kind === "demo" ? "demo-selected-heading" : "draft-selected-heading") ?? trigger.current;
         // Dialog restores focus without scrolling; the selected card may be
         // below the viewport after editing a taller canvas header.
         target?.scrollIntoView({ block: "center" });
