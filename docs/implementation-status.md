@@ -1161,3 +1161,13 @@ write-free Discard and the earlier duplication/repair/access-loss regressions.
 Focused20/112 and required workspace checks pass; owned cleanup and independent
 main72/latest072/lease0 pass. Full three-column/narrow inspector composition,
 broader themes/zoom/touch, Crop, installed-extension and release work remain.
+
+Plan127 groups existing Document header/History/publication actions with narrow
+wrapping and shows Reconnect only for disconnected/error state. Real native Enter
+recovery exposed BODY focus loss; a current-scope body-only focus restore fixes it
+without stealing focus from another control. Final affected1/56 and required
+workspace checks pass; earlier broad5/290 precedes that bounded focus addition.
+Root inspected actual desktop/narrow and service interruption/recovery renders;
+exact cleanup/main72/latest072/lease0 pass. Header composition is improved, while
+Doop title/status navigation, overflow, canvas and narrow inspector sheet remain
+separate. Pending-edit outage, wider devices/races and full release remain.

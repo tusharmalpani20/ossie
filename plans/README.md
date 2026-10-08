@@ -514,3 +514,9 @@ details, retains local proposals across block selection and provides guarded
 Review/Discard with native focus. Root4/236 actual editor regression, focused20/112
 and workspace checks pass. Exact cleanup/main72/lease0 pass. Broader canvas/
 inspector design and full application integration/release remain unfinished.
+
+[Plan127](127-compact-document-header.md) groups existing Document header/actions
+and hides healthy Reconnect. Real native keyboard recovery exposed and fixed
+BODY focus loss; final affected1/56 and workspace checks pass, with earlier broad
+5/290 editor regression. Root inspected desktop/narrow/recovery renders; exact
+cleanup/main72/lease0 pass. Full Doop canvas/inspector and application work remain.

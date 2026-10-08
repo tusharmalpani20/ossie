@@ -251,3 +251,12 @@ keyboard focus were inspected against selected-Step Doop composition. Required
 workspace checks and owned cleanup/main72/latest072/lease0 pass. This establishes
 placement, not the full canvas/inspector design, wider races/device acceptance
 or supported release. It does not justify an overall completion percentage.
+
+Plan127 locally commits compact Document header/actions and healthy-state Retry
+removal in3f16028. Real service shutdown/native Retry/recovery preserves all saved
+rows/media. Keyboard acceptance reproduced and fixed focus falling to BODY when
+Retry disappears. Final affected1/56 plus required workspace checks pass; broad
+5/290 editor regression is earlier evidence before the focus addition. Actual
+desktop/narrow/recovery renders and owned cleanup/main72/latest072/lease0 pass.
+This is bounded header progress, not full Doop canvas/inspector or release
+completion. No overall percentage or remote delivery is established.
