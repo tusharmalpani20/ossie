@@ -2,7 +2,8 @@ import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { resolve, join } from 'node:path';
 import { mkdtemp, rm, rename, readFile } from 'node:fs/promises';
 import sharp from 'sharp';
-import { buildCaptureDraft, decodeDraft } from '@ossie/shared';
+import * as Y from 'yjs';
+import { buildCaptureDraft, decodeDraft, createDemoChapter, createId, moveDemoScreen, demoScreenPlacement } from '@ossie/shared';
 import { createContent } from './content-store';
 import type { Session } from './core';
 import { createHttpFixture } from './http-test-fixture';
@@ -75,7 +76,11 @@ async function selectScreen(width: number) {
     const line = (await browser('snapshot', '-i', '-s', scope)).split('\n').find(line => line.includes('button "Screen ')), ref = line?.match(/\bref=(\w+)/)?.[1];
     if (!ref)
         throw Error('Actual captured Screen outline control is unavailable');
-    await browser('click', `@${ref}`);
+    // Thumbnail failure inserts a sibling Retry and changes virtual row heights.
+    // Resolve the native selection only after its real center is unobscured.
+    await browser('wait','--fn', `Array.from(document.querySelectorAll('${scope} button')).some(button=>{const r=button.getBoundingClientRect();return button.getAttribute('aria-label')==='Screen 1: Captured Screen134'&&!button.disabled&&r.width>0&&document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('button')===button})`);
+    await browser('snapshot','-i','-s',scope);
+    await browser('find','role','button','click','--name','Screen 1: Captured Screen134','--exact');
     if (width < 700) await closeDetails();
 }
 beforeAll(async () => {
@@ -160,15 +165,31 @@ afterAll(async () => {
     }
     console.info('Closed native134 fixture', JSON.stringify({ schema: fixture?.schema, root, evidence }));
 });
-async function setup(label: string) {
+async function setup(label: string, twoChapters = false) {
     const actor = await fixture.signup(label), org = await fixture.organization(actor.client, label), project = (await fixture.request(`/api/organizations/${org}/projects`, actor.client, { name: label, slug: label })).data.project.id as string;
     const auth = (await fixture.db `SELECT s.id::text,user_id::text,u.name,u.email,active_organization_id::text FROM sessions s JOIN users u ON u.id=s.user_id WHERE user_id=${actor.userId} AND kind='portal'`)[0] as Session;
     const bytes = await sharp({ create: { width: 80, height: 48, channels: 4, background: 'purple' } }).png().toBuffer();
     const upload = await fetch(`${server.url.origin}/api/projects/${project}/media/uploads/${crypto.randomUUID()}?filename=synthetic134.png`, { method: 'POST', headers: { cookie: actor.client.cookie, origin: server.url.origin, 'content-type': 'image/png' }, body: bytes });
     expect(upload.status).toBe(201);
     const asset = (await upload.json()).asset.id as string, path = join(root, (await fixture.db `SELECT original_key FROM media_assets WHERE id=${asset}`)[0].original_key);
-    const created = await fixture.db.begin(tx => createContent(tx, auth, { id: project, organizationId: org }, buildCaptureDraft('demo', 'Controlled Demo134', 'Saved summary', [{ assetId: asset, width: 80, height: 48, instruction: 'Captured Screen134', altText: 'Private captured image134', sourceUrl: null, click: { x: .2, y: .3 } }]), 'capture', [asset]));
-    return { actor, project, id: created.content.id as string, asset, path, bytes };
+    let bootstrap = buildCaptureDraft('demo', 'Controlled Demo134', 'Saved summary', [
+        { assetId: asset, width: 80, height: 48, instruction: 'Captured Screen134', altText: 'Private captured image134', sourceUrl: null, click: { x: .2, y: .3 } },
+        ...(twoChapters ? [{ assetId: asset, width: 80, height: 48, instruction: 'Later Screen142 with a deliberately long title for narrow navigation', altText: 'Second private image142', sourceUrl: null, click: { x: .4, y: .5 } }] : [])
+    ]);
+    if (twoChapters) {
+        // Seed canonical ordering before the saved fixture exists; native tests
+        // below verify navigation, not authoring Chapter/Screen move commands.
+        const doc = new Y.Doc(); Y.applyUpdate(doc, bootstrap.state);
+        const draft = decodeDraft(bootstrap.state);
+        if (draft.kind !== 'demo') throw Error('Expected Demo seed');
+        const chapter = createId(), second = draft.chapters[0]!.screens[1]!;
+        createDemoChapter(doc, chapter, { title: 'Later Chapter142' }, { previousChapterId: draft.chapters[0]!.id, nextChapterId: null }, {});
+        moveDemoScreen(doc, { screenId: second.id, from: demoScreenPlacement(draft, second.id), to: { chapterId: chapter, previousScreenId: null, nextScreenId: null } }, {});
+        const state = Y.encodeStateAsUpdate(doc); bootstrap = { state, canonical: decodeDraft(state) }; doc.destroy();
+    }
+    const created = await fixture.db.begin(tx => createContent(tx, auth, { id: project, organizationId: org }, bootstrap, 'capture', [asset]));
+    const thumbnail = join(root, (await fixture.db `SELECT thumbnail_key FROM media_assets WHERE id=${asset}`)[0].thumbnail_key);
+    return { actor, org, project, id: created.content.id as string, asset, path, bytes, thumbnail, thumbnailBytes: await readFile(thumbnail) };
 }
 async function pin(s: Awaited<ReturnType<typeof setup>>) {
     return {
@@ -426,3 +447,116 @@ nativeTest('cached Demo image Publication Fix reaches Screen actions when the sa
         }
     }
 }, 60000);
+
+nativeTest('Demo numbered Screen outline loads its protected thumbnail at desktop and both narrow widths', async () => {
+    const s = await setup('demo-outline142', true), before = await pin(s);
+    try {
+        for (const width of [1280, 390, 320]) {
+            await open(s, width);
+            await browser('wait', '--fn', "document.querySelector('.demo-screen-image img')?.naturalWidth===80");
+            if (width < 700) await click('Choose Chapter & Screen');
+            const scope = width < 700 ? '[role=dialog]' : '.demo-outline';
+            expect(await evaluate(`!!document.querySelector('${scope} img[src*="${s.asset}/thumbnail"]')`)).toBe(true);
+            await browser('wait', '--fn', `document.querySelector('${scope} img[src*="${s.asset}/thumbnail"]')?.naturalWidth===80`);
+            const preview = await evaluate(`(() => {const image=document.querySelector('${scope} img[src*="${s.asset}/thumbnail"]');return {alt:image.alt,referrer:image.referrerPolicy,loading:image.loading,source:image.getAttribute('src'),rect:image.getBoundingClientRect().toJSON(),name:image.closest('button').getAttribute('aria-label')||image.closest('button').textContent.trim()}})()`);
+            expect(preview.alt).toBe(''); expect(preview.referrer).toBe('no-referrer'); expect(preview.loading).toBe('lazy');
+            expect(preview.name).toBe('Screen 1: Captured Screen134');
+            expect(preview.rect.width > 0 && preview.rect.height > 0).toBe(true);
+            const rows = await evaluate(`Array.from(document.querySelectorAll('${scope} [data-demo-outline-screen]')).map(row=>({name:row.querySelector('button').getAttribute('aria-label'),number:row.querySelector('.demo-outline-screen-number').textContent,current:row.getAttribute('data-current-screen'),width:row.getBoundingClientRect().width}))`);
+            expect(rows.map((row: {name:string})=>row.name)).toEqual(['Screen 1: Captured Screen134', 'Screen 2: Later Screen142 with a deliberately long title for narrow navigation']);
+            expect(rows.map((row: {number:string})=>row.number)).toEqual(['1','2']);
+            expect(rows.every((row: {width:number})=>row.width<=width)).toBe(true);
+            await browser('focus', `${scope} [data-demo-outline-screen] button`);
+            await browser('press', 'End'); await browser('press', 'ArrowUp');
+            await browser('wait', '--fn', "document.activeElement?.getAttribute('aria-label')==='Screen 2: Later Screen142 with a deliberately long title for narrow navigation'");
+            await browser('press', 'Enter');
+            if (width < 700) await closeDetails();
+            await browser('wait', '--fn', "document.querySelector('#demo-selected-heading')?.textContent.includes('Later Screen142')");
+            expect(await pin(s)).toEqual(before);
+            if (width < 700) await click('Choose Chapter & Screen');
+            await browser('focus', `${scope} [data-demo-outline-screen] button`);
+            await browser('press','End'); await browser('press','Enter');
+            if(width<700){await closeDetails();await click('Choose Chapter & Screen');}
+            const context=await evaluate(`(() => {const row=document.querySelector('${scope} [data-demo-outline-screen][data-current-screen="true"]');return {screen:row?.querySelector('button').getAttribute('aria-label'),screenActive:row?.querySelector('button').getAttribute('aria-current'),overlayActive:!!document.querySelector('${scope} button[aria-current="true"]')}})()`);
+            expect(context).toEqual({screen:'Screen 2: Later Screen142 with a deliberately long title for narrow navigation',screenActive:null,overlayActive:true});
+            await Bun.write(`${evidence}/outline142-${width}-preview.json`, JSON.stringify(preview, null, 2));
+            await browser('screenshot', `${evidence}/outline142-${width}.png`);
+            if (width < 700) await browser('press', 'Escape');
+        }
+        expect(await readFile(s.path)).toEqual(s.bytes);
+    } catch (error) { await failure(); throw error; }
+}, 45000);
+
+nativeTest('Demo missing thumbnail retains healthy original and explicit keyboard Retry while real Member denial clears private context', async () => {
+    for (const width of [1280, 390, 320]) {
+        const s = await setup(`thumbnail-recovery142-${width}`), before = await pin(s), hidden = `${s.thumbnail}.owned142`;
+        let missing = false;
+        try {
+            await rename(s.thumbnail, hidden); missing = true;
+            const start = reads.length;
+            await open(s, width);
+            await browser('wait', '--fn', "document.querySelector('.demo-screen-image img')?.naturalWidth===80");
+            if (width < 700) await click('Choose Chapter & Screen');
+            const scope = width < 700 ? '[role=dialog]' : '.demo-outline';
+            const retry = 'Retry thumbnail for Captured Screen134';
+            await browser('wait', '--fn', `Array.from(document.querySelectorAll('button')).some(button=>button.getAttribute('aria-label')==='${retry}'&&!button.disabled)`);
+            await wait(() => reads.slice(start).some(read=>read.path.includes(`${s.asset}/thumbnail`) && read.status>=400), 'real missing thumbnail delivery');
+            await wait(() => reads.slice(start).some(read=>read.path===`/api/contents/${s.id}` && read.status===200), 'permitted authority read');
+            expect(await evaluate(`(() => {const row=document.querySelector('${scope} [data-demo-outline-screen]');return row.querySelector('button').contains(row.querySelector('.demo-outline-screen-error button'))})()`)).toBe(false);
+            expect(await pin(s)).toEqual(before);
+            await browser('screenshot', `${evidence}/thumbnail142-failed-${width}.png`);
+            await rename(hidden, s.thumbnail); missing = false;
+            await browser('focus', `[aria-label="${retry}"]`); await browser('press', 'Enter');
+            await browser('wait', '--fn', `document.querySelector('${scope} [data-demo-outline-screen] img')?.naturalWidth===80`);
+            expect(await evaluate("document.activeElement?.getAttribute('aria-label')")).toBe('Screen 1: Captured Screen134');
+            await browser('screenshot', `${evidence}/thumbnail142-recovered-${width}.png`);
+            expect(await pin(s)).toEqual(before);
+            if (width < 700) await browser('press','Escape');
+        } catch (error) { await failure(); throw error; }
+        finally {
+            if (missing) await rename(hidden, s.thumbnail);
+            expect(await readFile(s.path)).toEqual(s.bytes);
+            expect(await readFile(s.thumbnail)).toEqual(s.thumbnailBytes);
+        }
+    }
+    // A separate real Project Member fixture tests server authority; the old
+    // delayed-response test remains explicitly controlled transport acceptance.
+    const s = await setup('thumbnail-member142'), member = await fixture.signup('thumbnail-member142-reader');
+    await fixture.db `INSERT INTO organization_memberships(organization_id,user_id,role) VALUES(${s.org},${member.userId},'member')`;
+    expect((await fixture.request(`/api/projects/${s.project}/members`,s.actor.client,{userId:member.userId})).status).toBe(200);
+    const before = await pin(s), projectAudits = await fixture.db `SELECT * FROM audit_events WHERE target_id=${s.project} ORDER BY id`;
+    const hidden = `${s.thumbnail}.member142`; let missing = false;
+    try {
+        await rename(s.thumbnail,hidden); missing = true;
+        await open({...s,actor:member},390); await click('Choose Chapter & Screen');
+        await browser('wait','--fn',"!!document.querySelector('[aria-label=\"Retry thumbnail for Captured Screen134\"]:not(:disabled)')");
+        await rename(hidden,s.thumbnail); missing = false;
+        const start = reads.length;
+        expect((await fixture.request(`/api/projects/${s.project}/members/${member.userId}/remove`,s.actor.client,{})).status).toBe(200);
+        let nativeRetry = false;
+        if (await evaluate("!!document.querySelector('[aria-label=\"Retry thumbnail for Captured Screen134\"]:not(:disabled)')")) {
+            try { await click('Retry thumbnail for Captured Screen134'); nativeRetry = true; }
+            catch(error) { if (!await evaluate('window.media134Denied===true')) throw error; }
+        }
+        await browser('wait','--text','Project unavailable');
+        const denied = await fetch(`${server.url.origin}/api/projects/${s.project}/media/${s.asset}/thumbnail`,{headers:{cookie:member.client.cookie}});
+        expect(denied.status).toBe(404); await denied.arrayBuffer();
+        expect((await fixture.request(`/api/contents/${s.id}`,member.client)).status).toBe(404);
+        expect(await evaluate("!document.querySelector('.demo-draft-editor,[role=dialog],img,input,textarea,[contenteditable=true]')&&!['Controlled Demo134','Saved summary','Captured Screen134','Private captured image134'].some(value=>document.body.innerText.includes(value))")).toBe(true);
+        console.info('Actual Member142 disposal',JSON.stringify({nativeRetry,reads:reads.slice(start)}));
+        await browser('screenshot',`${evidence}/thumbnail142-member-cleared-390.png`);
+        const after = await pin(s);
+        // Real membership removal advances Project revision; no Content/media
+        // write is attributable to thumbnail navigation or access disposal.
+        expect(after.project.revision).toBe(before.project.revision+1);
+        const {revision: oldRevision,updated_at: oldUpdated,...oldProject}=before.project;
+        const {revision: newRevision,updated_at: newUpdated,...newProject}=after.project;
+        expect(newProject).toEqual(oldProject);
+        expect({...after,project:before.project}).toEqual(before);
+        expect(await fixture.db `SELECT user_id FROM project_memberships WHERE project_id=${s.project} AND user_id=${member.userId}`).toHaveLength(0);
+        const audited = await fixture.db `SELECT * FROM audit_events WHERE target_id=${s.project} ORDER BY id`;
+        expect(audited.slice(0,-1)).toEqual(projectAudits);
+        expect(audited.at(-1)).toMatchObject({operation:'project.member.removed',actor_id:s.actor.userId});
+    } catch(error) { await failure(); throw error; }
+    finally { if(missing)await rename(hidden,s.thumbnail); expect(await readFile(s.path)).toEqual(s.bytes); expect(await readFile(s.thumbnail)).toEqual(s.thumbnailBytes); }
+}, 90000);
