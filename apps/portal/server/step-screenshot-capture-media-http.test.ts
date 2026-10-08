@@ -321,6 +321,10 @@ async function confirmedAttachment(scope: Scope, color: string) {
     projectId: scope.projectId, organizationId: scope.organizationId, origin: fixture.origin });
   return { target, captureOperationId, assetId: captured.data.operation.assetId as string, operation: captured.data.operation, bytes };
 }
+function attachmentReturnPath(scope: Scope, captureOperationId: string) {
+  return `/api/contents/${scope.contentId}/steps/${scope.stepId}/screenshot-capture-attachment`
+    + `?generation=1&projectId=${scope.projectId}&captureOperationId=${captureOperationId}`;
+}
 function attachmentReviewPath(scope: Scope, assetId: string, captureOperationId?: string) {
   return `/api/contents/${scope.contentId}/steps/${scope.stepId}/attachment-review?generation=1&attachmentAssetId=${assetId}`
     + (captureOperationId ? `&captureOperationId=${captureOperationId}` : '');
@@ -427,6 +431,8 @@ test('own target away/back refuses capture-only review and new Attach while ordi
   const fresh = await prepare(scope); expect(fresh.baselineDigest).toBe(captured.target.baselineDigest);
   expect(BigInt(fresh.causalSequence)).toBeGreaterThan(BigInt(captured.target.causalSequence));
   const before = await pins(scope);
+  const refusedReturn = await request(attachmentReturnPath(scope, captured.captureOperationId), scope.actor.client);
+  expect(refusedReturn.status).toBe(409); expect(refusedReturn.data).not.toHaveProperty('attachmentAssetId');
   const refusedReview = await request(attachmentReviewPath(scope, captured.assetId, captured.captureOperationId), scope.actor.client);
   expect(refusedReview.status).toBe(409); expect(refusedReview.data).not.toHaveProperty('attachment');
   const refusedAttach = await request(attachmentPath(scope, crypto.randomUUID()), scope.actor.client, proposal);
@@ -442,4 +448,62 @@ test('own target away/back refuses capture-only review and new Attach while ordi
   step.assetId = captured.assetId; step.altText = ordinary.altText; delete step.decorative;
   expect(canonicalDocument(scope)).toEqual(expected);
   attachmentChanges(scope, before, await pins(scope), captured.assetId); await originalBytes(scope);
+});
+
+
+test('cookie screenshot return mapping is read-only, original actor scoped and unavailable after receipt tombstoning', async () => {
+  const scope = await setup('step-capture160-return');
+  const captured = await confirmedAttachment(scope, '#286eae');
+  const peer = await fixture.signup('step-capture160-return-peer');
+  const invitation = await fixture.invite(scope.actor.client, scope.organizationId);
+  expect((await fixture.request(`/api/invitations/${invitation.token}/accept`, peer.client, {})).status).toBe(200);
+  expect((await fixture.request(`/api/projects/${scope.projectId}/members`, scope.actor.client, { userId: peer.userId })).status).toBe(200);
+  const before = await pins(scope), path = attachmentReturnPath(scope, captured.captureOperationId);
+  const mapped = await request(path, scope.actor.client);
+  expect(mapped.status).toBe(200);
+  expect(mapped.data).toEqual({ attachmentAssetId: captured.assetId, captureOperationId: captured.captureOperationId });
+  expect(mapped.headers.get('cache-control')).toBe('no-store');
+  expect(mapped.headers.get('x-content-type-options')).toBe('nosniff');
+  expect(mapped.headers.get('referrer-policy')).toBe('no-referrer');
+  expect(await pins(scope)).toEqual(before);
+  // Feed the returned identifiers into the real existing031 review, not a claimed asset from the page.
+  const proposal = await reviewedAttachment(scope, mapped.data.attachmentAssetId, mapped.data.captureOperationId);
+  expect(proposal.attachmentAssetId).toBe(captured.assetId);
+  expect(proposal.captureOperationId).toBe(captured.captureOperationId);
+  // The peer really has current access to the same empty Step, but cannot resolve another actor's UUID.
+  const peerTarget = await request(`/api/contents/${scope.contentId}/steps/${scope.stepId}/screenshot-capture-target?generation=1&projectId=${scope.projectId}`, peer.client);
+  expect(peerTarget.status).toBe(200);
+  expect(peerTarget.data.target).toEqual(captured.target);
+  const refusedPeer = await request(path, peer.client);
+  expect(refusedPeer.status).toBe(409); expect(refusedPeer.data).not.toHaveProperty('attachmentAssetId');
+  const denied = [
+    [path.replace(`projectId=${scope.projectId}`, `projectId=${scope.organizationId}`), 404],
+    [path.replace(`/steps/${scope.stepId}/`, `/steps/${scope.assetId}/`), 404],
+    [path.replace(`/contents/${scope.contentId}/`, `/contents/${scope.organizationId}/`), 404],
+    [path.replace('generation=1', 'generation=2'), 409],
+    [attachmentReturnPath(scope, crypto.randomUUID()), 409],
+    [path + '&attachmentAssetId=' + captured.assetId, 422],
+    [path + '&generation=1', 422],
+  ] as const;
+  for (const [url, status] of denied) {
+    const result = await request(url, scope.actor.client);
+    expect(result.status).toBe(status); expect(result.data).not.toHaveProperty('attachmentAssetId');
+  }
+  expect((await request(path)).status).toBe(401);
+  expect((await bearer(path, scope.credential)).status).toBe(401);
+  expect((await request(path, scope.actor.client, {})).status).toBe(405);
+  expect(await pins(scope)).toEqual(before);
+  await originalBytes(scope);
+  // This receipt creates no usage reference. Explicit unused-asset deletion must strip it,
+  // and a Return lookup cannot resurrect the deleted asset or attachment target.
+  const asset = (await fixture.db`SELECT revision FROM media_assets WHERE id=${captured.assetId}`)[0]!;
+  expect((await request(`/api/projects/${scope.projectId}/media/${captured.assetId}/delete`, scope.actor.client, { revision: asset.revision })).status).toBe(200);
+  const afterDelete = await pins(scope);
+  const receipt = (await fixture.db`SELECT * FROM step_screenshot_capture_operations WHERE actor_id=${scope.actor.userId} AND operation_id=${captured.captureOperationId}::uuid`)[0]!;
+  expect(receipt.project_id).toBeNull(); expect(receipt.asset_id).toBeNull();
+  const removed = await request(path, scope.actor.client);
+  expect(removed.status).toBe(410); expect(removed.data).not.toHaveProperty('attachmentAssetId');
+  expect(await pins(scope)).toEqual(afterDelete);
+  expect((await fixture.db`SELECT * FROM step_screenshot_capture_operations WHERE actor_id=${scope.actor.userId} AND operation_id=${captured.captureOperationId}::uuid`)[0]).toEqual(receipt);
+  await originalBytes(scope);
 });

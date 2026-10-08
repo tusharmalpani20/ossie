@@ -43,6 +43,7 @@ import { documentReplacementHistoryRoutes } from "./document-replacement-history
 import { documentAnnotationHistoryRoutes } from "./document-annotation-history-routes";
 import { documentAttachmentRoutes } from "./document-attachment-routes";
 import { stepScreenshotCaptureTargetRoutes, type StepScreenshotCaptureTargetService } from './step-screenshot-capture-target-routes';
+import { stepScreenshotCaptureReturnRoutes, type StepScreenshotCaptureReturnService } from './step-screenshot-capture-return-routes';
 import { documentRemovalRoutes } from "./document-removal-routes";
 import { documentReplacementRoutes } from "./document-replacement-routes";
 import { documentRedactionRoutes } from "./document-redaction-routes";
@@ -75,7 +76,7 @@ function cookie(request: Request, credential: string, clear = false, publicOrigi
   const secure = new URL(publicOrigin || request.url).protocol === "https:";
   return `${cookieName}=${credential}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${clear ? 0 : 2592000}${secure ? "; Secure" : ""}`;
 }
-export function createApi(db: SQL, publicOrigin?: string, storageOptions?: MediaStorageOptions, documentMoves?: (DocumentMoveService & Partial<ContentLifecycleService> & Partial<ContentRecoveryService> & Partial<ContentDuplicateService> & Partial<CaptureBatchService> & Partial<CaptureFinishService> & Partial<StepScreenshotCaptureTargetService>) | null) {
+export function createApi(db: SQL, publicOrigin?: string, storageOptions?: MediaStorageOptions, documentMoves?: (DocumentMoveService & Partial<ContentLifecycleService> & Partial<ContentRecoveryService> & Partial<ContentDuplicateService> & Partial<CaptureBatchService> & Partial<CaptureFinishService> & Partial<StepScreenshotCaptureTargetService> & Partial<StepScreenshotCaptureReturnService>) | null) {
   const configuredOrigin = publicOrigin ? new URL(publicOrigin).origin : undefined;
   const storage = mediaStorageConfig(storageOptions);
   async function state(auth: Session | null, queryDb: SQL | TransactionSQL = db) {
@@ -189,6 +190,8 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
       if(annotationHistoryResponse)return annotationHistoryResponse;
       const screenshotCaptureTargetResponse = await stepScreenshotCaptureTargetRoutes(request, auth, documentMoves);
       if (screenshotCaptureTargetResponse) return screenshotCaptureTargetResponse;
+      const screenshotCaptureReturnResponse = await stepScreenshotCaptureReturnRoutes(request, auth, documentMoves);
+      if (screenshotCaptureReturnResponse) return screenshotCaptureReturnResponse;
       const attachmentResponse = await documentAttachmentRoutes(request,auth,documentMoves,configuredOrigin);
       if(attachmentResponse)return attachmentResponse;
       const removalResponse = await documentRemovalRoutes(request,auth,documentMoves,configuredOrigin);

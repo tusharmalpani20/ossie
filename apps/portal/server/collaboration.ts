@@ -1,5 +1,6 @@
 import { validateCaptureDestination, type CaptureBatchProposal } from '@ossie/shared';
 import { prepareStepScreenshotCaptureTarget } from './step-screenshot-capture-target';
+import { prepareStepScreenshotCaptureAttachment } from './step-screenshot-capture-return';
 import { captureReadNotAborted } from './capture-destination-source';
 import { commitExistingCaptureFinish } from './capture-existing-finish';
 import { captureBatchProposal, commitCaptureBatchOperation, readCaptureBatchOperation, readCaptureBatchSource } from './capture-batch-operations';
@@ -741,6 +742,15 @@ export async function createCollaboration(db: SQL, origin?: string, storageOptio
       return inRoom(`draft:${contentId}:${generation}`, () => {
         captureReadNotAborted(signal);
         return prepareStepScreenshotCaptureTarget(db, auth, projectId, contentId, generation, stepId, async () => {
+          captureReadNotAborted(signal); await lease!.check(); captureReadNotAborted(signal);
+        });
+      });
+    },
+    prepareStepScreenshotCaptureAttachment(auth: Session, projectId: string, contentId: string, generation: number, stepId: string, captureOperationId: string, signal: AbortSignal) {
+      captureReadNotAborted(signal);
+      return inRoom(`draft:${contentId}:${generation}`, () => {
+        captureReadNotAborted(signal);
+        return prepareStepScreenshotCaptureAttachment(db, auth, projectId, contentId, generation, stepId, captureOperationId, origin, async () => {
           captureReadNotAborted(signal); await lease!.check(); captureReadNotAborted(signal);
         });
       });
