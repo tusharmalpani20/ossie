@@ -5,9 +5,9 @@ import { fitDemoCtaButton } from "./demo-cta-layout";
 import "./demo-cta-button.css";
 
 /** Source rectangle stays intact; only the rendered button fits the current stage. */
-export function DemoCtaButton({ cta, disabled, selected, onSelect, onActivate, externalUrl }: {
+export function DemoCtaButton({ cta, disabled, selected, onSelect, onInspect, onActivate, externalUrl }: {
   cta: DemoCta; disabled?: boolean; selected?: boolean;
-  onSelect?: () => void; onActivate?: () => void; externalUrl?: string | null;
+  onSelect?: () => void; onInspect?: () => void; onActivate?: () => void; externalUrl?: string | null;
 }) {
   const anchor=useRef<HTMLDivElement>(null),label=useRef<HTMLSpanElement>(null);
   const [fit,setFit]=useState<ReturnType<typeof fitDemoCtaButton>|null>(null);
@@ -40,7 +40,7 @@ export function DemoCtaButton({ cta, disabled, selected, onSelect, onActivate, e
     <Button className="demo-cta-button" variant={cta.style === "neutral" ? "neutral" : "default"}
       disabled={disabled} aria-label={cta.accessibleText} aria-pressed={onActivate || externalUrl ? undefined : selected}
       aria-describedby={fit?.overflow?`demo-cta-overflow-${cta.id}`:undefined}
-      onFocus={onSelect} onClick={externalUrl ? onSelect : onActivate ?? onSelect}
+      onFocus={onSelect} onClick={externalUrl ? onSelect : onActivate ?? onInspect ?? onSelect}
       {...(externalUrl ? { nativeButton: false, render: <a href={disabled ? undefined : externalUrl}
         target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" /> } : {})}>
       <span ref={label}>{cta.title}</span>{externalUrl && <span className="sr-only"> · Opens a new tab</span>}

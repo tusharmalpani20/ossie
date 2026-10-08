@@ -5,9 +5,9 @@ import {DocumentBodyRenderer} from './DocumentBodyRenderer';
 import './demo-card-stage.css';
 
 /** Cards render in normal flow and become ready without fetching image metadata. */
-export function DemoCardStage({screen,onReady,selectedGuideId,onSelectGuide,playback,disabled}: {
+export function DemoCardStage({screen,onReady,selectedGuideId,onSelectGuide,onInspectGuide,playback,disabled}: {
  screen:DemoCardScreen;onReady?:(id:string,ready:boolean)=>void;selectedGuideId?:string|null;
- onSelectGuide?:(id:string)=>void;disabled?:boolean;
+ onSelectGuide?:(id:string)=>void;onInspectGuide?:(id:string)=>void;disabled?:boolean;
  playback?:{onActivate:(id:string)=>void;onSelect:(id:string)=>void;externalUrl?:(id:string)=>string|null};
 }) {
  const heading=useId(),action=screen.overlays[0],url=playback?.externalUrl?.(action.id),readyCallback=useRef(onReady);
@@ -25,7 +25,7 @@ export function DemoCardStage({screen,onReady,selectedGuideId,onSelectGuide,play
   {url&&<div className="demo-card-external-destination"><p>External destination · Opens a new tab</p><p>Destination: {url}</p></div>}
   {!playback&&!onSelectGuide?<span className={buttonVariants({variant:action.style==='neutral'?'neutral':'default'})}>{action.title}</span>:<Button variant={action.style==='neutral'?'neutral':'default'} disabled={disabled}
    aria-label={url?`${action.accessibleText} · Opens a new tab`:action.accessibleText} aria-pressed={playback?undefined:selectedGuideId===action.id}
-   onFocus={select} onClick={url?select:playback?()=>playback.onActivate(action.id):select}
+   onFocus={select} onClick={url?select:playback?()=>playback.onActivate(action.id):()=>{(onInspectGuide??onSelectGuide)?.(action.id);}}
    {...(url?{nativeButton:false,render:<a href={disabled?undefined:url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"/>}:{})}>
    {action.title}
   </Button>}

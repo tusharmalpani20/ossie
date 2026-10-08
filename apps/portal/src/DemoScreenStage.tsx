@@ -27,6 +27,7 @@ type Props = DemoScreenMediaScope & {
   position?: ReturnType<typeof useDemoGuidePosition>;
   selectedGuideId?: string | null;
   onSelectGuide?: (id: string) => void;
+  onInspectGuide?: (id: string) => void;
   playback?: { onActivate: (id: string) => void; onSelect: (id: string) => void; externalUrl?: (id: string) => string | null };
   positionDisabled?: boolean;
   appearance?: {value:DemoGuideAppearance;proposed:boolean};
@@ -44,11 +45,11 @@ type Props = DemoScreenMediaScope & {
 export function DemoScreenStage(props: Props) {
   const scope = props.publicMediaBase !== undefined ? `public:${props.publicMediaBase}`
     : props.privatePreviewMediaBase !== undefined ? `private-preview:${props.privatePreviewMediaBase}` : `project:${props.projectId}`;
-  if ('cardKind' in props.screen) return <DemoCardStage key={`${scope}:${props.screen.id}:${props.resetKey}`} screen={props.screen} onReady={props.onReady} selectedGuideId={props.selectedGuideId} onSelectGuide={props.onSelectGuide} playback={props.playback} disabled={props.positionDisabled} />;
+  if ('cardKind' in props.screen) return <DemoCardStage key={`${scope}:${props.screen.id}:${props.resetKey}`} screen={props.screen} onReady={props.onReady} selectedGuideId={props.selectedGuideId} onSelectGuide={props.onSelectGuide} onInspectGuide={props.onInspectGuide} playback={props.playback} disabled={props.positionDisabled} />;
   return <ScreenImage key={`${scope}:${props.screen.id}:${props.screen.assetId}:${props.resetKey}`} {...props} screen={props.screen} />;
 }
 
-function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePreviewMediaBase, screen, onFailure, position, selectedGuideId, onSelectGuide, playback, positionDisabled, appearance, onReady, placement, ctaPlacement, highlightPlacement, textNotePlacement, editorZoom, onReplace, replaceDisabled }: Props & {screen:DemoScreenshotScreen}) {
+function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePreviewMediaBase, screen, onFailure, position, selectedGuideId, onSelectGuide, onInspectGuide, playback, positionDisabled, appearance, onReady, placement, ctaPlacement, highlightPlacement, textNotePlacement, editorZoom, onReplace, replaceDisabled }: Props & {screen:DemoScreenshotScreen}) {
   const [loaded, setLoaded] = useState(false);
   const [zoom, setZoom] = useState<DemoStageZoom>("fit");
   const [availableWidth, setAvailableWidth] = useState(0);
@@ -56,6 +57,7 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
   const placing = !!placement || !!ctaPlacement || !!highlightPlacement || !!textNotePlacement;
   const placingOnlyNote = !!textNotePlacement && !placement && !ctaPlacement && !highlightPlacement;
   const viewport = useRef<HTMLDivElement>(null);
+  const guideGesture = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   const currentPosition = useRef(position);
   currentPosition.current = position;
   useEffect(() => {
@@ -156,13 +158,16 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
           }} />
         {loaded && screen.overlays.map((guide, index) => guide.type === "text" ? <DemoTextNoteCaption key={guide.id} note={textNotePlacement?.editingNoteId === guide.id ? {...guide,rect:textNotePlacement.rect} : guide}
           selected={selectedGuideId === guide.id} disabled={positionDisabled || placing}
-          onSelect={!playback && onSelectGuide ? () => onSelectGuide(guide.id) : undefined} /> : guide.type === "highlight" ? <DemoHighlightTarget key={guide.id}
+          onSelect={!playback && onSelectGuide ? () => onSelectGuide(guide.id) : undefined}
+          onInspect={!playback && onInspectGuide ? () => onInspectGuide(guide.id) : undefined} /> : guide.type === "highlight" ? <DemoHighlightTarget key={guide.id}
           highlight={highlightPlacement?.editingHighlightId === guide.id ? { ...guide, rect: highlightPlacement.rect } : guide}
           onSelect={!playback && onSelectGuide ? () => onSelectGuide(guide.id) : undefined}
+          onInspect={!playback && onInspectGuide ? () => onInspectGuide(guide.id) : undefined}
           selected={selectedGuideId === guide.id} disabled={positionDisabled || placing} /> : guide.type === "cta" ? <DemoCtaButton key={guide.id} cta={ctaPlacement?.editingCtaId===guide.id?{...guide,rect:ctaPlacement.rect}:guide}
           disabled={positionDisabled || placing || (!playback && !onSelectGuide)} selected={selectedGuideId === guide.id}
           onSelect={() => playback ? playback.onSelect(guide.id) : onSelectGuide?.(guide.id)}
           onActivate={playback ? () => playback.onActivate(guide.id) : undefined}
+          onInspect={!playback && onInspectGuide ? () => onInspectGuide(guide.id) : undefined}
           externalUrl={playback?.externalUrl?.(guide.id)} /> : playback ? <Button key={guide.id} variant="noShadow" size="icon"
           className="demo-guide-target" disabled={positionDisabled || placing} aria-label={`Follow Guide ${index + 1}: ${guide.accessibleText}`}
           style={{ left: `${guide.point.x * 100}%`, top: `${guide.point.y * 100}%`, transform: `translate(-${guide.point.x * 100}%, -${guide.point.y * 100}%)` }}
@@ -174,18 +179,35 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
           style={(() => { const point = selectedGuideId === guide.id && position.preview ? position.preview : guide.point;
             // Keep the entire hit target inside the source bounds, with the visible point exactly at its source coordinate.
             return { left: `${point.x * 100}%`, top: `${point.y * 100}%`, transform: `translate(-${point.x * 100}%, -${point.y * 100}%)` }; })()}
-          onClick={() => onSelectGuide?.(guide.id)}
+          onClick={event => {
+            const dragged = event.detail !== 0 && guideGesture.current?.moved;
+            guideGesture.current = null;
+            // A released drag commits position; its generated click must not
+            // turn that gesture into an inspector activation.
+            if (!dragged) (onInspectGuide ?? onSelectGuide)?.(guide.id);
+          }}
           onFocus={() => onSelectGuide?.(guide.id)}
           onPointerDown={event => {
             if (event.button !== 0 || !image.current) return;
             const bounds = displayedImageBounds(image.current.getBoundingClientRect(), screen.width, screen.height);
             if (position.begin(guide.id, bounds, { x: event.clientX, y: event.clientY })) {
+              guideGesture.current = { x: event.clientX, y: event.clientY, moved: false };
               event.preventDefault(); event.currentTarget.focus(); event.currentTarget.setPointerCapture(event.pointerId);
             }
           }}
-          onPointerMove={event => { if (event.currentTarget.hasPointerCapture(event.pointerId)) position.move({ x: event.clientX, y: event.clientY }); }}
+          onPointerMove={event => { if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+            const gesture = guideGesture.current;
+            if (gesture && (gesture.x !== event.clientX || gesture.y !== event.clientY)) gesture.moved = true;
+            position.move({ x: event.clientX, y: event.clientY });
+          } }}
           onPointerUp={event => { if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-            position.end({ x: event.clientX, y: event.clientY }); event.currentTarget.releasePointerCapture(event.pointerId);
+            const gesture = guideGesture.current;
+            if (gesture && (gesture.x !== event.clientX || gesture.y !== event.clientY)) gesture.moved = true;
+            // Selection starts a provisional gesture. An unmoved click is
+            // navigation only and must not enter collaboration/history.
+            if (gesture?.moved) position.end({ x: event.clientX, y: event.clientY });
+            else position.cancel();
+            event.currentTarget.releasePointerCapture(event.pointerId);
           } }}
           onPointerCancel={position.cancel} onLostPointerCapture={position.cancel}
           onKeyDown={event => { if (position.key(guide.id, event.key, event.shiftKey)) event.preventDefault(); }}>
