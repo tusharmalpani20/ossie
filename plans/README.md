@@ -508,3 +508,9 @@ broader design/device cases, Crop/installed-extension and release remain.
 and access-loss callback gap: root3/189 verifies original503→repair200 and real
 Member removal→media/Content404, preserved saved rows/media and bounded parent
 disposal. Full App routing and broader design/device/release limits remain.
+
+[Plan126](126-contextual-document-metadata.md) confines Language/Tags to Draft
+details, retains local proposals across block selection and provides guarded
+Review/Discard with native focus. Root4/236 actual editor regression, focused20/112
+and workspace checks pass. Exact cleanup/main72/lease0 pass. Broader canvas/
+inspector design and full application integration/release remain unfinished.

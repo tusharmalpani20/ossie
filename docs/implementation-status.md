@@ -1151,3 +1151,13 @@ copy. The real access-loss callback causes bounded React parent disposal while
 saved rows/media stay unchanged. Root inspected desktop/narrow states; exact
 cleanup/main72/lease0 pass. Full App routing, broader design/device/races and
 release remain separate. No production source change was required.
+
+Plan126 now confines Document Language/Tags to Draft details, matching the
+contextual placement in actual selected-Step Doop frames. Unapplied values remain
+in the mounted parent hook; a compact block-selected notice offers guarded
+Review and Discard with native focus. Root actual editor4/236 verifies literal
+retention, desktop/narrow keyboard Review, audited Apply, block-selected Undo/Redo,
+write-free Discard and the earlier duplication/repair/access-loss regressions.
+Focused20/112 and required workspace checks pass; owned cleanup and independent
+main72/latest072/lease0 pass. Full three-column/narrow inspector composition,
+broader themes/zoom/touch, Crop, installed-extension and release work remain.

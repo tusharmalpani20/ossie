@@ -241,3 +241,13 @@ Root85/541 and required workspace checks pass. Six actual desktop/narrow Doop
 candidate/failure/stale frames are reviewed. Controls, real client/server/browser
 chronology, cropped rendering and Guide Publish repair remain unfinished; rectangle
 policy stays pending and main stays071. Plan070 records evidence and limitations.
+
+Plan126 implements contextual Document metadata in local commit6e572b4. The
+full Language/Tags form appears in Draft details; block selection retains local
+proposals and shows compact guarded Review/Discard actions. Root actual mounted
+editor4/236 and focused20/112 checks pass, including real PostgreSQL Apply/
+Undo/Redo and write-free local typing/Discard. Actual desktop/narrow renders and
+keyboard focus were inspected against selected-Step Doop composition. Required
+workspace checks and owned cleanup/main72/latest072/lease0 pass. This establishes
+placement, not the full canvas/inspector design, wider races/device acceptance
+or supported release. It does not justify an overall completion percentage.
