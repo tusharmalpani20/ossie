@@ -28,6 +28,7 @@ export type DocumentAttachmentReview = {
     };
 };
 export type DocumentAttachmentProposal = {
+    captureOperationId?: string;
     generation: number;
     stepId: string;
     assetId: null;
@@ -61,14 +62,23 @@ export function canonicalAttachmentProposal(value: DocumentAttachmentProposal & 
     contentId: string;
 }): string {
     const keys = ["contentId", "generation", "stepId", "assetId", "attachmentAssetId", "baselineDigest", "altText", "decorative", "confirmation"];
-    if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).length !== keys.length
-        || Object.keys(value).some(key => !keys.includes(key)) || value.confirmation !== true || value.assetId !== null
+    const hasCapture = value != null && Object.hasOwn(value, "captureOperationId");
+    const captureDescriptor = hasCapture ? Object.getOwnPropertyDescriptor(value, "captureOperationId") : null;
+    if (hasCapture) keys.push("captureOperationId");
+    if (!value || typeof value !== "object" || Array.isArray(value) || Reflect.ownKeys(value).length !== keys.length
+        || Reflect.ownKeys(value).some(key => typeof key !== "string" || !keys.includes(key))
+        || (!hasCapture && "captureOperationId" in value)
+        || (hasCapture && (captureDescriptor?.enumerable !== true || !Object.hasOwn(captureDescriptor, "value")))
+        || value.confirmation !== true || value.assetId !== null
+        || (hasCapture && (typeof value.captureOperationId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value.captureOperationId)))
         || !Number.isSafeInteger(value.generation) || value.generation < 1 || value.generation > 1000000000
         || typeof value.baselineDigest !== "string" || !/^[0-9a-f]{64}$/.test(value.baselineDigest))
         return invalidDraft();
     const reviewed = annotationBaseline({ annotations: [], altText: value.altText, decorative: value.decorative });
     return JSON.stringify({ contentId: draftId(value.contentId), generation: value.generation, stepId: draftId(value.stepId), assetId: null,
-        attachmentAssetId: draftId(value.attachmentAssetId), baselineDigest: value.baselineDigest, altText: reviewed.altText, decorative: reviewed.decorative, confirmation: true });
+        attachmentAssetId: draftId(value.attachmentAssetId), baselineDigest: value.baselineDigest, altText: reviewed.altText, decorative: reviewed.decorative, confirmation: true,
+        // Omission preserves existing receipt digests; present UUID spelling is part of the proposal identity.
+        ...(hasCapture ? { captureOperationId: value.captureOperationId } : {}) });
 }
 export const canonicalAttachmentBaseline = canonicalRemovalState;
 export function canonicalAttachmentState(value: DocumentAnnotationBaseline & {

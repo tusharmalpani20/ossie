@@ -9,7 +9,9 @@ import { documentStep, retainedStep, screenshotAuthority, screenshotCurrent, scr
 import type { MediaStorage } from "./media-storage";
 export function attachmentProposal(contentId: string, body: Record<string, unknown>): DocumentAttachmentProposal {
     try {
-        if (Object.hasOwn(body, "contentId"))
+        // The shared one-shot grammar is prepared, but capture attachment awaits
+        // trusted receipt resolution and its causal fence in this transaction.
+        if (Object.hasOwn(body, "contentId") || Object.hasOwn(body, "captureOperationId"))
             throw new Error("Untrusted scope");
         const { contentId: _id, ...proposal } = JSON.parse(canonicalAttachmentProposal({ contentId, ...body } as DocumentAttachmentProposal & {
             contentId: string;
