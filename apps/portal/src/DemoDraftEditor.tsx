@@ -744,7 +744,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
               onCancel: cancelGuidePlacement,
             } : null} />
             : <><div className="demo-editor-tools" role="group" aria-label="Demo editing tools">{stageTools}</div><div className="workspace-card demo-empty"><EmptyStateIllustration kind="demos" /><h3>{chapter?.screens.length ? "Choose a Screen to view its screenshot" : `Add the first Screen to ${chapter?.title ?? "this Chapter"}`}</h3>
-              <p>Choose a Project image or create a Welcome or Finish card.</p><Button disabled={insertionDisabled} onClick={openInsertion}>Add Screen</Button></div></>}
+              <p>Capture a workflow, choose a Project image, or create a Welcome or Finish card.</p><Button disabled={insertionDisabled} onClick={openInsertion}>Add Screen</Button></div></>}
         </div>
         {/* Position controls stay reachable while the narrow details sheet is suspended.
             Desktop keeps the embedded controls and its existing rich-body view. */}
