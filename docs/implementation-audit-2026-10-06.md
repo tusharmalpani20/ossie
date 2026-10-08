@@ -351,3 +351,13 @@ menu-focus synchronization correction. Root inspected actual desktop/narrow
 and empty App captures against Doop. Simultaneous recovery buttons, private
 preview shell integration, complete design, mixed Crop, installed recording and
 supported release remain. All changes are local; full goal remains active.
+
+
+Plan136 fixes the full-App private Demo Preview grid conflict in a7c43de;
+native af80f7b proves protected image,1180px desktop/358px narrow layout,
+Finish/restart/return selection/focus and unchanged SQL/media/analytics. Final
+App4/145 and required workspace check pass, with exact owned cleanup and main72/
+latest072/lease0/no fixture schemas. Root inspected actual Doop and failed/final
+runtime captures. Historical Preview shares the selector and is source-reviewed;
+its native journey, missing-image Retry, complete design, mixed Crop, installed
+recording and supported release remain outside this proof. No push is claimed.

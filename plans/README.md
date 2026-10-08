@@ -588,3 +588,11 @@ Document and Demo desktop overlap. Final Demo2/95, Document1/109 and full App3/1
 pass, with required checks and exact cleanup/main72/lease0. Full design, private
 preview shell acceptance, Crop, installed recording and release remain. Local
 commits and bounded evidence are recorded; the whole goal remains active.
+
+
+[Plan136](136-private-demo-preview-workspace.md) corrects the independently
+reproduced full-App private Demo Preview width conflict. Final App4/145 passes
+protected image, desktop/narrow bounds, Finish/restart/return selection/focus and
+SQL/media/analytics conservation. Required check and cleanup/main72/lease0 pass.
+Historical layout is source-reviewed; broader design/failure/device/Crop/recording
+and release remain. All commits are local and the whole goal continues.

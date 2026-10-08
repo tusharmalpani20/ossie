@@ -43,3 +43,8 @@ Current Demo editor header and full-App desktop editor layout corrections are
 recorded in [slice135](../plans/135-demo-header-composition.md). Actual creation,
 recovery, editor bounds and access checks pass; complete Doop alignment, Crop,
 installed recording and supported release remain unfinished.
+
+
+[Slice136](../plans/136-private-demo-preview-workspace.md) records the verified
+full-App private Demo Preview width correction and native playback/return journey.
+Full design, Crop, installed recording and supported release remain unfinished.
