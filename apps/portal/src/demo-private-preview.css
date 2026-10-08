@@ -1,4 +1,5 @@
-.workspace-frame:has(.demo-private-preview) { grid-template-columns: minmax(0, 1fr); }
+/* Override the compact shell grid after its rail is hidden for private playback. */
+.workspace-shell .workspace-frame:has(.demo-private-preview) { grid-template-columns: minmax(0, 1fr); }
 .workspace-frame:has(.demo-private-preview) > .workspace-sidebar,
 .workspace-content:has(.demo-private-preview) > .organization-heading { display: none; }
 .demo-private-preview { display: grid; gap: 12px; width: 100%; max-width: 1180px; margin-inline: auto; min-width: 0; }
