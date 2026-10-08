@@ -47,12 +47,14 @@ valid alt text only afterward. Exercise the native purpose panel keyboard/Escape
 and dialog Tab focus; verify focused controls remain visible, hit-testable and
 unclipped with44px action targets and no horizontal overflow. Record actual
 computed text/background contrast for relevant recovery text, buttons, inline
-error/help and focus ring (normal text4.5:1; visible focus3:1), using the existing
-semantic tokens and scoped audit patterns. Keep any incomplete audit honest.
+error/help and actual keyboard focus-ring style (normal opaque text4.5:1), using the existing
+semantic tokens and scoped audit patterns. Record transparent/composited and
+disabled cases as incomplete; focus style evidence does not establish its3:1
+contrast. Keep any incomplete audit honest.
 
 Root reviews screenshots before any shared owning UI correction. If this reveals
 a reproducible contrast/focus/layout defect, retain meaningful failing evidence
-and approve that bounded production fix separately. No speculative production
+and let root review the minimal fix in its owning implementation. No speculative production
 edits belong in this acceptance proposal.
 
 ## Execution and limits

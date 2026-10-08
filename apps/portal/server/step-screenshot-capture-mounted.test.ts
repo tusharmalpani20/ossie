@@ -30,6 +30,9 @@ import { stepScreenshotCaptureCommand } from '../../extension/src/step-screensho
 // Native grants/Chrome identity, pixels, local/session adapters and tabs.create are
 // controlled ports. This is not installed permissions, restart or worker-sender proof.
 const enabled = Bun.env.OSSIE_BROWSER_ACCEPTANCE === '1', native = enabled ? test : test.skip;
+const dark = Bun.env.OSSIE_STEP_SCREENSHOT_DARK_ACCEPTANCE === '1';
+let appearanceProof: unknown;
+const screenshotPaths:string[]=[];
 const session = `ossie-step-screenshot160-${crypto.randomUUID().slice(0,8)}`;
 let fixture: ReturnType<typeof createHttpFixture>, service: Awaited<ReturnType<typeof createCollaboration>>;
 let server: ReturnType<typeof Bun.serve>, api: ReturnType<typeof createApi>;
@@ -67,9 +70,10 @@ async function extension(path:string,body?:object){
   const data=await r.json();if(!r.ok)throw Object.assign(Error('Original extension request failed'),{status:r.status});return data;
 }
 async function authority(){await extension('/api/extension/session');return {scope:structuredClone(scope),credential,expiresAt};}
-function connection(){return {instance:{id:scope.instanceId,origin:scope.origin,label:'Owned local160',protocolMajor:1,capture:true},
+async function connection(){const organization=(await extension(`/api/extension/organizations/${org}`)).organization;
+  expect(organization).toMatchObject({id:org,internalTheme:dark?'midnight-signal':'ossie-pop',internalFontPair:dark?'midnight-signal':'ossie-pop'});return {instance:{id:scope.instanceId,origin:scope.origin,label:'Owned local160',protocolMajor:1,capture:true},
   user:{id:owner.userId,name:'screenshot160-author',email:'screenshot160-author@example.test'},
-  organization:{id:org,name:'Screenshot research160',slug:'screenshot160',role:'admin',internalTheme:'ossie-pop',internalFontPair:'ossie-pop'},
+  organization,
   project:{id:project,organizationId:org,name:'Screenshot Project160',slug:'screenshot160',role:'owner'},
   sessionExpiresAt:new Date(expiresAt).toISOString(),pendingSignIn:false,exchangeUnknown:false,signoutUnknown:false};}
 async function authorize(){
@@ -106,6 +110,20 @@ beforeAll(async()=>{
   }});
   service=await createCollaboration(fixture.db,server.url.origin,{storageRoot:storage});api=createApi(fixture.db,server.url.origin,{storageRoot:storage},service);
   await authorize();
+  if(dark){
+    const current=await request(`/api/organizations/${org}/appearance`);expect(current.status).toBe(200);
+    const publication={preset:current.data.publication.preset,fontPair:current.data.publication.fontPair};
+    expect(publication).toEqual({preset:'ossie-pop',fontPair:'ossie-pop'});
+    const changed=await request(`/api/organizations/${org}/appearance-operations/${crypto.randomUUID()}`,{
+      expectedRevision:current.data.revision,internal:{preset:'midnight-signal',fontPair:'midnight-signal'},publication});
+    expect(changed.status).toBe(200);expect(changed.data.receipt.changed).toBe(true);
+    const saved=await request(`/api/organizations/${org}/appearance`);expect(saved.data.revision).toBe(current.data.revision+1);
+    expect(saved.data.publication).toEqual(current.data.publication);
+    expect(saved.data.internal).toMatchObject({preset:'midnight-signal',fontPair:'midnight-signal'});
+    expect((await fixture.db`SELECT count(*)::int AS count FROM organization_appearance_operations WHERE organization_id=${org}`)[0].count).toBe(1);
+    expect((await fixture.db`SELECT count(*)::int AS count FROM audit_events WHERE organization_id=${org} AND operation='organization.appearance.changed'`)[0].count).toBe(1);
+    appearanceProof={before:current.data,after:saved.data,operation:changed.data.receipt};
+  }
 });
 async function runtime(bytes:Uint8Array){
   let stored:Record<string,unknown>={},temporary:Record<string,unknown>={};
@@ -143,7 +161,7 @@ async function runtime(bytes:Uint8Array){
 async function command(value:any):Promise<Response>{
   try{
     commands.push(structuredClone(value));let data:unknown;
-    if(value.action==='refresh'){await authority();data=connection();}
+    if(value.action==='refresh'){await authority();data=await connection();}
     else if(value.action==='captureState')data=null; // Controlled absence of workflow recovery; SQL proves no Session/action.
     else {const parsed=stepScreenshotCaptureCommand(value);
       switch(parsed.action){
@@ -217,7 +235,63 @@ async function focus(name:string,phase:string){
   await browser('focus',`@${ref}`);
   const bounds=await evaluate(`(()=>{const b=document.activeElement,r=b.getBoundingClientRect(),h=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {name:b.getAttribute('aria-label')||b.textContent.trim(),height:r.height,rect:{top:r.top,bottom:r.bottom,left:r.left,right:r.right},viewport:{width:innerWidth,height:innerHeight},dialog:(()=>{const d=b.closest('[role=dialog]');if(!d)return null;const x=d.getBoundingClientRect(),s=getComputedStyle(d);return {rect:{top:x.top,bottom:x.bottom,left:x.left,right:x.right},scrollTop:d.scrollTop,scrollHeight:d.scrollHeight,clientHeight:d.clientHeight,width:s.width,height:s.height,maxWidth:s.maxWidth,maxHeight:s.maxHeight,top:s.top,bottom:s.bottom,translate:s.translate,transform:s.transform,animations:d.getAnimations({subtree:true}).map(a=>({state:a.playState,pending:a.pending}))};})(),visible:r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth,hit:b===h||b.contains(h),overflow:document.documentElement.scrollWidth>innerWidth,disabled:b.disabled,fontsReady:document.fonts.status==='loaded'}})()`);
   await Bun.write(join(evidence,`${phase}-focus.json`),JSON.stringify(bounds,null,2));expect(bounds).toMatchObject({name,visible:true,hit:true,overflow:false,disabled:false,fontsReady:true});expect(bounds.height).toBeGreaterThanOrEqual(44);
-  await browser('screenshot',join(evidence,`${phase}.png`));
+  await browser('screenshot',join(evidence,`${phase}.png`));screenshotPaths.push(join(evidence,`${phase}.png`));
+  if(dark)await darkEvidence(phase);
+}
+async function darkEvidence(phase:string){
+  const result=await evaluate(`(()=>{
+    const root=document.querySelector('[role=dialog]')||document.querySelector('.step-screenshot-controls')||document.querySelector('.draft-editor');
+    if(!root)throw Error('Missing actual dark evidence surface');
+    const rgb=value=>{const v=value.match(/^rgba?\\(([^)]+)\\)$/);if(!v)return null;const n=v[1].split(',').map(Number);return n.length===3||n[3]===1?n.slice(0,3):null;};
+    const transparent=value=>value==='transparent'||/^rgba\\([^)]*,\\s*0(?:\\.0+)?\\)$/.test(value);
+    const lum=c=>c.map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
+    const pairs=Array.from(root.querySelectorAll('p,label,button,[role=alert]')).filter(e=>e.getClientRects().length&&e.textContent.trim()).map(e=>{
+      const style=getComputedStyle(e),fg=rgb(style.color);let bg=null,reason=null;
+      for(let n=e;n;n=n.parentElement){const s=getComputedStyle(n);if(Number(s.opacity)!==1||s.filter!=='none'||s.backdropFilter!=='none'){reason='Ancestor opacity/filter not evaluated';break;}}
+      for(let n=e;n;n=n.parentElement){const s=getComputedStyle(n);if(Number(s.opacity)!==1||s.backgroundImage!=='none'||s.filter!=='none'||s.backdropFilter!=='none'){reason='Composited/opacity/filter background not evaluated';break;}const candidate=rgb(s.backgroundColor);if(candidate){bg=candidate;break;}if(!transparent(s.backgroundColor)){reason='Partial-alpha or unknown background not composited';break;}}
+      if(e.matches(':disabled'))reason='Disabled control: recorded, not normal-text conformance';
+      const ratio=!reason&&fg&&bg?(Math.max(lum(fg),lum(bg))+.05)/(Math.min(lum(fg),lum(bg))+.05):null;
+      return {text:e.textContent.trim().slice(0,180),color:style.color,ratio,incomplete:reason||(!ratio?'Non-opaque/unresolved color':null)};
+    });
+    const a=document.activeElement,s=getComputedStyle(a),h=root.querySelector('h1,h2,h3');
+    return {theme:document.documentElement.dataset.ossieTheme,bodyFont:getComputedStyle(document.body).fontFamily,headingFont:h?getComputedStyle(h).fontFamily:null,loadedFamilies:Array.from(document.fonts).filter(f=>f.status==='loaded').map(f=>f.family),sora:document.fonts.check('16px "Sora Variable"'),manrope:document.fonts.check('16px "Manrope Variable"'),focus:{visible:a.matches(':focus-visible'),outline:s.outlineStyle,width:s.outlineWidth,shadow:s.boxShadow},borders:Array.from(root.querySelectorAll('[data-slot=button],textarea,[role=combobox]')).filter(e=>e.getClientRects().length).map(e=>({tag:e.tagName,role:e.getAttribute('role'),name:e.getAttribute('aria-label')||e.textContent.trim().slice(0,80),borderTopWidth:getComputedStyle(e).borderTopWidth})),pairs};
+  })()`);
+  await Bun.write(join(evidence,`${phase}-dark.json`),JSON.stringify(result,null,2));
+  expect(result.theme).toBe('midnight-signal');expect(result.bodyFont).toContain('Manrope');
+  expect(result.sora).toBe(true);expect(result.manrope).toBe(true);
+  expect(result.loadedFamilies.some((f:string)=>f.includes('Sora'))).toBe(true);expect(result.loadedFamilies.some((f:string)=>f.includes('Manrope'))).toBe(true);
+  if(result.headingFont)expect(result.headingFont).toContain('Sora');
+  expect(result.pairs.some((pair:any)=>pair.ratio!==null)).toBe(true);
+  for(const pair of result.pairs)if(pair.ratio!==null)expect(pair.ratio).toBeGreaterThanOrEqual(4.5);
+  // Style evidence is not a focus contrast measurement; composited rings need visual review.
+  // A decorative baseline shadow is not proof of keyboard focus; checked separately below.
+}
+async function invalidDarkComparison(id:string,saved:Awaited<ReturnType<typeof pin>>){
+  await browser('snapshot','-i');await browser('find','role','combobox','click','--name','Screenshot purpose','--exact');
+  await browser('wait','--fn',`Array.from(document.querySelectorAll('[role=option]')).some(o=>o.textContent.trim()==='Informative screenshot'&&o.getClientRects().length)`);
+  await browser('snapshot','-i');await browser('find','role','option','click','--name','Informative screenshot','--exact');
+  await browser('snapshot','-i');await browser('find','label','Resulting screenshot alt text (required)','fill','');
+  await click('Attach screenshot');await browser('wait','--text','Describe the chosen screenshot, or explicitly choose Decorative.');
+  expect(await evaluate(`(()=>{const a=document.activeElement;return {tag:a.tagName,invalid:a.getAttribute('aria-invalid'),description:(a.getAttribute('aria-describedby')||'').split(/\\s+/).map(id=>document.getElementById(id)?.textContent||'').join(' '),overflow:document.documentElement.scrollWidth>innerWidth}})()`)).toMatchObject({tag:'TEXTAREA',invalid:'true',description:expect.stringContaining('Describe the chosen screenshot, or explicitly choose Decorative.'),overflow:false});
+  await darkEvidence('dark-portal-invalid390');await browser('screenshot',join(evidence,'dark-portal-invalid390.png'));screenshotPaths.push(join(evidence,'dark-portal-invalid390.png'));
+  expect(await pin(id)).toEqual(saved);
+  // Native keyboard opens and dismisses the actual themed option panel without changing purpose.
+  const snapshot=await browser('snapshot','-i'),ref=snapshot.split('\n').find(line=>line.includes('combobox "Screenshot purpose"'))?.match(/\bref=(\w+)/)?.[1];
+  if(!ref)throw Error('Missing actual screenshot purpose control');await browser('focus',`@${ref}`);await browser('press','Enter');
+  await browser('wait','--fn',`!!document.querySelector('[role=option]')`);await browser('press','Escape');
+  await browser('wait','--fn',`!Array.from(document.querySelectorAll('[role=option]')).some(o=>o.getClientRects().length)`);
+  expect(await evaluate(`document.activeElement.getAttribute('role')`)).toBe('combobox');
+  await darkEvidence('dark-portal-purpose390');await browser('press','Tab');
+  const keyboardFocus=()=>evaluate(`(()=>{const b=document.activeElement,r=b.getBoundingClientRect(),s=getComputedStyle(b),h=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {name:b.textContent.trim(),tag:b.tagName,focusVisible:b.matches(':focus-visible'),height:r.height,width:r.width,visible:r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth,hit:b===h||b.contains(h),dialog:!!b.closest('[role=dialog]'),outline:s.outline,shadow:s.boxShadow}})()`);
+  const focused=await keyboardFocus();expect(focused).toMatchObject({name:'Cancel',tag:'BUTTON',focusVisible:true,visible:true,hit:true,dialog:true});
+  expect(focused.height).toBeGreaterThanOrEqual(44);expect(focused.width).toBeGreaterThanOrEqual(44);
+  await browser('press','Shift+Tab');
+  const baseline=await evaluate(`(()=>{const b=Array.from(document.querySelectorAll('[role=dialog] button')).find(b=>b.textContent.trim()==='Cancel'),s=getComputedStyle(b);return {outline:s.outline,shadow:s.boxShadow}})()`);
+  await browser('press','Tab');expect(await keyboardFocus()).toMatchObject({name:'Cancel',tag:'BUTTON',focusVisible:true,visible:true,hit:true,dialog:true});
+  expect(focused.outline!==baseline.outline||focused.shadow!==baseline.shadow).toBe(true);
+  await Bun.write(join(evidence,'dark-portal-keyboard390-focus.json'),JSON.stringify({focused,baseline,focusContrast:'Not measured; style and native focus visibility evidence only'},null,2));
+  await darkEvidence('dark-portal-keyboard390');await browser('screenshot',join(evidence,'dark-portal-keyboard390.png'));screenshotPaths.push(join(evidence,'dark-portal-keyboard390.png'));
+  expect(await pin(id)).toEqual(saved);
 }
 async function popup(){await browser('open',server.url.origin+'/popup.html');await browser('wait','--fn',`!document.body.textContent.includes('Checking the original screenshot…')&&!!document.querySelector('.step-screenshot-controls')`);}
 async function returnedReview(){
@@ -234,15 +308,15 @@ native('empty Step Capture through actual Popup lost-response Check, explicit Re
   const containers=[block,block.get('title'),block.get('altText'),block.get('annotations'),getDocumentBody(observer!.doc,s.stepId)];
   const assertNative=()=>[nativeStep(s.stepId),block.get('title'),block.get('altText'),block.get('annotations'),getDocumentBody(observer!.doc,s.stepId)].forEach((value,i)=>expect(value).toBe(containers[i]));
   try{
-    await browser('set','viewport','1280','900');await browser('open',server.url.origin+'/__auth');await browser('open',`${server.url.origin}/projects/${project}?view=documents&contentId=${s.id}`);
+    await browser('set','viewport',dark?'390':'1280',dark?'844':'900');await browser('open',server.url.origin+'/__auth');await browser('open',`${server.url.origin}/projects/${project}?view=documents&contentId=${s.id}`);
     await click('Edit Document');await browser('wait','--text','All changes saved');await click('Step 1: Stable existing Step160');await click('Capture');
     await browser('wait','--fn',`document.querySelectorAll('script[type="application/json"][data-ossie-step-screenshot-capture-hint]').length===1`);
     observed=await evaluate(`(()=>{const n=document.querySelector('script[type="application/json"][data-ossie-step-screenshot-capture-hint]');return {href:location.href,text:n.textContent}})()`);
     const hint=parseStepScreenshotCaptureHint(observed!.text,{origin:scope.origin,projectId:project,actorUserId:owner.userId,organizationId:org,contentId:s.id});expect(hint?.target.stepId).toBe(s.stepId);
     target={...target,url:observed!.href,title:'Actual original editor160'};
-    await focus('Refresh saved target','portal-prepare1280');await browser('set','viewport','390','844');await focus('Refresh saved target','portal-prepare390');
+    if(!dark)await focus('Refresh saved target','portal-prepare1280');await browser('set','viewport','390','844');await focus('Refresh saved target','portal-prepare390');
     expect(await pin(s.id)).toEqual(before);expect(pixelCalls).toBe(0);
-    await browser('set','viewport','380','600');await popup();await click('Check empty Step from editor');await focus('Take screenshot','popup-prepared380');
+    await browser('set','viewport',dark?'320':'380',dark?'568':'600');await popup();await click('Check empty Step from editor');if(!dark)await focus('Take screenshot','popup-prepared380');
     const ready=await preparation.read();expect(ready?.attempted).toBe(false);const operationId=ready!.operationId;expect(hintReads).toBe(2);expect(pixelCalls).toBe(0);
     // Closing/reopening changes the controlled active native target; it does not auto-acquire.
     target={...target,url:server.url.origin+'/__target',title:'Controlled screenshot target160'};await browser('open',target.url);
@@ -252,8 +326,8 @@ native('empty Step Capture through actual Popup lost-response Check, explicit Re
     if(pending?.recovery.type!=='pending')throw Error('Expected durable pending PNG');expect(pending.recovery.pngDataUrl).toBe(`data:image/png;base64,${capturedBytes.toString('base64')}`);
     expect(await evaluate(`Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()==='Retry same screenshot').disabled`)).toBe(true);
     expect(pixelCalls).toBe(1);expect(mediaPosts).toBe(1);expect((await preparation.read())?.attempted).toBe(true);
-    await browser('open',target.url);await browser('set','viewport','380','600');await popup();await focus('Check screenshot outcome','popup-pending380');expect(pixelCalls).toBe(1);
-    await click('Check screenshot outcome');await focus('Review attachment in Ossie','popup-confirmed380');
+    await browser('open',target.url);await browser('set','viewport',dark?'320':'380',dark?'568':'600');await popup();if(!dark)await focus('Check screenshot outcome','popup-pending380');else await focus('Check screenshot outcome','dark-popup-reopened320');expect(pixelCalls).toBe(1);
+    await click('Check screenshot outcome');if(!dark)await focus('Review attachment in Ossie','popup-confirmed380');
     const confirmed=await local.read();expect(confirmed?.operationId).toBe(operationId);expect(confirmed?.recovery.type).toBe('confirmed');expect(JSON.stringify(confirmed)).not.toContain('pngDataUrl');
     if(confirmed?.recovery.type!=='confirmed')throw Error('Expected checked receipt');const assetId=confirmed.recovery.operation.assetId;
     expect(pixelCalls).toBe(1);expect(mediaPosts).toBe(1);expect(commands.some(row=>row.action==='captureStepScreenshotRetry')).toBe(false);
@@ -261,9 +335,10 @@ native('empty Step Capture through actual Popup lost-response Check, explicit Re
     expect(saved.captureOperations).toHaveLength(1);expect(saved.audit.slice(before.audit.length).map((row:any)=>row.operation)).toEqual(['media.captured']);
     const asset=saved.assets.find((row:any)=>row.id===assetId)!;expect(asset.width).toBe(240);expect(asset.height).toBe(180);expect(await readFile(join(storage,asset.original_key))).toEqual(capturedBytes);
     await browser('set','viewport','320','568');await focus('Review attachment in Ossie','popup-confirmed320');
-    await returnedReview();expect(new URL(returned).searchParams.get('captureOperationId')).toBe(operationId);await browser('set','viewport','1280','900');await focus('Cancel','portal-review1280');
+    await returnedReview();expect(new URL(returned).searchParams.get('captureOperationId')).toBe(operationId);await browser('set','viewport',dark?'390':'1280',dark?'844':'900');await focus('Cancel',dark?'dark-portal-cancel390':'portal-review1280');
     await click('Cancel');await until(async()=>(await pin(s.id)).draft.revision===saved.draft.revision,'Cancel preserves draft');expect(await pin(s.id)).toEqual(saved);assertNative();
-    await browser('set','viewport','380','600');await popup();await returnedReview();await browser('set','viewport','390','844');await focus('Cancel','portal-review390');
+    await browser('set','viewport',dark?'320':'380',dark?'568':'600');await popup();await returnedReview();await browser('set','viewport','390','844');await focus('Cancel','portal-review390');
+    if(dark)await invalidDarkComparison(s.id,saved);
     await browser('snapshot','-i');await browser('find','label','Resulting screenshot alt text (required)','fill','Reviewed teal screenshot160');
     await browser('snapshot','-i');await browser('find','role','combobox','click','--name','Screenshot purpose','--exact');
     // The selected value is already text in the trigger; wait for the option panel itself.
@@ -281,7 +356,7 @@ native('empty Step Capture through actual Popup lost-response Check, explicit Re
     expect(final.references).toEqual(expect.arrayContaining([expect.objectContaining({asset_id:assetId,reference_kind:'draft',reference_id:s.id}),expect.objectContaining({asset_id:assetId,reference_kind:'history',reference_id:final.history.at(-1)!.id})]));
     expect(await readFile(s.original)).toEqual(s.bytes);expect(await readFile(s.thumbnail)).toEqual(s.thumbnailBytes);expect(await readFile(join(storage,asset.original_key))).toEqual(capturedBytes);
     expect(pixelCalls).toBe(1);expect(mediaPosts).toBe(1);expect(final.captureOperations).toEqual(saved.captureOperations);expect(final.assets).toEqual(saved.assets);
-    await Bun.write(join(evidence,'proof.json'),JSON.stringify({commands,reads,pixelCalls,mediaPosts,hintReads,operationId,syntheticNative:true,screenshots:['portal-prepare1280','portal-prepare390','popup-prepared380','popup-prepared320','popup-pending320','popup-pending380','popup-confirmed380','popup-confirmed320','portal-review1280','portal-review390','portal-attach390','portal-undo390','portal-redo390'].map(name=>join(evidence,name+'.png'))},null,2));
+    await Bun.write(join(evidence,'proof.json'),JSON.stringify({dark,appearanceProof,commands,reads,pixelCalls,mediaPosts,hintReads,operationId,syntheticNative:true,screenshots:screenshotPaths},null,2));
   }catch(error){await Bun.write(join(evidence,'failure.json'),JSON.stringify({commands,reads,pixelCalls,mediaPosts,hintReads},null,2));if(browserStarted){await browser('screenshot',join(evidence,'failure.png'),'--full');await Bun.write(join(evidence,'failure.snapshot.txt'),await browser('snapshot'));}throw error;}
 },180000);
 afterAll(async()=>{
