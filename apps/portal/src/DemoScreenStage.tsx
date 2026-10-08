@@ -28,6 +28,7 @@ type Props = DemoScreenMediaScope & {
   selectedGuideId?: string | null;
   onSelectGuide?: (id: string) => void;
   onInspectGuide?: (id: string) => void;
+  onEditPosition?: (id: string) => void;
   playback?: { onActivate: (id: string) => void; onSelect: (id: string) => void; externalUrl?: (id: string) => string | null };
   positionDisabled?: boolean;
   appearance?: {value:DemoGuideAppearance;proposed:boolean};
@@ -53,7 +54,7 @@ export function DemoScreenStage(props: Props) {
   return <ScreenImage key={`${scope}:${props.screen.id}:${props.screen.assetId}:${props.resetKey}`} {...props} screen={props.screen} />;
 }
 
-function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePreviewMediaBase, screen, onFailure, position, selectedGuideId, onSelectGuide, onInspectGuide, playback, positionDisabled, appearance, onReady, placement, ctaPlacement, highlightPlacement, textNotePlacement, editorZoom, editorActions, onReplace, replaceDisabled }: Props & {screen:DemoScreenshotScreen}) {
+function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePreviewMediaBase, screen, onFailure, position, selectedGuideId, onSelectGuide, onInspectGuide, onEditPosition, playback, positionDisabled, appearance, onReady, placement, ctaPlacement, highlightPlacement, textNotePlacement, editorZoom, editorActions, onReplace, replaceDisabled }: Props & {screen:DemoScreenshotScreen}) {
   const [loaded, setLoaded] = useState(false);
   const [zoom, setZoom] = useState<DemoStageZoom>("fit");
   const [availableWidth, setAvailableWidth] = useState(0);
@@ -166,14 +167,17 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
         {loaded && screen.overlays.map((guide, index) => guide.type === "text" ? <DemoTextNoteCaption key={guide.id} note={textNotePlacement?.editingNoteId === guide.id ? {...guide,rect:textNotePlacement.rect} : guide}
           selected={selectedGuideId === guide.id} disabled={positionDisabled || placing}
           onSelect={!playback && onSelectGuide ? () => onSelectGuide(guide.id) : undefined}
+          onEditPosition={!playback && onEditPosition ? () => onEditPosition(guide.id) : undefined}
           onInspect={!playback && onInspectGuide ? () => onInspectGuide(guide.id) : undefined} /> : guide.type === "highlight" ? <DemoHighlightTarget key={guide.id}
           highlight={highlightPlacement?.editingHighlightId === guide.id ? { ...guide, rect: highlightPlacement.rect } : guide}
           onSelect={!playback && onSelectGuide ? () => onSelectGuide(guide.id) : undefined}
+          onEditPosition={!playback && onEditPosition ? () => onEditPosition(guide.id) : undefined}
           onInspect={!playback && onInspectGuide ? () => onInspectGuide(guide.id) : undefined}
           selected={selectedGuideId === guide.id} disabled={positionDisabled || placing} /> : guide.type === "cta" ? <DemoCtaButton key={guide.id} cta={ctaPlacement?.editingCtaId===guide.id?{...guide,rect:ctaPlacement.rect}:guide}
           disabled={positionDisabled || placing || (!playback && !onSelectGuide)} selected={selectedGuideId === guide.id}
           onSelect={() => playback ? playback.onSelect(guide.id) : onSelectGuide?.(guide.id)}
           onActivate={playback ? () => playback.onActivate(guide.id) : undefined}
+          onEditPosition={!playback && onEditPosition ? () => onEditPosition(guide.id) : undefined}
           onInspect={!playback && onInspectGuide ? () => onInspectGuide(guide.id) : undefined}
           externalUrl={playback?.externalUrl?.(guide.id)} /> : playback ? <Button key={guide.id} variant="noShadow" size="icon"
           className="demo-guide-target" disabled={positionDisabled || placing} aria-label={`Follow Guide ${index + 1}: ${guide.accessibleText}`}
