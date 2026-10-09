@@ -76,7 +76,7 @@ export function useDemoPublicationFlow(inputs: Inputs) {
     const chapterId = 'chapterId' in location ? location.chapterId : null;
     callbacks.current.onSelect(overlayId ?? screenId ?? chapterId ?? 'draft');
     if (location.field === 'crop') callbacks.current.onNotice(
-      'This Screen retains its crop. Cropped publication playback is unavailable; the crop has not been changed.');
+      'This Screen retains its crop. Its bounds cannot be displayed safely; review the crop before Publish.');
     if (callbacks.current.onRepairFocus?.(issue)) return;
     // Selection mounts the exact inspector before focus leaves the review sheet.
     requestAnimationFrame(() => requestAnimationFrame(() => {

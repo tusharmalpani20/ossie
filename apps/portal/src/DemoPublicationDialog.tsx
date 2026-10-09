@@ -28,7 +28,7 @@ function issueCopy(issue: DemoPublicationReviewIssue) {
     case "no-reachable-finish": return { text: "The Demo’s starting Screen needs a path to a Guide with a Finish destination.", action: "Review Finish navigation" };
     case "media-unavailable": return issue.location.field === "cover" ? { text: "The Demo cover image is unavailable. Repair the image, then review again.", action: "Fix Demo cover" } : { text: "This Screen’s original image is unavailable. Repair the image, then review again.", action: "Fix Screen image" };
     case "image-dimensions-mismatch": return { text: "This Screen’s dimensions do not match its original image.", action: "Review Screen image" };
-    case "presentation-unavailable": return { text: "This cropped Screen cannot be played in the published copy.", action: "Review Screen crop" };
+    case "presentation-unavailable": return { text: "This Screen’s crop cannot be displayed safely. Review its crop bounds before Publish.", action: "Review Screen crop" };
   }
 }
 

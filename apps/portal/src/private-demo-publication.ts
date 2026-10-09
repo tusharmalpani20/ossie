@@ -45,7 +45,7 @@ export async function verifyPrivateDemoPublicationDetail(
  validateDemoPublicationDraft(detail.draft);
  // Own the parsed projection before awaiting crypto; caller-owned transport objects cannot change it.
  const draft=structuredClone(detail.draft);
- if(draft.title!==publication.title||draft.summary!==publication.summary||draft.chapters.some(chapter=>chapter.screens.some(screen=>Object.hasOwn(screen,'crop'))))throw invalid();
+ if(draft.title!==publication.title||draft.summary!==publication.summary)throw invalid();
  const readiness=demoPublicationReadiness(draft);
  if(!readiness.ready||Object.entries(readiness.counts).some(([key,value])=>publication[key as keyof typeof readiness.counts]!==value))throw invalid();
  const digest=await wait(publicationDraftDigest(JSON.stringify(draft)),signal);

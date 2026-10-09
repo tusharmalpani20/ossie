@@ -1,5 +1,4 @@
 import { expect } from 'bun:test';
-import { createHash } from 'node:crypto';
 import { decodeDraft, type DemoDraft } from '@ossie/shared';
 
 type Row = Record<string, unknown>;
@@ -106,12 +105,10 @@ export async function croppedGuideRepairJourney<T extends CropRepairPin>(p: Port
   const saved = await p.pin(); transition(before, saved, corrected, p.actorId);
   const review = await p.request(`/api/contents/${p.id}/publication-review`);
   expect(review.status).toBe(200);
-  expect(review.data.readiness.issues.map((issue: { code: string }) => issue.code)).toEqual(['presentation-unavailable']);
-  const refused = await p.request(`/api/contents/${p.id}/publication-operations/${crypto.randomUUID()}`, {
-    generation: review.data.content.generation, revision: saved.content[0]!.revision,
-    draftDigest: createHash('sha256').update(JSON.stringify(corrected)).digest('hex'),
-  });
-  expect(refused.status).toBe(422); expect(await p.pin()).toEqual(saved);
+  expect(review.data.readiness.ready).toBe(true);expect(review.data.readiness.issues).toEqual([]);
+  // The corrected crop is ready. Keep this read-only checkpoint separate from
+  // Undo/Redo history; publication success is proved by the public Crop journey.
+  expect(await p.pin()).toEqual(saved);
   await p.browser('screenshot', `/tmp/${p.session}-publication165-320-applied.png`);
   await p.closeDetails(); await p.browser('set', 'viewport', '1280', '800');
   await p.browser('scroll', 'up', '10000'); await p.click('Undo');
@@ -122,7 +119,7 @@ export async function croppedGuideRepairJourney<T extends CropRepairPin>(p: Port
   await p.browser('screenshot', `/tmp/${p.session}-publication165-1280-undo.png`);
   await p.click('Redo'); await p.waitRevision(p.id, undone.content[0]!.revision + 1);
   const redone = await p.pin(); transition(undone, redone, corrected, p.actorId);
-  expect((await p.request(`/api/contents/${p.id}/publication-review`)).data.readiness.issues.map((issue: { code: string }) => issue.code)).toEqual(['presentation-unavailable']);
+  const redoReview=await p.request(`/api/contents/${p.id}/publication-review`);expect(redoReview.data.readiness.ready).toBe(true);expect(redoReview.data.readiness.issues).toEqual([]);
   await p.browser('screenshot', `/tmp/${p.session}-publication165-1280-redo.png`);
   await Bun.write(`/tmp/${p.session}-publication165-proof.json`, JSON.stringify({ id: p.id, originalPoint: guide.point, correctedPoint: correctedGuide.point, revisions: [before, saved, undone, redone].map(pin => pin.content[0]!.revision), sourceRelative: true, cropUiAndPlayback: false }, null, 2));
 }

@@ -567,3 +567,50 @@ and unrun gates, retire exact owned runtime identities/profile/schema/storage,
 then independently observe main72/latest072 and no remaining fixture leases.
 Make small focused local commits; previously rejected remote push is not retried.
 Preserve the unrelated user changes in capture-destination-choices.test.ts.
+
+## Next bounded public Crop checkpoint
+
+This checkpoint will permit valid crops through publication review,
+immutable private reading and public playback. Shared readiness will name only
+projection-null crops as `presentation-unavailable`, at their exact Screen crop
+field; excluded Guides retain their existing point repair issue. Clipped
+rectangles alone do not block publication. This checkpoint adds no migration,
+media format, permission change or renderer rewrite. Adapt existing focused
+publication/reader checks first, then the existing mixed Embed native journey
+with a semantic crop and literal source-plane/partial CTA geometry, original
+bytes and explicit Finish. Actual public acceptance remains pending until that
+journey runs and its immutable and cleanup evidence is reviewed.
+
+## Public Crop source/API checkpoint
+
+Shared readiness now derives `presentation-unavailable` only when a saved crop
+cannot produce the existing bounded display projection. Valid crops keep their
+source geometry through server publication review/storage and exact private/public
+readers. Excluded Guide points and inaccessible Finish routes retain their exact
+repair issues. Media, canonical digest, source/counts, immutable claims, actor
+Audit and authorization checks remain intact. No new migration or renderer change.
+
+Test-first client/shared RED passes48/fails5 with444 assertions; the intended
+acceptance and projection-limit failures are recorded in
+`/tmp/ossie-demo-crop183-public-client-red.log`. Affected checks then pass78/730
+across6 files (`/tmp/ossie-demo-crop183-public-focused.log`). Real local HTTP/SQL
+publication and public-Link suites pass23/497
+(`/tmp/ossie-demo-crop183-public-server-focused.log`), including contained Crop
+publish/detail/original conservation, unsafe projection and outside-Guide refusal,
+media/authority/revocation and corruption checks. Required workspace46417 fails
+only on shared test literal typing; after the exact `field: 'crop' as const` fix,
+affected shared checks pass15/74 and required40544 exits0 with both builds and the
+existing chunk-size advisory. Final logs are
+`/tmp/ossie-demo-crop183-public-shared-final-focused.log` and
+`/tmp/ossie-demo-crop183-public-final-workspace.log`.
+
+Root and reporting-only Luna independently review the changed capability and
+integrity boundaries. Root observer
+`/tmp/ossie-demo-crop183-public-sql-observer.json` exits0: main72/latest072,
+no collaboration lease or `ossie_test` schema and both HTTP storage families
+absent. These legacy HTTP fixtures do not record exact runtime UUID/root names;
+this cleanup evidence is qualified to family absence, not invented exact IDs.
+No browser ran for this source/API checkpoint. The corrected-Guide helper now
+expects ready state instead of an obsolete blanket Crop refusal, but its actual
+App journey has not yet rerun. The separately prepared mixed Embed fixture will
+verify real public rendering and explicit Finish; it remains unexecuted here.

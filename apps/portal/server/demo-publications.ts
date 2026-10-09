@@ -93,7 +93,7 @@ export async function readStoredDemoPublication(tx: TransactionSQL, scope: { id:
     if (draft.kind !== 'demo' || JSON.stringify(draft) !== row.canonicalText || extensionDigest(row.canonicalText) !== row.draftDigest)
       throw Error();
     const readiness = demoPublicationReadiness(draft), counts = readiness.counts;
-    if (!readiness.ready || draft.chapters.some(chapter => chapter.screens.some(screen => !('cardKind' in screen) && screen.crop)) || row.chapterCount !== counts.chapterCount || row.screenCount !== counts.screenCount
+    if (!readiness.ready || row.chapterCount !== counts.chapterCount || row.screenCount !== counts.screenCount
       || row.overlayCount !== counts.overlayCount || row.mediaCount !== counts.mediaCount) throw Error();
     const claims: { assetId: string }[] = await tx`SELECT asset_id::text AS "assetId" FROM media_references
       WHERE reference_kind='publication' AND reference_id=${row.id} AND project_id=${scope.projectId} ORDER BY asset_id`;
@@ -162,9 +162,6 @@ async function reviewMedia(tx: TransactionSQL, storage: MediaStorage, scope: Sco
     if (!asset) issues.push({ code: 'media-unavailable', location: { field: 'image', chapterId: chapter.id, screenId: screen.id }, assetId });
     else if (asset.width !== screen.width || asset.height !== screen.height)
       issues.push({ code: 'image-dimensions-mismatch', location: { field: 'image', chapterId: chapter.id, screenId: screen.id }, assetId });
-    // Guide exclusion is checked by shared readiness. Crop rendering and rectangle
-    // presentation remain unfinished; never certify this copy as playable yet.
-    if (screen.crop) issues.push({ code: 'presentation-unavailable', location: { field: 'crop', chapterId: chapter.id, screenId: screen.id }, assetId });
   }
   return issues;
 }

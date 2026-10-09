@@ -35,12 +35,17 @@ test('rejects foreign, altered, extra metadata and all source/count/publisher mi
   await expect(readPrivateDemoPublication(f.publication,new AbortController().signal,f.request)).rejects.toThrow();
  }
 });
-test('rejects corrupt canonical bytes, strict grammar, navigation and literal crop even with matching SHA',async()=>{
- for(const kind of ['digest','extra','duplicate','broken','no-finish','crop','missing-start','title'] as const){
+test('reads a contained crop with exact matching SHA and preserves the original source',async()=>{
+ const f=await fixture(),screen=requireScreenshot(f.detail.draft.chapters[0]!.screens[0]!);screen.crop={x:.1,y:.1,width:.7,height:.7};
+ const digest=await publicationDraftDigest(JSON.stringify(f.detail.draft));for(const p of [f.publication,f.detail.publication])p.source.draftDigest=digest;
+ const before=JSON.stringify(f.detail);expect(await readPrivateDemoPublication(f.publication,new AbortController().signal,f.request)).toEqual(f.detail);expect(JSON.stringify(f.detail)).toBe(before);
+});
+test('rejects corrupt canonical bytes, strict grammar, navigation and unsafe projection even with matching SHA',async()=>{
+ for(const kind of ['digest','extra','duplicate','broken','no-finish','projection','missing-start','title'] as const){
   const f=await fixture(),d=f.detail.draft,s=requireScreenshot(d.chapters[0]!.screens[0]!);
   if(kind==='digest')d.summary='Changed bytes';if(kind==='extra')Object.assign(s,{hidden:false});if(kind==='duplicate')s.id=d.chapters[0]!.id;
   if(kind==='broken')requireGuide(s.overlays[0]!).destination={type:'screen',screenId:createId()};if(kind==='no-finish')requireGuide(s.overlays[0]!).destination={type:'screen',screenId:s.id};
-  if(kind==='crop')s.crop={x:0,y:0,width:1,height:1};if(kind==='missing-start')d.chapters.unshift({id:createId(),title:'Empty',screens:[]});if(kind==='title')d.title='Other title';
+  if(kind==='projection'){s.crop={x:0,y:0,width:1e-14,height:1};requireGuide(s.overlays[0]!).point={x:5e-15,y:.5};}if(kind==='missing-start')d.chapters.unshift({id:createId(),title:'Empty',screens:[]});if(kind==='title')d.title='Other title';
   if(kind!=='digest'){const hash=await publicationDraftDigest(JSON.stringify(d));f.publication.source.draftDigest=hash;f.detail.publication.source.draftDigest=hash;Object.assign(f.publication,demoPublicationReadiness(d).counts);Object.assign(f.detail.publication,demoPublicationReadiness(d).counts);}
   await expect(readPrivateDemoPublication(f.publication,new AbortController().signal,f.request)).rejects.toThrow();
  }

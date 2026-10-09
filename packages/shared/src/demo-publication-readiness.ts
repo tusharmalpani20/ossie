@@ -1,15 +1,17 @@
 import type { DemoDraft } from './draft-types';
 import { demoNavigation, type DemoNavigationIssue } from './demo-navigation';
+import { documentCropProjection } from './document-display-geometry';
 
 export type DemoPublicationReadinessIssue =
   | { code: 'title-required'; location: { field: 'title' } }
   | { code: 'guide-outside-crop'; location: { field: 'point'; chapterId: string; screenId: string; overlayId: string } }
+  | { code: 'presentation-unavailable'; location: { field: 'crop'; chapterId: string; screenId: string } }
   | { code: 'screen-alt-required'; location: { field: 'altText'; chapterId: string; screenId: string } }
   | { code: 'guide-title-required' | 'guide-accessible-text-required' | 'cta-title-required' | 'cta-accessible-text-required' | 'highlight-title-required' | 'text-title-required'; location: { field: 'title' | 'accessibleText'; chapterId: string; screenId: string; overlayId: string } }
   | { code: DemoNavigationIssue['type']; location: { field: 'chapters' | 'destination'; chapterId: string; screenId: string | null; overlayId: string | null } };
 
 export type DemoPublicationReadiness = {
-  /** Content/navigation readiness only; originals and player capability need separate review. */
+  /** Content/navigation and bounded display readiness; originals need separate review. */
   ready: boolean;
   issues: DemoPublicationReadinessIssue[];
   counts: { chapterCount: number; screenCount: number; overlayCount: number; mediaCount: number };
@@ -18,7 +20,7 @@ export type DemoPublicationReadiness = {
 
 /** Accepts the strict decoded visible Demo projection (at least one Chapter).
  * Retained hidden native units are absent. Excluded Guide points require repair;
- * rectangle presentation and player capability need separate review. */
+ * rectangle clipping alone is permitted, but unsafe crop projection needs repair. */
 export function demoPublicationReadiness(draft: DemoDraft): DemoPublicationReadiness {
   const issues: DemoPublicationReadinessIssue[] = [];
   const counts = { chapterCount: draft.chapters.length, screenCount: 0, overlayCount: 0, mediaCount: 0 };
@@ -30,6 +32,9 @@ export function demoPublicationReadiness(draft: DemoDraft): DemoPublicationReadi
       counts.screenCount++;
       if (!('cardKind' in screen)) {
         assets.add(screen.assetId);
+        // Use the player's same arithmetic limit without rounding persisted geometry.
+        if (screen.crop && !documentCropProjection(screen, screen.crop))
+          issues.push({ code:'presentation-unavailable', location:{field:'crop',chapterId:chapter.id,screenId:screen.id} });
         if (!screen.altText.trim()) issues.push({ code: 'screen-alt-required', location: { field: 'altText', chapterId: chapter.id, screenId: screen.id } });
       }
       for (const overlay of screen.overlays) {

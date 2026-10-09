@@ -64,7 +64,7 @@ test('neutral public Link response identifies Document kind while preserving the
   expect(JSON.stringify(neutral.data)).not.toContain('Private label stays private');
 }, 10000);
 
-async function demoSetup(label: string, expiresAt: string | null = null) {
+async function demoSetup(label: string, expiresAt: string | null = null, cropped = false) {
   const actor = await fixture.signup(label);
   const organizationId = await fixture.organization(actor.client, label);
   const project = await fixture.request(`/api/organizations/${organizationId}/projects`, actor.client,
@@ -86,6 +86,7 @@ async function demoSetup(label: string, expiresAt: string | null = null) {
     assetId, width: 9, height: 7, instruction: 'Finish this saved flow', altText: 'A blue reference image',
     sourceUrl: null, click: { x: .5, y: .5 },
   }]);
+  if(cropped){const doc=new Y.Doc();try{Y.applyUpdate(doc,seed.state);const screens=doc.getMap('draft').get('screens') as Y.Map<Y.Map<unknown>>;[...screens.values()][0]!.set('crop',{x:.1,y:.1,width:.7,height:.7});seed.state=Y.encodeStateAsUpdate(doc);seed.canonical=decodeDraft(seed.state);}finally{doc.destroy();}}
   const saved = await fixture.db.begin(tx => createContent(tx, auth,
     { id: projectId, organizationId }, seed, 'capture', [assetId]));
   const id = saved.content.id as string;
@@ -132,8 +133,8 @@ async function expectUnavailable(s: DemoSetup, includeCopy = true) {
   }
 }
 
-test('neutral Demo reading and media disclose only its immutable copy and deny after revocation', async () => {
-  const s = await demoSetup('neutral-public-demo');
+test('neutral cropped Demo reading and media disclose only its immutable copy and deny after revocation', async () => {
+  const s = await demoSetup('neutral-public-demo',null,true);
   const { actor, id, seed, assetId, original, thumbnail, path } = s;
   const before = await pinDemo(s);
   const read = await fixture.request(path);

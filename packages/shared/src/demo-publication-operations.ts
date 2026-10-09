@@ -18,10 +18,6 @@ export type DemoPublicationReviewIssue = DemoPublicationReadinessIssue | {
   code: 'media-unavailable' | 'image-dimensions-mismatch';
   location: { field: 'image'; chapterId: string; screenId: string };
   assetId: string;
-} | {
-  code: 'presentation-unavailable';
-  location: { field: 'crop'; chapterId: string; screenId: string };
-  assetId: string;
 };
 export type DemoPublicationReview = {
   content: { id: string; projectId: string; kind: 'demo'; title: string; generation: number; revision: number };

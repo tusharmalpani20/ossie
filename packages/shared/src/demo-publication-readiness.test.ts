@@ -16,6 +16,15 @@ function demo(): DemoDraft { const source = seed().canonical; if (source.kind !=
 function first(source: DemoDraft): DemoScreenshotScreen { const screen=source.chapters[0]!.screens[0]!;if('cardKind' in screen)throw Error('Expected screenshot');return screen; }
 function guide(source: DemoDraft): DemoGuide { return requireGuide(first(source).overlays[0]!); }
 
+test('tiny crop extents and extreme aspect ratios name only the exact unsafe projection without rewriting source',()=>{
+ for(const crop of [{x:0,y:0,width:1e-14,height:1},{x:0,y:0,width:1,height:1e-14}]){
+  const source=demo(),screen=first(source);screen.crop=crop;guide(source).point={x:crop.width/2,y:crop.height/2};
+  const before=JSON.stringify(source),location={field:'crop' as const,chapterId:source.chapters[0]!.id,screenId:screen.id};
+  expect(demoPublicationReadiness(source).issues).toEqual([{code:'presentation-unavailable',location}]);
+  expect(demoPublicationReadiness(source).ready).toBe(false);expect(JSON.stringify(source)).toBe(before);
+ }
+});
+
 test('visible strict decode counts every Chapter/Screen/Guide and sorted distinct original IDs without rewriting crop', () => {
   const a = createId(), z = createId(), doc = new Y.Doc();
   try {

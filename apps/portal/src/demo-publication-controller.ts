@@ -316,9 +316,8 @@ export class DemoPublicationController {
       }
       const location = exact(issue.location, ["field", "chapterId", "screenId"]);
       const screen = review.draft.chapters.find(chapter => chapter.id === location.chapterId)?.screens.find(screen => screen.id === location.screenId);
-      const crop = issue.code === "presentation-unavailable";
-      if (!["media-unavailable", "image-dimensions-mismatch", "presentation-unavailable"].includes(issue.code) ||
-        !screen || 'cardKind' in screen || value.assetId !== screen.assetId || location.field !== (crop ? "crop" : "image") || crop && !screen.crop)
+      if (!["media-unavailable", "image-dimensions-mismatch"].includes(issue.code) ||
+        !screen || 'cardKind' in screen || value.assetId !== screen.assetId || location.field !== "image")
         throw new Error("The publication issue could not be confirmed.");
       const key = JSON.stringify({code:issue.code,field:location.field,chapterId:location.chapterId,screenId:location.screenId,assetId:value.assetId});
       if (seen.has(key)) throw new Error("The publication issue could not be confirmed.");
@@ -327,8 +326,6 @@ export class DemoPublicationController {
     // Every locally derived navigation/accessibility issue must be present at its
     // exact target. A same-code issue elsewhere cannot conceal a broken route.
     if ([...localKeys].some(key => !seen.has(key)) ||
-      review.draft.chapters.some(chapter => chapter.screens.some(screen => !('cardKind' in screen) && screen.crop &&
-        !review.readiness.issues.some(issue => issue.code === "presentation-unavailable" && "chapterId" in issue.location && issue.location.chapterId === chapter.id && issue.location.screenId === screen.id))) ||
       review.readiness.ready !== (local.ready && review.readiness.issues.length === 0))
       throw new Error("The publication readiness could not be confirmed.");
     if (review.latestPublication !== null) {

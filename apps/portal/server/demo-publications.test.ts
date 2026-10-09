@@ -99,6 +99,22 @@ test('real HTTP publishes a captured playable Demo once, protects exact original
   expect(await Bun.file(join(storage.storageRoot, s.key)).bytes()).toEqual(new Uint8Array(s.bytes));
 });
 
+test('contained crop publishes and reads the same immutable source while preserving Draft and original bytes',async()=>{
+ const base=await setup('demo-contained-crop'),crop={x:.1,y:.1,width:.7,height:.7};
+ const s=await seedContent(base,mutateSeed(base,(doc,d)=>screenMap(doc,d).set('crop',crop))),uuid=crypto.randomUUID();
+ const before=await fixture.db`SELECT * FROM content_drafts WHERE content_id=${s.id}`;
+ const review=await fixture.request(`/api/contents/${s.id}/publication-review`,s.actor.client);
+ expect(review.status).toBe(200);expect(review.data.readiness.ready).toBe(true);expect(review.data.readiness.issues).toEqual([]);expect(review.data.draft).toEqual(s.draft);
+ const saved=await fixture.request(`/api/contents/${s.id}/publication-operations/${uuid}`,s.actor.client,proposal(s));expect(saved.status).toBe(200);
+ const id=saved.data.operation.publication.id;expect(saved.data.operation).toMatchObject({operationId:uuid,publication:{source:proposal(s),chapterCount:1,screenCount:1,overlayCount:1,mediaCount:1}});
+ const detail=await fixture.request(`/api/contents/${s.id}/publications/${id}`,s.actor.client);expect(detail.status).toBe(200);expect(detail.data.draft).toEqual(s.draft);
+ expect((await fixture.request(`/api/contents/${s.id}/publication-operations/${uuid}`,s.actor.client)).data).toEqual(saved.data);
+ expect(await fixture.db`SELECT * FROM content_drafts WHERE content_id=${s.id}`).toEqual(before);
+ expect((await fixture.db`SELECT count(*)::int AS n FROM content_history WHERE content_id=${s.id}`)[0].n).toBe(1);
+ expect((await fixture.db`SELECT asset_id::text FROM media_references WHERE reference_kind='publication' AND reference_id=${id}`).map((row:any)=>row.asset_id)).toEqual([s.assetId]);
+ expect(await Bun.file(join(storage.storageRoot,s.key)).bytes()).toEqual(new Uint8Array(s.bytes));
+});
+
 async function direct(s: Setup, suffix: string, body?: object, signal?: AbortSignal) {
   const req = new Request(`${fixture.origin}/api/contents/${s.id}/${suffix}`, {
     method: body ? 'POST' : 'GET', headers: body ? { origin: fixture.origin, 'content-type': 'application/json' } : {},
@@ -115,12 +131,12 @@ function destination(doc: Y.Doc, draft: DemoDraft, value: Record<string, string>
   overlay.set('destination', new Y.Map(Object.entries(value)));
 }
 
-test('orphan routes and cycles without Finish stay repairable; literal crop is retained and explicitly blocked', async () => {
+test('orphan routes, cycles and unsafe crop projections stay repairable without rewriting source', async () => {
   const base = await setup('demo-publication-blockers');
   for (const [change, code] of [
     [(doc: Y.Doc, d: DemoDraft) => destination(doc, d, { type: 'screen', screenId: createId() }), 'missing-screen'],
     [(doc: Y.Doc, d: DemoDraft) => destination(doc, d, { type: 'screen', screenId: d.chapters[0]!.screens[0]!.id }), 'no-reachable-finish'],
-    [(doc: Y.Doc, d: DemoDraft) => screenMap(doc, d).set('crop', { x: .1, y: .1, width: .8, height: .8 }), 'presentation-unavailable'],
+    [(doc: Y.Doc, d: DemoDraft) => {screenMap(doc,d).set('crop',{x:0,y:0,width:1e-14,height:1});const overlay=(doc.getMap('draft').get('overlays') as Y.Map<Y.Map<unknown>>).get(d.chapters[0]!.screens[0]!.overlays[0]!.id)!;(overlay.get('point') as Y.Map<unknown>).set('x',5e-15);}, 'presentation-unavailable'],
   ] as const) {
     const s = await seedContent(base, mutateSeed(base, change));
     const review = await fixture.request(`/api/contents/${s.id}/publication-review`, s.actor.client);
