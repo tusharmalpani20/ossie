@@ -47,7 +47,7 @@
 .project-overview-card,.project-overview-state {
   padding:20px;
   min-width:0;
-  border:2px solid var(--border);
+  border:var(--border-width) solid var(--border);
   border-radius:var(--radius);
   box-shadow:var(--shadow);
   background:var(--surface);
