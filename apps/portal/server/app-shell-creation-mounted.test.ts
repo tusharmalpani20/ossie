@@ -11,6 +11,7 @@ import { createCollaboration } from './collaboration';
 import { createApi } from './api';
 import { inspectorLinkGeometry, previewInteractionTrace, captureNativeFailure } from './app-shell-layout-diagnostics';
 import { persistentEditorHeader, focusedHeaderClearance, retiredHeaderClearance } from './persistent-editor-header-native';
+import { croppedGuideRepairJourney } from './cropped-guide-repair-native';
 
 // Opt-in full production App acceptance; build portal before running.
 // OSSIE_BROWSER_ACCEPTANCE=1 bun --env-file=.env.local test apps/portal/server/app-shell-creation-mounted.test.ts
@@ -840,32 +841,13 @@ native('full App: narrow Guide creation focuses details and an actual drag commi
   await browser('screenshot', `/tmp/${session}-authoring140-guide-dragged.png`);
 }, 120000);
 
-native('full App: cropped Guide Publication Fix hands focus to the visible narrow position field without saved writes', async () => {
-  // Seed a real valid saved crop whose retained target requires correction;
-  // this proves Publication repair navigation, not the unbuilt Crop authoring UI.
+native('full App: cropped Guide Publication Fix, literal repair and actor Undo/Redo preserve the source', async () => {
   const { id, pin } = await capturedDraft('demo', 'Crop repair140', 'Outside crop140', 'silver', { x: .4, y: .4, width: .5, height: .5 });
-  const before = await pin();
-  const readiness = await fixture.request(`/api/contents/${id}/publication-review`, owner.client);
-  expect(readiness.status).toBe(200);
-  expect(readiness.data.readiness.issues).toEqual(expect.arrayContaining([expect.objectContaining({ code: 'guide-outside-crop' })]));
-  for (const width of [390, 320]) {
-    await openCapturedScreen(id, width);
-    await browser('scroll', 'up', '10000'); await click('Review & publish');
-    await browser('wait', '--fn', "Array.from(document.querySelectorAll('[role=dialog] button')).some(button=>button.textContent.trim()==='Fix Guide position'&&!button.disabled)");
-    await browser('snapshot', '-i');
-    const line = (await browser('snapshot', '-i')).split('\n').find(line => line.includes('button "Fix Guide position:'));
-    const ref = line?.match(/\bref=(\w+)/)?.[1];
-    if (!ref) throw Error('Actual cropped Guide publication issue is unavailable');
-    await browser('click', `@${ref}`);
-    await browser('wait', '--fn', "document.querySelectorAll('[role=dialog]').length===1&&document.activeElement?.id==='demo-guide-x'");
-    const focus = await evaluate("(()=>{const target=document.activeElement,rect=target.getBoundingClientRect(),inner=target.closest('.document-editor-inspector-fields').getBoundingClientRect();return {id:target.id,disabled:target.disabled,rect:rect.toJSON(),inner:inner.toJSON()}})()");
-    expect(focus.disabled).toBe(false);
-    expect(focus.rect.top >= focus.inner.top && focus.rect.bottom <= focus.inner.bottom && focus.rect.left >= 0 && focus.rect.right <= width).toBe(true);
-    expect(await pin()).toEqual(before);
-    await Bun.write(`/tmp/${session}-publication140-${width}-focus.json`, JSON.stringify(focus, null, 2));
-    await browser('screenshot', `/tmp/${session}-publication140-${width}-fix.png`);
-    await closeDemoDetails();
-  }
+  try {
+    await croppedGuideRepairJourney({ id, pin, actorId: owner.userId, session, browser, evaluate, click, fill,
+      openScreen: openCapturedScreen, closeDetails: closeDemoDetails, waitRevision,
+      request: (path, body) => fixture.request(path, owner.client, body) });
+  } catch (error) { await captureNativeFailure(browser, evaluate, `/tmp/${session}-publication165-failure`); throw error; }
 }, 120000);
 
 native('full App: rich Text note prose history and local Link proposal survive inspector width changes', async () => {
