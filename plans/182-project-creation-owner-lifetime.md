@@ -1,7 +1,8 @@
 # Project creation owner lifetime
 
-Status: intended native product RED reproduced; production fix and final native
-verification remain.181 is verified; all owned runtime resources are closed.
+Status: lifetime correction implemented and source reviewed after intended native
+RED; final workspace/native verification remains.181 is verified; all owned
+runtime resources are closed.
 
 The separately selectable actual-App case now holds real201/422 responses after
 API processing and ties status recovery to the original operation UUID. It checks
@@ -49,6 +50,16 @@ identities retire to none; owner and root independent observers verify main72/
 latest072, leases0, collection schemas0 and exact profile/storage absence. The
 minimal shared form lifetime correction is released for source review; no
 production fix or final GREEN is claimed at this checkpoint.
+
+The shared CreateProject correction now establishes a committed per-open/
+Organization owner and retires it on close, scope change or unmount. Distinct
+request jobs guard success, error, pending cleanup and queued owned-field focus;
+status GET snapshots the original UUID and Organization. Fresh opens reset pending.
+Live unknown recovery, POST denial and Check error handling retain their existing
+contracts. Root and independent reviewer inspect the focused Projects.tsx diff;
+Portal typecheck80658 exits0. This supersedes the preceding unimplemented-fix
+checkpoint; final built-App GREEN, remaining422/narrow/Check journeys and affected
+API regression are pending. No schema or server policy changes are made.
 
 ## Purpose and contract
 

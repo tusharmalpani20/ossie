@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type FormEvent,
@@ -478,69 +479,102 @@ export function CreateProject({
     description: string;
     operationId: string;
   } | null>(null);
-  useEffect(() => {
+  const owner = useRef<{
+    organizationId: string;
+    job: symbol | null;
+    pending: boolean;
+  } | null>(null);
+  const nameInput = useRef<HTMLInputElement>(null);
+  const slugInput = useRef<HTMLInputElement>(null);
+  const descriptionInput = useRef<HTMLTextAreaElement>(null);
+  const callbacks = useRef({ onCreated, onClose, onAccessLost });
+  useLayoutEffect(() => {
+    callbacks.current = { onCreated, onClose, onAccessLost };
+  });
+  useLayoutEffect(() => {
+    // An operation identity survives a live retry; its UI owner does not survive
+    // closing, changing Organization, or unmounting the form.
+    const current = open
+      ? { organizationId: organization.id, job: null as symbol | null, pending: false }
+      : null;
+    owner.current = current;
     if (open) {
       setProposal({ name: "", slug: "", description: "" });
       setFields({});
       setError("");
+      setPending(false);
       setUnknown(false);
       setSlugEdited(false);
       attempt.current = null;
     }
-  }, [open]);
+    return () => {
+      if (owner.current === current) owner.current = null;
+    };
+  }, [open, organization.id]);
   async function send(e?: FormEvent) {
     e?.preventDefault();
-    if (pending || unknown) return;
+    const current = owner.current;
+    if (!current || current.pending || pending || unknown) return;
     const payload = attempt.current || {
       ...proposal,
       operationId: crypto.randomUUID(),
     };
+    const job = Symbol();
+    current.job = job;
+    current.pending = true;
+    const isCurrent = () => owner.current === current && current.job === job;
     attempt.current = payload;
     setPending(true);
     setError("");
     setFields({});
     try {
-      onCreated(
-        (
-          await api<{ project: Project }>(
-            `/api/organizations/${organization.id}/projects`,
-            payload,
-          )
-        ).project,
+      const result = await api<{ project: Project }>(
+        `/api/organizations/${current.organizationId}/projects`,
+        payload,
       );
+      if (isCurrent()) callbacks.current.onCreated(result.project);
     } catch (e) {
+      if (!isCurrent()) return;
       const failure = e as ApiError;
       setError(failure.message);
       setFields(failure.fields || {});
       setUnknown(!failure.status || failure.status >= 500);
       if (failure.status && failure.status < 500) attempt.current = null;
       if ([401, 403, 404].includes(failure.status)) {
-        onAccessLost();
-        onClose();
+        callbacks.current.onAccessLost();
+        if (isCurrent()) callbacks.current.onClose();
       }
-      requestAnimationFrame(() =>
-        document
-          .getElementById(
-            `create-project-${Object.keys(failure.fields || {})[0]}`,
-          )
-          ?.focus(),
-      );
+      const field = Object.keys(failure.fields || {})[0];
+      requestAnimationFrame(() => {
+        if (!isCurrent()) return;
+        const input = field === "name" ? nameInput.current
+          : field === "slug" ? slugInput.current
+          : field === "description" ? descriptionInput.current : null;
+        if (input?.isConnected && !input.disabled && !input.readOnly) input.focus();
+      });
     } finally {
-      setPending(false);
+      if (isCurrent()) {
+        current.pending = false;
+        setPending(false);
+      }
     }
   }
   async function check() {
-    if (!attempt.current) return;
+    const current = owner.current;
+    const operationId = attempt.current?.operationId;
+    if (!current || current.pending || pending || !operationId) return;
+    const job = Symbol();
+    current.job = job;
+    current.pending = true;
+    const isCurrent = () => owner.current === current && current.job === job;
     setPending(true);
     try {
-      onCreated(
-        (
-          await api<{ project: Project }>(
-            `/api/organizations/${organization.id}/project-operations/${attempt.current.operationId}`,
-          )
-        ).project,
+      const result = await api<{ project: Project }>(
+        `/api/organizations/${current.organizationId}/project-operations/${operationId}`,
       );
+      if (isCurrent()) callbacks.current.onCreated(result.project);
     } catch (e) {
+      if (!isCurrent()) return;
       const failure = e as ApiError;
       if (failure.status === 410) {
         setUnknown(false);
@@ -555,7 +589,10 @@ export function CreateProject({
         );
       } else setError(failure.message);
     } finally {
-      setPending(false);
+      if (isCurrent()) {
+        current.pending = false;
+        setPending(false);
+      }
     }
   }
   function change(field: keyof typeof proposal, value: string) {
@@ -599,6 +636,7 @@ export function CreateProject({
           >
             <Input
               id="create-project-name"
+              ref={nameInput}
               value={proposal.name}
               maxLength={120}
               readOnly={pending || unknown}
@@ -619,6 +657,7 @@ export function CreateProject({
           >
             <Input
               id="create-project-slug"
+              ref={slugInput}
               value={proposal.slug}
               maxLength={63}
               readOnly={pending || unknown}
@@ -641,6 +680,7 @@ export function CreateProject({
           >
             <Textarea
               id="create-project-description"
+              ref={descriptionInput}
               value={proposal.description}
               readOnly={pending || unknown}
               aria-invalid={!!fields.description}
