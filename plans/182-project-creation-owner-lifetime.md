@@ -24,6 +24,20 @@ both paths absent. Production remains unchanged; native lifetime proof is pendin
 The two entry labels are corrected; focused Portal typecheck88072 exits0. Submit
 labels and lifetime, focus and SQL assertions remain unchanged.
 
+Entry-corrected required check96908 exits0. Native12545 exits1/46 assertions:
+real201 Project/Owner/Audit/receipt commit and native Back pass, then a diagnostic
+assignment returns a DOM node that the browser driver cannot serialize. No late
+result is released before this setup failure. Root reviewed the actual focused
+Overview render and held201 record in
+`/tmp/ossie-collection168-evidence-ZMN2eA`. All three node-retention calls now
+return booleans while preserving the same identity equality assertions; focused
+typecheck82273 exits0. Positive15 browser identities retire to none; owner and
+root independent observers confirm main72/latest072, leases0, collection schemas0
+and exact profile/storage absence. Production code and built App are unchanged.
+Reuse the checked App build for the corrected native RED; run required workspace
+check after the final production fix rather than rebuild unchanged App artifacts
+for browser-only instrumentation. The intended lifetime RED remains pending.
+
 ## Purpose and contract
 
 Retire a Project creation response when its actual App/form owner disappears or
