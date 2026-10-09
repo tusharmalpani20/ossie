@@ -1,5 +1,15 @@
 # Implemented behavior
 
+[Slice171](../plans/171-project-management-theme-panels.md) applies theme widths
+to outer Project settings/conflict and lifecycle danger/recovery/icon rules
+(`d94014bd`), preserving thin insets and policy emphasis. Native2/4,359 retains
+earlier checks and verifies six-theme desktop/320px settings, Delete/Restore
+review Cancel, and one actual synthetic deletion with exact row/Audit changes.
+Root inspected Doop/runtime evidence; required check83933 and owned
+cleanup/main72/lease0 pass. Conflict/
+denial are source-only; confirmed Restore, broader design/devices, Crop, installed
+capture and release remain. All changes are local; full goal work continues.
+
 [Slice170](../plans/170-project-overview-theme-panels.md) applies saved theme
 widths to Project overview cards and loading/failure panels (`19aee514`). Native
 1/3,300 verifies six-theme desktop/320px populated/empty, selected controlled

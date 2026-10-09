@@ -1,5 +1,12 @@
 # Plans
 
+[Plan171](171-project-management-theme-panels.md) themes outer Project settings
+and lifecycle panels (`d94014bd`), preserving inset1px/policy4px. Native2/4,359
+verifies six presets desktop/320px review Cancel, real synthetic deletion and
+exact saved-data/Audit accounting, retaining earlier checks. Actual Doop/runtime
+review, required check83933 and cleanup/main72/lease0 pass. Conflict/denial, confirmed Restore, broader
+design/device, Crop, installed capture and release remain; goal stays active.
+
 [Plan170](170-project-overview-theme-panels.md) corrects Project overview panel
 theme widths in one owning rule (`19aee514`). Native1/3,300 verifies six presets
 desktop/320px populated/empty, selected controlled loading/failure/Retry,
