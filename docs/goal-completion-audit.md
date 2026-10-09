@@ -90,8 +90,9 @@ Historical117/120/123 and153/154 record DB-down/media-permission/failed-upgrade
 and real private tmpfs ENOSPC acceptance. Removed raw artifacts do not mean those
 features were never tested. No default-limit/physical-disk/quotas claim follows.
 
-Recorded installed-extension, PDF-capacity namespace and remote-push denials
-remain; do not retry via alternate mechanisms. Deferred operator access,
+Recorded installed-extension and remote-push permission boundaries remain;
+PDF161 separately records a kernel namespace capability failure. Do not retry
+any of these through alternate mechanisms. Deferred operator access,
 supported TLS/platform and production upgrade/rollback choices require resolution
 before corresponding production-support claims, not speculative new application
 features. The186–189 concrete refresh/composition gaps now have accepted current evidence.
