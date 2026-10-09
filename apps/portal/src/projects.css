@@ -216,3 +216,8 @@
     font-size: 22px;
   }
 }
+@media (max-width: 420px) {
+  .project-search-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
