@@ -28,3 +28,37 @@ keyboard access, readable actions, scrolling and conservation; fix observed
 defects through existing shared controls. Run affected checks and required
 `bun run check` for code changes, and commit small coherent changes. Broader
 application accessibility and full release remain separate requirements.
+
+## Measured capability and application journey
+
+Owned Chrome152 Settings Page zoom selection200% is measured in
+`/tmp/ossie-zoom175-evidence-TMolkP`: unchanged outer1280×943, inner1280×800
+at100% becomes640×400 at200%, DPR1 becomes2 and visualViewport.scale stays1.
+Root inspected both metric receipts and Settings screenshot. Capability uses
+synthetic loopback content; it is not application acceptance.
+
+Extend the existing organization collection fixture with a separate fourth
+opt-in native journey, preserving its three existing cases. Read product Project
+and cross-cutting contracts, collection navigation, authoring media ownership,
+distribution immutable boundaries, architecture tenant/media/collaboration scope,
+themes and shared atlas. Root inspected actual Project library references
+bAhw9tDVCe/UmcHvWpQRh and Media detail GBsFEu3Nd9/KBWDIkeRyp. Zoom may reflow
+these compositions; static frames do not prove usability.
+
+Use actual App/HTTP/isolated SQL and saved Midnight/Pop appearance, with synthetic
+Project/media fixtures and explicit appearance Audit accounting. At unchanged
+1280×800 physical viewport measure100% then actual200% through Settings. Exercise
+native Status/Role/Sort selection and Escape with genuine new GET receipts,
+Project overview and Media detail, Download focus through native keyboard,
+scrolling and Escape return. Check full selected labels, no essential horizontal
+scrolling,44CSSpx action geometry and actual hit/viewport visibility. Vertical
+scrolling is expected at640×400; modal checks use their own bounds rather than
+the inert workspace footer. Preserve original/thumbnail bytes and SQL pin after
+declared setup. Restore100% in finally and retire exact owned browser/profile,
+service/schema/storage. No main migration or installed-extension work.
+
+One owner edits/runs this fixture and relevant checks. Root reviews source,
+independent evidence and cleanup. Fix only observed production defects, using
+existing shared controls; obtain affected RED/GREEN evidence if a defect occurs.
+Run focused native acceptance and required workspace check, then record limits
+and commit fixture, any production correction and evidence separately.
