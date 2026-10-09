@@ -1,10 +1,11 @@
 # Plans
 
-[Plan183](183-demo-crop-editor-playback.md) begins coherent accepted Crop
-integration. Its first reducer/intersection checkpoint rejects hidden CTA actions
-while retaining partial actions and source geometry; intended RED, focused19/174
-and required workspace check pass. Root reviews new desktop/narrow Doop companion
-frames. Editor Save/Clear, cropped rendering, Publish and native acceptance remain.
+[Plan183](183-demo-crop-editor-playback.md) verifies saved-Crop stage rendering
+and private playback: source geometry, accepted rectangle clipping, Guide repair,
+complete safe prose and native hidden-link exclusion/restoration. Actual-App
+1/568 spans two source ratios at1280/390 and Fit/100/200; focused43/305, final
+required check and independent cleanup pass. Mounted Save/Clear and public
+publication integration remain; all checkpoints are local.
 
 [Plan182](182-project-creation-owner-lifetime.md) fixes retired Project creation
 callbacks in `bfe48369`. Actual App desktop/narrow1/302 verifies delayed201/422,

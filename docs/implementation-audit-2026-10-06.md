@@ -6,11 +6,11 @@ through commit `08eb870`, with Note acceptance updated through `5ecf6c5`. Plans 
 Older “scaffold”, “source only” and “still required” paragraphs sometimes describe
 historical checkpoints. No overall percentage is substantiated by this audit.
 
-Current full-goal gate check after183 first reducer checkpoint and actual stage RED:
+Current full-goal gate check after183 saved-crop stage/private playback GREEN:
 
 | Gate | Verified progress | Still required |
 | --- | --- | --- |
-| Demo Crop | Server operations/inverses and client preparation exist; Guide-point retention and the [2026-10-09 rectangle clipping rule](accepted-decisions-2026-10-09.md) are settled.181 verifies real protected-image review/Retry/Cancel and controlled disposal.183 verifies excluded CTA activation prevention and records actual App rendering RED with retained original media. | Coherent mounted editor Save, corrected cropped stage/player and Publish integration under the accepted rules.181 does not mount that App path;183 stage GREEN remains pending. |
+| Demo Crop | Server operations/inverses and client preparation exist; Guide-point retention and the [2026-10-09 rectangle clipping rule](accepted-decisions-2026-10-09.md) are settled.181 verifies real protected-image review/Retry/Cancel and controlled disposal.183 verifies actual saved-crop stage/private playback1/568, retained original media, two source ratios/widths/zoom and native hidden-link exclusion/restoration. | Mounted editor Save/Clear and public publication integration under the accepted rules;183 seeds saved crops and does not prove those mutation/distribution paths. |
 | Installed capture | Server, worker and mounted-component capture/recovery/Finish paths have bounded evidence. | Actual installed browser permission/acquisition and restart-to-Finish composition. Controlled adapters do not establish it. |
 | Design and accessibility | Recent176–180 verify bounded Document source, Demo Guide and rich-body Link editing across all six themes at actual200% zoom. | Remaining application states, contrast, keyboard/device and accessibility coverage against Doop. These journeys do not prove every surface. |
 | Supported release | Fresh locked installation/local HTTPS invitation entry and bounded startup/restore checks pass. | Remaining supported operator/release and export-capacity checks. Main72 and the fresh isolated73-migration fixture are separate deployment evidence; neither is a failed migration claim. |

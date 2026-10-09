@@ -1,13 +1,14 @@
 # Implemented behavior
 
-[Slice183](../plans/183-demo-crop-editor-playback.md) begins accepted Crop
-integration. `1b6dcae6` rejects excluded/edge-only CTA playback actions while
-retaining partial actions and original geometry; focused19/174 and required
-check pass. Root reviews accepted-rule desktop/narrow Doop companions. Actual
-App stage RED then confirms a saved crop is ignored by current rendering;
-source/media conservation and exact cleanup pass. Stage/player correction,
-mounted Save/Clear and Publish acceptance remain unfinished. No overall
-completion percentage or complete Crop capability is claimed.
+[Slice183](../plans/183-demo-crop-editor-playback.md) verifies accepted saved-Crop
+rendering and private playback. The source plane preserves original geometry,
+clips partial rectangles and hides excluded/edge-only rectangles/actions. Native
+actual-App1/568 covers two source ratios at1280/390, Fit/100/200, Guide repair,
+complete safe playback prose and hidden-link Tab exclusion/same-node restoration.
+Focused43/305, final required check and independent exact cleanup pass; root
+reviews actual renders and Doop companions. Mounted UI Save/Clear and public
+publication integration remain unfinished. No overall completion percentage or
+complete Crop capability is claimed; checkpoints remain local.
 
 [Slice182](../plans/182-project-creation-owner-lifetime.md) fixes stale shared
 Project creation callbacks in `bfe48369`. Actual App1280/390 acceptance1/302

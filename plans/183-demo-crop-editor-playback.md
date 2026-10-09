@@ -1,7 +1,8 @@
 # Demo Crop editor and playback integration
 
-Status: first local playback activation checkpoint verified. Complete Crop App
-integration and browser acceptance remain unfinished; the whole goal stays active.
+Status: saved-crop editor rendering and private playback checkpoint verified.
+Mounted Crop Save/Clear and public publication integration remain unfinished;
+the whole goal stays active.
 
 ## First checkpoint evidence
 
@@ -53,8 +54,64 @@ profileN2wJiR are absent. Owner and independent root read-only observers confirm
 main72/latest072, leases0 and both149/183 schema families0; root receipt is
 `/tmp/ossie-demo-crop183-observer-root-stage-red.json`. The recorded4003 occurs
 during controlled teardown; zero browser/server diagnostics are not claimed.
-Stage/player production correction is released; server Publish guards stay until
-coherent public integration is proven. No runtime remains from this RED.
+Stage/player production correction follows this RED; server Publish guards stay
+until coherent public integration is proven. No runtime remains from this RED.
+
+## Saved-crop stage and private playback GREEN
+
+Local checkpoints: tests `ba60dc4b`, production `98b5eb94`.
+
+The full original image and retained rectangles now share a translated source
+plane inside an overflow:clip crop viewport. Partial rectangles keep their
+original geometry; excluded/edge-only rectangles and CTA actions are absent.
+Guide display points project into the viewport while excluded points remain
+available through the original-coordinate inspector. New Guide placement begins
+at the crop center; source-plane pointer deltas and visible-bound keyboard/drag
+limits avoid double projection. Complete intersecting Text note prose remains
+readable below private playback. Server publication Crop guards are still intact.
+
+A scoped focus hook removes wholly clipped descendants from Tab traversal and
+restores their exact original tabindex when revealed. Crop/source scrolling stays
+zero; ordinary page and outer zoom scrolling remain possible. DOM/font/theme
+observers are retired with the owning stage. Invalid projection refuses preview
+rather than silently showing the complete source.
+
+Focused existing geometry/playback checks pass43/305. Final selected actual-App
+native30057 passes1/568 at1280/390 for800×600 and600×900 originals, Fit/100/200
+stage zoom, projected Guide, excluded Guide inspector10/10, clipped rectangles,
+private playback and complete safe Note prose. The800×600 narrow Fit link is
+wholly clipped and skipped; the same DOM link restores its original absent
+attribute/tabIndex0 at100/200 (hidden1/restored2), with native Tab/Shift+Tab return
+and zero body/crop scroll. Literal bounds and independent expected dimensions
+supply the oracles. SQL/peer state, original and thumbnail bytes stay conserved.
+
+Intermediate runs qualify fixture corrections: Chromium's0.00625px height
+quantization requires a literal1/64px tolerance; a full screenshot operation can
+change focus after the native traversal, so focus is asserted immediately and
+capture remains composition evidence; a narrow clipped link must be skipped
+rather than forcibly focused; the actual outline control is Choose Chapter &
+Screen. These corrections retain geometry, source conservation and native focus
+oracles. Earlier failures do not establish product regressions beyond the initial
+saved-crop rendering RED. No screenshot-tool implementation cause is claimed.
+
+Root and reporting-only review inspect actual final geometry/focus receipts and
+screenshots in `/tmp/ossie-demo-theme149-evidence-OHe2OC`; final proof records
+its limited scope. Log: `/tmp/ossie-demo-crop183-stage-green-current-controls.log`.
+Required final workspace68081 exits0, existing chunk advisories only, in
+`/tmp/ossie-demo-crop183-stage-final-workspace.log`. Positive15 browser PID/start
+identities retire to none. Exact storageIkDMY7/profile2Cig6W are absent; owner and
+independent root observers confirm main72/latest072, leases0 and149/183 schemas0.
+Root receipt: `/tmp/ossie-demo-crop183-observer-root-stage-final.json`. One earlier
+root observer ran during the next native fixture and saw its live lease/schema;
+it was not a teardown failure. Controlled4003 diagnostics are recorded; zero
+runtime diagnostics and complete shell/theme/device accessibility are not claimed.
+
+This seeds an initially saved crop; it does not prove mounted UI Save/Clear,
+retained Publication composition or public reading. Next connect an extracted
+Crop owner to reviewed semantic operations/history, local Apply then explicit
+Save/Clear, matching-owner GET-only uncertain recovery and competing-action/
+navigation guards. Reuse the shared Screen actions menu focus handoff and inspect
+the companion Crop review frames before changing its image-only comparison.
 
 ## Contract
 
