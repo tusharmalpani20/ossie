@@ -1,6 +1,7 @@
 # Shared Dialog title and Close clearance
 
-Status: planned; checkpoint178 is verified and its resources are closed.
+Status: verified locally for shared immediate-title/Close clearance and retained
+bounded Demo coordinate editing; the full application goal continues.
 
 Root inspected all six actual320CSS invalid Guide renders from178. Atelier,
 Quiet, Confetti and Pop place meaningful title text under the absolute Close
@@ -140,3 +141,50 @@ latest072, leases0, schemas0 and storageoxEAKS absent. Positive15 profile identi
 retire to remaining[] and the profile is absent. Runtime is closed. Proceed with
 the minimal shared conditional margin correction and direct/Header/noClose/current
 caller-padding cases; GREEN and required workspace checks remain to be run.
+
+## Verified correction and scope
+
+Production `96418cf3` adds only conditional physical44px title margins in shared
+DialogContent, preserving caller padding and excluding absent Close/nested slots.
+Shared regression `743cae7e` covers the two immediate title structures, current
+unlayered24/28px padding, noClose and a truthfully synthetic inert nested heading.
+Earlier test commits `f54d701e`/`f6c691ca` preserve the actualApp character oracle,
+correct title prefix, bounded native scroll settlement and failure restoration.
+
+Required `bun run check`28261 authoritatively exits0 after final code, including
+all workspace typechecks and Portal/extension builds; existing chunk advisories
+remain. Shared43344 passes1/17,997 assertions in74.82s across72 cases, with literal
+character bounds/clearance, actual44px Close/five hits, retained caller padding,
+noClose/nested margin0 and native Enter/Escape/Done/focus return. Evidence:
+`/tmp/ossie-shared-theme163-evidence-Qr81Md`. Root independently checks all72
+receipts and actual six-theme320 direct renders, caller/noClose and desktop Header
+examples. Owned session/server close and exact harness8htZwO absence are verified.
+
+ActualApp12125 passes1/5,735 assertions in109.38s on those final artifacts. Root
+inspects all six actual320 invalid-title renders and all12 title receipts at390/320:
+literal title, margin44, character bounds/8px separation and Close44/five hits pass.
+All33 full-field receipts,12 X/Y alignments and12 retained Y-focus receipts remain
+correct. Six appearance changes and18 exact point Apply/Undo/Redo transitions end
+at revisions4/7/10/13/16/19, with connected/synced peer, linked History/Audit and
+conserved original media/immutable Publication/Link checks. Evidence:
+`/tmp/ossie-demo-theme149-evidence-jwqC3D`. Native vertical scrolling remains allowed;
+this does not claim universal automatic focus exposure or complete Note readability.
+Known generic4003 appears during peer teardown after completed proof.
+
+The initial149 filter invocation matched zero cases and created no fixture; it
+is not regression evidence. Corrected16773 passes the original149 case1/504 in
+45.99s, evidence `/tmp/ossie-demo-theme149-evidence-KPhjUP`. No source edits or new
+builds occur between28261 and these final runs. Full163 unrelated primitives are
+not repeated: the new shared case directly covers the changed Dialog interaction.
+
+Actual100% restoration is1280×800/DPR1/scale1 with no horizontal overflow. Positive15
+zoom-profile identities retire to remaining[] and the profile is absent. Root
+reviews both GREEN and final read-only observer sources/receipts: main72/latest072,
+leases0, owned schemas0 and exact tzzui8/hU0MUJ storage absent. All owned browser,
+server/provider/SQL resources are closed, and only the unrelated user31-line
+capture-choice test edit remains. Commits are local; remote push is not retried.
+
+This verifies the bounded shared title correction, not whole-product accessibility,
+all dialog wrappers, touch/IME, installed capture, Crop or supported release/export
+capacity. Actual full-App rich-body toolbar/nested Link editing at200% remains a
+distinct acceptance gap; principal full-goal gates remain unchanged.

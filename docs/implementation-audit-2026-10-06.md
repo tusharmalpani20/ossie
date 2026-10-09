@@ -6,6 +6,15 @@ through commit `08eb870`, with Note acceptance updated through `5ecf6c5`. Plans 
 Older “scaffold”, “source only” and “still required” paragraphs sometimes describe
 historical checkpoints. No overall percentage is substantiated by this audit.
 
+179 supersedes178's pending title/Close correction: `96418cf3` reserves shared
+immediate-title space only while Close is present, preserving caller padding and
+nested/noClose behavior. Shared72 cases1/17,997 and actual six-theme200% Demo1/5,735
+pass with retained178 full fields/alignment/focus and18 exact saved transitions.
+Root reviews actual renders and receipts; original1491/504, required check and
+exact main72/lease0 cleanup pass. This closes that concrete layout defect locally.
+Full-App rich-body toolbar/nested Link zoom acceptance remains distinct, alongside
+the principal Crop, installed capture, full design/device and supported release gates.
+
 178 supersedes177's pending invalid-coordinate label correction: `31132a84` uses
 natural label sizing and once-only post-commit whole-field reveal. Native1/3,904,
 original1491/504, required workspace check and exact main72/lease0 cleanup pass.

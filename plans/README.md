@@ -1,5 +1,12 @@
 # Plans
 
+[Plan179](179-dialog-title-close-clearance.md) fixes shared narrow title/Close
+overlap while retaining existing padding, noClose behavior and nested-slot scope.
+Shared72 cases1/17,997, six-theme200% Demo1/5,735, original1491/504 and required
+check pass; root reviews actual renders, retained178 field/18-transition evidence
+and exact main72/lease0 cleanup. The title follow-up is closed locally. Full rich
+editing zoom/device/accessibility, Crop, installed capture and release continue.
+
 [Plan178](178-demo-invalid-coordinate-visibility.md) fixes the invalid-coordinate
 label clipping exposed by177, retaining natural fonts/44px inputs and once-only
 post-commit focus. Native1/3,904 covers all-six200%,390/320 alignment and zero-write

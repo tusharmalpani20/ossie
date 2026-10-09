@@ -1,5 +1,14 @@
 # Implemented behavior
 
+[Slice179](../plans/179-dialog-title-close-clearance.md) fixes narrow title/Close
+overlap in shared DialogContent (`96418cf3`), using conditional immediate-title
+margins that retain caller padding and exclude absent Close/nested slots. Shared
+72 cases1/17,997 and actual six-theme200% Demo1/5,735 pass; root checks actual
+renders/title receipts and retained178 fields/alignment/focus/18 saved transitions.
+Original1491/504, required workspace check and exact cleanup pass; main72/lease0.
+This supersedes178's title follow-up, not complete design/accessibility or rich-body
+zoom acceptance. Crop, installed capture and supported release remain. Commits local.
+
 [Slice178](../plans/178-demo-invalid-coordinate-visibility.md) corrects clipped
 Guide coordinate labels in `31132a84`: natural label sizing and one post-commit
 whole-field reveal retain first-invalid focus without repeated focus stealing.
