@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { Button } from "@ossie/ui/components/button";
 import { Input } from "@ossie/ui/components/input";
 import type { DemoGuide } from "@ossie/shared";
@@ -10,6 +10,18 @@ export function DemoGuidePositionFields({ guide, position, disabled }: {
   disabled: boolean;
 }) {
   const xInput = useRef<HTMLInputElement>(null), yInput = useRef<HTMLInputElement>(null);
+  const invalidFocus = useRef<{ guideId: string; field: "x" | "y" } | null>(null);
+  useLayoutEffect(() => {
+    const request = invalidFocus.current;
+    invalidFocus.current = null;
+    if (!request || request.guideId !== guide.id || !position.invalid[request.field]) return;
+    const input = request.field === "x" ? xInput.current : yInput.current;
+    if (!input?.isConnected || input.disabled) return;
+    // The error changes field height. Reveal its label/input/error after commit,
+    // once per rejected Apply; retained invalid state must not steal later focus.
+    input.focus({ preventScroll: true });
+    input.closest(".draft-label-field")?.scrollIntoView({ block: "center", inline: "nearest" });
+  });
   const displayedPoint = position.preview ?? guide.point;
   const values = position.fields ?? { x: String(displayedPoint.x * 100), y: String(displayedPoint.y * 100) };
   return <section className="demo-guide-position-fields" aria-labelledby="demo-guide-position-title">
@@ -32,8 +44,8 @@ export function DemoGuidePositionFields({ guide, position, disabled }: {
     <Button disabled={disabled || !position.fields || position.stale || position.invalid.x || position.invalid.y} onClick={() => {
       if (!position.applyFields()) {
         const x = Number(values.x), y = Number(values.y);
-        if (!values.x.trim() || !Number.isFinite(x) || x < 0 || x > 100) xInput.current?.focus();
-        else if (!values.y.trim() || !Number.isFinite(y) || y < 0 || y > 100) yInput.current?.focus();
+        if (!values.x.trim() || !Number.isFinite(x) || x < 0 || x > 100) invalidFocus.current = { guideId: guide.id, field: "x" };
+        else if (!values.y.trim() || !Number.isFinite(y) || y < 0 || y > 100) invalidFocus.current = { guideId: guide.id, field: "y" };
       }
     }}>Apply position</Button>
     {position.fields && <Button variant="neutral" onClick={position.cancelFields}>Cancel position proposal</Button>}
