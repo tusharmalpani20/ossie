@@ -17,7 +17,7 @@ const widths: Record<AppearancePresetId, number> = { 'midnight-signal': 1, ateli
 const session = `ossie-collection168-${crypto.randomUUID().slice(0, 8)}`;
 let fixture: ReturnType<typeof createHttpFixture>, service: Awaited<ReturnType<typeof createCollaboration>>, server: ReturnType<typeof Bun.serve>;
 let owner: Awaited<ReturnType<typeof fixture.signup>>, emptyOwner: typeof owner;
-let org: string, emptyOrg: string, project: string, storage: string, evidence: string;
+let org: string, emptyOrg: string, project: string, emptyProject: string, storage: string, evidence: string;
 let cookie = '', browserStarted = false;
 let delivery: { path: string; mode: 'hold' | 'fail'; hits: number; release: () => void; waiting: Promise<void> } | null = null;
 const collectionReadListeners = new Set<() => void>();
@@ -163,6 +163,53 @@ async function phoneFilters(preset: AppearancePresetId, width: number) {
   expect(await evaluate(`!!document.querySelector('#project-status-label')`)).toBe(false);
   await chooseFilter('Role', 0, 'role', 'all', 2);
 }
+async function readyProject() {
+  await wait(`document.querySelector('.project-overview-panel')?.getAttribute('aria-busy')==='false'&&!!document.querySelector('.project-overview-resources button')`);
+}
+async function projectOverview(preset: AppearancePresetId, width: number) {
+  await readyProject();
+  await capture(preset, width, 'project-overview-populated', ['.project-overview-card', '.project-overview-totals>button']);
+  expect(await evaluate(`document.querySelector('.project-overview-totals strong')?.textContent`)).toBe('1');
+  await reachable('Refresh overview', `${preset}-${width}-project-refresh`);
+  await click('Refresh overview'); await readyProject();
+  await browser('click', '.project-overview-recents button');
+  await wait(`!!document.querySelector('.content-draft')&&document.querySelector('.content-draft h1')?.textContent==='Saved168 Document'`);
+  expect(await evaluate(`new URL(location.href).searchParams.get('view')`)).toBe('documents');
+  await click('Back to Documents'); await wait(`!document.querySelector('.content-draft')&&!!document.querySelector('.content-library')`);
+  await click('Project overview'); await readyProject();
+  await reachable('Media Library', `${preset}-${width}-project-resource`); await click('Media Library');
+  await wait(`!!document.querySelector('.media-library')`);
+  expect(await evaluate(`new URL(location.href).searchParams.get('view')`)).toBe('media');
+  await click('Project overview'); await readyProject();
+  await click('Back to Projects'); await wait(`!!document.querySelector('.project-row')`);
+  await click('Other168 Project'); await readyProject();
+  await browser('wait', '--text', 'Make your first guide');
+  await capture(preset, width, 'project-overview-empty', ['.project-overview-card', '.project-overview-totals>button']);
+  expect(await evaluate(`Array.from(document.querySelectorAll('.project-overview-totals strong')).map(node=>node.textContent)`)).toEqual(['0','0','0','0']);
+  expect(await evaluate(`location.pathname`)).toBe(`/projects/${emptyProject}`);
+}
+async function projectDeliveryStates(preset: AppearancePresetId, width: number) {
+  const path = `/api/projects/${project}/overview`;
+  const held = control(path, 'hold');
+  try {
+    await open(owner, `/projects/${project}`, width);
+    await wait(`document.querySelector('.project-overview-panel')?.getAttribute('aria-busy')==='true'&&!!document.querySelector('.project-overview-card')`);
+    await capture(preset, width, 'project-overview-loading', ['.project-overview-card', '.project-overview-totals>button']);
+    expect(held.hits).toBe(1);
+    expect(await evaluate(`!!document.querySelector('.project-overview-recents')`)).toBe(false);
+  } finally { held.release(); delivery = null; }
+  await readyProject();
+  const failed = control(path, 'fail');
+  try {
+    await open(owner, `/projects/${project}`, width); await browser('wait', '--text', "We couldn't get the latest overview");
+    await capture(preset, width, 'project-overview-failed', ['.project-overview-state']);
+    expect(failed.hits).toBe(1);
+    expect(await evaluate(`!!document.querySelector('.project-overview-totals')||!!document.querySelector('.project-overview-recents')`)).toBe(false);
+    delivery = null;
+    await reachable('Retry loading', `${preset}-${width}-project-retry`); await click('Retry loading'); await readyProject();
+    expect(await evaluate(`document.querySelector('.project-overview-totals strong')?.textContent`)).toBe('1');
+  } finally { failed.release(); delivery = null; }
+}
 async function pin() {
   return {
     projects: await fixture.db`SELECT * FROM projects ORDER BY id`, contents: await fixture.db`SELECT * FROM contents ORDER BY id`, drafts: await fixture.db`SELECT * FROM content_drafts ORDER BY content_id`,
@@ -187,7 +234,7 @@ beforeAll(async () => {
   owner = await fixture.signup('collection168-author'); org = await fixture.organization(owner.client, 'collection168-organization');
   for (const [name, slug] of [['Saved168 Project', 'saved168-project'], ['Other168 Project', 'other168-project']]) {
     const created = await fixture.request(`/api/organizations/${org}/projects`, owner.client, { name, slug }); expect(created.status).toBe(201);
-    if (!project) project = created.data.project.id;
+    if (!project) project = created.data.project.id; else emptyProject = created.data.project.id;
   }
   const created = await fixture.request(`/api/projects/${project}/contents`, owner.client, { operationId: crypto.randomUUID(), kind: 'document', title: 'Saved168 Document', summary: 'Synthetic saved collection content' });
   expect(created.status).toBe(201);
@@ -244,7 +291,7 @@ native('saved six-theme collections, loading/refusal and empty pages retain nati
         const thin = await evaluate(`({row:getComputedStyle(document.querySelector('.project-row')).borderBottomWidth,role:getComputedStyle(document.querySelector('.project-role-badge')).borderTopWidth})`);
         expect(thin).toEqual({ row: '1px', role: '1px' });
         await reachable('Search', `${preset}-${width}-projects`);
-        await click('Saved168 Project'); await wait(`!!document.querySelector('.project-overview-panel')`);
+        await click('Saved168 Project'); await projectOverview(preset, width);
         await click('Overview'); await wait(`!!document.querySelector('.organization-overview-recents')`);
         expect(await pin()).toEqual(baseline);
       }
@@ -260,6 +307,7 @@ native('saved six-theme collections, loading/refusal and empty pages retain nati
     for (const preset of ['midnight-signal', 'ossie-pop'] as const) {
       await appearance(owner, org, preset); await appearance(emptyOwner, emptyOrg, preset);
       for (const width of [1280, 320]) {
+        await projectDeliveryStates(preset, width); expect(await pin()).toEqual(baseline);
         for (const [path, selector, route, state] of [
           [`/api/organizations/${org}/overview`, '.organization-overview-loading', '/?tab=home', 'overview'],
           [`/api/organizations/${org}/projects`, '.collection-skeleton', '/?tab=projects', 'projects'],
@@ -302,7 +350,7 @@ native('saved six-theme collections, loading/refusal and empty pages retain nati
     expect(audits.length).toBe(operations.filter(op => op.changed).length);
     for (const op of operations.filter(op => op.changed)) expect(audits.find((row: any) => row.id === op.auditId)).toMatchObject({ actor_id: op.organization === org ? owner.userId : emptyOwner.userId, organization_id: op.organization, operation: 'organization.appearance.changed' });
     expect(await pin()).toEqual(baseline);
-    await Bun.write(join(evidence, 'proof.json'), JSON.stringify({ themes, widths, operations, collectionReads, filterWidths: [320,390,420,421,640,1280], mediaPublicationLinks: 'empty/no creation only', scope: 'built App collections; controlled loading/refusal; no all-surface or device claim' }, null, 2));
+    await Bun.write(join(evidence, 'proof.json'), JSON.stringify({ themes, widths, operations, collectionReads, filterWidths: [320,390,420,421,640,1280], mediaPublicationLinks: 'empty/no creation only', scope: 'built App collections and Project overview; controlled loading/refusal; real authority denial not exercised; no all-surface or device claim' }, null, 2));
   } catch (error) {
     delivery?.release(); delivery = null;
     await Bun.write(join(evidence, 'failure-snapshot.txt'), await browser('snapshot', '-i').catch(() => 'Snapshot unavailable'));
