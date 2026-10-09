@@ -982,3 +982,11 @@ real one-shot receipt→workflow-expiry composition and a current backup refresh
 Historical real proofs remain qualified; no whole-goal completion is inferred.
 The next bounded action is release-fixture inventory maintenance plus actual
 failed-upgrade acceptance. No runtime or source changes during the audit.
+
+[Slice186: current migration regression fixtures](186-current-release-migration-fixtures.md)
+refreshes stale72 guards against the production73 inventory. Actual failed-upgrade
+startup77102 passes1/120 with collision rollback/no-listen and repaired readiness,
+full ledger and saved-state conservation. Root independently verifies exact two
+process identities/listener/schema/root retirement and main72/leases0. Required
+workspace20824 passes. No current outage runtime or production behavior change;
+real one-shot receipt expiry and current backup refresh remain concrete next work.

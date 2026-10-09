@@ -56,15 +56,14 @@ remain authoritative for their individual scope.
 Current inventory is **73**, ending `073-step-screenshot-capture.sql`. Main's
 separate72 ledger is intentionally conserved by isolated fixture cleanup.
 
-1. **Next: current migration/outage regression guards.**
-   `startup-migration-rollback.test.ts:13` demands latest072 and line63 demands
-   ledger72. `database-outage-live.test.ts:158` demands72 and its result receipt
-   hardcodes72. Those assertions contradict the actual source inventory and
-   prevent current reproduction of the historical123/117 proofs. Replace only
-   inventory-derived assertions/counts, preserve the deliberate072 collision,
-   full transaction rollback/no-listen/source conservation, strict owned target
-   and cleanup. Then run a separately selected actual current failed-upgrade
-   check. This is a fixture defect, not an established production migration bug.
+1. **Current migration regression refreshed in186.**
+   Both release fixtures derive ledger/count expectations from the current sorted
+   inventory. Actual failed-upgrade startup77102 passes1/120 with deliberate072
+   collision, exact rollback/no-listen, repaired readiness and full73 ledger. Root
+   independently verifies exact process/listener/schema/root cleanup and main72
+   conservation; required workspace20824 passes. This repairs fixture assertions,
+   with no production migration change. Current outage execution remains unrun;
+   historical117 remains separately qualified. See [slice186](../plans/186-current-release-migration-fixtures.md).
 2. **Actual one-shot receipt through workflow expiry.**
    The independent-reuse cleanup test uses
    `seedStepScreenshotCaptureReceipt` with lifecycle-only synthetic baseline/
