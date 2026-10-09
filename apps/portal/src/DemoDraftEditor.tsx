@@ -361,7 +361,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
   function openGuidePlacement() {
     if (!screen || 'cardKind' in screen || insertionDisabled || loadedScreen !== screen.id) return;
     collaboration.boundary(); collaboration.dismissDemoGuide(); setNotice("");
-    setSelected(screen.id); setGuidePlacement({ screenId: screen.id, point: { x: 0.5, y: 0.5 } });
+    setSelected(screen.id); setGuidePlacement({ screenId: screen.id, point: screen.crop ? { x: screen.crop.x + screen.crop.width / 2, y: screen.crop.y + screen.crop.height / 2 } : { x: 0.5, y: 0.5 } });
   }
   function openGuideDeletion() {
     if (!guide || insertionDisabled) return;

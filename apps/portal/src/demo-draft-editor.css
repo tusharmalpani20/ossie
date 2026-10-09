@@ -11,7 +11,9 @@
 .demo-outline > button, .demo-inspector > button { white-space: normal; height: auto; min-height: 44px; }
 .demo-screen-stage { display: grid; gap: 12px; min-width: 0; margin: 0; }
 .demo-screen-image { position: relative; width: 100%; outline: 2px solid var(--border); border-radius: var(--radius); background: var(--surface); overflow: hidden; box-shadow: var(--shadow); margin-inline: auto; }
-.demo-screen-image > img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.demo-screen-source-plane { position: absolute; inset: 0; }
+.demo-screen-source-plane > img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.demo-screen-cropped { overflow: clip; }
 .demo-guide-point { position: absolute; transform: translate(-50%, -50%); display: grid; place-items: center; min-width: 28px; min-height: 28px; padding: 4px; border: 2px solid var(--border); border-radius: 50%; background: var(--main); color: var(--main-foreground); font-weight: 700; }
 .demo-screen-stage figcaption, .demo-outline small { color: var(--muted-ink); font-size: .85rem; }
 .demo-editor-stage h2, .demo-inspector h2, .demo-overlay-summary { overflow-wrap: anywhere; }

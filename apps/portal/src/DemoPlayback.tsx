@@ -1,3 +1,4 @@
+import { intersectDemoCropRectangle } from "./demo-crop-presentation";
 import { useEffect, useRef, useState } from "react";
 import { resolveDemoGuideDestination, type DemoDraft, type DemoOverlay, type DemoTextNote } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
@@ -50,11 +51,11 @@ function Playback(props: Props) {
   const current = sequence.find(item => item.screen.id === result.state.screenId);
   const index = sequence.findIndex(item => item.screen.id === result.state.screenId);
   const overlays: DemoOverlay[] = current?.screen.overlays ?? [];
-  const actions = overlays.filter(item => item.type === "guide" || item.type === "cta");
+  const crop = current && !("cardKind" in current.screen) ? current.screen.crop : undefined;
+  const actions = overlays.filter((item): item is Extract<DemoOverlay, {type:"guide"|"cta"}> => item.type === "guide" || item.type === "cta" && (!current || "cardKind" in current.screen || !!intersectDemoCropRectangle(item.rect,crop)));
   const guide = actions.find(item => item.id === selectedGuide) ?? actions[0];
   const destination = guide ? resolveDemoGuideDestination(draft, guide.id) : null;
-  const blockedCrop = readOnly && !!current && !('cardKind' in current.screen) && !!current.screen.crop;
-  const ready = verified && !blockedCrop && loadedScreen === current?.screen.id;
+  const ready = verified && loadedScreen === current?.screen.id;
   useEffect(() => {
     onScreenReady?.(ready && !result.state.complete ? current?.screen.id ?? null : null);
   }, [ready, result.state.complete, current?.screen.id, onScreenReady]);
@@ -98,11 +99,11 @@ function Playback(props: Props) {
       <div className="demo-preview-actions"><Button disabled={!verified} onClick={() => act({ type: "restart" })}>Restart Demo</Button><Button variant="neutral" onClick={onClose}>{returnLabel}</Button></div>
     </div> : current ? <>
       <h2 ref={historical ? heading : undefined} tabIndex={historical ? -1 : undefined} className="demo-preview-screen-title">{current.screen.title}</h2>
-      {blockedCrop ? <div className="content-image-error" role="status"><strong>Screen presentation unavailable</strong><p>This saved Screen has a crop that cannot be played here. Its image and Guide positions have been retained. Browse another Screen or return to the review.</p></div> : <DemoScreenStage {...mediaScope} screen={current.screen} resetKey={`preview:${snapshotKey}`}
+      {<DemoScreenStage {...mediaScope} screen={current.screen} resetKey={`preview:${snapshotKey}`}
         selectedGuideId={verified ? guide?.id : null} positionDisabled={!ready || destination?.status === "broken"} onFailure={onFailure}
         onReady={(id, loaded) => setLoadedScreen(loaded ? id : null)}
         playback={{ onSelect: id => { if (verified) setSelectedGuide(id); }, externalUrl: id => { const route = resolveDemoGuideDestination(draft, id); return route.status === "external" ? route.url! : null; }, onActivate: id => { if (verified) setSelectedGuide(id); if (ready) act({ type: "guide", guideId: id }); } }} />}
-      {!blockedCrop && (!('cardKind' in current.screen) || destination?.status === 'broken') && <div className={`demo-preview-instruction workspace-card${loadedScreen !== current.screen.id ? " demo-preview-media-unready" : ""}`}>
+      {(!('cardKind' in current.screen) || destination?.status === 'broken') && <div className={`demo-preview-instruction workspace-card${loadedScreen !== current.screen.id ? " demo-preview-media-unready" : ""}`}>
         {guide ? <><div className="demo-preview-instruction-copy"><h3>{guide.title}</h3>{guide.type === "guide" && guide.body && <p>{guide.body}</p>}</div>
           {destination?.status === "external" ? <><p>External destination · Opens a new tab</p>{guide.type === "cta" && <p>Destination: {destination.url}</p>}{guide.type === "cta" ? <Button variant={guide.style === "neutral" ? "neutral" : "default"} disabled={!ready} nativeButton={false} render={<a href={ready ? destination.url! : undefined} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" />} aria-label={guide.accessibleText}>{guide.title}<span className="sr-only"> · Opens a new tab</span></Button> : <a className="demo-preview-outbound" href={ready ? destination.url! : undefined} aria-disabled={!ready} target="_blank" rel="noopener noreferrer">{destination.url}</a>}</>
             : <Button disabled={!ready || destination?.status === "broken"} onClick={() => act({ type: "guide", guideId: guide.id })}>{guide.type === "cta" ? guide.title : destination?.status === "finish" ? "Finish Demo" : `Follow Guide: ${guide.accessibleText}`}</Button>}
@@ -110,9 +111,7 @@ function Playback(props: Props) {
           {actions.length > 1 && <><label htmlFor="demo-preview-guide">Instruction</label><Select open={verified && guideOpen} onOpenChange={setGuideOpen} disabled={!verified} items={actions.map((item, i) => ({ value: item.id, label: `${i + 1}. ${item.title}` }))} value={guide.id} onValueChange={value => { if (verified) setSelectedGuide(value); }}><SelectTrigger id="demo-preview-guide"><SelectValue /></SelectTrigger><SelectContent {...scope} hidden={!verified}>{actions.map((item, i) => <SelectItem key={item.id} value={item.id}>{i + 1}. {item.title}</SelectItem>)}</SelectContent></Select></>}
         </> : <p>{readOnly ? "This saved Screen has no navigation actions. Use Skip to browse the next Screen; this copy is read-only." : historical ? "This saved Screen has no navigation actions. Use Skip to inspect the next Screen; this historical Draft cannot be edited here." : "This Screen has no navigation actions. Use Skip to inspect the next Screen; add a Guide or CTA in the editor to define an action."}</p>}
       </div>}
-      {/* Crop rectangle visibility remains unresolved; this readable surface
-          does not introduce a new policy for cropped saved Screens. */}
-      {!('cardKind' in current.screen) && !current.screen.crop && <DemoPlaybackTextNotes notes={overlays.filter((item): item is DemoTextNote => item.type === "text")} />}
+      {!('cardKind' in current.screen) && <DemoPlaybackTextNotes notes={overlays.filter((item): item is DemoTextNote => item.type === "text" && !!intersectDemoCropRectangle(item.rect,crop))} />}
       {historical && !('cardKind' in current.screen) && loadedScreen !== current.screen.id && onLibrary && <div className="content-note">
         <p>The recorded screenshot is not ready. Saved Screen and Guide values remain retained; this historical Draft is read-only.</p>
         <Button variant="neutral" disabled={!verified} onClick={onLibrary}>Open Project Media Library</Button>

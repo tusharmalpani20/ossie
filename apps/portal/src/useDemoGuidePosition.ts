@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { DraftGuidePointReview } from "./draft-guide-point-actions";
-import { dragGuidePoint, moveGuidePoint, parseGuidePercent, type GuidePoint, type ImageBounds } from "./demo-guide-position";
+import { dragGuidePoint, moveGuidePoint, parseGuidePercent, type GuidePoint, type ImageBounds, type SourceViewport } from "./demo-guide-position";
 
 type Props = {
   guideId: string | null;
@@ -10,7 +10,7 @@ type Props = {
   apply: (id: string, review: DraftGuidePointReview, point: GuidePoint) => boolean;
   select: (id: string) => void;
 };
-type Drag = { id: string; review: DraftGuidePointReview; start: GuidePoint; bounds: ImageBounds; point: GuidePoint };
+type Drag = { id: string; review: DraftGuidePointReview; start: GuidePoint; bounds: ImageBounds; point: GuidePoint; viewport?: SourceViewport };
 const sameReview = (a: DraftGuidePointReview, b: DraftGuidePointReview | null) => JSON.stringify(a) === JSON.stringify(b);
 
 /** Local previews are proposals; only release/Apply enters native collaboration. */
@@ -66,18 +66,23 @@ export function useDemoGuidePosition(props: Props) {
       return false;
     }
   }
-  function begin(id: string, bounds: ImageBounds, start: GuidePoint) {
+  function begin(id: string, bounds: ImageBounds, start: GuidePoint, viewport?: SourceViewport) {
     if (current.current.disabled || fields) return false;
     const review = current.current.review(id);
     if (!review) return false;
     current.current.select(id);
-    drag.current = { id, review, start, bounds, point: review.point };
+    drag.current = { id, review, start, bounds, point: review.point, viewport: viewport ? {...viewport} : undefined };
     setError(""); setPreview(review.point); return true;
   }
   function move(pointer: GuidePoint) {
     const gesture = drag.current;
     if (!gesture) return;
     gesture.point = dragGuidePoint(gesture.bounds, gesture.review.point, gesture.start, pointer);
+    // Bounds are the original image plane: clamp afterward, without projecting twice.
+    if (gesture.viewport) gesture.point = {
+      x: Math.min(gesture.viewport.x + gesture.viewport.width, Math.max(gesture.viewport.x, gesture.point.x)),
+      y: Math.min(gesture.viewport.y + gesture.viewport.height, Math.max(gesture.viewport.y, gesture.point.y)),
+    };
     setPreview(gesture.point);
   }
   function end(pointer: GuidePoint) {
@@ -93,12 +98,12 @@ export function useDemoGuidePosition(props: Props) {
   function cancel() {
     drag.current = null; setPreview(null);
   }
-  function key(id: string, key: string, precise: boolean) {
+  function key(id: string, key: string, precise: boolean, viewport?: SourceViewport) {
     if (key === "Escape" && drag.current) { cancel(); return true; }
     if (current.current.disabled || fields || drag.current) return false;
     const review = current.current.review(id);
     if (!review) return false;
-    const point = moveGuidePoint(review.point, key, precise);
+    const point = moveGuidePoint(review.point, key, precise, viewport);
     if (!point) return false;
     current.current.select(id); commit(id, review, point); return true;
   }
