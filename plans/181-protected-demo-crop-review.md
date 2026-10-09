@@ -53,6 +53,13 @@ than rebasing or supplying substitute pixels. Cancel discards only the candidate
 Require zero Crop-operation POSTs and exact unchanged Draft/History/Audit/references/
 media/Publication/Link/analytics pins after every local interaction.
 
+The existing Dialog requests images on initial load and explicit failure Retry;
+healthy candidate edits change projection CSS without fetching again. Exercise a
+controlled initial original failure, then real API Retry, and identify the retained
+candidate as the initial reviewed geometry. A saved non-null initial crop can make
+that preservation meaningful. This does not prove an outage after unsaved edits;
+do not manufacture an image error or add a new revalidation action to claim it.
+
 Exercise actual controller preparation disposal with a held authoritative GET:
 dispose its hook in the controlled host, release the old response, and observe the
 production review promise rejecting rather than returning an obsolete review.
