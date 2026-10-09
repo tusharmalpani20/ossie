@@ -228,12 +228,17 @@ focus, and six Save/Clear/Undo/Redo transitions with exact History/Audit/receipt
 lineage, native child identity, media claims and original/earlier immutable rows.
 Required workspace checks pass. Further landscape actual-App checks verify
 stale-peer explicit review, real failed-original Retry, and same-UUID committed
-or absent response recovery with qualified injected transport failures. Retirement
-and wider theme/zoom/touch coverage remain required. Private source-plane
+or absent response recovery with qualified injected transport failures. Actual
+Cancel/late original delivery and guarded proposal Discard→Overview→Back pass
+without saved changes; actor/generation replacement and wider theme/zoom/touch
+coverage remain qualified. Private source-plane
 stage/player presentation, valid cropped immutable publication and private/public
 reading are implemented and verified locally. Shared readiness rejects only crops
 that cannot produce the bounded display projection, while preserving exact Guide
 and navigation repair requirements. Mounted public iframe acceptance verifies
 literal clipping and keyboard Finish; the narrow240px iframe needs normal scroll.
-Actual-App corrected-Guide Publish remains a separate pending check. No deployed
-or remote-pushed behavior is claimed.
+Actual-App Guide Fix/correction/Undo/Redo→Publish/private reading now passes with
+exact source/receipt/Audit/media claims and earlier immutable rows preserved.
+That case uses an API Crop setup; native Crop Save is covered separately. Broader
+native integration and final release gates remain. No deployed or remote-pushed
+behavior is claimed.

@@ -5,8 +5,7 @@ Mounted Crop entry/Apply/Save/Clear code passes focused and required checks,
 and actual-App normal, stale-peer and image failure/Retry acceptance passes.
 Actual-App committed/absent response recovery also passes. Valid cropped
 publication, private/public readers and mounted public iframe acceptance pass;
-actual-App Cancel/route retirement now passes; corrected-Guide Publish remains
-to verify.
+actual-App Cancel/route retirement and corrected-Guide Publish also pass.
 The whole goal stays active.
 
 ## First checkpoint evidence
@@ -683,10 +682,51 @@ force an active-owner route change or prove actor/generation replacement.
 Root inspected actual desktop and390 fresh-owner captures in
 `/tmp/ossie-demo-crop183-recovery-evidence-yhkOKw`: contained source/candidate and
 readable shared controls/footer; narrow precise fields require ordinary body
-scrolling. The dense13-Overlay synthetic source is not a general legibility proof.
+scrolling. The dense11-Overlay synthetic source is not a general legibility proof.
 Independent `/tmp/ossie-demo-crop183-observer-root-retirement-green.json` exits0:
 main72/latest072, no leases/schemas, exact storage/profile absent and15 identified
 browser processes retired to none. Portal92166 and required workspace91006 exit0
 with both builds and only the existing chunk-size advisory. Required log:
 `/tmp/ossie-demo-crop183-retirement-workspace.log`. Actual corrected-Guide App
 Publish, wider UI and final release gates remain; all commits are local.
+
+## Actual-App corrected-Guide Publish
+
+Selected native42746 passes1/362 in
+`/tmp/ossie-demo-crop183-guide-publish-watermark-native.log`. An API setup Crop
+40/40/50/50 preserves the earlier uncropped Publication/Link. Actual App review
+names the excluded Guide; Fix focuses its original20/30 fields at390/320.
+Explicit60/70 correction and actor Undo/Redo produce exactly three ordinary
+History/Audit commits. Actual Review/Publish creates one immutable Publication,
+one actor/UUID operation receipt, one Audit and one protected media claim from
+generation1/revision5. Exact canonical SHA, source History and11-Overlay counts
+pass. Publication advances Project revision once and preserves Draft, History,
+native IDs, Crop receipts, originals and earlier immutable rows.
+
+The first native77825 exits1 after170 assertions before Publish on a fixture mistake:
+ordinary Guide changes legitimately advance the Screen causality watermark.
+Source and actual guidePositions Audits confirm that behavior. The corrected
+oracle requires identical row scopes/count and strict sequence advancement at
+each declared Guide transition; it preserves full watermark equality through
+Publish/read. No product correction or weakened history conservation follows.
+Initial unsupported `findLast` test typing is replaced by filtered `.at(-1)`;
+Portal20722 and required workspace24571 pass with both builds and the existing
+chunk-size advisory. Required log:
+`/tmp/ossie-demo-crop183-guide-publish-workspace.log`.
+
+Actual Read published copy loads the exact immutable detail. Scoped private
+reader measurements (not the underlying editor) verify Crop and projected Guide
+40/60 at1280/390 after fonts and three stable frames. Root inspects both reader
+captures and320 Fix focus in
+`/tmp/ossie-demo-crop183-recovery-evidence-LocIVT` and helper prefix
+`/tmp/ossie-demo-crop183-recovery-f650cfd1-publication165`. Full actions/Note prose
+require normal narrow scrolling; dense11 Overlays are not general legibility
+acceptance. Visits/events remain unchanged. This proves API Crop setup plus native
+Guide repair/Undo/Redo/Publish/private reading, not native Crop Save in this case
+or creation of a new public Link.
+
+Root independently observes exact cleanup after both runs. Final receipt
+`/tmp/ossie-demo-crop183-observer-root-guide-publish-green.json` exits0:
+main72/latest072, no leases/schemas, exact storage/profile absent,15 browser
+identities retired to none. Broader initial-product native integration and final
+release verification remain; the complete goal stays active and commits local.

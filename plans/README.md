@@ -958,6 +958,8 @@ publication/private/public reading also passes focused78/730, HTTP/SQL23/497,
 required workspace40544 and mounted public iframe1/106. The plan qualifies native
 keyboard scrolling inside the240px narrow iframe. Actual-App Cancel/late image
 delivery and guarded Discard→Overview→Back pass1/178, with zero saved changes,
-exact cleanup and required workspace91006. Corrected-Guide App Publish,
-wider devices/themes and complete application/release
+exact cleanup and required workspace91006. Actual Guide Fix/correction/Undo/Redo
+through App Publish and private immutable reading passes1/362 with exact source/
+receipt/Audit/claim conservation, cleanup and required workspace24571. Initial Crop
+is qualified API setup. Broader native integration, devices/themes and application/release
 gates remain required; the whole goal continues.

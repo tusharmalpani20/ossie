@@ -21,8 +21,11 @@ is independently checked. Actual-App Cancel/late original delivery and guarded
 proposal Discard→Overview→Back now pass1/178 at desktop/narrow with zero saved
 changes, independently checked cleanup and required workspace91006. Same-URL
 image reads may coalesce; actor/generation replacement is not claimed. Actual App
-Publish after Guide correction and wider device/theme/touch/release acceptance
-remain pending. No whole-app
+Guide Fix at390/320, correction/Undo/Redo and Publish/private reading now pass1/362
+with exact immutable source/receipt/Audit/claim pins, projected Guide geometry,
+independent cleanup and required workspace24571. The Crop in that case is API
+setup; public Link creation is separately verified. Broader initial-product native
+integration and device/theme/touch/release acceptance remain. No whole-app
 completion or remote push is claimed.
 
 [Slice182](../plans/182-project-creation-owner-lifetime.md) fixes stale shared
