@@ -83,6 +83,13 @@ The Bearer-only action thumbnail route reads a bounded private WebP under fresh 
 
 The published async beforeSync hook awaits PostgreSQL bytes/projection/metadata/audit/history/reference commit before room apply/ACK. Room messages serialize through application; revision/generation fences reject stale writers. No delayed Hocuspocus writer replaces database state. Every private outgoing frame sends while recipient permission locks remain held. Awareness is bounded and server-stamped, with one client identity per connection. Connections, rooms, incoming/outgoing queues and Bun native backpressure are bounded.
 
+The shared Portal hook uses LocalAwarenessProvider to send only its local document
+client's presence. Remote awareness stays available for rendering; its local
+expiry never becomes an outgoing claim about another client. Local heartbeat/null,
+batching and disposal still use the pinned provider. The server's owned-client
+validation is unchanged. [Slice176](../plans/176-document-editor-browser-zoom.md)
+records the real expiration failure, focused wire checks and six-theme native proof.
+
 At the slice 013 checkpoint, portal fields bound narrow Y.Text edits and one actor Undo manager. Saved status requires connection, fresh sync and no unconfirmed changes; invalid merged text stays correctable in-page. Slice 014 extends this same transport to the Document bodies and Text insertion below. Broader structural edits and whole-Draft Restore/Publish remain subsequent boundaries.
 
 ## Collaborative Document bodies and grouped saves

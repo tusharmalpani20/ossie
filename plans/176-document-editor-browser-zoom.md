@@ -1,6 +1,6 @@
 # Document editor at actual browser zoom
 
-Status: implementation and acceptance preparation; no verified176 claim yet.
+Status: verified locally for the bounded six-theme Document source journey.
 
 The full goal requires usable authoring at200% browser zoom across Organization
 themes.175 establishes the real Chrome Settings method and a bounded collection
@@ -92,3 +92,46 @@ wire-level regression coverage for foreign expiry, mixed local/remote events,
 local null and batched delivery. Then rerun the unchanged six-theme18-transition
 journey, original source case, affected175 regression and required workspace
 check. No auth relaxation, automatic reconnect, schema or new dependency.
+
+## Verified result
+
+Production correction `56fdc5f3` adds the19-line LocalAwarenessProvider and uses it
+in the shared Document/Demo hook. It filters outgoing awareness to the local
+document client, preserving remote rendering and the existing server gate. Actual
+encoded-wire regressions reproduce three foreign-ID failures before the correction,
+then pass3/13 for public timeout-removal, mixed changes, local clock/null, batching
+and disposal. These focused cases trigger the public removal/renewal APIs; they
+do not independently wait for the30s/15s timers.
+
+Rebuilt native176 passes1/2,245 in114.229s, all six themes and18 declared author
+transitions. Evidence `/tmp/ossie-document-source150-evidence-iUcyu1/proof176.json`
+records final per-theme Draft revisions4/7/10/13/16/19, six appearance revisions,
+connected/synced peer with no unconfirmed changes, and an untruncated186-event
+trace through112829ms. Its eight outgoing awareness frames contain only local
+client111649111, including actual15s renewals. All canonical, linked History/Audit,
+media-reference/byte and immutable Publication/Link checks remain unchanged.
+
+Root inspected all six invalid-state native screenshots against the already
+inspected source/selected-Step Doop targets, plus exact metrics and focused
+geometry. Each editor is640×400CSSpx, DPR2, viewport scale1, at unchanged1280×943
+outer bounds with no essential horizontal overflow. Apply/Done targets remain44px
+and critical actions have full bounds/center/four-edge hits; vertical field
+scrolling remains necessary and permitted. Private Preview reads the literal
+current source, returns selection and creates no public analytics.
+
+Original150 passes1/116, affected175 passes1/380, and existing server ownership,
+caret/null and malformed-presence checks pass3/48. Required `bun run check`54833
+passes on the final unchanged source (existing build chunk advisories only).
+Generic4003 messages occur during room retirement/teardown; no pre-proof close
+appears in the untruncated176 trace. Do not claim zero logged errors.
+
+Zoom is restored and measured100%; owned browser profiles retire15 observed
+PID/start identities to remaining[] before removal. Exact synthetic storage and
+schema cleanup passes; the reviewed read-only final observer records main72,
+latest072, zero leases and zero matching fixture schemas. Shared helper/refactor
+is `a303c861`; the acceptance fixture is `04b531ac`. All commits are local and
+the unrelated user's31-line capture-choice test change is preserved.
+
+This proves the specified source-editing journey, not every Document/Demo route,
+all input geometry, accessibility, touch, IME, installed capture, Crop or release.
+Those requirements remain part of the full active goal.

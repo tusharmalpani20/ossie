@@ -29,6 +29,13 @@ and supported release verification including the remaining export-capacity check
 Previously rejected native/export/remote actions are not retried by this update.
 Completed slice counts or assertion totals are not a project-completion denominator.
 
+176 follow-on supersedes its pending correction above: `56fdc5f3` fixes the
+shared client's outgoing foreign awareness. All-six200% Document source native
+acceptance passes1/2,245 with18 durable actor transitions and connected peer;
+original150/affected175/server guards and required check also pass. Exact cleanup
+retains main72/lease0. This closes that bounded defect and source journey, while
+the full-goal gates listed above remain. See176 for evidence and qualifications.
+
 2026-10-07 authorization/evidence update: the user authorizes local database
 creation, migrations and synthetic tests. That supersedes the earlier local
 database restriction described below; remote/external actions remain separate.

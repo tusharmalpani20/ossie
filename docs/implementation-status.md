@@ -1,5 +1,17 @@
 # Implemented behavior
 
+[Slice176](../plans/176-document-editor-browser-zoom.md) fixes foreign-presence
+expiry forwarding in the shared Document/Demo client (`56fdc5f3`), retaining the
+server's owned-client gate and remote presence rendering. Focused wire3/13 and
+actual six-theme Document source editing at Settings200%1/2,245 pass, including18
+exact Apply/Undo/Redo transitions, live peer, linked History/Audit and immutable
+media/Publication/Link conservation. Root inspected six native validation renders,
+640×400CSSpx/DPR2/scale1,44px action bounds and restored100%. Original1501/116,
+affected1751/380, server presence3/48 and required workspace check pass; exact
+cleanup confirms main72/lease0. This is bounded source-editing acceptance;
+whole-app design/accessibility/devices, Demo Crop, installed capture and release
+remain. Commits are local and the full goal stays active.
+
 [Slice175](../plans/175-actual-browser-zoom.md) verifies real Chrome Settings200%
 through actual Project filters/overview and Media detail in Midnight/Pop. Fixed
 browser bounds produce640×400CSSpx/DPR2/scale1; native keyboard/new GETs, full

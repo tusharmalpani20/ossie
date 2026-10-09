@@ -1,5 +1,13 @@
 # Plans
 
+[Plan176](176-document-editor-browser-zoom.md) fixes outgoing foreign presence
+expiry in the shared client while preserving server ownership. Wire3/13 and
+actual six-theme200% Document source editing1/2,245 verify18 saves/Undo/Redo,
+peer convergence, exact History/Audit and immutable media/Publication conservation.
+Original150, affected175, existing server guards, required check and exact cleanup
+pass. Whole-app design/accessibility/devices, Crop, installed capture and release
+remain; local focused commits preserve the user's unrelated edits.
+
 [Plan175](175-actual-browser-zoom.md) verifies genuine Chrome Page zoom200% at
 unchanged browser bounds through Midnight/Pop Project filters and Media detail.
 Native1/380, keyboard-assisted full reachability, exact data/media conservation,
