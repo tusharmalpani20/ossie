@@ -1,9 +1,10 @@
 # Demo Crop editor and playback integration
 
 Status: saved-crop editor rendering and private playback checkpoint verified.
-Mounted Crop entry/Apply/Save/Clear code passes focused and required checks;
-actual-App Save/Clear acceptance and public publication integration remain
-unfinished. The whole goal stays active.
+Mounted Crop entry/Apply/Save/Clear code passes focused and required checks,
+and actual-App normal and stale-peer acceptance passes. Image failure recovery,
+uncertain outcomes and public publication integration remain unfinished.
+The whole goal stays active.
 
 ## First checkpoint evidence
 
@@ -390,6 +391,42 @@ main72/latest072, no fixture schema/lease, exact storage/profile absent,
 15 browser identities retired and none remaining. Real original-file Retry,
 uncertain success/absence, and actual owner retirement are still pending. Repeat
 required workspace verification after the remaining fixture additions settle.
+
+## Real original failure regression
+
+The next actual-App fixture creates one declared API setup Crop after an earlier
+uncropped Publication/Link, then temporarily moves only its exact owned original
+file. Its initial setup attempt71920 returned503 before browser launch because
+no editor room was connected; this is a fixture readiness failure, not product
+recovery evidence. The corrected fixture connects a real owner peer and awaits
+sync before setup. Portal11249 exits0.
+
+Selected native74136 then reaches the real protected original503/no-store,
+metadata200 and subsequent Content authority200, retaining the nonempty
+25/25/50/40 candidate and disabling Apply. It fails at desktop after69 assertions:
+the44px Retry button extends16.015625px below the contained source canvas and is
+visibly clipped by its130px frame; the failure heading is also clipped. Root
+personally inspected the actual viewport PNG and refreshed Doop failure frames
+`ecEeV34s7w`/`oyJIdwMGdn`. This is a genuine recovery layout regression. Narrow,
+Retry recovery and local Apply/Discard have not yet run in this case.
+
+Logs: `/tmp/ossie-demo-crop183-recovery-native-original.log` and
+`/tmp/ossie-demo-crop183-recovery-native-original-ready.log`.
+Evidence: `/tmp/ossie-demo-crop183-recovery-evidence-y3bLKX/` with
+`failed-original-1280.png`, Retry bounds and failure diagnostics.
+The exact original was restored in finally. Independent root observers
+`/tmp/ossie-demo-crop183-observer-root-recovery-original-setup.json` and
+`/tmp/ossie-demo-crop183-observer-root-recovery-original-red.json` exit0:
+main72/latest072, no fixture schema/lease, exact storage/profile absent;
+no browser was started for setup failure, and all15 identities from the real
+failure run are retired with none remaining.
+
+The reviewed correction puts source recovery status in the fullwidth frame,
+leaving source image/gesture geometry unchanged. Its repeated inner help sentence
+can be removed because the card caption already explains Retry. The native
+oracle must keep a44px fully visible Retry target inside its actual clipping
+ancestors; the image canvas ceases to be an ancestor after this move. No public
+reading or recovery success is claimed by this failing checkpoint.
 
 ## Contract
 
