@@ -4,6 +4,8 @@ import { join, resolve } from 'node:path';
 import { build } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { runFreshSourceProcess } from './fresh-source-process';
+import { assertDialogTitleClearance, dialogTitleClearanceExpression } from './dialog-title-clearance-fixture';
 
 // Real shared components and generated CSS only. Literal theme scopes are a
 // control contract fixture, not Organization appearance or app propagation proof.
@@ -13,9 +15,8 @@ const thin=new Set(['midnight-signal','atelier','quiet-current']);
 const session=`ossie-shared-theme163-${crypto.randomUUID().slice(0,8)}`;
 let harness:string,evidence:string,server:ReturnType<typeof Bun.serve>,browserStarted=false;
 async function browser(...args:string[]){
-  browserStarted=true;const p=Bun.spawn(['agent-browser','--session',session,...args],{stdout:'pipe',stderr:'pipe'});
-  const [out,err,code]=await Promise.all([new Response(p.stdout).text(),new Response(p.stderr).text(),p.exited]);
-  if(code)throw Error(`Shared controls163 ${args[0]}: ${err||out}`);return out;
+  browserStarted=true;const result=await runFreshSourceProcess({command:['agent-browser','--session',session,...args],cwd:resolve('.'),env:{PATH:Bun.env.PATH??''},deadlineMs:30_000,maxBytes:2*1024*1024});
+  if(result.exit)throw Error(`Shared controls163 ${args[0]}: ${result.stderr||result.stdout}`);return result.stdout;
 }
 async function evaluate(code:string){return JSON.parse(await browser('eval','-b',Buffer.from(code).toString('base64')));}
 async function focus(role:string,name:string){
@@ -56,14 +57,14 @@ beforeAll(async()=>{
   // Explicit source registration tests real generated caller border-0/4 utilities.
   // This control showcase reserves footer space so page scrolling can expose its last
   // trigger fully; it is not an application layout or Dialog scroll-restoration proof.
-  await Bun.write(join(harness,'fixture.css'),`@import '${shared}';\n@source './fixture.tsx';\nbody{padding:16px 16px 96px}main{max-width:560px}section{display:grid;gap:12px;margin:16px 0;padding:12px;background:var(--background);color:var(--foreground)}.buttons{display:flex;flex-wrap:wrap;gap:10px}.choice-row{display:flex;align-items:center;gap:8px}h1,h2{font-family:var(--font-display)}p{margin:0}`);
+  await Bun.write(join(harness,'fixture.css'),`@import '${shared}';\n@source './fixture.tsx';\nbody{padding:16px 16px 96px}main{max-width:560px}section{display:grid;gap:12px;margin:16px 0;padding:12px;background:var(--background);color:var(--foreground)}.buttons{display:flex;flex-wrap:wrap;gap:10px}.choice-row{display:flex;align-items:center;gap:8px}h1,h2{font-family:var(--font-display)}p{margin:0}.caller-padding24{padding-right:24px}.caller-padding28{padding-right:28px}`);
   await Bun.write(join(harness,'fixture.tsx'),`
 import React from 'react';import {createRoot} from 'react-dom/client';import './fixture.css';
 import {Button} from '@ossie/ui/components/button';import {Input} from '@ossie/ui/components/input';import {Textarea} from '@ossie/ui/components/textarea';
 import {Checkbox} from '@ossie/ui/components/checkbox';import {RadioGroup,RadioGroupItem} from '@ossie/ui/components/radio-group';
 import {Field} from '@ossie/ui/components/field';import {Select,SelectTrigger,SelectValue,SelectContent,SelectItem,SelectSeparator} from '@ossie/ui/components/select';
 import {Menu,MenuTrigger,MenuContent,MenuItem,MenuSeparator} from '@ossie/ui/components/menu';
-import {Dialog,DialogTrigger,DialogContent,DialogTitle,DialogDescription,DialogClose} from '@ossie/ui/components/dialog';
+import {Dialog,DialogTrigger,DialogContent,DialogHeader,DialogTitle,DialogDescription,DialogClose} from '@ossie/ui/components/dialog';
 import {Tabs,TabsList,TabsTrigger,TabsContent} from '@ossie/ui/components/tabs';
 import {Attachment,AttachmentMedia,AttachmentContent,AttachmentTitle,AttachmentActions,AttachmentAction} from '@ossie/ui/components/attachment';
 const params=new URL(location.href).searchParams,rootTheme=params.get('theme'),preview=params.get('preview')||(['midnight-signal','atelier','quiet-current'].includes(rootTheme)?'ossie-pop':'midnight-signal');
@@ -76,7 +77,11 @@ function Scope({name,nested=false}){return <section data-scope={name} {...(neste
 <Tabs defaultValue="first"><TabsList aria-label={name+' tabs'}><TabsTrigger value="first" aria-label={name+' first tab'}>First</TabsTrigger><TabsTrigger value="second" aria-label={name+' second tab'}>Second</TabsTrigger></TabsList><TabsContent value="first">First panel</TabsContent><TabsContent value="second">Second panel</TabsContent></Tabs>
 <Attachment><AttachmentMedia>PNG</AttachmentMedia><AttachmentContent><AttachmentTitle>Literal attachment</AttachmentTitle></AttachmentContent><AttachmentActions><AttachmentAction aria-label={name+' attachment action'}>×</AttachmentAction></AttachmentActions></Attachment>
 </section>}
-function App(){return <main><h1>Shared theme control contract</h1><p>Control-only fixture; no Organization or capture authority.</p><Scope name="Root"/><Scope name="Preview" nested/>
+function ClearanceApp(){const mode=params.get('clearance'),title='Captured click: Review the complete saved Guide position',heading=<DialogTitle className={mode==='padding24'?'caller-padding24':mode==='padding28'?'caller-padding28':undefined}>{title}</DialogTitle>;
+return <main><h1>Dialog title contract</h1><Dialog><DialogTrigger render={<Button/>}>Open title fixture</DialogTrigger><DialogContent showCloseButton={mode!=='no-close'}>{mode==='header'||mode==='padding24'||mode==='padding28'?<DialogHeader>{heading}</DialogHeader>:heading}<DialogDescription>Full literal heading and separated dismissal control.</DialogDescription>
+{mode==='nested'&&<section data-nested-preview><h3 data-slot="dialog-title">Nested preview section heading</h3><p>This inert preview slot is synthetic; it is not a second accessible DialogTitle.</p></section>}
+<DialogClose render={<Button/>}>Done</DialogClose></DialogContent></Dialog></main>}
+function App(){if(params.has('clearance'))return <ClearanceApp/>;return <main><h1>Shared theme control contract</h1><p>Control-only fixture; no Organization or capture authority.</p><Scope name="Root"/><Scope name="Preview" nested/>
 <section><Field id="root-select" label="Root select"><Select defaultValue="first"><SelectTrigger id="root-select"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="first">First choice</SelectItem><SelectSeparator/><SelectItem value="second">Second choice</SelectItem></SelectContent></Select></Field>
 <Menu><MenuTrigger render={<Button/>}>Root menu</MenuTrigger><MenuContent><MenuItem>First command</MenuItem><MenuSeparator/><MenuItem>Second command</MenuItem></MenuContent></Menu>
 <Dialog><DialogTrigger render={<Button/>}>Root dialog</DialogTrigger><DialogContent><DialogTitle>Shared dialog</DialogTitle><DialogDescription>Root theme portal; no nested-scope propagation claim.</DialogDescription><DialogClose render={<Button/>}>Done</DialogClose></DialogContent></Dialog></section></main>}
@@ -88,6 +93,7 @@ createRoot(document.getElementById('root')).render(<App/>);
     const url=new URL(request.url);
     if(/^\/assets\/[a-zA-Z0-9_.-]+$/.test(url.pathname))return new Response(Bun.file(join(harness,'dist',url.pathname)));
     const theme=url.searchParams.get('theme'),preview=url.searchParams.get('preview');if(!themes.includes(theme??'')||preview!==null&&!themes.includes(preview))return new Response('Unknown fixture theme',{status:404});
+    const clearance=url.searchParams.get('clearance');if(clearance!==null&&!['direct','header','padding24','padding28','no-close','nested'].includes(clearance))return new Response('Unknown Dialog fixture',{status:404});
     const html=await Bun.file(join(harness,'dist/index.html')).text();
     return new Response(html.replace('<html>',`<html data-ossie-theme="${theme}" data-ossie-font-pair="${theme}">`),{headers:{'Content-Type':'text/html'}});
   }});
@@ -155,6 +161,27 @@ native('six shared theme border contracts, nested scopes, caller overrides and n
     await Bun.write(join(evidence,'failure.snapshot.txt'),await browser('snapshot'));await browser('screenshot',join(evidence,'failure.png'));
   }throw error;}
 },180000);
+native('Dialog literal title clears Close across immediate structures and caller padding',async()=>{
+  const title='Captured click: Review the complete saved Guide position',proof=[];
+  // The nested case is an inert preview heading carrying a slot marker. It
+  // catches descendant selector leakage without registering a second DialogTitle.
+  for(const theme of themes)for(const viewport of [1280,320])for(const mode of ['direct','header','padding24','padding28','no-close','nested']){
+    const key=`title179-${theme}-${viewport}-${mode}`;
+    await browser('set','viewport',String(viewport),'900');await browser('open',`${server.url.origin}/?theme=${theme}&clearance=${mode}`);
+    await browser('wait','--text','Dialog title contract');await evaluate('document.fonts.ready.then(()=>true)');
+    await focus('button','Open title fixture');await browser('press','Enter');await settle('[role=dialog]');
+    const value=await evaluate(dialogTitleClearanceExpression(`document.querySelector('[role=dialog]')`));
+    const caller=await evaluate(`(()=>{const d=document.querySelector('[role=dialog]'),heading=d.querySelector('[data-slot=dialog-title]'),nested=d.querySelector('[data-nested-preview] [data-slot=dialog-title]');return {padding:getComputedStyle(heading).paddingRight,margin:getComputedStyle(heading).marginRight,nestedMargin:nested?getComputedStyle(nested).marginRight:null,fontsReady:document.fonts.status==='loaded'}})()`);
+    await Bun.write(join(evidence,`${key}.json`),JSON.stringify({value,caller},null,2));await browser('screenshot',join(evidence,`${key}.png`));
+    assertDialogTitleClearance(value,title,mode!=='no-close');expect(caller.fontsReady).toBe(true);
+    expect(caller.padding).toBe(mode==='padding24'?'24px':mode==='padding28'?'28px':'0px');
+    if(mode==='no-close')expect(caller.margin).toBe('0px');if(mode==='nested')expect(caller.nestedMargin).toBe('0px');
+    await focus('button',mode==='no-close'?'Done':'Close');await focused();await browser('press',mode==='header'?'Escape':'Enter');
+    await browser('wait','--fn',`!document.querySelector('[role=dialog]')&&document.activeElement?.textContent.trim()==='Open title fixture'`);
+    expect((await focused()).name).toBe('Open title fixture');proof.push({theme,viewport,mode});
+  }
+  await Bun.write(join(evidence,'proof179.json'),JSON.stringify({scope:'Shared Dialog contract only; synthetic inert nested preview slot; no app authority or busy-state simulation',proof},null,2));
+},300000);
 afterAll(async()=>{
   if(!enabled)return;
   try{if(browserStarted)await browser('close');}finally{server?.stop(true);if(harness)await rm(harness,{recursive:true,force:true});}
