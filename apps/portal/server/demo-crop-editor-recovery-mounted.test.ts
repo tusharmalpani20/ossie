@@ -1,0 +1,259 @@
+import { afterEach, beforeEach, expect, test } from 'bun:test';
+import { createHash } from 'node:crypto';
+import { mkdtemp, readFile, rename, rm } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import sharp from 'sharp';
+import * as Y from 'yjs';
+import { decodeDraft, editDraftLabel, type DemoDraft, type DemoScreenshotScreen, type DocumentCrop } from '@ossie/shared';
+import { HocuspocusProviderWebsocket } from '@hocuspocus/provider';
+import { LocalAwarenessProvider } from '../src/local-awareness-provider';
+import { createHttpFixture } from './http-test-fixture';
+import { createContent } from './content-store';
+import { createCollaboration } from './collaboration';
+import { createApi } from './api';
+import type { Session } from './core';
+import { runFreshSourceProcess } from './fresh-source-process';
+import { observeBrowserZoomProfile, retireBrowserZoomProfile, type BrowserProcessIdentity } from './browser-zoom-fixture';
+import { croppedStageSeed, cropStagePattern } from './demo-crop-stage-fixture';
+
+// Actual built App with independently selected recovery cases and real HTTP/SQL/WS.
+// Response gates simulate lost transport only; original failure is real missing bytes.
+// Initial Publication/Link and optional API Crop are setup, never native authoring proof.
+const enabled=Bun.env.OSSIE_BROWSER_ACCEPTANCE==='1', native=enabled?test:test.skip;
+const session=`ossie-demo-crop183-recovery-${crypto.randomUUID().slice(0,8)}`;
+const literalCrop={x:.25,y:.25,width:.5,height:.4};
+let storage:string,evidence:string,profile:string,started=false,identities:BrowserProcessIdentity[]=[];
+let fixture:ReturnType<typeof createHttpFixture>,service:Awaited<ReturnType<typeof createCollaboration>>,server:ReturnType<typeof Bun.serve>;
+let owner:Awaited<ReturnType<typeof fixture.signup>>,org:string,project:string;
+const cropRequests:Array<{method:string;path:string;status:number;body:any;apiStatus:number|null;gate:string;operation:any}>=[];
+const mediaRequests:Array<{path:string;status:number;cache:string|null}>=[],contentRequests:Array<{path:string;status:number}>=[];
+let gate:'pass'|'before'|'after'='pass',heldOriginal:{original:string;backup:string}|null=null;
+const sha=(value:Buffer|Uint8Array|string)=>createHash('sha256').update(value).digest('hex');
+async function browser(...args:string[]){
+  started=true;
+  const result=await runFreshSourceProcess({command:['agent-browser','--session',session,...args],cwd:process.cwd(),env:{PATH:Bun.env.PATH!},deadlineMs:30_000,maxBytes:2*1024*1024});
+  if(result.exit)throw Error(`Crop183 recovery ${args[0]}: ${result.stderr||result.stdout}`);
+  return result.stdout;
+}
+async function evaluate(code:string){return JSON.parse(await browser('eval','-b',Buffer.from(code).toString('base64')));}
+async function click(name:string,role='button'){
+  await browser('snapshot','-i');await browser('find','role',role,'click','--name',name,'--exact');
+}
+async function request(path:string,body?:object){
+  const response=await fetch(server.url.origin+path,{method:body?'POST':'GET',headers:{cookie:owner.client.cookie,...(body?{origin:server.url.origin,'content-type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});
+  return {status:response.status,data:await response.json()};
+}
+async function until(check:()=>boolean|Promise<boolean>,label:string){
+  const deadline=Date.now()+10_000;
+  while(!await check()){if(Date.now()>deadline)throw Error(`Timed out: ${label}`);await Bun.sleep(20);}
+}
+beforeEach(async()=>{
+  if(!enabled)return;
+  storage=evidence=profile='';started=false;identities=[];fixture=undefined as never;service=undefined as never;server=undefined as never;cropRequests.length=0;mediaRequests.length=0;contentRequests.length=0;gate='pass';heldOriginal=null;
+  const target=new URL(Bun.env.DATABASE_URL??'');
+  if(target.hostname!=='127.0.0.1'||target.port!=='5432'||target.pathname!=='/ossie_rebuild'||target.search||target.hash)throw Error('Use only the authorized local acceptance database.');
+  storage=await mkdtemp('/tmp/ossie-demo-crop183-recovery-storage-');evidence=await mkdtemp('/tmp/ossie-demo-crop183-recovery-evidence-');
+  fixture=createHttpFixture({storageRoot:storage},{schemaPrefix:'ossie_demo_crop183'});await fixture.setup();
+  owner=await fixture.signup('crop183-recovery-author');org=await fixture.organization(owner.client,'crop183-recovery-organization');
+  project=(await fixture.request(`/api/organizations/${org}/projects`,owner.client,{name:'Crop183 recovery Project',slug:'crop183-recovery-project'})).data.project.id;
+  let api:ReturnType<typeof createApi>;
+  const dist=resolve('apps/portal/dist');
+  server=Bun.serve({hostname:'127.0.0.1',port:0,websocket:{
+    open:(...args:any[])=>(service.adapter.websocket.open as any)(...args),
+    message:(...args:any[])=>(service.adapter.websocket.message as any)(...args),
+    close:(...args:any[])=>(service.adapter.websocket.close as any)(...args),
+  },async fetch(req,listener){
+    const path=new URL(req.url).pathname;
+    if(path==='/__auth')return new Response('Synthetic session installed.',{headers:{'Set-Cookie':`${owner.client.cookie}; Path=/; HttpOnly; SameSite=Lax`}});
+    if(path.startsWith('/api/collaboration/'))return service.adapter.handleUpgrade(req,listener);
+    if(path.startsWith('/api/')){
+      const crop=path.includes('/demo-screen-crop-operations/'),body=crop&&req.method==='POST'?await req.clone().json():null;
+      const mode=crop&&req.method==='POST'?gate:'pass';if(mode!=='pass')gate='pass';
+      const response=mode==='before'?null:await api(req),actual=crop&&response?await response.clone().json():null;
+      const transport=mode==='pass'?response!:Response.json({error:'Injected uncertain transport response'},{status:503});
+      if(crop)cropRequests.push({method:req.method,path:path+new URL(req.url).search,status:transport.status,body,apiStatus:response?.status??null,gate:mode,operation:actual?.operation??null});
+      if(path.includes('/media/'))mediaRequests.push({path:path+new URL(req.url).search,status:transport.status,cache:transport.headers.get('cache-control')});
+      if(req.method==='GET'&&/^\/api\/contents\/[^/]+$/.test(path))contentRequests.push({path,status:transport.status});
+      return transport;
+    }
+    if(/^\/(assets|brand)\/[a-zA-Z0-9_.-]+$/.test(path))return new Response(Bun.file(dist+path));
+    return new Response(Bun.file(join(dist,'index.html')),{headers:{'Content-Type':'text/html'}});
+  }});
+  service=await createCollaboration(fixture.db,server.url.origin,{storageRoot:storage});api=createApi(fixture.db,server.url.origin,{storageRoot:storage},service);
+});
+afterEach(async()=>{
+  if(!enabled)return;
+  try {
+    try {try {if(heldOriginal){await rename(heldOriginal.backup,heldOriginal.original);heldOriginal=null;}}
+      finally {if(started)await browser('close');}}
+    finally {if(profile){await retireBrowserZoomProfile(profile,identities,evidence,'cropRecovery183');await rm(profile,{recursive:true});}}
+  } finally {
+    try {await service?.close();}
+    finally {server?.stop(true);try {await fixture?.teardown();}finally {if(storage)await rm(storage,{recursive:true,force:true});}}
+  }
+  console.info('Closed Crop183 recovery fixture',JSON.stringify({schema:fixture?.schema,storage,evidence,profile,session}));
+});
+async function seed(){
+  const bytes=await sharp(Buffer.from(cropStagePattern(800,600))).png().toBuffer();
+  const upload=await fetch(`${server.url.origin}/api/projects/${project}/media/uploads/${crypto.randomUUID()}?filename=crop183-recovery.png`,{method:'POST',headers:{cookie:owner.client.cookie,origin:server.url.origin,'content-type':'image/png'},body:new Uint8Array(bytes)});
+  expect(upload.status).toBe(201);const asset=(await upload.json()).asset.id as string;
+  // Seed authored mixed Overlays, then remove the initial crop before Content creation.
+  const initial=croppedStageSeed(asset,800,600),doc=new Y.Doc();let state:Uint8Array,canonical:DemoDraft;
+  try {Y.applyUpdate(doc,initial.state);(doc.getMap('draft').get('screens') as Y.Map<Y.Map<unknown>>).get(initial.screenId)!.delete('crop');state=Y.encodeStateAsUpdate(doc);canonical=decodeDraft(state) as DemoDraft;}
+  finally {doc.destroy();}
+  const auth=(await fixture.db`SELECT s.id::text,user_id::text,u.name,u.email,active_organization_id::text FROM sessions s JOIN users u ON u.id=s.user_id WHERE user_id=${owner.userId} AND kind='portal'`)[0] as Session;
+  const created=await fixture.db.begin(tx=>createContent(tx,auth,{id:project,organizationId:org},{state,canonical},'capture',[asset]));
+  const id=created.content.id as string,media=(await fixture.db`SELECT * FROM media_assets WHERE id=${asset}`)[0];
+  const original=join(storage,media.original_key),thumbnail=join(storage,media.thumbnail_key),thumbnailBytes=await readFile(thumbnail);
+  const published=await request(`/api/contents/${id}/publication-operations/${crypto.randomUUID()}`,{generation:1,revision:1,draftDigest:sha(JSON.stringify(canonical))});expect(published.status).toBe(200);
+  const publicationId=published.data.operation.publication.id as string;
+  expect((await request(`/api/contents/${id}/link-operations/${crypto.randomUUID()}`,{publicationId,name:'Initial uncropped Crop183 Link',slug:'initial-uncropped-crop183',expiresAt:null})).status).toBe(200);
+  return {id,asset,screenId:initial.screenId,canonical,bytes,original,thumbnail,thumbnailBytes,publicationId};
+}
+async function pin(id:string){return {
+  content:await fixture.db`SELECT * FROM contents WHERE id=${id}`,
+  draft:await fixture.db`SELECT * FROM content_drafts WHERE content_id=${id}`,
+  project:await fixture.db`SELECT * FROM projects WHERE id=${project}`,
+  history:await fixture.db`SELECT * FROM content_history WHERE content_id=${id} ORDER BY revision`,
+  audit:await fixture.db`SELECT * FROM audit_events WHERE target_id=${id} ORDER BY id`,
+  operations:await fixture.db`SELECT * FROM demo_screen_crop_operations WHERE content_id=${id} ORDER BY revision`,
+  claims:await fixture.db`SELECT * FROM media_references WHERE project_id=${project} ORDER BY reference_kind,reference_id,asset_id`,
+  media:await fixture.db`SELECT * FROM media_assets WHERE project_id=${project} ORDER BY id`,
+  publications:await fixture.db`SELECT * FROM demo_publications WHERE content_id=${id} ORDER BY id`,
+  links:await fixture.db`SELECT * FROM demo_links WHERE content_id=${id} ORDER BY id`,
+  watermarks:await fixture.db`SELECT * FROM demo_screen_watermarks WHERE content_id=${id} ORDER BY screen_id,actor_id`,
+};}
+function peer(id:string,client=owner.client){
+  const Socket=WebSocket as unknown as new(url:string,options:{headers:Record<string,string>})=>WebSocket;
+  class AuthSocket extends Socket {constructor(url:string){super(url,{headers:{cookie:client.cookie,origin:server.url.origin}});}}
+  const websocket=new HocuspocusProviderWebsocket({url:`${server.url.origin.replace('http:','ws:')}/api/collaboration/${id}/1`,WebSocketPolyfill:AuthSocket,maxAttempts:1});
+  const doc=new Y.Doc();let status='initial';
+  const provider=new LocalAwarenessProvider({websocketProvider:websocket,name:`draft:${id}:1`,document:doc,token:'',flushDelay:false,onStatus:value=>{status=value.status;}});provider.attach();
+  return {doc,ready:()=>until(()=>provider.isSynced&&!provider.hasUnsyncedChanges,'peer sync'),diagnostics:()=>({status,synced:provider.isSynced,unsynced:provider.hasUnsyncedChanges}),close(){provider.destroy();websocket.destroy();doc.destroy();}};
+}
+function expectedDraft(source:DemoDraft,crop:DocumentCrop|null):DemoDraft {
+  const result=structuredClone(source),screen=result.chapters[0]!.screens[0]! as DemoScreenshotScreen;
+  if(crop)screen.crop={...crop};else delete screen.crop;return result;
+}
+// Native child identity, including rich-text/title and order containers, must
+// survive semantic crop changes in both the stored update and the live peer.
+function nativeFingerprint(bytes:Uint8Array){
+  const doc=new Y.Doc();
+  try {Y.applyUpdate(doc,bytes);const root=doc.getMap('draft'),identity=(value:any)=>value?value._item?.id??null:null;
+    return Object.fromEntries(['chapters','screens','overlays'].map(key=>{
+      const map=root.get(key) as Y.Map<Y.Map<unknown>>;
+      return [key,{map:identity(map),records:[...map].sort(([a],[b])=>a.localeCompare(b)).map(([id,record])=>({id,map:identity(record),fields:[...record].filter(([,value])=>value instanceof Y.AbstractType).sort(([a],[b])=>a.localeCompare(b)).map(([name,value])=>({name,id:identity(value)}))}))}];
+    }));
+  }finally{doc.destroy();}
+}
+async function assertReturnFocus(proposal=false){
+  const focused=await evaluate(`(()=>{const node=document.activeElement,rect=node.getBoundingClientRect(),footer=document.querySelector('.workspace-compact-bottom'),foot=footer?.getBoundingClientRect();return {matching:${proposal?"node===document.querySelector('.demo-crop-proposal h2')":"node.id==='demo-selected-heading'"},tag:node.tagName,text:node.textContent,rect:rect.toJSON(),visibleBottom:foot?.height&&getComputedStyle(footer).position==='fixed'?Math.min(innerHeight,foot.top):innerHeight}})()`);
+  expect(focused.matching).toBe(true);expect(focused.rect.width).toBeGreaterThan(0);expect(focused.rect.height).toBeGreaterThan(0);
+  expect(focused.rect.top).toBeGreaterThanOrEqual(0);expect(focused.rect.bottom).toBeLessThanOrEqual(focused.visibleBottom);
+  return focused;
+}
+async function fields(){for(const [label,value] of [['Left (%)','25'],['Top (%)','25'],['Width (%)','50'],['Height (%)','40']])await browser('find','label',label!,'fill',value!);await click('Update candidate');}
+async function openCrop(clear=false){
+  const action=clear?'Clear crop':'Crop screenshot';await click('Screen actions');
+  try {await browser('wait','--fn',`Array.from(document.querySelectorAll('[role="menuitem"]')).some(node=>node.textContent.trim()===${JSON.stringify(action)}&&node.getBoundingClientRect().width>0&&node.getBoundingClientRect().height>0)`);}
+  catch(reason){
+    const state=await evaluate(`(()=>{const trigger=document.querySelector('[aria-label="Screen actions"]');return {trigger:{disabled:trigger?.disabled,expanded:trigger?.getAttribute('aria-expanded')},items:Array.from(document.querySelectorAll('[role="menuitem"]')).map(node=>({text:node.textContent,rect:node.getBoundingClientRect().toJSON()}))}})()`);
+    await Bun.write(join(evidence,`menu-${cropRequests.filter(row=>row.method==='POST').length}-failure.json`),JSON.stringify({action,state,snapshot:await browser('snapshot','-i')},null,2));throw reason;
+  }
+  await click(action,'menuitem');await browser('wait','--text','Preview this Screen crop');await browser('wait','--fn',`Array.from(document.querySelectorAll('.demo-crop-local-actions button')).some(button=>button.textContent==='Choose central crop'&&!button.disabled)`);
+}
+async function capture(label:string){
+  const geometry=await evaluate(`(()=>{const rect=node=>node?.getBoundingClientRect().toJSON();const dialog=document.querySelector('.demo-crop-dialog');const source=dialog?.querySelector('.demo-crop-source .crop-stage img'),fit=dialog?.querySelector('.demo-crop-result-fit'),plane=fit?.querySelector('.demo-crop-original-plane');const proposal=document.querySelector('.demo-crop-proposal-viewport');const saved=document.querySelector('.demo-screen-image');return {pageOverflow:document.documentElement.scrollWidth>innerWidth,source:rect(source),sourcePlane:rect(dialog?.querySelector('.demo-crop-source .demo-crop-overlay-layer')),candidate:rect(fit),candidatePlane:rect(plane),candidateImage:rect(plane?.querySelector('img')),candidateHighlight:rect(plane?.querySelector('.demo-highlight-rectangle')),proposal:rect(proposal),proposalImage:rect(proposal?.querySelector('img')),saved:rect(saved),savedImage:rect(saved?.querySelector('img')),inert:Array.from(document.querySelectorAll('.demo-crop-overlay-layer')).every(node=>node.inert&&node.getAttribute('aria-hidden')==='true'),active:{tag:document.activeElement?.tagName,text:document.activeElement?.textContent,label:document.activeElement?.getAttribute('aria-label')},labels:dialog?.textContent||document.querySelector('.demo-crop-proposal')?.textContent}})()`);
+  await Bun.write(join(evidence,`${label}.json`),JSON.stringify(geometry,null,2));await browser('screenshot',join(evidence,`${label}.png`),'--full');return geometry;
+}
+async function comparisonCapture(label:string){
+  await browser('scroll','up','10000','--selector','.demo-crop-scroll');
+  const bounds=await evaluate(`(()=>{const body=document.querySelector('.demo-crop-scroll'),source=body.querySelector('.demo-crop-source .crop-stage img'),candidate=body.querySelector('.demo-crop-result-fit'),rect=selector=>body.querySelector(selector).getBoundingClientRect().toJSON();return {scrollTop:body.scrollTop,body:body.getBoundingClientRect().toJSON(),source:source.getBoundingClientRect().toJSON(),canvas:rect('.demo-crop-source'),stage:rect('.crop-stage'),overlay:rect('.demo-crop-source .demo-crop-overlay-layer'),candidate:candidate.getBoundingClientRect().toJSON(),natural:{width:source.naturalWidth,height:source.naturalHeight}}})()`);
+  // Save the actual bounds before asserting, so a real narrow comparison failure
+  // retains useful evidence rather than treating offscreen cards as visible.
+  await Bun.write(join(evidence,`${label}-visible-bounds.json`),JSON.stringify(bounds,null,2));
+  const frame=await capture(label);
+  expect(bounds.scrollTop).toBe(0);expect(bounds.source.top).toBeGreaterThanOrEqual(bounds.body.top);expect(bounds.source.bottom).toBeLessThanOrEqual(bounds.body.bottom);
+  expect(bounds.candidate.top).toBeGreaterThanOrEqual(bounds.body.top);expect(bounds.candidate.bottom).toBeLessThanOrEqual(bounds.body.bottom);
+  expect(bounds.natural).toEqual({width:800,height:600});
+  for(const component of ['canvas','stage','overlay'])for(const coordinate of ['left','top','width','height'])expect(Math.abs(bounds[component][coordinate]-bounds.source[coordinate])).toBeLessThanOrEqual(1/64);
+  return frame;
+}
+function assertViewport(view:any,image:any,crop:DocumentCrop|null){
+  expect(view.width).toBeGreaterThan(0);expect(image.width).toBeGreaterThan(0);
+  const x=crop?.x??0,y=crop?.y??0,w=crop?.width??1,h=crop?.height??1;
+  expect(Math.abs(view.height-view.width*600*h/(800*w))).toBeLessThanOrEqual(1/64);
+  expect(Math.abs(image.width-view.width/w)).toBeLessThanOrEqual(1/32);expect(Math.abs(image.height-view.height/h)).toBeLessThanOrEqual(1/32);
+  expect(Math.abs(image.left-(view.left-x*image.width))).toBeLessThanOrEqual(1/32);expect(Math.abs(image.top-(view.top-y*image.height))).toBeLessThanOrEqual(1/32);
+}
+type Seed=Awaited<ReturnType<typeof seed>>;
+type Pin=Awaited<ReturnType<typeof pin>>;
+type Peer=ReturnType<typeof peer>;
+const posts=()=>cropRequests.filter(row=>row.method==='POST'),checks=()=>cropRequests.filter(row=>row.method==='GET');
+async function openApp(s:Seed){
+  profile=await mkdtemp('/tmp/ossie-demo-crop183-recovery-profile-');
+  await browser('--profile',profile,'open',server.url.origin+'/__auth');identities=await observeBrowserZoomProfile(profile,evidence,'cropRecovery183');
+  await browser('set','viewport','1280','800');await browser('open',`${server.url.origin}/projects/${project}?view=demos&contentId=${s.id}&contentEdit=1`);
+  await browser('wait','--text','All changes saved');await browser('wait','--fn','document.querySelector(".demo-screen-image img")?.naturalWidth===800');await evaluate('document.fonts.ready.then(()=>true)');
+}
+async function observed(s:Seed,live:Peer,run:()=>Promise<void>){
+  try {await live.ready();await run();}
+  catch(reason){
+    const diagnostics:any={error:reason instanceof Error?reason.message:String(reason),cropRequests,mediaRequests,contentRequests,peer:live.diagnostics()};
+    try {diagnostics.sql=await pin(s.id);diagnostics.peerDraft=decodeDraft(Y.encodeStateAsUpdate(live.doc));}catch(failure){diagnostics.sqlFailure=String(failure);}
+    try {if(started){diagnostics.snapshot=await browser('snapshot','-i');diagnostics.frame=await capture('failure-current');}}catch(failure){diagnostics.frameFailure=String(failure);}
+    await Bun.write(join(evidence,'failure183-recovery.json'),JSON.stringify(diagnostics,null,2));throw reason;
+  }finally{live.close();}
+}
+async function originalBytes(s:Seed){expect(await readFile(s.original)).toEqual(s.bytes);expect(await readFile(s.thumbnail)).toEqual(s.thumbnailBytes);}
+async function unchanged(s:Seed,state:Pin,live:Peer,postCount:number){
+  expect(await pin(s.id)).toEqual(state);expect(decodeDraft(Y.encodeStateAsUpdate(live.doc))).toEqual(state.draft[0].projection);
+  expect(nativeFingerprint(Y.encodeStateAsUpdate(live.doc))).toEqual(nativeFingerprint(state.draft[0].encoded_state));
+  expect(live.diagnostics()).toEqual({status:'connected',synced:true,unsynced:false});expect(posts()).toHaveLength(postCount);await originalBytes(s);
+}
+async function oneChange(s:Seed,before:Pin,after:Pin,expected:DemoDraft,actor:string,cropActions:number){
+  const revision=before.draft[0].revision+1;
+  expect(after.content[0]).toMatchObject({revision,generation:1,editor_id:actor});expect(after.draft[0]).toMatchObject({revision,generation:1,projection:expected});
+  expect(after.project[0].revision).toBe(before.project[0].revision+1);expect(decodeDraft(after.draft[0].encoded_state)).toEqual(expected);
+  expect(nativeFingerprint(after.draft[0].encoded_state)).toEqual(nativeFingerprint(before.draft[0].encoded_state));
+  expect(after.operations).toHaveLength(before.operations.length+cropActions);expect(after.history).toHaveLength(before.history.length+1);expect(after.audit).toHaveLength(before.audit.length+1);
+  expect(after.history.slice(0,-1)).toEqual(before.history);expect(after.operations.slice(0,before.operations.length)).toEqual(before.operations);
+  for(const row of before.audit)expect(after.audit.find((candidate:any)=>candidate.id===row.id)).toEqual(row);
+  for(const key of ['media','publications','links'] as const)expect(after[key]).toEqual(before[key]);
+  const stable=(row:any,keys:string[])=>Object.fromEntries(Object.entries(row).filter(([key])=>!keys.includes(key)));
+  expect(stable(after.content[0],['revision','updated_at','editor_id'])).toEqual(stable(before.content[0],['revision','updated_at','editor_id']));
+  expect(stable(after.draft[0],['revision','encoded_state','projection'])).toEqual(stable(before.draft[0],['revision','encoded_state','projection']));expect(stable(after.project[0],['revision','updated_at'])).toEqual(stable(before.project[0],['revision','updated_at']));
+  const history=after.history.at(-1)!,audit=after.audit.find((row:any)=>row.id===history.audit_event_id);
+  expect(history).toMatchObject({actor_id:actor,generation:1,revision,projection:expected});expect(decodeDraft(history.encoded_state)).toEqual(expected);expect(nativeFingerprint(history.encoded_state)).toEqual(nativeFingerprint(before.draft[0].encoded_state));
+  const expectedClaims=[`draft:${s.id}:${s.asset}`,`publication:${s.publicationId}:${s.asset}`,...after.history.map((row:any)=>`history:${row.id}:${s.asset}`)].sort();
+  expect(after.claims.map((row:any)=>`${row.reference_kind}:${row.reference_id}:${row.asset_id}`).sort()).toEqual(expectedClaims);
+  expect(after.claims).toHaveLength(before.claims.length+1);for(const row of before.claims)expect(after.claims.find((candidate:any)=>candidate.reference_kind===row.reference_kind&&candidate.reference_id===row.reference_id&&candidate.asset_id===row.asset_id)).toEqual(row);
+  await originalBytes(s);return {history,audit};
+}
+async function frames(label:string){
+  for(const width of [1280,390]){await browser('set','viewport',String(width),width===390?'844':'800');await browser('scroll','up','10000','--selector','.demo-crop-scroll');const frame=await capture(`${label}-${width}`);expect(frame.pageOverflow).toBe(false);}
+}
+native('actual App Crop stale peer source retains candidate and fields until explicit current review',async()=>{
+  const s=await seed(),member=await fixture.signup('crop183-recovery-member'),invitation=await fixture.invite(owner.client,org);
+  expect((await fixture.request(`/api/invitations/${invitation.token}/accept`,member.client,{})).status).toBe(200);
+  expect((await request(`/api/projects/${project}/members`,{userId:member.userId})).status).toBe(200);
+  expect((await fixture.request('/api/organizations/select',member.client,{organizationId:org})).status).toBe(200);
+  const before=await pin(s.id),live=peer(s.id,member.client),expected=structuredClone(s.canonical),title='Source title from distinct Member';expected.chapters[0]!.screens[0]!.title=title;
+  await observed(s,live,async()=>{
+    await openApp(s);await openCrop();await fields();await browser('find','label','Left (%)','fill','25.0');
+    const frozen=await evaluate(`({selection:document.querySelector('.crop-selection').getAttribute('style'),left:document.getElementById('demo-crop-x').value})`);
+    live.doc.transact(()=>editDraftLabel(live.doc,{type:'screen',id:s.screenId,field:'title'},title,{}),'distinct-member-title');
+    await until(async()=>(await pin(s.id)).draft[0].revision===2,'one Member ordinary revision');await live.ready();await browser('wait','--text','Screen changed during review');
+    const changed=await pin(s.id),{history,audit}=await oneChange(s,before,changed,expected,member.userId,0);
+    expect(audit).toMatchObject({actor_id:member.userId,target_id:s.id,operation:'content.draft.edited',summary:{kind:'demo',generation:1,revision:2,changes:{title:false,summary:false,sectionLabels:0,headerLabels:0,stepLabels:0,chapterLabels:0,screenLabels:1,guideLabels:0,guidePositions:0,bodies:0,addedText:[],removedText:[]}}});
+    expect(await evaluate(`({selection:document.querySelector('.crop-selection').getAttribute('style'),left:document.getElementById('demo-crop-x').value})`)).toEqual(frozen);
+    expect(await evaluate(`Array.from(document.querySelectorAll('button')).some(button=>button.textContent==='Apply crop')`)).toBe(false);await frames('stale-retained');await unchanged(s,changed,live,0);
+    await click('Review current Screen');await browser('wait','--text',title);await browser('wait','--fn',`Array.from(document.querySelectorAll('.demo-crop-local-actions button')).some(button=>button.textContent==='Choose central crop'&&!button.disabled)`);
+    expect(await evaluate(`document.getElementById('demo-crop-x').value`)).toBe('25.0');expect(await evaluate(`document.querySelector('.crop-selection').getAttribute('style')`)).toBe(frozen.selection);
+    expect(await evaluate(`Array.from(document.querySelectorAll('.demo-crop-footer button')).find(button=>button.textContent==='Apply crop').disabled`)).toBe(true);
+    await click('Update candidate');for(const width of [1280,390]){await browser('set','viewport',String(width),width===390?'844':'800');const frame=await comparisonCapture(`fresh-review-${width}`);assertViewport(frame.candidate,frame.candidateImage,literalCrop);}
+    await click('Apply crop');await browser('wait','--text','Unsaved crop proposal');await assertReturnFocus(true);await unchanged(s,changed,live,0);
+    await click('Discard proposal');await assertReturnFocus();await unchanged(s,changed,live,0);
+    await Bun.write(join(evidence,'proof183-stale-peer.json'),JSON.stringify({declaredOrdinaryActions:1,cropActions:0,actor:member.userId,revision:2,history,audit,frozen,cropRequests,peer:live.diagnostics(),scope:'Actual distinct Member WS title change, retained private candidate/numeric fields, explicit fresh review and local Apply/Discard; no native Crop Save or public reading'},null,2));
+  });
+},120_000);
