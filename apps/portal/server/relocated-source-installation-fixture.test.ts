@@ -23,6 +23,64 @@ async function fixture(run: (source: string, destination: string, root: string) 
 }
 
 describe("test-owned relocated source snapshot", () => {
+  test("fresh source requires neither dependencies nor builds, preserving checked source bytes", async () => fixture(async (source, destination) => {
+    for (const path of [...RELOCATED_DEPENDENCY_DIRECTORIES, "apps/portal/dist"])
+      await rm(join(source, path), { recursive: true, force: true });
+    const lock = await readFile(join(source, "bun.lock"));
+    const receipt = await copyRelocatedSourceInstallation(source, destination, "fresh");
+    expect(receipt.links).toEqual([]);
+    expect(receipt.files.some(file => file.path.includes("node_modules") || file.path.includes("/dist/"))).toBe(false);
+    expect(receipt.files.find(file => file.path === "bun.lock")).toEqual({ path: "bun.lock", bytes: lock.length, sha256: createHash("sha256").update(lock).digest("hex") });
+    expect(await readFile(join(destination, "bun.lock"))).toEqual(lock);
+    expect(await readFile(join(destination, "apps/portal/server/migrations/001-initial.sql"), "utf8")).toBe("SELECT 1;\n");
+    for (const path of [...RELOCATED_DEPENDENCY_DIRECTORIES, "apps/portal/dist", "apps/extension/dist"])
+      expect(await stat(join(destination, path)).then(() => true, () => false)).toBe(false);
+    expect((await stat(join(destination, "package.json"))).mode & 0o777).toBe(0o600);
+  }));
+
+  test("fresh source never follows omitted dependency/build links and still excludes private tests", async () => fixture(async (source, destination, root) => {
+    // Omitted paths are deliberately unsafe to traverse. A provisioned copier
+    // would reject these; a fresh copier must not inspect or borrow them.
+    for (const path of [...RELOCATED_DEPENDENCY_DIRECTORIES, "apps/portal/dist"]){
+      await rm(join(source, path), { recursive: true });
+      await symlink(join(root, "missing-borrowed-resource"), join(source, path));
+    }
+    await symlink(join(root, "missing-borrowed-resource"), join(source, "apps/portal/src/node_modules"));
+    await mkdir(join(source, "apps/extension/dist"));await writeFile(join(source, "apps/extension/dist/background.js"), "borrowed prebuild");
+    for (const path of [".env.local", "packages/shared/src/working.test.ts", "apps/portal/server/private-fixture.ts"])
+      await writeFile(join(source, path), "private working input");
+    const receipt = await copyRelocatedSourceInstallation(source, destination, "fresh");
+    expect(receipt.links).toEqual([]);
+    expect(receipt.files.some(file => /node_modules|\/dist\/|\.env\.local|working\.test|private-fixture/.test(file.path))).toBe(false);
+    expect(await readFile(join(source, ".env.local"), "utf8")).toBe("private working input");
+    expect(await readFile(join(destination, "packages/shared/package.json"), "utf8")).toBe("synthetic packages/shared/package.json\n");
+  }));
+
+  test("fresh profile retains required source and private destination fences", async () => {
+    for (const fault of ["missing-lock", "source-link", "nonempty-destination"]) await fixture(async (source, destination) => {
+      if (fault === "missing-lock") await rm(join(source, "bun.lock"));
+      else if (fault === "source-link") {
+        await rm(join(source, "apps/portal/src"), { recursive: true });
+        await symlink("public", join(source, "apps/portal/src"));
+      } else await writeFile(join(destination, "keep.txt"), "unrelated");
+      await expect(copyRelocatedSourceInstallation(source, destination, "fresh")).rejects.toThrow();
+      expect(await readdir(destination)).toEqual(fault === "nonempty-destination" ? ["keep.txt"] : []);
+      if (fault === "nonempty-destination") expect(await readFile(join(destination, "keep.txt"), "utf8")).toBe("unrelated");
+    });
+  });
+
+  test("provisioned default still requires dependencies and rejects unknown profiles without copying", async () => {
+    for (const profile of [undefined, "provisioned"] as const) await fixture(async (source, destination) => {
+      await rm(join(source, "node_modules"), { recursive: true });
+      await expect(copyRelocatedSourceInstallation(source, destination, profile)).rejects.toThrow();
+      expect(await readdir(destination)).toEqual([]);
+    });
+    await fixture(async (source, destination) => {
+      await expect(copyRelocatedSourceInstallation(source, destination, "unknown" as never)).rejects.toThrow();
+      expect(await readdir(destination)).toEqual([]);
+    });
+  });
+
   test("copies exact binary bytes, hidden manifest and migrations; excludes private and unlisted roots", async () => fixture(async (source, destination) => {
     const binary = new Uint8Array([0, 255, 13, 10, 128]);
     await writeFile(join(source, "apps/portal/dist/image.bin"), binary);

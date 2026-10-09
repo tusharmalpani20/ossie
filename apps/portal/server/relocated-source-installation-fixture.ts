@@ -26,6 +26,7 @@ export type RelocatedSourceReceipt = {
   files: { path: string; bytes: number; sha256: string }[];
   links: { path: string; target: string }[];
 };
+export type RelocatedSourceProfile = "provisioned" | "fresh";
 const MAX_ENTRIES = 250_000, MAX_FILE_BYTES = 128 * 1024 * 1024, MAX_TOTAL_BYTES = 2 * 1024 * 1024 * 1024;
 type Identity = { dev: number; ino: number; size: number; mtimeMs: number; mode: number };
 type Entry = { path: string; identity: Identity; kind: "directory" | "file" | "link"; target?: string };
@@ -45,9 +46,11 @@ function same(left: Identity, right: Identity) {
   return left.dev === right.dev && left.ino === right.ino && left.size === right.size && left.mtimeMs === right.mtimeMs && left.mode === right.mode;
 }
 
-export async function copyRelocatedSourceInstallation(sourcePath: string, destinationPath: string): Promise<RelocatedSourceReceipt> {
+export async function copyRelocatedSourceInstallation(sourcePath: string, destinationPath: string,
+  profile: RelocatedSourceProfile = "provisioned"): Promise<RelocatedSourceReceipt> {
   // The caller owns the empty temporary destination and its cleanup. No overwrite,
   // dependency installation, subprocess or environment lookup occurs here.
+  if (profile !== "provisioned" && profile !== "fresh") unavailable();
   const source = resolve(sourcePath), destination = resolve(destinationPath);
   const [sourceStat, destinationStat] = await Promise.all([lstat(source), lstat(destination)]);
   if (!sourceStat.isDirectory() || sourceStat.isSymbolicLink() || !destinationStat.isDirectory() || destinationStat.isSymbolicLink()
@@ -68,6 +71,9 @@ export async function copyRelocatedSourceInstallation(sourcePath: string, destin
   async function visit(path: string, dependency: boolean) {
     // This is a runtime/build source payload, not a distribution of the test
     // suite. In particular, unrelated uncommitted test edits never enter it.
+    // Fresh installation cannot borrow dependencies, including a stray store
+    // below an otherwise allowlisted source directory. Skip before any lstat.
+    if (profile === "fresh" && path.split(sep).includes("node_modules")) return;
     if (forbidden(path, dependency)) return;
     if (visited.has(path)) return;
     visited.add(path);
@@ -87,11 +93,17 @@ export async function copyRelocatedSourceInstallation(sourcePath: string, destin
       entries.set(path, { path, identity: status, kind: "file" });
     } else unavailable();
   }
-  for (const path of RELOCATED_SOURCE_FILES) {
+  // Prebuilt portal files are mandatory only for the existing provisioned
+  // runtime proof. Fresh installs must generate them from copied source.
+  const files = RELOCATED_SOURCE_FILES.filter(path => profile === "provisioned" || !path.startsWith("apps/portal/dist/"));
+  const directories = profile === "provisioned"
+    ? [...RELOCATED_SOURCE_DIRECTORIES, ...RELOCATED_DEPENDENCY_DIRECTORIES]
+    : RELOCATED_SOURCE_DIRECTORIES.filter(path => path !== "apps/portal/dist");
+  for (const path of files) {
     await parents(path); await visit(path, false);
     if (entries.get(path)?.kind !== "file") unavailable();
   }
-  for (const path of [...RELOCATED_SOURCE_DIRECTORIES, ...RELOCATED_DEPENDENCY_DIRECTORIES]) {
+  for (const path of directories) {
     await parents(path); await visit(path, RELOCATED_DEPENDENCY_DIRECTORIES.some(root => root === path));
     if (entries.get(path)?.kind !== "directory") unavailable();
   }
