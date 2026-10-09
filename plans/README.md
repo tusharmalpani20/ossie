@@ -1007,3 +1007,11 @@ server credentials pass. Root independently verifies exact tool/listener/root
 retirement, both database/config cohorts removed, main72/latest072/lease0.
 Required workspace18390 passes. One pre-archive fixture socket-disposal oracle
 is corrected and qualified; no product behavior change or browser/TLS claim.
+
+[Slice189: current database outage](189-current-database-outage-acceptance.md)
+reproduces unchanged production-entry fixture1/39 against73 after186 inventory
+maintenance. Saved/unconfirmed edits, stale/fresh ownership and bounded refusal
+pass; root independently verifies exact root/process/cluster-port/App-listener
+retirement and main72/latest072/lease0. Required workspace18390 remains valid for
+unchanged source. Controlled shutdown is qualified; no broad network or native
+extension claim. Final requirement review remains before goal completion.

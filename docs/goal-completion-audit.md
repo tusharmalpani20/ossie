@@ -62,8 +62,9 @@ separate72 ledger is intentionally conserved by isolated fixture cleanup.
    collision, exact rollback/no-listen, repaired readiness and full73 ledger. Root
    independently verifies exact process/listener/schema/root cleanup and main72
    conservation; required workspace20824 passes. This repairs fixture assertions,
-   with no production migration change. Current outage execution remains unrun;
-   historical117 remains separately qualified. See [slice186](../plans/186-current-release-migration-fixtures.md).
+   with no production migration change. Current outage189 also passes1/39 with independent exact root/process/port/
+   listener cleanup and main72 conservation; unchanged source retains required
+   workspace18390. Historical117 remains separately qualified. See [slice186](../plans/186-current-release-migration-fixtures.md).
 2. **Real one-shot receipt through workflow expiry verified in187.**
    A distinct PNG acquired through real workflow HTTP is independently confirmed
    through real empty-Step admission/SHA reuse. Expiry removes only its originating
@@ -92,7 +93,9 @@ Recorded installed-extension, PDF-capacity namespace and remote-push denials
 remain; do not retry via alternate mechanisms. Deferred operator access,
 supported TLS/platform and production upgrade/rollback choices require resolution
 before corresponding production-support claims, not speculative new application
-features. The goal remains active while concrete safe work above is available.
+features. The186–189 concrete refresh/composition gaps now have accepted current evidence.
+The goal remains active pending final requirement-by-requirement review; those
+bounded passes alone do not establish full completion.
 
 The149 caption/CTA contact is documented at320px extra-width Portal composition.
 The required narrow Portal/readers reference is390×844;320×568 is the extension
