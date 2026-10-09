@@ -257,9 +257,9 @@ check99855 failed on new test fixtures missing required CTA trigger/enabled;
 those fixture values were corrected before the passing check.
 Current server publication Crop guards remain intact.
 
-## Actual editor normal-path verification in progress
+## Actual editor normal-path verification
 
-The bounded native fixture is still uncommitted preparation. Setup-only failures
+The bounded native fixture is committed in a176ea36. Setup-only failures
 were corrected without product changes: an invalid synthetic Organization slug,
 an unsupported browser focus command, and a menu lookup before its visible items
 finished rendering. Each failed run was closed and independently checked for
@@ -280,9 +280,45 @@ Root personally inspected the narrow PNG and bounds. Independent read-only
 observer `/tmp/ossie-demo-crop183-observer-root-editor-layout.json` exited0:
 main72/latest072, no fixture schema/lease, exact storage/profile absent,
 15 positively identified browser processes retired and none remaining.
-A contained comparison-frame correction is under review; preserve source-relative
-pointer geometry and both visible comparison images rather than weakening the
-native oracle. Required checks must be repeated after production layout changes.
+The contained comparison-frame correction is committed in3cf823bf. Source gestures
+and inert Overlays share the exact ratio-correct inner canvas; outer letterbox space
+is outside gesture authority. Candidate projection retains its original translated
+plane. Frames are130px desktop/115px narrow; scoped narrow padding, gaps and ordinary
+interaction hints are compact. Existing44px handles and warning/retention order remain.
+
+Affected checks pass21/121 across4files; Portal21265 and required workspace61061
+exit0, including all workspace types/builds (existing chunk-size advisory only).
+Logs: `/tmp/ossie-demo-crop183-editor-layout-focused.log`,
+`/tmp/ossie-demo-crop183-editor-layout-types.log`,
+`/tmp/ossie-demo-crop183-editor-layout-workspace.log`.
+
+Native26307 passes1/656, with both1280×800/390×844 source/candidate images visible,
+source canvas/stage/overlay bounds equal to the image, inert8Tab exclusion,
+Cancel/Apply/Discard conservation and visible return focus. The six actual editor
+actions Save Crop, Save Clear, Undo Clear, Undo Crop, Redo Crop, Redo Clear produce
+exact revisions2..7, actor UUID receipts, History/Audit links and inverse lineage.
+Claims grow3→9 (seven History claims plus Draft and prior Publication). Non-Crop
+canonical values, native child identities, original/thumbnail bytes and earlier
+immutable Publication/Link rows remain conserved. Root inspected the proof and
+actual narrow PNG/bounds against fresh Doop g8lreXNaZi. At390 the source is
+Y388..502.984 and candidateY607..721.984 within bodyY158..725. Dense synthetic
+source Overlays remain compact; the candidate caption is reachable by dialog scroll.
+This does not prove portrait, pointer gestures, touch, browser-page zoom, resilience
+or public navigation. No semantic-publication guards have been removed yet.
+
+Green log: `/tmp/ossie-demo-crop183-editor-native-layout.log`; evidence:
+`/tmp/ossie-demo-crop183-editor-evidence-XZrfqT/proof183-editor.json` and adjacent
+geometry/focus/conservation receipts. Independent root observer
+`/tmp/ossie-demo-crop183-observer-root-editor-green.json` exits0: main72/latest072,
+no schema/lease, exact storage/profile absent,15 identified processes retired,
+none remaining.
+
+Independent reporting-only source review corrects an earlier suspected recovery
+gap: a matching successful GET Check resolves the original pending Save promise,
+so the matching owner naturally retires. No extra success-settlement code is needed.
+The distinct confirmed-absence path retains the old proposal with an error and can
+re-enable Save despite its instruction to review current values first. Fresh review
+for that branch and actual recovery acceptance remain the next checkpoint.
 
 ## Contract
 
