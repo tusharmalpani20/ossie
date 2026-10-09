@@ -1,6 +1,13 @@
 # Protected-source Demo Crop review
 
-Status: planned.180 is verified; all owned runtime resources are closed.
+Status: protected-review fixture prepared; native acceptance pending.180 is
+verified; no181 browser/database fixture has run yet.
+
+Root and independent review accepted the actual-hook harness and isolated native
+fixture. Existing Crop regressions43/1,535 and final Portal typecheck pass; required
+workspace check74040 exits0 with only existing chunk-size advisories. Initial
+fixture Buffer/id typing and diagnostic-overflow/unused-profile cleanup issues
+were corrected before native execution. These checks do not prove browser acceptance.
 
 Demo Crop remains the principal unfinished feature. The existing review Dialog and
 read-only controller are implemented, but the saved App entry, coherent mixed
