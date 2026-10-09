@@ -68,3 +68,27 @@ storage and independently verify main72/latest072/lease0. Use small local focuse
 commits and preserve the unrelated user's31-line shared capture-choice test edit.
 All-route/device/accessibility, stage manipulation, Crop, installed capture and
 supported release requirements remain part of the active complete goal.
+
+## First native run and scroll readiness
+
+The first focused run fails after144 assertions, before activating Midnight Undo.
+Invalid-coordinate focus/error, same-Guide proposal retention and the first actual
+point Apply already pass their saved-state/peer checks. The focused Undo target is
+73.63×44CSSpx with top−0.2421875 after protocol focus's nearest scrolling. Center
+and all four edge hits pass, but the strict full-viewport assertion correctly fails.
+Evidence is retained at `/tmp/ossie-demo-theme149-evidence-uOhkxY`.
+
+This reproduces175's fractional protocol-focus exposure; it does not yet prove a
+native Tab traversal defect. The177-only helper now permits at most four native
+ArrowUp scroll actions for a nonmodal negative-top target, checking the same action
+remains focused and recording before/after geometry and scroll position. The
+original44px/full-bounds/five-hit oracle and native Enter remain unchanged. Native
+vertical scrolling is allowed; automatic focus exposure and complete keyboard
+accessibility are not claimed. No production code changes or149 helper changes.
+
+The failed fixture restores measured100% (1280×800CSSpx, DPR1, scale1), retires15
+positive PID/start identities to remaining[] and removes its exact profile/schema/
+storage. Root reviewed the read-only cleanup observer source and receipt: main72,
+latest072, zero leases and zero fixture schemas. Required workspace check25500
+passed before this test-only correction; final-source checks and unchanged six-theme
+18-transition acceptance remain pending.
