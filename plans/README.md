@@ -6,8 +6,10 @@ complete safe prose and native hidden-link exclusion/restoration. Actual-App
 1/568 spans two source ratios at1280/390 and Fit/100/200; focused43/305, final
 required check and independent cleanup pass. Mounted Save/Clear and public
 publication integration remain. Scoped owner/status preparation subsequently
-passes focused50/271, final owner10/54 and the required check; mounted entry and
-Save/Clear acceptance remain. All checkpoints are local.
+passes focused50/271, final owner10/54 and the required check. Mounted Menu/hook,
+comparison/local proposal and explicit Save/Clear code then pass focused59/336
+and required workspace5134 in `197e8e46`/`75df46b8`/`5e11a1fa`. Actual-App
+Save/Clear/history and resilience acceptance remain. All checkpoints are local.
 
 [Plan182](182-project-creation-owner-lifetime.md) fixes retired Project creation
 callbacks in `bfe48369`. Actual App desktop/narrow1/302 verifies delayed201/422,

@@ -1,8 +1,9 @@
 # Demo Crop editor and playback integration
 
 Status: saved-crop editor rendering and private playback checkpoint verified.
-Mounted Crop Save/Clear and public publication integration remain unfinished;
-the whole goal stays active.
+Mounted Crop entry/Apply/Save/Clear code passes focused and required checks;
+actual-App Save/Clear acceptance and public publication integration remain
+unfinished. The whole goal stays active.
 
 ## First checkpoint evidence
 
@@ -146,6 +147,45 @@ review pass; diffcheck0. No database/browser/service/profile was created for thi
 checkpoint. Prior native568 evidence belongs to the saved-crop rendering checkpoint,
 not this new owner model. Actual mounted entry/source refresh/media lifetime and
 Save/Clear/history/recovery acceptance remain the next work.
+
+## Mounted Crop source checkpoint
+
+Local commits: `197e8e46` retains candidate/fields on explicit current review,
+`75df46b8` presents scoped comparisons and unsaved proposals, and `5e11a1fa`
+connects Crop/Clear to the selected-Screen Menu and common editor guards.
+
+One mounted hook binds actor/route/room scope. The dialog shows full-source and
+candidate Overlays in inert original-coordinate planes; the candidate clips
+rectangles and names retained excluded Guides. Apply displays an explicitly
+unsaved proposal while the saved stage keeps its saved crop. Only explicit Save
+delegates to the existing semantic controller/history. Crop review/proposal guards
+competing editing/navigation, and the global matching-controller Check remains
+available for unknown outcomes outside the review. Closed-panel known errors have
+details/Dismiss. The editor remains955 lines.
+
+Root review caught and corrected stale-refresh candidate loss, pending numeric
+field loss and premature mounting of an old frozen baseline during fresh review.
+Refresh copies the visible candidate/fields, requires Apply again and gates dialog
+mounting until the fresh review settles. Owner and image-attempt predicates guard
+retired metadata, image and authority-confirmation callbacks. Reporting-only source
+review supports inert/control anatomy and responsive CSS; it does not establish
+native gestures, focus or actual-App layout.
+
+Focused checks pass59/336 across8files, including owner refresh/copy/retirement,
+status and comparison consequences plus existing controller/history regressions.
+Log: `/tmp/ossie-demo-crop183-mounted-source-focused-final.log`. Authoritative
+Portal types86736 and required workspace5134 exit0; logs are
+`/tmp/ossie-demo-crop183-mounted-source-types-final.log` and
+`/tmp/ossie-demo-crop183-mounted-source-workspace.log`. All workspace types and
+Portal/Extension builds pass, with existing chunk-size advisories only. The first
+typecheck found missing required fields in new test data, corrected before the
+final runs. Diffcheck0; the unrelated user31-line test is preserved.
+
+No browser/DB/service/profile was created for this source checkpoint. Native
+Cancel/Apply-without-write, Save/Clear/actor history and exact original/Publication
+conservation remain unverified, followed by stale/failure/uncertain recovery and
+public reading. Existing568 stage evidence does not prove these new mounted flows.
+Server publication Crop guards remain intact and all commits remain local.
 
 ## Mounted Crop checkpoint sequence
 

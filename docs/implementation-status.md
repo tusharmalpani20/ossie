@@ -6,10 +6,14 @@ clips partial rectangles and hides excluded/edge-only rectangles/actions. Native
 actual-App1/568 covers two source ratios at1280/390, Fit/100/200, Guide repair,
 complete safe playback prose and hidden-link Tab exclusion/same-node restoration.
 Focused43/305, final required check and independent exact cleanup pass; root
-reviews actual renders and Doop companions. Mounted UI Save/Clear and public
-publication integration remain unfinished. A subsequent scoped local owner and
+reviews actual renders and Doop companions. Mounted UI Save/Clear acceptance and
+public publication integration remain unfinished. A subsequent scoped local owner and
 Crop status/recovery preparation passes focused50/271, final owner10/54 and the
-required check; it is not yet connected to a Crop menu or hook. No overall
+required check. The mounted follow-up `197e8e46`/`75df46b8`/`5e11a1fa` connects
+the Menu, scoped hook, inert comparison, local Apply/proposal and explicit
+Save/Clear with common guards and recovery status. Focused59/336 and required
+workspace5134 pass; native Save/Clear/history and resilience acceptance are still
+pending. No new DB/browser runtime was used for that source checkpoint. No overall
 completion percentage or complete Crop capability is claimed; checkpoints remain local.
 
 [Slice182](../plans/182-project-creation-owner-lifetime.md) fixes stale shared
