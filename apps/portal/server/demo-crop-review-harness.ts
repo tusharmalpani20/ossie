@@ -19,7 +19,8 @@ function Review({receipt,outcome}){
   if(alive.current){setReview(result);setEpoch(value=>value+1)}
  }catch(error){outcome({type:'rejected',message:error instanceof Error?error.message:'Unknown review failure'})}
  finally{if(alive.current)setPending(false)}}
- const current=collaboration.currentDraft(),screen=current?.kind==='demo'?current.chapters.flatMap(chapter=>chapter.screens).find(screen=>screen.id===bootstrap.screenId):null;
+ // Render the synced view, as the production editor does; review owns fresh native reads.
+ const current=collaboration.draft,screen=current?.kind==='demo'?current.chapters.flatMap(chapter=>chapter.screens).find(screen=>screen.id===bootstrap.screenId):null;
  return React.createElement(React.Fragment,null,
   React.createElement('p',{role:'status'},collaboration.sourceReady?'Current room ready':'Checking current room'),
   React.createElement(Button,{disabled:!collaboration.sourceReady||pending,onClick:prepare},'Review Screen crop'),

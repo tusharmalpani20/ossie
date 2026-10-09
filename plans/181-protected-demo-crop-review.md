@@ -9,6 +9,15 @@ workspace check74040 exits0 with only existing chunk-size advisories. Initial
 fixture Buffer/id typing and diagnostic-overflow/unused-profile cleanup issues
 were corrected before native execution. These checks do not prove browser acceptance.
 
+The first native run failed before mounting any Crop controls. A bounded startup
+diagnostic captured actual `decodeDraft → currentDraft → Review` failure: the test
+host read the native room before sync. The host now renders `collaboration.draft`,
+matching the production editor; actual review still owns fresh native reads. Both
+failed fixtures retired their15 owned browser identities and exact profiles/storage/
+schemas. Independent read-only observers confirm main72/latest072, leases0 and no
+Crop schemas. Corrected-source typecheck and required check54778 pass; native
+acceptance remains pending. This is a fixture correction, not a product regression.
+
 Demo Crop remains the principal unfinished feature. The existing review Dialog and
 read-only controller are implemented, but the saved App entry, coherent mixed
 Overlay presentation/player and Publish admission remain incomplete. Rectangle
