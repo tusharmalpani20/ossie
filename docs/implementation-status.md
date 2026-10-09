@@ -1,5 +1,16 @@
 # Implemented behavior
 
+[Slice168](../plans/168-collection-theme-borders.md) corrects three existing
+collection/Organization overview decorative rules to shared theme border geometry
+in `2eb40044`. Intended native RED reproduces Midnight2px versus required1px;
+GREEN1/811 verifies all six saved themes at1280/320 and Midnight/Pop loading,
+refusal/Retry/empty states. Root inspected actual renders against Doop. Seeded work
+is conserved; ten changed appearance operations are accounted separately. Final
+required check7751 and exact cleanup/main72/lease0 pass. Shared member/recovery
+collateral is source-reviewed only; full layout/contrast/device acceptance and
+some truncated collection options remain. This adds no product authority or data
+behavior, and the whole application goal continues.
+
 [Slice167](../plans/167-fresh-source-cold-start.md) verifies the exact fresh
 Linux x64/Bun1.4.0 install/build through actual cold startup against an empty
 dedicated database. All73 migrations,51 served Portal resource byte/MIME receipts,

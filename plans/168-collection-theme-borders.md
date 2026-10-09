@@ -52,3 +52,62 @@ Run affected checks and final original `bun run check`; retain limitations and
 failures honestly. Small focused local commits only under the recorded remote
 boundary. All-theme contrast/accessibility/device, other app-local decoration,
 Crop, installed acquisition/restart and supported release remain whole-goal work.
+
+## Verified local checkpoint
+
+`2eb40044` changes exactly three decorative border rules to the existing token.
+No radius/shadow/padding, thin separators/badges/inset notices or authority code
+changed. The shared collection-card also propagates to member/recovery/unavailable
+surfaces; those additional journeys are source-reviewed, not natively exercised
+here. `73cba6bd` corrects stale design-system single-scaffold/future-theme-settings
+statements against existing registration, actual App/settings routes and slice080.
+
+Before the fix, actual native70250 failed for the intended reason after21 guards:
+Midnight's computed token was1px while all four totals, recent panel and embedded
+collection rendered2px. Raw JSON/PNG are retained under
+`/tmp/ossie-collection168-evidence-qNoEmi/`; root personally read/inspected them.
+The owned browser/schema/storage closed and the independent RED observer confirms
+main72/latest072, zero leases and no168 schemas/storage.
+
+Portal build15901 passed after the CSS fix. Initial GREEN26422 confirmed the
+correct1px borders, then failed because the fixture used unsupported `find … focus`.
+This was a test-command defect; no product assertion changed. The fixture now
+resolves the named button from a fresh snapshot and uses installed-guide-supported
+`focus @ref`. Retained failed evidence: `/tmp/ossie-collection168-evidence-Triscd/`.
+Portal fixture typechecks74119/84033 passed.
+
+Final actual native65212 passed1 test/811 assertions in38.75s:
+`/tmp/ossie-collection168-green-nativefocus.log`. Evidence
+`/tmp/ossie-collection168-evidence-zIwnul/` contains48 PNG/raw geometry pairs,
+native focus receipts and `proof.json`. Six saved themes pass populated Overview
+and Projects at1280/320; Midnight/Pop additionally pass both widths of loading,
+controlled delivery refusal/Retry and true-empty pages. All measured panels use
+the explicit normative width with no horizontal overflow. Expected fonts are
+loaded; retained thin rules pass. Native Projects/Project/Overview navigation and
+selected Search/Refresh/Retry controls retain44px whole-visible focus/hit targets.
+
+Two synthetic Projects, one ordinary saved Document and membership/Draft/History/
+nonappearance Audit rows remain equal across reads/navigation. Exactly ten changed
+appearance operations have accounted revisions and linked Audit receipts; current
+publication appearance remains unchanged. No repeated-choice no-op is exercised.
+Media, Publications, Links and analytics tables are empty and prove no creation,
+not conservation of prior bytes or immutable pins. Holds/refusals operate only
+after actual authorized GET200, never fabricate successful authority/data, and
+release on teardown. No natural network outage is claimed.
+
+Root independently read all48 geometry receipts and inspected18 representative
+actual populated/state renders across six themes and both widths against the17
+reviewed Doop references. Additional loading refs: F5llEbayZy/y5_SuHICs4 and
+wUtSADAXZ5/iiI2d-WdAi. The frames establish composition; exact border widths come
+from themes.md. This is bounded card-geometry acceptance, not complete pixel parity,
+all controls/contrast, native touch/zoom/IME, broad permission or all-surface proof.
+Selected collection options still truncate in some narrow/embedded layouts and
+remain a separate layout follow-up.
+
+Final original `bun run check`7751 passes four typechecks and both builds:
+`/tmp/ossie-collection168-final-check.log`; existing Vite chunk-size advice remains.
+`/tmp/ossie-collection168-observer-final.json` independently confirms main72/latest072,
+zero leases, no168 schemas and all three exact storage roots absent. Final named
+browser dfc369bb is closed; fixture fcd697f3328f43428486d27ef73b733e and ZP9fri
+storage are removed. Small commits stay local under the recorded remote boundary;
+the entire application goal remains active.

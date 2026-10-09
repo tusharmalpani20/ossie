@@ -1,5 +1,12 @@
 # Plans
 
+[Plan168](168-collection-theme-borders.md) corrects existing collection/Organization
+overview decorative geometry through shared theme widths (`2eb40044`). Intended
+RED and actual six-theme desktop/320px GREEN1/811 pass, including selected failure/
+loading/empty/native navigation and conservation. Required check7751 and exact
+cleanup/main72/lease0 pass; actual Doop/runtime renders were inspected. Broader
+theme/layout/device, Crop, installed capture and release gates remain.
+
 [Plan167](167-fresh-source-cold-start.md) composes the exact fresh installation
 with cold startup, all73 migrations and normal HTTP account/Organization isolation.
 Actual1/26,037, standalone166 regression1/23,568 and final check10659 pass, with
