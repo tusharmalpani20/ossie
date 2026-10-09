@@ -9,6 +9,7 @@ import { createHttpFixture } from './http-test-fixture';
 import { createApi } from './api';
 import { createCollaboration } from './collaboration';
 import { runFreshSourceProcess } from './fresh-source-process';
+import { ProjectCreationDeliveryFixture, type ProjectCreationDeliveryRecord } from './project-creation-delivery-fixture';
 import { observeBrowserZoomProfile, retireBrowserZoomProfile, setBrowserPageZoom, measureBrowserZoom, type BrowserProcessIdentity } from './browser-zoom-fixture';
 
 // Actual built App and authenticated HTTP/SQL. Only delivery holds/refusals are
@@ -25,6 +26,7 @@ let owner: Awaited<ReturnType<typeof fixture.signup>>, emptyOwner: typeof owner;
 let org: string, emptyOrg: string, project: string, emptyProject: string, storage: string, evidence: string;
 let cookie = '', browserStarted = false, zoomProfile: string | null = null, zoomProfileRetired = false;
 let delivery: { path: string; mode: 'hold' | 'fail'; hits: number; release: () => void; waiting: Promise<void> } | null = null;
+const projectCreationDelivery = new ProjectCreationDeliveryFixture();
 const lifecycleWrites: { path: string; status: number; body: any; data: any }[] = [];
 const collectionReadListeners = new Set<() => void>();
 const collectionReads: { query: string; total: number; names: string[] }[] = [];
@@ -266,6 +268,7 @@ beforeAll(async () => {
     if (path.startsWith('/api/collaboration/')) return service.adapter.handleUpgrade(req, listener);
     if (path.startsWith('/api/')) {
       const submitted = req.method === 'POST' && /^\/api\/projects\/[^/]+\/(delete|restore)$/.test(path) ? await req.clone().json() : null;
+      const creationBody = projectCreationDelivery.matches(req) && req.method === 'POST' ? await req.clone().json() : null;
       const response = await api(req), held = delivery;
       if (submitted) lifecycleWrites.push({ path, status: response.status, body: submitted, data: await response.clone().json() });
       if (req.method === 'GET' && path === `/api/organizations/${org}/projects` && response.status === 200) {
@@ -279,7 +282,7 @@ beforeAll(async () => {
         // The actual authorized response is withheld, never substituted with data.
         await Promise.race([held.waiting, new Promise<void>(resolve => { if (req.signal.aborted) resolve(); else req.signal.addEventListener('abort', () => resolve(), { once: true }); })]);
       }
-      return response;
+      return projectCreationDelivery.deliver(req, response, creationBody);
     }
     if (/^\/(assets|brand)\/[a-zA-Z0-9_.-]+$/.test(path)) return new Response(Bun.file(dist + path));
     return new Response(Bun.file(join(dist, 'index.html')), { headers: { 'Content-Type': 'text/html' } });
@@ -288,7 +291,7 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   if (!enabled) return;
-  delivery?.release(); delivery = null;
+  delivery?.release(); delivery = null; projectCreationDelivery.release();
   try { if (browserStarted) await browser('close'); if (zoomProfile) await profileRetired(zoomProfile); } finally {
     try { await service?.close(); } finally { server?.stop(true); try { await fixture?.teardown(); } finally { if (storage) await rm(storage, { recursive: true, force: true }); if (zoomProfile && zoomProfileRetired) await rm(zoomProfile, { recursive: true, force: true }); } }
   }
@@ -632,12 +635,13 @@ native('six-theme Media Library and original download preserve uploaded bytes an
   }catch(error){await Bun.write(join(evidence,'failure173-snapshot.txt'),await browser('snapshot','-i').catch(()=>''));await browser('screenshot',join(evidence,'failure173.png'),'--full').catch(()=>{});throw error;}
 },600_000);
 
-let zoomBrowserIdentity: BrowserProcessIdentity[] = [];
-async function observeZoomBrowser(profile: string) {
-  zoomBrowserIdentity = await observeBrowserZoomProfile(profile, evidence, 'zoom175');
+let zoomBrowserIdentity: BrowserProcessIdentity[] = [], zoomBrowserPrefix = 'zoom175';
+async function observeZoomBrowser(profile: string, prefix = 'zoom175') {
+  zoomBrowserPrefix = prefix;
+  zoomBrowserIdentity = await observeBrowserZoomProfile(profile, evidence, prefix);
 }
 async function profileRetired(profile: string) {
-  await retireBrowserZoomProfile(profile, zoomBrowserIdentity, evidence, 'zoom175'); zoomProfileRetired = true;
+  await retireBrowserZoomProfile(profile, zoomBrowserIdentity, evidence, zoomBrowserPrefix); zoomProfileRetired = true;
 }
 async function actualPageZoom(percent: 100 | 200) {
   await setBrowserPageZoom({ browser, evaluate }, evidence, 'zoom175', percent);
@@ -759,3 +763,86 @@ native('actual 200% browser zoom retains keyboard Project filters and original M
     }
   }
 }, 300_000);
+
+native('Project creation responses stay with their actual App and form owner', async () => {
+  const completePin = async () => ({ ...await pin(), audits: await fixture.db`SELECT * FROM audit_events ORDER BY id`, creationOperations: await fixture.db`SELECT * FROM project_create_operations ORDER BY actor_id,operation_id`, organizations: await fixture.db`SELECT * FROM organizations ORDER BY id` });
+  let baseline = await completePin();
+  projectCreationDelivery.organization = org;
+  const untilRecord = async (check: () => boolean, label: string) => {
+    const deadline = Date.now() + 7000;
+    while (!check()) { if (Date.now() >= deadline) throw Error(`Creation182 ${label} did not settle`); await Bun.sleep(15); }
+  };
+  const settled = async () => { await browser('wait', '--load', 'networkidle'); await evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true))))'); };
+  const captureOwner = async (label: string) => {
+    const state = await evaluate(`({path:location.pathname,search:location.search,dialog:document.querySelector('[role=dialog] [data-slot=dialog-title]')?.textContent,active:{id:document.activeElement.id,text:document.activeElement.textContent},fields:Object.fromEntries(Array.from(document.querySelectorAll('[id^=create-project-]')).filter(node=>'value' in node).map(node=>[node.id,node.value])),error:document.querySelector('[role=dialog] [role=alert]')?.textContent})`);
+    await Bun.write(join(evidence, `${label}.json`), JSON.stringify({ state, records: projectCreationDelivery.records }, null, 2));
+    await browser('screenshot', join(evidence, `${label}.png`)); return state;
+  };
+  const formAction = async (name: string, label: string) => {
+    const snapshot = await browser('snapshot', '-i'), row = snapshot.split('\n').filter(row => row.includes(`button ${JSON.stringify(name)} [`)&&!row.includes('[disabled')).at(-1), ref = row?.match(/ref=(e\d+)/)?.[1];
+    if (!ref) throw Error(`Live creation action unavailable: ${name}`); await browser('focus', `@${ref}`);
+    const geometry = await evaluate(`(()=>{const node=document.activeElement,r=node.getBoundingClientRect(),dialog=node.closest('[role=dialog]');return {name:node.textContent.trim(),rect:r.toJSON(),dialog:!!dialog,hit:document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('button')===node,width:innerWidth,height:innerHeight}})()`);
+    await Bun.write(join(evidence, `${label}-focus.json`), JSON.stringify(geometry,null,2));
+    expect(geometry.name).toBe(name); expect(geometry.dialog).toBe(true); expect(geometry.hit).toBe(true); expect(geometry.rect.width).toBeGreaterThanOrEqual(44); expect(geometry.rect.height).toBeGreaterThanOrEqual(44);
+    expect(geometry.rect.left).toBeGreaterThanOrEqual(0); expect(geometry.rect.right).toBeLessThanOrEqual(geometry.width); expect(geometry.rect.top).toBeGreaterThanOrEqual(0); expect(geometry.rect.bottom).toBeLessThanOrEqual(geometry.height); await browser('press','Enter');
+  };
+  const begin = async (width: number) => {
+    await open(owner, '/?tab=home', width); await wait(`!!document.querySelector('.organization-overview-recents')`);
+    await click('Projects'); await wait(`new URL(location.href).searchParams.get('tab')==='projects'&&!!document.querySelector('.project-row')`);
+    await click('Create Project'); await wait(`!!document.querySelector('[role=dialog] #create-project-name')`);
+  };
+  const pendingLocked = async () => {
+    expect(await evaluate(`(()=>{const dialog=document.querySelector('[role=dialog]');return {name:dialog.querySelector('#create-project-name').readOnly,cancel:Array.from(dialog.querySelectorAll('button')).find(node=>node.textContent.trim()==='Cancel').disabled,close:!!dialog.querySelector('[data-slot=dialog-close]')}})()`)).toEqual({name:true,cancel:true,close:false});
+    await browser('press','Escape'); expect(await evaluate(`!!document.querySelector('[role=dialog] #create-project-name')`)).toBe(true);
+  };
+  const back = async () => { await browser('back'); await wait(`new URL(location.href).searchParams.get('tab')==='home'&&!document.querySelector('[role=dialog]')&&!!document.querySelector('.organization-overview-recents')`); };
+  const committed = async (record: ProjectCreationDeliveryRecord) => {
+    expect(record.status).toBe(201); expect(record.body.operationId).toMatch(/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/);
+    const current = await completePin(), id = record.data.project.id;
+    const created = current.projects.filter((row:any)=>!baseline.projects.some((old:any)=>old.id===row.id)); expect(created).toHaveLength(1);
+    expect(created[0]).toMatchObject({id,organization_id:org,owner_id:owner.userId,name:record.body.name,slug:record.body.slug,description:record.body.description,revision:1,deleted_at:null});
+    const members=current.projectMembers.filter((row:any)=>!baseline.projectMembers.some((old:any)=>old.id===row.id)); expect(members).toHaveLength(1); expect(members[0]).toMatchObject({project_id:id,organization_id:org,user_id:owner.userId,role:'owner'});
+    const audits=current.audits.filter((row:any)=>!baseline.audits.some((old:any)=>old.id===row.id)); expect(audits).toHaveLength(1); expect(audits[0]).toMatchObject({operation:'project.created',target_id:id,actor_id:owner.userId,project_id:id,organization_id:org,summary:{name:record.body.name,slug:record.body.slug,ownerId:owner.userId}});
+    const receipts=current.creationOperations.filter((row:any)=>!baseline.creationOperations.some((old:any)=>old.actor_id===row.actor_id&&old.operation_id===row.operation_id)); expect(receipts).toHaveLength(1); expect(receipts[0]).toMatchObject({actor_id:owner.userId,operation_id:record.body.operationId,project_id:id,proposal:{organizationId:org,name:record.body.name,slug:record.body.slug,description:record.body.description}});
+    expect(current.projects.filter((row:any)=>row.id!==id)).toEqual(baseline.projects); expect(current.projectMembers.filter((row:any)=>row.id!==members[0].id)).toEqual(baseline.projectMembers); expect(current.audits.filter((row:any)=>row.id!==audits[0].id)).toEqual(baseline.audits);
+    expect(current.creationOperations.filter((row:any)=>row!==receipts[0])).toEqual(baseline.creationOperations);
+    for(const key of Object.keys(baseline).filter(key=>!['projects','projectMembers','audits','creationOperations'].includes(key)) as (keyof typeof baseline)[])expect(current[key]).toEqual(baseline[key]);
+    baseline=current; return id;
+  };
+  try {
+    if(browserStarted)await browser('close');
+    if(zoomProfile){await profileRetired(zoomProfile);await rm(zoomProfile,{recursive:true,force:true});zoomProfile=null;zoomBrowserIdentity=[];zoomProfileRetired=false;}
+    activeSession=`ossie-project-owner182-${crypto.randomUUID().slice(0,8)}`;
+    zoomProfile=await mkdtemp('/tmp/ossie-project-owner182-profile-'); zoomProfileRetired=false; cookie=owner.client.cookie;
+    await browser('--profile',zoomProfile,'open',server.url.origin+'/__auth'); await observeZoomBrowser(zoomProfile,'creation182');
+    for(const width of [1280,390]) {
+      await begin(width); await browser('find','label','Project name','fill',`Late182 ${width}`);
+      const start=projectCreationDelivery.records.length,held=projectCreationDelivery.control('POST','hold'); await formAction('Create Project',`creation182-${width}-submit`); await untilRecord(()=>held.entered,'actual committed201 held');
+      const record=projectCreationDelivery.records[start]!; expect(projectCreationDelivery.records.slice(start)).toHaveLength(1);expect(record).toMatchObject({path:`/api/organizations/${org}/projects`,method:'POST',status:201,delivered:0,body:{name:`Late182 ${width}`,slug:`late182-${width}`,description:''}});const id=await committed(record); await pendingLocked(); await back();
+      await reachable('Refresh overview',`creation182-${width}-retired-owner`); await evaluate('globalThis.creation182Focus=document.activeElement');
+      const before=await captureOwner(`creation182-${width}-before-late201`); held.release(); projectCreationDelivery.release(); await settled();
+      const after=await captureOwner(`creation182-${width}-after-late201`); expect(after).toEqual(before); expect(await evaluate('document.activeElement===globalThis.creation182Focus')).toBe(true); expect(await completePin()).toEqual(baseline); expect(await evaluate('location.pathname')).not.toBe(`/projects/${id}`);
+
+      await begin(width); await browser('find','label','Project URL slug','fill',`invalid182-${width}`);
+      const invalidStart=projectCreationDelivery.records.length,invalid=projectCreationDelivery.control('POST','hold'); await formAction('Create Project',`creation182-${width}-invalid-submit`); await untilRecord(()=>invalid.entered,'actual422 held');
+      const rejected=projectCreationDelivery.records[invalidStart]!;expect(projectCreationDelivery.records.slice(invalidStart)).toHaveLength(1);expect(rejected).toMatchObject({path:`/api/organizations/${org}/projects`,method:'POST',status:422,delivered:0,body:{name:'',slug:`invalid182-${width}`,description:''}});expect(rejected.body.operationId).toMatch(/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/); expect(rejected.data.fields.name).toBeTruthy(); expect(await completePin()).toEqual(baseline); await pendingLocked(); await back();
+      await click('Projects'); await wait(`new URL(location.href).searchParams.get('tab')==='projects'`); await click('Create Project'); await wait(`!!document.querySelector('[role=dialog] #create-project-name')`);
+      await browser('find','label','Project name','fill',`Fresh182 ${width}`); await browser('find','label','Project URL slug','fill',`fresh182-${width}`); await evaluate('globalThis.creation182Input=document.activeElement');
+      const fresh=await captureOwner(`creation182-${width}-before-late422`); invalid.release(); projectCreationDelivery.release(); await settled();
+      const retained=await captureOwner(`creation182-${width}-after-late422`); expect(retained).toEqual(fresh); expect(await evaluate('document.activeElement===globalThis.creation182Input')).toBe(true); expect(await completePin()).toEqual(baseline);
+      // The replacement form's own live validation still focuses its first invalid field.
+      await browser('find','label','Project name','fill',''); await formAction('Create Project',`creation182-${width}-live-invalid`); await wait(`document.querySelector('#create-project-name')?.getAttribute('aria-invalid')==='true'&&document.activeElement.id==='create-project-name'`);
+      expect(await evaluate('document.querySelector("#create-project-slug").value')).toBe(`fresh182-${width}`); expect(await completePin()).toEqual(baseline); await captureOwner(`creation182-${width}-live-invalid`); await formAction('Cancel',`creation182-${width}-cancel`); await wait(`!document.querySelector('[role=dialog]')`);
+
+      await begin(width); await browser('find','label','Project name','fill',`Unknown182 ${width}`);
+      const unknownStart=projectCreationDelivery.records.length; projectCreationDelivery.control('POST','lost'); await formAction('Create Project',`creation182-${width}-unknown-submit`); await wait(`Array.from(document.querySelectorAll('[role=dialog] button')).some(node=>node.textContent==='Check creation status'&&!node.disabled)`);
+      const unknown=projectCreationDelivery.records[unknownStart]!;expect(projectCreationDelivery.records.slice(unknownStart)).toHaveLength(1);expect(unknown).toMatchObject({path:`/api/organizations/${org}/projects`,method:'POST',status:201,body:{name:`Unknown182 ${width}`,slug:`unknown182-${width}`,description:''}});const unknownId=await committed(unknown); expect(unknown.delivered).toBe(503); projectCreationDelivery.release(); await pendingLocked();
+      const check=width===390?projectCreationDelivery.control('GET','hold',unknown.body.operationId):null; await formAction('Check creation status',`creation182-${width}-check`);
+      if(check){await untilRecord(()=>check.entered,'actual Check200 held');const heldRead=projectCreationDelivery.records.slice(unknownStart).filter(row=>row.method==='GET');expect(heldRead).toHaveLength(1);expect(heldRead[0]).toMatchObject({path:`/api/organizations/${org}/project-operations/${unknown.body.operationId}`,status:200,delivered:0});expect(heldRead[0].data.project.id).toBe(unknownId);expect(await completePin()).toEqual(baseline);await back();await reachable('Refresh overview',`creation182-${width}-check-retired`);await evaluate('globalThis.creation182Focus=document.activeElement');const old=await captureOwner(`creation182-${width}-before-late-check`);check.release();projectCreationDelivery.release();await settled();const current=await captureOwner(`creation182-${width}-after-late-check`);expect(current).toEqual(old);expect(await evaluate('document.activeElement===globalThis.creation182Focus')).toBe(true);}
+      else await wait(`location.pathname===${JSON.stringify('/projects/')}+${JSON.stringify(unknownId)}`);
+      const recovery=projectCreationDelivery.records.slice(unknownStart).filter(row=>row.method==='GET');expect(recovery).toHaveLength(1);expect(recovery[0]).toMatchObject({path:`/api/organizations/${org}/project-operations/${unknown.body.operationId}`,status:200,delivered:200});expect(recovery[0].data.project.id).toBe(unknownId);expect(projectCreationDelivery.records.slice(unknownStart).filter(row=>row.method==='POST')).toHaveLength(1);expect(await completePin()).toEqual(baseline);
+    }
+    await Bun.write(join(evidence,'proof182.json'),JSON.stringify({records:projectCreationDelivery.records,widths:[1280,390],scope:'actual App/HTTP/SQL; real201/422 held after processing; lost delivery after real201; native browser Back; live and retired Check200; four declared Project/Owner/Audit/operation commits; prior seeded rows conserved'},null,2));
+  }catch(error){await Bun.write(join(evidence,'failure182-state.json'),JSON.stringify({pin:await completePin(),records:projectCreationDelivery.records},null,2));await Bun.write(join(evidence,'failure182-snapshot.txt'),await browser('snapshot','-i').catch(()=>''));await browser('screenshot',join(evidence,'failure182.png'),'--full').catch(()=>{});throw error;}
+  finally{projectCreationDelivery.release();projectCreationDelivery.organization=null;}
+},240_000);

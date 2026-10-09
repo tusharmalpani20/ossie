@@ -1,6 +1,15 @@
 # Project creation owner lifetime
 
-Status: planned.181 is verified; all owned runtime resources are closed.
+Status: fixture prepared and source reviewed; production fix and native runtime
+verification remain.181 is verified; all owned runtime resources are closed.
+
+The separately selectable actual-App case now holds real201/422 responses after
+API processing and ties status recovery to the original operation UUID. It checks
+native Back retirement, replacement-form values/focus, live validation and exact
+Project/Owner/Audit/receipt conservation at1280/390. Prior-profile positive
+retirement precedes reassignment, with distinct evidence labels. Root and an
+independent reviewer inspected the frozen848-line fixture and34-line transport
+helper. Focused Portal typecheck72117 exits0; this is preparation, not native proof.
 
 ## Purpose and contract
 
@@ -60,5 +69,7 @@ source/docs during owned runtime and poll original authoritative handles. Exact
 positive PID/start/profile, listener/provider, isolated schema/storage/harness
 cleanup and independent main72/latest072/lease0 confirmation precede closeout.
 Use focused local commits; preserve unrelated user31-line test edit. The Crop
-rectangle question and installed-capture/design/release gates remain unchanged;
+rectangle question is now resolved by the user's accepted
+[2026-10-09 clipping rule](../docs/accepted-decisions-2026-10-09.md); its Crop
+integration and installed-capture/design/release gates remain unfinished;
 previously rejected external/native actions are not retried.
