@@ -83,4 +83,11 @@ require correction before Publish. [Accepted decision](accepted-decisions-2026-1
 [plan070](../plans/070-demo-screen-crop.md). This resolves the Guide-point crop
 choice; it does not claim implementation or settle other Overlay clipping rules.
 
+On 2026-10-09, the user accepted clipping CTA buttons, Highlights and Text notes
+to the Demo crop, hiding entirely excluded rectangles while retaining their source
+geometry. [Accepted decision](accepted-decisions-2026-10-09.md) →
+[Demo target](demo-authoring-spec.md#screen-and-chapter-operations) →
+[slice181 checkpoint](../plans/181-protected-demo-crop-review.md). This resolves
+the rectangle question; App Save, stage/player and Publish acceptance remain.
+
 On 2026-10-03, the user chose populated Section deletion with its blocks retained for Undo/history. [Accepted decision](accepted-decisions-2026-10-03.md) → [authoring target](authoring-spec.md#editor). Dedicated Doop and implementation acceptance are pending in the next slice; the existing last-active-Section invariant remains. This is separate from the 56 original questionnaire answers.

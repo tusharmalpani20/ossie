@@ -95,6 +95,15 @@ Original pixels and existing Publications remain unchanged. See the
 inverses now preserve all source geometry with real PostgreSQL/live-room checks.
 Shared Publish readiness now names excluded Guides at their exact point repair location; the private review selects that Guide and focuses its position field. Crop controls/player and full editor acceptance remain required.
 
+**Accepted rectangular-Overlay Crop clarification (2026-10-09):** clip CTA buttons,
+Highlights and Text notes at the crop boundary, showing only their intersecting
+portion and hiding those entirely outside it. Preserve original source-relative
+geometry so expanding or clearing the crop restores them. Clipping or hiding these
+rectangles alone does not block Publish. This supersedes general crop-clamping
+language for those Overlays; the excluded-Guide correction rule above remains.
+See the [accepted decision](accepted-decisions-2026-10-09.md). This is a product
+target; coherent App Save, stage/player and Publish acceptance remain required.
+
 ## Overlay types and inspector
 
 | Type | Stage treatment | Inspector fields and validation |

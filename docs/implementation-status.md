@@ -7,7 +7,9 @@ failure/Retry and held-review disposal preserve SQL/peer/native/media/immutable
 state. Existing43/1,535 regressions, required check30805 and independent exact
 cleanup pass; root reviews actual renders and receipts. Failure viewport1280×577
 and narrow painted-result limits are qualified. App Crop Save/player/Publish,
-rectangle policy, installed capture and broader application/release gates remain.
+installed capture and broader application/release gates remain. The user accepted
+the [rectangle clipping rule](accepted-decisions-2026-10-09.md); its implementation
+and coherent Crop integration remain required.
 
 [Slice180](../plans/180-rich-body-link-focus-and-zoom.md) corrects rich-body Link
 validation focus in `0588dbee`. Actual desktop acceptance1/156 verifies repeated
