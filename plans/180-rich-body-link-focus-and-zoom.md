@@ -1,6 +1,7 @@
 # Rich-body Link validation and actual browser zoom
 
-Status: planned;179 is verified and all owned resources are closed.
+Status: intended desktop validation-focus RED confirmed; correction and zoom
+acceptance pending.179 is verified;180 RED resources are closed.
 
 Actual six-theme200% acceptance currently covers Guide coordinate proposals,
 not the rich-body toolbar, selection and nested Link dialog.140 verifies Note
@@ -86,3 +87,26 @@ PID/start/profile identities and exact schema/storage. Independently verify main
 latest072/lease0 after cleanup. Record qualified evidence and small local commits.
 Demo Crop, installed capture, whole-app device/accessibility and supported release/
 export capacity remain on the full goal; this slice cannot substitute for them.
+
+## Desktop reproduction
+
+Initial run30259 failed before Link validation: native ArrowDown on the outline
+selected the next list row. This is a setup failure, not a Link or VirtualList
+defect. Actual snapshot/PNG showed the persistent stage Select Text note action;
+the test uses that native action instead, with unchanged44px/hit/bounds checks.
+Both focused Portal typechecks18010/81222 passed.
+
+Corrected run32599 authoritatively exited1 after64 assertions/4.88s, failing the
+intended invalid-address focus assertion. Actual receipt/PNG shows Apply link
+retains focus after rejecting javascript:alert(180), with exact address/error,
+associated invalid input and all label/input/error bounds/hits passing. Native
+selection has both endpoints in the intended Note and exact original prose. Full
+SQL pins, connected/synced peer and native fragment/paragraph identity are unchanged
+before the focus assertion. Root independently inspected the actual evidence at
+/tmp/ossie-demo-theme149-evidence-JEXhlo. This is reproduction, not acceptance.
+
+Both owned runs have exact read-only cleanup observers: main72/latest072, leases0,
+Demo fixture schemas0 and their exact storage absent. The initial positive browser
+identity receipt reports15 identities retired and profile physically absent. Final
+RED profile retirement is retained with its evidence. Production remains unchanged
+at this reproduction checkpoint; broader scope above remains pending.
