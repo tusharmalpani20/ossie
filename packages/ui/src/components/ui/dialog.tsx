@@ -65,6 +65,9 @@ function DialogContent({
         data-slot="dialog-content"
         className={cn(
           "bg-background data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 data-closed:zoom-out-95 data-open:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-base border-[length:var(--border-width)] border-border p-6 max-h-[calc(100dvh-2rem)] overflow-y-auto shadow-shadow duration-200 outline-none sm:max-w-lg",
+          // A separate gutter preserves caller title padding, and only reserves
+          // Close space for the immediate title structures owned by this Popup.
+          showCloseButton && "[&>[data-slot=dialog-title]]:mr-11 [&>[data-slot=dialog-header]>[data-slot=dialog-title]]:mr-11",
           className,
         )}
         {...props}
