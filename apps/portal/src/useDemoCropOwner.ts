@@ -13,7 +13,12 @@ export function useDemoCropOwner(collaboration:Collaboration,actor:string,route:
   current.current={collaboration,actor,route,onAccessLost};
   const [owner]=useState(()=>new DemoCropOwner({
     scope:()=>({actor:current.current.actor,route:current.current.route,source:live.current?current.current.collaboration.getDemoScreenCropScope():null}),
-    operation:()=>current.current.collaboration.demoScreenCrop,
+    operation:()=>{
+      const collaboration=current.current.collaboration, live=collaboration.getDemoScreenCropOperation();
+      // A retained earlier-generation summary may keep work blocked, but its
+      // conflict is never authority for a new room's local proposal.
+      return live??{pending:collaboration.demoScreenCrop.pending,unknown:collaboration.demoScreenCrop.unknown,conflict:false};
+    },
     review:id=>current.current.collaboration.reviewDemoScreenCrop(id),
     save:(...args)=>current.current.collaboration.saveDemoScreenCrop(...args),
     changed:()=>{if(live.current)render();},

@@ -49,6 +49,12 @@ export function createDraftDemoScreenCropActions(getRoom: () => Room | null) {
             const room = getRoom();
             return room && !room.denied && !room.stale ? scope(room) : null;
         },
+        getDemoScreenCropOperation() {
+            const room = getRoom();
+            // Local owner decisions need live controller status before React's
+            // rendered summary catches up. Never return an old or denied room.
+            return room && !room.denied && !room.stale ? { ...room.demoScreenCrops.view } : null;
+        },
         async reviewDemoScreenCrop(screenId: string) {
             const room = prepare(), reviewed = scope(room), review = await room.demoScreenCrops.review(screenId);
             confirmed(room, reviewed);

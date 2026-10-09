@@ -102,6 +102,17 @@ test("Check and dismiss address the current controller without registering histo
     f.actions.checkDemoScreenCrop();
     expect(f.calls).toHaveLength(2);
 });
+test('live Crop status is copied from the current room and masks denied, stale and replaced owners',()=>{
+    const f=fixture(),rendered={...f.room.demoScreenCrops.view},originalScope=f.actions.getDemoScreenCropScope()!;
+    f.room.demoScreenCrops.view={pending:false,unknown:false,conflict:true,error:'Terminal conflict'};
+    expect(rendered.conflict).toBe(false);expect(f.actions.getDemoScreenCropOperation()).toEqual(f.room.demoScreenCrops.view);
+    const copy=f.actions.getDemoScreenCropOperation()!;copy.conflict=false;expect(f.room.demoScreenCrops.view.conflict).toBe(true);
+    f.room.denied=true;expect(f.actions.getDemoScreenCropOperation()).toBeNull();f.room.denied=false;
+    f.room.stale=true;expect(f.actions.getDemoScreenCropOperation()).toBeNull();f.room.stale=false;
+    const replacement={...f.room,doc:new Y.Doc(),demoScreenCrops:{...f.room.demoScreenCrops,view:{pending:false,unknown:true,conflict:false,error:'New room unknown'}}};
+    f.setRoom(replacement);expect(f.actions.getDemoScreenCropOperation()).toEqual(replacement.demoScreenCrops.view);expect(f.actions.getDemoScreenCropScope()?.roomIdentity).not.toBe(originalScope.roomIdentity);
+    f.setRoom(null);expect(f.actions.getDemoScreenCropOperation()).toBeNull();f.room.doc.destroy();replacement.doc.destroy();
+});
 
 test("Crop scope survives rerenders but replaces identical-byte rooms and documents", async () => {
     const f = fixture(), first = f.actions.getDemoScreenCropScope();
