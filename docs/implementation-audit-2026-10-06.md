@@ -6,6 +6,29 @@ through commit `08eb870`, with Note acceptance updated through `5ecf6c5`. Plans 
 Older “scaffold”, “source only” and “still required” paragraphs sometimes describe
 historical checkpoints. No overall percentage is substantiated by this audit.
 
+2026-10-09 current delta through `e4787ed9`: the principal feature inventory below
+remains qualified by its original evidence. Recent acceptance additionally proves
+fresh locked installation/cold startup (166/167), composed current-artifact local
+HTTPS invitation signup/acceptance and authenticated collaboration (174), and
+Project/Media layout across six themes at desktop/phone widths (168–173). Actual
+200% Chrome zoom is verified for the bounded Midnight/Pop Project/Media journey
+(175). These records are linked in [implementation status](implementation-status.md);
+they do not establish complete application or supported release acceptance.
+
+The current main database ledger is72/latest072, with zero collaboration leases
+after the176 diagnostic cleanup.176 is unfinished: its six-theme Document editing
+journey exposed foreign-presence expiration being forwarded by the client and
+rejected by the server's correct owned-client check. The trace confirms the cause
+before teardown; the client correction and full rerun remain pending. See
+[plan176](../plans/176-document-editor-browser-zoom.md).
+
+The remaining full-goal gates are Demo Crop editor/playback/Publish integration
+(rectangle clipping policy remains unresolved), installed-extension capture and
+restart composition, complete Doop/state/theme/device/accessibility acceptance,
+and supported release verification including the remaining export-capacity checks.
+Previously rejected native/export/remote actions are not retried by this update.
+Completed slice counts or assertion totals are not a project-completion denominator.
+
 2026-10-07 authorization/evidence update: the user authorizes local database
 creation, migrations and synthetic tests. That supersedes the earlier local
 database restriction described below; remote/external actions remain separate.
