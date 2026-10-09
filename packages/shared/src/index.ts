@@ -171,6 +171,7 @@ export { editDocumentIcon } from "./document-icon-editing";
 export { validateDemoCardInput, initialDemoCard, canonicalInitialDemoCard, createDemoCardNative, materializeDemoCardScreen, type DemoCardKind, type DemoCardActionInput, type DemoCardInput, type DemoCardScreen } from './demo-card-model';
 export { canonicalCaptureRedactionProposal, validateCaptureRedactionProposal, validateCaptureRedactionOperation, type CaptureRedactionProposal, type CaptureRedactionOperation, type CaptureRedactionScope } from './capture-redactions';
 export { setDemoScreenCrop, restoreDemoScreenCrop } from './demo-screen-crop';
+export { intersectDemoCropRectangle } from './demo-crop-presentation';
 export { canonicalDemoScreenCropProposal, validateDemoScreenCropOperation, type DemoScreenCropProposal, type DemoScreenCropOperation, type DemoScreenCropStatus, type DemoScreenCropOutcome } from './demo-screen-crop-operations';
 export { validateCaptureEditorHint, parseCaptureEditorHint, validateDemoCaptureEditorHint, parseDemoCaptureEditorHint, validateAnyCaptureEditorHint,
   type CaptureEditorHint, type DemoCaptureEditorHint, type AnyCaptureEditorHint, type CaptureEditorHintScope } from './capture-editor-hint';
