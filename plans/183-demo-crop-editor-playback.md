@@ -614,3 +614,30 @@ No browser ran for this source/API checkpoint. The corrected-Guide helper now
 expects ready state instead of an obsolete blanket Crop refusal, but its actual
 App journey has not yet rerun. The separately prepared mixed Embed fixture will
 verify real public rendering and explicit Finish; it remains unexecuted here.
+
+## Public Crop mounted acceptance
+
+The adapted mixed Embed fixture now passes1/106 (native7729,
+`/tmp/ossie-demo-crop183-public-native.log`). Real semantic Crop, publication
+review/Publish and protected public reading preserve the1280×800 original,
+earlier uncropped Publication and stored Overlay coordinates. Literal source
+translation, clipped CTA intersection and retained Guide point pass at1280/390.
+Native keyboard traversal keeps passive Highlight/Note non-completing; Enter on
+the real Finish CTA produces reached/completed events for the same visit. An
+exact collector HTTP repeat verifies completion idempotency.
+
+Evidence is retained in `/tmp/ossie-mixed-embed-evidence-114-uvqxy0`.
+Root personally inspected desktop viewport and narrow focused-CTA captures.
+The initial narrow viewport capture shows the header because the existing
+responsive iframe is240px high and the stage starts below its viewport. Native
+Tab scrolls the iframe to the visible focused Finish action; full captures and
+geometry prove the flow, not a whole-stage narrow viewport layout. This mounts
+production PublicLinkReader source with real local APIs in a same-origin iframe;
+it does not prove actual App Share buttons or a remote HTTPS host.
+
+Root observer `/tmp/ossie-demo-crop183-observer-root-public-native-green.json`
+confirms main72/latest072, no leases or owned schema, exact storage/profile
+absence and all15 positively identified browser processes retired. Required
+workspace40544 covers the fixture and source; no code changed after that check.
+Actual App owner retirement, corrected-Guide Publish, broader device/theme and
+final supported release verification remain separate gates. No remote push.

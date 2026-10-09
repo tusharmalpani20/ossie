@@ -12,9 +12,14 @@ new explicit Save. A genuine clipped Retry defect is corrected in `3deb08dd`;
 recovery evidence is saved in `f463e961`. Final required workspace check80293
 passes. Root reviews desktop/narrow renders, exact receipts and independent
 schema/storage/profile/process cleanup. The plan qualifies dense synthetic
-Overlays, scrolling and viewport captures. Cropped immutable publication/public
-reading, actual owner retirement and wider device/theme/touch/release acceptance
-remain pending. No whole-app completion or remote push is claimed.
+Overlays, scrolling and viewport captures. Valid cropped immutable publications
+and private/public reading now pass focused client/shared78/730, real HTTP/SQL
+23/497 and required workspace40544. Mounted public iframe acceptance1/106 verifies
+literal crop geometry, keyboard Finish and earlier immutable/original conservation;
+its narrow240px iframe requires normal scrolling to reach the stage. Exact cleanup
+is independently checked. Actual owner retirement, corrected-Guide App Publish
+and wider device/theme/touch/release acceptance remain pending. No whole-app
+completion or remote push is claimed.
 
 [Slice182](../plans/182-project-creation-owner-lifetime.md) fixes stale shared
 Project creation callbacks in `bfe48369`. Actual App1280/390 acceptance1/302

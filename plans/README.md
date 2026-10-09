@@ -953,6 +953,9 @@ original media and earlier immutable rows conserved. Contained comparison frames
 match the inspected Doop layout direction. Confirmed-absence/conflict fresh-review
 guards pass focused composed source tests and the required workspace check.
 Actual-App stale-peer, real original Retry and same-UUID committed/absent recovery
-now pass with exact cleanup and conserved earlier immutable state. Cropped
-publication/public reading, actual owner retirement, wider devices/themes and the
-complete application/release gates remain required; the whole goal continues.
+now pass with exact cleanup and conserved earlier immutable state. Valid cropped
+publication/private/public reading also passes focused78/730, HTTP/SQL23/497,
+required workspace40544 and mounted public iframe1/106. The plan qualifies native
+keyboard scrolling inside the240px narrow iframe. Actual owner retirement,
+corrected-Guide App Publish, wider devices/themes and complete application/release
+gates remain required; the whole goal continues.

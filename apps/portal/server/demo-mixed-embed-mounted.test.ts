@@ -9,6 +9,8 @@ import { decodeDraft, documentEmbedSnippet } from '@ossie/shared';
 import { createHttpFixture, type Client } from './http-test-fixture';
 import { createCollaboration } from './collaboration';
 import { createApi } from './api';
+import { runFreshSourceProcess } from './fresh-source-process';
+import { observeBrowserZoomProfile, retireBrowserZoomProfile, type BrowserProcessIdentity } from './browser-zoom-fixture';
 
 // Opt-in real SQL/HTTP/native-browser acceptance. Build the portal first, then:
 // OSSIE_BROWSER_ACCEPTANCE=1 bun --env-file=.env.local test apps/portal/server/demo-mixed-embed-mounted.test.ts
@@ -16,9 +18,10 @@ import { createApi } from './api';
 // extension are excluded. No fake persistence, media delivery or analytics transport.
 const enabled = Bun.env.OSSIE_BROWSER_ACCEPTANCE === '1';
 const nativeTest = enabled ? test : test.skip;
-const browserSession = `ossie-mixed-114-${crypto.randomUUID().slice(0, 8)}`;
+const browserSession = `ossie-mixed-crop183-${crypto.randomUUID().slice(0, 8)}`;
 const hash = (value: string | Uint8Array) => createHash('sha256').update(value).digest('hex');
 let root = '', evidence = '', bundle = '', style = '', snippet = '';
+let profile='',started=false,identities:BrowserProcessIdentity[]=[];
 let slugs: { orgSlug: string; projectSlug: string; linkSlug: string };
 let fixture: ReturnType<typeof createHttpFixture>;
 let service: Awaited<ReturnType<typeof createCollaboration>>;
@@ -28,15 +31,10 @@ const analyticsRequests: { body: unknown; status: number }[] = [];
 let mediaReads = 0;
 
 async function browser(...args: string[]) {
-    const child = Bun.spawn(['agent-browser', '--session', browserSession, ...args], { stdout: 'pipe', stderr: 'pipe' });
-    let expired = false;
-    const timer = setTimeout(() => { expired = true; child.kill('SIGKILL'); }, 35000);
-    let out: string, err: string, code: number;
-    try { [out, err, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]); }
-    finally { clearTimeout(timer); if (child.exitCode === null) child.kill('SIGKILL'); await child.exited; }
-    if (expired) throw Error(`Owned browser ${args[0]} exceeded its deadline.`);
-    if (code) throw Error(`Owned browser ${args[0]} failed: ${err || out}`);
-    return out;
+    started=true;
+    const result=await runFreshSourceProcess({command:['agent-browser','--session',browserSession,...args],cwd:process.cwd(),env:{PATH:Bun.env.PATH!},deadlineMs:30_000,maxBytes:2*1024*1024});
+    if(result.exit)throw Error(`Owned browser ${args[0]} failed: ${result.stderr||result.stdout}`);
+    return result.stdout;
 }
 async function evaluate(code: string) {
     // Native frame selection scopes snapshots/actions; eval remains in the host.
@@ -96,6 +94,8 @@ async function pins(id: string) {
         publications: await fixture.db`SELECT to_jsonb(p)::text AS row FROM demo_publications p WHERE content_id=${id} ORDER BY id`,
         media: await fixture.db`SELECT to_jsonb(m)::text AS row FROM media_assets m ORDER BY id`,
         claims: await fixture.db`SELECT to_jsonb(m)::text AS row FROM media_references m ORDER BY reference_kind,reference_id,asset_id`,
+        cropOperations:await fixture.db`SELECT to_jsonb(o)::text AS row FROM demo_screen_crop_operations o WHERE content_id=${id} ORDER BY revision`,
+        links:await fixture.db`SELECT to_jsonb(l)::text AS row FROM demo_links l WHERE content_id=${id} ORDER BY id`,
     };
     return JSON.parse(JSON.stringify(rows));
 }
@@ -103,11 +103,11 @@ async function pins(id: string) {
 beforeAll(async () => {
     if (!enabled) return;
     let target: URL; try { target = new URL(Bun.env.DATABASE_URL ?? ''); } catch { throw Error('Require approved local test database.'); }
-    if (!['postgres:', 'postgresql:'].includes(target.protocol) || target.hostname !== '127.0.0.1' || target.port !== '5432' || target.pathname !== '/ossie_rebuild')
+    if (!['postgres:', 'postgresql:'].includes(target.protocol) || target.hostname !== '127.0.0.1' || target.port !== '5432' || target.pathname !== '/ossie_rebuild'||target.search||target.hash)
         throw Error('Mixed Embed acceptance requires exact approved local database.');
     root = await mkdtemp('/tmp/ossie-mixed-embed-114-');
     evidence = await mkdtemp('/tmp/ossie-mixed-embed-evidence-114-');
-    fixture = createHttpFixture({ storageRoot: join(root, 'media') }, { schemaPrefix: 'ossie_mixed_embed_114' });
+    fixture = createHttpFixture({ storageRoot: join(root, 'media') }, { schemaPrefix: 'ossie_demo_crop183_public' });
     await fixture.setup();
     const repo = resolve('.'), entry = join(root, 'reader.tsx');
     await Bun.write(entry, `import React from '${repo}/apps/portal/node_modules/react/index.js';
@@ -145,15 +145,15 @@ const slugs=await(await fetch('/fixture/slugs')).json();createRoot(document.getE
 });
 afterAll(async () => {
     if (!enabled) return;
-    try { await browser('close'); }
+    try {try{if(started)await browser('close');}finally{if(profile){await retireBrowserZoomProfile(profile,identities,evidence,'cropPublic183');await rm(profile,{recursive:true});}}}
     finally { try { await connection?.close(); }
         finally { try { await service?.close(); }
             finally { server?.stop(true); try { await fixture?.teardown(); }
                 finally { if (root) await rm(root, { recursive: true, force: true }); } } } }
-    console.info('Mixed Embed owned cleanup', JSON.stringify({ schema: fixture?.schema, mediaRoot: root, browserSession, evidence }));
+    console.info('Mixed Embed owned cleanup', JSON.stringify({ schema: fixture?.schema, mediaRoot: root, browserSession, profile, evidence }));
 });
 
-nativeTest('captured mixed screenshot overlays publish into an iframe; only explicit CTA Finish completes its public visit', async () => {
+nativeTest('captured mixed screenshot Crop publishes immutable source geometry into an iframe; only visible CTA Finish completes', async () => {
     const owner = { cookie: '' };
     const signup = await request('/api/auth/signup', owner, { name: 'Mixed author', email: 'mixed114@example.test', password: 'synthetic-password-123', confirmation: 'synthetic-password-123' });
     expect(signup.status).toBe(201);
@@ -184,7 +184,7 @@ nativeTest('captured mixed screenshot overlays publish into an iframe; only expl
         expect(result.status).toBe(200); previous = result.data.operation[`${field}Id`]; saved = await durable(id); return previous;
     }
     const initial = { rect: { x: .6, y: .7, width: .3, height: .12 }, destination: { type: 'next' }, style: 'primary' };
-    const ctaId = await create('cta', 'cta', { title: 'Explicit Finish', accessibleText: 'Finish this mixed walkthrough', ...initial });
+    const ctaId = await create('cta', 'cta', { title: 'Finish', accessibleText: 'Finish this mixed walkthrough', ...initial });
     const highlightId = await create('highlight', 'highlight', { title: 'Passive highlighted target', tooltip: 'Read this explanation without completing the Demo.', rect: { x: .1, y: .52, width: .25, height: .12 }, style: 'outline', intensity: 'medium', color: 'primary' });
     const noteId = await create('text-note', 'note', { title: 'Passive text caption', rect: { x: .58, y: .08, width: .34, height: .3 } });
     const change = await request(`/api/contents/${id}/demo-cta-save-operations/${crypto.randomUUID()}`, owner,
@@ -199,6 +199,17 @@ nativeTest('captured mixed screenshot overlays publish into an iframe; only expl
     saved = await durable(id);
     expect(saved.draft.chapters[0]!.screens[0]!.overlays.map(o => o.type)).toEqual(['guide', 'cta', 'highlight', 'text']);
     expect(saved.draft.chapters[0]!.screens[0]!.overlays[0]).toEqual(guide);
+    // Both Publications use real review/commit routes. The earlier uncropped copy
+    // is a conservation pin; Crop setup is semantic API authoring, not App buttons.
+    const earlier=await request(`/api/contents/${id}/publication-operations/${crypto.randomUUID()}`,owner,{generation:1,revision:saved.row.revision,draftDigest:hash(JSON.stringify(saved.draft))});expect(earlier.status).toBe(200);
+    const earlierId=earlier.data.operation.publication.id,earlierRows=await fixture.db`SELECT * FROM demo_publications WHERE id=${earlierId}`;
+    const crop={x:.1,y:.1,width:.7,height:.7},beforeCrop=structuredClone(saved.draft),beforeScreen=beforeCrop.chapters[0]!.screens[0]!,cropId=crypto.randomUUID(),cropRevision=saved.row.revision;
+    const cropped=await request(`/api/contents/${id}/demo-screen-crop-operations/${cropId}`,owner,{generation:1,action:'save',screenId:screen.id,expectedScreenDigest:hash(JSON.stringify(beforeScreen)),crop,expectedRevision:cropRevision,sourceOperationId:null,expectedOperationId:null});expect(cropped.status).toBe(200);
+    await connection.ready();saved=await durable(id);const expected=structuredClone(beforeCrop);if('cardKind' in expected.chapters[0]!.screens[0]!)throw Error('Expected screenshot');expected.chapters[0]!.screens[0]!.crop=crop;
+    expect(saved.row.revision).toBe(cropRevision+1);expect(saved.draft).toEqual(expected);
+    expect(cropped.data.operation).toMatchObject({operationId:cropId,action:'save',screenId:screen.id,generation:1,revision:cropRevision+1,beforeDigest:hash(JSON.stringify(beforeScreen)),afterDigest:hash(JSON.stringify(expected.chapters[0]!.screens[0]!)),sourceOperationId:null,history:{before:beforeScreen,after:expected.chapters[0]!.screens[0]!}});
+    expect(await fixture.db`SELECT * FROM demo_publications WHERE id=${earlierId}`).toEqual(earlierRows);
+    const review=await request(`/api/contents/${id}/publication-review`,owner);expect(review.status).toBe(200);expect(review.data.readiness.ready).toBe(true);expect(review.data.readiness.issues).toEqual([]);expect(review.data.draft).toEqual(saved.draft);
     const publish = await request(`/api/contents/${id}/publication-operations/${crypto.randomUUID()}`, owner, { generation: 1, revision: saved.row.revision, draftDigest: hash(JSON.stringify(saved.draft)) }); expect(publish.status).toBe(200);
     const publicationId = publish.data.operation.publication.id;
     expect(publish.data.operation.publication).toMatchObject({ screenCount: 1, overlayCount: 4, mediaCount: 1 });
@@ -207,6 +218,8 @@ nativeTest('captured mixed screenshot overlays publish into an iframe; only expl
     slugs = { orgSlug: 'mixed-org', projectSlug: 'mixed-project', linkSlug: 'mixed-flow' };
     const path = '/api/public/links/mixed-org/mixed-project/mixed-flow';
     const publicCopy = await request(path); expect(publicCopy.status).toBe(200); expect(publicCopy.data.draft).toEqual(saved.draft);
+    const privateCopy=await request(`/api/contents/${id}/publications/${publicationId}`,owner);expect(privateCopy.status).toBe(200);expect(privateCopy.data.draft).toEqual(saved.draft);
+    expect((await request(`/api/contents/${id}/publications/${earlierId}`,owner)).data.draft).toEqual(beforeCrop);
     const asset = (await fixture.db`SELECT original_key,sha256 FROM media_assets WHERE id=${assetId}`)[0]!;
     expect(asset.sha256).toBe(hash(bytes));
     const publicationClaims: { asset_id: string }[] = await fixture.db`SELECT asset_id::text FROM media_references WHERE reference_kind='publication' AND reference_id=${publicationId}`;
@@ -220,6 +233,7 @@ nativeTest('captured mixed screenshot overlays publish into an iframe; only expl
     expect((await fetch(`${server.url.origin}/api/projects/${projectId}/media/${assetId}/original`)).status).toBe(401);
     snippet = documentEmbedSnippet(server.url.origin, { organizationSlug: slugs.orgSlug, projectSlug: slugs.projectSlug, linkSlug: slugs.linkSlug }, { sizing: 'responsive', width: 960, height: 800, title: 'Mixed screenshot Demo', chrome: 'current' });
     snippet = snippet.replace('<iframe ', '<iframe id="mixed-frame" ');
+    profile=await mkdtemp('/tmp/ossie-demo-crop183-public-profile-');await browser('--profile',profile,'open',server.url.origin+'/api/health');identities=await observeBrowserZoomProfile(profile,evidence,'cropPublic183');
     await browser('cookies', 'clear'); await browser('set', 'viewport', '1280', '800'); await browser('open', server.url.origin + '/fixture/host');
     await browser('wait', '#mixed-frame');
     await browser('wait', '--fn', "!!document.querySelector('iframe')?.contentDocument?.querySelector('.public-demo-page')");
@@ -231,6 +245,21 @@ nativeTest('captured mixed screenshot overlays publish into an iframe; only expl
     expect(await evaluate("document.querySelector('.public-demo-page').classList.contains('document-embed-viewer')")).toBe(true);
     for (const [width, name] of [[1280, 'desktop'], [390, 'narrow']] as const) {
         await browser('set', 'viewport', String(width), width === 390 ? '844' : '800');
+        const settled=await evaluate(`new Promise(async resolve=>{await document.fonts.ready;const deadline=performance.now()+8000;let last=null,stable=0;function measure(){const nodes=['.demo-screen-image','.demo-screen-image img','.demo-cta-anchor'].map(selector=>document.querySelector(selector)),bounds=nodes.map(node=>node.getBoundingClientRect().toJSON()),next=bounds.flatMap(rect=>[rect.left,rect.top,rect.width,rect.height]);stable=last&&next.every((value,index)=>Math.abs(value-last[index])<=1/64)?stable+1:0;last=next;if(stable>=3||performance.now()>deadline){resolve({settled:stable>=3,bounds});return;}requestAnimationFrame(measure);}requestAnimationFrame(measure);})`);
+        const geometry=await evaluate(`(()=>{const stage=document.querySelector('.demo-screen-image'),image=stage.querySelector('img'),cta=stage.querySelector('.demo-cta-anchor'),button=cta.querySelector('button'),label=button.querySelector('span'),rect=node=>node.getBoundingClientRect().toJSON(),css=getComputedStyle(button);return {stage:rect(stage),image:rect(image),cta:rect(cta),natural:{width:image.naturalWidth,height:image.naturalHeight},label:{text:label.textContent,width:label.getBoundingClientRect().width,height:label.getBoundingClientRect().height,horizontalPadding:parseFloat(css.paddingLeft)+parseFloat(css.paddingRight)+parseFloat(css.borderLeftWidth)+parseFloat(css.borderRightWidth),verticalPadding:parseFloat(css.paddingTop)+parseFloat(css.paddingBottom)+parseFloat(css.borderTopWidth)+parseFloat(css.borderBottomWidth)}}})()`);
+        await Bun.write(join(evidence,`crop-${name}-geometry.json`),JSON.stringify({settled,...geometry},null,2));await browser('screenshot',join(evidence,`crop-${name}-viewport.png`));expect(settled.settled).toBe(true);
+        expect(geometry.natural).toEqual({width:1280,height:800});
+        expect(Math.abs(geometry.stage.height-geometry.stage.width*800/1280)).toBeLessThanOrEqual(1/64);
+        expect(Math.abs(geometry.image.width-geometry.stage.width/.7)).toBeLessThanOrEqual(1/32);expect(Math.abs(geometry.image.height-geometry.stage.height/.7)).toBeLessThanOrEqual(1/32);
+        expect(Math.abs(geometry.image.left-(geometry.stage.left-.1*geometry.image.width))).toBeLessThanOrEqual(1/32);expect(Math.abs(geometry.image.top-(geometry.stage.top-.1*geometry.image.height))).toBeLessThanOrEqual(1/32);
+        // This concise label fits the authored width; the existing 44px readable
+        // target minimum is the only extra fitting needed by this fixture.
+        expect(geometry.label.text).toBe('Finish');expect(geometry.label.width+geometry.label.horizontalPadding).toBeLessThanOrEqual(.3*geometry.image.width);
+        expect(geometry.label.height+geometry.label.verticalPadding).toBeLessThanOrEqual(Math.max(44,.12*geometry.image.height));
+        for(const [position,start,size] of [['left',.6,'width'],['top',.7,'height']] as const)expect(Math.abs(geometry.cta[position]-(geometry.image[position]+start*geometry.image[size]))).toBeLessThanOrEqual(1/32);
+        expect(Math.abs(geometry.cta.width-.3*geometry.image.width)).toBeLessThanOrEqual(1/32);expect(Math.abs(geometry.cta.height-Math.max(44,.12*geometry.image.height))).toBeLessThanOrEqual(1/32);
+        const visible={width:Math.min(geometry.cta.right,geometry.stage.right)-Math.max(geometry.cta.left,geometry.stage.left),height:Math.min(geometry.cta.bottom,geometry.stage.bottom)-Math.max(geometry.cta.top,geometry.stage.top)};
+        expect(Math.abs(visible.width-.2*geometry.image.width)).toBeLessThanOrEqual(1/32);expect(Math.abs(visible.height-.1*geometry.image.height)).toBeLessThanOrEqual(1/32);
         await focusNamed('Passive highlighted target'); await browser('press', 'Enter'); await browser('press', 'Escape');
         await focusNamed('Text note body: Passive text caption'); await browser('press', 'Enter'); await browser('press', 'ArrowDown');
         expect(await evaluate("document.querySelector('.demo-text-note-body').textContent")).toContain('This explanation is passive.');
@@ -271,5 +300,6 @@ nativeTest('captured mixed screenshot overlays publish into an iframe; only expl
     await browser('screenshot', join(evidence, 'completed-narrow.png'), '--full');
     expect(await pins(id)).toEqual(pinned);
     expect(hash(new Uint8Array(await Bun.file(join(root, 'media', asset.original_key)).arrayBuffer()))).toBe(hash(bytes));
-    await Bun.write(join(evidence, 'proof.json'), JSON.stringify({ browserSession, schema: fixture.schema, sourceCapture: true, overlays: { guide: guide.id, ctaId, highlightId, noteId }, events, analyticsStatuses: analyticsRequests.map(r => r.status), originalHash: hash(bytes), tabFocusedCta, focusedCta, widths: [1280, 390], limitations: ['mounted reader excludes App/Share shell', 'same-origin local iframe; no remote TLS/host framing proof', 'repeat Finish uses exact real collector HTTP body'] }, null, 2));
+    expect(await fixture.db`SELECT * FROM demo_publications WHERE id=${earlierId}`).toEqual(earlierRows);
+    await Bun.write(join(evidence, 'proof.json'), JSON.stringify({ browserSession, schema: fixture.schema, sourceCapture: true,crop,cropOperation:cropped.data.operation,earlierPublicationId:earlierId, overlays: { guide: guide.id, ctaId, highlightId, noteId }, events, analyticsStatuses: analyticsRequests.map(r => r.status), originalHash: hash(bytes), tabFocusedCta, focusedCta, widths: [1280, 390], limitations: ['mounted reader excludes App/Share shell; Crop/Publish use real API', 'same-origin local iframe; no remote TLS/host framing proof', 'repeat Finish uses exact real collector HTTP body'] }, null, 2));
 }, 120000);
