@@ -3,8 +3,9 @@
 Status: saved-crop editor rendering and private playback checkpoint verified.
 Mounted Crop entry/Apply/Save/Clear code passes focused and required checks,
 and actual-App normal, stale-peer and image failure/Retry acceptance passes.
-Actual-App committed/absent response recovery also passes; public publication
-integration remains unfinished.
+Actual-App committed/absent response recovery also passes. Valid cropped
+publication, private/public readers and mounted public iframe acceptance pass;
+actual-App owner retirement and corrected-Guide Publish remain to verify.
 The whole goal stays active.
 
 ## First checkpoint evidence
@@ -641,3 +642,22 @@ absence and all15 positively identified browser processes retired. Required
 workspace40544 covers the fixture and source; no code changed after that check.
 Actual App owner retirement, corrected-Guide Publish, broader device/theme and
 final supported release verification remain separate gates. No remote push.
+
+## Next bounded actual-App verification
+
+Reuse the current bounded Crop recovery harness for two remaining interaction
+risks. First verify that an unsaved local proposal blocks actual navigation,
+explicit Discard permits the normal Overview route, and reopening the editor
+starts from saved data with no retained candidate. A held protected-media read,
+local Cancel and late settlement may additionally establish real mounted disposal;
+do not bypass the navigation guard or claim a forced active-owner route transition.
+Pure scope tests already cover late actor/route/room callbacks.
+
+Separately use an actual cropped Screen with an excluded Guide. Actual publication
+review must refuse it, Fix must open the source-coordinate inspector, and explicit
+point correction must restore readiness. Finish through the actual Review/Publish
+buttons, pin the resulting immutable snapshot/claims/Audit and preserve original
+bytes, the earlier Publication/Link and all preceding History. Extend existing
+seed/pin helpers only where needed; do not run the broad legacy App-shell suite.
+No product behavior change is presumed. Root reviews fixtures/oracles before
+runtime, and each selected case closes with exact owned cleanup before the next.
