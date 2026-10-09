@@ -952,5 +952,7 @@ desktop/narrow acceptance verifies six exact saved/inverse transitions with
 original media and earlier immutable rows conserved. Contained comparison frames
 match the inspected Doop layout direction. Confirmed-absence/conflict fresh-review
 guards pass focused composed source tests and the required workspace check.
-Actual-App recovery, cropped publication/public reading, wider devices/themes and
-the complete application/release gates remain required; the whole goal continues.
+Actual-App stale-peer, real original Retry and same-UUID committed/absent recovery
+now pass with exact cleanup and conserved earlier immutable state. Cropped
+publication/public reading, actual owner retirement, wider devices/themes and the
+complete application/release gates remain required; the whole goal continues.

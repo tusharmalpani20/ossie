@@ -3,7 +3,8 @@
 Status: saved-crop editor rendering and private playback checkpoint verified.
 Mounted Crop entry/Apply/Save/Clear code passes focused and required checks,
 and actual-App normal, stale-peer and image failure/Retry acceptance passes.
-Uncertain outcomes and public publication integration remain unfinished.
+Actual-App committed/absent response recovery also passes; public publication
+integration remains unfinished.
 The whole goal stays active.
 
 ## First checkpoint evidence
@@ -460,6 +461,41 @@ Independent root observer
 main72/latest072, no fixture schema/lease, exact storage/profile absent,
 15 browser identities retired with none remaining. Uncertain outcomes, actual
 owner retirement and immutable/public Crop integration remain pending.
+
+## Uncertain committed and absent outcomes verified
+
+Two independently selected actual-App cases use qualified transport gates,
+not an actual network outage. After-handler25241 passes1/84: the real API commits
+one Crop action but an injected503 reaches the browser. Save/Edit/Discard stay
+blocked; Check uses one GET for the same UUID, confirms the exact receipt and
+retires the proposal without resending. Before-handler82622 passes1/128: the API
+never handles the first POST; real same-UUID GET confirms absence with no durable
+change. The retained candidate cannot Save until explicit fresh review, a new
+local Apply and a new explicit Save. That Save uses a different UUID, commits one
+revision/History/Audit/claim and leaves the earlier UUID absent.
+
+Both cases pin earlier immutable Publication/Link, original/thumbnail bytes,
+receipts and native child identities. Portal58317 exits0. The unknown390 screenshot
+shows disabled proposal actions; its status/Check requires normal scrolling.
+The absent390 screenshot shows the header/global status, while the retained
+proposal is below the viewport. Actual DOM assertions and successful native
+fresh Review/Apply/Save prove candidate/field retention; that PNG is not visible
+retained-proposal evidence. No duplicate browser run is needed for this qualified
+capture. Final required workspace80293 exits0 after these fixture additions, including
+all types/builds with the existing chunk-size advisory.
+
+Logs: `/tmp/ossie-demo-crop183-recovery-gates-final-types.log`,
+`/tmp/ossie-demo-crop183-recovery-native-committed.log`, and
+`/tmp/ossie-demo-crop183-recovery-native-absent.log`, and
+`/tmp/ossie-demo-crop183-recovery-gates-workspace.log`.
+Evidence: `/tmp/ossie-demo-crop183-recovery-evidence-Fvd2Eb/` and
+`/tmp/ossie-demo-crop183-recovery-evidence-uMJ8Ko/`, with request/receipt proofs,
+viewport captures, exact pins and retirement records. Independent root observers
+`/tmp/ossie-demo-crop183-observer-root-recovery-committed-green.json` and
+`/tmp/ossie-demo-crop183-observer-root-recovery-absent-green.json` exit0:
+main72/latest072, no fixture schemas/leases, exact storage/profile absent and all
+15 positively identified browser processes retired per case, none remaining.
+Actual owner retirement and immutable/public Crop integration remain pending.
 
 ## Contract
 

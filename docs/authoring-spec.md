@@ -226,9 +226,10 @@ hiding preserves stored geometry. Actual App checks at1280×800 and390×844 veri
 Cancel/Apply/Discard conservation, contained source/candidate images, visible return
 focus, and six Save/Clear/Undo/Redo transitions with exact History/Audit/receipt
 lineage, native child identity, media claims and original/earlier immutable rows.
-Required workspace checks pass. This bounded normal-path proof uses a landscape
-original; stale-peer, failed-original Retry, uncertain/absent outcome recovery,
-retirement and wider theme/zoom/touch coverage remain required. Private source-plane
+Required workspace checks pass. Further landscape actual-App checks verify
+stale-peer explicit review, real failed-original Retry, and same-UUID committed
+or absent response recovery with qualified injected transport failures. Retirement
+and wider theme/zoom/touch coverage remain required. Private source-plane
 stage/player presentation is implemented, but cropped immutable publication and
 public-Link reading still deliberately refuse Crop until their full verification
 checkpoint. No deployed or remote-pushed behavior is claimed.

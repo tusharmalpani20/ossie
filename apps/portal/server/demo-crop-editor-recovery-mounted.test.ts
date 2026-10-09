@@ -242,6 +242,24 @@ async function oneChange(s:Seed,before:Pin,after:Pin,expected:DemoDraft,actor:st
 async function frames(label:string){
   for(const width of [1280,390]){await browser('set','viewport',String(width),width===390?'844':'800');await browser('scroll','up','10000','--selector','.demo-crop-scroll');const frame=await capture(`${label}-${width}`);expect(frame.pageOverflow).toBe(false);}
 }
+async function localProposal(s:Seed){
+  await openApp(s);await browser('set','viewport','390','844');await openCrop();await fields();await click('Apply crop');
+  await browser('wait','--text','Unsaved crop proposal');await assertReturnFocus(true);
+  await browser('wait','--fn',`Array.from(document.querySelectorAll('.demo-crop-proposal-actions button')).some(button=>button.textContent==='Save crop'&&!button.disabled)`);
+}
+async function proposalButtons(){return evaluate(`Object.fromEntries(Array.from(document.querySelectorAll('.demo-crop-proposal-actions button')).map(button=>[button.textContent,button.disabled]))`);}
+async function savedCrop(s:Seed,before:Pin,after:Pin,post:typeof cropRequests[number]){
+  const expected=expectedDraft(s.canonical,literalCrop),beforeScreen=s.canonical.chapters[0]!.screens[0]!,afterScreen=expected.chapters[0]!.screens[0]!;
+  const rows=await oneChange(s,before,after,expected,owner.userId,1),operation=after.operations[0];
+  const proposal={generation:1,action:'save',screenId:s.screenId,expectedScreenDigest:sha(JSON.stringify(beforeScreen)),crop:literalCrop,expectedRevision:1,sourceOperationId:null,expectedOperationId:null};
+  expect(post.body).toEqual(proposal);expect(post.apiStatus).toBe(200);
+  expect(operation).toMatchObject({actor_id:owner.userId,project_id:project,content_id:s.id,generation:1,screen_id:s.screenId,action:'save',revision:2,before_digest:proposal.expectedScreenDigest,after_digest:sha(JSON.stringify(afterScreen)),source_operation_id:null,before_screen:beforeScreen,after_screen:afterScreen,proposal_digest:sha(JSON.stringify({contentId:s.id,...proposal}))});
+  expect(operation.operation_id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);expect(Number(operation.causal_anchor)).toBeGreaterThan(0);
+  expect(post.path).toBe(`/api/contents/${s.id}/demo-screen-crop-operations/${operation.operation_id}`);
+  expect(post.operation).toMatchObject({operationId:operation.operation_id,action:'save',screenId:s.screenId,beforeDigest:operation.before_digest,afterDigest:operation.after_digest,sourceOperationId:null,generation:1,revision:2,history:{before:beforeScreen,after:afterScreen}});
+  expect(rows.audit).toMatchObject({actor_id:owner.userId,target_id:s.id,operation:'content.draft.demo_screen_crop_saved',summary:{kind:'demo',generation:1,revision:2,changes:{screenId:s.screenId,assetId:s.asset,beforeCrop:null,afterCrop:literalCrop}}});
+  return {...rows,operation};
+}
 native('actual App Crop stale peer source retains candidate and fields until explicit current review',async()=>{
   const s=await seed(),member=await fixture.signup('crop183-recovery-member'),invitation=await fixture.invite(owner.client,org);
   expect((await fixture.request(`/api/invitations/${invitation.token}/accept`,member.client,{})).status).toBe(200);
@@ -264,6 +282,51 @@ native('actual App Crop stale peer source retains candidate and fields until exp
     await click('Apply crop');await browser('wait','--text','Unsaved crop proposal');await assertReturnFocus(true);await unchanged(s,changed,live,0);
     await click('Discard proposal');await assertReturnFocus();await unchanged(s,changed,live,0);
     await Bun.write(join(evidence,'proof183-stale-peer.json'),JSON.stringify({declaredOrdinaryActions:1,cropActions:0,actor:member.userId,revision:2,history,audit,frozen,cropRequests,peer:live.diagnostics(),scope:'Actual distinct Member WS title change, retained private candidate/numeric fields, explicit fresh review and local Apply/Discard; no native Crop Save or public reading'},null,2));
+  });
+},120_000);
+native('actual App Crop lost response after real Save recovers by same UUID GET without resending',async()=>{
+  const s=await seed(),before=await pin(s.id),live=peer(s.id);
+  await observed(s,live,async()=>{
+    await localProposal(s);await unchanged(s,before,live,0);gate='after';await click('Save crop');
+    await browser('wait','--text','Screenshot Crop unverified');await browser('wait','--text','Check Crop outcome');
+    expect(posts()).toHaveLength(1);expect(checks()).toHaveLength(0);
+    const post=posts()[0]!;expect(post).toMatchObject({status:503,apiStatus:200,gate:'after'});
+    expect(await proposalButtons()).toEqual({'Save crop':true,'Edit proposal':true,'Discard proposal':true});
+    const committed=await pin(s.id),saved=await savedCrop(s,before,committed,post);await live.ready();await unchanged(s,committed,live,1);
+    const unknown=await capture('committed-unconfirmed-390');expect(unknown.pageOverflow).toBe(false);
+    await click('Check Crop outcome');await browser('wait','--fn',`!document.querySelector('.demo-crop-proposal')`);
+    expect(checks()).toHaveLength(1);expect(checks()[0]).toMatchObject({method:'GET',path:post.path+'?generation=1',status:200,apiStatus:200,gate:'pass',body:null,operation:post.operation});
+    await unchanged(s,committed,live,1);const recovered=await capture('committed-confirmed-390');assertViewport(recovered.saved,recovered.savedImage,literalCrop);expect(recovered.pageOverflow).toBe(false);
+    await Bun.write(join(evidence,'proof183-lost-response-committed.json'),JSON.stringify({actualCropActions:1,transport:'Injected503 after realAPI200/SQLcommit, not an actual network outage',saved,cropRequests,peer:live.diagnostics(),immutablePublicationUnchanged:true},null,2));
+  });
+},120_000);
+native('actual App Crop confirmed absence retains candidate and requires fresh review before new UUID Save',async()=>{
+  const s=await seed(),before=await pin(s.id),live=peer(s.id);
+  await observed(s,live,async()=>{
+    await localProposal(s);await unchanged(s,before,live,0);gate='before';await click('Save crop');
+    await browser('wait','--text','Screenshot Crop unverified');await browser('wait','--text','Check Crop outcome');
+    expect(posts()).toHaveLength(1);expect(checks()).toHaveLength(0);const absent=posts()[0]!;
+    expect(absent).toMatchObject({status:503,apiStatus:null,gate:'before',operation:null});await unchanged(s,before,live,1);
+    expect(await proposalButtons()).toEqual({'Save crop':true,'Edit proposal':true,'Discard proposal':true});
+    await click('Check Crop outcome');await browser('wait','--text','A fresh Screen review is required before another explicit crop.');
+    expect(checks()).toHaveLength(1);expect(checks()[0]).toMatchObject({method:'GET',path:absent.path+'?generation=1',status:200,apiStatus:200,gate:'pass',body:null,operation:null});
+    expect(await proposalButtons()).toEqual({'Save crop':true,'Review current Screen':false,'Edit proposal':false,'Discard proposal':false});await unchanged(s,before,live,1);
+    const retained=await capture('confirmed-absence-retained-390');assertViewport(retained.proposal,retained.proposalImage,literalCrop);expect(retained.pageOverflow).toBe(false);
+    await click('Review current Screen');await browser('wait','--text','Preview this Screen crop');
+    await browser('wait','--fn',`Array.from(document.querySelectorAll('.demo-crop-local-actions button')).some(button=>button.textContent==='Choose central crop'&&!button.disabled)`);
+    expect(await evaluate(`['x','y','width','height'].map(key=>document.getElementById('demo-crop-'+key).value)`)).toEqual(['25','25','50','40']);
+    expect(await evaluate(`document.querySelector('.crop-selection').getAttribute('style')`)).toBe('left: 25%; top: 25%; width: 50%; height: 40%;');
+    expect(await evaluate(`Array.from(document.querySelectorAll('.demo-crop-footer button')).find(button=>button.textContent==='Apply crop').disabled`)).toBe(false);
+    expect(await evaluate(`!document.querySelector('.demo-crop-proposal')&&!Array.from(document.querySelectorAll('button')).some(button=>button.textContent==='Save crop')`)).toBe(true);
+    await unchanged(s,before,live,1);await click('Apply crop');await browser('wait','--text','Unsaved crop proposal');await assertReturnFocus(true);
+    await browser('wait','--fn',`Array.from(document.querySelectorAll('.demo-crop-proposal-actions button')).some(button=>button.textContent==='Save crop'&&!button.disabled)`);
+    await unchanged(s,before,live,1);await click('Save crop');await browser('wait','--fn',`!document.querySelector('.demo-crop-proposal')`);
+    expect(posts()).toHaveLength(2);expect(checks()).toHaveLength(1);const savedPost=posts()[1]!;
+    expect(savedPost).toMatchObject({status:200,apiStatus:200,gate:'pass'});expect(savedPost.path).not.toBe(absent.path);
+    const committed=await pin(s.id),saved=await savedCrop(s,before,committed,savedPost);await live.ready();await unchanged(s,committed,live,2);
+    const old=await request(absent.path+'?generation=1');expect(old.status).toBe(200);expect(old.data.operation).toBeNull();expect(checks()).toHaveLength(2);
+    await unchanged(s,committed,live,2);
+    await Bun.write(join(evidence,'proof183-lost-response-absent.json'),JSON.stringify({actualCropActions:1,transport:'Injected503 before API handler, followed by realGETabsence and new explicitSave',absentUuid:absent.path.split('/').at(-1),saved,cropRequests,peer:live.diagnostics(),immutablePublicationUnchanged:true},null,2));
   });
 },120_000);
 native('actual App Crop real protected original failure retains nonempty candidate and Retry recovers without saving',async()=>{
