@@ -1,5 +1,12 @@
 # Plans
 
+[Plan165](165-cropped-guide-repair-journey.md) extends real cropped-Guide repair
+through320px Apply and same-mounted1280px actor Undo/Redo, with exact canonical/
+crop/source conservation and durable History/Audit/media claims. Native1/97,
+adjacent29/159, HTTP1/21 and required check34268 pass; owned resources are cleaned.
+Crop presentation still refuses Publish. No production behavior or clipping rule
+was added; the complete application goal remains active.
+
 [Plan164](164-textarea-semantic-error.md) corrects the shared Textarea invalid
 border to each theme's semantic danger color (`b3397f6`). Intended native RED and
 GREEN1/1408 cover all six root themes and nested scopes while retaining163's

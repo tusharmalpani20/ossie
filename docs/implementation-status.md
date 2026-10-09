@@ -1,5 +1,13 @@
 # Implemented behavior
 
+[Slice165](../plans/165-cropped-guide-repair-journey.md) verifies the composed
+cropped-Guide repair through actual320px Apply and same-mounted1280px actor
+Undo/Redo. Exact point/crop/source conservation, three saved revisions with
+History/Audit/media claims and authoritative Publish refusal pass native1/97;
+adjacent29/159 and HTTP1/21 pass. Required check34268 and exact cleanup pass.
+This extends existing validation/repair-focus evidence, with no production change.
+Cropped playback remains unavailable; rectangle policy and release work remain.
+
 [Slice164](../plans/164-textarea-semantic-error.md) fixes the shared Textarea
 invalid-color override in `b3397f6`. An intended native RED reproduces hardcoded
 red instead of the Midnight error token; GREEN1/1408 proves the semantic colors
