@@ -1,9 +1,12 @@
 import { test, expect } from "bun:test";
+import * as Y from "yjs";
 import type { DemoDraft, DemoScreenshotScreen } from "@ossie/shared";
 import { createDraftDemoScreenCropActions } from "./draft-demo-screen-crop-actions";
 function fixture() {
     const calls: string[] = [], screen: DemoScreenshotScreen = { id: "source", title: "Source", assetId: "asset", altText: "Source image", width: 800, height: 600, fit: "contain", overlays: [] }, draft = { kind: "demo", chapters: [] } as unknown as DemoDraft, operation = { screenId: "source" };
     const room = {
+        content: { id: "content", projectId: "project", generation: 1 },
+        doc: new Y.Doc(),
         denied: false,
         stale: false,
         undo: {
@@ -54,6 +57,7 @@ test("crop actions confirm history only in the same live room and return the ret
         screen: f.screen,
         draft: f.draft,
         revision: 3,
+        scope: f.actions.getDemoScreenCropScope()!,
     });
     expect(await f.actions.saveDemoScreenCrop("source", f.screen, { x: .1, y: .2, width: .8, height: .7 }, 3)).toBe("source");
     expect(f.calls).toEqual(["stop", "review", "stop", "save", "history"]);
@@ -97,4 +101,40 @@ test("Check and dismiss address the current controller without registering histo
     f.setRoom(null);
     f.actions.checkDemoScreenCrop();
     expect(f.calls).toHaveLength(2);
+});
+
+test("Crop scope survives rerenders but replaces identical-byte rooms and documents", async () => {
+    const f = fixture(), first = f.actions.getDemoScreenCropScope();
+    expect(first).toMatchObject({ contentId: "content", projectId: "project", generation: 1 });
+    expect(f.actions.getDemoScreenCropScope()).toEqual(first);
+    f.setRoom({ ...f.room });
+    const replacement = f.actions.getDemoScreenCropScope();
+    expect(replacement?.roomIdentity).not.toBe(first?.roomIdentity);
+    f.room.doc = new Y.Doc();
+    f.setRoom(f.room);
+    expect(f.actions.getDemoScreenCropScope()?.roomIdentity).not.toBe(first?.roomIdentity);
+    f.room.stale = true;
+    expect(f.actions.getDemoScreenCropScope()).toBeNull();
+});
+test("a document replacement during review cannot return an old Crop source", async () => {
+    const f = fixture();
+    f.room.demoScreenCrops.review = async () => {
+        f.room.doc = new Y.Doc();
+        return { draft: f.draft, screen: f.screen, revision: 3 };
+    };
+    await expect(f.actions.reviewDemoScreenCrop("source")).rejects.toThrow("Draft changed");
+});
+
+test("a delayed review cannot enter an identical same-generation replacement room", async () => {
+    const f = fixture();
+    let finish!: () => void;
+    f.room.demoScreenCrops.review = async () => {
+        await new Promise<void>(done => { finish = done; });
+        return { draft: f.draft, screen: f.screen, revision: 3 };
+    };
+    const review = f.actions.reviewDemoScreenCrop("source");
+    f.setRoom({ ...f.room, doc: new Y.Doc() });
+    finish();
+    await expect(review).rejects.toThrow("Draft changed");
+    expect(f.calls).toEqual(["stop"]);
 });

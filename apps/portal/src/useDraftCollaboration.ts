@@ -141,6 +141,7 @@ export function useDraftCollaboration(
     nativeMetadataReady: () => boolean;
   } | null>(null);
   // Preserve room identity tokens across renders, including identical-byte room replacements.
+  const cropActions = useMemo(() => createDraftDemoScreenCropActions(() => runtime.current), []);
   const coverActions = useMemo(() => createDraftCoverActions(() => runtime.current), []);
   const iconActions = useMemo(() => createDraftIconActions(() => runtime.current), []);
   const metadataActions = useMemo(() => createDraftMetadataActions(() => runtime.current), []);
@@ -746,7 +747,7 @@ export function useDraftCollaboration(
     ...iconActions,
     ...createDraftDemoScreenActions(() => runtime.current),
     ...createDraftDemoScreenReplacementActions(() => runtime.current),
-    ...createDraftDemoScreenCropActions(() => runtime.current),
+    ...cropActions,
     ...createDraftDemoChapterActions(() => runtime.current),
     ...createDraftDemoScreenMoveActions(() => runtime.current),
     ...createDraftDemoChapterMoveActions(() => runtime.current),
