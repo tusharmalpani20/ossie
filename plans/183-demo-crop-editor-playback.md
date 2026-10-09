@@ -359,6 +359,38 @@ rendered conflict, failed refresh and replacement-owner protection. They are not
 actual-App recovery, PostgreSQL/audit, original-file Retry or retirement acceptance.
 Those bounded browser/server gates remain pending before public Crop work.
 
+## Actual stale-peer recovery checkpoint
+
+Fixture04352ebc verifies a distinct authenticated Member changing the Screen title
+through the actual collaboration socket. Initial native7291 passes1/129 for one
+ordinary revision2/History/Audit/claim, retained25% candidate and literal25.0 numeric
+field, explicit current review, local Apply/Discard and no Crop POST. Review of its
+fresh390 receipt found a measurement during responsive animation (body wider than
+viewport), so that first receipt does not prove settled viewport containment.
+Stale narrow summaries remain visible while comparison images require body scroll.
+
+The fixture now waits on three consecutive stable dialog/body measurements with
+horizontal viewport containment before measuring, and captures the actual viewport
+instead of full-page fixed-position artifacts. It does not disable animation or
+change product geometry. Portal41606 exits0. Selected native62303 passes1/167 with
+all original flow/persistence checks plus stable contained dialog/body and literal
+fresh source/candidate geometry at1280×800 and390×844. Root personally inspected the
+390×844 viewport PNG; dialogX0..390, bodyX2..388/Y158..725, both comparison images
+fit after fresh review and the footer remains reachable. Earlier Publications,
+Links, original/thumbnail bytes and native child identities remain unchanged except
+the declared ordinary title edit; no Crop save or public read is claimed.
+
+Logs: `/tmp/ossie-demo-crop183-recovery-native-stale.log` and
+`/tmp/ossie-demo-crop183-recovery-native-stale-settled.log`.
+Final evidence: `/tmp/ossie-demo-crop183-recovery-evidence-ChvOoe/` with
+`proof183-stale-peer.json`, settling/bounds/focus receipts and viewport PNGs.
+Independent root observer
+`/tmp/ossie-demo-crop183-observer-root-recovery-stale-settled.json` exits0:
+main72/latest072, no fixture schema/lease, exact storage/profile absent,
+15 browser identities retired and none remaining. Real original-file Retry,
+uncertain success/absence, and actual owner retirement are still pending. Repeat
+required workspace verification after the remaining fixture additions settle.
+
 ## Contract
 
 Connect the existing protected Crop review, semantic Save/Clear operation and
