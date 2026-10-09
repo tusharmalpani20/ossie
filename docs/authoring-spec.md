@@ -214,3 +214,21 @@ Implemented [slice054](../plans/054-demo-chapter-moves.md) adds reviewed populat
 ## Demo screenshot replacement — slice069
 
 [Plan069](../plans/069-demo-screenshot-replacement.md) accepts reviewed replacement of a visible Screen image with a verified existing same-Project original. Keep visible Guides is the default; explicit removal retains their full native content for actor Undo/history and preserves independently hidden Guides. Full source/destination dimensions, alt text, Guide payloads and coordinate comparisons precede confirmation. Exact GET-only recovery, sequential Undo/Redo, stale peer review, real offline reconnect, failed-image repair/Retry and private access clearing pass desktop/narrow acceptance. Required checks and focused client40/server14 tests pass. Independent final generation2/revision32 proof verifies32 History/Audit rows,12 replacement receipts,60 exact media claims, unchanged earlier evidence/originals and restored visible content. The plan records browser/retirement/theme limits. Other Overlay kinds, crop/fit, existing-Draft capture and distribution remain required; the complete goal continues. Commits remain local pending push approval.
+
+
+## Demo Crop editor checkpoint — slice183
+
+[Plan183](../plans/183-demo-crop-editor-playback.md) locally connects protected original
+review and local Apply proposals to explicit Save/Clear and guarded actor Undo/Redo.
+The accepted Guide and rectangle decisions govern source-relative presentation:
+excluded Guide points remain repairable and block Publish; rectangle clipping or
+hiding preserves stored geometry. Actual App checks at1280×800 and390×844 verify
+Cancel/Apply/Discard conservation, contained source/candidate images, visible return
+focus, and six Save/Clear/Undo/Redo transitions with exact History/Audit/receipt
+lineage, native child identity, media claims and original/earlier immutable rows.
+Required workspace checks pass. This bounded normal-path proof uses a landscape
+original; stale-peer, failed-original Retry, uncertain/absent outcome recovery,
+retirement and wider theme/zoom/touch coverage remain required. Private source-plane
+stage/player presentation is implemented, but cropped immutable publication and
+public-Link reading still deliberately refuse Crop until their full verification
+checkpoint. No deployed or remote-pushed behavior is claimed.
