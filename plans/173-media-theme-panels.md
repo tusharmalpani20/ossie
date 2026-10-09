@@ -44,6 +44,14 @@ installed extension acquisition and PDF capacity permission limits persist.
 
 ## Remaining acceptance
 
+The first actual native run found an existing Media card filename action only
+32px tall (120.34px wide), independently visible/hit-tested at Midnight1280.
+Evidence: `/tmp/ossie-collection168-evidence-E1qQPq/` focus JSON and screenshot.
+Keep the strict44px assertion and add a scoped Media card action minimum height
+alongside the border changes. An earlier upload setup assertion normalized SQL
+BIGINT bytes from a string; it was a fixture error, not a UI failure. Both runs
+retired their isolated resources before further implementation.
+
 No claim of full Media workflows, all themes' contrast, device/zoom/touch coverage,
 redacted derivative download, native filesystem download, or complete application
 acceptance. Record observed results and any newly discovered limitation here.
