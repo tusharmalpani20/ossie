@@ -963,3 +963,13 @@ through App Publish and private immutable reading passes1/362 with exact source/
 receipt/Audit/claim conservation, cleanup and required workspace24571. Initial Crop
 is qualified API setup. Broader native integration, devices/themes and application/release
 gates remain required; the whole goal continues.
+
+[Slice184: actual App Content lifecycle acceptance](184-content-lifecycle-app-acceptance.md)
+closes the real browser-to-server whole-Document/Demo Delete/Restore gap with
+selected native1/249 and1/250, exact receipts/Audits, public pause/resume and
+editor reopening. Source/history/media/immutable rows remain exact. Root reviews
+desktop/narrow confirmations and independently verifies exact cleanup; required
+workspace67179 passes. API capture/Publication/Link setup and narrow scrolling
+are qualified. Fixture corrections need no production changes; local checkpoint
+`3e96123e` preserves unrelated work. Current release acceptance and recorded
+permission boundaries remain; the complete goal continues.

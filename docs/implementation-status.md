@@ -1,5 +1,22 @@
 # Implemented behavior
 
+[Slice184](../plans/184-content-lifecycle-app-acceptance.md) verifies actual built
+App whole-Document and whole-Demo Delete/title/Done → Deleted collection →
+Restore/Done → Active/editor reopening. Selected native checks pass1/249 and1/250;
+required workspace67179 passes all types and both builds. Exactly two lifecycle
+writes per kind produce sealed actor/UUID receipts, linked Audits, lifecycle1→2→3
+and Project+1 per action. Full Draft/History/native identity, media bytes/claims
+and earlier Publication/Link/operation rows remain exact. First peer close4004,
+fresh post-Restore sync and anonymous Link/media200→404→identical200 pass. Root
+reviews desktop/narrow confirmations against Doop and independently observes
+exact schema/storage/profile/process cleanup. Native lifecycle actions are
+separate from API capture/Publication/Link setup; no installed extension or
+expiry/purge/race coverage is claimed. Narrow collection/editor content needs
+normal scrolling. Fixture/setup oracle mistakes are corrected without production
+changes, recorded in the plan and committed locally as `3e96123e`. Current release
+verification and recorded installed-extension/PDF/remote-push boundaries remain;
+the full goal stays active.
+
 [Slice183](../plans/183-demo-crop-editor-playback.md) implements saved-Crop editor
 rendering, private playback, protected original review, local Apply/proposals and
 explicit Save/Clear with guarded actor Undo/Redo. Actual App acceptance verifies
