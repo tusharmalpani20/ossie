@@ -66,3 +66,29 @@ main72/latest072 with zero leases. Make small explicit-path local commits and
 preserve the user's unrelated shared capture-choice test edits. Full editor
 routes/authority failures, all-device/accessibility, Demo Crop, installed capture
 and supported release remain part of the complete active goal.
+
+## Confirmed presence expiration defect
+
+The unchanged six-theme run failed after Midnight completed; SQL saved Atelier's
+source but the observer lost its room. A bounded read-only diagnostic rerun also
+fails (438 assertions, no acceptance claim). Evidence is retained at
+`/tmp/ossie-document-source150-evidence-HusLbG/failure176-collaboration.json`.
+Before teardown, local client989097738 received foreign client202066588 at1194ms,
+then sent that foreign client's null awareness state at33002ms. The server removed
+the local presence at33021ms and sent protocol Close at33041ms. This establishes
+the outgoing foreign expiration as the cause; teardown is not the explanation.
+
+Installed y-protocols expires remote presence after30s. Hocuspocus4.7.0 forwards
+those removed IDs unless the event originated from the provider. The production
+hook uses the same behavior. The server correctly permits only one owned client
+identity per connection; its validation must remain unchanged.
+
+Correct the Portal provider's outgoing awareness boundary to emit only its local
+document client identity, including local heartbeat and null/disposal states.
+Keep remote states locally available for presence/caret rendering. Reuse this
+provider in the observer so the integration exercises the production boundary.
+Review constructor binding, batching, initial sync and disposal; add focused
+wire-level regression coverage for foreign expiry, mixed local/remote events,
+local null and batched delivery. Then rerun the unchanged six-theme18-transition
+journey, original source case, affected175 regression and required workspace
+check. No auth relaxation, automatic reconnect, schema or new dependency.
