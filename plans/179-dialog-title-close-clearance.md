@@ -24,11 +24,18 @@ control and does not establish zoom acceptance. Keep existing themes/anatomy.
 ## Small correction
 
 DialogContent owns its optional absolute44px Close at physical right8px.
-Only when showCloseButton is true, reserve additional physical right44px on
+Only when showCloseButton is true, reserve an additional physical right44px margin on
 its immediate DialogTitle and on a title inside its immediate DialogHeader.
 Do not style nested dialog descendants, change shared typography, truncate
 text or reserve Close space when the control is absent. Preserve focus trap,
 return, Escape, pending dismissal guards and custom caller classes.
+
+Source review finds unlayered caller padding-right24/28/32/44px in member,
+restore, publication and duplicate dialogs. A normal layered pr-11 utility loses
+to those declarations. Use conditional mr-11 instead: an independent44px gutter
+preserves existing padding/typography without blanket important rules or unrelated
+CSS migration. No current title margin-right overrides were found. Inspect actual
+caller-style24/28 cases because retained padding can cause additional wrapping.
 
 ## Verification and ownership
 
@@ -43,7 +50,8 @@ and center/four-edge hits and native keyboard activation.
 
 Cover direct title, immediate Header title and showCloseButton=false using the
 existing shared-control fixture where suitable. Keep selectors scoped so nested
-content cannot inherit outer Dialog clearance. Review before rebuilding.
+content cannot inherit outer Dialog clearance. Include actual caller-style24/28
+padding and retain that padding while checking glyph visibility. Review before rebuilding.
 
 Retain178's six-theme actual200%,390/320CSS invalid-field bounds/alignment and
 18 Apply/Undo/Redo transitions: a wrapping header must not silently lose body
