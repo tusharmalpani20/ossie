@@ -973,3 +973,12 @@ workspace67179 passes. API capture/Publication/Link setup and narrow scrolling
 are qualified. Fixture corrections need no production changes; local checkpoint
 `3e96123e` preserves unrelated work. Current release acceptance and recorded
 permission boundaries remain; the complete goal continues.
+
+[Slice185: original-goal completion audit](185-original-goal-completion-audit.md)
+maps original instructions, six build stages and all56 accepted decision IDs to
+[current evidence and limits](../docs/goal-completion-audit.md), `7ca9ce54`.
+It identifies concrete stale72 inventory guards against current73 release source,
+real one-shot receipt→workflow-expiry composition and a current backup refresh.
+Historical real proofs remain qualified; no whole-goal completion is inferred.
+The next bounded action is release-fixture inventory maintenance plus actual
+failed-upgrade acceptance. No runtime or source changes during the audit.
