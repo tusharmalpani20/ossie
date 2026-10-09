@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import sharp from 'sharp';
 import { createHash } from 'node:crypto';
-import { mkdtemp, readFile, readdir, readlink, rm } from 'node:fs/promises';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import type { AppearancePresetId } from '@ossie/shared';
 import { appearanceFontPairs } from '@ossie/ui/lib/appearance';
@@ -9,6 +9,7 @@ import { createHttpFixture } from './http-test-fixture';
 import { createApi } from './api';
 import { createCollaboration } from './collaboration';
 import { runFreshSourceProcess } from './fresh-source-process';
+import { observeBrowserZoomProfile, retireBrowserZoomProfile, setBrowserPageZoom, measureBrowserZoom, type BrowserProcessIdentity } from './browser-zoom-fixture';
 
 // Actual built App and authenticated HTTP/SQL. Only delivery holds/refusals are
 // controlled; no successful authority or collection payload is fabricated.
@@ -631,75 +632,18 @@ native('six-theme Media Library and original download preserve uploaded bytes an
   }catch(error){await Bun.write(join(evidence,'failure173-snapshot.txt'),await browser('snapshot','-i').catch(()=>''));await browser('screenshot',join(evidence,'failure173.png'),'--full').catch(()=>{});throw error;}
 },600_000);
 
-let zoomBrowserIdentity: { pid: number; start: string }[] = [];
-async function processIdentity(pid: number) {
-  try {
-    const stat = await readFile(`/proc/${pid}/stat`, 'utf8');
-    const fields = stat.slice(stat.lastIndexOf(')') + 2).split(' ');
-    return { pid, parent: Number(fields[1]), start: fields[19]!, args: (await readFile(`/proc/${pid}/cmdline`)).toString().split('\0') };
-  } catch (error) {
-    if (['ENOENT', 'ESRCH'].includes((error as NodeJS.ErrnoException).code ?? '')) return null;
-    throw error;
-  }
-}
+let zoomBrowserIdentity: BrowserProcessIdentity[] = [];
 async function observeZoomBrowser(profile: string) {
-  const lock = await readlink(join(profile, 'SingletonLock'));
-  const pid = Number(lock.slice(lock.lastIndexOf('-') + 1)), main = await processIdentity(pid);
-  if (!main?.args.includes(`--user-data-dir=${profile}`)) throw Error('Owned zoom profile process identity unavailable');
-  expect(await readlink(`/proc/${pid}/ns/pid`)).toBe(await readlink('/proc/self/ns/pid'));
-  const processes = (await Promise.all((await readdir('/proc')).filter(value => /^\d+$/.test(value)).map(value => processIdentity(Number(value))))).filter(value => value !== null);
-  const owned = new Set([pid]);
-  for (let changed = true; changed;) {
-    changed = false;
-    for (const item of processes) if (owned.has(item.parent) && !owned.has(item.pid)) { owned.add(item.pid); changed = true; }
-  }
-  zoomBrowserIdentity = processes.filter(item => owned.has(item.pid)).map(({ pid, start }) => ({ pid, start }));
-  expect(zoomBrowserIdentity.length).toBeGreaterThan(0);
-  await Bun.write(join(evidence, 'zoom175-browser-live.json'), JSON.stringify({ profile, processes: zoomBrowserIdentity, samePidNamespace: true }, null, 2));
+  zoomBrowserIdentity = await observeBrowserZoomProfile(profile, evidence, 'zoom175');
 }
 async function profileRetired(profile: string) {
-  if (!zoomBrowserIdentity.length) throw Error('No positive owned zoom browser observation; private profile retained');
-  const deadline = Date.now() + 5_000;
-  while (true) {
-    const remaining: number[] = [];
-    for (const identity of zoomBrowserIdentity) {
-      const current = await processIdentity(identity.pid);
-      if (current?.start === identity.start) remaining.push(identity.pid);
-    }
-    for (const pid of (await readdir('/proc')).filter(value => /^\d+$/.test(value))) {
-      const current = await processIdentity(Number(pid));
-      if (current?.args.includes(`--user-data-dir=${profile}`) && !remaining.includes(current.pid)) remaining.push(current.pid);
-    }
-    if (!remaining.length) {
-      zoomProfileRetired = true;
-      await Bun.write(join(evidence, 'zoom175-browser-retired.json'), JSON.stringify({ profile, observed: zoomBrowserIdentity, remaining }, null, 2)); return;
-    }
-    if (Date.now() >= deadline) throw Error('Owned zoom browser retirement unproven; private profile retained');
-    await Bun.sleep(25);
-  }
+  await retireBrowserZoomProfile(profile, zoomBrowserIdentity, evidence, 'zoom175'); zoomProfileRetired = true;
 }
 async function actualPageZoom(percent: 100 | 200) {
-  await browser('open', 'chrome://settings/appearance');
-  const snapshot = await browser('snapshot', '-i');
-  const ref = snapshot.split('\n').find(row => row.includes('- combobox "Page zoom" ['))?.match(/ref=(e\d+)/)?.[1];
-  if (!ref) throw Error('Chrome Appearance Page zoom control unavailable');
-  await browser('select', `@${ref}`, percent === 200 ? '2' : '1');
-  const selected = await browser('snapshot', '-i');
-  expect(selected).toContain(`- combobox "Page zoom" [expanded=false, ref=`);
-  expect(selected.split('\n').find(row => row.includes('- combobox "Page zoom" ['))).toEndWith(`: ${percent}%`);
-  expect(selected).toMatch(new RegExp(`option " ${percent}% " \\[selected, ref=`));
-  await Bun.write(join(evidence, `zoom175-settings-${percent}.txt`), selected);
-  await browser('screenshot', join(evidence, `zoom175-settings-${percent}.png`));
+  await setBrowserPageZoom({ browser, evaluate }, evidence, 'zoom175', percent);
 }
 async function zoomMetrics(label: string, expectedWidth: 1280 | 640) {
-  const value = await evaluate(`({width:innerWidth,height:innerHeight,outerWidth,outerHeight,dpr:devicePixelRatio,
-    visualViewport:{width:visualViewport.width,height:visualViewport.height,scale:visualViewport.scale},
-    overflow:document.documentElement.scrollWidth>innerWidth,scrollY,scrollHeight:document.documentElement.scrollHeight})`);
-  await Bun.write(join(evidence, `${label}-zoom.json`), JSON.stringify(value, null, 2));
-  expect(value.width).toBe(expectedWidth); expect(value.height).toBe(expectedWidth === 640 ? 400 : 800);
-  expect(value.outerWidth).toBe(1280); expect(value.dpr).toBe(expectedWidth === 640 ? 2 : 1);
-  expect(value.visualViewport).toEqual({ width: expectedWidth, height: expectedWidth === 640 ? 400 : 800, scale: 1 });
-  expect(value.overflow).toBe(false); return value;
+  return measureBrowserZoom({ browser, evaluate }, evidence, label, expectedWidth);
 }
 async function tabToDownload(label: string) {
   // Native Tab traverses the actual modal; no script focus or download activation.
