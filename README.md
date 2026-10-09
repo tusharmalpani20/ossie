@@ -27,4 +27,21 @@ The repository now includes browser recording and local capture recovery, Finish
 
 The complete application remains in progress. Existing-Draft capture insertion and actor Undo, extension review/recents, Demo welcome/finish cards, content metadata, overview screens, and Content Delete/Restore have implemented paths with bounded database/browser evidence. Exact-position Document editor Capture handoff now has composed editor/Popup/HTTP/database insertion and Undo acceptance. These checks do not establish installed-extension recording, native permissions, or restart verification.
 
-Demo Add Screen Capture handoff is locally implemented and still needs composed acceptance. A copied source workspace now passes bounded Linux/Bun startup, resource delivery and first-account/Organization checks. Empty-Step screenshot Capture, user-facing Demo Crop integration, broader design/accessibility/device acceptance, and supported self-host release acceptance remain required. The [implementation status](docs/implementation-status.md) records current slices and their limits; the [requirement/code audit](docs/implementation-audit-2026-10-06.md) separates functionality from verification gaps. Follow [the current plans](plans/README.md) for ongoing work and existing authorization boundaries.
+Demo Add Screen Capture has composed App/Popup/HTTP/collaboration acceptance in
+[159](plans/159-demo-capture-handoff.md). Empty-Step screenshot Capture has
+composed admission/recovery/Return/Attach/Undo acceptance in
+[160](plans/160-empty-step-screenshot-capture.md); current installed Chrome ports
+remain unverified. Actual saved Demo Crop, cropped playback and Guide correction
+through Publish are verified in [183](plans/183-demo-crop-editor-playback.md),
+and actual App whole-Content Delete/Restore in
+[184](plans/184-content-lifecycle-app-acceptance.md). Their setup and viewport
+qualifications remain explicit.
+
+Current failed-upgrade, independent screenshot reuse/expiry, stopped-source
+backup/restore with Crop/lifecycle data and database outage pass in186–189. See
+[the original-goal audit](docs/goal-completion-audit.md) for current evidence and
+concrete boundaries, and [implementation status](docs/implementation-status.md)
+for feature history. New installed-extension permission/storage/browser-restart
+acceptance, PDF temporary-full capability and required remote delivery remain
+separate. A tested local HTTPS recipe is documented; deferred operator and
+production-support decisions are not initial application screens.
