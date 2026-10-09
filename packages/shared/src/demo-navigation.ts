@@ -1,5 +1,6 @@
 import type { DemoDraft } from './draft-types';
 import { previewDemoScreenMove } from './demo-screen-moves';
+import { intersectDemoCropRectangle } from './demo-crop-presentation';
 import type { DemoScreenMove } from './demo-screen-move-operations';
 export type DemoNavigationIssue = {
     type: 'missing-start' | 'terminal-next' | 'missing-screen' | 'missing-chapter' | 'empty-chapter' | 'no-reachable-finish';
@@ -68,6 +69,10 @@ export function resolveDemoGuideDestination(draft: DemoDraft, guideId: string): 
 export function demoNavigation(draft: DemoDraft): DemoNavigation {
     const startScreenId = draft.chapters[0]?.screens[0]?.id ?? null;
     const destinations = draft.chapters.flatMap(c => c.screens.flatMap(s => s.overlays.filter(g => g.type === 'guide' || g.type === 'cta').map(g => resolveDemoGuideDestination(draft, g.id))));
+    // Retained destinations still need validation. Only playable actions can
+    // contribute to a route from the start to Finish.
+    const excludedCtas = new Set(draft.chapters.flatMap(c => c.screens.flatMap(s =>
+        'cardKind' in s || !s.crop ? [] : s.overlays.filter(g => g.type === 'cta' && !intersectDemoCropRectangle(g.rect, s.crop)).map(g => g.id))));
     const next = destinations.filter(d => d.destination.type === 'next').map(({ chapterId, screenId, overlayId, targetScreenId }) => ({ chapterId, screenId, overlayId, targetScreenId }));
     const issues: DemoNavigationIssue[] = destinations.filter(d => d.issue).map(d => ({ type: d.issue!, chapterId: d.chapterId, screenId: d.screenId, overlayId: d.overlayId }));
     if (!startScreenId)
@@ -79,7 +84,7 @@ export function demoNavigation(draft: DemoDraft): DemoNavigation {
         if (visited.has(id))
             continue;
         visited.add(id);
-        for (const route of destinations.filter(d => d.screenId === id)) {
+        for (const route of destinations.filter(d => d.screenId === id && !excludedCtas.has(d.overlayId))) {
             if (route.status === 'finish')
                 reachableFinish = true;
             if (route.targetScreenId)

@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 import * as Y from 'yjs';
 import { buildCaptureDraft, decodeDraft } from './draft';
 import { createId } from './index';
-import type { DemoDraft, DemoGuide, DemoScreenshotScreen } from './draft-types';
+import type { DemoCta, DemoDraft, DemoGuide, DemoScreenshotScreen } from './draft-types';
 import { demoPublicationReadiness } from './demo-publication-readiness';
 
 function seed(assets = [createId(), createId()]) {
@@ -145,4 +145,52 @@ test('crop excludes each literal Guide target with its exact repair location and
     expect(demoPublicationReadiness(source).ready).toBe(true);
     expect(Y.encodeStateAsUpdate(doc)).toEqual(native);
   } finally { doc.destroy(); }
+});
+
+function croppedCta(rect:DemoCta['rect']) {
+  const source=seed([createId()]).canonical as DemoDraft, screen=first(source);
+  screen.crop={x:.25,y:.25,width:.5,height:.5};
+  const cta:DemoCta={id:createId(),type:'cta',title:'Finish tour',accessibleText:'Finish tour',style:'primary',trigger:'click',enabled:true,destination:{type:'finish'},rect};
+  screen.overlays=[cta];
+  return {source,screen,cta};
+}
+for(const [name,rect,ready] of [
+  ['excluded',{x:.8,y:.4,width:.1,height:.1},false],
+  ['edge-only',{x:.75,y:.4,width:.1,height:.1},false],
+  ['partly visible',{x:.7,y:.4,width:.1,height:.1},true],
+] as const) test(`${name} sole Finish CTA contributes only its playable route to readiness`,()=>{
+  const {source,screen}=croppedCta(rect), before=JSON.stringify(source);
+  expect(demoPublicationReadiness(source).issues).toEqual(ready?[]:[{code:'no-reachable-finish',location:{field:'destination',chapterId:source.chapters[0]!.id,screenId:screen.id,overlayId:null}}]);
+  expect(demoPublicationReadiness(source).ready).toBe(ready);
+  expect(demoPublicationReadiness(source).counts.overlayCount).toBe(1);
+  expect(JSON.stringify(source)).toBe(before);
+  delete screen.crop;
+  expect(demoPublicationReadiness(source).ready).toBe(true);
+});
+test('an excluded CTA cannot connect the start to another Screen whose Finish is otherwise unreachable',()=>{
+  const source=demo(), screen=first(source), second=source.chapters[0]!.screens[1]!;
+  screen.crop={x:.25,y:.25,width:.5,height:.5};
+  screen.overlays=[{...croppedCta({x:.8,y:.4,width:.1,height:.1}).cta,destination:{type:'screen',screenId:second.id}}];
+  const before=JSON.stringify(source);
+  expect(demoPublicationReadiness(source).issues).toEqual([{code:'no-reachable-finish',location:{field:'destination',chapterId:source.chapters[0]!.id,screenId:screen.id,overlayId:null}}]);
+  expect(JSON.stringify(source)).toBe(before);
+});
+test('a separate visible Finish permits an excluded CTA without a rectangle-only Publish failure',()=>{
+  const {source,screen,cta}=croppedCta({x:.8,y:.4,width:.1,height:.1});
+  screen.overlays.push({...cta,id:createId(),rect:{x:.3,y:.4,width:.1,height:.1}});
+  const before=JSON.stringify(source);
+  expect(demoPublicationReadiness(source).issues).toEqual([]);
+  expect(demoPublicationReadiness(source).ready).toBe(true);
+  expect(JSON.stringify(source)).toBe(before);
+});
+for(const [destination,code] of [
+  [{type:'screen',screenId:createId()},'missing-screen'],
+  [{type:'next'},'terminal-next'],
+] as const) test(`an excluded CTA still names its retained ${code} destination despite another playable Finish`,()=>{
+  const {source,screen,cta}=croppedCta({x:.8,y:.4,width:.1,height:.1});
+  cta.destination=destination;
+  screen.overlays.push({...cta,id:createId(),destination:{type:'finish'},rect:{x:.3,y:.4,width:.1,height:.1}});
+  const before=JSON.stringify(source);
+  expect(demoPublicationReadiness(source).issues).toEqual([{code,location:{field:'destination',chapterId:source.chapters[0]!.id,screenId:screen.id,overlayId:cta.id}}]);
+  expect(JSON.stringify(source)).toBe(before);
 });
