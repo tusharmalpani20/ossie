@@ -17,8 +17,12 @@ and private/public reading now pass focused client/shared78/730, real HTTP/SQL
 23/497 and required workspace40544. Mounted public iframe acceptance1/106 verifies
 literal crop geometry, keyboard Finish and earlier immutable/original conservation;
 its narrow240px iframe requires normal scrolling to reach the stage. Exact cleanup
-is independently checked. Actual owner retirement, corrected-Guide App Publish
-and wider device/theme/touch/release acceptance remain pending. No whole-app
+is independently checked. Actual-App Cancel/late original delivery and guarded
+proposal Discard→Overview→Back now pass1/178 at desktop/narrow with zero saved
+changes, independently checked cleanup and required workspace91006. Same-URL
+image reads may coalesce; actor/generation replacement is not claimed. Actual App
+Publish after Guide correction and wider device/theme/touch/release acceptance
+remain pending. No whole-app
 completion or remote push is claimed.
 
 [Slice182](../plans/182-project-creation-owner-lifetime.md) fixes stale shared

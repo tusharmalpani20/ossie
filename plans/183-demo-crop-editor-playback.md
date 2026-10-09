@@ -5,7 +5,8 @@ Mounted Crop entry/Apply/Save/Clear code passes focused and required checks,
 and actual-App normal, stale-peer and image failure/Retry acceptance passes.
 Actual-App committed/absent response recovery also passes. Valid cropped
 publication, private/public readers and mounted public iframe acceptance pass;
-actual-App owner retirement and corrected-Guide Publish remain to verify.
+actual-App Cancel/route retirement now passes; corrected-Guide Publish remains
+to verify.
 The whole goal stays active.
 
 ## First checkpoint evidence
@@ -661,3 +662,31 @@ bytes, the earlier Publication/Link and all preceding History. Extend existing
 seed/pin helpers only where needed; do not run the broad legacy App-shell suite.
 No product behavior change is presumed. Root reviews fixtures/oracles before
 runtime, and each selected case closes with exact owned cleanup before the next.
+
+## Actual-App Cancel and accepted-route retirement
+
+Selected native89194 passes1/178 in
+`/tmp/ossie-demo-crop183-retirement-native.log`. Protected original API200/no-store
+delivery is held after reading the real bytes. Native Cancel removes that Dialog;
+reopening creates a distinct owner and late delivery leaves its current full-source
+fields0/0/100/100 and both800×600 images intact. Same-URL image requests may
+coalesce or reuse pending delivery; this proves owner disposal/current state, not
+one HTTP read per owner or a genuine outage.
+
+At390, local Apply blocks native Overview and preserves the exact candidate.
+Native focus/Enter on a fully visible44px Discard permits Overview; native Back
+reopens the saved editor and a fresh Crop review without the old proposal. Every
+boundary conserves exact SQL, peer/native state, original/thumbnail bytes and
+earlier immutable rows, with zero Crop POSTs or ordinary edits. This does not
+force an active-owner route change or prove actor/generation replacement.
+
+Root inspected actual desktop and390 fresh-owner captures in
+`/tmp/ossie-demo-crop183-recovery-evidence-yhkOKw`: contained source/candidate and
+readable shared controls/footer; narrow precise fields require ordinary body
+scrolling. The dense13-Overlay synthetic source is not a general legibility proof.
+Independent `/tmp/ossie-demo-crop183-observer-root-retirement-green.json` exits0:
+main72/latest072, no leases/schemas, exact storage/profile absent and15 identified
+browser processes retired to none. Portal92166 and required workspace91006 exit0
+with both builds and only the existing chunk-size advisory. Required log:
+`/tmp/ossie-demo-crop183-retirement-workspace.log`. Actual corrected-Guide App
+Publish, wider UI and final release gates remain; all commits are local.
