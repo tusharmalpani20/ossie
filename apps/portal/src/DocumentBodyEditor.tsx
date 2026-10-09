@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useEditor, EditorContent } from "@tiptap/react";
 import type * as Y from "yjs";
 import type { Awareness } from "y-protocols/awareness";
@@ -50,6 +50,8 @@ export function DocumentBodyEditor({
     [href, setHref] = useState(""),
     [error, setError] = useState("");
   const [, update] = useState(0);
+  const linkInput = useRef<HTMLInputElement>(null);
+  const linkField = useRef<HTMLDivElement>(null);
   const [composing, setComposing] = useState(false);
   const compositionEnding = useRef(false);
   const caretGate = useRef(caretsEnabled && !disabled);
@@ -99,6 +101,25 @@ export function DocumentBodyEditor({
     },
     [fragment, manager, awareness, blockId, accessibleLabel],
   );
+  const [linkFocusRequest, setLinkFocusRequest] = useState<{
+    editor: typeof editor;
+    fragment: Y.XmlFragment;
+    blockId: string;
+    href: string;
+  } | null>(null);
+  useLayoutEffect(() => {
+    if (!linkFocusRequest) return;
+    // Each rejected Apply creates a new request, even when the error is unchanged.
+    // Consume after the error renders; retained validation cannot steal edit focus.
+    setLinkFocusRequest(null);
+    const input = linkInput.current;
+    if (!linkOpen || disabled || !editor || editor.isDestroyed ||
+      linkFocusRequest.editor !== editor || linkFocusRequest.fragment !== fragment ||
+      linkFocusRequest.blockId !== blockId || linkFocusRequest.href !== href ||
+      !error || !input?.isConnected || input.disabled) return;
+    input.focus({ preventScroll: true });
+    linkField.current?.scrollIntoView({ block: "center", inline: "nearest" });
+  }, [linkFocusRequest, linkOpen, disabled, editor, fragment, blockId, href, error]);
   useEffect(() => {
     onViewInteractionChange?.(linkOpen || composing);
   }, [linkOpen, composing, onViewInteractionChange]);
@@ -242,28 +263,33 @@ export function DocumentBodyEditor({
           <DialogDescription>
             Link the selected text to a complete http or https address.
           </DialogDescription>
-          <label htmlFor="document-body-link">Link address</label>
-          <Input
-            id="document-body-link"
-            value={href}
-            aria-invalid={!!error}
-            aria-describedby={error ? "document-body-link-error" : undefined}
-            onChange={(event) => setHref(event.target.value)}
-          />
-          {error && (
-            <p
-              id="document-body-link-error"
-              role="alert"
-              className="field-error"
-            >
-              {error}
-            </p>
-          )}
+          <div ref={linkField} className="grid gap-4">
+            <label htmlFor="document-body-link">Link address</label>
+            <Input
+              ref={linkInput}
+              id="document-body-link"
+              disabled={disabled}
+              value={href}
+              aria-invalid={!!error}
+              aria-describedby={error ? "document-body-link-error" : undefined}
+              onChange={(event) => setHref(event.target.value)}
+            />
+            {error && (
+              <p
+                id="document-body-link-error"
+                role="alert"
+                className="field-error"
+              >
+                {error}
+              </p>
+            )}
+          </div>
           <Button
             disabled={disabled}
             onClick={() => {
               if (!safeBodyLink(href)) {
                 setError("Enter a complete http or https address.");
+                setLinkFocusRequest({ editor, fragment, blockId, href });
                 return;
               }
               act(() => {
