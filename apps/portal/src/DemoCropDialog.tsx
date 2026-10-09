@@ -22,6 +22,7 @@ export type DemoCropDialogProps = {
   currentScreen?: DemoScreenshotScreen;
   onFailed: (currentAttempt:()=>boolean) => void;
   error?: string;
+  reviewRequired?: boolean;
   onRetry: () => void;
   onReviewCurrent: (candidate:DocumentCrop|null,fields:DemoCropFields) => void;
   onClose: () => void;
@@ -51,7 +52,8 @@ export function DemoCropDialog(props: DemoCropDialogProps) {
   const stale = props.stale || props.src !== reviewed.src || JSON.stringify(props.screen) !== JSON.stringify(source);
   const value = history.value;
   const projection = value ? documentCropProjection(source, value) : null;
-  const locked = props.disabled || !!stale || failed || !loaded.source || !loaded.result;
+  const freshReviewRequired = stale || !!props.reviewRequired;
+  const locked = props.disabled || freshReviewRequired || failed || !loaded.source || !loaded.result;
   const numericDirty = JSON.stringify(fields) !== JSON.stringify(demoCropFields(value));
   const changed = JSON.stringify(value) !== JSON.stringify(source.crop ?? null);
   // A changing warning would move the source under the pointer and cancel an
@@ -127,12 +129,13 @@ export function DemoCropDialog(props: DemoCropDialogProps) {
   return <Dialog open onOpenChange={open => { if (!open) props.onClose(); }}>
     <DialogContent className="demo-crop-dialog" initialFocus={heading} onKeyDown={historyKey} showCloseButton={false} finalFocus={props.finalFocus}>
       <header className="demo-crop-heading">
-        <DialogTitle ref={heading} tabIndex={-1}>{stale ? "Screen changed during review" : failed ? "Screenshot could not load" : "Preview this Screen crop"}</DialogTitle>
-        <DialogDescription>{source.title} · {stale || failed ? "your candidate is retained; nothing was applied." : "compare the source with your candidate."}</DialogDescription>
+        <DialogTitle ref={heading} tabIndex={-1}>{stale ? "Screen changed during review" : props.reviewRequired ? "Review the current Screen" : failed ? "Screenshot could not load" : "Preview this Screen crop"}</DialogTitle>
+        <DialogDescription>{source.title} · {freshReviewRequired || failed ? "your candidate is retained; nothing was applied." : "compare the source with your candidate."}</DialogDescription>
       </header>
       <div className="demo-crop-scroll">
         {props.error&&<p role="alert">{props.error}</p>}
         {stale && <div className="demo-crop-warning" role="status"><strong>Review the current Screen before applying</strong><p>This Screen changed during review. The previous source and candidate remain below. Review fresh values explicitly; nothing is overwritten.</p></div>}
+        {!stale && props.reviewRequired && <div className="demo-crop-warning" role="status"><strong>Review the current Screen before applying</strong><p>The previous operation did not confirm this candidate. Read fresh values explicitly before another crop; nothing is retried automatically.</p></div>}
         {stale && <div className="demo-crop-summaries">
           <section><h3>Previous candidate</h3><p>{value ? coordinates.map(key => `${labels[key]} ${demoCropFields(value)[key]}`).join(" · ") : "Full screenshot · no crop"}</p><p>Reviewed: {source.title}</p></section>
           <section><h3>Current saved Screen</h3>{props.currentScreen ? <><p>{props.currentScreen.title}</p><p>{props.currentScreen.crop ? coordinates.map(key => `${labels[key]} ${demoCropFields(props.currentScreen!.crop!)[key]}`).join(" · ") : "Full screenshot · no saved crop"}</p></> : <p>Review the current Screen to read fresh values.</p>}</section>
@@ -177,7 +180,7 @@ export function DemoCropDialog(props: DemoCropDialogProps) {
         })}</div><Button variant="neutral" disabled={locked || !numericDirty} onClick={applyFields}>Update candidate</Button></section>
         <DemoCropConsequences screen={source} crop={value}/>
       </div>
-      <footer className="demo-crop-footer"><p>{stale ? "Review fresh values explicitly. No automatic retry." : "Apply stages a local candidate. Save crop commits the reviewed change."}</p><div><Button variant="neutral" onClick={props.onClose}>Cancel</Button>{stale ? <Button disabled={props.disabled} onClick={()=>props.onReviewCurrent(structuredClone(value),{...fields})}>Review current Screen</Button> : <Button disabled={locked || !changed || numericDirty || Object.keys(invalid).length > 0 || (!!value && !projection)} onClick={() => props.onApply(structuredClone(value))}>{value ? "Apply crop" : "Apply full screenshot"}</Button>}</div></footer>
+      <footer className="demo-crop-footer"><p>{freshReviewRequired ? "Review fresh values explicitly. No automatic retry." : "Apply stages a local candidate. Save crop commits the reviewed change."}</p><div><Button variant="neutral" onClick={props.onClose}>Cancel</Button>{freshReviewRequired ? <Button disabled={props.disabled} onClick={()=>props.onReviewCurrent(structuredClone(value),{...fields})}>Review current Screen</Button> : <Button disabled={locked || !changed || numericDirty || Object.keys(invalid).length > 0 || (!!value && !projection)} onClick={() => props.onApply(structuredClone(value))}>{value ? "Apply crop" : "Apply full screenshot"}</Button>}</div></footer>
     </DialogContent>
   </Dialog>;
 }

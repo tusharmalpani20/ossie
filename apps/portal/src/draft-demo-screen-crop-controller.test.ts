@@ -6,6 +6,8 @@ import { buildBlankDraft, createId, createDemoScreen, createDemoGuide, createDem
 import { materializeDraft } from "../../../packages/shared/src/draft-validation";
 import { api, ApiError } from "./api";
 import { DraftDemoScreenCropController } from "./draft-demo-screen-crop-controller";
+import { DemoCropOwner } from './demo-crop-owner';
+import { createDraftDemoScreenCropActions } from './draft-demo-screen-crop-actions';
 async function hash(value: unknown) {
     return [
         ...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(value)))),
@@ -108,6 +110,30 @@ function live(f: ReturnType<typeof fixture>, mutate?: Parameters<typeof f.saved>
         ? f.saved(path.split('/').at(-1)!, body as DemoScreenCropProposal, mutate)
         : f.current()) as typeof api);
 }
+test('exact absent GET requires owner fresh review using live room status even while the rendered status remains stale',async()=>{
+    const f=fixture(),baseline=Y.encodeStateAsUpdate(f.doc),posts:string[]=[],checks:string[]=[],history:DemoScreenCropOperation[]=[];
+    const rendered={pending:false,unknown:false,conflict:false,error:''};
+    const c=controller(f,(async(path:string,body?:unknown)=>{
+        if(body){posts.push(path);if(posts.length===1)throw new ApiError('Lost response');return f.saved(path.split('/').at(-1)!,body as DemoScreenCropProposal);}
+        if(!path.includes('/demo-screen-crop-operations/'))return f.current();
+        checks.push(path);return {...f.current(),stateBase64:Buffer.from(baseline).toString('base64'),operation:null};
+    }) as typeof api);
+    const room={content:f.content,doc:f.doc,denied:false,stale:false,undo:{stopCapturing:()=>{}},history:{busy:false,confirmDemoScreenCrop:(operation:DemoScreenCropOperation)=>history.push(operation)},demoScreenCrops:c};
+    const actions=createDraftDemoScreenCropActions(()=>room as never);
+    const owner=new DemoCropOwner({scope:()=>({actor:'actor',route:'/draft',source:actions.getDemoScreenCropScope()}),operation:()=>actions.getDemoScreenCropOperation()??rendered,review:actions.reviewDemoScreenCrop,save:actions.saveDemoScreenCrop,changed:()=>{}});
+    try {
+        expect(await owner.open(f.screenId)).toBe(true);const first=owner.snapshot()!.owner;expect(owner.apply(first,f.crop,true)).toBe(true);
+        const saving=owner.save(first,true);await until(()=>c.view.unknown);
+        expect(owner.discard(first)).toBe(false);expect(await owner.save(first,true)).toBeNull();expect(posts).toHaveLength(1);
+        await c.check();expect(await saving).toBeNull();expect(rendered.conflict).toBe(false);expect(c.view.conflict).toBe(true);
+        expect(owner.snapshot()).toMatchObject({candidate:f.crop,reviewRequired:true,saving:false});expect(history).toHaveLength(0);
+        expect(checks).toEqual([`${posts[0]}?generation=1`]);expect(Y.encodeStateAsUpdate(f.doc)).toEqual(baseline);
+        c.dismissError();expect(c.view.conflict).toBe(false);expect(owner.apply(first,f.crop,true)).toBe(false);expect(await owner.save(first,true)).toBeNull();expect(posts).toHaveLength(1);
+        expect(await owner.reviewCurrent(first)).toBe(true);const fresh=owner.snapshot()!.owner;
+        expect(await owner.save(fresh,true)).toBeNull();expect(owner.apply(fresh,f.crop,true)).toBe(true);expect(await owner.save(fresh,true)).toBe(f.screenId);
+        expect(posts).toHaveLength(2);expect(checks).toHaveLength(1);expect(history).toHaveLength(1);expect(owner.snapshot()).toBeNull();
+    } finally {owner.retire();c.destroy();f.doc.destroy();}
+});
 test('Crop review freezes exact full source and revision, Save/Clear retain original and Guide geometry', async () => {
     const f = fixture(), c = live(f), before = f.source(), root = f.doc.getMap('draft'), screen = (root.get('screens') as Y.Map<Y.Map<unknown>>).get(f.screenId)!, guides = root.get('overlays') as Y.Map<Y.Map<unknown>>, guide = guides.get(f.guideId)!, point = guide.get('point'), body = guide.get('body');
     const review = await c.review(f.screenId);

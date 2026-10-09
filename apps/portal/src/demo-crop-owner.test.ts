@@ -6,18 +6,19 @@ function fixture(savedCrop:DocumentCrop|null=null) {
   let actor = 'actor', route='/draft', scope = { contentId:'content', projectId:'project', generation:1, roomIdentity:1 };
   const screen: DemoScreenshotScreen = {id:'screen',title:'Screen',assetId:'asset',altText:'Original',width:800,height:600,fit:'contain',overlays:[],...(savedCrop?{crop:{...savedCrop}}:{})};
   const review = {screen,draft:{kind:'demo',chapters:[]} as unknown as DemoDraft,revision:3,scope:{...scope}};
-  const operation = {pending:false,unknown:false}, saves:unknown[][] = [];
+  const operation = {pending:false,unknown:false,conflict:false}, saves:unknown[][] = [];
   let resolve: ((value: typeof review) => void) | null = null;
-  let finishSave: (()=>void)|null=null, deferSave=false;
+  let rejectRead: ((reason:Error)=>void)|null=null;
+  let finishSave: ((reason?:Error)=>void)|null=null, deferSave=false;
   const owner = new DemoCropOwner({
     scope: () => ({actor,route,source:scope}), operation:() => operation,
-    review: async () => new Promise<typeof review>(done => {resolve=done;}),
-    save: async (...args) => {saves.push(args);if(deferSave)await new Promise<void>(done=>{finishSave=done;});return 'screen';},
+    review: async () => new Promise<typeof review>((done,reject) => {resolve=done;rejectRead=reject;}),
+    save: async (...args) => {saves.push(args);if(deferSave)await new Promise<void>((done,reject)=>{finishSave=reason=>reason?reject(reason):done();});return 'screen';},
     changed: () => {},
   });
   return {owner,review,operation,saves,screen,
-    deferSave:()=>{deferSave=true;}, finishSave:()=>finishSave!(),
-    deliver:()=>resolve!({...review,scope:{...scope}}), changeActor:()=>{actor='other';}, changeRoute:()=>{route='/elsewhere';}, replaceRoom:()=>{scope={...scope,roomIdentity:2};}};
+    deferSave:()=>{deferSave=true;}, finishSave:(reason?:Error)=>finishSave!(reason),
+    deliver:(reason?:Error)=>reason?rejectRead!(reason):resolve!({...review,scope:{...scope}}), changeActor:()=>{actor='other';}, changeRoute:()=>{route='/elsewhere';}, replaceRoom:()=>{scope={...scope,roomIdentity:2};}};
 }
 const crop = {x:.25,y:.25,width:.5,height:.4};
 
@@ -108,4 +109,32 @@ test('malformed refresh candidates do not replace the reviewed source or start a
   const view=f.owner.snapshot()!;
   expect(await f.owner.reviewCurrent(view.owner,{...crop,width:2})).toBe(false);
   expect(f.owner.snapshot()).toBe(view);expect(f.saves).toHaveLength(0);
+});
+
+test('terminal Crop conflict retains the proposal and requires successful explicit fresh review despite Dismiss',async()=>{
+  const f=fixture(), opening=f.owner.open('screen');f.deliver();await opening;
+  const first=f.owner.snapshot()!.owner;f.owner.apply(first,crop,true);f.deferSave();const saving=f.owner.save(first,true);
+  f.operation.unknown=true;expect(f.owner.discard(first)).toBe(false);expect(await f.owner.save(first,true)).toBeNull();
+  f.operation.unknown=false;f.operation.conflict=true;f.finishSave(new Error('Terminal failure'));expect(await saving).toBeNull();
+  expect(f.owner.snapshot()).toMatchObject({candidate:crop,phase:'proposal',reviewRequired:true,saving:false});
+  f.operation.conflict=false; // Dismiss cannot turn the old frozen source into fresh authority.
+  expect(f.owner.apply(first,crop,true)).toBe(false);expect(await f.owner.save(first,true)).toBeNull();expect(f.saves).toHaveLength(1);
+  expect(f.owner.edit(first)).toBe(true);expect(f.owner.snapshot()?.reviewRequired).toBe(true);
+  const fields={x:'25.0',y:'25',width:'50',height:'40'}, failed=f.owner.reviewCurrent(first,crop,fields);
+  expect(f.owner.snapshot()).toMatchObject({reviewRequired:true,loading:true,candidate:crop,fields});
+  f.deliver(new Error('Fresh read unavailable'));expect(await failed).toBe(false);
+  const afterFailure=f.owner.snapshot()!;expect(afterFailure).toMatchObject({reviewRequired:true,loading:false,candidate:crop,fields});
+  expect(f.owner.apply(afterFailure.owner,crop,true)).toBe(false);expect(await f.owner.save(afterFailure.owner,true)).toBeNull();
+  const fresh=f.owner.reviewCurrent(afterFailure.owner);f.review.revision=4;f.deliver();expect(await fresh).toBe(true);
+  const reviewed=f.owner.snapshot()!;expect(reviewed).toMatchObject({reviewRequired:false,phase:'review',candidate:crop,fields,review:{revision:4}});
+  expect(await f.owner.save(reviewed.owner,true)).toBeNull();expect(f.saves).toHaveLength(1);
+  expect(f.owner.apply(reviewed.owner,crop,true)).toBe(true);f.deferSave();const next=f.owner.save(reviewed.owner,true);f.finishSave();expect(await next).toBe('screen');expect(f.saves).toHaveLength(2);
+});
+test('late terminal failure cannot mark a replacement owner as requiring review',async()=>{
+  const f=fixture(), opening=f.owner.open('screen');f.deliver();await opening;
+  const first=f.owner.snapshot()!.owner;f.owner.apply(first,crop,true);f.deferSave();const saving=f.owner.save(first,true);
+  f.changeActor();f.changeRoute();f.replaceRoom();expect(f.owner.snapshot()).toBeNull();
+  const next=f.owner.open('screen');f.deliver();await next;const replacement=f.owner.snapshot()!.owner;
+  f.owner.apply(replacement,{...crop,x:.1},true);f.operation.conflict=true;f.finishSave(new Error('Old terminal failure'));
+  expect(await saving).toBeNull();expect(f.owner.snapshot()).toMatchObject({owner:replacement,candidate:{...crop,x:.1},reviewRequired:false});
 });

@@ -55,7 +55,7 @@ export function DemoCropSurface({controller,currentScreen,stale,disabled,invoker
   </DialogContent></Dialog>;
   const key=`${view.owner}:${attempt}`;
   if(view.phase==='review')return <DemoCropDialog key={key} screen={source} src={activeImage.src} initialCandidate={view.candidate} initialFields={view.fields} error={view.error}
-    currentScreen={currentScreen??undefined} stale={stale} disabled={locked} finalFocus={returnFocus}
+    currentScreen={currentScreen??undefined} stale={stale} reviewRequired={view.reviewRequired} disabled={locked} finalFocus={returnFocus}
     onFailed={currentAttempt=>{if(isCurrent(view.owner))void failed(view.owner,new Error('The protected original could not be loaded.'),currentAttempt);}}
     onRetry={()=>{}} onReviewCurrent={refresh} onClose={close}
     onApply={candidate=>{if(owner.apply(view.owner,candidate,true))setLoaded(null);}}/>;
@@ -65,6 +65,7 @@ export function DemoCropSurface({controller,currentScreen,stale,disabled,invoker
   return <section className="demo-crop-proposal" aria-label="Unsaved Crop proposal">
     <h2 ref={proposalHeading} tabIndex={-1}>Unsaved {view.candidate?'crop':'full screenshot'} proposal</h2><p>The saved Screen above keeps its saved crop. Save crop commits only this reviewed candidate.</p>
     {stale&&<p role="status">The Draft changed. Review the current Screen before saving this retained candidate.</p>}
+    {view.reviewRequired&&<p role="status">A fresh Screen review is required before another explicit crop. Your candidate is retained; nothing is retried automatically.</p>}
     <div className="demo-crop-proposal-viewport" style={{aspectRatio:projection?.aspectRatio??source.width/source.height}}>
       <div className="demo-crop-original-plane" style={projection?{width:projection.width,height:projection.height,left:projection.left,top:projection.top}:{inset:0}}>
         <img key={imageKey} src={activeImage.src} alt={source.altText} draggable={false} onLoad={event=>{
@@ -79,7 +80,8 @@ export function DemoCropSurface({controller,currentScreen,stale,disabled,invoker
     {!ready&&<p role="status">The original must load before Save. <Button variant="neutral" disabled={locked} onClick={retry}>Retry image</Button></p>}
     <DemoCropConsequences screen={source} crop={view.candidate}/>
     {view.error&&<p role="alert">{view.error}</p>}
-    <div className="demo-crop-proposal-actions"><Button disabled={locked||stale||!ready} onClick={()=>void owner.save(view.owner,ready).then(id=>{if(id&&isScopeCurrent(view.review!.scope)&&!owner.snapshot())onSaved(id);})}>Save crop</Button>
+    <div className="demo-crop-proposal-actions"><Button disabled={locked||stale||view.reviewRequired||!ready} onClick={()=>void owner.save(view.owner,ready).then(id=>{if(id&&isScopeCurrent(view.review!.scope)&&!owner.snapshot())onSaved(id);})}>Save crop</Button>
+      {view.reviewRequired&&<Button variant="neutral" disabled={locked} onClick={()=>refresh()}>Review current Screen</Button>}
       <Button variant="neutral" disabled={locked} onClick={()=>owner.edit(view.owner)}>Edit proposal</Button>
       <Button variant="neutral" disabled={locked} onClick={close}>Discard proposal</Button>
     </div>

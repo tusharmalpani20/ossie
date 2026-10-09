@@ -5,11 +5,11 @@ type Actions = ReturnType<typeof createDraftDemoScreenCropActions>;
 export type DemoCropReview = Awaited<ReturnType<Actions['reviewDemoScreenCrop']>>;
 export type DemoCropOwnerView = {
   owner:number; screenId:string; review:DemoCropReview|null; candidate:DocumentCrop|null;
-  phase:'review'|'proposal'; fields?:DemoCropFields; loading:boolean; saving:boolean; error:string;
+  phase:'review'|'proposal'; fields?:DemoCropFields; loading:boolean; saving:boolean; reviewRequired:boolean; error:string;
 };
 type Ports = {
   scope:()=>{actor:string;route:string;source:DemoScreenCropScope|null};
-  operation:()=>{pending:boolean;unknown:boolean};
+  operation:()=>{pending:boolean;unknown:boolean;conflict:boolean};
   review:Actions['reviewDemoScreenCrop']; save:Actions['saveDemoScreenCrop']; changed:()=>void;
 };
 
@@ -50,12 +50,12 @@ export class DemoCropOwner {
     if(!binding)return false;
     const sequence=++this.sequence;
     this.binding=binding;
-    this.write({owner:sequence,screenId,review:previous?.review??null,candidate:previous?.candidate?{...previous.candidate}:null,phase:'review',fields:previous?.fields?{...previous.fields}:undefined,loading:true,saving:false,error:''});
+    this.write({owner:sequence,screenId,review:previous?.review??null,candidate:previous?.candidate?{...previous.candidate}:null,phase:'review',fields:previous?.fields?{...previous.fields}:undefined,loading:true,saving:false,reviewRequired:previous?.reviewRequired??false,error:''});
     try {
       const review=await this.ports.review(screenId);
       if(sequence!==this.sequence || binding!==this.key() || JSON.stringify(review.scope)!==JSON.stringify(this.ports.scope().source)) return false;
       const copy=structuredClone(review);
-      this.write({owner:sequence,screenId,review:copy,candidate:previous?previous.candidate?{...previous.candidate}:null:clear?null:copy.screen.crop?{...copy.screen.crop}:null,phase:'review',fields:previous?.fields?{...previous.fields}:undefined,loading:false,saving:false,error:''});
+      this.write({owner:sequence,screenId,review:copy,candidate:previous?previous.candidate?{...previous.candidate}:null:clear?null:copy.screen.crop?{...copy.screen.crop}:null,phase:'review',fields:previous?.fields?{...previous.fields}:undefined,loading:false,saving:false,reviewRequired:false,error:''});
       return true;
     } catch(reason) {
       if(sequence===this.sequence && binding===this.key()) this.write({...this.value!,loading:false,error:reason instanceof Error?reason.message:'The Crop source could not be reviewed.'});
@@ -64,7 +64,7 @@ export class DemoCropOwner {
   }
   apply(owner:number,crop:DocumentCrop|null,originalLoaded:boolean):boolean {
     const value=this.snapshot();
-    if(!value?.review || value.owner!==owner || value.loading || this.unresolved() || !originalLoaded) return false;
+    if(!value?.review || value.owner!==owner || value.loading || value.reviewRequired || this.unresolved() || !originalLoaded) return false;
     try {
       const candidate=crop===null?null:validateDocumentCrop(crop);
       if(candidate && !documentCropProjection(value.review.screen,candidate)) return false;
@@ -74,7 +74,7 @@ export class DemoCropOwner {
   }
   edit(owner:number):boolean {
     const value=this.snapshot();if(!value?.review||value.owner!==owner||this.unresolved())return false;
-    this.write({...value,phase:'review',error:''});return true;
+    this.write({...value,phase:'review',error:value.reviewRequired?value.error:''});return true;
   }
   discard(owner:number):boolean {
     const value=this.snapshot(), operation=this.ports.operation();
@@ -83,7 +83,7 @@ export class DemoCropOwner {
   }
   async save(owner:number,originalLoaded:boolean):Promise<string|null> {
     const value=this.snapshot();
-    if(!value?.review || value.owner!==owner || value.phase!=='proposal' || this.unresolved() || !originalLoaded) return null;
+    if(!value?.review || value.owner!==owner || value.phase!=='proposal' || value.reviewRequired || this.unresolved() || !originalLoaded) return null;
     const sequence=this.sequence,binding=this.binding;
     this.write({...value,saving:true,error:''});
     try {
@@ -91,7 +91,9 @@ export class DemoCropOwner {
       if(sequence!==this.sequence || binding!==this.key())return null;
       this.retire();return id;
     } catch(reason) {
-      if(sequence===this.sequence && binding===this.key()) this.write({...value,saving:false,error:reason instanceof Error?reason.message:'The Crop could not be saved. Check its outcome before retrying.'});
+      // A terminal absence/conflict does not make the old reviewed source fresh.
+      // Latch before a later Dismiss can clear the controller's live conflict.
+      if(sequence===this.sequence && binding===this.key()) this.write({...value,saving:false,reviewRequired:value.reviewRequired||this.ports.operation().conflict,error:reason instanceof Error?reason.message:'The Crop could not be saved. Check its outcome before retrying.'});
       return null;
     } finally {this.snapshot();}
   }
