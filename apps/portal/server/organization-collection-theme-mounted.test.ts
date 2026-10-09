@@ -1,4 +1,6 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
+import sharp from 'sharp';
+import { createHash } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import type { AppearancePresetId } from '@ossie/shared';
@@ -494,4 +496,123 @@ native('six-theme Project settings and genuine deleted recovery retain review Ca
     await Bun.write(join(evidence,'failure171-snapshot.txt'),await browser('snapshot','-i').catch(()=>'Snapshot unavailable'));
     await browser('screenshot',join(evidence,'failure171.png'),'--full').catch(()=>{}); throw error;
   }
+},600_000);
+
+
+async function mediaReady() {
+  await wait(`!!document.querySelector('.media-card button:not(:disabled)')`);
+  await wait(`Array.from(document.querySelectorAll('.media-card img')).every(image=>image.complete&&image.naturalWidth>0)`);
+}
+async function downloadReachable(path: string, label: string) {
+  const snapshot = await browser('snapshot', '-i');
+  const ref = snapshot.split('\n').find(row=>row.includes('- link "Download original" ['))?.match(/ref=(e\d+)/)?.[1];
+  if (!ref) throw Error('Native Download original link unavailable');
+  await browser('focus', `@${ref}`);
+  const value = await evaluate(`(() => {
+    const a=document.activeElement,r=a.getBoundingClientRect(),modal=a.closest('[role=dialog]'),f=document.querySelector('.workspace-compact-bottom')?.getBoundingClientRect();
+    const hit=(x,y)=>document.elementFromPoint(x,y)?.closest('a')===a;
+    return {name:a.textContent.trim(),href:a.getAttribute('href'),rect:r.toJSON(),width:innerWidth,height:innerHeight,footer:f?.height>0?f.top:innerHeight,
+      modal:!!modal,modalRect:modal?.getBoundingClientRect().toJSON(),hit:hit(r.left+r.width/2,r.top+r.height/2),
+      edges:[hit(r.left+r.width/2,r.top+1),hit(r.left+r.width/2,r.bottom-1),hit(r.left+1,r.top+r.height/2),hit(r.right-1,r.top+r.height/2)]};
+  })()`);
+  await Bun.write(join(evidence, `${label}-download-focus.json`),JSON.stringify(value,null,2));
+  expect(value.name).toBe('Download original'); expect(value.href).toBe(path);
+  expect(value.rect.width).toBeGreaterThanOrEqual(44); expect(value.rect.height).toBeGreaterThanOrEqual(44);
+  // The modal owns this target; the obscured workspace footer is diagnostic only.
+  expect(value.modal).toBe(true);expect(value.rect.top).toBeGreaterThanOrEqual(0);expect(value.rect.left).toBeGreaterThanOrEqual(0);
+  expect(value.rect.bottom).toBeLessThanOrEqual(value.height);expect(value.rect.right).toBeLessThanOrEqual(value.width);
+  expect(value.hit).toBe(true);expect(value.edges).toEqual([true,true,true,true]);
+}
+async function closeMedia(returnTitle?: string, label='media-return') {
+  await browser('press','Escape');
+  await wait(`!document.querySelector('[role=dialog]')`);
+  if(returnTitle){
+    await wait(`document.activeElement?.closest('.media-card')&&document.activeElement.textContent.trim()===${JSON.stringify(returnTitle)}`);
+    const returned=await evaluate(`(() => {const a=document.activeElement,r=a.getBoundingClientRect();return {name:a.textContent.trim(),rect:r.toJSON(),card:!!a.closest('.media-card'),hit:document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('button')===a};})()`);
+    await Bun.write(join(evidence,`${label}-dismissal-focus.json`),JSON.stringify(returned,null,2));expect(returned.name).toBe(returnTitle);expect(returned.card).toBe(true);expect(returned.hit).toBe(true);
+  }
+}
+async function mediaDelivery(preset: AppearancePresetId, width: number, assetId: string) {
+  for (const [path,detail] of [[`/api/projects/${project}/media`,false],[`/api/projects/${project}/media/${assetId}`,true]] as const) {
+    const route=`/projects/${project}?view=media${detail?`&mediaAsset=${assetId}`:''}`;
+    const held=control(path,'hold');
+    try {
+      await open(owner,route,width);
+      await wait(`!!document.querySelector('[aria-label="Loading ${detail?'media details':'Project media'}"]')`);
+      await fonts(preset); await browser('screenshot',join(evidence,`${preset}-${width}-media-${detail?'detail':'library'}-loading.png`),'--full');
+      expect(held.hits).toBe(1);
+    } finally {held.release();delivery=null;}
+    if(detail) {await wait(`!!document.querySelector('.media-download')`);await closeMedia();} else await mediaReady();
+    const failed=control(path,'fail');
+    try {
+      await open(owner,route,width);
+      await browser('wait','--text',detail?'Retry details':'Retry loading');
+      if(detail) {await fonts(preset);await browser('screenshot',join(evidence,`${preset}-${width}-media-detail-failed.png`),'--full');}
+      else await capture(preset,width,'media-library-failed',['.media-state']);
+      expect(failed.hits).toBe(1); delivery=null;
+      await reachable(detail?'Retry details':'Retry loading',`${preset}-${width}-media-retry-${detail}`);
+      await click(detail?'Retry details':'Retry loading');
+      if(detail) {await wait(`!!document.querySelector('.media-download')`);await closeMedia();} else await mediaReady();
+    } finally {failed.release();delivery=null;}
+  }
+}
+
+native('six-theme Media Library and original download preserve uploaded bytes and metadata',async()=>{
+  const orgBefore=(await fixture.db`SELECT * FROM organizations WHERE id=${org}`)[0],operationStart=operations.length;
+  const before=await pin(), operationId=crypto.randomUUID(),filename='Original173.png';
+  const bytes=await sharp({create:{width:80,height:48,channels:4,background:'#7851a9'}}).png().toBuffer();
+  const sha256=createHash('sha256').update(bytes).digest('hex');
+  const response=await fetch(`${server.url.origin}/api/projects/${project}/media/uploads/${operationId}?filename=${filename}`,{
+    method:'POST',signal:AbortSignal.timeout(10_000),headers:{cookie:owner.client.cookie,origin:server.url.origin,'Content-Type':'image/png'},body:Buffer.from(bytes)});
+  expect(response.status).toBe(201);const uploaded=await response.json(),asset=uploaded.asset;
+  expect(uploaded.duplicate).toBe(false);expect(asset).toMatchObject({filename,title:filename,width:80,height:48,sourceType:'upload',revision:1,usageCount:0});
+  const baseline=await pin(),added=baseline.media.filter((row:any)=>!before.media.some((old:any)=>old.id===row.id));
+  expect(added.length).toBe(1);expect(baseline.media.filter((row:any)=>row.id!==asset.id)).toEqual(before.media);expect(added[0]).toMatchObject({id:asset.id,sha256,project_id:project});expect(Number(added[0].byte_size)).toBe(bytes.length);
+  const audits=baseline.audits.filter((row:any)=>!before.audits.some((old:any)=>old.id===row.id));
+  expect(audits.length).toBe(1);expect(audits[0]).toMatchObject({operation:'media.uploaded',actor_id:owner.userId,project_id:project,organization_id:org});
+  expect(baseline.audits.filter((row:any)=>row.id!==audits[0].id)).toEqual(before.audits);
+  const projectBefore=before.projects.find((row:any)=>row.id===project)!,projectAfter=baseline.projects.find((row:any)=>row.id===project)!;
+  expect(Number(projectAfter.revision)).toBe(Number(projectBefore.revision)+1);
+  const stable=(row:Record<string,any>)=>Object.fromEntries(Object.entries(row).filter(([key])=>!['revision','updated_at'].includes(key)));
+  expect(stable(projectAfter)).toEqual(stable(projectBefore));expect(baseline.projects.filter((row:any)=>row.id!==project)).toEqual(before.projects.filter((row:any)=>row.id!==project));
+  for(const key of Object.keys(before).filter(key=>!['projects','media','audits'].includes(key)) as (keyof typeof before)[])expect(baseline[key]).toEqual(before[key]);
+  const receipts=await fixture.db`SELECT * FROM media_upload_operations WHERE actor_id=${owner.userId} AND operation_id=${operationId}`;
+  expect(receipts.length).toBe(1);expect(receipts[0]).toMatchObject({project_id:project,asset_id:asset.id,sha256,filename,duplicate:false});
+  const originalPath=`/api/projects/${project}/media/${asset.id}/original?download=1`,thumbnailPath=`/api/projects/${project}/media/${asset.id}/thumbnail`;
+  async function protectedBytes(path:string){const r=await fetch(server.url.origin+path,{headers:{cookie:owner.client.cookie},signal:AbortSignal.timeout(10_000)});expect(r.status).toBe(200);return {bytes:new Uint8Array(await r.arrayBuffer()),mime:r.headers.get('content-type'),disposition:r.headers.get('content-disposition'),cache:r.headers.get('cache-control'),nosniff:r.headers.get('x-content-type-options'),frame:r.headers.get('x-frame-options'),csp:r.headers.get('content-security-policy'),referrer:r.headers.get('referrer-policy')};}
+  const original=await protectedBytes(originalPath),thumbnail=await protectedBytes(thumbnailPath);
+  expect(Array.from(original.bytes)).toEqual(Array.from(bytes));expect(original.mime).toBe('image/png');expect(original.disposition).toContain(filename);expect(original.cache).toBe('no-store');expect(original.nosniff).toBe('nosniff');expect(original.frame).toBe('DENY');expect(original.csp).toBe("frame-ancestors 'none'");expect(original.referrer).toBe('no-referrer');expect(original.disposition).toBe(`attachment; filename="${filename}"; filename*=UTF-8''${filename}`);
+  for(const cookie of ['',emptyOwner.client.cookie]){const denied=await fetch(server.url.origin+originalPath,{headers:cookie?{cookie}:{},signal:AbortSignal.timeout(10_000)});expect(denied.status).toBe(cookie?404:401);}
+  expect(thumbnail.mime).toBe('image/webp');const dimensions=await sharp(thumbnail.bytes).metadata();expect(Number.isFinite(dimensions.width)).toBe(true);expect(Number.isFinite(dimensions.height)).toBe(true);expect(dimensions.width!).toBeGreaterThan(0);expect(dimensions.height!).toBeGreaterThan(0);expect(dimensions.width!).toBeLessThanOrEqual(480);expect(dimensions.height!).toBeLessThanOrEqual(360);
+  try{
+    for(const preset of themes){await appearance(owner,org,preset);for(const width of [1280,320]){
+      await open(owner,`/projects/${project}?view=media`,width);await mediaReady();
+      await click(filename);
+      await wait(`!!document.querySelector('.media-download')&&document.querySelector('.media-detail-preview img')?.complete&&document.querySelector('.media-detail-preview img')?.naturalWidth>0&&document.getAnimations().every(a=>a.playState!=='running'&&!a.pending)`);
+      const downloadGeometry=await evaluate(`(() => {const a=document.querySelector('.media-download'),r=a.getBoundingClientRect(),s=getComputedStyle(a);return {rect:r.toJSON(),font:s.font,padding:s.padding,border:s.borderWidth,viewport:{width:innerWidth,height:innerHeight}};})()`);
+      await Bun.write(join(evidence,`${preset}-${width}-media173-download-raw.json`),JSON.stringify(downloadGeometry,null,2));
+      await capture(preset,width,'media173-detail',['.media-card','.media-download']);
+      const thin=await evaluate(`Array.from(document.querySelectorAll('.media-card-preview,.media-detail-preview,.media-metadata div')).filter(n=>n.getBoundingClientRect().width>0).map(n=>getComputedStyle(n).borderTopWidth)`);expect(thin.length).toBeGreaterThan(0);for(const border of thin)expect(border).toBe('1px');
+      await downloadReachable(originalPath,`${preset}-${width}-media173`);
+      await browser('screenshot',join(evidence,`${preset}-${width}-media173-download-visible.png`),'--full');await closeMedia(filename,`${preset}-${width}-media173`);
+      await capture(preset,width,'media173-populated',['.media-card']);
+      await reachable(filename,`${preset}-${width}-media173-open`);
+      await open(owner,`/projects/${emptyProject}?view=media`,width);await wait(`!!document.querySelector('.media-true-empty')`);
+      await capture(preset,width,'media173-empty',['.media-state']);
+      await click('Upload files');await wait(`!!document.querySelector('.media-drop-zone')`);
+      expect(await evaluate(`getComputedStyle(document.querySelector('.media-drop-zone')).borderTopWidth`)).toBe('2px');
+      expect(await evaluate(`getComputedStyle(document.querySelector('.media-drop-zone')).borderTopStyle`)).toBe('dashed');await closeMedia();
+      expect(await pin()).toEqual(baseline);expect(await protectedBytes(originalPath)).toEqual(original);expect(await protectedBytes(thumbnailPath)).toEqual(thumbnail);
+      if(preset==='midnight-signal'||preset==='ossie-pop')await mediaDelivery(preset,width,asset.id);
+    }}
+    expect(await pin()).toEqual(baseline);expect(await fixture.db`SELECT * FROM media_upload_operations WHERE actor_id=${owner.userId} AND operation_id=${operationId}`).toEqual(receipts);
+    const organization=(await fixture.db`SELECT * FROM organizations WHERE id=${org}`)[0];
+    const appearanceKeys=['internal_theme','internal_font_pair','internal_appearance_saved_at','internal_appearance_actor_id','internal_appearance_actor_name','appearance_revision'];
+    const unchanged=(row:Record<string,any>)=>Object.fromEntries(Object.entries(row).filter(([key])=>!appearanceKeys.includes(key)));
+    expect(unchanged(organization)).toEqual(unchanged(orgBefore));
+    const changedOperations=operations.slice(operationStart);expect(Number(organization.appearance_revision)).toBe(Number(orgBefore.appearance_revision)+changedOperations.filter(op=>op.changed).length);
+    const appearanceAudits=await fixture.db`SELECT id::text,actor_id::text,organization_id::text FROM audit_events WHERE operation='organization.appearance.changed' ORDER BY id`;
+    for(const op of changedOperations)expect(appearanceAudits.find((row:any)=>row.id===op.auditId)).toMatchObject({actor_id:owner.userId,organization_id:org});
+    await Bun.write(join(evidence,'proof173.json'),JSON.stringify({operationId,assetId:asset.id,sha256,byteSize:bytes.length,thumbnail:dimensions,uploadAudit:audits[0],appearanceOperations:changedOperations,themes,widths:[1280,320],scope:'actual App/HTTP/SQL; Download focus and exact protected HTTP delivery, no native filesystem download; controlled 200 holds/503 refusals; existing media/copies empty before seed'},null,2));
+  }catch(error){await Bun.write(join(evidence,'failure173-snapshot.txt'),await browser('snapshot','-i').catch(()=>''));await browser('screenshot',join(evidence,'failure173.png'),'--full').catch(()=>{});throw error;}
 },600_000);
