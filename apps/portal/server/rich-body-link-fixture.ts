@@ -26,3 +26,9 @@ export function assertRichBodyLinkInvalid(value: any, literal: string) {
     expect(rect.top).toBeGreaterThanOrEqual(value.bounds.top); expect(rect.bottom).toBeLessThanOrEqual(value.bounds.bottom);
   }
 }
+
+// Canonical expectation is independent of the editor's mark serialization.
+export function richBodyWithLink(text: string, href: string) {
+  return { type: 'doc' as const, content: [{ type: 'paragraph' as const, content: [{ type: 'text' as const, text,
+    marks: [{ type: 'link' as const, attrs: { href, target: '_blank' as const, rel: 'noopener noreferrer nofollow' as const, class: null, title: null } }] }] }] };
+}

@@ -16,7 +16,7 @@ import { LocalAwarenessProvider } from '../src/local-awareness-provider';
 import { runFreshSourceProcess } from './fresh-source-process';
 import { observeBrowserZoomProfile, retireBrowserZoomProfile, setBrowserPageZoom, measureBrowserZoom, type BrowserProcessIdentity } from './browser-zoom-fixture';
 import { assertDialogTitleClearance, dialogTitleClearanceExpression } from './dialog-title-clearance-fixture';
-import { assertRichBodyLinkInvalid, richBodyLinkGeometry } from './rich-body-link-fixture';
+import { assertRichBodyLinkInvalid, richBodyLinkGeometry, richBodyWithLink } from './rich-body-link-fixture';
 
 // Actual built App + authenticated HTTP/SQL/collaboration. Appearance writes
 // are intentional Admin operations; public reader loads also emit view/reached
@@ -108,7 +108,7 @@ afterAll(async () => {
 });
 
 async function savedDemo(family = 149) {
-  const bytes = await sharp({ create: { width: 800, height: 600, channels: 4, background: family === 149 ? '#6C4DF6' : '#1B7654' } }).png().toBuffer();
+  const bytes = await sharp({ create: { width: 800, height: 600, channels: 4, background: family === 149 ? '#6C4DF6' : family === 180 ? '#1C7654' : family === 181 ? '#1D7654' : '#1B7654' } }).png().toBuffer();
   const upload = await fetch(`${server.url.origin}/api/projects/${project}/media/uploads/${crypto.randomUUID()}?filename=theme${family}.png`, {
     method: 'POST', headers: { cookie: owner.client.cookie, origin: server.url.origin, 'content-type': 'image/png' }, body: bytes
   });
@@ -651,3 +651,98 @@ native('full App Text note invalid Link Apply focuses the retained address witho
     await Bun.write(join(evidence,'failure180-snapshot.txt'),await browser('snapshot','-i').catch(()=> 'Unavailable'));await browser('screenshot',join(evidence,'failure180.png'),'--full').catch(()=>{});throw error;
   }finally{peer?.close();}
 },180000);
+
+function richNote(draft: ReturnType<typeof decodeDraft>, id: string) {
+  if(draft.kind!=='demo')throw Error('Expected rich Demo');
+  const note=draft.chapters.flatMap(chapter=>chapter.screens.flatMap(screen=>screen.overlays)).find(overlay=>overlay.id===id);
+  if(note?.type!=='text')throw Error('Expected rich Text note');return note;
+}
+async function richTransition(s: Awaited<ReturnType<typeof savedDemo>>,noteId:string,before:Awaited<ReturnType<typeof pin>>,writes:number,body:ReturnType<typeof richNote>['body'],peer:ReturnType<typeof pointPeer>){
+  await browser('wait','--text','All changes saved');
+  await until(async()=>(await pin(s.id)).draft[0].revision===before.draft[0].revision+writes,'saved rich-body revision');
+  await until(()=>JSON.stringify(richNote(decodeDraft(Y.encodeStateAsUpdate(peer.doc)),noteId).body)===JSON.stringify(body),'rich-body peer convergence');
+  expect(peer.diagnostics()).toEqual({status:'connected',synced:true,unsynced:false});
+  const state=await pin(s.id),original=decodeDraft(new Uint8Array(before.draft[0].encoded_state));if(original.kind!=='demo')throw Error('Expected Demo');
+  const expected={...original,chapters:original.chapters.map(chapter=>({...chapter,screens:chapter.screens.map(screen=>'cardKind' in screen?screen:({...screen,overlays:screen.overlays.map(overlay=>overlay.id===noteId&&overlay.type==='text'?{...overlay,body}:overlay)}))}))};
+  expect(decodeDraft(new Uint8Array(state.draft[0].encoded_state))).toEqual(expected);expect(state.draft[0].projection).toEqual(expected);
+  const stable=(row:Record<string,any>,keys:string[])=>Object.fromEntries(Object.entries(row).filter(([key])=>!keys.includes(key)));
+  for(const key of ['content','draft','project'] as const)expect(state[key][0].revision).toBe(before[key][0].revision+writes);
+  for(const key of ['content','project'] as const)expect(stable(state[key][0],['revision','updated_at'])).toEqual(stable(before[key][0],['revision','updated_at']));
+  expect(stable(state.draft[0],['revision','encoded_state','projection'])).toEqual(stable(before.draft[0],['revision','encoded_state','projection']));
+  expect(state.history.slice(0,before.history.length)).toEqual(before.history);expect(state.audit.slice(0,before.audit.length)).toEqual(before.audit);
+  expect(state.history.length).toBe(before.history.length+writes);expect(state.audit.length).toBe(before.audit.length+writes);
+  const added=state.history.slice(before.history.length);
+  for(const row of added){const audit=state.audit.find((audit:any)=>audit.id===row.audit_event_id);expect(row.actor_id).toBe(owner.userId);expect(audit).toMatchObject({actor_id:owner.userId,operation:'content.draft.edited',target_id:s.id});expect(audit.summary.changes.textNoteBodies).toBe(1);expect(audit.summary.changes.bodies).toBe(0);expect(decodeDraft(new Uint8Array(row.encoded_state))).toEqual(row.projection);}
+  expect(added.at(-1)?.projection).toEqual(expected);
+  for(const key of ['media','publications','links'] as const)expect(state[key]).toEqual(before[key]);
+  const identity=(row:any)=>`${row.asset_id}:${row.reference_kind}:${row.reference_id}`;
+  expect(state.references.filter((row:any)=>before.references.some((old:any)=>identity(old)===identity(row)))).toEqual(before.references);
+  expect(state.references.filter((row:any)=>!before.references.some((old:any)=>identity(old)===identity(row))))
+    .toEqual(added.map((row:any)=>({asset_id:s.asset,project_id:project,reference_id:row.id,reference_kind:'history'})).sort((a:any,b:any)=>a.reference_id.localeCompare(b.reference_id)));
+  expect(await readFile(s.original)).toEqual(s.bytes);expect(await readFile(s.thumbnail)).toEqual(s.thumbnailBytes);return state;
+}
+async function selectRichBody(text:string,label:string){
+  await browser('wait','--fn',`(()=>{const body=document.querySelector('[role=dialog] [contenteditable=true][aria-label=\"Text note body\"]');return !!body&&body.checkVisibility()&&body.textContent===${JSON.stringify(text)}})()`);
+  const line=(await browser('snapshot','-i')).split('\n').find(row=>row.includes('textbox "Text note body"')),ref=line?.match(/ref=(e\d+)/)?.[1];if(!ref)throw Error('Actual rich body unavailable');
+  await browser('focus',`@${ref}`);await browser('press','Control+a');
+  const selected=await evaluate(`(()=>{const body=document.querySelector('[contenteditable=true][aria-label="Text note body"]'),selection=getSelection();return {text:selection.toString(),anchorInside:body.contains(selection.anchorNode),focusInside:body.contains(selection.focusNode),body:body.textContent}})()`);
+  await Bun.write(join(evidence,`${label}-selection.json`),JSON.stringify(selected,null,2));expect(selected).toEqual({text,anchorInside:true,focusInside:true,body:text});
+}
+
+native('six-theme Text note Link Apply Undo Redo remain usable at actual 200% browser zoom',async()=>{
+  let peer:ReturnType<typeof pointPeer>|undefined,seed:Awaited<ReturnType<typeof savedDemo>>|undefined,changedZoom=false,primaryFailure:unknown;
+  const appearances=[],transitions=[];
+  try{
+    const s=await savedDemo(181);seed=s;const initial=await pin(s.id),original=decodeDraft(new Uint8Array(initial.draft[0].encoded_state));if(original.kind!=='demo')throw Error('Expected rich Demo');
+    const note=original.chapters.flatMap(chapter=>chapter.screens.flatMap(screen=>screen.overlays)).find(overlay=>overlay.type==='text');if(note?.type!=='text')throw Error('Expected rich Note');
+    const publication=await request(`/api/contents/${s.id}/publication-operations/${crypto.randomUUID()}`,{generation:initial.draft[0].generation,revision:initial.draft[0].revision,draftDigest:createHash('sha256').update(JSON.stringify(original)).digest('hex')});expect(publication.status).toBe(200);
+    expect((await request(`/api/contents/${s.id}/link-operations/${crypto.randomUUID()}`,{publicationId:publication.data.operation.publication.id,name:'Original rich zoom180',slug:'original-rich-zoom180',expiresAt:null})).status).toBe(200);
+    const member=await fixture.signup('rich180-zoom-peer');
+    // Isolated membership setup precedes real Project admission and baseline.
+    await fixture.db`INSERT INTO organization_memberships(organization_id,user_id,role) VALUES(${org},${member.userId},'member')`;
+    expect((await request(`/api/projects/${project}/members`,{userId:member.userId})).status).toBe(200);expect((await fixture.request('/api/organizations/select',member.client,{organizationId:org})).status).toBe(200);
+    peer=pointPeer(member.client,s.id,initial.draft[0].generation);await peer.ready();const before=await pin(s.id),orgBefore=(await fixture.db`SELECT * FROM organizations WHERE id=${org}`)[0];
+    const visits=await fixture.db`SELECT * FROM demo_link_visits WHERE content_id=${s.id}`,events=await fixture.db`SELECT * FROM demo_link_events WHERE content_id=${s.id}`;
+    const overlays=peer.doc.getMap('draft').get('overlays') as Y.Map<Y.Map<unknown>>,nativeNote=overlays.get(note.id)!,nativeBody=nativeNote.get('body') as Y.XmlFragment,paragraph=nativeBody.get(0);
+    if(browserStarted)await browser('close');if(zoomProfile){await retireBrowserZoomProfile(zoomProfile,zoomIdentities,evidence,zoomReceiptLabel);await rm(zoomProfile,{recursive:true});}
+    activeSession=`ossie-demo-rich-zoom180-${crypto.randomUUID().slice(0,8)}`;zoomReceiptLabel='richZoom180';zoomProfile=await mkdtemp('/tmp/ossie-demo-rich-zoom180-profile-');
+    await browser('--profile',zoomProfile,'open',server.url.origin+'/__auth');zoomIdentities=await observeBrowserZoomProfile(zoomProfile,evidence,'richZoom180');await browser('set','viewport','1280','800');
+    const route=`/projects/${project}?view=demos&contentId=${s.id}&contentEdit=1`;await open(route);await browser('wait','--text','All changes saved');const baselineZoom=await measureBrowserZoom({browser,evaluate},evidence,'richZoom180-baseline100',1280);
+    expect(await pin(s.id)).toEqual(before);expect(decodeDraft(Y.encodeStateAsUpdate(peer.doc))).toEqual(original);
+    await setBrowserPageZoom({browser,evaluate},evidence,'richZoom180',200);changedZoom=true;
+    for(const [index,preset] of (['midnight-signal','atelier','quiet-current','confetti','citrus-field','ossie-pop'] as AppearancePresetId[]).entries()){
+      appearances.push(await appearance('internal',preset));await open(route);await browser('wait','--text','All changes saved');await fonts(preset,'internal');
+      const metrics=await measureBrowserZoom({browser,evaluate},evidence,`${preset}-rich180-editor`,640);expect(metrics.outerHeight).toBe(baselineZoom.outerHeight);
+      const themeBefore=await pin(s.id),prior=richNote(decodeDraft(new Uint8Array(themeBefore.draft[0].encoded_state)),note.id).body,text='Literal saved theme181 caption.';
+      await nativeZoomAction(`Select Text note: ${note.title}`,`${preset}-rich180-select-note`);await nativeZoomAction('Edit details',`${preset}-rich180-open-details`,true);await browser('wait','--fn',`(()=>{const body=document.querySelector('[role=dialog] [contenteditable=true][aria-label="Text note body"]');return !!body&&body.checkVisibility()&&body.textContent===${JSON.stringify(text)}})()`);
+      expect(await pin(s.id)).toEqual(themeBefore);expect(decodeDraft(Y.encodeStateAsUpdate(peer.doc))).toEqual(decodeDraft(new Uint8Array(themeBefore.draft[0].encoded_state)));expect(peer.diagnostics()).toEqual({status:'connected',synced:true,unsynced:false});expect(overlays.get(note.id)).toBe(nativeNote);expect(nativeNote.get('body')).toBe(nativeBody);expect(nativeBody.get(0)).toBe(paragraph);
+      await selectRichBody(text,`${preset}-rich180`);await nativeZoomAction('Link',`${preset}-rich180-toolbar-link`,false,'.document-body-toolbar');
+      const literal='javascript:alert(180)';await browser('find','label','Link address','fill',literal);await nativeZoomAction('Apply link',`${preset}-rich180-invalid-apply`,true,'[role=dialog]:has(#document-body-link)');
+      await browser('wait','--fn',`document.activeElement?.id==='document-body-link'&&document.getAnimations().every(animation=>!animation.pending&&animation.playState!=='running')`);
+      const invalid=await evaluate(richBodyLinkGeometry);await Bun.write(join(evidence,`${preset}-rich180-invalid.json`),JSON.stringify(invalid,null,2));await browser('screenshot',join(evidence,`${preset}-rich180-invalid.png`));
+      expect(await pin(s.id)).toEqual(themeBefore);expect(decodeDraft(Y.encodeStateAsUpdate(peer.doc))).toEqual(decodeDraft(new Uint8Array(themeBefore.draft[0].encoded_state)));expect(peer.diagnostics()).toEqual({status:'connected',synced:true,unsynced:false});expect(overlays.get(note.id)).toBe(nativeNote);expect(nativeNote.get('body')).toBe(nativeBody);expect(nativeBody.get(0)).toBe(paragraph);assertRichBodyLinkInvalid(invalid,literal);
+      const title=await evaluate(dialogTitleClearanceExpression(`document.getElementById('document-body-link').closest('[role=dialog]')`));await Bun.write(join(evidence,`${preset}-rich180-title.json`),JSON.stringify(title,null,2));assertDialogTitleClearance(title,'Add a link');
+      const href=`https://example.com/rich180/${preset}`;await browser('find','label','Link address','fill',href);
+      await nativeZoomAction('Apply link',`${preset}-rich180-valid-apply`,true,'[role=dialog]:has(#document-body-link)');
+      const body=richBodyWithLink(text,href),applied=await richTransition(s,note.id,before,index*3+1,body,peer);
+      await browser('wait','--fn',`!document.getElementById('document-body-link')`);await nativeZoomAction('Done editing',`${preset}-rich180-done`,true);
+      await nativeZoomAction('Undo',`${preset}-rich180-undo`);await richTransition(s,note.id,before,index*3+2,prior,peer);
+      await nativeZoomAction('Redo',`${preset}-rich180-redo`);const redone=await richTransition(s,note.id,before,index*3+3,body,peer);transitions.push({preset,href,revision:redone.draft[0].revision});
+      expect(nativeNote.get('body')).toBe(nativeBody);expect(nativeBody.get(0)).toBe(paragraph);
+      await nativeZoomAction('Preview Demo',`${preset}-rich180-preview`);await browser('wait','--text','Saved Draft preview');await measureBrowserZoom({browser,evaluate},evidence,`${preset}-rich180-preview`,640);
+      await browser('wait','--fn',`Array.from(document.querySelectorAll('.demo-preview-text-notes a')).some(anchor=>anchor.getAttribute('href')===${JSON.stringify(href)})`);
+      const anchor=await evaluate(`(()=>{const a=Array.from(document.querySelectorAll('.demo-preview-text-notes a')).find(a=>a.getAttribute('href')===${JSON.stringify(href)});return {href:a.getAttribute('href'),normalized:a.href,text:a.textContent,target:a.target,rel:a.rel}})()`);
+      await Bun.write(join(evidence,`${preset}-rich180-preview-anchor.json`),JSON.stringify(anchor,null,2));await browser('screenshot',join(evidence,`${preset}-rich180-preview.png`));expect(anchor).toEqual({href,normalized:href,text,target:'_blank',rel:'noopener noreferrer nofollow'});
+      await nativeZoomAction('Back to editor',`${preset}-rich180-back`,true);await browser('wait','--text','All changes saved');expect(await pin(s.id)).toEqual(redone);
+      await nativeZoomAction(`Select Text note: ${note.title}`,`${preset}-rich180-reopen-note`);await nativeZoomAction('Edit details',`${preset}-rich180-reopen-details`,true);await browser('wait','--fn',`(()=>{const body=document.querySelector('[role=dialog] [contenteditable=true][aria-label="Text note body"]');return !!body&&body.checkVisibility()&&body.textContent===${JSON.stringify(text)}})()`);expect(await pin(s.id)).toEqual(redone);
+      expect(nativeNote.get('body')).toBe(nativeBody);expect(nativeBody.get(0)).toBe(paragraph);await nativeZoomAction('Done editing',`${preset}-rich180-reopened-done`,true);
+      const old=await request('/api/public/links/theme149-organization/theme149-project/original-rich-zoom180');expect(old.status).toBe(200);expect(old.data.draft).toEqual(original);
+      expect(await fixture.db`SELECT * FROM demo_link_visits WHERE content_id=${s.id}`).toEqual(visits);expect(await fixture.db`SELECT * FROM demo_link_events WHERE content_id=${s.id}`).toEqual(events);
+    }
+    const organization=(await fixture.db`SELECT * FROM organizations WHERE id=${org}`)[0],keys=['internal_theme','internal_font_pair','internal_appearance_saved_at','internal_appearance_actor_id','internal_appearance_actor_name','appearance_revision'];
+    const stable=(row:Record<string,any>)=>Object.fromEntries(Object.entries(row).filter(([key])=>!keys.includes(key)));expect(stable(organization)).toEqual(stable(orgBefore));expect(Number(organization.appearance_revision)).toBe(Number(orgBefore.appearance_revision)+6);
+    const audits=await fixture.db`SELECT * FROM audit_events WHERE target_id=${org} AND operation='organization.appearance.changed' ORDER BY id`;for(const receipt of appearances)expect(audits.find((row:any)=>row.id===receipt.auditId)).toMatchObject({actor_id:owner.userId,organization_id:org});
+    await Bun.write(join(evidence,'proof-rich180-zoom.json'),JSON.stringify({contentId:s.id,assetId:s.asset,baselineZoom,appearances,transitions,expectedBodyTransitions:18,peer:peer.diagnostics(),scope:'Actual App/HTTP/SQL/Hocuspocus/Chrome Settings200; synthetic seed PNG; safe anchors inspected without external navigation; no painted-caption readability, touch/IME, capture permission or Crop claim'},null,2));
+  }catch(error){primaryFailure=error;if(seed)await Bun.write(join(evidence,'failure-rich180-zoom-state.json'),JSON.stringify({current:await pin(seed.id),peer:peer?.diagnostics(),canonical:peer?decodeDraft(Y.encodeStateAsUpdate(peer.doc)):null},null,2));await Bun.write(join(evidence,'failure-rich180-zoom-snapshot.txt'),await browser('snapshot','-i').catch(()=>'Unavailable'));await browser('screenshot',join(evidence,'failure-rich180-zoom.png'),'--full').catch(()=>{});throw error;
+  }finally{peer?.close();if(changedZoom){try{await browser('set','viewport','1280','800');await setBrowserPageZoom({browser,evaluate},evidence,'richZoom180',100);await open('/?tab=projects');await measureBrowserZoom({browser,evaluate},evidence,'richZoom180-restored100',1280);}catch(error){if(primaryFailure)throw new AggregateError([primaryFailure,error],'Rich-body assertion and browser restoration failed');throw error;}}}
+},600000);
