@@ -20,6 +20,8 @@ let owner: Awaited<ReturnType<typeof fixture.signup>>, emptyOwner: typeof owner;
 let org: string, emptyOrg: string, project: string, storage: string, evidence: string;
 let cookie = '', browserStarted = false;
 let delivery: { path: string; mode: 'hold' | 'fail'; hits: number; release: () => void; waiting: Promise<void> } | null = null;
+const collectionReadListeners = new Set<() => void>();
+const collectionReads: { query: string; total: number; names: string[] }[] = [];
 const operations: { id: string; organization: string; changed: boolean; auditId: string | null; revision: number }[] = [];
 
 async function browser(...args: string[]) {
@@ -83,6 +85,84 @@ async function reachable(name: string, label: string) {
   expect(value.name).toBe(name); expect(value.rect.width).toBeGreaterThanOrEqual(44); expect(value.rect.height).toBeGreaterThanOrEqual(44);
   expect(value.rect.top).toBeGreaterThanOrEqual(0); expect(value.rect.bottom).toBeLessThanOrEqual(Math.min(value.height, value.footer)); expect(value.hit).toBe(true);
 }
+async function focusFilter(name: string) {
+  const snapshot = await browser('snapshot', '-i');
+  const line = snapshot.split('\n').find(row => row.includes(`- combobox ${JSON.stringify(name)} [`));
+  const ref = line?.match(/ref=(e\d+)/)?.[1];
+  if (!ref) throw Error(`Native Project filter unavailable: ${name}`);
+  await browser('focus', `@${ref}`);
+}
+async function filterGeometry(preset: AppearancePresetId, width: number, state: string, expected: Record<string, string>) {
+  await fonts(preset);
+  const measured = await evaluate(`(() => {
+    const footer=document.querySelector('.workspace-compact-bottom')?.getBoundingClientRect();
+    return {width:innerWidth,overflow:document.documentElement.scrollWidth>innerWidth,
+      display:getComputedStyle(document.querySelector('.project-search-controls')).display,
+      tracks:getComputedStyle(document.querySelector('.project-search-controls')).gridTemplateColumns,
+      items:Array.from(document.querySelectorAll('.project-search-controls [role=combobox]')).map(button=>{
+        const value=button.querySelector('[data-slot=select-value]'),r=button.getBoundingClientRect(),v=value.getBoundingClientRect();
+        return {name:button.getAttribute('aria-labelledby')&&document.getElementById(button.getAttribute('aria-labelledby')).textContent,
+          text:value.textContent,client:value.clientWidth,scroll:value.scrollWidth,rect:r.toJSON(),valueRect:v.toJSON(),
+          focused:document.activeElement===button,footer:footer?.height>0?footer.top:innerHeight,
+          hit:document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('[role=combobox]')===button};})};})()`);
+  // Save the actual clipping diagnostic before the independent full-label oracle.
+  await Bun.write(join(evidence, `${preset}-${width}-filters-${state}.json`), JSON.stringify(measured, null, 2));
+  await browser('screenshot', join(evidence, `${preset}-${width}-filters-${state}.png`), '--full');
+  expect(measured.width).toBe(width); expect(measured.overflow).toBe(false);
+  for (const [name, text] of Object.entries(expected)) {
+    const item = measured.items.find((row: any) => row.name === name);
+    expect(item).toBeDefined(); expect(item.text).toBe(text); expect(item.scroll).toBeLessThanOrEqual(item.client);
+    expect(item.rect.width).toBeGreaterThanOrEqual(44); expect(item.rect.height).toBeGreaterThanOrEqual(44);
+    expect(item.valueRect.left).toBeGreaterThanOrEqual(item.rect.left); expect(item.valueRect.right).toBeLessThanOrEqual(item.rect.right);
+    if (item.focused) {
+      expect(item.rect.top).toBeGreaterThanOrEqual(0); expect(item.rect.bottom).toBeLessThanOrEqual(item.footer); expect(item.hit).toBe(true);
+    }
+  }
+  return measured;
+}
+async function chooseFilter(name: string, index: number, queryKey: string, value: string, total: number) {
+  const before = collectionReads.length;
+  const confirmed = () => collectionReads.slice(before).find(read => new URLSearchParams(read.query).get(queryKey) === value);
+  await focusFilter(name); await browser('press', 'Space');
+  await wait(`document.activeElement?.getAttribute('role')==='option'&&document.activeElement.getBoundingClientRect().height>0`);
+  await browser('press', 'Home');
+  for (let i = 0; i < index; i++) await browser('press', 'ArrowDown');
+  await browser('press', 'Enter');
+  // A same-count Sort result must come from the new real GET, not retained rows.
+  const read = await new Promise<(typeof collectionReads)[number]>((resolve, reject) => {
+    const timer = setTimeout(() => { collectionReadListeners.delete(check); reject(Error('Project filter GET did not settle')); }, 10_000);
+    const check = () => { const result = confirmed(); if (result) { clearTimeout(timer); collectionReadListeners.delete(check); resolve(result); } };
+    collectionReadListeners.add(check); check();
+  });
+  await wait(`new URL(location.href).searchParams.get(${JSON.stringify(queryKey)})===${JSON.stringify(value)}&&document.querySelector('.collection-result-status')?.textContent===${JSON.stringify(`${total} matching ${queryKey === 'status' && value === 'deleted' ? 'deleted ' : ''}Projects · ${total} on this page`)}`);
+  await wait(`document.activeElement?.getAttribute('aria-labelledby')===${JSON.stringify(`project-${queryKey}-label`)}&&document.activeElement.getAttribute('aria-expanded')==='false'`);
+  expect(new URLSearchParams(read.query).get(queryKey)).toBe(value); expect(read.total).toBe(total);
+  expect(read.names.length).toBe(total);
+}
+async function phoneFilters(preset: AppearancePresetId, width: number) {
+  await open(owner, '/?tab=projects', width); await wait(`document.querySelector('.collection-result-status')?.textContent==='2 matching Projects · 2 on this page'`);
+  await focusFilter('Status');
+  await filterGeometry(preset, width, 'active', { Status: 'Active Projects', Role: 'Any role', Sort: 'Recently updated' });
+  await browser('press', 'Space'); await wait(`!!document.querySelector('[role=option]')`); await browser('press', 'Escape');
+  await wait(`document.activeElement?.getAttribute('aria-expanded')==='false'&&document.activeElement?.getAttribute('aria-labelledby')==='project-status-label'`);
+  await chooseFilter('Status', 1, 'status', 'deleted', 0);
+  await filterGeometry(preset, width, 'deleted', { Status: 'Deleted Projects' });
+  await chooseFilter('Status', 0, 'status', 'active', 2);
+  await chooseFilter('Role', 1, 'role', 'owner', 2);
+  await filterGeometry(preset, width, 'owned', { Role: 'Owned by me' });
+  await chooseFilter('Role', 2, 'role', 'member', 0);
+  await filterGeometry(preset, width, 'shared', { Role: 'Shared with me', Sort: 'Recently updated' });
+  await chooseFilter('Role', 0, 'role', 'all', 2);
+  await chooseFilter('Sort', 1, 'sort', 'name', 2);
+  expect(collectionReads.at(-1)!.names).toEqual(['Other168 Project', 'Saved168 Project']);
+  await chooseFilter('Sort', 0, 'sort', 'updated', 2);
+  await filterGeometry(preset, width, 'restored', { Status: 'Active Projects', Role: 'Any role', Sort: 'Recently updated' });
+  await open(owner, '/?tab=home', width); await wait(`!!document.querySelector('.project-row')`);
+  await chooseFilter('Role', 2, 'role', 'member', 0);
+  await filterGeometry(preset, width, 'embedded', { Role: 'Shared with me', Sort: 'Recently updated' });
+  expect(await evaluate(`!!document.querySelector('#project-status-label')`)).toBe(false);
+  await chooseFilter('Role', 0, 'role', 'all', 2);
+}
 async function pin() {
   return {
     projects: await fixture.db`SELECT * FROM projects ORDER BY id`, contents: await fixture.db`SELECT * FROM contents ORDER BY id`, drafts: await fixture.db`SELECT * FROM content_drafts ORDER BY content_id`,
@@ -121,6 +201,11 @@ beforeAll(async () => {
     if (path.startsWith('/api/collaboration/')) return service.adapter.handleUpgrade(req, listener);
     if (path.startsWith('/api/')) {
       const response = await api(req), held = delivery;
+      if (req.method === 'GET' && path === `/api/organizations/${org}/projects` && response.status === 200) {
+        const data = await response.clone().json();
+        collectionReads.push({ query: new URL(req.url).search, total: data.total, names: data.items.map((item: { name: string }) => item.name) });
+        for (const notify of collectionReadListeners) notify();
+      }
       if (held && req.method === 'GET' && path === held.path) {
         held.hits++; expect(response.status).toBe(200);
         if (held.mode === 'fail') return Response.json({ error: 'Controlled collection delivery unavailable.' }, { status: 503 });
@@ -163,6 +248,14 @@ native('saved six-theme collections, loading/refusal and empty pages retain nati
         await click('Overview'); await wait(`!!document.querySelector('.organization-overview-recents')`);
         expect(await pin()).toEqual(baseline);
       }
+      for (const width of [320, 390]) { await phoneFilters(preset, width); expect(await pin()).toEqual(baseline); }
+    }
+    for (const width of [420, 421, 640, 1280]) {
+      await open(owner, '/?tab=projects', width); await wait(`!!document.querySelector('.project-row')`);
+      const geometry = await filterGeometry('ossie-pop', width, 'breakpoint', width === 420 ? { Status: 'Active Projects', Sort: 'Recently updated' } : {});
+      expect(geometry.display).toBe(width === 1280 ? 'flex' : 'grid');
+      if (width !== 1280) expect(geometry.tracks.split(' ').length).toBe(width <= 420 ? 1 : 2);
+      expect(await pin()).toEqual(baseline);
     }
     for (const preset of ['midnight-signal', 'ossie-pop'] as const) {
       await appearance(owner, org, preset); await appearance(emptyOwner, emptyOrg, preset);
@@ -209,7 +302,7 @@ native('saved six-theme collections, loading/refusal and empty pages retain nati
     expect(audits.length).toBe(operations.filter(op => op.changed).length);
     for (const op of operations.filter(op => op.changed)) expect(audits.find((row: any) => row.id === op.auditId)).toMatchObject({ actor_id: op.organization === org ? owner.userId : emptyOwner.userId, organization_id: op.organization, operation: 'organization.appearance.changed' });
     expect(await pin()).toEqual(baseline);
-    await Bun.write(join(evidence, 'proof.json'), JSON.stringify({ themes, widths, operations, mediaPublicationLinks: 'empty/no creation only', scope: 'built App collections; controlled loading/refusal; no all-surface or device claim' }, null, 2));
+    await Bun.write(join(evidence, 'proof.json'), JSON.stringify({ themes, widths, operations, collectionReads, filterWidths: [320,390,420,421,640,1280], mediaPublicationLinks: 'empty/no creation only', scope: 'built App collections; controlled loading/refusal; no all-surface or device claim' }, null, 2));
   } catch (error) {
     delivery?.release(); delivery = null;
     await Bun.write(join(evidence, 'failure-snapshot.txt'), await browser('snapshot', '-i').catch(() => 'Snapshot unavailable'));
