@@ -789,7 +789,7 @@ native('Project creation responses stay with their actual App and form owner', a
   const begin = async (width: number) => {
     await open(owner, '/?tab=home', width); await wait(`!!document.querySelector('.organization-overview-recents')`);
     await click('Projects'); await wait(`new URL(location.href).searchParams.get('tab')==='projects'&&!!document.querySelector('.project-row')`);
-    await click('Create Project'); await wait(`!!document.querySelector('[role=dialog] #create-project-name')`);
+    await click('New Project'); await wait(`!!document.querySelector('[role=dialog] #create-project-name')`);
   };
   const pendingLocked = async () => {
     expect(await evaluate(`(()=>{const dialog=document.querySelector('[role=dialog]');return {name:dialog.querySelector('#create-project-name').readOnly,cancel:Array.from(dialog.querySelectorAll('button')).find(node=>node.textContent.trim()==='Cancel').disabled,close:!!dialog.querySelector('[data-slot=dialog-close]')}})()`)).toEqual({name:true,cancel:true,close:false});
@@ -826,7 +826,7 @@ native('Project creation responses stay with their actual App and form owner', a
       await begin(width); await browser('find','label','Project URL slug','fill',`invalid182-${width}`);
       const invalidStart=projectCreationDelivery.records.length,invalid=projectCreationDelivery.control('POST','hold'); await formAction('Create Project',`creation182-${width}-invalid-submit`); await untilRecord(()=>invalid.entered,'actual422 held');
       const rejected=projectCreationDelivery.records[invalidStart]!;expect(projectCreationDelivery.records.slice(invalidStart)).toHaveLength(1);expect(rejected).toMatchObject({path:`/api/organizations/${org}/projects`,method:'POST',status:422,delivered:0,body:{name:'',slug:`invalid182-${width}`,description:''}});expect(rejected.body.operationId).toMatch(/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/); expect(rejected.data.fields.name).toBeTruthy(); expect(await completePin()).toEqual(baseline); await pendingLocked(); await back();
-      await click('Projects'); await wait(`new URL(location.href).searchParams.get('tab')==='projects'`); await click('Create Project'); await wait(`!!document.querySelector('[role=dialog] #create-project-name')`);
+      await click('Projects'); await wait(`new URL(location.href).searchParams.get('tab')==='projects'`); await click('New Project'); await wait(`!!document.querySelector('[role=dialog] #create-project-name')`);
       await browser('find','label','Project name','fill',`Fresh182 ${width}`); await browser('find','label','Project URL slug','fill',`fresh182-${width}`); await evaluate('globalThis.creation182Input=document.activeElement');
       const fresh=await captureOwner(`creation182-${width}-before-late422`); invalid.release(); projectCreationDelivery.release(); await settled();
       const retained=await captureOwner(`creation182-${width}-after-late422`); expect(retained).toEqual(fresh); expect(await evaluate('document.activeElement===globalThis.creation182Input')).toBe(true); expect(await completePin()).toEqual(baseline);

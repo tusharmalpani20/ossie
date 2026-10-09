@@ -11,6 +11,19 @@ retirement precedes reassignment, with distinct evidence labels. Root and an
 independent reviewer inspected the frozen848-line fixture and34-line transport
 helper. Focused Portal typecheck72117 exits0; this is preparation, not native proof.
 
+Required workspace check49176 exits0, with both builds and existing chunk-size
+advisories. Initial native41344 exits1/2 assertions before any Project POST: the
+fixture used the empty-state entry label Create Project instead of populated
+New Project. Root inspected actual failure render/AX in
+`/tmp/ossie-collection168-evidence-CNpjpB`; this is setup failure, not the intended
+lifetime RED. Correction is limited to the two populated entry clicks, retaining
+the submit label and all oracles. Positive15 browser identities retire to none;
+exact owned profile/storage and isolated schema are removed. Root independent
+read-only observer confirms main72/latest072, leases0, collection schemas0 and
+both paths absent. Production remains unchanged; native lifetime proof is pending.
+The two entry labels are corrected; focused Portal typecheck88072 exits0. Submit
+labels and lifetime, focus and SQL assertions remain unchanged.
+
 ## Purpose and contract
 
 Retire a Project creation response when its actual App/form owner disappears or
