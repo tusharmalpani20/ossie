@@ -320,6 +320,33 @@ The distinct confirmed-absence path retains the old proposal with an error and c
 re-enable Save despite its instruction to review current values first. Fresh review
 for that branch and actual recovery acceptance remain the next checkpoint.
 
+## Recovery review guard checkpoint in progress
+
+Confirmed absence (exact actor/UUID GET returns no receipt) and terminal source
+conflict must retain the candidate while requiring explicit fresh review before
+another Apply/Save. A rendered React operation summary can lag the room controller;
+use a copied live status from the current eligible room when classifying the result.
+A missing/denied/stale room yields no live status. Retained-generation rendered
+pending/unknown values may only keep work blocked; their conflict is not authority
+for a current room. Existing actor/route/generation/document-identity binding and
+owner sequence checks remain required before handling the terminal result.
+
+Latch local reviewRequired until a matching explicit reviewCurrent succeeds. Keep
+it across Edit, Dismiss, loading and failed fresh reads; preserve candidate/fields.
+A successful fresh read returns to review and still requires Apply before Save.
+Use truthful fresh-review wording instead of claiming that a Screen changed when
+an absent receipt alone caused the requirement. No request protocol, permission,
+retention, original attempt promise or GET-only Check behavior changes.
+
+Focused owner RED fails at the missing latch (0pass/1fail/4 assertions), and the
+real controller/actions/owner integration RED fails at the same behavioral boundary
+(0pass/1fail/10 assertions) after one lost-response POST and exact GET absence while
+the rendered conflict stays false. The actual live getter suite passes8/35.
+Logs: `/tmp/ossie-demo-crop183-recovery-owner-red.log`,
+`/tmp/ossie-demo-crop183-recovery-integration-red.log`,
+`/tmp/ossie-demo-crop183-recovery-live-getter.log`.
+Implementation, final checks and actual-App recovery acceptance are still pending.
+
 ## Contract
 
 Connect the existing protected Crop review, semantic Save/Clear operation and
