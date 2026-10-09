@@ -230,6 +230,10 @@ Required workspace checks pass. Further landscape actual-App checks verify
 stale-peer explicit review, real failed-original Retry, and same-UUID committed
 or absent response recovery with qualified injected transport failures. Retirement
 and wider theme/zoom/touch coverage remain required. Private source-plane
-stage/player presentation is implemented, but cropped immutable publication and
-public-Link reading still deliberately refuse Crop until their full verification
-checkpoint. No deployed or remote-pushed behavior is claimed.
+stage/player presentation, valid cropped immutable publication and private/public
+reading are implemented and verified locally. Shared readiness rejects only crops
+that cannot produce the bounded display projection, while preserving exact Guide
+and navigation repair requirements. Mounted public iframe acceptance verifies
+literal clipping and keyboard Finish; the narrow240px iframe needs normal scroll.
+Actual-App corrected-Guide Publish remains a separate pending check. No deployed
+or remote-pushed behavior is claimed.
