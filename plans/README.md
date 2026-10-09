@@ -1,5 +1,12 @@
 # Plans
 
+[Plan167](167-fresh-source-cold-start.md) composes the exact fresh installation
+with cold startup, all73 migrations and normal HTTP account/Organization isolation.
+Actual1/26,037, standalone166 regression1/23,568 and final check10659 pass, with
+source/generated conservation and exact independent cleanup/main72/lease0.
+This closes the installation/startup composition gap; full release, installed
+capture, Crop and broader design/device acceptance remain. All commits are local.
+
 [Plan166](166-fresh-source-dependency-install.md) verifies fresh source copying,
 empty-cache frozen installation of206 packages, native Sharp pixels and both
 application builds on Linux x64/Bun1.4.0. Root rechecks all1,051 source digests;

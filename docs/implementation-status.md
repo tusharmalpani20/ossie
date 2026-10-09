@@ -1,5 +1,16 @@
 # Implemented behavior
 
+[Slice167](../plans/167-fresh-source-cold-start.md) verifies the exact fresh
+Linux x64/Bun1.4.0 install/build through actual cold startup against an empty
+dedicated database. All73 migrations,51 served Portal resource byte/MIME receipts,
+normal HTTP account/Organization creation and reciprocal Organization isolation
+pass1/26,037. Extracted standalone166 regression passes1/23,568; counts largely
+repeat file guards. Final original check10659 and exact independent cleanup pass;
+main remains72/latest072 with zero leases. This closes the fresh-install/startup
+composition gap, not browser/native-extension/TLS or supported release acceptance.
+The provisioned158 default was reviewed but not rerun. Local commits
+`023a6f3d`/`960e0d31` add test infrastructure only; whole-goal work continues.
+
 [Slice166](../plans/166-fresh-source-dependency-install.md) verifies a fresh
 Linux x64/Bun1.4.0 source install/build with an empty private cache and206 locked
 packages, native Sharp pixel checks, four copied workspace typechecks and both

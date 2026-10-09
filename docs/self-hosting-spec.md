@@ -94,6 +94,17 @@ PDF additionally requires an operator-installed Chromium executable, selected by
 
 ## First start and upgrades
 
+[Plan167](../plans/167-fresh-source-cold-start.md) composes the fresh installation
+below with actual startup of that exact workspace against an empty dedicated
+database. All73 migrations, actual generated Portal resource bytes/MIME, normal
+HTTP signup/Organization creation and reciprocal Organization isolation pass.
+Post-start source/generated conservation, owned process/listener/SQL retirement
+and independent database/root cleanup pass; the main database remains72. The
+extracted standalone install regression and final original workspace check pass.
+This closes the fresh-install-to-startup gap on current Linux x64/Bun1.4.0 with
+development HTTP. It does not establish clean OS provisioning, production TLS,
+browser forms, complete tenant authorization, native extension or supported release.
+
 [Plan166](../plans/166-fresh-source-dependency-install.md) independently verifies
 fresh dependency installation and build on Linux x64/Bun1.4.0: an allowlisted
 source copy with no dependencies/prebuilds and an empty private cache installs206
