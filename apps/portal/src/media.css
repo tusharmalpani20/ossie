@@ -90,12 +90,15 @@
   display: grid;
   grid-template-columns: 190px minmax(0, 1fr);
   gap: 20px;
-  border: 2px solid var(--border);
+  border: var(--border-width) solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
   box-shadow: var(--shadow);
   padding: 12px;
   margin-bottom: 14px;
+}
+.media-card .project-name {
+  min-height: 44px;
 }
 .media-card p {
   font-size: 13px;
@@ -117,7 +120,7 @@
 }
 .media-state {
   padding: 36px 24px;
-  border: 2px solid var(--border);
+  border: var(--border-width) solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
   background: var(--surface);
@@ -201,7 +204,8 @@
   border-radius: var(--radius);
 }
 .media-download {
-  border: 2px solid var(--border);
+  min-height: 44px;
+  border: var(--border-width) solid var(--border);
   border-radius: var(--radius);
   background: var(--secondary-background);
   padding: 10px 14px;
