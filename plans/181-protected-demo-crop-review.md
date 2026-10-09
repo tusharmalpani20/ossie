@@ -18,6 +18,17 @@ schemas. Independent read-only observers confirm main72/latest072, leases0 and n
 Crop schemas. Corrected-source typecheck and required check54778 pass; native
 acceptance remains pending. This is a fixture correction, not a product regression.
 
+Corrected native execution reproduced a narrow focused-action defect: Update
+candidate's bottom edge was covered by the fixed footer (run57717,264 assertions).
+The owning scroll area now has8px native scroll padding (`18ca9b0a`); required
+check59386 passes. The unchanged strict rerun95848 verifies both-width candidate,
+local history, full validation-field exposure and Cancel with conserved saved data.
+Root inspected actual renders and five-point action hits. That entire case still
+fails (0 pass/1 fail,357 assertions): the later image-failure heading never appeared
+after prior healthy image loads. The fixture will exercise refusal on its genuine
+first image load and retain request diagnostics; no edited-candidate outage is
+claimed. Exact owned cleanup and independent main72/lease0/schema0 checks pass.
+
 Demo Crop remains the principal unfinished feature. The existing review Dialog and
 read-only controller are implemented, but the saved App entry, coherent mixed
 Overlay presentation/player and Publish admission remain incomplete. Rectangle
