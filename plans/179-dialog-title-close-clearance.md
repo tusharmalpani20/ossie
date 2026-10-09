@@ -118,3 +118,25 @@ main72/latest072, leases0, schemas0 and storagek2Yn0t absent. Owner reports the
 owned profile retired to remaining[] and absent. Corrected Portal typecheck85664
 exits0. A bounded read-only native scroll settlement check is being source-reviewed
 before the next attempt; strict44px/full-bounds/five-hit assertions remain.
+
+## Intended character/Close RED
+
+The reviewed read-only settlement check samples actual native motion followed by
+two stable animation frames, with a real1s deadline and cancellation. It preserves
+focus, maximum four native arrows and the strict final geometry/hits. Portal
+typecheck56853 exits0; no production changes precede this run.
+
+Native87025 exits1 after1,515 assertions/32.44s at the intended overlap assertion.
+Atelier actual200%,320×568CSS has r/e/d character boxes at y164.5..191.5 intersecting
+Close x267..311/y151..195. Their x ranges are263.078..273.953,
+273.945..285.547 and285.539..299.266. Root inspected the actual JSON and PNG in
+`/tmp/ossie-demo-theme149-evidence-VrOTEO`; the end of captured visibly meets ×.
+Close44×44/all five hits and preceding SQL/peer/full-field checks pass. Midnight
+390/320 and Atelier390 have no overlap; this RED does not imply all themes failed.
+
+Finally restores measured1280×800/DPR1/scale1/100% with no horizontal overflow.
+Root reviewed the exact read-only field-red observer source/receipt: main72/
+latest072, leases0, schemas0 and storageoxEAKS absent. Positive15 profile identities
+retire to remaining[] and the profile is absent. Runtime is closed. Proceed with
+the minimal shared conditional margin correction and direct/Header/noClose/current
+caller-padding cases; GREEN and required workspace checks remain to be run.

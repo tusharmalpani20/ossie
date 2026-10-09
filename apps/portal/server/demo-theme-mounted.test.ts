@@ -345,15 +345,28 @@ async function nativeZoomAction(name: string, label: string, tabs = false, scope
     if (!ref) throw Error(`Native editor action unavailable: ${name}`); await browser('focus', `@${ref}`);
   }
   const exposure = await evaluate(`(() => {const b=document.activeElement,r=b.getBoundingClientRect();const footer=document.querySelector('.workspace-compact-bottom')?.getBoundingClientRect();const ancestors=[];for(let node=b.parentElement;node;node=node.parentElement){const style=getComputedStyle(node);ancestors.push({tag:node.tagName,className:node.className,overflowY:style.overflowY,scrollBehavior:style.scrollBehavior,scrollTop:node.scrollTop,clientHeight:node.clientHeight,scrollHeight:node.scrollHeight,rect:node.getBoundingClientRect().toJSON()});}return {name:b.getAttribute('aria-label')||b.textContent.trim(),modal:!!b.closest('[role=dialog]'),rect:r.toJSON(),scrollY,windowMaxScroll:document.scrollingElement.scrollHeight-innerHeight,ancestors,viewport:{width:innerWidth,height:innerHeight},limit:Math.min(innerHeight,footer?.height>0?footer.top:innerHeight)}})()`);
-  let scrolls = 0, after = exposure;
+  let scrolls = 0, after = exposure; const settlements=[];
   // Native vertical scrolling is allowed at 200%; retain the strict full-target
   // oracle after native/protocol focus exposes a fractional clipped edge.
   while (!after.modal && (after.rect.top < 0 || after.rect.bottom > after.limit) && scrolls < 4) {
-    expect(after.name).toBe(name); await browser('press', after.rect.top < 0 ? 'ArrowUp' : 'ArrowDown'); scrolls++;
+    expect(after.name).toBe(name); const beforeKey=after;
+    await browser('press', after.rect.top < 0 ? 'ArrowUp' : 'ArrowDown'); scrolls++;
+    // Native keyboard scrolling can continue after the protocol key dispatch.
+    // Observe motion and two stable frames; the deadline is diagnostic only,
+    // and the full target oracle below still decides whether exposure succeeded.
+    const settlement=await evaluate(`new Promise(resolve=>{const before=${JSON.stringify(beforeKey)},node=document.activeElement;let frame,timer,prior,moved=false,stable=0,frames=0;
+      const initial=JSON.stringify({top:before.rect.top,bottom:before.rect.bottom,scroll:before.ancestors.map(owner=>owner.scrollTop)});
+      const finish=(timedOut,focusLost=false)=>{clearTimeout(timer);cancelAnimationFrame(frame);resolve({timedOut,focusLost,moved,stable,frames});};
+      const sample=()=>{if(!node.isConnected||document.activeElement!==node||(node.getAttribute('aria-label')||node.textContent.trim())!==before.name){finish(false,true);return;}
+        const rect=node.getBoundingClientRect(),scroll=[];for(let owner=node.parentElement;owner;owner=owner.parentElement)scroll.push(owner.scrollTop);
+        const current=JSON.stringify({top:rect.top,bottom:rect.bottom,scroll});frames++;moved=moved||current!==initial;stable=moved&&current===prior?stable+1:0;prior=current;
+        if(moved&&stable>=2){finish(false);return;}frame=requestAnimationFrame(sample);};
+      timer=setTimeout(()=>finish(true),1000);frame=requestAnimationFrame(sample);})`);
+    settlements.push(settlement);expect(settlement.focusLost).toBe(false);
     after = await evaluate(`(() => {const b=document.activeElement,r=b.getBoundingClientRect();const footer=document.querySelector('.workspace-compact-bottom')?.getBoundingClientRect();const ancestors=[];for(let node=b.parentElement;node;node=node.parentElement){const style=getComputedStyle(node);ancestors.push({tag:node.tagName,className:node.className,overflowY:style.overflowY,scrollBehavior:style.scrollBehavior,scrollTop:node.scrollTop,clientHeight:node.clientHeight,scrollHeight:node.scrollHeight,rect:node.getBoundingClientRect().toJSON()});}return {name:b.getAttribute('aria-label')||b.textContent.trim(),modal:!!b.closest('[role=dialog]'),rect:r.toJSON(),scrollY,windowMaxScroll:document.scrollingElement.scrollHeight-innerHeight,ancestors,viewport:{width:innerWidth,height:innerHeight},limit:Math.min(innerHeight,footer?.height>0?footer.top:innerHeight)}})()`);
     expect(after.name).toBe(name);
   }
-  await Bun.write(join(evidence, `${label}-native-scroll.json`), JSON.stringify({ before: exposure, after, scrolls }, null, 2));
+  await Bun.write(join(evidence, `${label}-native-scroll.json`), JSON.stringify({ before: exposure, after, scrolls, settlements }, null, 2));
   await focusedZoomAction(name, label); await browser('press', 'Enter');
 }
 
@@ -480,7 +493,7 @@ async function narrowCoordinateAlignment(s: Awaited<ReturnType<typeof savedDemo>
     await browser('screenshot',join(evidence,`${preset}-zoom179-${width}-title-clearance.png`));
     // The preceding SQL/peer pins and field oracle remain intact; this adds a
     // separate title-glyph/Close regression using the literal saved Guide title.
-    assertDialogTitleClearance(clearance,guide.title);
+    assertDialogTitleClearance(clearance,`Guide: ${guide.title}`);
     const fields=await evaluate(`['x','y'].map(field=>{const node=document.getElementById('demo-guide-'+field),name=node.labels[0];return {field,label:name.textContent,input:node.getBoundingClientRect().toJSON(),labelRect:name.getBoundingClientRect().toJSON()}})`);
     await Bun.write(join(evidence,`${preset}-zoom178-${width}-alignment.json`),JSON.stringify({metrics,fields},null,2));
     expect(fields[0].input.top).toBe(fields[1].input.top);expect(fields[0].labelRect.top).toBe(fields[1].labelRect.top);
@@ -496,6 +509,7 @@ async function narrowCoordinateAlignment(s: Awaited<ReturnType<typeof savedDemo>
 
 native('six-theme Demo Guide point Apply Undo Redo remain usable at actual 200% browser zoom', async () => {
   let peer: ReturnType<typeof pointPeer> | undefined, changedZoom = false, seed: Awaited<ReturnType<typeof savedDemo>> | undefined;
+  let primaryFailure: unknown;
   const appearances = [], transitions = [];
   try {
     const s = await savedDemo(177); seed = s;
@@ -553,7 +567,11 @@ native('six-theme Demo Guide point Apply Undo Redo remain usable at actual 200% 
     for(const receipt of appearances)expect(audits.find((row:any)=>row.id===receipt.auditId)).toMatchObject({actor_id:owner.userId,organization_id:org});
     await Bun.write(join(evidence,'proof177.json'),JSON.stringify({contentId:s.id,assetId:s.asset,baselineZoom,appearances,transitions,expectedAuthorTransitions:18,peer:peer.diagnostics(),scope:'Actual App/HTTP/SQL/Hocuspocus/Settings200%; synthetic seed screenshots; no public browser navigation, capture permissions, Crop, touch or IME'},null,2));
   }catch(error){
+    primaryFailure=error;
     if(seed)await Bun.write(join(evidence,'failure177-state.json'),JSON.stringify({current:await pin(seed.id),peer:peer?.diagnostics(),peerCanonical:peer?decodeDraft(Y.encodeStateAsUpdate(peer.doc)):null},null,2));
     await Bun.write(join(evidence,'failure177-snapshot.txt'),await browser('snapshot','-i').catch(()=>'Unavailable'));await browser('screenshot',join(evidence,'failure177.png'),'--full').catch(()=>{});throw error;
-  }finally{peer?.close();if(changedZoom){await setBrowserPageZoom({browser,evaluate},evidence,'zoom177',100);await open('/?tab=projects');await measureBrowserZoom({browser,evaluate},evidence,'zoom177-restored100',1280);}}
+  }finally{peer?.close();if(changedZoom){try{
+    await browser('set','viewport','1280','800');
+    await setBrowserPageZoom({browser,evaluate},evidence,'zoom177',100);await open('/?tab=projects');await measureBrowserZoom({browser,evaluate},evidence,'zoom177-restored100',1280);
+  }catch(error){if(primaryFailure)throw new AggregateError([primaryFailure,error],'Demo native assertion and browser restoration failed');throw error;}}}
 },600000);
