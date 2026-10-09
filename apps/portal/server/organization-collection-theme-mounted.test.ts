@@ -831,7 +831,11 @@ native('Project creation responses stay with their actual App and form owner', a
       const fresh=await captureOwner(`creation182-${width}-before-late422`); invalid.release(); projectCreationDelivery.release(); await settled();
       const retained=await captureOwner(`creation182-${width}-after-late422`); expect(retained).toEqual(fresh); expect(await evaluate('document.activeElement===globalThis.creation182Input')).toBe(true); expect(await completePin()).toEqual(baseline);
       // The replacement form's own live validation still focuses its first invalid field.
-      await browser('find','label','Project name','fill',''); await formAction('Create Project',`creation182-${width}-live-invalid`); await wait(`document.querySelector('#create-project-name')?.getAttribute('aria-invalid')==='true'&&document.activeElement.id==='create-project-name'`);
+      const nameRow=(await browser('snapshot','-i')).split('\n').find(row=>row.includes('textbox "Project name" [')),nameRef=nameRow?.match(/ref=(e\d+)/)?.[1];
+      if(!nameRef)throw Error('Replacement Project name input unavailable');await browser('focus',`@${nameRef}`);await browser('press','Control+a');await browser('press','Backspace');
+      expect(await evaluate(`({name:document.querySelector('#create-project-name').value,slug:document.querySelector('#create-project-slug').value})`)).toEqual({name:'',slug:`fresh182-${width}`});expect(await completePin()).toEqual(baseline);
+      const liveInvalidStart=projectCreationDelivery.records.length;await formAction('Create Project',`creation182-${width}-live-invalid`); await wait(`document.querySelector('#create-project-name')?.getAttribute('aria-invalid')==='true'&&document.activeElement.id==='create-project-name'`);
+      expect(projectCreationDelivery.records.slice(liveInvalidStart)).toHaveLength(1);expect(projectCreationDelivery.records[liveInvalidStart]).toMatchObject({path:`/api/organizations/${org}/projects`,method:'POST',status:422,delivered:422,body:{name:'',slug:`fresh182-${width}`,description:''}});
       expect(await evaluate('document.querySelector("#create-project-slug").value')).toBe(`fresh182-${width}`); expect(await completePin()).toEqual(baseline); await captureOwner(`creation182-${width}-live-invalid`); await formAction('Cancel',`creation182-${width}-cancel`); await wait(`!document.querySelector('[role=dialog]')`);
 
       await begin(width); await browser('find','label','Project name','fill',`Unknown182 ${width}`);

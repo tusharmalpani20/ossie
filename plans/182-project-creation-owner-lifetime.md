@@ -61,6 +61,21 @@ Portal typecheck80658 exits0. This supersedes the preceding unimplemented-fix
 checkpoint; final built-App GREEN, remaining422/narrow/Check journeys and affected
 API regression are pending. No schema or server policy changes are made.
 
+Required production check16327 exits0. Native76280 exits1/78 assertions: desktop
+late201 and late422 retirement comparisons pass, but the browser tool's empty
+fill leaves the replacement name intact. Live-invalid setup therefore submits a
+valid proposal and genuinely creates an unintended fixture Project before the
+invalid-field wait times out. Root inspects the actual records/render and equal
+before/after retirement states in
+`/tmp/ossie-collection168-evidence-c0vTpw`; this is partial guard evidence, not
+full GREEN or zero-write validation proof. Exact15-identity retirement and owner/
+root read-only cleanup observers pass main72/latest072, leases0, schemas0 and
+profile/storage absence. The fixture now clears by native focus/Control+a/
+Backspace and asserts empty name, retained slug and unchanged SQL before submit,
+then exact422 afterward. Root reviews that correction; typecheck38272 exits0.
+These new oracles still require runtime execution. Reuse unchanged16327 App
+artifacts for rerun; final required workspace check follows the complete fixture.
+
 ## Purpose and contract
 
 Retire a Project creation response when its actual App/form owner disappears or
