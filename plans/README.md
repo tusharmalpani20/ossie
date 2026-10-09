@@ -1,5 +1,12 @@
 # Plans
 
+[Plan173](173-media-theme-panels.md) locally verifies populated Media cards,
+detail/download and empty panels across all six themes1280/320 with a real upload.
+Native1/895, exact protected HTTP bytes/access, required check and owned cleanup
+pass; filename/Download targets retain44px. Earlier collection/settings passes
+remain separate. Full design/device/contrast, Crop, installed capture and release
+acceptance remain; the complete goal stays active and commits remain local.
+
 [Plan172](172-project-role-badge-contrast.md) corrects Midnight role text using
 existing semantic foregrounds (`eb011365`). Native2/4,743 verifies48 actual opaque
 badges across six themes desktop/320px with minimum7.94:1, preserving previous

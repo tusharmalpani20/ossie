@@ -1,5 +1,13 @@
 # Implemented behavior
 
+[Slice173](../plans/173-media-theme-panels.md) themes Media cards/state panels and
+the explicit Download anchor, correcting the observed32px filename action and
+retaining44px Download targets. Actual six-theme1280/320 populated/detail/empty,
+native focus/retry and protected original HTTP acceptance passes1/895; earlier
+collection/management cases passed separately. Exact media bytes/metadata and
+tenant access are conserved; required check and owned cleanup pass. Native disk
+downloads, full design/device/contrast, Crop and release acceptance remain.
+
 [Slice172](../plans/172-project-role-badge-contrast.md) fixes Midnight settings
 role text from1.47:1 to11.34:1 through two shared CSS foreground declarations
 (`eb011365`), preserving the Organization-heading secondary-ground treatment.

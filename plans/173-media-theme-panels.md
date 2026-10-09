@@ -1,6 +1,7 @@
 # 173 — Media Library theme panels and original download
 
-Status: planned; no new acceptance claim yet.
+Status: locally implemented; native acceptance and required workspace check pass.
+No deployment or full application acceptance claim.
 
 ## Purpose and boundaries
 
@@ -51,6 +52,50 @@ Keep the strict44px assertion and add a scoped Media card action minimum height
 alongside the border changes. An earlier upload setup assertion normalized SQL
 BIGINT bytes from a string; it was a fixture error, not a UI failure. Both runs
 retired their isolated resources before further implementation.
+
+## Verified local evidence
+
+Production `f23617fe` changes three decorative borders and adds44px minimum
+heights to the Media filename and Download actions. Fixture `c58591c6` adds the
+later real-upload case; earlier empty-media baselines remain unchanged. Actual
+Doop review also covered empty ZBv_P1wJ7h/cUWBgCLlpG and failure
+w0aRjw7SJ6/VQH42xdKeT desktop/narrow frames. No frames were edited.
+
+Intended native border RED21448 confirms both Midnight card/download2px against
+the independent1px oracle,59 assertions. Raw Download was45px tall and would
+shrink to43px without the new minimum. Evidence4fIAY5 retains raw JSON/PNG.
+The first final run25779 separately passed collection175.68s and management
+45.02s; Media then stopped on a fixture error applying a background footer bound
+to a modal target. Actual target44px/centre hit/viewport bounds were valid.
+The corrected modal-specific helper requires viewport bounds and centre plus
+four edge hits; ordinary page footer guards remain unchanged.
+
+Affected native22975 exits0,1 pass/895 assertions/50.94s file time. Evidence:
+`/tmp/ossie-collection168-evidence-GtsQa0/`, log
+`/tmp/ossie-media173-green-focused.log`. This is separate from the two prior
+passes, not an aggregate three-case pass claim. All six saved themes at1280/320
+verify Library/detail/empty widths, real image decoding,44px actions, exact
+Escape return, retained1px insets and2px dashed upload affordance. Selected
+Midnight/Pop list/detail loading,503 refusal and Retry retain source state.
+
+The real248-byte80×48 PNG upload creates exactly one asset/upload receipt/Audit
+and increments its Project once. Original bytes and80×48 WebP thumbnail remain
+unchanged with metadata/references/content/history/copies/link/event records.
+Authorized HTTP Download checks exact bytes, MIME, attachment disposition and
+security headers; anonymous401 and other-Organization404 preserve scope.
+Only accounted appearance changes occur afterward. Root independently reviewed
+36 geometry JSONs,12 Download centre/edge proofs,12 dismissal proofs and actual
+representative images across all six themes against the inspected Doop family.
+
+Portal typechecks and build pass; existing Vite chunk advisory only. Exact final
+schema37a4c0fc1e5c440c80b0174274f5aa9e/storageJb2rm1/browser2dbb51f4 were retired.
+`/tmp/ossie-media173-observer-final.json` independently reports main72/latest072,
+zero leases/no owned schemas and absent owned storage. The unrelated shared test
+changes remain untouched. Remote permission limits persist; commits are local.
+
+Final original `bun run check`37337 exits0, log
+`/tmp/ossie-media173-final-check.log`; all workspace typechecks and both builds
+pass with existing Vite chunk advisories only. No additional runtime was started.
 
 No claim of full Media workflows, all themes' contrast, device/zoom/touch coverage,
 redacted derivative download, native filesystem download, or complete application

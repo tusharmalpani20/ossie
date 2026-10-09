@@ -73,6 +73,13 @@ Organization-heading secondary-ground pair.48 computed opaque badge samples
 across all six themes1280/320 exceed4.5:1; Midnight settings improves from1.47:1
 to11.34:1. This is bounded badge acceptance, not complete theme contrast proof.
 
+[Slice173](../plans/173-media-theme-panels.md) extends shared decorative widths
+to Media cards, states and the explicit Download anchor. Real uploaded image
+acceptance across six saved themes1280/320 conserves protected original/thumbnail
+bytes and metadata, with44px actions and exact focus return. Thin1px insets and
+the2px dashed upload boundary keep their separate purpose. Complete contrast,
+all-device and all-surface design acceptance remain separate.
+
 Theme select UI has separate Internal app and Publication controls, each showing six named preview cards with sample heading, Button, field, color chips, and empty-state SVG. It offers representative portal/editor/extension and public reader/embed previews, two saved-current labels, unsaved change status, Save/Cancel, and a permission state for non-Admins. Admin chooses a curated display/body pair from the six preset families for each choice; unrestricted arbitrary font mixing/upload is later work. The ten preset font packages are installed and self-hosted through Fontsource; their typefaces use OFL licenses in the package metadata. Keep the license notices in distributed builds. Organization selection and atomic persistence are implemented locally in [slice080](../plans/080-organization-appearance.md), including separate choices, fresh authorization, exact recovery and bounded browser checks. That plan records remaining all-surface/theme/accessibility limits; no deployment or complete visual acceptance is claimed.
 
 Portal and extension builds retain the installed font notices unchanged under `dist/font-licenses/`, using one shared build hook and a package index. [Slice090](../plans/090-font-notices.md) records exact output verification and its distribution/deployment limits.
