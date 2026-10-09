@@ -16,7 +16,7 @@ import { LocalAwarenessProvider } from '../src/local-awareness-provider';
 import { runFreshSourceProcess } from './fresh-source-process';
 import { observeBrowserZoomProfile, retireBrowserZoomProfile, setBrowserPageZoom, measureBrowserZoom, type BrowserProcessIdentity } from './browser-zoom-fixture';
 import { assertDialogTitleClearance, dialogTitleClearanceExpression } from './dialog-title-clearance-fixture';
-import { croppedStageSeed, cropStagePattern, stageCrop183, cropStageGeometryExpression } from './demo-crop-stage-fixture';
+import { croppedStageSeed, cropStagePattern, stageCrop183, cropStageGeometryExpression, cropStageFocusExpression } from './demo-crop-stage-fixture';
 import { assertRichBodyLinkInvalid, richBodyLinkGeometry, richBodyWithLink } from './rich-body-link-fixture';
 
 // Actual built App + authenticated HTTP/SQL/collaboration. Appearance writes
@@ -751,6 +751,7 @@ native('six-theme Text note Link Apply Undo Redo remain usable at actual 200% br
 
 native('actual App cropped Screen keeps its source plane, clipped rectangles and keyboard link geometry',async()=>{
   let seedId:string|undefined,peer:ReturnType<typeof pointPeer>|undefined;
+  let hiddenLinkChecks=0,restoredLinkChecks=0;
   try {
     if(browserStarted)await browser('close');
     if(zoomProfile){await retireBrowserZoomProfile(zoomProfile,zoomIdentities,evidence,zoomReceiptLabel);await rm(zoomProfile,{recursive:true});zoomProfile=null;zoomIdentities=[];}
@@ -772,7 +773,9 @@ native('actual App cropped Screen keeps its source plane, clipped rectangles and
         const geometry=await capture('fit');
         // Expectations derive from the literal source/crop, never the production projection helper.
         expect(geometry.natural).toEqual({width:sourceWidth,height:sourceHeight});expect(geometry.pageOverflow).toBe(false);expect(geometry.clip).toEqual({x:'clip',y:'clip'});
-        expect(geometry.viewport.width/geometry.viewport.height).toBeCloseTo(sourceWidth*stageCrop183.width/(sourceHeight*stageCrop183.height),5);
+        // Chromium lays out CSS dimensions in 1/64px units; compare the literal
+        // expected height within one unit rather than amplify rounding as a ratio.
+        expect(Math.abs(geometry.viewport.height-geometry.viewport.width*sourceHeight*stageCrop183.height/(sourceWidth*stageCrop183.width))).toBeLessThanOrEqual(1/64);
         expect(geometry.image.width).toBeCloseTo(geometry.viewport.width/stageCrop183.width,1);expect(geometry.image.height).toBeCloseTo(geometry.viewport.height/stageCrop183.height,1);
         expect(geometry.image.left).toBeCloseTo(geometry.viewport.left-geometry.image.width*stageCrop183.x,1);expect(geometry.image.top).toBeCloseTo(geometry.viewport.top-geometry.image.height*stageCrop183.y,1);
         expect(geometry.guide).toBeTruthy();expect((geometry.guide.left+geometry.guide.width/2-geometry.viewport.left)/geometry.viewport.width).toBeCloseTo((.4-stageCrop183.x)/stageCrop183.width,3);expect((geometry.guide.top+geometry.guide.height/2-geometry.viewport.top)/geometry.viewport.height).toBeCloseTo((.6-stageCrop183.y)/stageCrop183.height,3);
@@ -780,12 +783,38 @@ native('actual App cropped Screen keeps its source plane, clipped rectangles and
         expect(geometry.rectangles.filter((row:any)=>row.text.includes('outside')||row.text.includes('edge'))).toEqual([]);
         for(const rect of Object.values(geometry.partial) as any[]){expect(rect).toBeTruthy();expect(Math.min(rect.right,geometry.viewport.right)-Math.max(rect.left,geometry.viewport.left)).toBeGreaterThan(0);expect(Math.min(rect.bottom,geometry.viewport.bottom)-Math.max(rect.top,geometry.viewport.top)).toBeGreaterThan(0);}
         expect(geometry.partial.cta.left).toBeLessThan(geometry.viewport.left);expect(geometry.partial.highlight.right).toBeGreaterThan(geometry.viewport.right);expect(geometry.partial.note.bottom).toBeGreaterThan(geometry.viewport.bottom);
-        const linkRow=snapshot.split('\n').find(row=>row.includes('link "partial complete Crop183 prose. Read original source."')),linkRef=linkRow?.match(/ref=(e\d+)/)?.[1];if(!linkRef)throw Error('Partially visible original note link unavailable');
-        await browser('focus',`@${linkRef}`);await browser('press','Tab');await browser('press','Shift+Tab');const after=await capture('note-link-focus');
-        expect(await evaluate(`document.activeElement?.getAttribute('href')`)).toBe('https://example.com/crop183/partial');expect(after.image.width).toBe(geometry.image.width);expect(after.image.height).toBe(geometry.image.height);expect(after.image.left-after.viewport.left).toBeCloseTo(geometry.image.left-geometry.viewport.left,1);expect(after.image.top-after.viewport.top).toBeCloseTo(geometry.image.top-geometry.viewport.top,1);expect(after.scroll).toEqual({left:0,top:0});await conserved();
-        for(const zoom of [100,200]){await browser('find','role','combobox','click','--name','Stage zoom','--exact');await browser('find','role','option','click','--name',`${zoom}%`,'--exact');await responsiveGeometry();const scaled=await capture(`zoom-${zoom}`);expect(scaled.viewport.width).toBeCloseTo(sourceWidth*stageCrop183.width*zoom/100,1);expect(scaled.viewport.height).toBeCloseTo(sourceHeight*stageCrop183.height*zoom/100,1);expect(scaled.image.width).toBeCloseTo(sourceWidth*zoom/100,1);expect(scaled.image.left-scaled.viewport.left).toBeCloseTo(-sourceWidth*stageCrop183.x*zoom/100,1);await conserved();}
+        const focusStates:unknown[]=[];
+        const focusState=async(step:string)=>{
+          const state={step,...await evaluate(cropStageFocusExpression(step==='before'))};
+          focusStates.push(state);
+          await Bun.write(join(evidence,`${label}-native-focus-states.json`),JSON.stringify({scopedSnapshot:snapshot,states:focusStates},null,2));
+          return state;
+        };
+        const nativeNoteFocus=async(prefix:string,visible:boolean)=>{
+          const currentSnapshot=await browser('snapshot','-i','-s','.demo-screen-image');
+          const row=currentSnapshot.split('\n').find(row=>row.includes(visible?'link "partial complete Crop183 prose. Read original source."':'button "Select Text note: partial Crop183 Note"'));
+          const ref=row?.match(/ref=(e\d+)/)?.[1];if(!ref)throw Error('Original note focus target unavailable');
+          await browser('focus',`@${ref}`);await focusState(`${prefix}-focus`);await browser('press','Tab');const next=await focusState(`${prefix}-Tab`);
+          expect(next.active.label).toBe('Guide 2: Visible Crop183 target');await browser('press','Shift+Tab');const returned=await focusState(`${prefix}-Shift+Tab`);
+          expect(visible?returned.activeIsLink:returned.activeIsName).toBe(true);expect(returned.active.inSourcePlane).toBe(true);
+          if(visible)expect(returned.active.href).toBe('https://example.com/crop183/partial');
+          else {expect(returned.link.tabindex).toBe('-1');expect(returned.body.tabindex).toBe('-1');}
+          expect(returned.cropScroll).toEqual({left:0,top:0});expect(returned.bodyScroll).toEqual({left:0,top:0});
+        };
+        const initialFocus=await focusState('before'),initialHidden=!initialFocus.linkVisible;
+        if(initialHidden){hiddenLinkChecks++;expect(initialFocus.link.tabIndex).toBe(-1);expect(initialFocus.body.tabIndex).toBe(-1);}
+        await nativeNoteFocus('fit',!initialHidden);
+        // Composition capture is a separate browser operation from native focus.
+        const after=await capture('note-link-focus');await focusState('after-screenshot');
+        expect(after.image.width).toBe(geometry.image.width);expect(after.image.height).toBe(geometry.image.height);expect(after.image.left-after.viewport.left).toBeCloseTo(geometry.image.left-geometry.viewport.left,1);expect(after.image.top-after.viewport.top).toBeCloseTo(geometry.image.top-geometry.viewport.top,1);expect(after.scroll).toEqual({left:0,top:0});await conserved();
+        for(const zoom of [100,200]){
+          await browser('find','role','combobox','click','--name','Stage zoom','--exact');await browser('find','role','option','click','--name',`${zoom}%`,'--exact');await responsiveGeometry();
+          const exposed=await focusState(`zoom-${zoom}-before`);expect(exposed.linkIsOriginal).toBe(true);
+          if(initialHidden&&exposed.linkVisible){restoredLinkChecks++;expect(exposed.link.tabindex).toBe(null);expect(exposed.link.tabIndex).toBe(0);await nativeNoteFocus(`zoom-${zoom}`,true);}
+          const scaled=await capture(`zoom-${zoom}`);expect(scaled.viewport.width).toBeCloseTo(sourceWidth*stageCrop183.width*zoom/100,1);expect(scaled.viewport.height).toBeCloseTo(sourceHeight*stageCrop183.height*zoom/100,1);expect(scaled.image.width).toBeCloseTo(sourceWidth*zoom/100,1);expect(scaled.image.left-scaled.viewport.left).toBeCloseTo(-sourceWidth*stageCrop183.x*zoom/100,1);await conserved();
+        }
         const canonical=seed.canonical;if(canonical.kind!=='demo')throw Error('Expected Demo');const excluded=canonical.chapters[0]!.screens[0]!.overlays.find(overlay=>overlay.id===seed.excludedGuide);if(excluded?.type!=='guide')throw Error('Expected excluded Guide');
-        if(width===390)await nativeZoomAction('Open Contents',`${label}-contents`);await nativeZoomAction(`Guide: ${excluded.title}`,`${label}-excluded-guide`);
+        if(width===390)await nativeZoomAction('Choose Chapter & Screen',`${label}-contents`);await nativeZoomAction(`Guide: ${excluded.title}`,`${label}-excluded-guide`);
         if(!await evaluate(`!!Array.from(document.querySelectorAll('input')).find(input=>input.id==='demo-guide-x'&&input.checkVisibility())`))await nativeZoomAction('Edit details',`${label}-excluded-details`);
         await browser('wait','--text','X position (%)');expect(await evaluate(`({x:document.getElementById('demo-guide-x').value,y:document.getElementById('demo-guide-y').value})`)).toEqual({x:'10',y:'10'});await conserved();await browser('screenshot',join(evidence,`${label}-excluded-guide-repair.png`),'--full');if(width===390)await nativeZoomAction('Done editing',`${label}-excluded-done`,true);
         await nativeZoomAction('Preview Demo',`${label}-preview`);await browser('wait','--text','Saved Draft preview');await browser('wait','--fn',`!!document.querySelector('.demo-screen-image img')&&document.querySelector('.demo-screen-image img').naturalWidth===${sourceWidth}`);await capture('private-preview');
@@ -797,7 +826,8 @@ native('actual App cropped Screen keeps its source plane, clipped rectangles and
       }
       peer.close();peer=undefined;
     }
-    await Bun.write(join(evidence,'proof183-stage.json'),JSON.stringify({scope:'Actual App with initially saved crop; two patterned source aspect ratios, editor/private playback, native link focus and stage zoom; no UI Crop Save, existing Publication or public reading claim'},null,2));
+    expect(hiddenLinkChecks).toBeGreaterThan(0);expect(restoredLinkChecks).toBeGreaterThan(0);
+    await Bun.write(join(evidence,'proof183-stage.json'),JSON.stringify({hiddenLinkChecks,restoredLinkChecks,scope:'Actual App with initially saved crop; two patterned source aspect ratios, editor/private playback, native visible link focus, wholly clipped descendant Tab exclusion/restoration and stage zoom; no UI Crop Save, existing Publication or public reading claim'},null,2));
   }catch(error){if(seedId)await Bun.write(join(evidence,'failure183-stage-state.json'),JSON.stringify({current:await pin(seedId),peer:peer?.diagnostics()},null,2));await Bun.write(join(evidence,'failure183-stage-snapshot.txt'),await browser('snapshot','-i').catch(()=>'Unavailable'));await browser('screenshot',join(evidence,'failure183-stage.png'),'--full').catch(()=>{});throw error;
   }finally{peer?.close();}
 },300000);

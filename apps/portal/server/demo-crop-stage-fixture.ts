@@ -46,3 +46,20 @@ export function cropStagePattern(width: number, height: number) {
 export function cropStageGeometryExpression() {
   return `(()=>{const viewport=document.querySelector('.demo-screen-image'),image=viewport.querySelector('img'),style=getComputedStyle(viewport),r=viewport.getBoundingClientRect(),i=image.getBoundingClientRect();return {viewport:r.toJSON(),image:i.toJSON(),natural:{width:image.naturalWidth,height:image.naturalHeight},clip:{x:style.overflowX,y:style.overflowY},scroll:{left:viewport.scrollLeft,top:viewport.scrollTop},pageOverflow:document.documentElement.scrollWidth>innerWidth,guide:(()=>{const point=viewport.querySelector('[aria-label=\"Guide 2: Visible Crop183 target\"] .demo-guide-point');return point?.getBoundingClientRect().toJSON()})(),partial:{cta:viewport.querySelector('[aria-label="partial Crop183 CTA"]')?.getBoundingClientRect().toJSON(),highlight:viewport.querySelector('[aria-label="Select Highlight: partial Crop183 Highlight"]')?.closest('.demo-highlight-target').querySelector('.demo-highlight-rectangle').getBoundingClientRect().toJSON(),note:Array.from(viewport.querySelectorAll('.demo-text-note-caption')).find(node=>node.textContent.includes('partial Crop183 Note'))?.getBoundingClientRect().toJSON()},rectangles:Array.from(viewport.querySelectorAll('.demo-cta-button,.demo-highlight-target,.demo-text-note-caption')).map(node=>({text:node.getAttribute('aria-label')||node.textContent,rect:node.getBoundingClientRect().toJSON()})),links:Array.from(viewport.querySelectorAll('a')).map(a=>({href:a.getAttribute('href'),text:a.textContent,rect:a.getBoundingClientRect().toJSON()}))}})()`;
 }
+
+/** Native focus diagnostics use literal painted bounds, not production helpers. */
+export function cropStageFocusExpression(pin = false) {
+  return `(()=>{
+    const plane=document.querySelector('.demo-screen-source-plane'),crop=document.querySelector('.demo-screen-image');
+    const fallback=document.querySelector('[aria-label="Screen stage viewport"]'),active=document.activeElement;
+    const link=plane.querySelector('a[href="https://example.com/crop183/partial"]'),body=link.closest('.demo-text-note-body');
+    const name=body.previousElementSibling,bounds=crop.getBoundingClientRect();
+    ${pin ? 'globalThis.__ossieCrop183FocusLink=link;' : ''}
+    const identity=node=>node?{tag:node.tagName,id:node.id,role:node.getAttribute('role'),label:node.getAttribute('aria-label'),href:node.getAttribute('href'),tabindex:node.getAttribute('tabindex'),tabIndex:node.tabIndex,text:node.textContent.slice(0,120),inSourcePlane:plane.contains(node),isFallback:node===fallback,rects:Array.from(node.getClientRects()).map(rect=>rect.toJSON())}:null;
+    return {active:identity(active),link:identity(link),body:identity(body),name:identity(name),
+      linkIsOriginal:link===globalThis.__ossieCrop183FocusLink,
+      linkVisible:Array.from(link.getClientRects()).some(rect=>Math.min(rect.right,bounds.right)>Math.max(rect.left,bounds.left)&&Math.min(rect.bottom,bounds.bottom)>Math.max(rect.top,bounds.top)),
+      bodyScroll:{left:body.scrollLeft,top:body.scrollTop},crop:bounds.toJSON(),cropScroll:{left:crop.scrollLeft,top:crop.scrollTop},
+      source:plane.getBoundingClientRect().toJSON(),documentScroll:{x:scrollX,y:scrollY},activeIsLink:active===link,activeIsName:active===name};
+  })()`;
+}
