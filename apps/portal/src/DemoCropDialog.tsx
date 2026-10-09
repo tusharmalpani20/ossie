@@ -148,9 +148,11 @@ export function DemoCropDialog(props: DemoCropDialogProps) {
                 onBegin={() => { history.begin(); setGestureWarning({crop: structuredClone(history.value)}); }} onChange={change} onCommit={() => { history.commit(); setGestureWarning(null); paint(); }} onCancel={() => { history.cancel(); setGestureWarning(null); paint(); }}
                 onFailed={failure} onLoaded={() => {if(currentImage())setLoaded(old => ({ ...old, source: true }));}} regionName="Demo crop" />
               {!failed && loaded.source && <DemoCropOverlays screen={source}/>}
-              {failed && <div className="demo-crop-image-status"><strong>Could not load the original</strong><p>Retry to verify this crop.</p><Button variant="neutral" disabled={props.disabled} onClick={retry}>Retry image</Button></div>}
-              {!failed && !loaded.source && <div className="demo-crop-image-status" role="status">Loading the original…</div>}
-            </div></div>
+            </div>
+            {/* Recovery controls use the full frame, not the aspect-constrained gesture canvas. */}
+            {failed && <div className="demo-crop-image-status"><strong>Could not load the original</strong><Button variant="neutral" disabled={props.disabled} onClick={retry}>Retry image</Button></div>}
+            {!failed && !loaded.source && <div className="demo-crop-image-status" role="status">Loading the original…</div>}
+            </div>
             <p>{stale ? "Previous review, not current authority. Review the current Screen to resume." : failed ? "The original is unavailable. Retry before adjusting the retained crop." : "Drag the crop or handles. Arrows move one pixel; Shift moves ten; Alt + arrows resize."}</p>
           </section>
           <section><h3>{stale ? "Retained candidate screenshot" : "Candidate screenshot view"}</h3>

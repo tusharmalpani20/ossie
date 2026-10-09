@@ -2,8 +2,8 @@
 
 Status: saved-crop editor rendering and private playback checkpoint verified.
 Mounted Crop entry/Apply/Save/Clear code passes focused and required checks,
-and actual-App normal and stale-peer acceptance passes. Image failure recovery,
-uncertain outcomes and public publication integration remain unfinished.
+and actual-App normal, stale-peer and image failure/Retry acceptance passes.
+Uncertain outcomes and public publication integration remain unfinished.
 The whole goal stays active.
 
 ## First checkpoint evidence
@@ -427,6 +427,39 @@ can be removed because the card caption already explains Retry. The native
 oracle must keep a44px fully visible Retry target inside its actual clipping
 ancestors; the image canvas ceases to be an ancestor after this move. No public
 reading or recovery success is claimed by this failing checkpoint.
+
+## Original Retry correction verified
+
+The source recovery status now occupies the full comparison frame rather than
+its aspect-constrained gesture canvas. The duplicate inner Retry sentence is
+removed; the retained card caption supplies that guidance. Normal source/candidate
+image, gesture and Overlay bounds remain unchanged. Focused checks pass21/129,
+Portal52565 exits0 and required workspace82768 exits0, including both application
+builds (existing bundle-size advisory only).
+
+Selected native21937 passes1/218 against the rebuilt App. Root personally inspected
+the desktop and390×844 failed-image viewport screenshots and narrow recovered
+comparison. The44px Retry target is fully visible inside its true status/frame/
+scroll clipping ancestors: narrowY439.5..483.5 within frameY388..503. The exact
+protected original is restored, Retry reloads the same URL at800×600, and the
+nonempty candidate/fields remain unchanged. Subsequent local Apply/Discard adds
+no Crop POST or durable change beyond the one qualified API setup action; earlier
+Publication/Link, all baseline receipts/history/claims and original/thumbnail
+bytes remain pinned. Dense synthetic Overlays remain a qualified fixture,
+not general source-image legibility evidence. Fields and further information
+are available by scrolling; they are not all simultaneously visible.
+
+Logs: `/tmp/ossie-demo-crop183-recovery-retry-frame-focused.log`,
+`/tmp/ossie-demo-crop183-recovery-retry-frame-types.log`,
+`/tmp/ossie-demo-crop183-recovery-retry-frame-workspace.log`, and
+`/tmp/ossie-demo-crop183-recovery-native-original-frame.log`.
+Evidence: `/tmp/ossie-demo-crop183-recovery-evidence-z1d7rY/` with original-failure
+and recovered viewport/bounds captures and `proof183-original-retry.json`.
+Independent root observer
+`/tmp/ossie-demo-crop183-observer-root-recovery-original-green.json` exits0:
+main72/latest072, no fixture schema/lease, exact storage/profile absent,
+15 browser identities retired with none remaining. Uncertain outcomes, actual
+owner retirement and immutable/public Crop integration remain pending.
 
 ## Contract
 
