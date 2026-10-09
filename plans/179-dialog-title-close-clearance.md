@@ -68,3 +68,29 @@ push and earlier denied acquisition/deployment/PDF actions remain unchanged.
 This bounded correction does not complete the whole application. Demo Crop,
 installed-extension composition, broader device/accessibility and supported
 release/export verification remain on the full goal.
+
+## First native attempt: action exposure, not title RED
+
+The test-only character-box oracle is source-reviewed and Portal typecheck passes
+(98257 and final46283, authoritative exit0). Existing178 narrow checks now obtain
+the exact title from the pinned canonical Guide, preserve SQL/peer/full-field checks
+before the new oracle, and save actual character/Close geometry plus PNG first.
+Unicode code points retain their proper UTF-16 Range offsets.
+
+Native12920 exits1 after42 assertions/12.32s before reaching title geometry. The
+ordinary desktop Apply target bottom800.09375 exceeds viewport800 despite four
+permitted ArrowDown actions. Its44px/five hits and retained focus pass; before and
+after window scrollY remain22. Root inspected the actual receipt and render in
+`/tmp/ossie-demo-theme149-evidence-mFdlkw`. This is neither an intended title RED
+nor acceptance of the proposed production correction. Production remains unchanged.
+
+Record actual focused ancestor overflow/scrollTop/clientHeight/scrollHeight and
+rectangles plus window maximum before/after the existing bounded native arrows.
+Diagnose the true scrolling owner or settlement before changing preparation;
+do not weaken geometry, enlarge the viewport or skip the desktop path.
+
+Exact owned schema f47a190e5e5c41349c1d11273c7dcd64 and storage6XpUWN are cleaned.
+Root reviewed the read-only observer source and receipt: main72/latest072,
+zero leases and matching schemas, exact storage absent. Owner profilelPKqO2
+retires15 positive identities to remaining[] and is physically absent. Runtime
+is closed; a further source-reviewed diagnostic run is required.

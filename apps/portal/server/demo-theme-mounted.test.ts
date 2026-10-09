@@ -15,6 +15,7 @@ import { HocuspocusProviderWebsocket } from '@hocuspocus/provider';
 import { LocalAwarenessProvider } from '../src/local-awareness-provider';
 import { runFreshSourceProcess } from './fresh-source-process';
 import { observeBrowserZoomProfile, retireBrowserZoomProfile, setBrowserPageZoom, measureBrowserZoom, type BrowserProcessIdentity } from './browser-zoom-fixture';
+import { assertDialogTitleClearance, dialogTitleClearanceExpression } from './dialog-title-clearance-fixture';
 
 // Actual built App + authenticated HTTP/SQL/collaboration. Appearance writes
 // are intentional Admin operations; public reader loads also emit view/reached
@@ -343,13 +344,13 @@ async function nativeZoomAction(name: string, label: string, tabs = false, scope
     const ref = snapshot.split('\n').find(row => row.includes(`button ${JSON.stringify(name)} [`))?.match(/ref=(e\d+)/)?.[1];
     if (!ref) throw Error(`Native editor action unavailable: ${name}`); await browser('focus', `@${ref}`);
   }
-  const exposure = await evaluate(`(() => {const b=document.activeElement,r=b.getBoundingClientRect();const footer=document.querySelector('.workspace-compact-bottom')?.getBoundingClientRect();return {name:b.getAttribute('aria-label')||b.textContent.trim(),modal:!!b.closest('[role=dialog]'),rect:r.toJSON(),scrollY,viewport:{width:innerWidth,height:innerHeight},limit:Math.min(innerHeight,footer?.height>0?footer.top:innerHeight)}})()`);
+  const exposure = await evaluate(`(() => {const b=document.activeElement,r=b.getBoundingClientRect();const footer=document.querySelector('.workspace-compact-bottom')?.getBoundingClientRect();const ancestors=[];for(let node=b.parentElement;node;node=node.parentElement){const style=getComputedStyle(node);ancestors.push({tag:node.tagName,className:node.className,overflowY:style.overflowY,scrollBehavior:style.scrollBehavior,scrollTop:node.scrollTop,clientHeight:node.clientHeight,scrollHeight:node.scrollHeight,rect:node.getBoundingClientRect().toJSON()});}return {name:b.getAttribute('aria-label')||b.textContent.trim(),modal:!!b.closest('[role=dialog]'),rect:r.toJSON(),scrollY,windowMaxScroll:document.scrollingElement.scrollHeight-innerHeight,ancestors,viewport:{width:innerWidth,height:innerHeight},limit:Math.min(innerHeight,footer?.height>0?footer.top:innerHeight)}})()`);
   let scrolls = 0, after = exposure;
   // Native vertical scrolling is allowed at 200%; retain the strict full-target
   // oracle after native/protocol focus exposes a fractional clipped edge.
   while (!after.modal && (after.rect.top < 0 || after.rect.bottom > after.limit) && scrolls < 4) {
     expect(after.name).toBe(name); await browser('press', after.rect.top < 0 ? 'ArrowUp' : 'ArrowDown'); scrolls++;
-    after = await evaluate(`(() => {const b=document.activeElement,r=b.getBoundingClientRect();const footer=document.querySelector('.workspace-compact-bottom')?.getBoundingClientRect();return {name:b.getAttribute('aria-label')||b.textContent.trim(),modal:!!b.closest('[role=dialog]'),rect:r.toJSON(),scrollY,viewport:{width:innerWidth,height:innerHeight},limit:Math.min(innerHeight,footer?.height>0?footer.top:innerHeight)}})()`);
+    after = await evaluate(`(() => {const b=document.activeElement,r=b.getBoundingClientRect();const footer=document.querySelector('.workspace-compact-bottom')?.getBoundingClientRect();const ancestors=[];for(let node=b.parentElement;node;node=node.parentElement){const style=getComputedStyle(node);ancestors.push({tag:node.tagName,className:node.className,overflowY:style.overflowY,scrollBehavior:style.scrollBehavior,scrollTop:node.scrollTop,clientHeight:node.clientHeight,scrollHeight:node.scrollHeight,rect:node.getBoundingClientRect().toJSON()});}return {name:b.getAttribute('aria-label')||b.textContent.trim(),modal:!!b.closest('[role=dialog]'),rect:r.toJSON(),scrollY,windowMaxScroll:document.scrollingElement.scrollHeight-innerHeight,ancestors,viewport:{width:innerWidth,height:innerHeight},limit:Math.min(innerHeight,footer?.height>0?footer.top:innerHeight)}})()`);
     expect(after.name).toBe(name);
   }
   await Bun.write(join(evidence, `${label}-native-scroll.json`), JSON.stringify({ before: exposure, after, scrolls }, null, 2));
@@ -461,6 +462,10 @@ async function coordinateValidationCases(s: Awaited<ReturnType<typeof savedDemo>
 }
 
 async function narrowCoordinateAlignment(s: Awaited<ReturnType<typeof savedDemo>>, peer: ReturnType<typeof pointPeer>, before: Awaited<ReturnType<typeof pin>>, preset: AppearancePresetId) {
+  const canonical=decodeDraft(new Uint8Array(before.draft[0].encoded_state));
+  if(canonical.kind!=='demo')throw Error('Expected saved Demo');
+  const guide=canonical.chapters.flatMap(chapter=>chapter.screens.flatMap(screen=>screen.overlays)).find(overlay=>overlay.id===s.guide);
+  if(guide?.type!=='guide')throw Error('Expected saved Guide title');
   for(const [width,height] of [[390,844],[320,568]]) {
     // Browser zoom stays 200%; physical viewport doubles the intended CSS size.
     await browser('set','viewport',String(width!*2),String(height!*2));
@@ -470,6 +475,12 @@ async function narrowCoordinateAlignment(s: Awaited<ReturnType<typeof savedDemo>
     await coordinates('30','30');await coordinates('101','-1');await nativeZoomAction('Apply position',`${preset}-zoom178-${width}-invalid-apply`,true);
     expect(await pin(s.id)).toEqual(before);expect(guidePoint(decodeDraft(Y.encodeStateAsUpdate(peer.doc)),s.guide)).toEqual(guidePoint(decodeDraft(new Uint8Array(before.draft[0].encoded_state)),s.guide));
     await invalidCoordinateVisibility('x',['x','y'],{x:'101',y:'-1'},`${preset}-zoom178-${width}`);
+    const clearance=await evaluate(dialogTitleClearanceExpression(`document.getElementById('demo-guide-x').closest('[role=dialog]')`));
+    await Bun.write(join(evidence,`${preset}-zoom179-${width}-title-clearance.json`),JSON.stringify(clearance,null,2));
+    await browser('screenshot',join(evidence,`${preset}-zoom179-${width}-title-clearance.png`));
+    // The preceding SQL/peer pins and field oracle remain intact; this adds a
+    // separate title-glyph/Close regression using the literal saved Guide title.
+    assertDialogTitleClearance(clearance,guide.title);
     const fields=await evaluate(`['x','y'].map(field=>{const node=document.getElementById('demo-guide-'+field),name=node.labels[0];return {field,label:name.textContent,input:node.getBoundingClientRect().toJSON(),labelRect:name.getBoundingClientRect().toJSON()}})`);
     await Bun.write(join(evidence,`${preset}-zoom178-${width}-alignment.json`),JSON.stringify({metrics,fields},null,2));
     expect(fields[0].input.top).toBe(fields[1].input.top);expect(fields[0].labelRect.top).toBe(fields[1].labelRect.top);
