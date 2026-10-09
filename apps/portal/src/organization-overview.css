@@ -16,7 +16,7 @@
   margin:0
 }
 .organization-overview-total {
-  border:2px solid var(--border);
+  border:var(--border-width) solid var(--border);
   border-radius:var(--radius);
   background:var(--secondary-background);
   box-shadow:var(--shadow);
@@ -54,7 +54,7 @@
 }
 .organization-overview-recents,.organization-overview-loading,.organization-overview-state {
   padding:20px;
-  border:2px solid var(--border);
+  border:var(--border-width) solid var(--border);
   border-radius:var(--radius);
   background:var(--surface);
   box-shadow:var(--shadow)
