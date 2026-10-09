@@ -1,6 +1,6 @@
 # Design system
 
-Ossie starts with the vibrant **Ossie Pop** theme, led by the original purple octopus. It offers six genuinely different Organization themes; see [themes.md](themes.md) for exact recipes and the publication appearance rule. The six-theme system is a design target. The code currently contains a single scaffold theme and a few controls, so future work must not treat the specification as shipped behavior.
+Ossie starts with the vibrant **Ossie Pop** theme, led by the original purple octopus. Six preset token systems and curated font pairs are implemented in `packages/ui`; [slice080](../plans/080-organization-appearance.md) records saved Organization appearance and its bounded verification. See [themes.md](themes.md) for exact recipes and the separate current publication appearance rule. Shared controls and selected application journeys have verified theme behavior; complete all-surface visual, accessibility and device acceptance remains unfinished.
 
 ## Single source of components and tokens
 
@@ -16,7 +16,7 @@ The original source assets are in `docs/brand/`: mascot, horizontal lockup, app 
 
 ## Typography and motion
 
-Starting fonts: Bricolage Grotesque for display, DM Sans for body. The six preset pairings are installed through Fontsource packages and declared in `packages/ui/src/styles/globals.css`, allowing self-hosted installations to work offline. Preserve the fonts' license notices in distribution. Organization theme selection and persistence are future product behavior; the CSS token sets alone do not provide that UI. Motion for React is installed for interruptible stage/overlay/layout transitions; the portal scaffold uses it for one reduced-motion-aware entrance. CSS handles simple control feedback. Avoid animations that delay work or distract from screenshots.
+Starting fonts: Bricolage Grotesque for display, DM Sans for body. The six preset pairings are installed through Fontsource packages and declared in `packages/ui/src/styles/globals.css`, allowing bundled fonts to load without an external font service. Preserve their license notices in distribution. Organization theme selection and atomic persistence are implemented locally in slice080; CSS tokens alone do not prove that save flow or complete theme propagation. Motion for React is installed for interruptible stage/overlay/layout transitions. CSS handles simple control feedback. Avoid animations that delay work or distract from screenshots.
 
 ## Verification
 
