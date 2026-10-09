@@ -1,14 +1,17 @@
 import { describe, expect, test } from "bun:test";
 import { SQL } from "bun";
 import { createHash } from "node:crypto";
-import { mkdir, mkdtemp, readFile, readdir, realpath, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { copyRelocatedSourceInstallation } from "./relocated-source-installation-fixture";
+import { prepareFreshSourceInstallation } from "./fresh-source-installation-fixture";
 import { listeningSockets } from "./owned-listening-sockets";
 
-const configured = Bun.env.OSSIE_RELOCATED_INSTALL_TEST_DATABASE_URL;
+const freshConfigured = Bun.env.OSSIE_FRESH_BOOT_TEST_DATABASE_URL;
+const fresh = !!freshConfigured;
+const configured = freshConfigured || Bun.env.OSSIE_RELOCATED_INSTALL_TEST_DATABASE_URL;
 const source = fileURLToPath(new URL("../../../", import.meta.url)).replace(/\/$/, "");
 const pause = () => new Promise<void>(resolve => setTimeout(resolve, 25));
 function fail(message: string): never { throw new Error(message); }
@@ -26,23 +29,28 @@ async function processIdentity(pid: number) {
 type SessionState = { user: { id: string; name: string } | null; organizations: { id: string; role: string; name: string }[]; activeOrganizationId: string | null };
 
 // Explicitly provision an empty local database. There is no application URL fallback,
-// dependency installation or supported release/TLS/installed-extension claim.
+// optional fresh installation is test-owned; no release/TLS/installed-extension claim.
 describe.skipIf(!configured || process.platform !== "linux")("relocated source installation on current Linux/Bun", () => {
   test("starts the copied workspace, delivers real resources and admits the first normal account", async () => {
     let url: URL;
     try { url = new URL(configured!); } catch { fail("Use a valid private relocated-install database URL."); }
     const database = url.pathname.slice(1);
-    if (!/^ossie_relocated_158_[a-f0-9]{32}$/.test(database) || !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)
+    if (!(fresh ? /^ossie_fresh_boot_167_[a-f0-9]{32}$/ : /^ossie_relocated_158_[a-f0-9]{32}$/).test(database) || !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)
       || !["postgres:", "postgresql:"].includes(url.protocol) || url.search || url.hash)
       fail("Use an explicitly provisioned empty local relocated-install database.");
     const db = new SQL({ url: configured!, max: 1, connectionTimeout: 5 });
-    const root = await mkdtemp(join(tmpdir(), "ossie-relocated-install-158-"));
+    const root = await mkdtemp(join(tmpdir(), fresh ? "ossie-fresh-boot-167-" : "ossie-relocated-install-158-"));
+    const evidence = fresh ? await mkdtemp(join(tmpdir(), "ossie-fresh-boot167-evidence-")) : null;
     const destination = join(root, "workspace"), mediaRoot = join(root, "media"), temporary = join(root, "temporary");
     let child: Bun.Subprocess<"ignore", "pipe", "pipe"> | undefined;
     const owned = new Map<number, string>();
     let startupTask: Promise<void> | undefined, outputTask: Promise<void> | undefined, errorTask: Promise<void> | undefined;
     let port = 0;
     let fixtureVerified = false;
+    let proof: unknown = null;
+    let completed = false;
+    let retirementVerified = false;
+    let sqlClosed = false;
     async function rememberProcesses() {
       if (!child) return;
       // The detached Bun wrapper owns a new Linux session/process group. Its
@@ -89,8 +97,13 @@ describe.skipIf(!configured || process.platform !== "linux")("relocated source i
       expect(await db`SELECT tablename FROM pg_tables WHERE schemaname NOT LIKE 'pg_%' AND schemaname<>'information_schema'`).toHaveLength(0);
       expect(await db`SELECT extname FROM pg_extension WHERE extname='ulid'`).toHaveLength(1);
       fixtureVerified = true;
-      await mkdir(destination, { mode: 0o700 }); await mkdir(temporary, { mode: 0o700 });
-      const receipt = await copyRelocatedSourceInstallation(source, destination);
+      const prepared = fresh ? await prepareFreshSourceInstallation({ source, ownedRoot: root, evidence: evidence! }) : null;
+      if (!prepared) { await mkdir(destination, { mode: 0o700 }); await mkdir(temporary, { mode: 0o700 }); }
+      if (prepared) expect(prepared.workspace).toBe(destination);
+      const receipt = prepared?.sourceReceipt ?? await copyRelocatedSourceInstallation(source, destination);
+      // Fresh source receipts deliberately contain no prebuild. The preparation
+      // helper freezes the independently hashed generated output before entry.
+      const servedFiles = prepared ? prepared.generatedOutputs.filter(file => file.path.startsWith("apps/portal/dist/")) : receipt.files;
       expect(receipt.links.every(link => !link.target.startsWith("/"))).toBe(true);
       for (const name of ["@ossie/shared", "@hocuspocus/server", "sharp", "fflate", "playwright-core"]) {
         const resolved = await realpath(Bun.resolveSync(name, join(destination, "apps/portal/server")));
@@ -144,9 +157,14 @@ describe.skipIf(!configured || process.platform !== "linux")("relocated source i
       const migrations = (await readdir(join(destination, "apps/portal/server/migrations"))).filter(name => /^\d+.*\.sql$/.test(name)).sort();
       expect(migrations.length).toBeGreaterThan(0);
       expect((await db`SELECT name FROM schema_migrations ORDER BY name`).map((row: { name: string }) => row.name)).toEqual(migrations);
+      if (fresh) {
+        expect(migrations).toHaveLength(73);
+        expect(migrations.at(-1)).toBe("073-step-screenshot-capture.sql");
+        expect(await db`SELECT id FROM step_screenshot_capture_operations`).toHaveLength(0);
+      }
       const index = await request("/"); expect(index.status).toBe(200);
       expect(index.headers.get("content-type")).toContain("text/html");
-      expect(createHash("sha256").update(index.bytes).digest("hex")).toBe(receipt.files.find(file => file.path === "apps/portal/dist/index.html")!.sha256);
+      expect(createHash("sha256").update(index.bytes).digest("hex")).toBe(servedFiles.find(file => file.path === "apps/portal/dist/index.html")!.sha256);
       const manifest = JSON.parse(await readFile(join(destination, "apps/portal/dist/.vite/manifest.json"), "utf8")) as Record<string, { file: string; css?: string[]; assets?: string[] }>;
       const resources = new Set(Object.values(manifest).flatMap(entry => [entry.file, ...(entry.css || []), ...(entry.assets || [])]));
       const indexReferences: string[] = [];
@@ -155,7 +173,7 @@ describe.skipIf(!configured || process.platform !== "linux")("relocated source i
         .transform(new Response(index.bytes)).text();
       expect(indexReferences).toContain(`/${manifest["index.html"]!.file}`);
       for (const css of manifest["index.html"]!.css || []) expect(indexReferences).toContain(`/${css}`);
-      for (const file of receipt.files) if (/^apps\/portal\/dist\/(assets|brand|font-licenses|data-licenses)\//.test(file.path)) resources.add(file.path.slice("apps/portal/dist/".length));
+      for (const file of servedFiles) if (/^apps\/portal\/dist\/(assets|brand|font-licenses|data-licenses)\//.test(file.path)) resources.add(file.path.slice("apps/portal/dist/".length));
       expect([...resources].some(path => path.endsWith(".js"))).toBe(true);
       expect([...resources].some(path => path.endsWith(".css"))).toBe(true);
       expect([...resources].some(path => path.endsWith(".woff2"))).toBe(true);
@@ -164,7 +182,7 @@ describe.skipIf(!configured || process.platform !== "linux")("relocated source i
       expect(resources.has("data-licenses/UNICODE-LICENSE.txt")).toBe(true);
       for (const path of [...resources].sort()) {
         expect(/^(assets|brand|font-licenses|data-licenses)\/[A-Za-z0-9._/-]+$/.test(path) && !path.split("/").includes("..")).toBe(true);
-        const file = receipt.files.find(file => file.path === `apps/portal/dist/${path}`)!;
+        const file = servedFiles.find(file => file.path === `apps/portal/dist/${path}`)!;
         expect(file).toBeDefined();
         const asset = await request(`/${path}`, {}, file.bytes + 1);
         expect(asset.status).toBe(200);
@@ -202,10 +220,43 @@ describe.skipIf(!configured || process.platform !== "linux")("relocated source i
       expect(users).toEqual([{ id: first.user!.id, name: "Relocated first author" }]);
       expect(memberships).toEqual([{ user_id: first.user!.id, organization_id: state.activeOrganizationId!, role: "admin" }]);
       expect(await db`SELECT id FROM projects`).toHaveLength(0);
+      if (fresh) {
+        const secondSignup = await request("/api/auth/signup", { method: "POST", headers: { origin, "content-type": "application/json" }, body: JSON.stringify({
+          name: "Fresh independent author", email: "fresh167-second@example.test", password: "synthetic-fresh-password-167", confirmation: "synthetic-fresh-password-167",
+        }) });
+        expect(secondSignup.status).toBe(201);
+        const secondCookie = secondSignup.headers.get("set-cookie")!.split(";")[0]!;
+        const secondInitial = JSON.parse(secondSignup.bytes.toString()) as SessionState;
+        expect(secondInitial.organizations).toEqual([]); expect(secondInitial.activeOrganizationId).toBeNull();
+        expect(secondInitial.user!.id).not.toBe(first.user!.id);
+        const secondCreated = await request("/api/organizations", { method: "POST", headers: { origin, cookie: secondCookie, "content-type": "application/json" }, body: JSON.stringify({ name: "Fresh independent Organization", slug: "fresh-independent-organization" }) });
+        expect(secondCreated.status).toBe(201);
+        const second = JSON.parse(secondCreated.bytes.toString()) as SessionState;
+        expect(second.organizations).toHaveLength(1); expect(second.organizations[0]!.role).toBe("admin");
+        expect(second.activeOrganizationId).toBe(second.organizations[0]!.id);
+        expect(second.activeOrganizationId).not.toBe(state.activeOrganizationId);
+        for (const [cookie, expected] of [[sessionCookie, state], [secondCookie, second]] as const) {
+          const ownSession = await request("/api/session", { headers: { cookie } });
+          expect(ownSession.status).toBe(200); expect(JSON.parse(ownSession.bytes.toString())).toEqual(expected);
+        }
+        for (const [cookie, target, foreignName] of [[sessionCookie, second.activeOrganizationId!, second.organizations[0]!.name], [secondCookie, state.activeOrganizationId!, state.organizations[0]!.name]] as const) {
+          const denied = await request(`/api/organizations/${target}/members`, { headers: { cookie } });
+          expect(denied.status).toBe(404); expect(denied.bytes.toString()).not.toContain(foreignName);
+        }
+        const finalUsers: { id: string; name: string }[] = await db`SELECT id::text,name FROM users ORDER BY id`;
+        expect(finalUsers).toEqual([{ id: first.user!.id, name: first.user!.name }, { id: second.user!.id, name: second.user!.name }].sort((a, b) => a.id.localeCompare(b.id)));
+        const finalMembers: { user_id: string; organization_id: string; role: string }[] = await db`SELECT user_id::text,organization_id::text,role FROM organization_memberships ORDER BY user_id`;
+        expect(finalMembers).toEqual([{ user_id: first.user!.id, organization_id: state.activeOrganizationId!, role: "admin" }, { user_id: second.user!.id, organization_id: second.activeOrganizationId!, role: "admin" }].sort((a, b) => a.user_id.localeCompare(b.user_id)));
+        expect(await db`SELECT id FROM projects`).toHaveLength(0);
+        proof = { database, origin, serving, migrations, generated: servedFiles, preparation: prepared!.proof, first: state, second, reciprocalForeignMembers: 404 };
+        await writeFile(join(evidence!, "cold-start-proof.json"), JSON.stringify(proof, null, 2), { mode: 0o600 });
+      }
+      if (prepared) await prepared.assertConserved();
       for (const file of receipt.files) {
         expect(createHash("sha256").update(await readFile(join(source, file.path))).digest("hex")).toBe(file.sha256);
         expect(createHash("sha256").update(await readFile(join(destination, file.path))).digest("hex")).toBe(file.sha256);
       }
+      completed = true;
     } finally {
       try {
         await rememberProcesses();
@@ -228,12 +279,19 @@ describe.skipIf(!configured || process.platform !== "linux")("relocated source i
             expect(locks).toHaveLength(0);
             expect(await db`SELECT pid FROM pg_stat_activity WHERE datname=current_database() AND pid<>pg_backend_pid()`).toHaveLength(0);
           }
+          retirementVerified = true;
         } finally {
-          try { await db.close({ timeout: 5 }); } finally { await rm(root, { recursive: true, force: true }); }
+          try { await db.close({ timeout: 5 }); sqlClosed = true; } finally {
+            await rm(root, { recursive: true, force: true });
+            if (evidence) {
+              await writeFile(join(evidence, "cold-start-cleanup.json"), JSON.stringify({ database, root, port, processPids: [...owned.keys()], processRetired: retirementVerified, listenerClosed: retirementVerified, sqlClosed, rootRemoved: true, completed }), { mode: 0o600 });
+              console.info(JSON.stringify({ freshBootEvidence: evidence, rootRemoved: true }));
+            }
+          }
         }
       }
       // The provisioning owner independently drops this exact disposable database
       // after inspecting cleanup; this fixture never drops a schema or extension.
     }
-  }, 180_000);
+  }, fresh ? 600_000 : 180_000);
 });
