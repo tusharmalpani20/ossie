@@ -1,7 +1,7 @@
 # Rich-body Link validation and actual browser zoom
 
-Status: intended desktop validation-focus RED confirmed; correction and zoom
-acceptance pending.179 is verified;180 RED resources are closed.
+Status: desktop validation-focus correction verified; six-theme zoom acceptance
+pending.179 is verified;180 desktop resources are closed.
 
 Actual six-theme200% acceptance currently covers Guide coordinate proposals,
 not the rich-body toolbar, selection and nested Link dialog.140 verifies Note
@@ -110,3 +110,30 @@ Demo fixture schemas0 and their exact storage absent. The initial positive brows
 identity receipt reports15 identities retired and profile physically absent. Final
 RED profile retirement is retained with its evidence. Production remains unchanged
 at this reproduction checkpoint; broader scope above remains pending.
+
+## Desktop correction and verification
+
+DocumentBodyEditor now creates a fresh state-backed focus request for each rejected
+Apply and consumes it after the error commits. Open/enabled/current live editor,
+fragment/block and rejected-value guards discard obsolete requests. The owning
+label/input/error group preserves existing16px spacing and typography, associated
+error IDs and role=alert; focus and whole-field reveal happen once per rejection.
+The input follows the existing disabled authority prop. No URL grammar, native
+body/Undo ownership, dependency, schema or permission changes are introduced.
+Independent source review found no blockers.
+
+Required workspace check51317 passed, with existing build chunk-size advisories.
+Existing Document and Note binding regressions pass4 tests/56 assertions. Actual
+desktop run90338 authoritatively exited0:1 pass/156 assertions/13.10s. It verifies
+first and repeated identical rejection, exact retained address/error/full-field
+bounds/hits, natural correction→Tab focus without stealing, and Cancel returning
+focus to the original44px Link toolbar action. SQL/peer/native XML pins remain
+unchanged throughout. Root inspected actual PNG and receipts at
+/tmp/ossie-demo-theme149-evidence-YvuP8I, including repeated-validation geometry.
+
+Exact read-only observer-desktop-green confirms main72/latest072, leases0,
+fixture schemas0 and exact RLlE5s storage absent. Positive owned browser identity
+receipt lists15 PID/start identities retired; root checked h7RTc7 profile physically
+absent. Known unavailable-Draft4003 occurs during fixture teardown after acceptance,
+not during the saved-data assertions. This is desktop acceptance only; six-theme
+actual200% Link saves/Undo/Redo and the broader goal remain pending.

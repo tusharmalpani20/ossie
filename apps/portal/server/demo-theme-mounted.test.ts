@@ -621,6 +621,31 @@ native('full App Text note invalid Link Apply focuses the retained address witho
     expect(current).toEqual(before);expect(peerAfter).toEqual(peerBefore);expect(peer.diagnostics()).toEqual({status:'connected',synced:true,unsynced:false});
     expect(nativeNote.get('body')).toBe(nativeBody);expect(nativeBody.get(0)).toBe(nativeParagraph);
     assertRichBodyLinkInvalid(geometry,literal);
+    // The same rejected value/error must create a fresh focus request.
+    await nativeZoomAction('Apply link','rich180-repeated-invalid-apply',true,'[role=dialog]:has(#document-body-link)');
+    await browser('wait','--fn',`document.activeElement?.id==='document-body-link'`);
+    const repeated=await evaluate(richBodyLinkGeometry);
+    await Bun.write(join(evidence,'rich180-repeated-invalid-link.json'),JSON.stringify(repeated,null,2));
+    expect(await pin(s.id)).toEqual(before);expect(decodeDraft(Y.encodeStateAsUpdate(peer.doc))).toEqual(peerBefore);
+    assertRichBodyLinkInvalid(repeated,literal);
+    // Correcting the proposal is local; retained validation must not pull focus
+    // back after the user moves naturally to the Apply action.
+    const correction='https://example.com/rich180-correction';
+    await browser('find','label','Link address','fill',correction);await browser('press','End');
+    expect(await evaluate(`document.activeElement?.id`)).toBe('document-body-link');
+    await browser('press','Tab');
+    const retained=await evaluate(`new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>{const input=document.getElementById('document-body-link'),active=document.activeElement;resolve({value:input.value,error:document.getElementById('document-body-link-error')?.textContent,name:active.textContent.trim(),inside:active.closest('[role=dialog]')===input.closest('[role=dialog]')})})))`);
+    await Bun.write(join(evidence,'rich180-correction-focus.json'),JSON.stringify(retained,null,2));
+    expect(retained).toEqual({value:correction,error:'Enter a complete http or https address.',name:'Apply link',inside:true});
+    await focusedZoomAction('Apply link','rich180-correction-retained-action');
+    await nativeZoomAction('Cancel','rich180-cancel',true,'[role=dialog]:has(#document-body-link)');
+    await browser('wait','--fn',`!document.getElementById('document-body-link')&&document.getAnimations().every(animation=>!animation.pending&&animation.playState!=='running')`);
+    const returned=await evaluate(`(()=>{const active=document.activeElement;return {name:active.textContent.trim(),toolbar:!!active.closest('.document-body-toolbar'),dialog:!!active.closest('[role=dialog]')}})()`);
+    await Bun.write(join(evidence,'rich180-cancel-focus.json'),JSON.stringify(returned,null,2));
+    expect(returned).toEqual({name:'Link',toolbar:true,dialog:false});await focusedZoomAction('Link','rich180-cancel-return');
+    expect(await pin(s.id)).toEqual(before);expect(decodeDraft(Y.encodeStateAsUpdate(peer.doc))).toEqual(peerBefore);
+    expect(nativeNote.get('body')).toBe(nativeBody);expect(nativeBody.get(0)).toBe(nativeParagraph);
+    expect(peer.diagnostics()).toEqual({status:'connected',synced:true,unsynced:false});
   }catch(error){
     if(seed)await Bun.write(join(evidence,'failure180-state.json'),JSON.stringify({current:await pin(seed.id),peer:peer?.diagnostics(),peerCanonical:peer?decodeDraft(Y.encodeStateAsUpdate(peer.doc)):null},null,2));
     await Bun.write(join(evidence,'failure180-snapshot.txt'),await browser('snapshot','-i').catch(()=> 'Unavailable'));await browser('screenshot',join(evidence,'failure180.png'),'--full').catch(()=>{});throw error;
