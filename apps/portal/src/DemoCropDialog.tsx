@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { documentCropProjection, type DemoScreenshotScreen, type DocumentCrop } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@ossie/ui/components/dialog";
@@ -121,7 +121,8 @@ export function DemoCropDialog(props: DemoCropDialogProps) {
   }
   const aspect = source.width / source.height;
   const cropAspect = projection?.aspectRatio ?? aspect;
-  const fit = { width: `${Math.min(1, cropAspect / aspect) * 100}%`, height: `${Math.min(1, aspect / cropAspect) * 100}%` };
+  const sourceStyle = { "--demo-crop-aspect": aspect } as CSSProperties;
+  const fit = { "--demo-crop-aspect": cropAspect, aspectRatio: cropAspect } as CSSProperties;
 
   return <Dialog open onOpenChange={open => { if (!open) props.onClose(); }}>
     <DialogContent className="demo-crop-dialog" initialFocus={heading} onKeyDown={historyKey} showCloseButton={false} finalFocus={props.finalFocus}>
@@ -139,18 +140,18 @@ export function DemoCropDialog(props: DemoCropDialogProps) {
         {!stale && excluded.length > 0 && <div className="demo-crop-warning" role="status"><strong>{excluded.length === 1 ? "A Guide is outside this crop" : `${excluded.length} Guides are outside this crop`}</strong><ul>{excluded.map(overlay => <li key={overlay.id}>{overlay.type === "guide" && <>“{overlay.title}” keeps its original point at X {overlay.point.x * 100}%, Y {overlay.point.y * 100}%.</>}</li>)}</ul><p>Correct the Guide or revise this crop before Publish.</p></div>}
         <div className="demo-crop-comparison">
           <section><h3>{stale ? "Previously reviewed source" : "Full source"} · {source.width} × {source.height}</h3>
-            <div className={`demo-crop-source${failed ? " demo-crop-source-failed" : ""}`}>
+            <div className="demo-crop-source-frame"><div className={`demo-crop-source${failed ? " demo-crop-source-failed" : ""}`} style={sourceStyle}>
               <CropStage key={attempt} src={reviewed.src} altText={source.altText} annotations={[]} crop={value} source={source} disabled={locked}
                 onBegin={() => { history.begin(); setGestureWarning({crop: structuredClone(history.value)}); }} onChange={change} onCommit={() => { history.commit(); setGestureWarning(null); paint(); }} onCancel={() => { history.cancel(); setGestureWarning(null); paint(); }}
                 onFailed={failure} onLoaded={() => {if(currentImage())setLoaded(old => ({ ...old, source: true }));}} regionName="Demo crop" />
               {!failed && loaded.source && <DemoCropOverlays screen={source}/>}
               {failed && <div className="demo-crop-image-status"><strong>Could not load the original</strong><p>Retry to verify this crop.</p><Button variant="neutral" disabled={props.disabled} onClick={retry}>Retry image</Button></div>}
               {!failed && !loaded.source && <div className="demo-crop-image-status" role="status">Loading the original…</div>}
-            </div>
-            <p>{stale ? "Previous review, not current authority. Review the current Screen to resume." : failed ? "The original is unavailable. Retry before adjusting the retained crop." : "Drag the crop area or corner handles. Arrow keys move one source pixel; Shift moves ten; Alt and arrows resize."}</p>
+            </div></div>
+            <p>{stale ? "Previous review, not current authority. Review the current Screen to resume." : failed ? "The original is unavailable. Retry before adjusting the retained crop." : "Drag the crop or handles. Arrows move one pixel; Shift moves ten; Alt + arrows resize."}</p>
           </section>
           <section><h3>{stale ? "Retained candidate screenshot" : "Candidate screenshot view"}</h3>
-            <div className="demo-crop-result" style={{ aspectRatio: aspect }}>
+            <div className="demo-crop-result">
               {!failed && <div className="demo-crop-result-fit" style={fit}><div className="demo-crop-original-plane" style={projection ? { width:projection.width,height:projection.height,left:projection.left,top:projection.top } : {width:"100%",height:"100%",left:0,top:0}}><img key={attempt} src={reviewed.src} alt={source.altText} draggable={false}
                 onError={failure} onLoad={event => {
                   if(!currentImage())return;
