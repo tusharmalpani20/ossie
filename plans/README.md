@@ -3,8 +3,11 @@
 [Plan180](180-rich-body-link-focus-and-zoom.md) corrects invalid rich-body Link
 focus in `0588dbee`, with desktop1/156, body-binding4/56, required check and exact
 cleanup verified. Repeated rejection and correction/Cancel focus preserve saved
-SQL/peer/native-body state. Six-theme actual200% rich-body acceptance is underway;
-Crop, installed capture and broader application/release requirements remain.
+SQL/peer/native-body state. Six-theme actual200% rich-body acceptance passes1/2,874
+with18 saved Apply/Undo/Redo transitions and immutable/peer/History conservation;
+final required check, root render review and exact cleanup pass. Preview anchors
+are DOM-verified, with painted readability qualified. Crop, installed capture and
+broader application/release requirements remain. Tests `a28e8146`; commits local.
 
 [Plan179](179-dialog-title-close-clearance.md) fixes shared narrow title/Close
 overlap while retaining existing padding, noClose behavior and nested-slot scope.

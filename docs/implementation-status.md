@@ -5,8 +5,12 @@ validation focus in `0588dbee`. Actual desktop acceptance1/156 verifies repeated
 rejection, full visible error/address, correction focus and Cancel return without
 SQL/peer/native-body changes. Existing body-binding regressions4/56, required
 workspace check and exact main72/lease0 cleanup pass. Root inspected actual output.
-Six-theme actual200% rich-body saves/Undo/Redo remain pending; this is desktop
-acceptance, not whole-app accessibility or complete goal acceptance. Commits local.
+Six-theme actual200% rich-body acceptance now passes1/2,874 with18 exact saved
+Apply/Undo/Redo transitions, live peer/native XML ownership, History/Audit and
+immutable media/Publication conservation. Root inspected six validation renders
+and receipts; final required check and exact cleanup pass. Preview anchor DOM is
+verified, not full painted readability. Crop, installed capture, broader design/
+device/accessibility and release gates remain. Tests `a28e8146`; commits local.
 
 [Slice179](../plans/179-dialog-title-close-clearance.md) fixes narrow title/Close
 overlap in shared DialogContent (`96418cf3`), using conditional immediate-title

@@ -1,7 +1,7 @@
 # Rich-body Link validation and actual browser zoom
 
-Status: desktop validation-focus correction verified; six-theme zoom acceptance
-pending.179 is verified;180 desktop resources are closed.
+Status: verified local desktop correction and bounded six-theme rich-body zoom
+acceptance. All180 owned resources are closed; the full application goal continues.
 
 Actual six-theme200% acceptance currently covers Guide coordinate proposals,
 not the rich-body toolbar, selection and nested Link dialog.140 verifies Note
@@ -137,3 +137,50 @@ receipt lists15 PID/start identities retired; root checked h7RTc7 profile physic
 absent. Known unavailable-Draft4003 occurs during fixture teardown after acceptance,
 not during the saved-data assertions. This is desktop acceptance only; six-theme
 actual200% Link saves/Undo/Redo and the broader goal remain pending.
+
+## Six-theme actual200% acceptance
+
+The new separately selectable case preserves149/179/desktop case bodies. Families
+180/181 use distinct synthetic green shades to avoid intentional upload201 assertions
+colliding through deduplication in combined fixtures;149/177 exact bytes remain.
+Two preliminary runs are qualified:94537 passed desktop but stopped before Link
+because narrow Note selection requires native Edit details, while hidden keepMounted
+DOM satisfied a weak readiness check.55502 passed desktop again and reached a real
+saved Midnight Link transition, then failed an incorrect generic bodies Audit oracle.
+Text Notes intentionally use textNoteBodies1/bodies0, as established by existing
+record tests. Both are fixture corrections, not product defects or acceptance.
+Exact cleanup observers for each retain main72/lease0 and remove owned resources.
+
+Corrected zoom-only17046 authoritatively exited0:1 pass/2,874 assertions/115.67s.
+Source remains unchanged after final required workspace check69382 exit0; existing
+chunk-size advisories are retained. No further build or unchanged-case rerun is
+needed. Desktop156-assertion acceptance and existing body-binding4/56 remain separate.
+
+Actual Chrome Settings200% at unchanged physical1280×800 gives640×400CSSpx, DPR2,
+visualViewport scale1 and outer1280×943 across all six themes. Native selection
+endpoints/literal prose are read-confirmed in the exposed editor. Invalid Link
+proposals retain associated full visible fields/focus with zero SQL/peer writes;
+the nested owning Dialog is exposed with clear title and44px Close/action targets.
+Native keyboard scrolling remains permitted; Cancel need not be fully visible
+immediately after field reveal.
+
+Six distinct safe URLs each undergo real Apply/Undo/Redo: final revisions4/7/10/13/
+16/19 account for18 meaningful body transitions. Whole canonical/projection checks,
+actor-linked textNoteBodies Audit/History, exact media claims/bytes, live peer and
+original Note/fragment/paragraph identities pass. Private Preview DOM anchors have
+literal href/label and safe target/rel; Back/details reopening preserve saved state.
+The old public HTTP snapshot and analytics rows remain unchanged. Preview screenshots
+can start above the passive Note: painted readability/reachability is not established
+by these anchor DOM checks and remains within broader application acceptance.
+
+Root personally reviewed all six invalid renders and independently checked all
+field/zoom/title/anchor receipts, six changed appearance operations and18 transition
+proof at /tmp/ossie-demo-theme149-evidence-XIrw1G. Final restored100 metrics return
+1280×800CSS/DPR1/scale1. Exact read-only observer-final confirms main72/latest072,
+leases0, fixture schemas0 and exact0aDSlu storage absent. Positive Woxj2m profile
+receipt retires15 PID/start identities; root checked physical absence.4003 occurs
+during final provider/fixture teardown after proof, not before convergence.
+
+This closes the bounded Link focus/zoom slice. Crop rectangle policy and coherent
+editor/player/Publish, installed capture, full design/device/accessibility and
+supported release/export acceptance remain on the original goal. Commits are local.

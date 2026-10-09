@@ -11,8 +11,12 @@ and repeated invalid Apply return focus to the retained address after the error
 renders. Native correction/Tab and Cancel return do not steal focus or save changes.
 Actual1/156, existing body-binding4/56, required workspace check and exact main72/
 lease0 cleanup pass; root reviewed actual output. Six-theme actual200% rich-body
-saves/Undo/Redo remain in progress. This is a bounded correction, not closure of
-the principal Crop, installed capture, full design/device or supported release gates.
+acceptance now passes1/2,874 with18 meaningful body Apply/Undo/Redo transitions,
+peer/native ownership, exact History/Audit and immutable conservation. Final
+required check and exact cleanup pass; root inspected six validation renders and
+receipts. Preview anchors are DOM-verified; painted readability remains qualified.
+Tests `a28e8146` close this bounded slice, not the principal Crop, installed capture,
+full design/device or supported release gates.
 
 179 supersedes178's pending title/Close correction: `96418cf3` reserves shared
 immediate-title space only while Close is present, preserving caller padding and
