@@ -37,3 +37,40 @@ boundaries remain; do not retry denied/native privilege paths. Record current
 main73/live ownership separately from historical fixtures' main72/lease0 proof.
 Small local commits and exact reviewable final payload; no complete-goal claim
 unless all original gates become satisfied.
+
+## Accepted local handoff
+
+Root reviewed the frozen174-line `/tmp/ossie-main191-prepare.ts` helper and exact
+additive073 migration; helper standalone typecheck passed. Prepare session28729
+exit0 reserves `/tmp/ossie-main191-preservation-1hp6xn` (0700), `main.dump` and
+`proof.json` (0600). Actual pg_dump PID1094880/start3781943 exited0, both pipes
+settled; root independently confirms that identity is retired. Exact main72,
+94 public tables,84 assets/168 media byte hashes and stopped-writer/due-work0
+guards pass before/after archive. Archive remains private and retained.
+
+Existing `scripts/migrate.ts` exits0 with private `.env.local`; verify exits0
+with main73/95 tables, old table hashes/counts and prior72 ledger records exact,
+new screenshot operation table empty/both indexes present, original/thumbnail
+bytes and archive unchanged. No role/origin/expiry changes or data deletion.
+
+Root starts existing dev script in live session73870. Owned listener identities:
+API4000 PID1095146/start3784054, Portal5173 PID1095153/start3784054, extension5174
+PID1095157/start3784054. Health/ready4000, Portal root5173 and actual extension
+`/popup.html`5174 each200. Initial extension root probe404 was a mistaken entry
+URL, corrected from actual Vite inputs; no product defect inferred.
+Safe private runtime receipt: `/tmp/ossie-manual191-runtime.json` (0600).
+
+Separate `ossie-manual191-root` browser renders actual anonymous Create account
+and Sign in at1280×900/390×844. Root visually inspects all four PNGs under
+`/tmp/ossie-manual191-{desktop,narrow,signin-desktop,signin-narrow}.png` and
+observes readable controls within viewports. No signup/login/submission, source
+change or existing-account mutation; browser closed. App runtime deliberately
+remains live for the requested manual testing. Main73/live ownership now differs
+from historical fixture main72/lease0 conservation; do not apply stopped-source
+fixture assumptions to this running main.
+
+[Manual checklist](../docs/manual-test-handoff.md) records safe entry/restart,
+disposable test scope and exact remaining boundaries. No code changes: required
+workspace18390 remains applicable; no redundant build. User's unrelated31-line
+capture-choice test remains unstaged. Whole goal remains active; current installed
+Chrome/browser restart,161 temporary PDF capacity and remote delivery remain.
