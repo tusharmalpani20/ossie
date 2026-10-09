@@ -83,3 +83,32 @@ exposure. Production remains unchanged until the intended field-geometry RED.
 The first owned schema/AhF6ZL storage are cleaned; the owner's read-only observer
 records main72/latest072, zero leases and zero matching schemas. Root must review
 the observer receipt and corrected frozen helper before the next run.
+
+## Intended field RED and minimal layout correction
+
+Second run16003 reproduces the intended field failure after247 assertions. The
+three ordinary desktop invalid cases pass first. At actual200%, Midnight's first
+invalidX submission preserves exact SQL and peer point before the geometry oracle.
+FocusX, literal101/30, associated error and disabled Apply pass. In
+`/tmp/ossie-demo-theme149-evidence-akygJn`, the label/wrapper top188.28125 lies
+above scroll-body top199; input/error remain visible. The full wrapper is
+124.796875px tall in a124px scroll body, so focus reveal alone cannot satisfy
+full-field visibility. Root inspected the actual JSON and screenshot.
+
+The coordinate-specific label min-height2.8em in demo-draft-editor.css106 reserves
+an unused second line at this width. Historical03b184514 added it for alignment;
+the shared field uses natural label height and no product rule requires the
+reservation. Remove only that rule, retaining fonts, natural wrapping, two
+columns, align-content:start, gaps and44px inputs. Pair this minimal layout change
+with the planned once-only post-commit focus/whole-field reveal. Do not expand
+shared sheet capacity or change global Input styling without separate evidence.
+
+Verify actual390/320CSS-width label/input alignment in each theme, preserving
+local strings and zero-write SQL/peer pins. With Settings200%, scale the requested
+physical viewport appropriately and record actual metrics; restore640×400 before
+the original valid-proposal/18-transition journey. Keep full-field bounds/hits
+strict and inspect actual wraps; do not shrink text or hide error content.
+Root reviewed the bounded read-only RED cleanup observer source/receipt: main72/
+latest072, zero leases/schemas and exact Hopimf storage absent. The owned profile
+retires15 positive identities to remaining[] and is absent. No production178
+correction or GREEN acceptance is claimed by this RED record.
