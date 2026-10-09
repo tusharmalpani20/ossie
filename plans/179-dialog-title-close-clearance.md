@@ -1,0 +1,62 @@
+# Shared Dialog title and Close clearance
+
+Status: planned; checkpoint178 is verified and its resources are closed.
+
+Root inspected all six actual320CSS invalid Guide renders from178. Atelier,
+Quiet, Confetti and Pop place meaningful title text under the absolute Close
+control. Midnight/Citrus happen to wrap differently. This is a separate shared
+layout defect, not evidence that178's full coordinate-field checks failed.
+
+## Contract and design
+
+Follow product reflow/keyboard requirements, component-atlas Dialog/title,
+44px controls, semantic six-theme styling and existing authoring persistence and
+immutable distribution boundaries. No database/server/security policy changes.
+Reuse packages/ui's existing Neobrutalism-adapted Base UI Dialog; no dependency
+or new primitive is needed. Portal and extension share the owning correction.
+
+Root has inspected selected/invalid Guide desktop/narrow Doop frames
+6YZ81VjLiV/FXNH_2zEI2 and fExM1WmtSE/FN7jLf8wVK, and actual desktop/narrow
+Dialog atlas frames a6GKor2wn8/Dc6xm_pXb_. Atlas establishes title hierarchy,
+natural wrapping and separated actions, but has no explicit top-right Close
+control and does not establish zoom acceptance. Keep existing themes/anatomy.
+
+## Small correction
+
+DialogContent owns its optional absolute44px Close at physical right8px.
+Only when showCloseButton is true, reserve additional physical right44px on
+its immediate DialogTitle and on a title inside its immediate DialogHeader.
+Do not style nested dialog descendants, change shared typography, truncate
+text or reserve Close space when the control is absent. Preserve focus trap,
+return, Escape, pending dismissal guards and custom caller classes.
+
+## Verification and ownership
+
+One owner edits/builds/runs browser/SQL; root and independent reviewer inspect
+source and evidence. Before changing production, reproduce meaningful text/Close
+overlap through actual native browser state. Walk title text with Range rectangles
+for nonwhitespace characters: full literal title must remain untruncated, glyph
+rectangles must stay inside popup/viewport, never overlap Close, and where
+vertically aligned retain at least8px horizontal separation. A heading's empty
+bounding-box area alone is not overlap proof. Close remains44px with full bounds
+and center/four-edge hits and native keyboard activation.
+
+Cover direct title, immediate Header title and showCloseButton=false using the
+existing shared-control fixture where suitable. Keep selectors scoped so nested
+content cannot inherit outer Dialog clearance. Review before rebuilding.
+
+Retain178's six-theme actual200%,390/320CSS invalid-field bounds/alignment and
+18 Apply/Undo/Redo transitions: a wrapping header must not silently lose body
+capacity. Preserve zero-write invalid proposals, exact SQL/peer pins, media,
+History/Audit and immutable Publication/Link checks. Run affected existing shared
+Dialog cases and required bun run check after final edits; choose regression runs
+for distinct risks rather than duplicate coverage. Inspect actual desktop/narrow
+renders, restore measured100%, retire positive owned PID/start/profile identities,
+clean exact synthetic schema/storage and independently verify main72/latest072,
+zero leases. Record qualified evidence and make small explicit-path local commits.
+Preserve the unrelated user capture-destination-choices.test.ts edit. Remote
+push and earlier denied acquisition/deployment/PDF actions remain unchanged.
+
+This bounded correction does not complete the whole application. Demo Crop,
+installed-extension composition, broader device/accessibility and supported
+release/export verification remain on the full goal.
