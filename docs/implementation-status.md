@@ -1,20 +1,20 @@
 # Implemented behavior
 
-[Slice183](../plans/183-demo-crop-editor-playback.md) verifies accepted saved-Crop
-rendering and private playback. The source plane preserves original geometry,
-clips partial rectangles and hides excluded/edge-only rectangles/actions. Native
-actual-App1/568 covers two source ratios at1280/390, Fit/100/200, Guide repair,
-complete safe playback prose and hidden-link Tab exclusion/same-node restoration.
-Focused43/305, final required check and independent exact cleanup pass; root
-reviews actual renders and Doop companions. Mounted UI Save/Clear acceptance and
-public publication integration remain unfinished. A subsequent scoped local owner and
-Crop status/recovery preparation passes focused50/271, final owner10/54 and the
-required check. The mounted follow-up `197e8e46`/`75df46b8`/`5e11a1fa` connects
-the Menu, scoped hook, inert comparison, local Apply/proposal and explicit
-Save/Clear with common guards and recovery status. Focused59/336 and required
-workspace5134 pass; native Save/Clear/history and resilience acceptance are still
-pending. No new DB/browser runtime was used for that source checkpoint. No overall
-completion percentage or complete Crop capability is claimed; checkpoints remain local.
+[Slice183](../plans/183-demo-crop-editor-playback.md) implements saved-Crop editor
+rendering, private playback, protected original review, local Apply/proposals and
+explicit Save/Clear with guarded actor Undo/Redo. Actual App acceptance verifies
+six saved/inverse transitions, local-only Cancel/Apply/Discard, source-relative
+clipping, preserved media/native identity and earlier immutable rows. Separate
+actual-App checks verify distinct-Member stale review, real original-file503/Retry,
+and qualified injected-response recovery: same-UUID GET confirms a committed
+save without resending; confirmed absence requires fresh review, new Apply and a
+new explicit Save. A genuine clipped Retry defect is corrected in `3deb08dd`;
+recovery evidence is saved in `f463e961`. Final required workspace check80293
+passes. Root reviews desktop/narrow renders, exact receipts and independent
+schema/storage/profile/process cleanup. The plan qualifies dense synthetic
+Overlays, scrolling and viewport captures. Cropped immutable publication/public
+reading, actual owner retirement and wider device/theme/touch/release acceptance
+remain pending. No whole-app completion or remote push is claimed.
 
 [Slice182](../plans/182-project-creation-owner-lifetime.md) fixes stale shared
 Project creation callbacks in `bfe48369`. Actual App1280/390 acceptance1/302
