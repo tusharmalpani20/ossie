@@ -45,7 +45,8 @@ import { generationOperationView } from "./draft-generation-operation-view";
 import { createDraftInsertionControllers } from "./draft-insertion-controllers";
 import { DraftGifController } from "./draft-gif-controller";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { HocuspocusProvider } from "@hocuspocus/provider";
+import type { HocuspocusProvider } from "@hocuspocus/provider";
+import { LocalAwarenessProvider } from "./local-awareness-provider";
 import * as Y from "yjs";
 import { ySyncPluginKey } from "@tiptap/y-tiptap";
 import {
@@ -457,7 +458,7 @@ export function useDraftCollaboration(
       location.origin,
     );
     url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
-    provider = new HocuspocusProvider({
+    provider = new LocalAwarenessProvider({
       url: url.href,
       name: `draft:${receipt.content.id}:${receipt.content.generation}`,
       document: doc,
