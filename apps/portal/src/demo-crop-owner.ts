@@ -1,10 +1,11 @@
 import { documentCropProjection, validateDocumentCrop, type DocumentCrop } from '@ossie/shared';
+import type { DemoCropFields } from './demo-crop-candidate';
 import type { createDraftDemoScreenCropActions, DemoScreenCropScope } from './draft-demo-screen-crop-actions';
 type Actions = ReturnType<typeof createDraftDemoScreenCropActions>;
 export type DemoCropReview = Awaited<ReturnType<Actions['reviewDemoScreenCrop']>>;
 export type DemoCropOwnerView = {
   owner:number; screenId:string; review:DemoCropReview|null; candidate:DocumentCrop|null;
-  phase:'review'|'proposal'; loading:boolean; saving:boolean; error:string;
+  phase:'review'|'proposal'; fields?:DemoCropFields; loading:boolean; saving:boolean; error:string;
 };
 type Ports = {
   scope:()=>{actor:string;route:string;source:DemoScreenCropScope|null};
@@ -30,18 +31,31 @@ export class DemoCropOwner {
   private write(value:DemoCropOwnerView|null) {this.value=value;this.ports.changed();}
   private unresolved() {const operation=this.ports.operation();return operation.pending||operation.unknown||!!this.value?.saving;}
   retire(notify=true) {this.sequence++;this.value=null;this.binding='';if(notify)this.ports.changed();}
-  async open(screenId:string):Promise<boolean> {
+  async open(screenId:string,clear=false):Promise<boolean> {
     this.snapshot();
+    if(this.value||this.unresolved())return false;
+    return this.read(screenId,clear);
+  }
+  async reviewCurrent(owner:number,candidate?:DocumentCrop|null,fields?:DemoCropFields):Promise<boolean> {
+    const value=this.snapshot();
+    if(!value?.review||value.owner!==owner||this.unresolved())return false;
+    try {
+      const retained=candidate===undefined?value.candidate:candidate===null?null:validateDocumentCrop(candidate);
+      if(retained&&!documentCropProjection(value.review.screen,retained))return false;
+      return this.read(value.screenId,false,{...value,candidate:retained?{...retained}:null,fields:fields?{...fields}:value.fields});
+    } catch {return false;}
+  }
+  private async read(screenId:string,clear:boolean,previous?:DemoCropOwnerView):Promise<boolean> {
     const binding=this.key();
-    if(!binding || this.unresolved() || this.value) return false;
+    if(!binding)return false;
     const sequence=++this.sequence;
     this.binding=binding;
-    this.write({owner:sequence,screenId,review:null,candidate:null,phase:'review',loading:true,saving:false,error:''});
+    this.write({owner:sequence,screenId,review:previous?.review??null,candidate:previous?.candidate?{...previous.candidate}:null,phase:'review',fields:previous?.fields?{...previous.fields}:undefined,loading:true,saving:false,error:''});
     try {
       const review=await this.ports.review(screenId);
       if(sequence!==this.sequence || binding!==this.key() || JSON.stringify(review.scope)!==JSON.stringify(this.ports.scope().source)) return false;
       const copy=structuredClone(review);
-      this.write({owner:sequence,screenId,review:copy,candidate:copy.screen.crop?{...copy.screen.crop}:null,phase:'review',loading:false,saving:false,error:''});
+      this.write({owner:sequence,screenId,review:copy,candidate:previous?previous.candidate?{...previous.candidate}:null:clear?null:copy.screen.crop?{...copy.screen.crop}:null,phase:'review',fields:previous?.fields?{...previous.fields}:undefined,loading:false,saving:false,error:''});
       return true;
     } catch(reason) {
       if(sequence===this.sequence && binding===this.key()) this.write({...this.value!,loading:false,error:reason instanceof Error?reason.message:'The Crop source could not be reviewed.'});
@@ -54,7 +68,7 @@ export class DemoCropOwner {
     try {
       const candidate=crop===null?null:validateDocumentCrop(crop);
       if(candidate && !documentCropProjection(value.review.screen,candidate)) return false;
-      this.write({...value,candidate:candidate?{...candidate}:null,phase:'proposal',error:''});
+      this.write({...value,candidate:candidate?{...candidate}:null,phase:'proposal',fields:undefined,error:''});
       return true;
     } catch {return false;}
   }

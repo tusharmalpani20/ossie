@@ -82,3 +82,30 @@ test('a pending semantic Save refuses discard; a late success cannot select a ne
   expect(await saving).toBeNull();expect(f.saves).toHaveLength(1);
   expect(f.owner.snapshot()?.owner).toBe(replacementOwner);expect(f.owner.snapshot()?.candidate?.x).toBe(.1);
 });
+
+test('explicit current review retains the visible Dialog candidate and numeric fields, and requires Apply again',async()=>{
+  const f=fixture(), opening=f.owner.open('screen');f.deliver();await opening;
+  const old=f.owner.snapshot()!.owner, visible={...crop,x:.1}, fields={x:'12',y:'25',width:'50',height:'40'};
+  f.screen.title='Current peer title';
+  const fresh=f.owner.reviewCurrent(old,visible,fields);visible.x=.2;fields.x='99';
+  expect(f.owner.snapshot()?.candidate?.x).toBe(.1);expect(f.owner.snapshot()?.fields?.x).toBe('12');
+  f.deliver();expect(await fresh).toBe(true);
+  const view=f.owner.snapshot()!;
+  expect(view.review?.screen.title).toBe('Current peer title');expect(view.phase).toBe('review');
+  expect(view.candidate?.x).toBe(.1);expect(view.fields?.x).toBe('12');
+  expect(await f.owner.save(view.owner,true)).toBeNull();expect(f.saves).toHaveLength(0);
+  expect(f.owner.apply(old,crop,true)).toBe(false);
+});
+test('current review from an applied proposal preserves Clear absence and ignores retired completion',async()=>{
+  const f=fixture(crop), opening=f.owner.open('screen');f.deliver();await opening;
+  f.owner.apply(f.owner.snapshot()!.owner,null,true);
+  const fresh=f.owner.reviewCurrent(f.owner.snapshot()!.owner);
+  expect(f.owner.snapshot()?.candidate).toBeNull();f.changeRoute();f.deliver();
+  expect(await fresh).toBe(false);expect(f.owner.snapshot()).toBeNull();expect(f.saves).toHaveLength(0);
+});
+test('malformed refresh candidates do not replace the reviewed source or start another read',async()=>{
+  const f=fixture(), opening=f.owner.open('screen');f.deliver();await opening;
+  const view=f.owner.snapshot()!;
+  expect(await f.owner.reviewCurrent(view.owner,{...crop,width:2})).toBe(false);
+  expect(f.owner.snapshot()).toBe(view);expect(f.saves).toHaveLength(0);
+});
