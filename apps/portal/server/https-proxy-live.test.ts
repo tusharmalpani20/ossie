@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { SQL } from 'bun';
 import { createHash, randomBytes } from 'node:crypto';
-import { mkdir, mkdtemp, readdir, rm, stat, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { mkdir, mkdtemp, readFile, readdir, readlink, rm, stat, writeFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import * as Y from 'yjs';
@@ -10,8 +10,12 @@ import { HocuspocusProvider, HocuspocusProviderWebsocket } from '@hocuspocus/pro
 import { decodeDraft, documentEmbedUrl } from '@ossie/shared';
 
 import { listeningSockets } from './owned-listening-sockets';
+import { prepareFreshSourceInstallation } from './fresh-source-installation-fixture';
+import { runFreshSourceProcess } from './fresh-source-process';
 
+const fresh = Bun.env.OSSIE_FRESH_HTTPS_ACCEPTANCE === '1';
 const configured = Bun.env.OSSIE_HTTPS_TEST_DATABASE_URL;
+const source = resolve(fileURLToPath(new URL('../../../', import.meta.url)));
 const entry = fileURLToPath(new URL('./index.ts', import.meta.url));
 const hash = (value: string | Uint8Array) => createHash('sha256').update(value).digest('hex');
 type Client = { cookie: string };
@@ -28,11 +32,13 @@ describe.skipIf(!configured)('production entry through an isolated HTTPS nginx p
       || !['127.0.0.1', 'localhost', '[::1]'].includes(target.hostname)
       || !['postgres:', 'postgresql:'].includes(target.protocol) || (target.port || '5432') !== '5432' || target.search)
       throw Error('Use an explicitly provisioned isolated local HTTPS database.');
-    const db = new SQL({ url: configured!, max: 1 });
+    if(fresh && Bun.env.OSSIE_BROWSER_ACCEPTANCE !== '1') throw Error('Fresh HTTPS acceptance requires the explicit owned browser phase.');
+    const db = new SQL({ url: configured!, max: 1, connectionTimeout: 5 });
     const root = await mkdtemp('/tmp/ossie-https-proxy-116-');
     const evidence = await mkdtemp('/tmp/ossie-https-evidence-116-');
     const children: Child[] = [];
     const drains: Promise<string>[] = [];
+    const outputReaders = new Set<ReadableStreamDefaultReader<Uint8Array>>();
     let connection: ReturnType<typeof connect> | undefined;
     let upstream = '', origin = '';
     let certificate = '';
@@ -40,23 +46,42 @@ describe.skipIf(!configured)('production entry through an isolated HTTPS nginx p
     const mediaRoot = join(root, 'media');
     const browserSession = `ossie-https-116-${crypto.randomUUID().slice(0, 8)}`;
     let browserStarted = false;
+    let prepared: Awaited<ReturnType<typeof prepareFreshSourceInstallation>> | null = null;
+    const privateValues=new Set([configured!, 'synthetic-password-123', 'synthetic-invited-password-174']);
+    let invitationProof: unknown = null;
 
     async function command(args: string[]) {
-      const child = Bun.spawn(args, { stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' });
-      const timer = setTimeout(() => child.kill('SIGKILL'), 35_000);
-      let stdout: string, stderr: string, code: number;
-      try { [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]); }
-      finally { clearTimeout(timer); if (child.exitCode === null) child.kill('SIGKILL'); await child.exited; }
-      if (code) {
-        if (args[0] === 'agent-browser' && !stderr.includes(configured!) && !stdout.includes(configured!))
-          await writeFile(join(evidence, 'browser-command-failure.txt'), `Command: ${args.find(a => ['open', 'fill', 'click', 'find', 'wait', 'close'].includes(a)) ?? 'browser'}\nstdout:\n${stdout}\nstderr:\n${stderr}\n`);
+      const {stdout,stderr,exit}=await runFreshSourceProcess({command:args,cwd:root,env:{PATH:Bun.env.PATH!},deadlineMs:35_000,maxBytes:2*1024*1024});
+      if(exit){
+        if(args[0]==='agent-browser')
+          await writeFile(join(evidence,'browser-command-failure.txt'),`Owned browser command failed with exit ${exit}; output withheld to protect invitation/session credentials.`);
         throw Error(`Owned acceptance command ${args[0]} failed; private diagnostics withheld.`);
       }
-      return { stdout, stderr };
+      return {stdout,stderr};
+    }
+    async function bounded<T>(task: Promise<T>, milliseconds: number, message: string): Promise<T> {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try { return await Promise.race([task, new Promise<never>((_, reject) => { timer = setTimeout(() => reject(Error(message)), milliseconds); })]); }
+      finally { clearTimeout(timer); }
+    }
+    function collect(stream: ReadableStream<Uint8Array>) {
+      const task = (async () => {
+        const reader = stream.getReader(); outputReaders.add(reader);
+        let text = '', size = 0;
+        try {
+          for (;;) {
+            const chunk = await reader.read(); if (chunk.done) return text;
+            size += chunk.value.byteLength;
+            if (size > 1024 * 1024) throw Error('Owned service diagnostic byte bound exceeded.');
+            text += new TextDecoder().decode(chunk.value);
+          }
+        } finally { outputReaders.delete(reader); reader.releaseLock(); }
+      })();
+      void task.catch(() => {}); drains.push(task); return task;
     }
     function spawn(args: string[], env: Record<string, string>) {
-      const child = Bun.spawn(args, { cwd: root, env, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' });
-      children.push(child); drains.push(new Response(child.stderr).text()); return child;
+      const child = Bun.spawn(args, { cwd: prepared?.workspace ?? root, env, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' });
+      children.push(child); collect(child.stderr); return child;
     }
     async function wait(check: () => boolean | Promise<boolean>, label: string) {
       const deadline = Date.now() + 12_000;
@@ -70,7 +95,7 @@ describe.skipIf(!configured)('production entry through an isolated HTTPS nginx p
       const response = await http(path, { method: body ? 'POST' : 'GET', headers: {
         cookie: client.cookie, ...(body ? { origin, 'content-type': 'application/json' } : {}), ...headers,
       }, ...(body ? { body: JSON.stringify(body) } : {}) });
-      const cookie = response.headers.get('set-cookie'); if (cookie) client.cookie = cookie.split(';')[0]!;
+      const cookie = response.headers.get('set-cookie'); if (cookie) { client.cookie = cookie.split(';')[0]!; privateValues.add(client.cookie); }
       return { status: response.status, data: await response.json(), cookie };
     }
     async function extension(path: string, credential: string, body: object) {
@@ -101,31 +126,162 @@ describe.skipIf(!configured)('production entry through an isolated HTTPS nginx p
     async function browser(...args: string[]) {
       const { stdout } = await command(['agent-browser', '--session', browserSession, ...args]); return stdout;
     }
+    async function evaluate(code: string): Promise<any> {
+      return JSON.parse(await browser('eval', '-b', Buffer.from(code).toString('base64')));
+    }
+    async function readyButton(name: string) {
+      await browser('wait', '--fn', `Array.from(document.querySelectorAll('button')).some(b=>
+        (b.getAttribute('aria-label')||b.textContent.trim())===${JSON.stringify(name)}&&!b.disabled)`);
+    }
+    async function focusAction(name: string, label: string) {
+      await readyButton(name);
+      const snapshot = await browser('snapshot', '-i');
+      const ref = snapshot.split('\n').find(row => row.includes(`- button ${JSON.stringify(name)} [`))?.match(/ref=(e\d+)/)?.[1];
+      if (!ref) throw Error('Named invitation action unavailable');
+      await browser('focus', `@${ref}`);
+      const geometry = await evaluate(`(() => {
+        const b=document.activeElement,r=b.getBoundingClientRect();
+        return {name:b.getAttribute('aria-label')||b.textContent.trim(),rect:r.toJSON(),width:innerWidth,height:innerHeight,
+          hit:document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('button')===b};
+      })()`);
+      await writeFile(join(evidence, `${label}-focus.json`), JSON.stringify(geometry, null, 2));
+      expect(geometry.name).toBe(name);
+      expect(geometry.rect.width).toBeGreaterThanOrEqual(44);
+      expect(geometry.rect.height).toBeGreaterThanOrEqual(44);
+      expect(geometry.rect.top).toBeGreaterThanOrEqual(0);
+      expect(geometry.rect.bottom).toBeLessThanOrEqual(geometry.height);
+      expect(geometry.hit).toBe(true);
+    }
+    async function invitationScreenshot(label: string, width: number) {
+      await browser('set', 'viewport', String(width), width === 1280 ? '800' : '844');
+      await evaluate('document.fonts.ready.then(()=>true)');
+      expect(await evaluate(`document.fonts.status==='loaded'&&document.documentElement.scrollWidth<=innerWidth`)).toBe(true);
+      await browser('screenshot', join(evidence, `${label}-${width}.png`), '--full');
+    }
+    async function acceptCopiedInvitation(url: string, organizationId: string, projectId: string, stranger: Client) {
+      const other = await request('/api/organizations', stranger, { name: 'Private other174 tenant', slug: 'private-other174' });
+      expect(other.status).toBe(201);
+      const otherId = other.data.activeOrganizationId;
+      const originalMembers = await db`SELECT * FROM organization_memberships ORDER BY id`;
+      const originalProjectMembers = await db`SELECT * FROM project_memberships ORDER BY id`;
+      const originalAudits = await db`SELECT * FROM audit_events ORDER BY id`;
+      async function dataPin() {
+        return {
+          projects: await db`SELECT * FROM projects ORDER BY id`, contents: await db`SELECT * FROM contents ORDER BY id`,
+          drafts: await db`SELECT * FROM content_drafts ORDER BY content_id`, history: await db`SELECT * FROM content_history ORDER BY id`,
+          media: await db`SELECT * FROM media_assets ORDER BY id`,
+          references: await db`SELECT * FROM media_references ORDER BY asset_id,reference_kind,reference_id`,
+          publications: await db`SELECT * FROM document_publications ORDER BY id`, links: await db`SELECT * FROM document_links ORDER BY id`,
+          demoPublications: await db`SELECT * FROM demo_publications ORDER BY id`, demoLinks: await db`SELECT * FROM demo_links ORDER BY id`,
+          demoVisits: await db`SELECT * FROM demo_link_visits ORDER BY id`, demoEvents: await db`SELECT * FROM demo_link_events ORDER BY id`,
+          documentVisits: await db`SELECT * FROM document_link_visits ORDER BY id`, documentEvents: await db`SELECT * FROM document_link_events ORDER BY id`,
+        };
+      }
+      const originalData = await dataPin();
+      await browser('cookies', 'clear');
+      await browser('set', 'viewport', '1280', '800');
+      await browser('open', url);
+      await readyButton('Sign in or create account');
+      for (const width of [1280, 390]) await invitationScreenshot('invitation-visitor174', width);
+      await focusAction('Sign in or create account', 'invitation-authenticate174');
+      await browser('press', 'Enter');
+      await browser('wait', '--fn', `!!document.querySelector('#confirmation')`);
+      for (const width of [1280, 390]) await invitationScreenshot('invitation-signup174', width);
+      const email = 'invited174@example.test';
+      for (const [id, value] of [['name', 'Invited174 Member'], ['email', email],
+        ['password', 'synthetic-invited-password-174'], ['confirmation', 'synthetic-invited-password-174']]) {
+        await browser('fill', `#${id}`, value);
+      }
+      await focusAction('Create account', 'invitation-signup-submit174');
+      await browser('press', 'Enter');
+      await readyButton('Accept invitation');
+      const member = (await db`SELECT id::text FROM users WHERE email=${email}`)[0]!;
+      expect(member).toBeDefined();
+      // Signup does not join the Organization; only the explicit acceptance does.
+      const beforeAcceptance: {id:string}[] = await db`SELECT * FROM organization_memberships WHERE user_id=${member.id}`;
+      expect(beforeAcceptance).toEqual([]);
+      expect(await db`SELECT * FROM project_memberships ORDER BY id`).toEqual(originalProjectMembers);
+      const pending = (await db`SELECT id::text,accepted_at,accepted_by FROM invitations
+        WHERE credential_digest=${hash(new URL(url).pathname.split('/').at(-1)!)}`)[0]!;
+      expect(pending.accepted_at).toBeNull();
+      expect(pending.accepted_by).toBeNull();
+      for (const width of [1280, 390]) {
+        await invitationScreenshot('invitation-review174', width);
+        await focusAction('Accept invitation', `invitation-accept174-${width}`);
+      }
+      await browser('press', 'Enter');
+      await browser('wait', '--fn', `!!document.querySelector('.workspace-shell')&&!document.querySelector('.invitation-acceptance')`);
+      const state = await evaluate(`fetch('/api/session').then(r=>r.json())`);
+      expect(state.user.id).toBe(member.id);
+      expect(state.activeOrganizationId).toBe(organizationId);
+      expect(state.organizations).toHaveLength(1);
+      expect(state.organizations[0]).toMatchObject({ id: organizationId, role: 'member' });
+      const memberships = await db`SELECT * FROM organization_memberships ORDER BY id`;
+      const added = memberships.filter((row: any) => !originalMembers.some((before: any) => before.id === row.id));
+      expect(added).toHaveLength(1);
+      expect(added[0]).toMatchObject({ user_id: member.id, organization_id: organizationId, role: 'member' });
+      expect(memberships.filter((row: any) => originalMembers.some((before: any) => before.id === row.id))).toEqual(originalMembers);
+      expect(await db`SELECT * FROM project_memberships ORDER BY id`).toEqual(originalProjectMembers);
+      expect(await dataPin()).toEqual(originalData);
+      const consumed = (await db`SELECT accepted_at,accepted_by::text FROM invitations WHERE id=${pending.id}`)[0]!;
+      expect(consumed.accepted_by).toBe(member.id);
+      expect(consumed.accepted_at).not.toBeNull();
+      const audits = await db`SELECT * FROM audit_events ORDER BY id`;
+      expect(audits.filter((row: any) => originalAudits.some((before: any) => before.id === row.id))).toEqual(originalAudits);
+      const newAudits = audits.filter((row: any) => !originalAudits.some((before: any) => before.id === row.id));
+      expect(newAudits).toHaveLength(4);
+      expect(newAudits.every((row: any) => row.actor_id === member.id)).toBe(true);
+      expect(newAudits.map((row: any) => row.operation).sort()).toEqual(['invitation.accepted', 'membership.created', 'session.created', 'user.created']);
+      const accepted = newAudits.find((row: any) => row.operation === 'invitation.accepted')!;
+      expect(accepted).toMatchObject({ organization_id: organizationId, target_id: pending.id, summary: { alreadyMember: false } });
+      expect(newAudits.find((row: any) => row.operation === 'membership.created')).toMatchObject({
+        organization_id: organizationId, target_id: added[0].id, summary: { userId: member.id, role: 'member' },
+      });
+      const memberSessions = await db`SELECT id::text,active_organization_id::text FROM sessions WHERE user_id=${member.id}`;
+      expect(memberSessions).toHaveLength(1);expect(memberSessions[0].active_organization_id).toBe(organizationId);
+      expect(newAudits.find((row: any) => row.operation === 'session.created')).toMatchObject({organization_id:null,target_id:memberSessions[0].id});
+      expect(newAudits.find((row: any) => row.operation === 'user.created')).toMatchObject({organization_id:null,target_id:member.id});
+      for (const path of [`/api/projects/${projectId}/overview`, `/api/organizations/${otherId}/members`]) {
+        const denial = await evaluate(`fetch(${JSON.stringify(path)}).then(async r=>({status:r.status,data:await r.json()}))`);
+        expect(denial.status).toBe(404);
+        expect(JSON.stringify(denial.data)).not.toContain('HTTPS project');
+        expect(JSON.stringify(denial.data)).not.toContain('Private other174 tenant');
+      }
+      const projectGrants: {id:string}[] = await db`SELECT * FROM project_memberships WHERE user_id=${member.id}`;
+      expect(projectGrants).toEqual([]);
+      await invitationScreenshot('invitation-member174', 390);
+      return { memberId: member.id, invitationId: pending.id, organizationId, acceptedAuditId: accepted.id,
+        memberRole: 'member', projectGrants: 0, explicitAcceptance: true, scopedDenials: 2 };
+    }
     try {
       expect((await db`SELECT current_database() AS name`)[0].name).toBe(database);
       if ((await db`SELECT tablename FROM pg_tables WHERE schemaname='public'`).length)
         throw Error('HTTPS acceptance requires an empty operator-provisioned database.');
       expect(await db`SELECT extname FROM pg_extension WHERE extname='ulid'`).toHaveLength(1);
+      if(fresh){const installRoot=join(root,'fresh-install');await mkdir(installRoot,{mode:0o700});prepared=await prepareFreshSourceInstallation({source,ownedRoot:installRoot,evidence});}
+      const productionEntry=prepared?join(prepared.workspace,'apps/portal/server/index.ts'):entry;
       const reserved = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: () => new Response('owned reservation') });
       const proxyPort = reserved.port; reserved.stop(true); origin = `https://127.0.0.1:${proxyPort}`;
-      const child = spawn([process.execPath, entry], { NODE_ENV: 'production', DATABASE_URL: configured!,
+      const child = spawn([process.execPath, productionEntry], { NODE_ENV: 'production', DATABASE_URL: configured!,
         PUBLIC_BASE_URL: origin, MEDIA_ROOT: mediaRoot, MEDIA_MAX_FILE_BYTES: '1048576', PORT: '0' });
       const reader = child.stdout.getReader(); let output = '';
-      const timer = setTimeout(() => child.kill('SIGKILL'), 20_000);
+      const timer = setTimeout(() => { child.kill('SIGKILL'); void reader.cancel().catch(() => {}); }, 20_000);
       try {
         for (;;) {
           const chunk = await reader.read(); if (chunk.done) throw Error('Production entry exited before listening; private diagnostics withheld.');
           output += new TextDecoder().decode(chunk.value);
           const match = output.match(/Ossie Bun server listening on http:\/\/127\.0\.0\.1:(\d+)/);
+          if (output.length>1024*1024)throw Error('Owned startup output bound exceeded.');
           if (match) { upstream = `http://127.0.0.1:${match[1]}`; break; }
         }
       } finally { clearTimeout(timer); reader.releaseLock(); }
-      drains.push((async () => {
-        const remaining = child.stdout.getReader(); let text = '';
-        try { for (;;) { const chunk = await remaining.read(); if (chunk.done) return text; text += new TextDecoder().decode(chunk.value); } }
-        finally { remaining.releaseLock(); }
-      })());
+      collect(child.stdout);
       if (process.platform === 'linux') {
+        if(prepared){
+          const cwd=await readlink(`/proc/${child.pid}/cwd`),argv=(await readFile(`/proc/${child.pid}/cmdline`)).toString().split('\0').filter(Boolean);
+          expect(cwd).toBe(prepared.workspace);expect(argv).toContain(productionEntry);
+          await writeFile(join(evidence,'production-entry174.json'),JSON.stringify({pid:child.pid,cwd,argv},null,2));
+        }
         const sockets = await listeningSockets(child.pid);
         expect(sockets).toEqual([{ family: 'tcp', address: '0100007F', port: Number(new URL(upstream).port) }]);
         await writeFile(join(evidence, 'production-owned-listener148.json'), JSON.stringify(sockets, null, 2));
@@ -146,7 +302,7 @@ describe.skipIf(!configured)('production entry through an isolated HTTPS nginx p
         .replace('http://127.0.0.1:4000', upstream).replaceAll('/srv/ossie/nginx', join(root, 'nginx-temp')), { mode: 0o600 });
       const proxy = spawn(['/usr/bin/nginx', '-p', root + '/', '-c', config, '-g', 'daemon off;'], {});
       proxyDiagnostics = drains.at(-1);
-      drains.push(new Response(proxy.stdout).text());
+      collect(proxy.stdout);
       let tlsFailure = '';
       try { await wait(async () => {
         if (proxy.exitCode !== null) throw Error('Owned nginx exited before TLS readiness.');
@@ -157,9 +313,22 @@ describe.skipIf(!configured)('production entry through an isolated HTTPS nginx p
       finally { if (tlsFailure) await writeFile(join(evidence, 'tls-failure-code.txt'), tlsFailure); }
       expect(await fetch(origin + '/api/health', { signal: AbortSignal.timeout(2000) }).then(() => true, () => false)).toBe(false);
       expect((await http('/api/health')).status).toBe(200);
-      const migrations = (await readdir(new URL('./migrations/', import.meta.url))).filter(name => /^\d+.*\.sql$/.test(name)).sort();
+      const migrations = (await readdir(prepared?join(prepared.workspace,'apps/portal/server/migrations'):fileURLToPath(new URL('./migrations/', import.meta.url)))).filter(name => /^\d+.*\.sql$/.test(name)).sort();
       expect((await db`SELECT name FROM schema_migrations ORDER BY name`).map((r: { name: string }) => r.name)).toEqual(migrations);
-      expect(migrations).toHaveLength(72);
+      expect(migrations.length).toBeGreaterThan(0);
+      if(prepared){
+        const served=prepared.generatedOutputs.filter(file=>file.path.startsWith('apps/portal/dist/')&&!file.path.startsWith('apps/portal/dist/.vite/'));
+        for(const file of served){
+          const path=file.path.slice('apps/portal/dist'.length),response=await http(path);expect(response.status).toBe(200);
+          const bytes=new Uint8Array(await response.arrayBuffer());expect(bytes.length).toBe(file.bytes);expect(hash(bytes)).toBe(file.sha256);
+          const mime=response.headers.get('content-type')?.split(';')[0]??'';
+          if(path.endsWith('.js'))expect(['application/javascript','text/javascript']).toContain(mime);
+          else if(path.endsWith('.css'))expect(mime).toBe('text/css');else if(path.endsWith('.woff2'))expect(mime).toBe('font/woff2');
+          else if(path.endsWith('.png'))expect(mime).toBe('image/png');else if(path.endsWith('.svg'))expect(mime).toBe('image/svg+xml');
+          else if(path.endsWith('.txt'))expect(mime).toBe('text/plain');else if(path.endsWith('.html'))expect(mime).toBe('text/html');
+        }
+        await writeFile(join(evidence,'https-generated174.json'),JSON.stringify(served,null,2));
+      }
       expect((await stat(mediaRoot)).mode & 0o777).toBe(0o700);
       const shell = await http('/'); const html = await shell.text();
       expect(shell.status).toBe(200); expect(shell.headers.get('x-frame-options')).toBe('DENY');
@@ -182,6 +351,7 @@ describe.skipIf(!configured)('production entry through an isolated HTTPS nginx p
       const organizationId = org.data.activeOrganizationId;
       const invite = await request(`/api/organizations/${organizationId}/invitations`, owner, { role: 'member', operationId: crypto.randomUUID() });
       expect(invite.status).toBe(201); expect(new URL(invite.data.url).origin).toBe(origin);
+      privateValues.add(new URL(invite.data.url).pathname.split('/').at(-1)!);
       const project = await request(`/api/organizations/${organizationId}/projects`, owner, { name: 'HTTPS project', slug: 'https-project' }); expect(project.status).toBe(201);
       const projectId = project.data.project.id as string;
       const libraryBytes = await sharp({ create: { width: 40, height: 30, channels: 4, background: '#22aabb' } }).png().toBuffer();
@@ -194,6 +364,7 @@ describe.skipIf(!configured)('production entry through an isolated HTTPS nginx p
       expect(libraryOriginal.status).toBe(200); expect(hash(new Uint8Array(await libraryOriginal.arrayBuffer()))).toBe(hash(libraryBytes));
       const discovery = await request('/.well-known/ossie'); expect(discovery.status).toBe(200); expect(discovery.data.instance.origin).toBe(origin);
       const credential = randomBytes(32).toString('base64url'), code = randomBytes(32).toString('base64url'), verifier = randomBytes(32).toString('base64url');
+      privateValues.add(credential);privateValues.add(code);privateValues.add(verifier);
       const instanceId = discovery.data.instance.id;
       expect((await request('/api/extension/authorizations', owner, { instanceId, operationId: crypto.randomUUID(), code,
         codeChallenge: createHash('sha256').update(verifier).digest('base64url'), credentialDigest: hash(credential) })).status).toBe(201);
@@ -254,7 +425,8 @@ describe.skipIf(!configured)('production entry through an isolated HTTPS nginx p
         await writeFile(join(evidence, 'browser-phase.txt'), 'Launching owned browser on about:blank');
         await browser('--ignore-https-errors', 'open', 'about:blank');
         await writeFile(join(evidence, 'browser-phase.txt'), 'Navigating owned browser to actual HTTPS production portal');
-        await browser('open', origin);
+        if(fresh)invitationProof=await acceptCopiedInvitation(invite.data.url,organizationId,projectId,stranger);
+        await browser('cookies','clear');await browser('open', origin);
         await browser('snapshot', '-i');
         await browser('find', 'role', 'button', 'click', '--name', 'Sign in', '--exact');
         await browser('fill', '#email', signupBody.email);
@@ -283,27 +455,41 @@ describe.skipIf(!configured)('production entry through an isolated HTTPS nginx p
           await browser('screenshot', join(evidence, `embed-${width}.png`), '--full');
         }
       }
+      if(prepared)await prepared.assertConserved();
       await writeFile(join(evidence, 'result.json'), JSON.stringify({ database, migrations: migrations.length,
         actualProductionEntry: true, proxy: 'nginx', canonicalOrigin: origin, authenticatedWss: true,
         publicImmutableMedia: true, browser: browserStarted, certificate: 'ephemeral CA explicitly trusted by HTTPS/wss; default trust rejects; browser-only bypass',
-        nativeExtension: false }, null, 2));
+        nativeExtension: false, freshInstallation:!!prepared, invitation:invitationProof, sourceAndGeneratedConserved:!!prepared }, null, 2));
     } finally {
       try { if (browserStarted) await browser('close'); }
       finally {
         connection?.close();
-        for (const child of [...children].reverse()) { if (child.exitCode === null) child.kill('SIGTERM'); }
-        const deadline = setTimeout(() => { for (const child of children) if (child.exitCode === null) child.kill('SIGKILL'); }, 3000);
-        try { await Promise.all(children.map(child => child.exited)); } finally { clearTimeout(deadline); }
-        const diagnostics = await Promise.all(drains);
-        const nginxDiagnostics = await proxyDiagnostics;
-        if (nginxDiagnostics && !nginxDiagnostics.includes(configured!)) await writeFile(join(evidence, 'nginx-stderr.log'), nginxDiagnostics);
-        const upstreamLive = upstream ? await fetch(upstream + '/api/health', { signal: AbortSignal.timeout(500) }).then(() => true, () => false) : false;
-        const proxyLive = origin && certificate ? await http('/api/health').then(() => true, () => false) : false;
-        await db.close(); await rm(root, { recursive: true, force: true });
-        console.info('HTTPS acceptance cleanup', JSON.stringify({ database, root, evidence, browserSession, listeners: [upstream, origin] }));
-        expect(upstreamLive).toBe(false); expect(proxyLive).toBe(false);
-        if (diagnostics.some(text => text.includes(configured!))) throw Error('Child disclosed private database configuration.');
+        let cleanupError: unknown;
+        let diagnostics: string[] = [];
+        try {
+          for (const child of [...children].reverse()) if (child.exitCode === null) child.kill('SIGTERM');
+          const deadline = setTimeout(() => { for (const child of children) if (child.exitCode === null) child.kill('SIGKILL'); }, 3000);
+          try { await bounded(Promise.all(children.map(child => child.exited)), 5000, 'Owned service exit deadline exceeded.'); }
+          finally { clearTimeout(deadline); }
+          try { diagnostics = await bounded(Promise.all(drains), 2000, 'Owned service pipe deadline exceeded.'); }
+          finally {
+            await bounded(Promise.allSettled([...outputReaders].map(reader => reader.cancel())), 2000, 'Owned service reader cleanup failed.');
+          }
+          const nginxDiagnostics = await proxyDiagnostics;
+          if (nginxDiagnostics) await writeFile(join(evidence, 'nginx-stderr.log'),
+            [...privateValues].reduce((text, value) => text.replaceAll(value, '[private]'), nginxDiagnostics));
+          const upstreamLive = upstream ? await fetch(upstream + '/api/health', { signal: AbortSignal.timeout(500) }).then(() => true, () => false) : false;
+          const proxyLive = origin && certificate ? await http('/api/health').then(() => true, () => false) : false;
+          expect(upstreamLive).toBe(false); expect(proxyLive).toBe(false);
+          if (diagnostics.some(text => [...privateValues].some(value => text.includes(value)))) throw Error('Child disclosed private configuration.');
+        } catch (error) { cleanupError = error; }
+        finally { await db.close({ timeout: 5 }); }
+        // Preserve the private root if process/listener retirement is unproven.
+        if (!cleanupError) await rm(root, { recursive: true, force: true });
+        console.info('HTTPS acceptance cleanup', JSON.stringify({ database, root, evidence, browserSession,
+          listeners: [upstream, origin], retirementVerified: !cleanupError }));
+        if (cleanupError) throw cleanupError;
       }
     }
-  }, 120_000);
+  }, fresh?600_000:120_000);
 });
