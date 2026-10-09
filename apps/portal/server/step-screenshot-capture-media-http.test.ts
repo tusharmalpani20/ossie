@@ -11,6 +11,7 @@ import { createHttpFixture, type Client } from './http-test-fixture';
 import { createApi } from './api';
 import { createCollaboration } from './collaboration';
 import { createContent } from './content-store';
+import { cleanupExpiredCaptures } from './capture-maintenance';
 import type { Session } from './core';
 
 // Real cookie/Bearer API, PostgreSQL and Hocuspocus. PNG acquisition is synthetic;
@@ -22,7 +23,7 @@ type Connection = { doc: Y.Doc; ready: () => Promise<void>; close: () => Promise
 const connections: Connection[] = [];
 beforeAll(async () => {
   const url = new URL(Bun.env.DATABASE_URL ?? '');
-  if (url.hostname !== '127.0.0.1' || url.port !== '5432' || url.pathname !== '/ossie_rebuild' || url.search)
+  if (url.hostname !== '127.0.0.1' || url.port !== '5432' || url.pathname !== '/ossie_rebuild' || url.search || url.hash)
     throw Error('Use only the authorized local fixture database.');
   storageRoot = await mkdtemp('/tmp/ossie-step-capture160-http-');
   await fixture.setup();
@@ -46,12 +47,14 @@ async function wait(check: () => boolean | Promise<boolean>, label: string) {
 }
 async function request(path: string, client?: Client, body?: object) {
   const response = await fetch(server.url.origin + path, { method: body ? 'POST' : 'GET',
+    signal: AbortSignal.timeout(10000),
     headers: { ...(client ? { cookie: client.cookie } : {}), ...(body ? { origin: fixture.origin, 'content-type': 'application/json' } : {}) },
     ...(body ? { body: JSON.stringify(body) } : {}) });
   return { status: response.status, data: await response.json(), headers: response.headers };
 }
 async function bearer(path: string, credential: string, body?: FormData | object) {
   const response = await fetch(server.url.origin + path, { method: body ? 'POST' : 'GET',
+    signal: AbortSignal.timeout(10000),
     headers: { Authorization: `Bearer ${credential}`, ...(body && !(body instanceof FormData) ? { 'content-type': 'application/json' } : {}) },
     ...(body ? { body: body instanceof FormData ? body : JSON.stringify(body) } : {}) });
   return { status: response.status, data: await response.json(), headers: response.headers };
@@ -148,6 +151,11 @@ async function pins(scope: Scope) {
     assets: await fixture.db`SELECT * FROM media_assets WHERE project_id=${scope.projectId} ORDER BY id`,
     operations: await fixture.db`SELECT * FROM step_screenshot_capture_operations WHERE project_id=${scope.projectId} ORDER BY id`,
     attachments: await fixture.db`SELECT * FROM document_attachment_operations WHERE content_id=${scope.contentId} ORDER BY created_at,id`,
+    workflowCreates: await fixture.db`SELECT * FROM capture_create_operations WHERE actor_id=${scope.actor.userId} ORDER BY id`,
+    workflowActions: await fixture.db`SELECT * FROM capture_action_operations WHERE actor_id=${scope.actor.userId} ORDER BY id`,
+    workflowFinishes: await fixture.db`SELECT * FROM capture_finish_operations WHERE actor_id=${scope.actor.userId} ORDER BY id`,
+    derivatives: await fixture.db`SELECT * FROM capture_derivative_assets WHERE project_id=${scope.projectId} ORDER BY asset_id`,
+    uploads: await fixture.db`SELECT * FROM media_upload_operations WHERE actor_id=${scope.actor.userId} ORDER BY id`,
     audit: await fixture.db`SELECT * FROM audit_events WHERE project_id=${scope.projectId} ORDER BY id`,
     cleanup: await fixture.db`SELECT * FROM media_file_cleanup ORDER BY storage_key` };
 }
@@ -216,6 +224,114 @@ test('same SHA reuses immutable upload metadata; identical UUID namespaces canno
   expect(uploadReceipt.data.asset.filename).toBe('original160.png'); expect(uploadReceipt.data.duplicate).toBe(true);
   expect(await pins(scope)).toEqual(after); await originalBytes(scope);
 });
+
+test('real independent SHA reuse survives expiry of its originating workflow without attaching the screenshot', async () => {
+  const scope = await setup('step-capture187-expiry', 'Native instructions remain unchanged through workflow expiry.');
+  const initial = await pins(scope), nativeBytes = Y.encodeStateAsUpdate(scope.connection.doc);
+  const block = nativeStep(scope), identities = [block, block.get('title'), block.get('altText'),
+    block.get('annotations'), getDocumentBody(scope.connection.doc, scope.stepId)];
+  const createId = crypto.randomUUID(), actionId = crypto.randomUUID();
+  const started = await bearer(`/api/extension/projects/${scope.projectId}/capture-sessions`, scope.credential,
+    { operationId: createId, kind: 'document' });
+  expect(started.status).toBe(201);
+  const sessionId = started.data.captureSession.id as string;
+  const bytes = await sharp({ create: { width: 48, height: 32, channels: 4, background: '#e18731' } }).png().toBuffer();
+  expect(hash(bytes)).not.toBe(hash(scope.bytes));
+  const form = new FormData();
+  form.set('metadata', JSON.stringify({ instruction: 'Synthetic workflow acquisition', pageTitle: 'Private workflow page',
+    sourceUrl: 'https://example.test/workflow187', viewport: { width: 800, height: 600 }, click: { x: .25, y: .75 },
+    target: { tag: 'button', role: 'button' }, capturedAt: new Date().toISOString() }));
+  form.set('screenshot', new File([new Uint8Array(bytes)], 'capture.png', { type: 'image/png' }));
+  const captured = await bearer(`/api/extension/capture-sessions/${sessionId}/actions/${actionId}`, scope.credential, form);
+  expect(captured.status).toBe(201);
+  const assetId = captured.data.asset.id as string, workflow = await pins(scope);
+  expect(assetId).not.toBe(scope.assetId);
+  const asset = workflow.assets.find((row: { id: string }) => row.id === assetId)!;
+  expect(asset).toMatchObject({ source_type: 'capture', has_capture: true, sha256: hash(bytes), width: 48, height: 32 });
+  expect(workflow.assets).toHaveLength(initial.assets.length + 1);
+  expect(workflow.sessions).toHaveLength(1); expect(workflow.sessions[0].id).toBe(sessionId);
+  expect(workflow.actions).toHaveLength(1); expect(workflow.actions[0]).toMatchObject({ session_id: sessionId, asset_id: assetId });
+  expect(workflow.operations).toHaveLength(0);
+  expect(workflow.project).toEqual({ ...initial.project, revision: initial.project.revision + 2, updated_at: workflow.project.updated_at });
+  expect(workflow.audit.slice(0, initial.audit.length)).toEqual(initial.audit);
+  expect(workflow.audit.slice(initial.audit.length).map((row: { operation: string }) => row.operation))
+    .toEqual(['capture.session.started', 'media.captured', 'capture.action.saved']);
+  expect(workflow.references.filter((row: { asset_id: string }) => row.asset_id === assetId))
+    .toEqual([expect.objectContaining({ asset_id: assetId, reference_kind: 'capture', reference_id: sessionId })]);
+  expect(workflow.uploads).toEqual(initial.uploads);
+  expect(workflow.uploads.some((row: { asset_id: string }) => row.asset_id === assetId)).toBe(false);
+  expect(workflow.workflowCreates).toHaveLength(1); expect(workflow.workflowActions).toHaveLength(1);
+  expect(workflow.workflowCreates[0]).toMatchObject({ actor_id: scope.actor.userId, operation_id: createId, session_id: sessionId });
+  expect(workflow.workflowActions[0]).toMatchObject({ actor_id: scope.actor.userId, operation_id: actionId,
+    session_id: sessionId, action_id: captured.data.action.id });
+  const thumbnail = await readFile(join(storageRoot, asset.thumbnail_key));
+  expect(await readFile(join(storageRoot, asset.original_key))).toEqual(bytes);
+
+  const target = await prepare(scope), checked = await bearer(preflightPath(scope), scope.credential, { target });
+  expect(checked.status).toBe(200); expect(checked.data).toEqual({ target });
+  expect(await pins(scope)).toEqual(workflow);
+  const operationId = crypto.randomUUID(), path = operationPath(scope, operationId);
+  const saved = await bearer(path, scope.credential, image(target, bytes));
+  expect(saved.status).toBe(201); expect(saved.data.recovered).toBe(false);
+  expect(saved.data.operation).toMatchObject({ operationId, target, assetId, duplicate: true,
+    projectId: scope.projectId, organizationId: scope.organizationId, instanceId: scope.instanceId, origin: fixture.origin });
+  const confirmed = await pins(scope); unchangedDraft(workflow, confirmed);
+  for (const key of ['content', 'draft', 'history', 'publications', 'links', 'visits', 'events', 'attachments'] as const)
+    expect(confirmed[key]).toEqual(initial[key]);
+  expect(confirmed.assets).toEqual(workflow.assets); expect(confirmed.cleanup).toEqual(workflow.cleanup);
+  expect(confirmed.operations).toHaveLength(1);
+  expect(confirmed.operations[0]).toMatchObject({ actor_id: scope.actor.userId, operation_id: operationId, asset_id: assetId });
+  expect(confirmed.project).toEqual({ ...workflow.project, revision: workflow.project.revision + 1,
+    updated_at: confirmed.project.updated_at });
+  expect(confirmed.audit.slice(0, workflow.audit.length)).toEqual(workflow.audit);
+  expect(confirmed.audit.slice(workflow.audit.length)).toEqual([expect.objectContaining({ actor_id: scope.actor.userId,
+    project_id: scope.projectId, operation: 'media.captured', summary: { operationId, contentId: scope.contentId,
+      stepId: scope.stepId, assetId, duplicate: true, byteSize: bytes.length } })]);
+  for (const key of ['workflowCreates', 'workflowActions', 'workflowFinishes', 'derivatives', 'uploads'] as const)
+    expect(confirmed[key]).toEqual(workflow[key]);
+  expect(confirmed.workflowFinishes).toHaveLength(0); expect(confirmed.derivatives).toHaveLength(0);
+
+  // Only the workflow clock is aged. The independent receipt came from real
+  // target admission and HTTP confirmation; no seeded receipt protects it.
+  await fixture.db`UPDATE capture_sessions SET started_at=clock_timestamp()-interval '31 days',
+    recovery_deadline=clock_timestamp()-interval '1 day' WHERE id=${sessionId}`;
+  expect(await cleanupExpiredCaptures(fixture.db)).toEqual({ expired: 1, removedAssets: 0, failed: 0 });
+  const expired = await pins(scope);
+  for (const key of ['content', 'draft', 'history', 'publications', 'links', 'visits', 'events', 'attachments',
+    'assets', 'operations', 'workflowFinishes', 'derivatives', 'uploads', 'cleanup'] as const) expect(expired[key]).toEqual(confirmed[key]);
+  expect(expired.sessions).toHaveLength(0); expect(expired.actions).toHaveLength(0);
+  expect(expired.references).toEqual(confirmed.references.filter((row: { reference_kind: string; reference_id: string }) =>
+    !(row.reference_kind === 'capture' && row.reference_id === sessionId)));
+  expect(expired.references).toEqual(initial.references);
+  expect(expired.workflowCreates).toEqual(confirmed.workflowCreates.map((row: Record<string, unknown>) =>
+    ({ ...row, project_id: null, session_id: null, proposal_digest: null })));
+  expect(expired.workflowActions).toEqual(confirmed.workflowActions.map((row: Record<string, unknown>) =>
+    ({ ...row, project_id: null, session_id: null, action_id: null, proposal_digest: null })));
+  expect(expired.project).toEqual({ ...confirmed.project, revision: confirmed.project.revision + 1,
+    updated_at: expired.project.updated_at });
+  expect(expired.audit.slice(0, confirmed.audit.length)).toEqual(confirmed.audit);
+  expect(expired.audit.slice(confirmed.audit.length)).toEqual([expect.objectContaining({ actor_id: scope.actor.userId,
+    organization_id: scope.organizationId, project_id: scope.projectId, target_id: sessionId,
+    operation: 'capture.retention.cleaned', summary: { automatic: true, reason: '30-day retention', expired: true, removedAssetIds: [] } })]);
+  expect(Y.encodeStateAsUpdate(scope.connection.doc)).toEqual(nativeBytes);
+  [nativeStep(scope), block.get('title'), block.get('altText'), block.get('annotations'), getDocumentBody(scope.connection.doc, scope.stepId)]
+    .forEach((value, index) => expect(value).toBe(identities[index]));
+  expect(canonicalDocument(scope)).toEqual(initial.draft.projection);
+
+  const status = await bearer(path, scope.credential);
+  expect(status.status).toBe(200); expect(status.data.operation).toEqual(saved.data.operation);
+  const replay = await bearer(path, scope.credential, image(target, bytes));
+  expect(replay.status).toBe(200); expect(replay.data).toEqual({ operation: saved.data.operation, recovered: true });
+  const returned = await request(attachmentReturnPath(scope, operationId), scope.actor.client);
+  expect(returned.status).toBe(200); expect(returned.data).toEqual({ attachmentAssetId: assetId, captureOperationId: operationId });
+  const proposal = await reviewedAttachment(scope, assetId, operationId);
+  expect(proposal).toMatchObject({ generation: 1, stepId: scope.stepId, assetId: null, attachmentAssetId: assetId, captureOperationId: operationId });
+  expect(await pins(scope)).toEqual(expired);
+  expect(Y.encodeStateAsUpdate(scope.connection.doc)).toEqual(nativeBytes);
+  expect(await readFile(join(storageRoot, asset.original_key))).toEqual(bytes);
+  expect(await readFile(join(storageRoot, asset.thumbnail_key))).toEqual(thumbnail);
+  await originalBytes(scope);
+}, 30000);
 
 test('own target edits away and back refuse stale new pixels but preserve exact confirmed operation recovery', async () => {
   const scope = await setup('step-capture160-causal'), target = await prepare(scope), operationId = crypto.randomUUID();
