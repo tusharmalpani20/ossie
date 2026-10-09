@@ -1,5 +1,12 @@
 # Plans
 
+[Plan169](169-phone-project-filter-widths.md) makes Project Status/Role/Sort
+readable on phones through420px (`34ddf508`). Actual six-theme320/390 keyboard,
+GET/count/order, embedded and breakpoint checks pass1/2,648; existing collection
+states remain verified. Required check38781 and exact cleanup/main72/lease0 pass,
+with inspected Doop/runtime renders. Broader design/device, Crop, installed capture
+and release gates remain. Focused commits are local; the full goal continues.
+
 [Plan168](168-collection-theme-borders.md) corrects existing collection/Organization
 overview decorative geometry through shared theme widths (`2eb40044`). Intended
 RED and actual six-theme desktop/320px GREEN1/811 pass, including selected failure/

@@ -1,5 +1,14 @@
 # Implemented behavior
 
+[Slice169](../plans/169-phone-project-filter-widths.md) gives Project filters a
+full-width row through420px (`34ddf508`), including embedded Overview Role/Sort.
+Actual six-theme320/390 full-label, keyboard, genuine GET/count/order and saved-data
+checks pass1/2,648;421–640px two-column and desktop flex remain. Original collection
+state checks are retained. Root inspected actual Doop/runtime renders. Final
+required check38781 and exact cleanup/main72/lease0 pass. Fixture `04432718` and
+all commits are local. Wider option truncation, broader decoration/device/contrast,
+Demo Crop, installed capture and release acceptance remain; goal stays active.
+
 [Slice168](../plans/168-collection-theme-borders.md) corrects three existing
 collection/Organization overview decorative rules to shared theme border geometry
 in `2eb40044`. Intended native RED reproduces Midnight2px versus required1px;
