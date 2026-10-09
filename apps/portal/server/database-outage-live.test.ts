@@ -155,7 +155,7 @@ describe.skipIf(!enabled)('actual production database outage and lease recovery'
       expect(await http('/api/health')).toEqual({ status: 200, data: { status: 'ok' } });
       expect(await http('/api/ready')).toEqual({ status: 200, data: { status: 'ready' } });
       const migrations = (await readdir(new URL('./migrations/', import.meta.url))).filter(name => /^\d+.*\.sql$/.test(name)).sort();
-      expect(migrations).toHaveLength(72);
+      expect(migrations.length).toBeGreaterThan(0);
       expect((await db`SELECT name FROM schema_migrations ORDER BY name`).map((row: { name: string }) => row.name)).toEqual(migrations);
       // A second actual entry can serve liveness but cannot own this cluster's
       // existing collaboration lease. Stop only that follower, keeping owner.
@@ -224,7 +224,7 @@ describe.skipIf(!enabled)('actual production database outage and lease recovery'
       expect(decodeDraft(new Uint8Array(row.encoded_state))).toEqual(row.projection);
       expect(row.projection.title).toBe('Retained outage document — saved before outage — saved after service restart');
       expect((await recovered`SELECT revision FROM content_history WHERE content_id=${id} ORDER BY revision`).map((row: { revision: number }) => row.revision)).toEqual([1, 2, 3]);
-      await writeFile(join(evidence, 'result.json'), JSON.stringify({ database, postgresPort: port, migrations: 72,
+      await writeFile(join(evidence, 'result.json'), JSON.stringify({ database, postgresPort: port, migrations: migrations.length,
         sameProcessReadiness: sameProcess, recoveredAfterBunRestart: true, noFailedEditPersisted: true }, null, 2));
     } catch (error) {
       // SQL errors can carry credential-bearing query properties. Retain the

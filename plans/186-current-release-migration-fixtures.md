@@ -24,3 +24,34 @@ platform coverage in this checkpoint. Root independently verifies exact schema,
 lease/listener/process/media-root retirement after the authoritative terminal.
 Run required `bun run check` for code changes and record actual evidence/failures
 and the still-unrun current outage proof. Make small local commits.
+
+## Accepted local outcome
+
+The two fixtures now derive current ledger/count expectations from the production
+sorted SQL inventory. The failed-upgrade fixture retains its deliberate072
+collision and baseline070; it also bounds startup/diagnostic bytes and awaits both
+output readers and process exit. Safe retained receipts record positive PID/start
+identities and exact owned cleanup, withholding raw private diagnostics. No
+production migration, server behavior, UI or dependency changed.
+
+Final Portal typing73602 passes. Selected actual production-entry startup77102
+passes1/120: baseline70, collision refusalexit1 with no listening announcement,
+exact table/index/row rollback, then repaired readiness200 and full73 ledger ending
+073. Saved Document/Demo canonical state and pre-existing table rows remain exact.
+Media conservation covers pathname/inode/mode/mtime/directory entries, not a new
+captured-media-byte or general supported-upgrade claim.
+
+Retained evidence: `/tmp/ossie-release186-startup.log` and private0600
+`/tmp/ossie-release186-evidence-6G363F/proof.json`. Root separately observed
+`/tmp/ossie-release186-root-receipt.json`: exact schema
+`ossie_upgrade_123_fc5fb992881643ea9fea3556436eff87` and runtime
+`/tmp/ossie-upgrade-rollback-123-JTwUU7` absent, both positive PID/start identities
+retired, exact loopback listener unavailable, collaboration leases0 and main
+ledger72/latest072 unchanged. Both pipe settlements are clean.
+
+Required workspace20824 passes all four type checks and Portal/Extension builds
+(`/tmp/ossie-release186-workspace.log`); existing chunk-size advisory remains.
+Outage assertions are maintained but no current outage cluster was run here;
+historical117 evidence remains separately qualified. User capture-choice test
+changes are preserved. The full goal continues with actual one-shot receipt
+expiry composition, current backup refresh and recorded release boundaries.
