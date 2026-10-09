@@ -6,6 +6,14 @@ through commit `08eb870`, with Note acceptance updated through `5ecf6c5`. Plans 
 Older “scaffold”, “source only” and “still required” paragraphs sometimes describe
 historical checkpoints. No overall percentage is substantiated by this audit.
 
+180 adds a verified desktop rich-body Link focus correction (`0588dbee`): first
+and repeated invalid Apply return focus to the retained address after the error
+renders. Native correction/Tab and Cancel return do not steal focus or save changes.
+Actual1/156, existing body-binding4/56, required workspace check and exact main72/
+lease0 cleanup pass; root reviewed actual output. Six-theme actual200% rich-body
+saves/Undo/Redo remain in progress. This is a bounded correction, not closure of
+the principal Crop, installed capture, full design/device or supported release gates.
+
 179 supersedes178's pending title/Close correction: `96418cf3` reserves shared
 immediate-title space only while Close is present, preserving caller padding and
 nested/noClose behavior. Shared72 cases1/17,997 and actual six-theme200% Demo1/5,735
