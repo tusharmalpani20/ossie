@@ -28,3 +28,9 @@ test('existing review priority and settled Crop errors retain explicit status',(
   expect(demoEditorStatus(view,context)).toBe('Draft action not applied · Review before retrying');
   expect(demoEditorStatus(view,{...context,lifecycleOpen:true})).toBe('Saved Demo review open · Editing paused');
 });
+test('local Crop proposal status stays distinct from semantic Save pending',()=>{
+  const view={...initialDraftCollaborationView,connected:true,synced:true};
+  expect(demoEditorStatus(view,{...context,cropProposal:true})).toBe('Crop proposal · Not saved');
+  expect(demoEditorStatus(view,{...context,cropReview:true})).toBe('Crop review · Not applied');
+  expect(demoEditorStatus(view,{...context,cropProposal:true,moving:true})).toBe('Draft action awaiting confirmation · Editing paused');
+});

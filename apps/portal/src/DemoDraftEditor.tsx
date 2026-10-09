@@ -1,4 +1,6 @@
 import { demoEditorActionPending, demoEditorStatus, DemoEditorOperationStatus } from "./DemoEditorOperationStatus";
+import { useDemoCropOwner } from "./useDemoCropOwner";
+import { DemoCropSurface } from "./DemoCropSurface";
 import { DraftEditorHeader } from "./DraftEditorHeader";
 import { demoDialogReturnFocus } from "./demo-dialog-return-focus";
 import { DemoOutline } from "./DemoOutline";
@@ -35,7 +37,7 @@ import { DemoGuideDestinationOwner } from "./DemoGuideDestinationOwner";
 import { describeDemoGuideDestination } from "./demo-guide-destination-description";
 import { useCallback, useEffect, useLayoutEffect, useId, useRef, useState } from "react";
 import { demoNavigation } from "@ossie/shared";
-import type { DemoCtaRect, DemoChapterPlacement, DemoScreenPlacement, DemoPublicationReviewIssue } from "@ossie/shared";
+import type { DemoScreenshotScreen, DemoCtaRect, DemoChapterPlacement, DemoScreenPlacement, DemoPublicationReviewIssue } from "@ossie/shared";
 import { demoPublicationRepairTarget } from "./demo-publication-repair-focus";
 import { Button } from "@ossie/ui/components/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@ossie/ui/components/dialog";
@@ -84,6 +86,8 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
   const mediaFailure = useDraftMediaFailure({ actorUserId, content: receipt.content, onAccessLost });
   const cover = useDraftCover(collaboration, { scopeKey: `${actorUserId}:${receipt.content.projectId}` });
   const acceptedRoute = useBrowserLocation();
+  const crop = useDemoCropOwner(collaboration,actorUserId,acceptedRoute,onAccessLost);
+  const cropInvoker = useRef<HTMLElement|null>(null);
   const acceptedRouteRef = useRef(acceptedRoute);
   acceptedRouteRef.current = acceptedRoute;
   const lifecycleOpenRef = useRef(lifecycleOpen);
@@ -150,7 +154,8 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
   const heading = useRef<HTMLHeadingElement>(null);
   const historyHelpId = useId();
   const focusInserted = useRef<{ id: string; type: "screen" | "chapter" | "guide" | "cta" | "highlight" | "text-note" } | null>(null);
-  const moving = demoEditorActionPending(collaboration,lifecycleOpen);
+  const operationPending = demoEditorActionPending(collaboration,lifecycleOpen);
+  const moving = operationPending || !!crop.view;
   const unresolved = cover.pending || moving || collaboration.stale || collaboration.pending > 0 || collaboration.invalidLabels || Object.keys(proposals).length > 0;
   const guarded = useRef(unresolved);
   guarded.current = unresolved;
@@ -159,7 +164,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     const guard = (event: Event) => {
       if (lifecycleOpenRef.current) return;
       collaboration.boundary();
-      if (!cover.hasProposals() && isDemoPreviewTransition(acceptedRouteRef.current, (event as NavigationRequest).detail.destination, receipt.content.id)) return;
+      if (!cover.hasProposals() && !crop.owner.snapshot() && isDemoPreviewTransition(acceptedRouteRef.current, (event as NavigationRequest).detail.destination, receipt.content.id)) return;
       if (guarded.current || cover.hasProposals() || collaboration.hasUnconfirmedChanges()) {
         event.preventDefault();
         setNotice("Your changes are not confirmed. Correct incomplete labels and reconnect before leaving.");
@@ -568,6 +573,12 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     : guidePosition.dirty ? `Editing Guide position: ${guide?.title ?? 'Guide'}`
     : overlay ? `Selected ${overlay.type === 'text' ? 'Text note' : overlay.type === 'cta' ? 'CTA' : overlay.type === 'guide' ? 'Guide' : 'Highlight'}: ${overlay.title}`
     : screen ? `Selected Screen: ${screen.title}` : chapter ? `Selected Chapter: ${chapter.title}` : 'Demo details';
+  function openCrop(clear:boolean) {
+    if(!screen||'cardKind' in screen||insertionDisabled||capture.isOpen||publication.blocked||!collaboration.sourceReady)return false;
+    collaboration.boundary();
+    cropInvoker.current=document.activeElement instanceof HTMLElement?document.activeElement:null;
+    void crop.open(screen.id,clear);return true;
+  }
   const stageTools = <DemoEditorTools screenshot={!!screen && !('cardKind' in screen)} insertionDisabled={insertionDisabled || capture.isOpen || !chapter}
     mediaReady={!!screen && loadedScreen === screen.id} activePlacement={activeTool} context={toolContext}
     positionKind={overlay && overlay.type !== 'guide' ? overlay.type === 'text' ? 'Text note' : overlay.type === 'cta' ? 'CTA' : 'Highlight' : null}
@@ -579,11 +590,11 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
             screen={screen ?? null} chapter={chapter ?? null} screenshot={!!screen && !('cardKind' in screen)}
             unavailable={inspectorSuspended || moving || collaboration.stale}
             insertionDisabled={insertionDisabled || capture.isOpen} orderingDisabled={orderingUnavailable}
-            onReplace={openReplacement} onDuplicate={openDuplication} onMoveScreen={openMove}
+            onReplace={openReplacement} onCrop={()=>openCrop(false)} onClearCrop={()=>openCrop(true)} cropped={!!screen && !('cardKind' in screen) && !!screen.crop} onDuplicate={openDuplication} onMoveScreen={openMove}
             onDeleteScreen={openScreenDeletion} onMoveChapter={openChapterMove} onDeleteChapter={openChapterDeletion} />}
           <Button ref={outlineTrigger} className="demo-outline-toggle" variant="neutral" disabled={destinationDirty || guideAppearance.dirty || moving || !!notePlacement || !!noteSettings} onClick={() => setOutlineOpen(true)}>Choose Chapter &amp; Screen</Button>
   </DemoEditorTools>;
-  const status = demoEditorStatus(collaboration,{lifecycleOpen,moving,coverPending:cover.pending,labelProposals:Object.keys(proposals).length>0,destinationDirty,
+  const status = demoEditorStatus(collaboration,{lifecycleOpen,moving:operationPending,cropProposal:crop.view?.phase==="proposal",cropReview:!!crop.view,coverPending:cover.pending,labelProposals:Object.keys(proposals).length>0,destinationDirty,
     noteSettings:!!noteSettings,notePlacement:!!notePlacement,highlightSettings:!!highlightSettings,highlightPlacement:!!highlightPlacement,ctaSettings:!!ctaSettings,ctaPlacement:!!ctaPlacement,guidePlacement:!!guidePlacement,
     positionDirty:guidePosition.dirty,appearanceDirty:guideAppearance.dirty,hasDraft:!!draft});
   if (preview.requested) return <DemoPrivatePreview state={preview.state} verified={!insertionDisabled && !collaboration.error}
@@ -592,7 +603,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
   if (previewGenerationChanged) return <section className="collection-state"><h1>The Draft was replaced</h1><p>Reopen the current saved Draft before editing or previewing it.</p><Button onClick={onBack}>Reopen saved Draft</Button></section>;
   return <section className="draft-editor demo-draft-editor">
     <DraftEditorHeader kind="demo" title={draft?.title ?? receipt.draft.title} heading={heading} summary={status}
-      status={<DemoEditorOperationStatus collaboration={collaboration} summary={status} panels={{guide:!!guide,guideReview,deletingGuide:!!deletingGuide,noteSettingsReview,noteReview,deletingNote:!!deletingNote,highlightReview,deletingHighlight:!!deletingHighlight,highlightSettingsReview,ctaReview,deletingCta:!!deletingCta,ctaSettingsReview,replacingScreen:!!replacingScreen,cropReview:false}} />}
+      status={<DemoEditorOperationStatus collaboration={collaboration} summary={status} panels={{guide:!!guide,guideReview,deletingGuide:!!deletingGuide,noteSettingsReview,noteReview,deletingNote:!!deletingNote,highlightReview,deletingHighlight:!!deletingHighlight,highlightSettingsReview,ctaReview,deletingCta:!!deletingCta,ctaSettingsReview,replacingScreen:!!replacingScreen,cropReview:crop.view?.phase==="review"}} />}
       presence={<div className="draft-editor-presence"><span>{collaboration.presence.length ? collaboration.presence.map(person => `${person.name} · ${person.field ? "editing a label" : "here"}`).join("; ")
       : collaboration.connected && collaboration.synced ? "No other editors connected" : "Presence unavailable until connected"}</span>
       <div>{(["undo", "redo"] as const).map(direction => <Button key={direction} variant="neutral"
@@ -930,8 +941,13 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
         focusDeleted.current = true; setNotice("Chapter removed from the Draft. Its Screens and overlays remain in Undo and history.");
       }} onFailure={mediaFailure} onCheck={() => void collaboration.checkDemoChapter()} onReview={collaboration.dismissDemoChapter}
       onClose={() => { collaboration.dismissDemoChapter(); setDeletingChapter(null); }} />}
+    {collaboration.demoScreenCrop.error && !crop.view && <div className="draft-action-error" role="alert"><p>{collaboration.demoScreenCrop.error}</p><Button variant="neutral" disabled={collaboration.demoScreenCrop.pending||collaboration.demoScreenCrop.unknown} onClick={collaboration.dismissDemoScreenCrop}>Dismiss Crop error</Button></div>}
+    <DemoCropSurface controller={crop} currentScreen={crop.view?.review && draft ? draft.chapters.flatMap(chapter=>chapter.screens).find((item):item is DemoScreenshotScreen=>item.id===crop.view?.screenId&&!('cardKind' in item))??null:null}
+      stale={!!crop.view?.review && (!!collaboration.stale || JSON.stringify(crop.view.review.draft)!==JSON.stringify(draft))}
+      disabled={operationPending || collaboration.stale || !collaboration.connected || !collaboration.synced || collaboration.pending>0 || publication.blocked || capture.isOpen}
+      invoker={cropInvoker.current} onSaved={id=>{setSelected(id);focusInserted.current={id,type:"screen"};setNotice("Crop saved. Original screenshot and Overlay source positions are retained.");}}/>
     <Dialog open={discard} onOpenChange={setDiscard}><DialogContent><DialogTitle>Discard local proposals?</DialogTitle><DialogDescription>This discards the old proposals retained in this page and reopens the current saved Draft. It does not overwrite the newer Draft.</DialogDescription>
-      <Button variant="neutral" onClick={() => setDiscard(false)}>Keep local proposals</Button><Button variant="danger" disabled={moving || publication.blocked} onClick={() => { if (moving || publication.blocked) return; cover.discard(); guarded.current = false; onBack(); }}>Discard and reopen</Button>
+      <Button variant="neutral" onClick={() => setDiscard(false)}>Keep local proposals</Button><Button variant="danger" disabled={moving || publication.blocked} onClick={() => { if (moving || publication.blocked) return; if(crop.owner.snapshot()&&!crop.owner.discard(crop.owner.snapshot()!.owner))return; cover.discard(); guarded.current = false; onBack(); }}>Discard and reopen</Button>
     </DialogContent></Dialog>
     {publication.dialog}
     {publication.reader}

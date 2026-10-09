@@ -23,11 +23,13 @@ export type DemoEditorStatusContext = {
   positionDirty:boolean;
   appearanceDirty:boolean;
   hasDraft:boolean;
+  cropProposal?:boolean;
+  cropReview?:boolean;
 };
 
 /** Existing status priority is shared with the header's compact summary. */
 export function demoEditorStatus(collaboration:DraftCollaborationView, context:DemoEditorStatusContext):string {
-  const {lifecycleOpen, moving, coverPending, labelProposals, destinationDirty, noteSettings, notePlacement, highlightSettings, highlightPlacement, ctaSettings, ctaPlacement, guidePlacement, positionDirty, appearanceDirty, hasDraft} = context;
+  const {lifecycleOpen, moving, coverPending, labelProposals, destinationDirty, noteSettings, notePlacement, highlightSettings, highlightPlacement, ctaSettings, ctaPlacement, guidePlacement, positionDirty, appearanceDirty, hasDraft, cropProposal, cropReview} = context;
   return lifecycleOpen ? "Saved Demo review open · Editing paused" : collaboration.stale ? "Draft generation changed · Local proposals retained"
     : collaboration.demoTextNoteSave.unknown ? "Text note position unverified · Check outcome"
     : collaboration.demoTextNote.unknown ? "Text note action unverified · Check outcome"
@@ -43,6 +45,8 @@ export function demoEditorStatus(collaboration:DraftCollaborationView, context:D
     : collaboration.demoScreenMove.unknown ? "Screen order unverified · Check move outcome"
     : moving ? "Draft action awaiting confirmation · Editing paused"
     : collaboration.demoTextNoteSave.error || collaboration.demoTextNote.error || collaboration.demoHighlight.error || collaboration.demoHighlightSave.error || collaboration.historyUnavailable || collaboration.demoCtaSave.error || collaboration.demoCta.error || collaboration.demoScreenReplacement.error || collaboration.demoScreenCrop.error || collaboration.demoGuide.error || collaboration.demoScreen.error || collaboration.demoChapter.error || collaboration.demoScreenMove.error || collaboration.demoChapterMove.error || collaboration.demoGuideDestination.error ? "Draft action not applied · Review before retrying"
+    : cropProposal ? "Crop proposal · Not saved"
+    : cropReview ? "Crop review · Not applied"
     : coverPending ? "Unapplied cover · Not saved"
     : labelProposals || collaboration.invalidLabels ? "Text needs correction · Not saved"
     : destinationDirty ? "Destination proposal · Not applied"

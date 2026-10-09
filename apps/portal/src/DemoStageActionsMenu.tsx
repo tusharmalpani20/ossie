@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { Copy, Ellipsis, Image, Move, Trash2 } from "lucide-react";
+import { Copy, Crop, Ellipsis, Image, Move, Trash2 } from "lucide-react";
 import { Button } from "@ossie/ui/components/button";
 import { Menu, MenuContent, MenuGroup, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from "@ossie/ui/components/menu";
 
@@ -8,9 +8,10 @@ type Action = () => boolean;
 
 /** Selected-unit operations use the same reviewed flows as the editor toolbar. */
 export function DemoStageActionsMenu({ screen, chapter, screenshot, unavailable, insertionDisabled, orderingDisabled,
-  onReplace, onDuplicate, onMoveScreen, onDeleteScreen, onMoveChapter, onDeleteChapter }: {
+  onReplace, onCrop, onClearCrop, cropped, onDuplicate, onMoveScreen, onDeleteScreen, onMoveChapter, onDeleteChapter }: {
   screen: Target | null; chapter: Target | null; screenshot: boolean;
   unavailable: boolean; insertionDisabled: boolean; orderingDisabled: boolean;
+  cropped?:boolean; onCrop:Action; onClearCrop:Action;
   onReplace: Action; onDuplicate: Action; onMoveScreen: Action; onDeleteScreen: Action;
   onMoveChapter: Action; onDeleteChapter: Action;
 }) {
@@ -35,6 +36,8 @@ export function DemoStageActionsMenu({ screen, chapter, screenshot, unavailable,
     <MenuContent aria-label={label} align="end" finalFocus={() => unavailable || handingOff.current ? false : trigger.current}>
       {screen && <MenuGroup><MenuLabel>Screen · {screen.title}</MenuLabel>
         {screenshot && <MenuItem disabled={insertionDisabled} onClick={() => choose(insertionDisabled, onReplace)}><Image aria-hidden="true" />Replace screenshot</MenuItem>}
+        {screenshot && <MenuItem disabled={insertionDisabled} onClick={() => choose(insertionDisabled,onCrop)}><Crop aria-hidden="true"/>Crop screenshot</MenuItem>}
+        {screenshot && cropped && <MenuItem disabled={insertionDisabled} onClick={() => choose(insertionDisabled,onClearCrop)}><Crop aria-hidden="true"/>Clear crop</MenuItem>}
         <MenuItem disabled={insertionDisabled} onClick={() => choose(insertionDisabled, onDuplicate)}><Copy aria-hidden="true" />Duplicate Screen</MenuItem>
         <MenuItem disabled={orderingDisabled} onClick={() => choose(orderingDisabled, onMoveScreen)}><Move aria-hidden="true" />Move Screen</MenuItem>
       </MenuGroup>}
