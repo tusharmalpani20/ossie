@@ -1,3 +1,4 @@
+import { demoEditorActionPending, demoEditorStatus, DemoEditorOperationStatus } from "./DemoEditorOperationStatus";
 import { DraftEditorHeader } from "./DraftEditorHeader";
 import { demoDialogReturnFocus } from "./demo-dialog-return-focus";
 import { DemoOutline } from "./DemoOutline";
@@ -149,7 +150,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
   const heading = useRef<HTMLHeadingElement>(null);
   const historyHelpId = useId();
   const focusInserted = useRef<{ id: string; type: "screen" | "chapter" | "guide" | "cta" | "highlight" | "text-note" } | null>(null);
-  const moving = lifecycleOpen || collaboration.captureBatch.pending || collaboration.captureBatch.unknown || collaboration.demoTextNoteSave.pending || collaboration.demoTextNoteSave.unknown || collaboration.demoTextNote.pending || collaboration.demoTextNote.unknown || collaboration.demoHighlight.pending || collaboration.demoHighlight.unknown || collaboration.demoHighlightSave.pending || collaboration.demoHighlightSave.unknown || collaboration.demoCtaSave.pending || collaboration.demoCtaSave.unknown || collaboration.demoCta.pending || collaboration.demoCta.unknown || collaboration.demoScreenReplacement.pending || collaboration.demoScreenReplacement.unknown || collaboration.demoGuide.pending || collaboration.demoGuide.unknown || collaboration.demoGuideDestination.pending || collaboration.demoGuideDestination.unknown || collaboration.demoScreen.pending || collaboration.demoScreen.unknown || collaboration.demoChapter.pending || collaboration.demoChapter.unknown || collaboration.demoScreenMove.pending || collaboration.demoScreenMove.unknown || collaboration.demoChapterMove.pending || collaboration.demoChapterMove.unknown || collaboration.historyBusy;
+  const moving = demoEditorActionPending(collaboration,lifecycleOpen);
   const unresolved = cover.pending || moving || collaboration.stale || collaboration.pending > 0 || collaboration.invalidLabels || Object.keys(proposals).length > 0;
   const guarded = useRef(unresolved);
   guarded.current = unresolved;
@@ -582,57 +583,16 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
             onDeleteScreen={openScreenDeletion} onMoveChapter={openChapterMove} onDeleteChapter={openChapterDeletion} />}
           <Button ref={outlineTrigger} className="demo-outline-toggle" variant="neutral" disabled={destinationDirty || guideAppearance.dirty || moving || !!notePlacement || !!noteSettings} onClick={() => setOutlineOpen(true)}>Choose Chapter &amp; Screen</Button>
   </DemoEditorTools>;
-  const status = lifecycleOpen ? "Saved Demo review open · Editing paused" : collaboration.stale ? "Draft generation changed · Local proposals retained"
-    : collaboration.demoTextNoteSave.unknown ? "Text note position unverified · Check outcome"
-    : collaboration.demoTextNote.unknown ? "Text note action unverified · Check outcome"
-    : collaboration.demoHighlightSave.unknown ? "Highlight settings unverified · Check outcome"
-    : collaboration.demoHighlight.unknown ? "Highlight action unverified · Check outcome"
-    : collaboration.demoCtaSave.unknown ? "CTA settings unverified · Check outcome"
-    : collaboration.demoCta.unknown ? "CTA action unverified · Check outcome"
-    : collaboration.demoScreenReplacement.unknown ? "Screenshot replacement unverified · Check outcome"
-    : collaboration.demoGuide.unknown ? "Guide action unverified · Check outcome"
-    : collaboration.demoGuideDestination.unknown ? "Guide destination unverified · Check outcome"
-    : collaboration.demoChapterMove.unknown ? "Chapter order unverified · Check move outcome"
-    : collaboration.demoScreenMove.unknown ? "Screen order unverified · Check move outcome"
-    : moving ? "Draft action awaiting confirmation · Editing paused"
-    : collaboration.demoTextNoteSave.error || collaboration.demoTextNote.error || collaboration.demoHighlight.error || collaboration.demoHighlightSave.error || collaboration.historyUnavailable || collaboration.demoCtaSave.error || collaboration.demoCta.error || collaboration.demoScreenReplacement.error || collaboration.demoGuide.error || collaboration.demoScreen.error || collaboration.demoChapter.error || collaboration.demoScreenMove.error || collaboration.demoChapterMove.error || collaboration.demoGuideDestination.error ? "Draft action not applied · Review before retrying"
-    : cover.pending ? "Unapplied cover · Not saved"
-    : Object.keys(proposals).length || collaboration.invalidLabels ? "Text needs correction · Not saved"
-    : destinationDirty ? "Destination proposal · Not applied"
-    : noteSettings ? "Text note position proposal · Caption autosaves separately"
-    : notePlacement ? "Text note placement · Not added"
-    : highlightSettings ? "Highlight settings proposal · Not saved"
-    : highlightPlacement ? "Highlight placement · Not added"
-    : ctaSettings ? "CTA settings proposal · Not saved"
-    : ctaPlacement ? "CTA placement · Not added"
-    : guidePlacement ? "Guide placement · Not added"
-    : guidePosition.dirty ? "Position proposal · Not applied"
-    : guideAppearance.dirty ? "Appearance proposal · Not applied"
-    : collaboration.error ? "Sync unconfirmed · Check connection"
-    : !collaboration.connected ? draft ? "Disconnected · Sync unconfirmed" : "Connecting…"
-    : !collaboration.synced ? "Syncing Draft…" : collaboration.pending ? "Saving…" : "All changes saved";
+  const status = demoEditorStatus(collaboration,{lifecycleOpen,moving,coverPending:cover.pending,labelProposals:Object.keys(proposals).length>0,destinationDirty,
+    noteSettings:!!noteSettings,notePlacement:!!notePlacement,highlightSettings:!!highlightSettings,highlightPlacement:!!highlightPlacement,ctaSettings:!!ctaSettings,ctaPlacement:!!ctaPlacement,guidePlacement:!!guidePlacement,
+    positionDirty:guidePosition.dirty,appearanceDirty:guideAppearance.dirty,hasDraft:!!draft});
   if (preview.requested) return <DemoPrivatePreview state={preview.state} verified={!insertionDisabled && !collaboration.error}
     outdated={preview.state.status === "ready" && !!draft && JSON.stringify(preview.state.receipt.draft) !== JSON.stringify(draft)}
     onClose={preview.close} onReload={() => void preview.reload()} onFailure={mediaFailure} />;
   if (previewGenerationChanged) return <section className="collection-state"><h1>The Draft was replaced</h1><p>Reopen the current saved Draft before editing or previewing it.</p><Button onClick={onBack}>Reopen saved Draft</Button></section>;
   return <section className="draft-editor demo-draft-editor">
     <DraftEditorHeader kind="demo" title={draft?.title ?? receipt.draft.title} heading={heading} summary={status}
-      status={<div className="draft-editor-status" role="status"><strong>{status}</strong>
-      {(!collaboration.connected || collaboration.error) && !collaboration.stale && <Button variant="neutral" onClick={collaboration.retry}>Reconnect &amp; check</Button>}
-      {collaboration.demoGuideDestination.unknown && !guide && <Button variant="neutral" disabled={collaboration.demoGuideDestination.pending} onClick={() => void collaboration.checkDemoGuideDestination()}>Check destination outcome</Button>}
-      {collaboration.demoGuide.unknown && !guideReview && !deletingGuide && <Button variant="neutral" disabled={collaboration.demoGuide.pending} onClick={() => void collaboration.checkDemoGuide()}>Check Guide outcome</Button>}
-      {collaboration.demoTextNoteSave.unknown && !noteSettingsReview && <Button variant="neutral" disabled={collaboration.demoTextNoteSave.pending} onClick={()=>void collaboration.checkDemoTextNoteSave()}>Check Text note position outcome</Button>}
-      {collaboration.demoTextNote.unknown && !noteReview && !deletingNote && <Button variant="neutral" disabled={collaboration.demoTextNote.pending} onClick={()=>void collaboration.checkDemoTextNote()}>Check Text note outcome</Button>}
-      {collaboration.demoHighlight.unknown && !highlightReview && !deletingHighlight && <Button variant="neutral" disabled={collaboration.demoHighlight.pending} onClick={()=>void collaboration.checkDemoHighlight()}>Check Highlight outcome</Button>}
-      {collaboration.demoHighlightSave.unknown && !highlightSettingsReview && <Button variant="neutral" disabled={collaboration.demoHighlightSave.pending} onClick={()=>void collaboration.checkDemoHighlightSave()}>Check Highlight settings outcome</Button>}
-      {collaboration.demoCta.unknown && !ctaReview && !deletingCta && <Button variant="neutral" disabled={collaboration.demoCta.pending} onClick={() => void collaboration.checkDemoCta()}>Check CTA outcome</Button>}
-      {collaboration.demoCtaSave.unknown && !ctaSettingsReview && <Button variant="neutral" disabled={collaboration.demoCtaSave.pending} onClick={() => void collaboration.checkDemoCtaSave()}>Check CTA settings outcome</Button>}
-      {collaboration.demoScreenReplacement.unknown && !replacingScreen && <Button variant="neutral" disabled={collaboration.demoScreenReplacement.pending} onClick={() => void collaboration.checkDemoScreenReplacement()}>Check replacement outcome</Button>}
-      {collaboration.demoScreen.unknown && <Button variant="neutral" disabled={collaboration.demoScreen.pending} onClick={() => void collaboration.checkDemoScreen()}>Check Screen outcome</Button>}
-      {collaboration.demoScreenMove.unknown && <Button variant="neutral" disabled={collaboration.demoScreenMove.pending} onClick={() => void collaboration.checkDemoScreenMove()}>Check Screen move outcome</Button>}
-      {collaboration.demoChapterMove.unknown && <Button variant="neutral" disabled={collaboration.demoChapterMove.pending} onClick={() => void collaboration.checkDemoChapterMove()}>Check Chapter move outcome</Button>}
-      {collaboration.demoChapter.unknown && <Button variant="neutral" disabled={collaboration.demoChapter.pending} onClick={() => void collaboration.checkDemoChapter()}>Check Chapter outcome</Button>}
-    </div>}
+      status={<DemoEditorOperationStatus collaboration={collaboration} summary={status} panels={{guide:!!guide,guideReview,deletingGuide:!!deletingGuide,noteSettingsReview,noteReview,deletingNote:!!deletingNote,highlightReview,deletingHighlight:!!deletingHighlight,highlightSettingsReview,ctaReview,deletingCta:!!deletingCta,ctaSettingsReview,replacingScreen:!!replacingScreen,cropReview:false}} />}
       presence={<div className="draft-editor-presence"><span>{collaboration.presence.length ? collaboration.presence.map(person => `${person.name} · ${person.field ? "editing a label" : "here"}`).join("; ")
       : collaboration.connected && collaboration.synced ? "No other editors connected" : "Presence unavailable until connected"}</span>
       <div>{(["undo", "redo"] as const).map(direction => <Button key={direction} variant="neutral"
