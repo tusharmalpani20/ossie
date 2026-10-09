@@ -1,6 +1,7 @@
 # Actual browser zoom capability and acceptance
 
-Status: actual browser zoom capability verified; application acceptance in progress.
+Status: locally verified actual200% Project/Media journey in Midnight and Pop;
+required workspace check passes. Whole-application accessibility remains unproven.
 
 The screen inventory requires usable flows at actual 200% browser zoom.
 Earlier CSS viewport and retina checks do not prove this, and the earlier
@@ -68,3 +69,54 @@ independent evidence and cleanup. Fix only observed production defects, using
 existing shared controls; obtain affected RED/GREEN evidence if a defect occurs.
 Run focused native acceptance and required workspace check, then record limits
 and commit fixture, any production correction and evidence separately.
+
+## Verified application checkpoint
+
+Fixture `fbf68026` adds a fourth independently runnable native case, leaving
+the prior three cases' behavior intact. It uploads a distinct248-byte80×48 PNG
+through actual HTTP201 and verifies one media row/upload receipt/Audit and one
+Project revision delta before taking its conservation baseline. Deleted filter
+expectations derive from scoped SQL, supporting the earlier case's retained
+deleted Project as well as a focused run. A separate named profile has positively
+observed exact Chrome argv/PID/start identities, descendants and the same PID
+namespace; non-race inspection failures retain the profile rather than certify
+retirement.
+
+First native46512 fails because the test used “Media” instead of the actual
+“Media Library” name; only the test literal was corrected. Second11390 preserves
+a real nearest-focus top−0.1015625CSSpx receipt with44px height and a valid
+center hit. The zoom-only path uses bounded ordinary ArrowUp while retaining
+focus, then applies the unchanged strict whole-target bounds. It records the
+before/after geometry and actual scroll decrease; no tolerance or scripted
+scroll replaces this keyboard action. No production source changed.
+
+Third native88015 exits0:1 pass/380 assertions/19.85s case,21.13s file;
+three prior cases are filtered out, not claimed rerun. Evidence is
+`/tmp/ossie-collection168-evidence-WCiaTa`. Actual Settings200%, fixed outer
+1280×943, inner640×400, DPR2 and visualViewport.scale1 persist through both
+themes' filters, overview, Media detail and dismissal; no root horizontal
+overflow occurs. New real GETs establish Status/Role/Sort counts and names, and
+literal selected values fit. Native Tab reaches Download original: Midnight
+151.72×44 and Pop154.14×45CSSpx, fully inside the viewport with center/four-edge
+hits. Escape returns to the original44px media action. Both Media Library
+navigation controls become fully visible after keyboard scrolling (top16.8984,
+scroll decrease17CSSpx); automatic full visibility from focus alone is not
+claimed. Original/thumbnail bytes, upload receipt and nonappearance SQL pin
+remain unchanged; two appearance changes have their exact revision/Audit effects.
+
+Root reviewed actual Download viewport screenshots, zoom metrics, keyboard and
+before/after scroll receipts against the previously inspected Doop references.
+Portal checks and final required `bun run check`36015 pass; existing Vite chunk
+advisories remain. Exact session/profile/schema/storage retire, all15 observed
+browser identities have no remaining match, and100% is measured restored.
+Root independently checked all15 PID/start identities and private roots on the
+host. The reviewed independent observer reports main72/latest072, zero owner
+leases and zero owned collection schemas. User's unrelated shared test edits
+remain untouched. All commits are local.
+
+This proves the bounded Project/Media journey at actual200% in Midnight/Pop.
+It does not prove all themes/routes, touch/IME/assistive technology, automatic
+focus exposure, native filesystem downloads or existing immutable-copy delivery
+(this fixture seeds a blank Document). The combined four-case suite was not run.
+Demo Crop, installed capture/restart, full Doop/device/accessibility acceptance
+and supported release remain; the complete goal stays active.

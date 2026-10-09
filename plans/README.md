@@ -1,5 +1,11 @@
 # Plans
 
+[Plan175](175-actual-browser-zoom.md) verifies genuine Chrome Page zoom200% at
+unchanged browser bounds through Midnight/Pop Project filters and Media detail.
+Native1/380, keyboard-assisted full reachability, exact data/media conservation,
+required check and owned cleanup pass. This is bounded application evidence;
+full zoom/device/theme coverage, Crop, installed capture and release remain.
+
 [Plan174](174-fresh-https-invitation.md) verifies the exact fresh-installed current
 artifact behind local production HTTPS, native invitation signup/explicit Accept,
 scoped access and retained wss/immutable media/Embed. Actual1/23,917, original

@@ -1,5 +1,14 @@
 # Implemented behavior
 
+[Slice175](../plans/175-actual-browser-zoom.md) verifies real Chrome Settings200%
+through actual Project filters/overview and Media detail in Midnight/Pop. Fixed
+browser bounds produce640×400CSSpx/DPR2/scale1; native keyboard/new GETs, full
+labels, Download focus and Escape return pass1/380 with unchanged data/bytes.
+Keyboard scrolling clears a fractional nearest-focus clip without weakening
+bounds. Required check and exact owned cleanup pass; main remains72/lease0.
+Fixture `fbf68026` adds no production change; prior three cases are not rerun.
+Whole-app zoom/themes/devices, Crop, installed capture and release remain.
+
 [Slice174](../plans/174-fresh-https-invitation.md) composes fresh locked install/
 build with production entry behind local nginx HTTPS and normal invitation-URL
 signup/explicit acceptance. Actual1/23,917 verifies all73 migrations, exact served
