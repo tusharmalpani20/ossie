@@ -20,6 +20,7 @@ let owner: Awaited<ReturnType<typeof fixture.signup>>, emptyOwner: typeof owner;
 let org: string, emptyOrg: string, project: string, emptyProject: string, storage: string, evidence: string;
 let cookie = '', browserStarted = false;
 let delivery: { path: string; mode: 'hold' | 'fail'; hits: number; release: () => void; waiting: Promise<void> } | null = null;
+const lifecycleWrites: { path: string; status: number; body: any; data: any }[] = [];
 const collectionReadListeners = new Set<() => void>();
 const collectionReads: { query: string; total: number; names: string[] }[] = [];
 const operations: { id: string; organization: string; changed: boolean; auditId: string | null; revision: number }[] = [];
@@ -247,7 +248,9 @@ beforeAll(async () => {
     if (path === '/__auth') return new Response('Synthetic acceptance session installed.', { headers: { 'Set-Cookie': `${cookie}; Path=/; HttpOnly; SameSite=Lax` } });
     if (path.startsWith('/api/collaboration/')) return service.adapter.handleUpgrade(req, listener);
     if (path.startsWith('/api/')) {
+      const submitted = req.method === 'POST' && /^\/api\/projects\/[^/]+\/(delete|restore)$/.test(path) ? await req.clone().json() : null;
       const response = await api(req), held = delivery;
+      if (submitted) lifecycleWrites.push({ path, status: response.status, body: submitted, data: await response.clone().json() });
       if (req.method === 'GET' && path === `/api/organizations/${org}/projects` && response.status === 200) {
         const data = await response.clone().json();
         collectionReads.push({ query: new URL(req.url).search, total: data.total, names: data.items.map((item: { name: string }) => item.name) });
@@ -358,3 +361,104 @@ native('saved six-theme collections, loading/refusal and empty pages retain nati
     throw error;
   }
 }, 600_000);
+
+
+async function thinManagement(label: string, selectors: string[], policy = false) {
+  const result = await evaluate(`(() => {const selectors=${JSON.stringify(selectors)};return selectors.flatMap(selector=>Array.from(document.querySelectorAll(selector)).filter(node=>node.getBoundingClientRect().width>0).map(node=>({selector,width:getComputedStyle(node).borderTopWidth})));})()`);
+  await Bun.write(join(evidence, `${label}-insets.json`), JSON.stringify(result, null, 2));
+  for (const selector of selectors) expect(result.some((item: any) => item.selector === selector)).toBe(true);
+  for (const item of result) expect(item.width).toBe('1px');
+  if (policy) expect(await evaluate(`getComputedStyle(document.querySelector('.project-lifecycle-policy')).borderLeftWidth`)).toBe('4px');
+}
+async function managementReview(name: string, label: string, cancel = true) {
+  await reachable(name, `${label}-trigger`); await click(name);
+  await wait(`Array.from(document.querySelectorAll('[role=dialog]')).filter(node=>node.getBoundingClientRect().width>0).length===1&&!!document.querySelector('[role=dialog] .project-lifecycle-counts')&&!document.getAnimations().some(animation=>animation.playState==='running'||animation.pending)`);
+  await thinManagement(label, ['[role=dialog] .project-lifecycle-counts>div'], true);
+  await browser('screenshot', join(evidence, `${label}-review.png`), '--full');
+  if (!cancel) return;
+  await click('Cancel');
+  await wait(`!Array.from(document.querySelectorAll('[role=dialog]')).some(node=>node.getBoundingClientRect().width>0)&&document.activeElement?.textContent.trim()===${JSON.stringify(name)}`);
+  const returned = await evaluate(`(() => {const b=document.activeElement,r=b.getBoundingClientRect(),f=document.querySelector('.workspace-compact-bottom')?.getBoundingClientRect();return {name:b.textContent.trim(),rect:r.toJSON(),limit:f?.height>0?f.top:innerHeight,hit:document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('button')===b};})()`);
+  await Bun.write(join(evidence, `${label}-cancel-focus.json`), JSON.stringify(returned, null, 2));
+  expect(returned.name).toBe(name); expect(returned.rect.width).toBeGreaterThanOrEqual(44); expect(returned.rect.height).toBeGreaterThanOrEqual(44);
+  expect(returned.rect.top).toBeGreaterThanOrEqual(0); expect(returned.rect.bottom).toBeLessThanOrEqual(returned.limit); expect(returned.hit).toBe(true);
+}
+
+native('six-theme Project settings and genuine deleted recovery retain review Cancel and exact lifecycle writes', async () => {
+  const original = await pin();
+  const seedOperation = crypto.randomUUID();
+  const seeded = await request(owner, `/api/organizations/${org}/projects`, { name: 'Managed171 Project', slug: 'managed171-project', operationId: seedOperation });
+  expect(seeded.status).toBe(201); const managed = seeded.data.project.id;
+  const baseline = await pin(), initial = baseline.projects.find((row: any) => row.id === managed)!;
+  expect(baseline.projects.filter((row: any) => row.id !== managed)).toEqual(original.projects);
+  expect(baseline.projectMembers.filter((row: any) => row.project_id !== managed)).toEqual(original.projectMembers);
+  const seedAudits = baseline.audits.filter((row: any) => !original.audits.some((before: any) => before.id === row.id));
+  expect(seedAudits.length).toBe(1); expect(seedAudits[0]).toMatchObject({ operation: 'project.created', actor_id: owner.userId, organization_id: org, project_id: managed });
+  for (const key of ['contents','drafts','history','members','media','references','publications','links','visits','events'] as const) expect(baseline[key]).toEqual(original[key]);
+  const orgBefore = (await fixture.db`SELECT * FROM organizations WHERE id=${org}`)[0];
+  const operationStart = operations.length;
+  try {
+    for (const preset of themes) {
+      await appearance(owner, org, preset);
+      for (const width of [1280,320]) {
+        await open(owner, `/projects/${managed}?view=settings`, width);
+        await wait(`!!document.querySelector('.project-settings-card')&&!!document.querySelector('.project-lifecycle-danger button:not(:disabled)')`);
+        await capture(preset, width, 'settings171', ['.project-settings-card', '.project-lifecycle-danger']);
+        await thinManagement(`${preset}-${width}-settings171`, ['.project-settings-owner','.project-settings-slug']);
+        await managementReview('Delete Project', `${preset}-${width}-delete171`);
+        expect(await pin()).toEqual(baseline); expect(lifecycleWrites).toEqual([]);
+      }
+    }
+    await open(owner, `/projects/${managed}?view=settings`, 1280);
+    await wait(`!!document.querySelector('.project-lifecycle-danger button:not(:disabled)')`);
+    await managementReview('Delete Project', 'confirmed-delete171', false);
+    await browser('find', 'label', 'Type the current Project name', 'fill', 'Managed171 Project');
+    await wait(`Array.from(document.querySelectorAll('[role=dialog] button')).some(button=>button.textContent.trim()==='Delete Project'&&!button.disabled)`);
+    const dialogSnapshot = await browser('snapshot', '-i', '-s', '[role=dialog]');
+    const deleteRef = dialogSnapshot.split('\n').find(row=>row.includes('- button \"Delete Project\" ['))?.match(/ref=(e\d+)/)?.[1];
+    if (!deleteRef) throw Error('Enabled native Delete Project review action unavailable');
+    await browser('click', `@${deleteRef}`);
+    await wait(`!!document.querySelector('.project-lifecycle-card .project-lifecycle-icon')&&!document.querySelector('[role=dialog]')`);
+    expect(lifecycleWrites.length).toBe(1);
+    const written = lifecycleWrites[0]!;
+    expect(written.path).toBe(`/api/projects/${managed}/delete`); expect(written.status).toBe(200);
+    expect(written.body.revision).toBe(initial.revision); expect(written.body.confirmationName).toBe('Managed171 Project');
+    expect(written.data.state).toBe('deleted'); expect(written.data.canRestore).toBe(true);
+    expect(written.data.project.id).toBe(managed); expect(written.data.project.revision).toBe(Number(initial.revision)+1);
+    const deleted = await pin(), current = deleted.projects.find((row: any) => row.id === managed)!;
+    const permitted = ['revision','updated_at','deleted_at','recovery_deadline'];
+    const stable = (row: Record<string, any>) => Object.fromEntries(Object.entries(row).filter(([key])=>!permitted.includes(key)));
+    expect(stable(current)).toEqual(stable(initial)); expect(current.revision).toBe(Number(initial.revision)+1);
+    expect(new Date(current.deleted_at).toISOString()).toBe(written.data.project.deletedAt);
+    expect(new Date(current.recovery_deadline).getTime()-new Date(current.deleted_at).getTime()).toBe(30*24*60*60*1000);
+    expect(new Date(current.updated_at).getTime()).toBe(new Date(current.deleted_at).getTime());
+    expect(deleted.projects.filter((row: any)=>row.id!==managed)).toEqual(original.projects);
+    const added = deleted.audits.filter((row: any)=>!baseline.audits.some((before: any)=>before.id===row.id));
+    expect(added.length).toBe(1); expect(added[0]).toMatchObject({ operation:'project.deleted',actor_id:owner.userId,organization_id:org,project_id:managed });
+    expect(deleted.audits.filter((row: any)=>row.id!==added[0].id)).toEqual(baseline.audits);
+    for (const key of Object.keys(baseline).filter(key=>key!=='projects'&&key!=='audits') as (keyof typeof baseline)[]) expect(deleted[key]).toEqual(baseline[key]);
+    for (const preset of themes) {
+      await appearance(owner, org, preset);
+      for (const width of [1280,320]) {
+        await open(owner, `/projects/${managed}`, width);
+        await wait(`!!document.querySelector('.project-lifecycle-icon')&&!!document.querySelector('.project-lifecycle-card button:not(:disabled)')`);
+        await capture(preset, width, 'recovery171', ['.project-lifecycle-card','.project-lifecycle-icon']);
+        await thinManagement(`${preset}-${width}-recovery171`, ['.project-lifecycle-note']);
+        await managementReview('Restore Project', `${preset}-${width}-restore171`);
+        expect(await pin()).toEqual(deleted); expect(lifecycleWrites.length).toBe(1);
+      }
+    }
+    const organization = (await fixture.db`SELECT * FROM organizations WHERE id=${org}`)[0];
+    const appearanceKeys=['internal_theme','internal_font_pair','internal_appearance_saved_at','internal_appearance_actor_id','internal_appearance_actor_name','appearance_revision'];
+    const unchanged = (row: Record<string, any>)=>Object.fromEntries(Object.entries(row).filter(([key])=>!appearanceKeys.includes(key)));
+    expect(unchanged(organization)).toEqual(unchanged(orgBefore));
+    const changedOperations=operations.slice(operationStart);
+    expect(Number(organization.appearance_revision)).toBe(Number(orgBefore.appearance_revision)+changedOperations.filter(op=>op.changed).length);
+    const appearanceAudits=await fixture.db`SELECT id::text,actor_id::text,organization_id::text FROM audit_events WHERE operation='organization.appearance.changed' ORDER BY id`;
+    for (const op of changedOperations) expect(appearanceAudits.find((row: any)=>row.id===op.auditId)).toMatchObject({actor_id:owner.userId,organization_id:org});
+    await Bun.write(join(evidence,'proof171.json'),JSON.stringify({managed,seedOperation,lifecycleWrites,deleteAudit:added[0],appearanceOperations:changedOperations,themes,widths:[1280,320],scope:'real settings/delete/recovery; Restore Cancel only; conflict/denial source-only; media/copies empty/no creation'},null,2));
+  } catch(error) {
+    await Bun.write(join(evidence,'failure171-snapshot.txt'),await browser('snapshot','-i').catch(()=>'Snapshot unavailable'));
+    await browser('screenshot',join(evidence,'failure171.png'),'--full').catch(()=>{}); throw error;
+  }
+},600_000);
