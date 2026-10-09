@@ -1,5 +1,15 @@
 # Implemented behavior
 
+[Slice178](../plans/178-demo-invalid-coordinate-visibility.md) corrects clipped
+Guide coordinate labels in `31132a84`: natural label sizing and one post-commit
+whole-field reveal retain first-invalid focus without repeated focus stealing.
+Native1/3,904 verifies desktop, all-six actual200% and390/320CSS full field bounds,
+alignment, retained Y focus, zero-write invalid input and the original18 saved
+transitions. Original1491/504, required check and exact cleanup pass; main72/lease0.
+Root actual render review identifies a separate narrow title/Close overlap to fix.
+Complete design/device/accessibility, Crop, installed capture and release remain.
+Tests `9e4c6c52` and all commits are local.
+
 [Slice177](../plans/177-demo-editor-browser-zoom.md) verifies actual six-theme
 Demo Guide-point editing at Settings200% (`19d3bb0c`). Native1/1,988 proves18
 Apply/Undo/Redo transitions, live peer, linked History/Audit and immutable media/

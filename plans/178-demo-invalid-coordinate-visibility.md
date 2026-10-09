@@ -1,6 +1,7 @@
 # Visible Demo coordinate labels after invalid Apply
 
-Status: planned corrective product slice; no178 acceptance yet.
+Status: verified locally for bounded invalid-coordinate field visibility and
+alignment; separate long-title/Close overlap remains for a follow-up.
 
 177 verifies a bounded six-theme point-editing journey, but root inspection of
 all six invalid-state renders finds partially clipped X/Y labels above the input.
@@ -112,3 +113,45 @@ Root reviewed the bounded read-only RED cleanup observer source/receipt: main72/
 latest072, zero leases/schemas and exact Hopimf storage absent. The owned profile
 retires15 positive identities to remaining[] and is absent. No production178
 correction or GREEN acceptance is claimed by this RED record.
+
+## Verified correction
+
+Production `31132a84` removes only the coordinate label's fixed two-line reservation
+and adds one consumed Guide-scoped post-commit invalid-focus request. It checks
+actual invalid state and a connected/enabled input, focuses without scrolling,
+then centers the existing whole field wrapper. Retained invalid flags do not
+repeatedly steal focus; controller/persistence/permission behavior is unchanged.
+Root and an independent reviewer inspected the final source before rebuilding.
+
+Required final-source check73007 passes (existing chunk advisories). Native93961
+passes1/3,904 in106.254s against that build, covering three ordinary desktop invalid
+cases, all six themes at actual200%/640×400, and measured390×844/320×568CSS layouts
+at DPR2/scale1. Root inspected all six320px invalid renders and Midnight640px,
+and independently read33 field-visibility receipts: no invalid label/input/error/
+wrapper exceeds its actual clipping bounds, inputs remain44×44 and center hits
+pass. All12 narrow input/label-top alignment receipts and retained-Y-focus checks
+pass. Native Tab leaves invalidX; editingY while X stays invalid retains Y focus.
+Each invalid submission preserves exact SQL/peer before geometry is evaluated.
+
+The original18 durable Apply/Undo/Redo transitions and full canonical, revisions,
+linked actor History/Audit, prior rows, media-reference/byte and immutable-copy
+oracles remain intact. Final theme revisions4/7/10/13/16/19 and connected/synced
+peer with no unsynced changes are recorded in
+`/tmp/ossie-demo-theme149-evidence-DFZwAc/proof177.json`. Actual viewport is restored
+to640×400 before each valid edit and measured100% at final cleanup. Test checkpoint
+`9e4c6c52` includes the unchanged strict native action bounds and bounded permitted
+vertical scrolling; automatic full-focus exposure is not a general acceptance claim.
+
+Original149 passes1/504 in44.400s. All owned browser/service/provider/SQL resources
+close;15 positive PID/start profile identities retire to remaining[] and the profile
+is absent. Exact QTyk1n and original149 eww9lw storage/schema cleanup pass. Root
+reviewed the final bounded read-only observer source/receipt: main72/latest072,
+zero leases and zero matching fixture schemas. Generic4003 is logged in teardown;
+zero logged errors is not claimed. No additional build follows unchanged source.
+
+Visual review exposes a separate320px long Guide-title overlap with the absolute
+Close action in Atelier/Quiet/Confetti/Pop. This slice closes the invalid-field
+defect, not complete sheet/title, all-field/device/accessibility or full application
+acceptance. The shared title/Close anatomy needs a separate measured correction.
+Crop, installed capture and supported release remain. All commits are local and
+the unrelated user's31-line shared capture-choice test edit is preserved.

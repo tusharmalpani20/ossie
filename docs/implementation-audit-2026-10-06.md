@@ -6,6 +6,14 @@ through commit `08eb870`, with Note acceptance updated through `5ecf6c5`. Plans 
 Older “scaffold”, “source only” and “still required” paragraphs sometimes describe
 historical checkpoints. No overall percentage is substantiated by this audit.
 
+178 supersedes177's pending invalid-coordinate label correction: `31132a84` uses
+natural label sizing and once-only post-commit whole-field reveal. Native1/3,904,
+original1491/504, required workspace check and exact main72/lease0 cleanup pass.
+Full field visibility/alignment and retained Y focus are verified for bounded
+desktop/all-six200%/390/320 paths while conserving the18 saved transitions. Root
+visual review finds a separate narrow title/Close overlap, still requiring a shared
+correction. This closes one concrete defect; the full-goal gates remain unchanged.
+
 177 follow-on verifies the bounded all-six200% Demo Guide-point journey with18
 durable actor transitions, connected peer and conserved media/immutable copies.
 Native1/1,988, original1491/504 and required workspace check pass; exact cleanup

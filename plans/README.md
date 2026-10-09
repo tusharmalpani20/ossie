@@ -1,5 +1,12 @@
 # Plans
 
+[Plan178](178-demo-invalid-coordinate-visibility.md) fixes the invalid-coordinate
+label clipping exposed by177, retaining natural fonts/44px inputs and once-only
+post-commit focus. Native1/3,904 covers all-six200%,390/320 alignment and zero-write
+validation with the original18 transitions; original149, required check and exact
+cleanup pass. A separate narrow title/Close overlap remains. Whole-app design/
+devices/accessibility, Crop, installed capture and release continue; commits local.
+
 [Plan177](177-demo-editor-browser-zoom.md) verifies all six themes and18 Guide-point
 saves/Undo/Redo at actual200% zoom, preserving peer/history/media/immutable copies.
 Native1/1,988, original1491/504, required check and exact cleanup pass. Root visual
