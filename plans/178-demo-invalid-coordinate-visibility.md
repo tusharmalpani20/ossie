@@ -65,3 +65,21 @@ independently verify main72/latest072/lease0. Commit production correction, test
 and qualified result in small focused local checkpoints, preserving the unrelated
 user31-line capture-choice test edit. The full goal continues through Crop,
 installed capture, complete design/device/accessibility and supported release.
+
+## Desktop action exposure before the intended RED
+
+The first178 run67589 fails34 assertions before native invalid Apply activation.
+Native Tab focuses the desktop Apply action at bottom800.09375 in an800px viewport;
+its44px height and center/four-edge hits pass, but full bounds correctly fail.
+This is action exposure evidence, not the intended label/error geometry RED.
+Artifacts remain at `/tmp/ossie-demo-theme149-evidence-iUZAIT`.
+
+Permit symmetric bounded native ArrowDown scrolling for a nonmodal action below
+the viewport/footer, complementing177's ArrowUp for a negative top. Retain the
+same focused action, shared maximum four scroll actions, measured before/after
+limits and unchanged strict44px/full-bounds/five-hit checks before native Enter.
+This allows native vertical scrolling; it does not establish automatic full-focus
+exposure. Production remains unchanged until the intended field-geometry RED.
+The first owned schema/AhF6ZL storage are cleaned; the owner's read-only observer
+records main72/latest072, zero leases and zero matching schemas. Root must review
+the observer receipt and corrected frozen helper before the next run.
