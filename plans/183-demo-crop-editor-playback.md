@@ -235,7 +235,54 @@ Bounded cases must cover a hidden or edge-only sole Finish, a partially visible
 Finish, a hidden route to the only Finish Screen, a separate visible route that
 still completes, and an excluded CTA whose broken destination remains named at
 its exact repair location. Assert unchanged crop, rectangles and destinations.
-This follow-up is unimplemented and unverified; current server guards remain.
+Root implements the bounded reachability correction while the independent native
+editor fixture is prepared. The source-relative intersection implementation moves
+unchanged into shared code, with a Portal re-export preserving existing callers.
+Navigation still resolves all retained destinations and reports their broken-route
+issues; only the Finish traversal omits excluded cropped CTA actions. Guide
+readiness and rectangle geometry stay unchanged.
+
+Focused RED reproduces the three intended failures (excluded/edge-only sole Finish
+and the hidden route to a Finish Screen):11pass/3fail/59 assertions. Final affected
+readiness, geometry, playback, Cards and Screen/Chapter move tests pass44/344 across
+6files. Logs: `/tmp/ossie-demo-crop183-cta-readiness-red.log`,
+`/tmp/ossie-demo-crop183-cta-readiness-green.log` and
+`/tmp/ossie-demo-crop183-cta-navigation-focused.log`. Reporting-only source review
+confirms retained destination validation and input JSON/count conservation. These
+are pure checks, with no new native Yjs-byte, DB, media or public-browser proof.
+Shared source is committed in71b43316 and430549ca. Required workspace
+verification passed (owner21538, exit0,
+`/tmp/ossie-demo-crop183-editor-workspace-final.log`). The earlier workspace
+check99855 failed on new test fixtures missing required CTA trigger/enabled;
+those fixture values were corrected before the passing check.
+Current server publication Crop guards remain intact.
+
+## Actual editor normal-path verification in progress
+
+The bounded native fixture is still uncommitted preparation. Setup-only failures
+were corrected without product changes: an invalid synthetic Organization slug,
+an unsupported browser focus command, and a menu lookup before its visible items
+finished rendering. Each failed run was closed and independently checked for
+exact schema, lease, storage/profile and browser-process retirement.
+
+Native68410 then reached actual desktop Cancel, Apply and Discard, including
+unchanged SQL/peer/media pins, local-only candidate display, source-plane geometry,
+inert overlay keyboard exclusion, and visible return focus. It stopped on a real
+390px comparison layout failure: at scrollTop0 the body spans Y158..725, the
+source image Y397..640, and the candidate Y779.453..975.047. The candidate is below
+the visible body, unlike inspected Doop g8lreXNaZi. Result:0pass/1fail/149 assertions;
+no semantic Crop POST, Save/Clear or six-action history verification yet.
+Evidence: `/tmp/ossie-demo-crop183-editor-native-menu.log` and
+`/tmp/ossie-demo-crop183-editor-evidence-dWqIga/`. This evidence does not establish
+stale-peer recovery, failed-original Retry, uncertain saves or public playback.
+
+Root personally inspected the narrow PNG and bounds. Independent read-only
+observer `/tmp/ossie-demo-crop183-observer-root-editor-layout.json` exited0:
+main72/latest072, no fixture schema/lease, exact storage/profile absent,
+15 positively identified browser processes retired and none remaining.
+A contained comparison-frame correction is under review; preserve source-relative
+pointer geometry and both visible comparison images rather than weakening the
+native oracle. Required checks must be repeated after production layout changes.
 
 ## Contract
 
