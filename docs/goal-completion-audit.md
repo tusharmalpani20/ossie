@@ -1,7 +1,7 @@
 # Original goal completion audit
 
-Current local checkpoint: `0e12d4c6`, after accepted186–189 current release
-verification; final review plan190 follows. This audit preserves the original
+Current local review: accepted186–190 current release verification and original
+requirement review, followed by preserved-data local startup191. This audit preserves the original
 attachment and all six build stages. Failed-upgrade, real capture reuse/expiry,
 95-table/six-media restore and outage have current evidence; the full goal is
 **not proven complete**. Required workspace18390 passes all four types and both
@@ -54,8 +54,12 @@ remain authoritative for their individual scope.
 
 ## Current release proof
 
-Current inventory is **73**, ending `073-step-screenshot-capture.sql`. Main's
-separate72 ledger is intentionally conserved by isolated fixture cleanup.
+Current inventory is **73**, ending `073-step-screenshot-capture.sql`. Earlier
+isolated fixture cleanup conserved main72. Slice191 separately archives main,
+applies only073 and verifies exact existing table/media conservation, then starts
+the local app for manual testing. Main is now73 with an intentionally live owned
+runtime; see [handoff](manual-test-handoff.md). This does not change prior fixture
+proof or establish current installed Chrome acceptance.
 
 1. **Current migration regression refreshed in186.**
    Both release fixtures derive ledger/count expectations from the current sorted

@@ -1023,3 +1023,11 @@ PDF capacity are distinct remaining boundaries; historical012 native workflow
 proof and161 kernel failure are qualified precisely. Read-only local readiness
 finds main72/only073 pending and app endpoints down, so a preserved-data local
 startup handoff is next authorized concrete work. No full-goal completion claim.
+
+[Slice191: preserved-data local manual handoff](191-local-manual-test-handoff.md)
+archives main72, applies only additive073 and verifies exact existing tables,
+earlier ledger and84 assets/168 files. Owned existing development services are
+live; API health/readiness and actual Portal entry pass, anonymous signup/signin
+renders are inspected desktop/narrow. QA browser closed; app deliberately left
+available. Manual checklist distinguishes installed Chrome/PDF capacity/remote
+delivery boundaries; full-goal completion is not claimed.
