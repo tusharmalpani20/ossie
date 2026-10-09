@@ -1,6 +1,7 @@
 # Demo Guide authoring at actual browser zoom
 
-Status: implementation and acceptance preparation; no verified177 claim yet.
+Status: verified locally for the bounded six-theme Guide-point journey; a visible
+coordinate-label defect remains for the next corrective slice.
 
 The complete goal requires usable authoring across six themes at200% browser
 zoom.176 verifies a Document source journey;149 verifies Demo theme presentation
@@ -92,3 +93,42 @@ storage. Root reviewed the read-only cleanup observer source and receipt: main72
 latest072, zero leases and zero fixture schemas. Required workspace check25500
 passed before this test-only correction; final-source checks and unchanged six-theme
 18-transition acceptance remain pending.
+
+## Verified result and visible-label follow-up
+
+Corrected native27698 passes1/1,988 in70.371s with all six themes and18 declared
+point Apply/Undo/Redo transitions. The fixture is saved in `19d3bb0c`. Full saved
+canonical/projection, content/Project/Draft revision counts, linked actor
+History/Audit, prior retained rows, exact new History media claims and unchanged
+original/thumbnail/Publication/Link checks pass. Final per-theme Draft revisions
+are4/7/10/13/16/19; the peer remains connected/synced with no unsynced changes.
+Original149 passes1/504 in53.964s; required final-source check61557 passes with
+existing chunk advisories. No further source edits/build are needed for177.
+
+Evidence `/tmp/ossie-demo-theme149-evidence-iRIQWu/proof177.json` records actual
+Settings200%, six separately audited internal appearance changes and unchanged
+publication appearance. Root inspected all six invalid-state screenshots and
+Midnight/Pop private Preview renders, plus all54 focused action receipts. Actions
+remain at least44×44, fully within their viewport/sheet/footer bounds with five
+hit checks. All12 editor/Preview metrics are640×400CSSpx/DPR2/scale1 at unchanged
+1280×943 outer bounds. Five Undo actions require one permitted native ArrowUp
+scroll after protocol focus; full automatic-focus visibility is not established.
+Private Preview proves source-point anchor geometry and retained literal Note
+text; complete Note visibility/hit/scroll coverage is not inferred from DOM text
+or a full-page screenshot. Public HTTP reads retain the original canonical with
+no public-browser navigation or new analytics.
+
+Root visual review also finds partially clipped X/Y coordinate labels at the
+scroll-body top after invalid Apply focuses the input. Error/input and accessible
+associations pass, but atlas focused-label visibility is unmet. This is a concrete
+remaining product defect, not covered by177's associated-label oracle; the next
+slice must reproduce full label/input/error geometry before fixing its owner.
+
+Measured zoom is restored100%;15 positive PID/start identities retire to
+remaining[] and the exact profile is physically absent. Corrected bnGlq7 and
+original149 xjxKdz storage/schema cleanup pass. Root reviewed the bounded read-only
+final observer source/receipt: main72/latest072, zero leases and zero matching
+fixture schemas. Generic4003 is logged during teardown; this is not a zero-error
+log claim. All commits remain local; the user's31-line capture-choice test edit
+is preserved. Crop, installed capture, complete design/device/accessibility and
+supported release remain required for the full active goal.

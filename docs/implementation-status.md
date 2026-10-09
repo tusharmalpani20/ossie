@@ -1,5 +1,15 @@
 # Implemented behavior
 
+[Slice177](../plans/177-demo-editor-browser-zoom.md) verifies actual six-theme
+Demo Guide-point editing at Settings200% (`19d3bb0c`). Native1/1,988 proves18
+Apply/Undo/Redo transitions, live peer, linked History/Audit and immutable media/
+Publication/Link conservation; original1491/504 and required workspace check pass.
+Root inspected six invalid renders and54 action receipts; exact cleanup retains
+main72/lease0. Native vertical scrolling is permitted. Visual review finds clipped
+coordinate labels after invalid focus, requiring a product correction; associated
+labels alone do not establish visible-label acceptance. Full design/devices/
+accessibility, Crop, installed capture and release remain. All commits are local.
+
 [Slice176](../plans/176-document-editor-browser-zoom.md) fixes foreign-presence
 expiry forwarding in the shared Document/Demo client (`56fdc5f3`), retaining the
 server's owned-client gate and remote presence rendering. Focused wire3/13 and

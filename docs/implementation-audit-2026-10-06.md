@@ -6,6 +6,14 @@ through commit `08eb870`, with Note acceptance updated through `5ecf6c5`. Plans 
 Older “scaffold”, “source only” and “still required” paragraphs sometimes describe
 historical checkpoints. No overall percentage is substantiated by this audit.
 
+177 follow-on verifies the bounded all-six200% Demo Guide-point journey with18
+durable actor transitions, connected peer and conserved media/immutable copies.
+Native1/1,988, original1491/504 and required workspace check pass; exact cleanup
+retains main72/lease0. Root visual review nevertheless finds partially clipped
+coordinate labels on invalid focus. This remains a product defect despite correct
+accessible associations and must be corrected next. It does not establish full
+design/device/accessibility or whole-application completion; see plan177.
+
 2026-10-09 current delta through `e4787ed9`: the principal feature inventory below
 remains qualified by its original evidence. Recent acceptance additionally proves
 fresh locked installation/cold startup (166/167), composed current-artifact local

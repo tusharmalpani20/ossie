@@ -1,5 +1,12 @@
 # Plans
 
+[Plan177](177-demo-editor-browser-zoom.md) verifies all six themes and18 Guide-point
+saves/Undo/Redo at actual200% zoom, preserving peer/history/media/immutable copies.
+Native1/1,988, original1491/504, required check and exact cleanup pass. Root visual
+review exposes partially clipped coordinate labels after invalid focus; that
+product correction remains. Broader design/device/accessibility, Crop, installed
+capture and release remain part of the full goal. Commits are local.
+
 [Plan176](176-document-editor-browser-zoom.md) fixes outgoing foreign presence
 expiry in the shared client while preserving server ownership. Wire3/13 and
 actual six-theme200% Document source editing1/2,245 verify18 saves/Undo/Redo,
