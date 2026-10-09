@@ -56,6 +56,11 @@ verify complete selected labels and native keyboard/GET behavior;421–640px and
 desktop layouts remain. Wider truncation and complete layout/contrast/device
 acceptance remain separate.
 
+[Slice170](../plans/170-project-overview-theme-panels.md) extends the shared
+border-width token to Project overview cards and state panels. Six saved presets
+at1280/320 populated/empty and selected loading/failure browser checks pass.
+Other owning app decoration and complete design/device/contrast acceptance remain.
+
 Theme select UI has separate Internal app and Publication controls, each showing six named preview cards with sample heading, Button, field, color chips, and empty-state SVG. It offers representative portal/editor/extension and public reader/embed previews, two saved-current labels, unsaved change status, Save/Cancel, and a permission state for non-Admins. Admin chooses a curated display/body pair from the six preset families for each choice; unrestricted arbitrary font mixing/upload is later work. The ten preset font packages are installed and self-hosted through Fontsource; their typefaces use OFL licenses in the package metadata. Keep the license notices in distributed builds. Organization selection and atomic persistence are implemented locally in [slice080](../plans/080-organization-appearance.md), including separate choices, fresh authorization, exact recovery and bounded browser checks. That plan records remaining all-surface/theme/accessibility limits; no deployment or complete visual acceptance is claimed.
 
 Portal and extension builds retain the installed font notices unchanged under `dist/font-licenses/`, using one shared build hook and a package index. [Slice090](../plans/090-font-notices.md) records exact output verification and its distribution/deployment limits.

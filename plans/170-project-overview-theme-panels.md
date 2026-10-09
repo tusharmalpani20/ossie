@@ -44,3 +44,28 @@ original `bun run check`, exact cleanup/observer, independent source/artifact
 review and small local commits. Preserve user's shared test edit. No remote push
 or denied installed-extension retry. Broader themes/devices/contrast, Demo Crop,
 installed capture and supported release remain; whole goal stays active.
+
+## Verified evidence
+
+Production `19aee514` changes one owning border declaration. Portal typecheck19539
+and build63785 pass. Intended native RED89994 fails at54 assertions: Midnight1280
+cards2px against required1px, shared totals already1px, no overflow. Artifacts:
+`/tmp/ossie-collection168-evidence-IE36HF`. Final native61314 passes1 test/3,300
+assertions in163.32s, retaining168/169 checks. Final evidence:
+`/tmp/ossie-collection168-evidence-ZioiA9`, with32 overview JSON/PNG pairs across
+all six presets populated/empty at1280/320 and Midnight/Pop controlled loading/
+failure. All measured borders match the independent preset recipe; no overflow.
+Actual Document/Media Library navigation and return, empty totals, Refresh/Retry
+whole44px focused visibility/hit and saved-data conservation pass. Ten changed
+appearance operations are accounted separately. Media/Publication/Link/analytics
+proof remains empty/no creation only; real denial is not exercised or claimed.
+
+Root inspected all32 condensed geometry records, representative actual renders
+from six themes, loading/failure and10 actual Doop frames. Independent source
+review found no blocker. Full-page images alone do not prove focus visibility.
+Logs: `/tmp/ossie-project-overview170-{red,green,typecheck,build,final-check}.log`.
+Exact native schema/storage/browser cleanup and independent
+`/tmp/ossie-project-overview170-observer-final.json` confirm main72/latest072,
+zero leases/schemas and absent owned storage. Final original `bun run check`19450
+passes with only the existing Vite chunk-size advisory. Broader design/device/contrast,
+Demo Crop, installed capture and release gates remain. No remote push claimed.

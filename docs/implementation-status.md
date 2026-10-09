@@ -1,5 +1,14 @@
 # Implemented behavior
 
+[Slice170](../plans/170-project-overview-theme-panels.md) applies saved theme
+widths to Project overview cards and loading/failure panels (`19aee514`). Native
+1/3,300 verifies six-theme desktop/320px populated/empty, selected controlled
+loading/failure/Retry, navigation and conservation, retaining168/169 checks.
+Root inspected actual Doop/runtime renders; required check19450 and exact
+cleanup/main72/lease0 pass.
+Real denial, broader design/device/contrast, Crop, installed capture and release
+remain. All changes are local; the full application goal continues.
+
 [Slice169](../plans/169-phone-project-filter-widths.md) gives Project filters a
 full-width row through420px (`34ddf508`), including embedded Overview Role/Sort.
 Actual six-theme320/390 full-label, keyboard, genuine GET/count/order and saved-data

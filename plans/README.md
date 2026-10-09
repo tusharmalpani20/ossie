@@ -1,5 +1,12 @@
 # Plans
 
+[Plan170](170-project-overview-theme-panels.md) corrects Project overview panel
+theme widths in one owning rule (`19aee514`). Native1/3,300 verifies six presets
+desktop/320px populated/empty, selected controlled loading/failure/Retry,
+navigation and conservation, retaining168/169 regression. Actual Doop/runtime
+inspection, required check19450 and exact cleanup/main72/lease0 pass. Real denial and broader design,
+devices, Crop, installed capture and release remain; local goal work continues.
+
 [Plan169](169-phone-project-filter-widths.md) makes Project Status/Role/Sort
 readable on phones through420px (`34ddf508`). Actual six-theme320/390 keyboard,
 GET/count/order, embedded and breakpoint checks pass1/2,648; existing collection
