@@ -94,6 +94,16 @@ PDF additionally requires an operator-installed Chromium executable, selected by
 
 ## First start and upgrades
 
+[Plan174](../plans/174-fresh-https-invitation.md) now composes the fresh source
+install/build with actual current production entry behind local nginx HTTPS.
+All73 migrations, exact generated resource bytes/MIME, authenticated wss,
+immutable public media/Embed and native invitation-URL signup/explicit Member
+acceptance pass. No Project membership is inferred; exact Audit/tenant refusals
+and source/generated conservation pass. Owned database/process/root retirement
+and required original check pass. This is Linux x64/Bun1.4.0 local ephemeral-CA
+evidence; browser-only certificate bypass, clipboard Copy, clean OS/platform,
+public certificate, installed extension and supported release remain qualified.
+
 [Plan167](../plans/167-fresh-source-cold-start.md) composes the fresh installation
 below with actual startup of that exact workspace against an empty dedicated
 database. All73 migrations, actual generated Portal resource bytes/MIME, normal

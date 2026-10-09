@@ -1,5 +1,12 @@
 # Plans
 
+[Plan174](174-fresh-https-invitation.md) verifies the exact fresh-installed current
+artifact behind local production HTTPS, native invitation signup/explicit Accept,
+scoped access and retained wss/immutable media/Embed. Actual1/23,917, original
+workspace check, source conservation and independent exact cleanup pass. The
+browser's certificate bypass remains qualified separately; supported release,
+installed capture, actual200%zoom and Crop remain. Goal stays active.
+
 [Plan173](173-media-theme-panels.md) locally verifies populated Media cards,
 detail/download and empty panels across all six themes1280/320 with a real upload.
 Native1/895, exact protected HTTP bytes/access, required check and owned cleanup

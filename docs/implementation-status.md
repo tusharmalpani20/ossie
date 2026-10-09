@@ -1,5 +1,14 @@
 # Implemented behavior
 
+[Slice174](../plans/174-fresh-https-invitation.md) composes fresh locked install/
+build with production entry behind local nginx HTTPS and normal invitation-URL
+signup/explicit acceptance. Actual1/23,917 verifies all73 migrations, exact served
+artifact bytes, one Member/four Audits/no Project grants, scoped404s, authenticated
+wss and immutable public media/Embed. Required check, source conservation and
+exact owned cleanup pass; main remains72. HTTP/wss CA trust is distinct from
+browser certificate bypass. Clipboard interaction, public certificate/platform
+support, installed capture, actual200%zoom and full release remain unverified.
+
 [Slice173](../plans/173-media-theme-panels.md) themes Media cards/state panels and
 the explicit Download anchor, correcting the observed32px filename action and
 retaining44px Download targets. Actual six-theme1280/320 populated/detail/empty,
