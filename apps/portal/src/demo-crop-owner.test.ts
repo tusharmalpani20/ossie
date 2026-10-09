@@ -1,0 +1,84 @@
+import { expect, test } from 'bun:test';
+import type { DemoDraft, DemoScreenshotScreen, DocumentCrop } from '@ossie/shared';
+import { DemoCropOwner } from './demo-crop-owner';
+
+function fixture(savedCrop:DocumentCrop|null=null) {
+  let actor = 'actor', route='/draft', scope = { contentId:'content', projectId:'project', generation:1, roomIdentity:1 };
+  const screen: DemoScreenshotScreen = {id:'screen',title:'Screen',assetId:'asset',altText:'Original',width:800,height:600,fit:'contain',overlays:[],...(savedCrop?{crop:{...savedCrop}}:{})};
+  const review = {screen,draft:{kind:'demo',chapters:[]} as unknown as DemoDraft,revision:3,scope:{...scope}};
+  const operation = {pending:false,unknown:false}, saves:unknown[][] = [];
+  let resolve: ((value: typeof review) => void) | null = null;
+  let finishSave: (()=>void)|null=null, deferSave=false;
+  const owner = new DemoCropOwner({
+    scope: () => ({actor,route,source:scope}), operation:() => operation,
+    review: async () => new Promise<typeof review>(done => {resolve=done;}),
+    save: async (...args) => {saves.push(args);if(deferSave)await new Promise<void>(done=>{finishSave=done;});return 'screen';},
+    changed: () => {},
+  });
+  return {owner,review,operation,saves,screen,
+    deferSave:()=>{deferSave=true;}, finishSave:()=>finishSave!(),
+    deliver:()=>resolve!({...review,scope:{...scope}}), changeActor:()=>{actor='other';}, changeRoute:()=>{route='/elsewhere';}, replaceRoom:()=>{scope={...scope,roomIdentity:2};}};
+}
+const crop = {x:.25,y:.25,width:.5,height:.4};
+
+test('review and Apply remain local; only explicit Save submits copied reviewed source and revision', async () => {
+  const f=fixture(), opening=f.owner.open('screen');f.deliver();expect(await opening).toBe(true);
+  f.review.screen.title='Later external mutation';
+  expect(f.owner.snapshot()?.review?.screen.title).toBe('Screen');
+  expect(f.owner.apply(f.owner.snapshot()!.owner,crop,false)).toBe(false);
+  const candidate={...crop};expect(f.owner.apply(f.owner.snapshot()!.owner,candidate,true)).toBe(true);candidate.x=.3;
+  expect(f.owner.snapshot()?.candidate?.x).toBe(.25);
+  expect(f.saves).toHaveLength(0);
+  expect(await f.owner.save(f.owner.snapshot()?.owner??-1,true)).toBe('screen');
+  expect(f.saves).toHaveLength(1);
+  expect(f.saves[0]?.[1]).toMatchObject({title:'Screen',assetId:'asset'});
+  expect(f.saves[0]?.slice(2)).toEqual([{x:.25,y:.25,width:.5,height:.4},3]);
+  expect(f.owner.snapshot()).toBeNull();
+});
+for(const change of ['changeActor','changeRoute','replaceRoom','retire'] as const)
+  test(`${change} retires a late review without exposing or selecting its Screen`,async()=>{
+    const f=fixture(), opening=f.owner.open('screen');
+    if(change==='retire')f.owner.retire();else f[change]();
+    f.deliver();expect(await opening).toBe(false);expect(f.owner.snapshot()).toBeNull();expect(f.saves).toHaveLength(0);
+  });
+test('scope replacement masks an existing proposal; stale callbacks cannot save or discard a new owner',async()=>{
+  const f=fixture(), opening=f.owner.open('screen');f.deliver();await opening;
+  f.owner.apply(f.owner.snapshot()!.owner,crop,true);f.replaceRoom();expect(f.owner.snapshot()).toBeNull();
+  expect(await f.owner.save(f.owner.snapshot()?.owner??-1,true)).toBeNull();expect(f.saves).toHaveLength(0);
+});
+test('Clear is a local full-source proposal; unresolved semantic outcome forbids discard and duplicate Save',async()=>{
+  const f=fixture(crop), opening=f.owner.open('screen');f.deliver();await opening;
+  expect(f.owner.snapshot()?.review?.screen.crop).toEqual(crop);
+  expect(f.owner.apply(f.owner.snapshot()!.owner,null,true)).toBe(true);expect(f.owner.snapshot()?.candidate).toBeNull();expect(f.saves).toHaveLength(0);
+  f.operation.unknown=true;expect(f.owner.discard(f.owner.snapshot()!.owner)).toBe(false);expect(await f.owner.save(f.owner.snapshot()?.owner??-1,true)).toBeNull();
+  expect(f.owner.snapshot()?.phase).toBe('proposal');
+  f.operation.unknown=false;expect(f.owner.discard(f.owner.snapshot()!.owner)).toBe(true);expect(f.owner.snapshot()).toBeNull();
+});
+
+test('Cancel retires a pending readonly review while its controller may settle normally',async()=>{
+  const f=fixture(), opening=f.owner.open('screen'), owner=f.owner.snapshot()!.owner;
+  f.operation.pending=true;expect(f.owner.discard(owner)).toBe(true);
+  f.deliver();expect(await opening).toBe(false);expect(f.owner.snapshot()).toBeNull();
+  expect(f.operation.pending).toBe(true);expect(f.saves).toHaveLength(0);
+});
+test('old proposal callbacks cannot alter or Save a newly opened matching owner',async()=>{
+  const f=fixture(), first=f.owner.open('screen');f.deliver();await first;
+  const old=f.owner.snapshot()!.owner;f.owner.discard(old);
+  const next=f.owner.open('screen');f.deliver();await next;
+  expect(f.owner.apply(old,crop,true)).toBe(false);expect(f.owner.discard(old)).toBe(false);
+  expect(await f.owner.save(old,true)).toBeNull();expect(f.saves).toHaveLength(0);
+  expect(f.owner.snapshot()?.owner).not.toBe(old);
+});
+
+test('a pending semantic Save refuses discard; a late success cannot select a new actor or room',async()=>{
+  const f=fixture(), opening=f.owner.open('screen');f.deliver();await opening;
+  const owner=f.owner.snapshot()!.owner;f.owner.apply(owner,crop,true);f.deferSave();
+  const saving=f.owner.save(owner,true);
+  expect(f.owner.discard(owner)).toBe(false);expect(await f.owner.save(owner,true)).toBeNull();
+  f.changeActor();f.changeRoute();f.replaceRoom();expect(f.owner.snapshot()).toBeNull();
+  const replacement=f.owner.open('screen');f.deliver();expect(await replacement).toBe(true);
+  const replacementOwner=f.owner.snapshot()!.owner;
+  expect(f.owner.apply(replacementOwner,{...crop,x:.1},true)).toBe(true);f.finishSave();
+  expect(await saving).toBeNull();expect(f.saves).toHaveLength(1);
+  expect(f.owner.snapshot()?.owner).toBe(replacementOwner);expect(f.owner.snapshot()?.candidate?.x).toBe(.1);
+});
