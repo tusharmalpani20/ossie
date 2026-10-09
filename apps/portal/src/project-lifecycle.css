@@ -1,6 +1,6 @@
 .project-lifecycle-danger,
 .project-lifecycle-card {
-  border: 2px solid var(--border);
+  border: var(--border-width) solid var(--border);
   border-radius: var(--radius);
   padding: 24px;
   min-width: 0;
@@ -99,7 +99,7 @@
   place-items: center;
   width: 58px;
   height: 58px;
-  border: 2px solid var(--border);
+  border: var(--border-width) solid var(--border);
   border-radius: var(--radius);
   background: var(--secondary-background);
   margin-bottom: 20px;
