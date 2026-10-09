@@ -343,13 +343,13 @@ async function nativeZoomAction(name: string, label: string, tabs = false, scope
     const ref = snapshot.split('\n').find(row => row.includes(`button ${JSON.stringify(name)} [`))?.match(/ref=(e\d+)/)?.[1];
     if (!ref) throw Error(`Native editor action unavailable: ${name}`); await browser('focus', `@${ref}`);
   }
-  const exposure = await evaluate(`(() => {const b=document.activeElement,r=b.getBoundingClientRect();return {name:b.getAttribute('aria-label')||b.textContent.trim(),modal:!!b.closest('[role=dialog]'),rect:r.toJSON(),scrollY}})()`);
+  const exposure = await evaluate(`(() => {const b=document.activeElement,r=b.getBoundingClientRect();const footer=document.querySelector('.workspace-compact-bottom')?.getBoundingClientRect();return {name:b.getAttribute('aria-label')||b.textContent.trim(),modal:!!b.closest('[role=dialog]'),rect:r.toJSON(),scrollY,viewport:{width:innerWidth,height:innerHeight},limit:Math.min(innerHeight,footer?.height>0?footer.top:innerHeight)}})()`);
   let scrolls = 0, after = exposure;
   // Native vertical scrolling is allowed at 200%; retain the strict full-target
-  // oracle after protocol focus exposes a fractional negative top edge.
-  while (!after.modal && after.rect.top < 0 && scrolls < 4) {
-    expect(after.name).toBe(name); await browser('press', 'ArrowUp'); scrolls++;
-    after = await evaluate(`(() => {const b=document.activeElement,r=b.getBoundingClientRect();return {name:b.getAttribute('aria-label')||b.textContent.trim(),modal:!!b.closest('[role=dialog]'),rect:r.toJSON(),scrollY}})()`);
+  // oracle after native/protocol focus exposes a fractional clipped edge.
+  while (!after.modal && (after.rect.top < 0 || after.rect.bottom > after.limit) && scrolls < 4) {
+    expect(after.name).toBe(name); await browser('press', after.rect.top < 0 ? 'ArrowUp' : 'ArrowDown'); scrolls++;
+    after = await evaluate(`(() => {const b=document.activeElement,r=b.getBoundingClientRect();const footer=document.querySelector('.workspace-compact-bottom')?.getBoundingClientRect();return {name:b.getAttribute('aria-label')||b.textContent.trim(),modal:!!b.closest('[role=dialog]'),rect:r.toJSON(),scrollY,viewport:{width:innerWidth,height:innerHeight},limit:Math.min(innerHeight,footer?.height>0?footer.top:innerHeight)}})()`);
     expect(after.name).toBe(name);
   }
   await Bun.write(join(evidence, `${label}-native-scroll.json`), JSON.stringify({ before: exposure, after, scrolls }, null, 2));
@@ -430,6 +430,59 @@ async function previewPoint(point: { x: number; y: number }, label: string) {
   await browser('screenshot',join(evidence,`${label}.png`),'--full');
 }
 
+async function invalidCoordinateVisibility(first: 'x' | 'y', invalidFields: ('x' | 'y')[], values: {x:string;y:string}, label: string, modal = true) {
+  await browser('wait', '--fn', `document.activeElement?.id==='demo-guide-${first}'&&document.getElementById('demo-guide-${first}-error')&&document.getAnimations().every(a=>a.playState!=='running'&&!a.pending)`);
+  const value = await evaluate(`(() => {const input=document.getElementById('demo-guide-${first}'),owner=input.closest('.document-editor-inspector-fields')||input.closest('.document-editor-inspector'),r=owner.getBoundingClientRect();
+    const bounds={left:Math.max(0,r.left+owner.clientLeft),right:Math.min(innerWidth,r.left+owner.clientLeft+owner.clientWidth),top:Math.max(0,r.top+owner.clientTop),bottom:Math.min(innerHeight,r.top+owner.clientTop+owner.clientHeight)};
+    const hit=node=>{const q=node.getBoundingClientRect(),at=document.elementFromPoint(q.left+q.width/2,q.top+q.height/2);return at===node||node.contains(at)};
+    return {active:document.activeElement.id,modal:!!input.closest('[role=dialog]'),bounds,owner:r.toJSON(),scrollTop:owner.scrollTop,overflow:document.documentElement.scrollWidth>innerWidth,
+      fields:['x','y'].map(field=>{const control=document.getElementById('demo-guide-'+field),wrapper=control.closest('.draft-label-field'),name=wrapper.querySelector('label'),error=document.getElementById('demo-guide-'+field+'-error');
+        return {field,value:control.value,invalid:control.getAttribute('aria-invalid'),associated:!error||control.getAttribute('aria-describedby').split(' ').includes(error.id),label:name.textContent,error:error?.textContent,
+          rects:{group:wrapper.getBoundingClientRect().toJSON(),label:name.getBoundingClientRect().toJSON(),input:control.getBoundingClientRect().toJSON(),error:error?.getBoundingClientRect().toJSON()},hits:{label:hit(name),input:hit(control),error:error?hit(error):null}}}),
+      disabled:Array.from(owner.querySelectorAll('button')).find(b=>b.textContent.trim()==='Apply position').disabled};})()`);
+  await Bun.write(join(evidence,`${label}-field-visibility.json`),JSON.stringify(value,null,2));
+  await browser('screenshot',join(evidence,`${label}-field-visibility.png`));
+  expect(value.active).toBe(`demo-guide-${first}`);expect(value.modal).toBe(modal);expect(value.overflow).toBe(false);expect(value.disabled).toBe(true);
+  for(const field of value.fields){expect(field.value).toBe(values[field.field as 'x'|'y']);expect(field.label).toBe(`${field.field.toUpperCase()} position (%)`);expect(field.associated).toBe(true);expect(field.invalid).toBe(String(invalidFields.includes(field.field)));
+    if(invalidFields.includes(field.field))expect(field.error).toBe('Use a number from 0 to 100.');}
+  for(const field of value.fields.filter((field:any)=>invalidFields.includes(field.field))) {
+    expect(field.rects.input.width).toBeGreaterThanOrEqual(44);expect(field.rects.input.height).toBeGreaterThanOrEqual(44);
+    for(const rect of Object.values(field.rects) as {left:number;right:number;top:number;bottom:number}[]){expect(rect.left).toBeGreaterThanOrEqual(value.bounds.left);expect(rect.right).toBeLessThanOrEqual(value.bounds.right);expect(rect.top).toBeGreaterThanOrEqual(value.bounds.top);expect(rect.bottom).toBeLessThanOrEqual(value.bounds.bottom);}
+    expect(field.hits).toEqual({label:true,input:true,error:true});
+  }
+}
+async function coordinateValidationCases(s: Awaited<ReturnType<typeof savedDemo>>, peer: ReturnType<typeof pointPeer>, before: Awaited<ReturnType<typeof pin>>, label: string, modal = true) {
+  const prior=guidePoint(decodeDraft(new Uint8Array(before.draft[0].encoded_state)),s.guide);
+  for(const sample of [{x:'101',y:'30',first:'x',invalid:['x']},{x:'30',y:'-1',first:'y',invalid:['y']},{x:'101',y:'-1',first:'x',invalid:['x','y']}] as const){
+    await coordinates(sample.x,sample.y);await nativeZoomAction('Apply position',`${label}-invalid-${sample.first}-${sample.invalid.length}-apply`,true);
+    expect(await pin(s.id)).toEqual(before);expect(guidePoint(decodeDraft(Y.encodeStateAsUpdate(peer.doc)),s.guide)).toEqual(prior);
+    await invalidCoordinateVisibility(sample.first,[...sample.invalid],sample,`${label}-invalid-${sample.first}-${sample.invalid.length}`,modal);
+  }
+}
+
+async function narrowCoordinateAlignment(s: Awaited<ReturnType<typeof savedDemo>>, peer: ReturnType<typeof pointPeer>, before: Awaited<ReturnType<typeof pin>>, preset: AppearancePresetId) {
+  for(const [width,height] of [[390,844],[320,568]]) {
+    // Browser zoom stays 200%; physical viewport doubles the intended CSS size.
+    await browser('set','viewport',String(width!*2),String(height!*2));
+    await browser('wait','--fn',`innerWidth===${width}&&innerHeight===${height}`);
+    const metrics=await evaluate(`({width:innerWidth,height:innerHeight,dpr:devicePixelRatio,scale:visualViewport.scale})`);
+    expect(metrics).toEqual({width,height,dpr:2,scale:1});
+    await coordinates('30','30');await coordinates('101','-1');await nativeZoomAction('Apply position',`${preset}-zoom178-${width}-invalid-apply`,true);
+    expect(await pin(s.id)).toEqual(before);expect(guidePoint(decodeDraft(Y.encodeStateAsUpdate(peer.doc)),s.guide)).toEqual(guidePoint(decodeDraft(new Uint8Array(before.draft[0].encoded_state)),s.guide));
+    await invalidCoordinateVisibility('x',['x','y'],{x:'101',y:'-1'},`${preset}-zoom178-${width}`);
+    const fields=await evaluate(`['x','y'].map(field=>{const node=document.getElementById('demo-guide-'+field),name=node.labels[0];return {field,label:name.textContent,input:node.getBoundingClientRect().toJSON(),labelRect:name.getBoundingClientRect().toJSON()}})`);
+    await Bun.write(join(evidence,`${preset}-zoom178-${width}-alignment.json`),JSON.stringify({metrics,fields},null,2));
+    expect(fields[0].input.top).toBe(fields[1].input.top);expect(fields[0].labelRect.top).toBe(fields[1].labelRect.top);
+    // Native Tab leaves the invalid X field. A retained error must not refocus it.
+    await browser('press','Tab');expect(await evaluate('document.activeElement.id')).toBe('demo-guide-y');
+    await browser('find','label','Y position (%)','fill','-2');
+    const retained=await evaluate(`({active:document.activeElement.id,xInvalid:document.getElementById('demo-guide-x').getAttribute('aria-invalid'),y:document.getElementById('demo-guide-y').value})`);
+    expect(retained).toEqual({active:'demo-guide-y',xInvalid:'true',y:'-2'});expect(await pin(s.id)).toEqual(before);
+    await Bun.write(join(evidence,`${preset}-zoom178-${width}-retained-focus.json`),JSON.stringify(retained,null,2));
+  }
+  await browser('set','viewport','1280','800');await measureBrowserZoom({browser,evaluate},evidence,`${preset}-zoom178-restored-editing`,640);
+}
+
 native('six-theme Demo Guide point Apply Undo Redo remain usable at actual 200% browser zoom', async () => {
   let peer: ReturnType<typeof pointPeer> | undefined, changedZoom = false, seed: Awaited<ReturnType<typeof savedDemo>> | undefined;
   const appearances = [], transitions = [];
@@ -451,6 +504,11 @@ native('six-theme Demo Guide point Apply Undo Redo remain usable at actual 200% 
     await browser('--profile',zoomProfile,'open',server.url.origin+'/__auth');zoomIdentities=await observeBrowserZoomProfile(zoomProfile,evidence,'zoom177');
     await browser('set','viewport','1280','800');const route=`/projects/${project}?view=demos&contentId=${s.id}&contentEdit=1`;
     await open(route);await browser('wait','--text','All changes saved');const baselineZoom=await measureBrowserZoom({browser,evaluate},evidence,'zoom177-baseline100',1280);
+    await browser('wait','--fn',`document.querySelector('.demo-screen-image img')?.naturalWidth===800`);
+    if(original.kind!=='demo')throw Error('Expected Demo');const baselineGuide=original.chapters.flatMap(c=>c.screens.flatMap(screen=>screen.overlays)).find(overlay=>overlay.id===s.guide);if(baselineGuide?.type!=='guide')throw Error('Expected Guide');
+    await nativeZoomAction(`Guide 1: ${baselineGuide.accessibleText}`,'zoom178-desktop-guide');await browser('wait','--text','X position (%)');
+    await coordinateValidationCases(s,peer,before,'zoom178-desktop',false);
+    await nativeZoomAction('Cancel position proposal','zoom178-desktop-cancel',true);expect(await pin(s.id)).toEqual(before);
     await setBrowserPageZoom({browser,evaluate},evidence,'zoom177',200);changedZoom=true;
     const presets: AppearancePresetId[]=['midnight-signal','atelier','quiet-current','confetti','citrus-field','ossie-pop'];
     for(const [index,preset] of presets.entries()) {
@@ -461,10 +519,8 @@ native('six-theme Demo Guide point Apply Undo Redo remain usable at actual 200% 
       const guide=canonical.chapters.flatMap(chapter=>chapter.screens.flatMap(screen=>screen.overlays)).find(overlay=>overlay.id===s.guide);if(guide?.type!=='guide')throw Error('Expected captured Guide');
       await nativeZoomAction(`Guide 1: ${guide.accessibleText}`,`${preset}-zoom177-guide`);await browser('wait','--text','X position (%)');
       const themeBefore=await pin(s.id),prior=guidePoint(canonical,s.guide);
-      await coordinates('101','30');await nativeZoomAction('Apply position',`${preset}-zoom177-invalid-apply`,true);
-      const invalid=await evaluate(`(() => {const input=document.querySelector('[role=dialog] #demo-guide-x'),error=document.getElementById('demo-guide-x-error');return {active:document.activeElement===input,invalid:input.getAttribute('aria-invalid'),associated:input.getAttribute('aria-describedby')?.split(' ').includes(error?.id),error:error?.textContent,disabled:Array.from(document.querySelectorAll('[role=dialog] button')).find(b=>b.textContent.trim()==='Apply position').disabled}})()`);
-      await Bun.write(join(evidence,`${preset}-zoom177-invalid.json`),JSON.stringify(invalid,null,2));await browser('screenshot',join(evidence,`${preset}-zoom177-invalid.png`));
-      expect(invalid).toEqual({active:true,invalid:'true',associated:true,error:'Use a number from 0 to 100.',disabled:true});expect(await pin(s.id)).toEqual(themeBefore);expect(guidePoint(decodeDraft(Y.encodeStateAsUpdate(peer.doc)),s.guide)).toEqual(prior);
+      await coordinateValidationCases(s,peer,themeBefore,`${preset}-zoom177`);
+      await narrowCoordinateAlignment(s,peer,themeBefore,preset);
       const literal={x:` ${35+index*3} `,y:` ${40+index*2} `},point={x:(35+index*3)/100,y:(40+index*2)/100};await coordinates(literal.x,literal.y);
       await browser('press','Escape');await selectedGuide(`${preset}-zoom177-candidate-closed`);expect(await pin(s.id)).toEqual(themeBefore);
       await nativeZoomAction('Edit details',`${preset}-zoom177-reopen`,true);await browser('wait','--text','X position (%)');
