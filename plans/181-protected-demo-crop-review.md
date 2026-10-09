@@ -1,0 +1,84 @@
+# Protected-source Demo Crop review
+
+Status: planned.180 is verified; all owned runtime resources are closed.
+
+Demo Crop remains the principal unfinished feature. The existing review Dialog and
+read-only controller are implemented, but the saved App entry, coherent mixed
+Overlay presentation/player and Publish admission remain incomplete. Rectangle
+visibility/clipping is still awaiting the existing question; this slice must not
+choose that rule or expose an unfinished Crop action in the App.
+
+## Contract and references
+
+Follow product Project permissions, protected original media, immutable pixels/
+Publications, authoring source-relative geometry and the accepted2026-10-08 Guide
+rule: retain excluded points and require correction before Publish. Review prepares
+a private candidate, not a committed Draft edit. Actual meaningful saves still
+require atomic History/Audit/media protection; this slice makes none.
+
+Read product/product-spec permissions and media/reflow contracts, authoring media
+ownership, demo-authoring crop and acceptance sections, distribution immutability,
+architecture Crop room boundary, themes, component atlas, inventory and design
+references. Root personally inspected actual Doop candidate X9zYkaGAJ6/4WgEIKysP6,
+media-failure ecEeV34s7w/oyJIdwMGdn and stale uFEsYJo6vh/jIw3OisQcB desktop/narrow
+frames. Existing purple octopus, source/result comparison, separate precise fields,
+fixed actions, neutral rectangle consequences and explicit Guide warnings are the
+targets. Failure retains the candidate without substitute pixels; stale requires
+fresh review. Static references do not prove authenticated delivery or persistence.
+Doop status was cleared; no frames or assets changed.
+
+## Small integration boundary
+
+Add a bounded separately selectable native fixture with real HTTP/isolated SQL,
+Hocuspocus and protected Project originals. A controlled React parent uses actual
+useDraftCollaboration and invokes reviewDemoScreenCrop only after source readiness.
+Mount the production DemoCropDialog from its returned current native/HTTP-equal
+Screen/revision, using the actual same-Project original URL. Reuse existing shared
+controls/CropStage/AnnotationHistory, API/collaboration fixture patterns and bounded
+fresh-process/private-profile helpers; no new dependency or general abstraction.
+
+Use synthetic images with visible distinguishable content, real intrinsic dimensions
+and mixed native Overlays. Pin SQL rows, full peer canonical/native identities,
+original/thumbnail bytes and one immutable Publication/Link before review. Verify
+desktop1280 and narrow390 actual image loading, source/result dimensions/projection,
+native candidate controls/precise fields/local Undo/Redo, and a crop excluding the
+original Guide point with its exact correction warning.320 is a distinct check if
+the source stage can honestly accommodate the existing44px handles. Do not claim
+touch, actual200% or every aspect ratio from this bounded fixture.
+
+Healthy image delivery always comes from the real API. A clearly recorded controlled
+single-request failure/held response may test failure/Retry; it is not membership
+revocation. Retry must retain the candidate and verify the same original rather
+than rebasing or supplying substitute pixels. Cancel discards only the candidate.
+Require zero Crop-operation POSTs and exact unchanged Draft/History/Audit/references/
+media/Publication/Link/analytics pins after every local interaction.
+
+Exercise actual controller preparation disposal with a held authoritative GET:
+dispose its hook in the controlled host, release the old response, and observe the
+production review promise rejecting rather than returning an obsolete review.
+Record its actual outcome before any fixture epoch guard; do not let test-parent
+logic manufacture rejection. Reopening uses fresh authorized receipt/preparation.
+Manual actor/scope retirement is explicitly controlled-host evidence, not actual
+App routing/authentication removal. Do not fabricate a new server generation. Real
+Restore/generation retirement would require a separately accounted intentional
+mutation and is outside this first zero-write path.
+
+## Execution and acceptance
+
+One source/build/browser/SQL owner; root and independent reviewer inspect source
+before runtime. Preserve the unrelated31-line user test edit. No Crop Save/player
+entry, controller save call, schema migration or rectangle policy changes. A real
+reproducible component/controller defect can receive a minimal owning correction
+after its intended native failure; setup errors are not product defects.
+
+Use existing focused regression checks plus required bun run check after final code.
+Review actual desktop/narrow output against the six Doop references. Freeze source
+and docs during runtime, poll original authoritative handles, and never restart on
+observation timeout. Retire owned positive PID/start/profile identities, listener/
+provider, exact isolated schema/storage/harness. Independently confirm main72/latest
+072 and leases0. Save focused local commits and qualified evidence.
+
+This integrates the existing review preparation with real protected delivery; it
+does not close Crop editor Save/player/Publish or the complete goal. Installed
+capture, full application/device/accessibility and supported release/export gates
+remain. Previously rejected external/native actions are not retried.
