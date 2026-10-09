@@ -998,3 +998,12 @@ pass with exact media/Draft/History/immutable conservation and cleanup receipts;
 root independently verifies both exact schemas/storage roots absent and main72/
 leases0. Required workspace29781 passes. Synthetic PNG/native-extension scope
 is qualified; current stopped-source backup refresh is next concrete work.
+
+[Slice188: current stopped-source restore](188-current-stopped-source-restore.md)
+passes1/657 against current73 with actual populated Crop/lifecycle receipts.
+Complete95-table/six-media snapshots match before restored writes; immutable
+source, active/revoked/expired rules, analytics, isolation and old/fresh extension
+server credentials pass. Root independently verifies exact tool/listener/root
+retirement, both database/config cohorts removed, main72/latest072/lease0.
+Required workspace18390 passes. One pre-archive fixture socket-disposal oracle
+is corrected and qualified; no product behavior change or browser/TLS claim.

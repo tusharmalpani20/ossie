@@ -72,12 +72,14 @@ separate72 ledger is intentionally conserved by isolated fixture cleanup.
    and related full-file10/580 pass; required workspace29781 and independent exact
    cleanup/main72 observers pass. Synthetic PNG acquisition and installed-native
    limits remain qualified. See [slice187](../plans/187-confirmed-screenshot-workflow-expiry.md).
-3. **Current stopped-source backup refresh, after the above.**
+3. **Current stopped-source backup refresh verified in188.**
    Historical112 already verifies actual pg_dump/pg_restore, full table/media
    hashes, tenants, public rules and old/fresh server extension credentials.
-   Its raw temporary evidence is gone, not its recorded result. A current73
-   refresh with nonempty Crop/lifecycle state would strengthen current recovery
-   evidence without inventing backup UI or repeating native authoring.
+   Its raw temporary evidence is gone, not its recorded result. Current188
+   actual pg_dump/pg_restore passes1/657 with nonempty real Crop and lifecycle
+   state, exact95-table/six-media snapshots, immutable/access/session rules and
+   independent process/listener/database/config cleanup. Required workspace18390
+   passes. See [slice188](../plans/188-current-stopped-source-restore.md).
 
 Retained174 is the strongest composed fresh-install→actual production HTTPS→
 copied invitation/signup/acceptance→wss/public-media/Embed proof on Linux x64/
