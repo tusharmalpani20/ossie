@@ -1,5 +1,11 @@
 # Plans
 
+[Plan180](180-rich-body-link-focus-and-zoom.md) corrects invalid rich-body Link
+focus in `0588dbee`, with desktop1/156, body-binding4/56, required check and exact
+cleanup verified. Repeated rejection and correction/Cancel focus preserve saved
+SQL/peer/native-body state. Six-theme actual200% rich-body acceptance is underway;
+Crop, installed capture and broader application/release requirements remain.
+
 [Plan179](179-dialog-title-close-clearance.md) fixes shared narrow title/Close
 overlap while retaining existing padding, noClose behavior and nested-slot scope.
 Shared72 cases1/17,997, six-theme200% Demo1/5,735, original1491/504 and required
