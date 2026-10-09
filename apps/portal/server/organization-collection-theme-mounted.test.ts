@@ -288,6 +288,7 @@ native('saved six-theme collections, loading/refusal and empty pages retain nati
         await open(owner, '/?tab=home', width);
         await wait(`!!document.querySelector('.organization-overview-recents button')&&!!document.querySelector('.project-row')`);
         await capture(preset, width, 'overview-populated', ['.organization-overview-total', '.organization-overview-recents', '.collection-card']);
+        await roleContrast(preset, width, 'overview', ['Organization Admin']);
         await reachable('Refresh overview', `${preset}-${width}-overview`);
         await click('Projects'); await wait(`!!document.querySelector('.project-row')`);
         await capture(preset, width, 'projects-populated', ['.collection-card']);
@@ -363,6 +364,37 @@ native('saved six-theme collections, loading/refusal and empty pages retain nati
 }, 600_000);
 
 
+function opaqueRgb(value: string) {
+  const matched = /^rgba?\((.*)\)$/.exec(value);
+  if (!matched) return null;
+  const parts = matched[1]!.trim().split(/[,\s/]+/).map(Number);
+  if (parts.length < 3 || parts.length > 4 || parts.some(channel=>!Number.isFinite(channel))) return null;
+  return { channels: parts.slice(0,3), alpha: parts[3] ?? 1 };
+}
+function relativeLuminance(channels: number[]) {
+  const linear = channels.map(channel=>{const value=channel/255;return value<=0.04045?value/12.92:((value+0.055)/1.055)**2.4;});
+  return 0.2126*linear[0]!+0.7152*linear[1]!+0.0722*linear[2]!;
+}
+async function roleContrast(preset: AppearancePresetId, width: number, state: string, labels: string[]) {
+  const rendered = await evaluate(`Array.from(document.querySelectorAll('.role-badge')).filter(node=>node.getBoundingClientRect().width>0&&node.getBoundingClientRect().height>0).map(node=>{
+    const style=getComputedStyle(node),ancestors=[];for(let parent=node;parent;parent=parent.parentElement)ancestors.push(getComputedStyle(parent).opacity);
+    return {label:node.textContent.trim(),heading:!!node.closest('.organization-heading'),foreground:style.color,background:style.backgroundColor,fontSize:style.fontSize,fontWeight:style.fontWeight,opacity:style.opacity,ancestors,rect:node.getBoundingClientRect().toJSON()};})`);
+  const measured = rendered.map((row: any)=>{
+    const foreground=opaqueRgb(row.foreground),background=opaqueRgb(row.background);
+    const light=foreground&&background?[relativeLuminance(foreground.channels),relativeLuminance(background.channels)]:null;
+    return {...row,foregroundRgb:foreground,backgroundRgb:background,contrast:light?(Math.max(...light)+0.05)/(Math.min(...light)+0.05):null};
+  });
+  // These are actual rendered opaque colors; the theme token is not the oracle.
+  await Bun.write(join(evidence, `${preset}-${width}-${state}-role-contrast172.json`),JSON.stringify(measured,null,2));
+  expect(measured.map((row: any)=>row.label).sort()).toEqual([...labels].sort());
+  expect(measured.filter((row: any)=>row.heading).length).toBe(1);
+  for(const row of measured) {
+    expect(row.foregroundRgb).not.toBeNull(); expect(row.backgroundRgb).not.toBeNull();
+    expect(row.foregroundRgb.alpha).toBe(1); expect(row.backgroundRgb.alpha).toBe(1);
+    expect(row.opacity).toBe('1'); expect(row.ancestors.every((opacity: string)=>opacity==='1')).toBe(true);
+    expect(row.contrast).toBeGreaterThanOrEqual(4.5);
+  }
+}
 async function thinManagement(label: string, selectors: string[], policy = false) {
   const result = await evaluate(`(() => {const selectors=${JSON.stringify(selectors)};return selectors.flatMap(selector=>Array.from(document.querySelectorAll(selector)).filter(node=>node.getBoundingClientRect().width>0).map(node=>({selector,width:getComputedStyle(node).borderTopWidth})));})()`);
   await Bun.write(join(evidence, `${label}-insets.json`), JSON.stringify(result, null, 2));
@@ -404,6 +436,7 @@ native('six-theme Project settings and genuine deleted recovery retain review Ca
         await open(owner, `/projects/${managed}?view=settings`, width);
         await wait(`!!document.querySelector('.project-settings-card')&&!!document.querySelector('.project-lifecycle-danger button:not(:disabled)')`);
         await capture(preset, width, 'settings171', ['.project-settings-card', '.project-lifecycle-danger']);
+        await roleContrast(preset, width, 'settings', ['Organization Admin','Organization Admin','Owner']);
         await thinManagement(`${preset}-${width}-settings171`, ['.project-settings-owner','.project-settings-slug']);
         await managementReview('Delete Project', `${preset}-${width}-delete171`);
         expect(await pin()).toEqual(baseline); expect(lifecycleWrites).toEqual([]);
