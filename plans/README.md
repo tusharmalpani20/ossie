@@ -990,3 +990,11 @@ full ledger and saved-state conservation. Root independently verifies exact two
 process identities/listener/schema/root retirement and main72/leases0. Required
 workspace20824 passes. No current outage runtime or production behavior change;
 real one-shot receipt expiry and current backup refresh remain concrete next work.
+
+[Slice187: confirmed screenshot workflow expiry](187-confirmed-screenshot-workflow-expiry.md)
+closes real workflow-origin SHA reuse→independent receipt→expiry→recovery
+composition, without attaching the screenshot. Selected1/126 and related10/580
+pass with exact media/Draft/History/immutable conservation and cleanup receipts;
+root independently verifies both exact schemas/storage roots absent and main72/
+leases0. Required workspace29781 passes. Synthetic PNG/native-extension scope
+is qualified; current stopped-source backup refresh is next concrete work.

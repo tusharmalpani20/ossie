@@ -22,7 +22,7 @@ owning plan for scope. No percentage is inferred from these checks.
 | Bun workspaces/Bun.serve, React, PostgreSQL ULIDs/local media, shared UI | Root package scripts, server entry, API/core/store modules, shared appearance/control implementations | Architecture implemented; required workspace67179 passed all four types and both builds. |
 | Stage1: shared tokens, credentials, tenant authorization, durable atomic Audit | `api.ts`, `core.ts`, Project access/store boundaries; API rollback/role tests; collaboration persist-before-broadcast oracles | Inspected implementation/oracles support these invariants; no blanket every-endpoint rerun claim. |
 | Stage2: entry, Organizations, Projects, membership/invites, collections | API/Project tests; actual fresh HTTPS174 invitation signup/explicit acceptance;182 real App Project creation | Implemented with scoped real evidence.174 follows an API-created URL, not native clipboard Copy. |
-| Stage3: media and one-instance capture/recovery | Media/type/limit/authority tests, extension authorization/exchange, one-shot160 real HTTP receipts;153/154 real ENOSPC records | Implemented. Installed-extension acquisition/permission/restart composition remains unverified under denial. One actual receipt→workflow-expiry composition gap is below. |
+| Stage3: media and one-instance capture/recovery | Media/type/limit/authority tests, extension authorization/exchange, one-shot160 real HTTP receipts;153/154 real ENOSPC records | Implemented. Installed-extension acquisition/permission/restart composition remains unverified under denial. Real receipt→workflow-expiry composition is now verified in187. |
 | Stage4: Document/Demo authoring, co-editing, Undo, history/Restore, annotations/redaction | Collaboration/store/history and derivative tests; current reader/readiness source; native183 Crop/Guide Publish and184 lifecycle | Implemented with bounded acceptance. Do not turn earlier authoring checkpoint lists into current missing-feature claims. |
 | Stage5: immutable Publish, Links/readers/embeds, exports/analytics | Publication/Link/media/export authority oracles; actual174 HTTPS;183 cropped publication/public iframe;184 public pause/resume; plans074–083 | Implemented. PDF temporary-capacity test161 remains unverified under its recorded boundary, separate from successful PDF export. |
 | Stage6: separate appearance settings, six presets, responsive/accessibility, tested self-host recipe | Shared theme controls, Organization/publication scopes;080/149/175–180 actual theme/zoom records;174 retained fresh production HTTPS proof | Specific required-width/theme/keyboard/200% checks exist. No arbitrary all-OS or every-state×theme×zoom acceptance is inferred. Local nginx reference is tested; supported deployment policies remain qualified/deferred. |
@@ -40,7 +40,7 @@ remain authoritative for their individual scope.
 | --- | --- |
 | inv-existing, inv-limit, org-log, project-cap, project-name, slugs, rename-public, settings-conflict | API/invitation/Project source and real transaction tests: existing role retained, concurrent acceptance/creation, name/slug conflicts, revision fences and Audit-failure rollback. No quota stress test inferred from absent cap. |
 | archive, history-retention, restore-permission | Project/content maintenance, whole-Draft Restore authority; public lifecycle original/thumbnail resumption, mixed purge rollback/tombstones;184 actual App lifecycle. |
-| file-types, file-limit, abandoned-capture | Decoded media/upload tests, deployment limit, bounded capture cleanup and retained references. Independent one-shot workflow expiry currently uses lifecycle-only seeded receipt; actual composition is still missing. |
+| file-types, file-limit, abandoned-capture | Decoded media/upload tests, deployment limit, bounded capture cleanup and retained references. Independent one-shot workflow expiry now composes real HTTP admission/reuse and cleanup in187; the seeded lifecycle case remains separately scoped. |
 | ext-auth, ext-token, discovery, local-recovery, capture-privacy, ext-origin | Instance/origin/verifier binding, one-time exchange, bounded extension stores, trusted-click metadata allowlist/sanitized URL and actual160 HTTP recovery. Installed recording/restart remains separate. |
 | edit-conflict, undo-depth | Authenticated room/no-data denial, persist-before-ACK/broadcast, actor-linked History/media references, combined100-group actor history tests. |
 | publication-number, empty-chapters, start-screen, auto-advance, demo-theme | Immutable publication/readiness/navigation and appearance contracts. Empty unreferenced middle Chapter is allowed; invalid leading start/navigation is blocked. No ordinal, timer advance or per-Demo theme is inferred. |
@@ -64,13 +64,14 @@ separate72 ledger is intentionally conserved by isolated fixture cleanup.
    conservation; required workspace20824 passes. This repairs fixture assertions,
    with no production migration change. Current outage execution remains unrun;
    historical117 remains separately qualified. See [slice186](../plans/186-current-release-migration-fixtures.md).
-2. **Actual one-shot receipt through workflow expiry.**
-   The independent-reuse cleanup test uses
-   `seedStepScreenshotCaptureReceipt` with lifecycle-only synthetic baseline/
-   causal fields. Existing160 HTTP tests prove real acquisition, SHA reuse,
-   Attach and explicit asset-delete tombstone410. Compose a valid real receipt
-   with expiry of only its workflow, then verify original bytes, exact recovery
-   and unchanged Draft/History. No installed extension or new product rule needed.
+2. **Real one-shot receipt through workflow expiry verified in187.**
+   A distinct PNG acquired through real workflow HTTP is independently confirmed
+   through real empty-Step admission/SHA reuse. Expiry removes only its originating
+   workflow while preserving exact media/receipt/Draft/History/immutable copies.
+   Actual GET/replay/Return/review remain available without Attach. Selected1/126
+   and related full-file10/580 pass; required workspace29781 and independent exact
+   cleanup/main72 observers pass. Synthetic PNG acquisition and installed-native
+   limits remain qualified. See [slice187](../plans/187-confirmed-screenshot-workflow-expiry.md).
 3. **Current stopped-source backup refresh, after the above.**
    Historical112 already verifies actual pg_dump/pg_restore, full table/media
    hashes, tenants, public rules and old/fresh server extension credentials.
