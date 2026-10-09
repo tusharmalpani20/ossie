@@ -113,6 +113,40 @@ Save/Clear, matching-owner GET-only uncertain recovery and competing-action/
 navigation guards. Reuse the shared Screen actions menu focus handoff and inspect
 the companion Crop review frames before changing its image-only comparison.
 
+## Mounted Crop checkpoint sequence
+
+1. Add one scoped editor Crop owner, bound to actor, Project, Content, generation,
+   room identity and exact reviewed Screen/revision. Keep copied candidates local,
+   retire obsolete callbacks and distinguish discardable proposals from pending or
+   unknown semantic operations. Extract the existing editor operation status and
+   recovery region as one responsibility; include Crop pending/unknown in common
+   guards and expose the existing matching-room GET-only Check. Reuse retained
+   generation-operation controllers and actor history. Verify focused owner lifetime
+   and guard contracts, then the required workspace check. This preparatory checkpoint
+   does not claim mounted Crop entry or Save/Clear.
+2. Add Crop/Clear to the shared Screen actions menu with its existing focus handoff.
+   Bind the reviewed dialog, local Apply and explicit Save/Clear to that owner. Show
+   an explicitly unsaved proposal viewport and consequences while distinguishing it
+   from the saved stage. Source/candidate comparisons follow the personally inspected
+   `Rn4TGIdjX3`/`g8lreXNaZi` companion frames and retain the inspected failure/stale
+   layouts. Reuse original-plane Overlay components in inert preview scopes, without
+   active external links or duplicate Tab stops. Candidate history remains local.
+   Verify real App Cancel, Apply-without-write, Save/Clear and actor Undo/Redo at
+   desktop/narrow widths with exact declared History/Audit/receipt/claim pins and
+   conserved original/thumbnail bytes, peer geometry and earlier Publication rows.
+3. Verify bounded stale-peer review, genuine original-file failure/Retry, lost-response
+   GET-only recovery and owner/generation retirement as separate resilience checkpoints.
+   Late original-owner outcomes never select or overwrite a replacement room. Local
+   proposal discard before navigation cannot dismiss an unresolved semantic operation.
+
+No new database boundary, migration, dependency, transport, permission or retention
+rule is introduced. The first checkpoint reuses `reviewDemoScreenCrop`,
+`saveDemoScreenCrop`, `checkDemoScreenCrop` and original generation outcome retention.
+Publication Crop guards remain until separate immutable/public acceptance. Source
+files stay below1,000 lines through meaningful responsibility extraction. Each native
+run uses disposable synthetic data and positively observed owned runtime identities,
+followed by owner and independent root cleanup observations.
+
 ## Contract
 
 Connect the existing protected Crop review, semantic Save/Clear operation and
