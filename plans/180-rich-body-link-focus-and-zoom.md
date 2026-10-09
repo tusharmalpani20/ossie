@@ -1,0 +1,78 @@
+# Rich-body Link validation and actual browser zoom
+
+Status: planned;179 is verified and all owned resources are closed.
+
+Actual six-theme200% acceptance currently covers Guide coordinate proposals,
+not the rich-body toolbar, selection and nested Link dialog.140 verifies Note
+prose/Link retention at ordinary390/320 and across breakpoint changes; isolated
+card fixtures do not establish current full-App zoom behavior. Source inspection
+also finds invalid Link Apply sets an error without requesting first-invalid input
+focus. Verify the actual behavior before correcting the shared owning editor.
+
+## Governing contract and design
+
+Follow product reflow/keyboard requirements and component-atlas form anatomy:
+submit focuses the first invalid field, visible labels/associated errors retain
+values, actions remain44px and reachable through supported vertical scrolling.
+Retain existing safe HTTP/HTTPS link grammar, native Y.XmlFragment ownership,
+actor Undo/Redo,500ms durable save grouping, tenant/Project permissions and atomic
+History/Audit/media protection. No new Link privacy/URL/security policy or schema
+is introduced. Borrowed editor/Undo ownership and nested dialog focus return must
+survive dismissal; no synthetic run claims genuine OS IME or installed capture.
+
+Root read relevant product, authoring/Demo, distribution, architecture, themes,
+atlas, inventory and design references and inspected actual Doop Note populated
+desktop/narrow4ds0u2_3JY/ped6mZ5HuG, empty creationAfBsNh2LQX/f2qBlIy2_l and image
+failure nj0ggUmu57/0qBPJIWq4a. Populated targets show grouped wrapping toolbar,
+rich prose and separate caption/position persistence; empty/failure targets retain
+context and reachable actions. Existing Dialog atlas references remain applicable.
+Static frames do not prove zoom or nested Link validation focus. Do not modify
+frames or change Crop policy. Reuse shared Button/Input/Dialog/Field where needed.
+
+## Small actual-App path
+
+Reuse the existing actualApp/HTTP/SQL/peer seed and genuine Chrome Settings200%
+fixture, adding a separately selectable Note rich-body journey. Keep existing149
+and178/179 cases unchanged. Seed one valid Note and immutable Publication/Link;
+identify the literal native body and its fragment/paragraph ownership before
+interacting. Use native browser focus/keys to select existing text and open Link,
+without DOM selection/editor mutation that supplies the result under test.
+
+First check ordinary1280×800 invalid URL Apply: record active input, exact retained
+string, associated error, full label/input/error geometry and native action context
+before assertions; independently prove zero SQL/peer/body changes. If the suspected
+focus defect is confirmed, fix only DocumentBodyEditor's invalid-submit ownership
+after source/RED review. Retained invalid flags must not steal focus during later
+correction or unrelated renders; repeated invalid submission still needs focus.
+Opening/cancelling an unapplied Link proposal must not save body changes.
+
+Then verify all six actual themes at measured640×400CSS/DPR2/scale1, unchanged
+physical bounds and Settings200%. Native toolbar/selection, invalid proposal,
+valid Link Apply and actor Undo/Redo must preserve the selected prose. Use distinct
+valid URLs for meaningful later theme edits. Require one intended Link mutation
+and its two inverses per theme; verify real saved grouping before assuming counts.
+Preserve non-target marks/prose/overlays, native fragment ownership, original media,
+immutable Publication/Link and analytics rows; check peer convergence and exact
+linked History/Audit transitions. Close/reopen details, Preview/Back and selection
+return must retain the saved state. The nested Link dialog and containing inspector
+remain separately scoped. Assert actual44px targets, full relevant label/error and
+title clearance, keyboard reachability and no essential horizontal overflow;
+do not weaken bounds to obtain a pass.
+
+## Verification and ownership
+
+One source/runtime/build/browser/SQL owner; root and an independent reviewer inspect
+bounded source and actual receipts/renders before further runs. Preserve the user's
+unrelated31-line capture-choice test edit. Add only regression checks for real risks;
+run focused typecheck during test development, required bun run check after final
+code changes and affected existing rich-body/Link regressions. A setup failure or
+zero matched cases is not an intended RED or acceptance. No repeated denied native
+acquisition, PDF/deployment/public upload or remote actions.
+
+Freeze source/docs for actual runs. Poll the original authoritative handles; no
+restart merely because observation expired. Restore physical1280×800 and measured
+100%, retain original assertion if restoration also fails, retire positive owned
+PID/start/profile identities and exact schema/storage. Independently verify main72/
+latest072/lease0 after cleanup. Record qualified evidence and small local commits.
+Demo Crop, installed capture, whole-app device/accessibility and supported release/
+export capacity remain on the full goal; this slice cannot substitute for them.
