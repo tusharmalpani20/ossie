@@ -1,5 +1,13 @@
 # Implemented behavior
 
+[Slice172](../plans/172-project-role-badge-contrast.md) fixes Midnight settings
+role text from1.47:1 to11.34:1 through two shared CSS foreground declarations
+(`eb011365`), preserving the Organization-heading secondary-ground treatment.
+Native2/4,743 verifies48 opaque role badges across six themes desktop/320px, all
+at least7.94:1, retaining prior interaction/data checks. Root inspected actual
+Doop/runtime evidence; required check35068 and cleanup/main72/lease0 pass. Broader theme contrast,
+design/devices, Crop, installed capture and release remain; full goal continues.
+
 [Slice171](../plans/171-project-management-theme-panels.md) applies theme widths
 to outer Project settings/conflict and lifecycle danger/recovery/icon rules
 (`d94014bd`), preserving thin insets and policy emphasis. Native2/4,359 retains

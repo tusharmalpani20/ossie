@@ -1,5 +1,12 @@
 # Plans
 
+[Plan172](172-project-role-badge-contrast.md) corrects Midnight role text using
+existing semantic foregrounds (`eb011365`). Native2/4,743 verifies48 actual opaque
+badges across six themes desktop/320px with minimum7.94:1, preserving previous
+interaction/data checks. Actual Doop/runtime review and cleanup/main72/lease0
+and required check35068 pass. Broader contrast/design/device, Crop, installed capture and release remain;
+whole application goal stays active.
+
 [Plan171](171-project-management-theme-panels.md) themes outer Project settings
 and lifecycle panels (`d94014bd`), preserving inset1px/policy4px. Native2/4,359
 verifies six presets desktop/320px review Cancel, real synthetic deletion and
