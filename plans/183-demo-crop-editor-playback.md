@@ -21,6 +21,41 @@ chunk-size advisories only. Logs: `/tmp/ossie-demo-crop183-playback-red.log`,
 run for this checkpoint, and no Crop playback/Publish blanket guard was removed.
 The unrelated user31-line shared test remains preserved.
 
+## Actual-App stage RED
+
+The existing bounded theme fixture now has a separately selectable saved-crop
+case and a cohesive seed/geometry helper. Literal unequal crop .25/.25/.5/.4,
+patterned800×600/600×900 sources, distinct partial rectangle crossings, native
+focus offsets, projected Guide/outline repair,100/200 zoom and private playback
+are prepared. This seeds initial saved content; it does not prove UI Crop Save,
+public reading or retained Publication composition. Original cases are unchanged.
+Portal typechecks19005 and24920 exit0.
+
+Native98782 exits1/11 assertions with intended desktop rendering RED: the
+saved800×600 crop shows the complete640×480 image at the same origin as its
+viewport, overflow hidden/hidden and all excluded/edge rectangles still present.
+Root personally reviews actual screenshot and full geometry JSON in
+`/tmp/ossie-demo-theme149-evidence-jHO49Q/crop183-800-1280-fit.*`.
+Pre-oracle SQL/peer/original/thumbnail conservation passes. Subsequent focus,
+narrow, second-aspect, zoom and player assertions are unrun, not failed evidence.
+The log is `/tmp/ossie-demo-crop183-stage-red.log`.
+
+Root also identifies a latent seed error: formatting detached XmlText used its
+unintegrated length, producing no links. The helper now attaches it to its existing
+paragraph before formatting; a pure canonical check confirms all three safe links.
+This does not establish native link behavior. The partial caption link center-hit
+oracle was removed before RED because accepted clipping can hide that center;
+focus drift is checked independently, and complete readable notes require a
+dedicated playback section check. Inline partial-link usability is not claimed.
+
+Positive15 browser PID/start identities retire to none. Exact storage9iRNjC and
+profileN2wJiR are absent. Owner and independent root read-only observers confirm
+main72/latest072, leases0 and both149/183 schema families0; root receipt is
+`/tmp/ossie-demo-crop183-observer-root-stage-red.json`. The recorded4003 occurs
+during controlled teardown; zero browser/server diagnostics are not claimed.
+Stage/player production correction is released; server Publish guards stay until
+coherent public integration is proven. No runtime remains from this RED.
+
 ## Contract
 
 Connect the existing protected Crop review, semantic Save/Clear operation and

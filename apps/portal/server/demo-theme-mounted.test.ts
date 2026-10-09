@@ -16,6 +16,7 @@ import { LocalAwarenessProvider } from '../src/local-awareness-provider';
 import { runFreshSourceProcess } from './fresh-source-process';
 import { observeBrowserZoomProfile, retireBrowserZoomProfile, setBrowserPageZoom, measureBrowserZoom, type BrowserProcessIdentity } from './browser-zoom-fixture';
 import { assertDialogTitleClearance, dialogTitleClearanceExpression } from './dialog-title-clearance-fixture';
+import { croppedStageSeed, cropStagePattern, stageCrop183, cropStageGeometryExpression } from './demo-crop-stage-fixture';
 import { assertRichBodyLinkInvalid, richBodyLinkGeometry, richBodyWithLink } from './rich-body-link-fixture';
 
 // Actual built App + authenticated HTTP/SQL/collaboration. Appearance writes
@@ -746,3 +747,57 @@ native('six-theme Text note Link Apply Undo Redo remain usable at actual 200% br
   }catch(error){primaryFailure=error;if(seed)await Bun.write(join(evidence,'failure-rich180-zoom-state.json'),JSON.stringify({current:await pin(seed.id),peer:peer?.diagnostics(),canonical:peer?decodeDraft(Y.encodeStateAsUpdate(peer.doc)):null},null,2));await Bun.write(join(evidence,'failure-rich180-zoom-snapshot.txt'),await browser('snapshot','-i').catch(()=>'Unavailable'));await browser('screenshot',join(evidence,'failure-rich180-zoom.png'),'--full').catch(()=>{});throw error;
   }finally{peer?.close();if(changedZoom){try{await browser('set','viewport','1280','800');await setBrowserPageZoom({browser,evaluate},evidence,'richZoom180',100);await open('/?tab=projects');await measureBrowserZoom({browser,evaluate},evidence,'richZoom180-restored100',1280);}catch(error){if(primaryFailure)throw new AggregateError([primaryFailure,error],'Rich-body assertion and browser restoration failed');throw error;}}}
 },600000);
+
+
+native('actual App cropped Screen keeps its source plane, clipped rectangles and keyboard link geometry',async()=>{
+  let seedId:string|undefined,peer:ReturnType<typeof pointPeer>|undefined;
+  try {
+    if(browserStarted)await browser('close');
+    if(zoomProfile){await retireBrowserZoomProfile(zoomProfile,zoomIdentities,evidence,zoomReceiptLabel);await rm(zoomProfile,{recursive:true});zoomProfile=null;zoomIdentities=[];}
+    activeSession=`ossie-demo-crop-stage183-${crypto.randomUUID().slice(0,8)}`;zoomProfile=await mkdtemp('/tmp/ossie-demo-crop-stage183-profile-');zoomReceiptLabel='cropStage183';
+    await browser('--profile',zoomProfile,'open',server.url.origin+'/__auth');zoomIdentities=await observeBrowserZoomProfile(zoomProfile,evidence,zoomReceiptLabel);
+    for(const [sourceWidth,sourceHeight] of [[800,600],[600,900]] as const){
+      const bytes=await sharp(Buffer.from(cropStagePattern(sourceWidth,sourceHeight))).png().toBuffer();
+      const upload=await fetch(`${server.url.origin}/api/projects/${project}/media/uploads/${crypto.randomUUID()}?filename=crop183-${sourceWidth}.png`,{method:'POST',headers:{cookie:owner.client.cookie,origin:server.url.origin,'content-type':'image/png'},body:new Uint8Array(bytes)});expect(upload.status).toBe(201);const asset=(await upload.json()).asset.id as string;
+      const seed=croppedStageSeed(asset,sourceWidth,sourceHeight);
+      const auth=(await fixture.db`SELECT s.id::text,user_id::text,u.name,u.email,active_organization_id::text FROM sessions s JOIN users u ON u.id=s.user_id WHERE user_id=${owner.userId} AND kind='portal'`)[0] as Session;
+      const created=await fixture.db.begin(tx=>createContent(tx,auth,{id:project,organizationId:org},{state:seed.state,canonical:seed.canonical},'capture',[asset]));const id=created.content.id as string;seedId=id;
+      const before=await pin(id),media=before.media.find((row:any)=>row.id===asset);if(!media)throw Error('Expected original media');const originalPath=join(storage,media.original_key),thumbnailPath=join(storage,media.thumbnail_key),thumbnail=await readFile(thumbnailPath);
+      peer=pointPeer(owner.client,id,before.draft[0].generation);await peer.ready();
+      const conserved=async()=>{expect(await pin(id)).toEqual(before);expect(decodeDraft(Y.encodeStateAsUpdate(peer!.doc))).toEqual(seed.canonical);expect(peer!.diagnostics()).toEqual({status:'connected',synced:true,unsynced:false});expect(await readFile(originalPath)).toEqual(bytes);expect(await readFile(thumbnailPath)).toEqual(thumbnail);};
+      for(const width of [1280,390]){
+        const label=`crop183-${sourceWidth}-${width}`;await browser('set','viewport',String(width),width===390?'844':'800');await open(`/projects/${project}?view=demos&contentId=${id}&contentEdit=1`);await browser('wait','--text','All changes saved');
+        await browser('wait','--fn',`document.querySelector('.demo-screen-image img')?.naturalWidth===${sourceWidth}`);await evaluate('document.fonts.ready.then(()=>true)');await responsiveGeometry();await conserved();
+        const capture=async(suffix:string)=>{const value=await evaluate(cropStageGeometryExpression());await Bun.write(join(evidence,`${label}-${suffix}.json`),JSON.stringify(value,null,2));await browser('screenshot',join(evidence,`${label}-${suffix}.png`),'--full');return value;};
+        const geometry=await capture('fit');
+        // Expectations derive from the literal source/crop, never the production projection helper.
+        expect(geometry.natural).toEqual({width:sourceWidth,height:sourceHeight});expect(geometry.pageOverflow).toBe(false);expect(geometry.clip).toEqual({x:'clip',y:'clip'});
+        expect(geometry.viewport.width/geometry.viewport.height).toBeCloseTo(sourceWidth*stageCrop183.width/(sourceHeight*stageCrop183.height),5);
+        expect(geometry.image.width).toBeCloseTo(geometry.viewport.width/stageCrop183.width,1);expect(geometry.image.height).toBeCloseTo(geometry.viewport.height/stageCrop183.height,1);
+        expect(geometry.image.left).toBeCloseTo(geometry.viewport.left-geometry.image.width*stageCrop183.x,1);expect(geometry.image.top).toBeCloseTo(geometry.viewport.top-geometry.image.height*stageCrop183.y,1);
+        expect(geometry.guide).toBeTruthy();expect((geometry.guide.left+geometry.guide.width/2-geometry.viewport.left)/geometry.viewport.width).toBeCloseTo((.4-stageCrop183.x)/stageCrop183.width,3);expect((geometry.guide.top+geometry.guide.height/2-geometry.viewport.top)/geometry.viewport.height).toBeCloseTo((.6-stageCrop183.y)/stageCrop183.height,3);
+        const snapshot=await browser('snapshot','-i','-s','.demo-screen-image');expect(snapshot).toContain('partial Crop183 CTA');expect(snapshot).not.toContain('outside Crop183 CTA');expect(snapshot).not.toContain('edge Crop183 CTA');
+        expect(geometry.rectangles.filter((row:any)=>row.text.includes('outside')||row.text.includes('edge'))).toEqual([]);
+        for(const rect of Object.values(geometry.partial) as any[]){expect(rect).toBeTruthy();expect(Math.min(rect.right,geometry.viewport.right)-Math.max(rect.left,geometry.viewport.left)).toBeGreaterThan(0);expect(Math.min(rect.bottom,geometry.viewport.bottom)-Math.max(rect.top,geometry.viewport.top)).toBeGreaterThan(0);}
+        expect(geometry.partial.cta.left).toBeLessThan(geometry.viewport.left);expect(geometry.partial.highlight.right).toBeGreaterThan(geometry.viewport.right);expect(geometry.partial.note.bottom).toBeGreaterThan(geometry.viewport.bottom);
+        const linkRow=snapshot.split('\n').find(row=>row.includes('link "partial complete Crop183 prose. Read original source."')),linkRef=linkRow?.match(/ref=(e\d+)/)?.[1];if(!linkRef)throw Error('Partially visible original note link unavailable');
+        await browser('focus',`@${linkRef}`);await browser('press','Tab');await browser('press','Shift+Tab');const after=await capture('note-link-focus');
+        expect(await evaluate(`document.activeElement?.getAttribute('href')`)).toBe('https://example.com/crop183/partial');expect(after.image.width).toBe(geometry.image.width);expect(after.image.height).toBe(geometry.image.height);expect(after.image.left-after.viewport.left).toBeCloseTo(geometry.image.left-geometry.viewport.left,1);expect(after.image.top-after.viewport.top).toBeCloseTo(geometry.image.top-geometry.viewport.top,1);expect(after.scroll).toEqual({left:0,top:0});await conserved();
+        for(const zoom of [100,200]){await browser('find','role','combobox','click','--name','Stage zoom','--exact');await browser('find','role','option','click','--name',`${zoom}%`,'--exact');await responsiveGeometry();const scaled=await capture(`zoom-${zoom}`);expect(scaled.viewport.width).toBeCloseTo(sourceWidth*stageCrop183.width*zoom/100,1);expect(scaled.viewport.height).toBeCloseTo(sourceHeight*stageCrop183.height*zoom/100,1);expect(scaled.image.width).toBeCloseTo(sourceWidth*zoom/100,1);expect(scaled.image.left-scaled.viewport.left).toBeCloseTo(-sourceWidth*stageCrop183.x*zoom/100,1);await conserved();}
+        const canonical=seed.canonical;if(canonical.kind!=='demo')throw Error('Expected Demo');const excluded=canonical.chapters[0]!.screens[0]!.overlays.find(overlay=>overlay.id===seed.excludedGuide);if(excluded?.type!=='guide')throw Error('Expected excluded Guide');
+        if(width===390)await nativeZoomAction('Open Contents',`${label}-contents`);await nativeZoomAction(`Guide: ${excluded.title}`,`${label}-excluded-guide`);
+        if(!await evaluate(`!!Array.from(document.querySelectorAll('input')).find(input=>input.id==='demo-guide-x'&&input.checkVisibility())`))await nativeZoomAction('Edit details',`${label}-excluded-details`);
+        await browser('wait','--text','X position (%)');expect(await evaluate(`({x:document.getElementById('demo-guide-x').value,y:document.getElementById('demo-guide-y').value})`)).toEqual({x:'10',y:'10'});await conserved();await browser('screenshot',join(evidence,`${label}-excluded-guide-repair.png`),'--full');if(width===390)await nativeZoomAction('Done editing',`${label}-excluded-done`,true);
+        await nativeZoomAction('Preview Demo',`${label}-preview`);await browser('wait','--text','Saved Draft preview');await browser('wait','--fn',`!!document.querySelector('.demo-screen-image img')&&document.querySelector('.demo-screen-image img').naturalWidth===${sourceWidth}`);await capture('private-preview');
+        const preview=await browser('snapshot','-i');expect(preview).toContain('partial Crop183 CTA');expect(preview).not.toContain('outside Crop183 CTA');expect(preview).not.toContain('edge Crop183 CTA');expect(preview).toContain('partial complete Crop183 prose. Read original source.');expect(preview).not.toContain('outside complete Crop183 prose.');expect(preview).not.toContain('edge complete Crop183 prose.');
+        // A clipped inline caption link may be partially exposed; only focus/no-drift
+        // is measured there. Complete safe prose belongs to this readable fallback.
+        expect(await evaluate(`(()=>{const notes=document.querySelector('.demo-preview-text-notes');return {text:notes?.textContent,links:Array.from(notes?.querySelectorAll('a')??[]).map(link=>({href:link.getAttribute('href'),text:link.textContent}))}})()`)).toEqual({text:'Text notespartial Crop183 Notepartial complete Crop183 prose. Read original source.',links:[{href:'https://example.com/crop183/partial',text:'partial complete Crop183 prose. Read original source.'}]});await conserved();
+        await nativeZoomAction('Back to editor',`${label}-back`,true);await browser('wait','--text','All changes saved');await conserved();
+      }
+      peer.close();peer=undefined;
+    }
+    await Bun.write(join(evidence,'proof183-stage.json'),JSON.stringify({scope:'Actual App with initially saved crop; two patterned source aspect ratios, editor/private playback, native link focus and stage zoom; no UI Crop Save, existing Publication or public reading claim'},null,2));
+  }catch(error){if(seedId)await Bun.write(join(evidence,'failure183-stage-state.json'),JSON.stringify({current:await pin(seedId),peer:peer?.diagnostics()},null,2));await Bun.write(join(evidence,'failure183-stage-snapshot.txt'),await browser('snapshot','-i').catch(()=>'Unavailable'));await browser('screenshot',join(evidence,'failure183-stage.png'),'--full').catch(()=>{});throw error;
+  }finally{peer?.close();}
+},300000);
