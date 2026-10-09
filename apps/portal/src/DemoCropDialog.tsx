@@ -1,9 +1,11 @@
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { documentCropProjection, type DemoScreenshotScreen, type DocumentCrop } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@ossie/ui/components/dialog";
 import { Input } from "@ossie/ui/components/input";
 import { Field, fieldDescription } from "@ossie/ui/components/field";
+import { DemoCropConsequences } from "./DemoCropConsequences";
+import { DemoCropOverlays } from "./DemoCropOverlays";
 import { CropStage } from "./CropStage";
 import { AnnotationHistory } from "./annotation-history";
 import { demoCropFields, demoCropFromFields, type DemoCropFields } from "./demo-crop-candidate";
@@ -13,11 +15,15 @@ export type DemoCropDialogProps = {
   screen: DemoScreenshotScreen;
   src: string;
   disabled: boolean;
+  initialCandidate?: DocumentCrop | null;
+  initialFields?:DemoCropFields;
+  finalFocus?: () => HTMLElement | null;
   stale?: boolean;
   currentScreen?: DemoScreenshotScreen;
-  onFailed: () => void;
+  onFailed: (currentAttempt:()=>boolean) => void;
+  error?: string;
   onRetry: () => void;
-  onReviewCurrent: () => void;
+  onReviewCurrent: (candidate:DocumentCrop|null,fields:DemoCropFields) => void;
   onClose: () => void;
   onApply: (candidate: DocumentCrop | null) => void;
 };
@@ -28,11 +34,14 @@ const coordinates = Object.keys(labels) as (keyof DemoCropFields)[];
 export function DemoCropDialog(props: DemoCropDialogProps) {
   const [reviewed] = useState(() => ({ screen: structuredClone(props.screen), src: props.src }));
   const source = reviewed.screen;
-  const [history] = useState(() => new AnnotationHistory<DocumentCrop | null>(source.crop ?? null));
+  const [history] = useState(() => new AnnotationHistory<DocumentCrop | null>(props.initialCandidate === undefined ? source.crop ?? null : props.initialCandidate));
   const [, render] = useState(0);
-  const [fields, setFields] = useState(() => demoCropFields(history.value));
+  const [fields, setFields] = useState(() => props.initialFields?{...props.initialFields}:demoCropFields(history.value));
   const [invalid, setInvalid] = useState<Partial<Record<keyof DemoCropFields, string>>>({});
   const [attempt, setAttempt] = useState(0);
+  const imageAttempt=useRef(0), live=useRef(true);
+  useLayoutEffect(()=>{live.current=true;return()=>{live.current=false;};},[]);
+  const currentImage=()=>live.current&&imageAttempt.current===attempt;
   const [loaded, setLoaded] = useState({ source: false, result: false });
   const [failed, setFailed] = useState(false);
   const [gestureWarning, setGestureWarning] = useState<{crop: DocumentCrop | null} | null>(null);
@@ -68,10 +77,11 @@ export function DemoCropDialog(props: DemoCropDialogProps) {
     paint();
   }
   function failure() {
+    if(!currentImage())return;
     setFailed(true);
     if (!failureReported.current) {
       failureReported.current = true;
-      props.onFailed();
+      props.onFailed(currentImage);
     }
   }
   function retry() {
@@ -79,7 +89,8 @@ export function DemoCropDialog(props: DemoCropDialogProps) {
     failureReported.current = false;
     setFailed(false);
     setLoaded({ source: false, result: false });
-    setAttempt(count => count + 1);
+    imageAttempt.current++;
+    setAttempt(imageAttempt.current);
     props.onRetry();
   }
   function historyKey(event: KeyboardEvent) {
@@ -113,12 +124,13 @@ export function DemoCropDialog(props: DemoCropDialogProps) {
   const fit = { width: `${Math.min(1, cropAspect / aspect) * 100}%`, height: `${Math.min(1, aspect / cropAspect) * 100}%` };
 
   return <Dialog open onOpenChange={open => { if (!open) props.onClose(); }}>
-    <DialogContent className="demo-crop-dialog" initialFocus={heading} onKeyDown={historyKey} showCloseButton={false}>
+    <DialogContent className="demo-crop-dialog" initialFocus={heading} onKeyDown={historyKey} showCloseButton={false} finalFocus={props.finalFocus}>
       <header className="demo-crop-heading">
         <DialogTitle ref={heading} tabIndex={-1}>{stale ? "Screen changed during review" : failed ? "Screenshot could not load" : "Preview this Screen crop"}</DialogTitle>
         <DialogDescription>{source.title} · {stale || failed ? "your candidate is retained; nothing was applied." : "compare the source with your candidate."}</DialogDescription>
       </header>
       <div className="demo-crop-scroll">
+        {props.error&&<p role="alert">{props.error}</p>}
         {stale && <div className="demo-crop-warning" role="status"><strong>Review the current Screen before applying</strong><p>This Screen changed during review. The previous source and candidate remain below. Review fresh values explicitly; nothing is overwritten.</p></div>}
         {stale && <div className="demo-crop-summaries">
           <section><h3>Previous candidate</h3><p>{value ? coordinates.map(key => `${labels[key]} ${demoCropFields(value)[key]}`).join(" · ") : "Full screenshot · no crop"}</p><p>Reviewed: {source.title}</p></section>
@@ -130,8 +142,8 @@ export function DemoCropDialog(props: DemoCropDialogProps) {
             <div className={`demo-crop-source${failed ? " demo-crop-source-failed" : ""}`}>
               <CropStage key={attempt} src={reviewed.src} altText={source.altText} annotations={[]} crop={value} source={source} disabled={locked}
                 onBegin={() => { history.begin(); setGestureWarning({crop: structuredClone(history.value)}); }} onChange={change} onCommit={() => { history.commit(); setGestureWarning(null); paint(); }} onCancel={() => { history.cancel(); setGestureWarning(null); paint(); }}
-                onFailed={failure} onLoaded={() => setLoaded(old => ({ ...old, source: true }))} regionName="Demo crop" />
-              {!failed && loaded.source && source.overlays.filter(overlay => overlay.type === "guide").map((overlay, index) => overlay.type === "guide" && <span key={overlay.id} className="demo-crop-guide-point" style={{ left: `${overlay.point.x * 100}%`, top: `${overlay.point.y * 100}%` }} aria-label={`Guide ${index + 1}: ${overlay.title}. Source point X ${overlay.point.x * 100}%, Y ${overlay.point.y * 100}%.`}>{index + 1}</span>)}
+                onFailed={failure} onLoaded={() => {if(currentImage())setLoaded(old => ({ ...old, source: true }));}} regionName="Demo crop" />
+              {!failed && loaded.source && <DemoCropOverlays screen={source}/>}
               {failed && <div className="demo-crop-image-status"><strong>Could not load the original</strong><p>Retry to verify this crop.</p><Button variant="neutral" disabled={props.disabled} onClick={retry}>Retry image</Button></div>}
               {!failed && !loaded.source && <div className="demo-crop-image-status" role="status">Loading the original…</div>}
             </div>
@@ -139,16 +151,16 @@ export function DemoCropDialog(props: DemoCropDialogProps) {
           </section>
           <section><h3>{stale ? "Retained candidate screenshot" : "Candidate screenshot view"}</h3>
             <div className="demo-crop-result" style={{ aspectRatio: aspect }}>
-              {!failed && <div className="demo-crop-result-fit" style={fit}><img key={attempt} src={reviewed.src} alt={source.altText} draggable={false}
-                style={projection ? { width: projection.width, height: projection.height, left: projection.left, top: projection.top } : { width: "100%", height: "100%", left: 0, top: 0 }}
+              {!failed && <div className="demo-crop-result-fit" style={fit}><div className="demo-crop-original-plane" style={projection ? { width:projection.width,height:projection.height,left:projection.left,top:projection.top } : {width:"100%",height:"100%",left:0,top:0}}><img key={attempt} src={reviewed.src} alt={source.altText} draggable={false}
                 onError={failure} onLoad={event => {
+                  if(!currentImage())return;
                   const image = event.currentTarget;
                   if (image.naturalWidth !== source.width || image.naturalHeight !== source.height) failure();
                   else setLoaded(old => ({ ...old, result: true }));
-                }} /></div>}
+                }} />{loaded.result && <DemoCropOverlays screen={source} crop={value}/>}</div></div>}
               {(failed || !loaded.result) && <div className="demo-crop-image-status" role="status"><strong>{failed ? "Candidate preview unavailable" : "Loading candidate preview…"}</strong>{failed && <p>Waiting for the original. No substitute preview is shown.</p>}</div>}
             </div>
-            <p>Image-only comparison. Review retained Overlays below.</p>
+            <p>Retained Overlays keep their original source positions. This viewport clips their visible parts.</p>
           </section>
         </div>
         {failed && <div className="demo-crop-warning" role="status"><strong>Apply is unavailable</strong><p>The original must load before reviewing this crop. Your saved crop has not changed.</p></div>}
@@ -162,12 +174,9 @@ export function DemoCropDialog(props: DemoCropDialogProps) {
           const id = `demo-crop-${key}`;
           return <Field key={key} id={id} label={labels[key]} error={invalid[key]}><Input id={id} inputMode="decimal" value={fields[key]} disabled={locked} aria-invalid={!!invalid[key]} aria-describedby={fieldDescription(id, undefined, invalid[key])} onChange={event => { setFields(old => ({ ...old, [key]: event.target.value })); setInvalid({}); }} /></Field>;
         })}</div><Button variant="neutral" disabled={locked || !numericDirty} onClick={applyFields}>Update candidate</Button></section>
-        <section className="demo-crop-retained"><h3>Original and Overlays retained</h3><p>Original pixels remain unchanged. {source.overlays.length ? source.overlays.map(overlay => overlay.type === "text" ? "Text note" : overlay.type === "cta" ? "CTA" : overlay.type === "guide" ? "Guide" : "Highlight").join(", ") : "No Overlays are present."} {source.overlays.length > 0 && "keep their source geometry and content."}</p>
-          {source.overlays.some(overlay => overlay.type !== "guide") && <p>Review rectangular Overlays against the candidate viewport.</p>}
-          {source.overlays.filter(overlay => overlay.type === "guide").map(overlay => <p key={overlay.id}>{overlay.type === "guide" && <>Guide “{overlay.title}”: X {overlay.point.x * 100}%, Y {overlay.point.y * 100}%.</>}</p>)}
-        </section>
+        <DemoCropConsequences screen={source} crop={value}/>
       </div>
-      <footer className="demo-crop-footer"><p>{stale ? "Review fresh values explicitly. No automatic retry." : "Apply stages a local candidate. Save crop commits the reviewed change."}</p><div><Button variant="neutral" onClick={props.onClose}>Cancel</Button>{stale ? <Button disabled={props.disabled} onClick={props.onReviewCurrent}>Review current Screen</Button> : <Button disabled={locked || !changed || numericDirty || Object.keys(invalid).length > 0 || (!!value && !projection)} onClick={() => props.onApply(structuredClone(value))}>{value ? "Apply crop" : "Apply full screenshot"}</Button>}</div></footer>
+      <footer className="demo-crop-footer"><p>{stale ? "Review fresh values explicitly. No automatic retry." : "Apply stages a local candidate. Save crop commits the reviewed change."}</p><div><Button variant="neutral" onClick={props.onClose}>Cancel</Button>{stale ? <Button disabled={props.disabled} onClick={()=>props.onReviewCurrent(structuredClone(value),{...fields})}>Review current Screen</Button> : <Button disabled={locked || !changed || numericDirty || Object.keys(invalid).length > 0 || (!!value && !projection)} onClick={() => props.onApply(structuredClone(value))}>{value ? "Apply crop" : "Apply full screenshot"}</Button>}</div></footer>
     </DialogContent>
   </Dialog>;
 }
