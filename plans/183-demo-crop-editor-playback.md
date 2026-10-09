@@ -113,6 +113,40 @@ Save/Clear, matching-owner GET-only uncertain recovery and competing-action/
 navigation guards. Reuse the shared Screen actions menu focus handoff and inspect
 the companion Crop review frames before changing its image-only comparison.
 
+## Scoped Crop owner preparation
+
+Local checkpoints: scope `0356313f`, local owner `f48b6297`, status/guards
+`7c7e6b4d`.
+
+The focused Crop actions factory is memoized across renders. Its private room/doc
+identity changes on identical-byte runtime or document replacement; a late review
+or Save result cannot register history in the replacement scope. The local Crop
+owner copies the reviewed Screen/revision, binds actor/route/Project/Content/
+generation/room and uses per-open callback tokens. Apply and Clear stay local;
+only explicit Save delegates to the existing semantic action. Retired responses
+cannot select or clear a replacement owner's proposal. Cancel can retire a pending
+read-only review, while pending/unknown semantic outcomes forbid discard or resend.
+The existing controller continues to own its original UUID and GET-only Check.
+
+The editor's existing status/recovery region is extracted without changing prior
+priority, labels or panel suppression. Crop pending/unknown now pauses competing
+operations; its global Check remains available when its owning review is absent.
+Editor length falls to939 lines. Known Crop-error details/Dismiss and actual Crop
+panel suppression will be wired with the mounted UI; no Crop menu or hook is
+mounted in this preparatory checkpoint.
+
+Focused production checks30886 pass50/271 across owner/actions/status and existing
+controller/history regressions. Final test-only refinements verify realistic saved
+Crop Clear, private candidate copying and delayed old Save preserving a replacement
+proposal: owner10/54 passes. Logs are `/tmp/ossie-demo-crop183-owner-focused.log`
+and `/tmp/ossie-demo-crop183-local-owner-final.log`. Portal82994 and final required
+workspace4421 exit0; `/tmp/ossie-demo-crop183-owner-workspace.log` records only
+existing chunk advisories. Root source/test/log review and reporting-only status
+review pass; diffcheck0. No database/browser/service/profile was created for this
+checkpoint. Prior native568 evidence belongs to the saved-crop rendering checkpoint,
+not this new owner model. Actual mounted entry/source refresh/media lifetime and
+Save/Clear/history/recovery acceptance remain the next work.
+
 ## Mounted Crop checkpoint sequence
 
 1. Add one scoped editor Crop owner, bound to actor, Project, Content, generation,

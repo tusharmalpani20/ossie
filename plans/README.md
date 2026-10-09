@@ -5,7 +5,9 @@ and private playback: source geometry, accepted rectangle clipping, Guide repair
 complete safe prose and native hidden-link exclusion/restoration. Actual-App
 1/568 spans two source ratios at1280/390 and Fit/100/200; focused43/305, final
 required check and independent cleanup pass. Mounted Save/Clear and public
-publication integration remain; all checkpoints are local.
+publication integration remain. Scoped owner/status preparation subsequently
+passes focused50/271, final owner10/54 and the required check; mounted entry and
+Save/Clear acceptance remain. All checkpoints are local.
 
 [Plan182](182-project-creation-owner-lifetime.md) fixes retired Project creation
 callbacks in `bfe48369`. Actual App desktop/narrow1/302 verifies delayed201/422,

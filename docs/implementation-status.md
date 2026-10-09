@@ -7,8 +7,10 @@ actual-App1/568 covers two source ratios at1280/390, Fit/100/200, Guide repair,
 complete safe playback prose and hidden-link Tab exclusion/same-node restoration.
 Focused43/305, final required check and independent exact cleanup pass; root
 reviews actual renders and Doop companions. Mounted UI Save/Clear and public
-publication integration remain unfinished. No overall completion percentage or
-complete Crop capability is claimed; checkpoints remain local.
+publication integration remain unfinished. A subsequent scoped local owner and
+Crop status/recovery preparation passes focused50/271, final owner10/54 and the
+required check; it is not yet connected to a Crop menu or hook. No overall
+completion percentage or complete Crop capability is claimed; checkpoints remain local.
 
 [Slice182](../plans/182-project-creation-owner-lifetime.md) fixes stale shared
 Project creation callbacks in `bfe48369`. Actual App1280/390 acceptance1/302
