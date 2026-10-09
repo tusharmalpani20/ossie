@@ -4,13 +4,18 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import sharp from 'sharp';
 import * as Y from 'yjs';
-import { buildCaptureDraft, decodeDraft } from '@ossie/shared';
-import { HocuspocusProvider, HocuspocusProviderWebsocket } from '@hocuspocus/provider';
+import { buildCaptureDraft, decodeDraft, type AppearancePresetId } from '@ossie/shared';
+import { HocuspocusProviderWebsocket } from '@hocuspocus/provider';
+import { LocalAwarenessProvider } from '../src/local-awareness-provider';
+import { IncomingMessage } from '@hocuspocus/server';
 import { createContent } from './content-store';
 import { createHttpFixture } from './http-test-fixture';
 import { createCollaboration } from './collaboration';
 import { createApi } from './api';
 import type { Session } from './core';
+import { appearanceFontPairs } from '@ossie/ui/lib/appearance';
+import { runFreshSourceProcess } from './fresh-source-process';
+import { observeBrowserZoomProfile, retireBrowserZoomProfile, setBrowserPageZoom, measureBrowserZoom, type BrowserProcessIdentity } from './browser-zoom-fixture';
 
 // Current composed full App + real HTTP/SQL/Hocuspocus source scalar acceptance.
 // A real old Publication is created before three explicit author edits; public
@@ -18,6 +23,8 @@ import type { Session } from './core';
 const enabled = Bun.env.OSSIE_BROWSER_ACCEPTANCE === '1';
 const native = enabled ? test : test.skip;
 const session = `ossie-document-source150-${crypto.randomUUID().slice(0, 8)}`;
+const zoomSession = `ossie-document-zoom176-${crypto.randomUUID().slice(0, 8)}`;
+let activeSession = session, zoomProfile: string | null = null, zoomIdentities: BrowserProcessIdentity[] = [], profileRetired = false;
 let storage: string, evidence: string, browserStarted = false;
 let fixture: ReturnType<typeof createHttpFixture>;
 let service: Awaited<ReturnType<typeof createCollaboration>>, server: ReturnType<typeof Bun.serve>;
@@ -26,10 +33,10 @@ const analytics: Array<{ status: number; body: unknown }> = [];
 
 async function browser(...args: string[]) {
   browserStarted = true;
-  const child = Bun.spawn(['agent-browser', '--session', session, ...args], { stdout: 'pipe', stderr: 'pipe' });
-  const [out, err, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
-  if (code) throw Error(`Source150 ${args[0]}: ${err || out}`);
-  return out;
+  const result = await runFreshSourceProcess({ command: ['agent-browser', '--session', activeSession, ...args], cwd: process.cwd(),
+    env: { PATH: Bun.env.PATH! }, deadlineMs: 30_000, maxBytes: 2 * 1024 * 1024 });
+  if (result.exit) throw Error(`Source150 ${args[0]}: ${result.stderr || result.stdout}`);
+  return result.stdout;
 }
 async function evaluate(code: string) { return JSON.parse(await browser('eval', '-b', Buffer.from(code).toString('base64'))); }
 async function click(name: string) {
@@ -86,25 +93,28 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   if (!enabled) return;
-  try { if (browserStarted) await browser('close'); } finally {
+  try {
+    if (browserStarted) await browser('close');
+    if (zoomProfile) { await retireBrowserZoomProfile(zoomProfile, zoomIdentities, evidence, 'zoom176'); profileRetired = true; }
+  } finally {
     try { await service?.close(); } finally {
       server?.stop(true);
-      try { await fixture?.teardown(); } finally { if (storage) await rm(storage, { recursive: true, force: true }); }
+      try { await fixture?.teardown(); } finally { if (storage) await rm(storage, { recursive: true, force: true }); if (zoomProfile && profileRetired) await rm(zoomProfile, { recursive: true, force: true }); }
     }
   }
-  console.info('Closed source150 fixture', JSON.stringify({ schema: fixture?.schema, storage, evidence, session }));
+  console.info('Closed source150 fixture', JSON.stringify({ schema: fixture?.schema, storage, evidence, session: activeSession }));
 });
 
-async function capturedDocument() {
-  const bytes = await sharp({ create: { width: 800, height: 600, channels: 4, background: '#6C4DF6' } }).png().toBuffer();
-  const uploaded = await fetch(`${server.url.origin}/api/projects/${project}/media/uploads/${crypto.randomUUID()}?filename=source150.png`, {
+async function capturedDocument(family: 150 | 176 = 150) {
+  const bytes = await sharp({ create: { width: 800, height: 600, channels: 4, background: family === 150 ? '#6C4DF6' : '#287f4d' } }).png().toBuffer();
+  const uploaded = await fetch(`${server.url.origin}/api/projects/${project}/media/uploads/${crypto.randomUUID()}?filename=source${family}.png`, {
     method: 'POST', headers: { cookie: owner.client.cookie, origin: server.url.origin, 'content-type': 'image/png' }, body: bytes
   });
   expect(uploaded.status).toBe(201); const asset = (await uploaded.json()).asset.id as string;
-  const bootstrap = buildCaptureDraft('document', 'Current source Document150', 'Current inspector source acceptance', [
-    { assetId: asset, width: 800, height: 600, instruction: 'Source Screen150', altText: 'Synthetic screenshot150',
+  const bootstrap = buildCaptureDraft('document', `Current source Document${family}`, 'Current inspector source acceptance', [
+    { assetId: asset, width: 800, height: 600, instruction: `Source Screen${family}`, altText: 'Synthetic screenshot150',
       sourceUrl: 'https://example.test/original150', click: { x: .2, y: .3 } },
-    { assetId: asset, width: 800, height: 600, instruction: 'Other Screen150', altText: 'Second screenshot150',
+    { assetId: asset, width: 800, height: 600, instruction: `Other Screen${family}`, altText: 'Second screenshot150',
       sourceUrl: 'https://example.test/other150', click: { x: .4, y: .5 } }
   ]);
   const auth = (await fixture.db`SELECT s.id::text,user_id::text,u.name,u.email,active_organization_id::text
@@ -139,14 +149,43 @@ async function until(check: () => boolean | Promise<boolean>, label: string) {
   const deadline=Date.now()+7000;
   while(!await check()) { if(Date.now()>deadline)throw Error(`Timed out: ${label}`); await Bun.sleep(15); }
 }
-function peerRoom(client: { cookie: string }, id: string) {
+function peerRoom(client: { cookie: string }, id: string, diagnostic = false) {
+  const trace: Record<string, unknown>[] = [], started = Date.now(); let status = 'initial';
+  const record = (event: Record<string, unknown>) => { if (diagnostic && trace.length < 512) trace.push({ elapsedMs: Date.now() - started, ...event }); };
+  const packet = (direction: string, data: unknown) => {
+    if (!diagnostic) return;
+    try {
+      const bytes = data instanceof Uint8Array ? data : data instanceof ArrayBuffer ? new Uint8Array(data) : null;
+      if (!bytes) { record({ direction, binary: false }); return; }
+      const incoming = new IncomingMessage(bytes); incoming.readVarString(); const type = incoming.readVarUint();
+      if (type !== 1) { record({ direction, type, bytes: bytes.length }); return; }
+      const awareness = new IncomingMessage(incoming.readVarUint8Array()), count = awareness.readVarUint(), clients = [];
+      if (count > 128) { record({ direction, type, count, bounded: true }); return; }
+      for (let index = 0; index < count; index++) {
+        const clientId = awareness.readVarUint(), clock = awareness.readVarUint(), state = JSON.parse(awareness.readVarString());
+        clients.push({ clientId, clock, stateKeys: state === null ? null : Object.keys(state) });
+      }
+      record({ direction, type, count, clients });
+    } catch { record({ direction, unreadablePacket: true }); }
+  };
   const Socket=WebSocket as unknown as new(url:string,options:{headers:Record<string,string>})=>WebSocket;
-  class AuthSocket extends Socket { constructor(url:string){super(url,{headers:{cookie:client.cookie,origin:server.url.origin}});} }
+  class AuthSocket extends Socket {
+    constructor(url: string) {
+      super(url, { headers: { cookie: client.cookie, origin: server.url.origin } });
+      if (diagnostic) {
+        this.addEventListener('message', event => packet('incoming', event.data));
+        this.addEventListener('close', event => record({ kind: 'socket-close', code: event.code, reason: event.reason.slice(0, 160) }));
+      }
+    }
+    send(data: Parameters<WebSocket['send']>[0]) { packet('outgoing', data); return super.send(data); }
+  }
   const websocket=new HocuspocusProviderWebsocket({ url:`${server.url.origin.replace('http:','ws:')}/api/collaboration/${id}/1`,
     WebSocketPolyfill:AuthSocket,maxAttempts:1 });
-  const doc=new Y.Doc(), provider=new HocuspocusProvider({websocketProvider:websocket,name:`draft:${id}:1`,document:doc,token:'',flushDelay:false});
+  const doc=new Y.Doc(), provider=new LocalAwarenessProvider({websocketProvider:websocket,name:`draft:${id}:1`,document:doc,token:'',flushDelay:false,
+    onStatus: value => { status = value.status; record({ kind: 'provider-status', status }); },
+    onAuthenticationFailed: () => record({ kind: 'authentication-failed' }) });
   provider.attach();
-  return {doc,async ready(){await until(()=>provider.isSynced&&!provider.hasUnsyncedChanges,'real peer room sync');},
+  return {doc,diagnostics: () => ({ status, synced: provider.isSynced, unsynced: provider.hasUnsyncedChanges, localClientId: doc.clientID, trace, truncated: trace.length === 512 }), checkpoint: (phase: string) => record({ kind: 'phase', phase }),async ready(){await until(()=>provider.isSynced&&!provider.hasUnsyncedChanges,'real peer room sync');},
     close(){provider.destroy();websocket.destroy();doc.destroy();}};
 }
 async function selectStep(step: string) {
@@ -280,3 +319,167 @@ native('current Document source candidate survives narrow details then native Ap
     await Bun.write(join(evidence,'failure.snapshot.txt'),await browser('snapshot')); throw error;
   }finally{peer?.close();}
 },120000);
+
+const zoomThemes: AppearancePresetId[] = ['midnight-signal', 'atelier', 'quiet-current', 'confetti', 'citrus-field', 'ossie-pop'];
+async function saveZoomTheme(preset: AppearancePresetId) {
+  const current = await request(`/api/organizations/${org}/appearance`); expect(current.status).toBe(200);
+  const operationId = crypto.randomUUID();
+  const saved = await request(`/api/organizations/${org}/appearance-operations/${operationId}`, {
+    expectedRevision: current.data.revision, internal: { preset, fontPair: preset },
+    publication: { preset: current.data.publication.preset, fontPair: current.data.publication.fontPair } });
+  expect(saved.status).toBe(200); const receipt = saved.data.receipt;
+  const changed = current.data.internal.preset !== preset || current.data.internal.fontPair !== preset;
+  expect(receipt.changed).toBe(changed); expect(receipt.revision).toBe(current.data.revision + Number(changed));
+  expect(receipt.actor.id).toBe(owner.userId); expect(receipt.publication).toEqual(current.data.publication);
+  return { operationId, preset, changed, auditId: receipt.auditId, revision: receipt.revision };
+}
+async function zoomFonts(preset: AppearancePresetId) {
+  await browser('wait', '--fn', `document.documentElement.getAttribute('data-ossie-theme')===${JSON.stringify(preset)}`);
+  await evaluate('document.fonts.ready.then(()=>true)'); const pair = appearanceFontPairs[preset];
+  expect(await evaluate(`document.fonts.status==='loaded'&&document.fonts.check(${JSON.stringify(`16px "${pair.display.family}"`)})&&document.fonts.check(${JSON.stringify(`16px "${pair.body.family}"`)})`)).toBe(true);
+}
+async function focusedZoomAction(name: string, label: string) {
+  const value = await evaluate(`(() => {const b=document.activeElement,r=b.getBoundingClientRect(),modal=b.closest('[role=dialog]'),footer=document.querySelector('.workspace-compact-bottom')?.getBoundingClientRect();
+    const hit=(x,y)=>document.elementFromPoint(x,y)?.closest('button')===b;
+    return {name:b.getAttribute('aria-label')||b.textContent.trim(),disabled:b.disabled,rect:r.toJSON(),modal:modal?.getBoundingClientRect().toJSON(),
+      viewport:{width:innerWidth,height:innerHeight},footer:footer?.height>0?footer.top:innerHeight,scrollY,
+      fieldScroll:document.querySelector('.document-editor-inspector-fields')?.scrollTop,
+      hit:hit(r.left+r.width/2,r.top+r.height/2),edges:[hit(r.left+r.width/2,r.top+1),hit(r.left+r.width/2,r.bottom-1),hit(r.left+1,r.top+r.height/2),hit(r.right-1,r.top+r.height/2)],overflow:document.documentElement.scrollWidth>innerWidth};})()`);
+  await Bun.write(join(evidence, `${label}-focus.json`), JSON.stringify(value, null, 2));
+  expect(value.name).toBe(name); expect(value.disabled).toBe(false); expect(value.overflow).toBe(false);
+  expect(value.rect.width).toBeGreaterThanOrEqual(44); expect(value.rect.height).toBeGreaterThanOrEqual(44);
+  expect(value.rect.left).toBeGreaterThanOrEqual(0); expect(value.rect.right).toBeLessThanOrEqual(value.viewport.width);
+  expect(value.rect.top).toBeGreaterThanOrEqual(Math.max(0, value.modal?.top ?? 0));
+  expect(value.rect.bottom).toBeLessThanOrEqual(Math.min(value.viewport.height, value.modal?.bottom ?? value.footer));
+  expect(value.hit).toBe(true); expect(value.edges).toEqual([true, true, true, true]);
+  return value;
+}
+async function nativeZoomAction(name: string, label: string, tabs = false, scope?: string) {
+  await browser('wait', '--fn', `Array.from(document.querySelectorAll(${JSON.stringify((scope ?? '') + ' button')})).some(button=>(button.getAttribute('aria-label')||button.textContent.trim())===${JSON.stringify(name)}&&!button.disabled)&&document.getAnimations().every(animation=>animation.playState!=='running'&&!animation.pending)`);
+  if (tabs) {
+    for (let count = 0; count < 45; count++) {
+      if (await evaluate(`document.activeElement?.tagName==='BUTTON'&&(document.activeElement.getAttribute('aria-label')||document.activeElement.textContent.trim())===${JSON.stringify(name)}`)) break;
+      await browser('press', 'Tab');
+    }
+  } else {
+    const snapshot = await browser('snapshot', '-i', ...(scope ? ['-s', scope] : []));
+    const ref = snapshot.split('\n').find(row => row.includes(`button ${JSON.stringify(name)} [`))?.match(/ref=(e\d+)/)?.[1];
+    if (!ref) throw Error(`Native editor action unavailable: ${name}`); await browser('focus', `@${ref}`);
+  }
+  await focusedZoomAction(name, label); await browser('press', 'Enter');
+}
+async function selectedZoomStep(s: Awaited<ReturnType<typeof capturedDocument>>, label: string) {
+  await browser('wait', '--fn', `!document.querySelector('[role=dialog]')&&document.activeElement?.id==='draft-selected-heading'`);
+  const value = await evaluate(`(() => {const h=document.activeElement,r=h.getBoundingClientRect(),footer=document.querySelector('.workspace-compact-bottom')?.getBoundingClientRect();return {name:h.textContent,rect:r.toJSON(),footer:footer?.height>0?footer.top:innerHeight,viewport:{width:innerWidth,height:innerHeight},selected:document.querySelector('[data-document-block-id="${s.step}"]')?.getAttribute('data-selected')};})()`);
+  await Bun.write(join(evidence, `${label}-selection.json`), JSON.stringify(value, null, 2));
+  expect(value.name).toContain('Source Screen176'); expect(value.rect.top).toBeGreaterThanOrEqual(0);
+  expect(value.rect.bottom).toBeLessThanOrEqual(Math.min(value.footer, value.viewport.height));
+}
+async function assertZoomTransition(s: Awaited<ReturnType<typeof capturedDocument>>, baseline: Awaited<ReturnType<typeof pin>>, state: Awaited<ReturnType<typeof pin>>, writes: number, url: string) {
+  const canonical = decodeDraft(new Uint8Array(baseline.draft.encoded_state)); if (canonical.kind !== 'document') throw Error('Expected Document');
+  const expected = { ...canonical, sections: canonical.sections.map(section => ({ ...section, blocks: section.blocks.map(block => block.id === s.step ? { ...block, sourceUrl: url } : block) })) };
+  expect(decodeDraft(new Uint8Array(state.draft.encoded_state))).toEqual(expected);
+  expect(state.draft.revision).toBe(baseline.draft.revision + writes); expect(state.content.revision).toBe(baseline.content.revision + writes); expect(state.project.revision).toBe(baseline.project.revision + writes);
+  const stable = (row: Record<string, any>, keys: string[]) => Object.fromEntries(Object.entries(row).filter(([key]) => !keys.includes(key)));
+  expect(stable(state.content, ['revision','updated_at'])).toEqual(stable(baseline.content, ['revision','updated_at']));
+  expect(stable(state.project, ['revision','updated_at'])).toEqual(stable(baseline.project, ['revision','updated_at']));
+  expect(stable(state.draft, ['revision','encoded_state','projection'])).toEqual(stable(baseline.draft, ['revision','encoded_state','projection']));
+  expect(state.draft.projection).toEqual(expected);
+  expect(state.history.length).toBe(baseline.history.length + writes); expect(state.audit.length).toBe(baseline.audit.length + writes);
+  expect(state.history.slice(0, baseline.history.length)).toEqual(baseline.history); expect(state.audit.slice(0, baseline.audit.length)).toEqual(baseline.audit);
+  const addedHistory = state.history.slice(baseline.history.length), addedAudits = state.audit.slice(baseline.audit.length);
+  for (const row of addedHistory) {
+    expect(row.actor_id).toBe(owner.userId); const audit = addedAudits.find((audit: any) => audit.id === row.audit_event_id);
+    expect(audit).toMatchObject({ actor_id: owner.userId, operation: 'content.draft.edited', target_id: s.id });
+    expect(audit.summary.changes.sourceLinks).toBe(1); expect(JSON.stringify(audit.summary)).not.toContain('https:');
+    expect(decodeDraft(new Uint8Array(row.encoded_state))).toEqual(row.projection);
+  }
+  expect(addedHistory.at(-1)?.projection).toEqual(expected);
+  for (const key of ['media', 'publications', 'links'] as const) expect(state[key]).toEqual(baseline[key]);
+  const identity = (row: any) => `${row.asset_id}:${row.reference_kind}:${row.reference_id}`;
+  expect(state.references.filter((row: any) => baseline.references.some((old: any) => identity(old) === identity(row)))).toEqual(baseline.references);
+  expect(state.references.filter((row: any) => !baseline.references.some((old: any) => identity(old) === identity(row))))
+    .toEqual(addedHistory.map((row: any) => ({ asset_id: s.asset, project_id: project, reference_id: row.id, reference_kind: 'history' })).sort((a: any, b: any) => a.reference_id.localeCompare(b.reference_id)));
+  expect(await readFile(s.original)).toEqual(s.bytes); expect(await readFile(s.thumbnail)).toEqual(s.thumbnailBytes);
+}
+
+native('six-theme Document source Apply Undo Redo remain usable at actual 200% browser zoom', async () => {
+  let peer: ReturnType<typeof peerRoom> | undefined, changedZoom = false, diagnosticSeed: Awaited<ReturnType<typeof capturedDocument>> | undefined;
+  const appearances: Awaited<ReturnType<typeof saveZoomTheme>>[] = [], transitions: { preset: AppearancePresetId; revision: number; source: string }[] = [];
+  try {
+    const s = await capturedDocument(176), member = await fixture.signup('zoom176-peer');
+    await fixture.db`INSERT INTO organization_memberships(organization_id,user_id,role) VALUES(${org},${member.userId},'member')`;
+    expect((await request(`/api/projects/${project}/members`, { userId: member.userId })).status).toBe(200);
+    expect((await fixture.request('/api/organizations/select', member.client, { organizationId: org })).status).toBe(200);
+    const initial = await pin(s.id), canonical = decodeDraft(new Uint8Array(initial.draft.encoded_state));
+    expect((await request(`/api/contents/${s.id}/publication-operations/${crypto.randomUUID()}`, {
+      generation: initial.draft.generation, revision: initial.draft.revision, draftDigest: createHash('sha256').update(JSON.stringify(canonical)).digest('hex') })).status).toBe(200);
+    const publication = (await pin(s.id)).publications.at(-1)!;
+    expect((await request(`/api/contents/${s.id}/link-operations/${crypto.randomUUID()}`, { publicationId: publication.id, name: 'Original source176', slug: 'original-source176', expiresAt: null })).status).toBe(200);
+    diagnosticSeed = s; peer = peerRoom(member.client, s.id, true); await peer.ready(); const before = await pin(s.id);
+    const orgBefore = (await fixture.db`SELECT * FROM organizations WHERE id=${org}`)[0];
+    const visitsBefore = await fixture.db`SELECT * FROM document_link_visits WHERE content_id=${s.id}`, eventsBefore = await fixture.db`SELECT * FROM document_link_events WHERE content_id=${s.id}`;
+    if (browserStarted) await browser('close'); activeSession = zoomSession;
+    zoomProfile = await mkdtemp('/tmp/ossie-document-zoom176-profile-');
+    await browser('--profile', zoomProfile, 'open', server.url.origin + '/__auth'); zoomIdentities = await observeBrowserZoomProfile(zoomProfile, evidence, 'zoom176');
+    await browser('set', 'viewport', '1280', '800');
+    const route = `/projects/${project}?view=documents&contentId=${s.id}&contentEdit=1`;
+    await open(route); await browser('wait', '--text', 'All changes saved');
+    const baselineZoom = await measureBrowserZoom({ browser, evaluate }, evidence, 'zoom176-baseline100', 1280);
+    await browser('screenshot', join(evidence, 'zoom176-baseline100.png'), '--full');
+    await setBrowserPageZoom({ browser, evaluate }, evidence, 'zoom176', 200); changedZoom = true;
+    for (const [index, preset] of zoomThemes.entries()) {
+      peer.checkpoint(`${preset}-before-open`);
+      appearances.push(await saveZoomTheme(preset)); await open(route); await browser('wait', '--text', 'All changes saved'); await zoomFonts(preset);
+      const metrics = await measureBrowserZoom({ browser, evaluate }, evidence, `${preset}-zoom176-editor`, 640); expect(metrics.outerHeight).toBe(baselineZoom.outerHeight);
+      const themeBefore = await pin(s.id), prior = sourceValue(decodeDraft(new Uint8Array(themeBefore.draft.encoded_state)), s.step)!;
+      await nativeZoomAction('Open Contents', `${preset}-zoom176-contents`);
+      await browser('wait', '--fn', `!!document.querySelector('[role=dialog] .content-outline-item')`);
+      await nativeZoomAction('Step 1: Source Screen176', `${preset}-zoom176-outline-step`, false, '[role=dialog]');
+      await browser('wait', '--text', 'Source link to apply');
+      await nativeZoomAction('Done editing', `${preset}-zoom176-initial-done`, true); await selectedZoomStep(s, `${preset}-zoom176-initial`);
+      await nativeZoomAction('Edit details', `${preset}-zoom176-details`, true); await browser('wait', '--text', 'Source link to apply');
+      await fillSource('https://example.test/invalid176?local=private'); await browser('press', 'Tab');
+      await browser('wait', '--fn', `document.querySelector('[role=dialog] .step-source-editor input')?.getAttribute('aria-invalid')==='true'`);
+      expect(await evaluate(`Array.from(document.querySelectorAll('[role=dialog] button')).find(button=>button.textContent.trim()==='Apply source link').disabled`)).toBe(true);
+      expect(await pin(s.id)).toEqual(themeBefore); expect(sourceValue(decodeDraft(Y.encodeStateAsUpdate(peer.doc)), s.step)).toBe(prior);
+      await browser('screenshot', join(evidence, `${preset}-zoom176-invalid.png`));
+      const literal = `  https://example.test/zoom176/${index + 1}  `; await fillSource(literal);
+      await browser('press', 'Escape'); await selectedZoomStep(s, `${preset}-zoom176-candidate-closed`); expect(await pin(s.id)).toEqual(themeBefore);
+      await nativeZoomAction('Edit details', `${preset}-zoom176-candidate-reopen`, true); await browser('wait', '--text', 'Source link to apply');
+      expect(await evaluate(`document.querySelector('[role=dialog] .step-source-editor input').value`)).toBe(literal);
+      peer.checkpoint(`${preset}-before-apply`);
+      await nativeZoomAction('Apply source link', `${preset}-zoom176-apply`, true);
+      const applied = await savedSource(s, before.draft.revision + index * 3 + 1, literal, peer);
+      await assertZoomTransition(s, before, applied, index * 3 + 1, literal);
+      await nativeZoomAction('Done editing', `${preset}-zoom176-done`, true); await selectedZoomStep(s, `${preset}-zoom176-applied`);
+      await nativeZoomAction('Undo', `${preset}-zoom176-undo`); const undone = await savedSource(s, before.draft.revision + index * 3 + 2, prior, peer);
+      await assertZoomTransition(s, before, undone, index * 3 + 2, prior);
+      await nativeZoomAction('Redo', `${preset}-zoom176-redo`); const redone = await savedSource(s, before.draft.revision + index * 3 + 3, literal, peer);
+      await assertZoomTransition(s, before, redone, index * 3 + 3, literal); transitions.push({ preset, revision: redone.draft.revision, source: literal });
+      await nativeZoomAction('Preview Document', `${preset}-zoom176-preview`); await browser('wait', '--text', 'Private Draft preview');
+      await measureBrowserZoom({ browser, evaluate }, evidence, `${preset}-zoom176-private-preview`, 640);
+      await readerLink('[role=dialog]', literal, `${preset}-zoom176-private-preview`);
+      await nativeZoomAction('Back to editor', `${preset}-zoom176-preview-back`, true); await browser('wait', '--text', 'All changes saved');
+      expect(await evaluate(`document.querySelector('#draft-selected-heading')?.textContent`)).toContain('Source Screen176');
+      expect(await pin(s.id)).toEqual(redone); peer.checkpoint(`${preset}-after-preview`);
+      const immutable = await request('/api/public/links/source150-organization/source150-project/original-source176'); expect(immutable.status).toBe(200); expect(immutable.data.draft).toEqual(canonical);
+      expect(await fixture.db`SELECT * FROM document_link_visits WHERE content_id=${s.id}`).toEqual(visitsBefore); expect(await fixture.db`SELECT * FROM document_link_events WHERE content_id=${s.id}`).toEqual(eventsBefore);
+    }
+    const organization = (await fixture.db`SELECT * FROM organizations WHERE id=${org}`)[0];
+    const keys = ['internal_theme','internal_font_pair','internal_appearance_saved_at','internal_appearance_actor_id','internal_appearance_actor_name','appearance_revision'];
+    const unchanged = (row: Record<string, any>) => Object.fromEntries(Object.entries(row).filter(([key]) => !keys.includes(key)));
+    expect(unchanged(organization)).toEqual(unchanged(orgBefore)); expect(Number(organization.appearance_revision)).toBe(Number(orgBefore.appearance_revision) + appearances.filter(row => row.changed).length);
+    const audits = await fixture.db`SELECT id::text,actor_id::text,organization_id::text FROM audit_events WHERE operation='organization.appearance.changed' ORDER BY id`;
+    for (const appearance of appearances) expect(audits.find((row: any) => row.id === appearance.auditId)).toMatchObject({ actor_id: owner.userId, organization_id: org });
+    await Bun.write(join(evidence, 'proof176.json'), JSON.stringify({ contentId: s.id, assetId: s.asset, baselineZoom, appearances, transitions, expectedAuthorTransitions: 18,
+      peerDiagnostic: peer.diagnostics(), scope: 'Actual App/HTTP/SQL/Hocuspocus, Settings200% all six themes; synthetic screenshots; no public browser navigation, installed capture, touch or IME' }, null, 2));
+  } catch (error) {
+    if (diagnosticSeed) await Bun.write(join(evidence, 'failure176-collaboration.json'), JSON.stringify({ current: await pin(diagnosticSeed.id), peer: peer?.diagnostics(), peerCanonical: peer ? decodeDraft(Y.encodeStateAsUpdate(peer.doc)) : null }, null, 2));
+    await Bun.write(join(evidence, 'failure176-snapshot.txt'), await browser('snapshot', '-i').catch(() => 'Snapshot unavailable'));
+    await browser('screenshot', join(evidence, 'failure176.png'), '--full').catch(() => {}); throw error;
+  } finally {
+    peer?.close();
+    if (changedZoom) { await setBrowserPageZoom({ browser, evaluate }, evidence, 'zoom176', 100); await open('/?tab=projects'); await measureBrowserZoom({ browser, evaluate }, evidence, 'zoom176-restored100', 1280); }
+  }
+}, 600_000);
