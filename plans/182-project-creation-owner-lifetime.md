@@ -1,8 +1,35 @@
 # Project creation owner lifetime
 
-Status: lifetime correction implemented and source reviewed after intended native
-RED; final workspace/native verification remains.181 is verified; all owned
-runtime resources are closed.
+Status: verified bounded actual-App lifetime correction. The full application
+goal remains active; all182 owned runtime resources are closed.
+
+## Verified closeout
+
+Production `bfe48369` retires shared Project creation callbacks with their form
+owner. Final native47377 passes1/302 across1280×800/390×844: delayed real201 and
+422 retain the current route/focus and replacement-form literals, current422
+focuses the first invalid field with no database write, and lost committed201
+recovers through one original-UUID GET without another POST. Narrow retired
+Check200 cannot navigate. Four exact declared Project/Owner/Audit/receipt commits
+preserve all prior pinned rows. Existing actor-idempotent API regression passes
+1/20. Final required workspace67527 exits0; existing chunk advisories only.
+
+Evidence: `/tmp/ossie-collection168-evidence-VhkMLG/proof182.json`; native log
+`/tmp/ossie-project-owner182-mounted-green-native-clear.log`, API regression and
+final-workspace logs use the same project-owner182 prefix. Root inspects actual
+desktop/narrow invalid and retired-response renders and before/after receipts;
+independent review checks exact identities, action bounds and proof scope.
+Fifteen positive PID/start identities retire to none. Owner and root independent
+read-only observers confirm main72/latest072, leases0, both fixture schema
+families0 and exact profile/storage absence. No source changed after67527.
+
+This verifies native Back/form-owner lifetime and live/retired Check, not a
+separate Organization-switch/auth-loss journey, every theme/zoom/device or the
+complete narrow full-page redesign. Crop integration, installed capture and
+broader design/release gates remain. Checkpoints are local; unrelated user31-line
+test edits are preserved. Earlier setup failures below remain qualified evidence.
+
+## Preparation and failure checkpoints
 
 The separately selectable actual-App case now holds real201/422 responses after
 API processing and ties status recovery to the original operation UUID. It checks

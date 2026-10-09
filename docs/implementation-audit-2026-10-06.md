@@ -6,7 +6,7 @@ through commit `08eb870`, with Note acceptance updated through `5ecf6c5`. Plans 
 Older “scaffold”, “source only” and “still required” paragraphs sometimes describe
 historical checkpoints. No overall percentage is substantiated by this audit.
 
-Current full-goal gate check after181 bounded runtime acceptance:
+Current full-goal gate check after182 bounded runtime acceptance:
 
 | Gate | Verified progress | Still required |
 | --- | --- | --- |
@@ -18,6 +18,16 @@ Current full-goal gate check after181 bounded runtime acceptance:
 This gate summary supersedes older pending statements for those verified paths.
 Small checkpoints remain local under the recorded remote-write boundary; no
 deployment or whole-application completion is claimed.
+
+182 fixes shared Project creation owner lifetime (`bfe48369`), reproducing old
+late201 navigation before correction. Actual App1280/3901/302 verifies retained
+route/focus/literals after old201/422, live no-write validation and original-UUID
+Check recovery, including a retired Check. Four declared atomic Project/Owner/
+Audit/receipt commits conserve prior rows; API1/20 and final required check67527
+pass. Root/independent reviews inspect evidence and exact cleanup; main72/latest072,
+leases0 and both isolated fixture schema families0. This is bounded native Back/
+form-owner acceptance, not separate Organization-switch/auth-loss or all-theme/
+device verification, and does not close the four full-goal gates above.
 
 181 actual1/509, existing43/1,535 and required check30805 pass with unchanged
 durable source/media/immutable rows, live peer and independent exact cleanup

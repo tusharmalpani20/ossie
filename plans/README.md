@@ -1,5 +1,14 @@
 # Plans
 
+[Plan182](182-project-creation-owner-lifetime.md) fixes retired Project creation
+callbacks in `bfe48369`. Actual App desktop/narrow1/302 verifies delayed201/422,
+retained route/values/focus, live validation and original-UUID Check recovery.
+Four exact Project/Owner/Audit/receipt commits conserve prior rows. Existing API
+1/20, final required check and independent exact cleanup pass; root reviews actual
+renders. Organization-switch/auth-loss and full design acceptance remain distinct.
+The accepted rectangle rule enables the remaining Crop integration; full-goal
+installed-capture/design/release gates remain. All checkpoints are local.
+
 [Plan181](181-protected-demo-crop-review.md) verifies real-hook protected-image
 Crop review1/509 and fixes native focus clearance in `18ca9b0a`. Both-width local
 candidate/history/validation/Cancel, true first-load refusal/Retry and controlled

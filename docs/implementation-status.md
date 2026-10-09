@@ -1,5 +1,16 @@
 # Implemented behavior
 
+[Slice182](../plans/182-project-creation-owner-lifetime.md) fixes stale shared
+Project creation callbacks in `bfe48369`. Actual App1280/390 acceptance1/302
+verifies real delayed201/422, current route/focus/fields, first-invalid validation
+and same-UUID recovery without duplicate creation. Four declared atomic Project/
+Owner/Audit/receipt commits conserve prior rows. Existing API1/20 and final
+required check67527 pass; root and independent reviews inspect actual renders/
+receipts. Exact cleanup confirms main72/latest072, leases0 and isolated schemas0.
+Separate Organization-switch/auth-loss, all-theme/zoom and full design acceptance
+remain. Crop integration under the accepted clipping rule and the other full-goal
+gates continue; commits remain local.
+
 [Slice181](../plans/181-protected-demo-crop-review.md) verifies actual-hook Crop
 review with protected originals1/509, correcting narrow focused-action clearance
 in `18ca9b0a`. Local candidates/history/validation/Cancel, genuine initial image
