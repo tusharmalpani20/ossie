@@ -51,6 +51,7 @@
   border: 1px solid var(--border);
   border-radius: 30px;
   background: var(--eyebrow);
+  color: var(--highlight-foreground);
   font-size: 12px;
   font-weight: 700;
 }
@@ -148,6 +149,7 @@
 }
 .workspace-content .organization-heading .role-badge {
   background: var(--secondary-background);
+  color: var(--foreground);
   font-size: 11px;
 }
 @media (max-width: 850px) {
