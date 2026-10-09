@@ -11,6 +11,10 @@ import { createHttpFixture } from './http-test-fixture';
 import { createCollaboration } from './collaboration';
 import { createApi } from './api';
 import type { Session } from './core';
+import { HocuspocusProviderWebsocket } from '@hocuspocus/provider';
+import { LocalAwarenessProvider } from '../src/local-awareness-provider';
+import { runFreshSourceProcess } from './fresh-source-process';
+import { observeBrowserZoomProfile, retireBrowserZoomProfile, setBrowserPageZoom, measureBrowserZoom, type BrowserProcessIdentity } from './browser-zoom-fixture';
 
 // Actual built App + authenticated HTTP/SQL/collaboration. Appearance writes
 // are intentional Admin operations; public reader loads also emit view/reached
@@ -18,6 +22,8 @@ import type { Session } from './core';
 const enabled = Bun.env.OSSIE_BROWSER_ACCEPTANCE === '1';
 const native = enabled ? test : test.skip;
 const session = `ossie-demo-theme149-${crypto.randomUUID().slice(0, 8)}`;
+const zoomSession = `ossie-demo-zoom177-${crypto.randomUUID().slice(0, 8)}`;
+let activeSession = session, zoomProfile: string | null = null, zoomIdentities: BrowserProcessIdentity[] = [];
 const themes: AppearancePresetId[] = ['confetti', 'midnight-signal', 'citrus-field', 'atelier', 'quiet-current', 'ossie-pop'];
 let storage: string, evidence: string, browserStarted = false;
 let fixture: ReturnType<typeof createHttpFixture>;
@@ -27,10 +33,10 @@ const analytics: Array<{ status: number; body: unknown }> = [];
 
 async function browser(...args: string[]) {
   browserStarted = true;
-  const child = Bun.spawn(['agent-browser', '--session', session, ...args], { stdout: 'pipe', stderr: 'pipe' });
-  const [out, err, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
-  if (code) throw Error(`Theme149 ${args[0]}: ${err || out}`);
-  return out;
+  const result = await runFreshSourceProcess({ command: ['agent-browser', '--session', activeSession, ...args], cwd: process.cwd(),
+    env: { PATH: Bun.env.PATH! }, deadlineMs: 30_000, maxBytes: 2 * 1024 * 1024 });
+  if (result.exit) throw Error(`Theme149 ${args[0]}: ${result.stderr || result.stdout}`);
+  return result.stdout;
 }
 async function evaluate(code: string) { return JSON.parse(await browser('eval', '-b', Buffer.from(code).toString('base64'))); }
 async function click(name: string) {
@@ -87,24 +93,26 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   if (!enabled) return;
-  try { if (browserStarted) await browser('close'); } finally {
+  try { if (browserStarted) await browser('close');
+    if (zoomProfile) { await retireBrowserZoomProfile(zoomProfile, zoomIdentities, evidence, 'zoom177'); await rm(zoomProfile, { recursive: true }); }
+  } finally {
     try { await service?.close(); } finally {
       server?.stop(true);
       try { await fixture?.teardown(); } finally { if (storage) await rm(storage, { recursive: true, force: true }); }
     }
   }
-  console.info('Closed theme149 fixture', JSON.stringify({ schema: fixture?.schema, storage, evidence, session }));
+  console.info('Closed theme149 fixture', JSON.stringify({ schema: fixture?.schema, storage, evidence, session: activeSession }));
 });
 
-async function savedDemo() {
-  const bytes = await sharp({ create: { width: 800, height: 600, channels: 4, background: '#6C4DF6' } }).png().toBuffer();
-  const upload = await fetch(`${server.url.origin}/api/projects/${project}/media/uploads/${crypto.randomUUID()}?filename=theme149.png`, {
+async function savedDemo(family = 149) {
+  const bytes = await sharp({ create: { width: 800, height: 600, channels: 4, background: family === 149 ? '#6C4DF6' : '#1B7654' } }).png().toBuffer();
+  const upload = await fetch(`${server.url.origin}/api/projects/${project}/media/uploads/${crypto.randomUUID()}?filename=theme${family}.png`, {
     method: 'POST', headers: { cookie: owner.client.cookie, origin: server.url.origin, 'content-type': 'image/png' }, body: bytes
   });
   expect(upload.status).toBe(201);
   const asset = (await upload.json()).asset.id as string;
-  const bootstrap = buildCaptureDraft('demo', 'Six-theme Demo149', 'Same saved content in six themes', [{ assetId: asset,
-    width: 800, height: 600, instruction: 'Theme149 captured Screen', altText: 'Synthetic purple screenshot149',
+  const bootstrap = buildCaptureDraft('demo', `Six-theme Demo${family}`, 'Same saved content in six themes', [{ assetId: asset,
+    width: 800, height: 600, instruction: `Theme${family} captured Screen`, altText: `Synthetic ${family === 149 ? "purple" : "green"} screenshot${family}`,
     sourceUrl: null, click: { x: .2, y: .3 } }]);
   // Seed valid authored rectangles before Content creation. Native assertions
   // concern presentation and guarded entry, rather than claiming creation proof.
@@ -112,21 +120,21 @@ async function savedDemo() {
   const draft = decodeDraft(bootstrap.state);
   if (draft.kind !== 'demo') throw Error('Expected Demo seed');
   const screen = draft.chapters[0]!.screens[0]!, cta = createId(), highlight = createId(), note = createId();
-  createDemoCta(doc, cta, { title: 'Theme149 CTA', accessibleText: 'Theme149 CTA', rect: { x: .05, y: .65, width: .25, height: .2 },
+  createDemoCta(doc, cta, { title: `Theme${family} CTA`, accessibleText: `Theme${family} CTA`, rect: { x: .05, y: .65, width: .25, height: .2 },
     destination: { type: 'finish' }, style: 'primary' }, { screenId: screen.id, previousOverlayId: screen.overlays.at(-1)!.id, nextOverlayId: null }, {});
-  createDemoHighlight(doc, highlight, { title: 'Theme149 Highlight', tooltip: 'Literal theme149 tooltip', rect: { x: .6, y: .1, width: .3, height: .25 },
+  createDemoHighlight(doc, highlight, { title: `Theme${family} Highlight`, tooltip: `Literal theme${family} tooltip`, rect: { x: .6, y: .1, width: .3, height: .25 },
     style: 'outline', intensity: 'medium', color: 'primary' }, { screenId: screen.id, previousOverlayId: cta, nextOverlayId: null }, {});
-  createDemoTextNote(doc, note, { title: 'Theme149 Note', rect: { x: .6, y: .65, width: .3, height: .25 } },
+  createDemoTextNote(doc, note, { title: `Theme${family} Note`, rect: { x: .6, y: .65, width: .3, height: .25 } },
     { screenId: screen.id, previousOverlayId: highlight, nextOverlayId: null }, {});
   const overlays = doc.getMap('draft').get('overlays') as Y.Map<Y.Map<unknown>>;
   const paragraph = (overlays.get(note)!.get('body') as Y.XmlFragment).get(0) as Y.XmlElement;
-  const text = new Y.XmlText(); text.insert(0, 'Literal saved theme149 caption.'); paragraph.insert(0, [text]);
+  const text = new Y.XmlText(); text.insert(0, `Literal saved theme${family} caption.`); paragraph.insert(0, [text]);
   const state = Y.encodeStateAsUpdate(doc), canonical = decodeDraft(state); doc.destroy();
   const auth = (await fixture.db`SELECT s.id::text,user_id::text,u.name,u.email,active_organization_id::text
     FROM sessions s JOIN users u ON u.id=s.user_id WHERE user_id=${owner.userId} AND kind='portal'`)[0] as Session;
   const created = await fixture.db.begin(tx => createContent(tx, auth, { id: project, organizationId: org }, { state, canonical }, 'capture', [asset]));
   const media = (await fixture.db`SELECT original_key,thumbnail_key FROM media_assets WHERE id=${asset}`)[0];
-  return { id: created.content.id as string, asset, bytes, original: join(storage, media.original_key),
+  return { id: created.content.id as string, asset, bytes, screen: screen.id, guide: screen.overlays[0]!.id, original: join(storage, media.original_key),
     thumbnail: join(storage, media.thumbnail_key), thumbnailBytes: await readFile(join(storage, media.thumbnail_key)) };
 }
 async function pin(id: string) {
@@ -306,3 +314,179 @@ native('six current Organization themes preserve Demo authoring and independentl
     throw error;
   }
 }, 240000);
+
+async function focusedZoomAction(name: string, label: string) {
+  const value = await evaluate(`(() => {const b=document.activeElement,r=b.getBoundingClientRect(),modal=b.closest('[role=dialog]'),footer=document.querySelector('.workspace-compact-bottom')?.getBoundingClientRect();
+    const hit=(x,y)=>document.elementFromPoint(x,y)?.closest('button')===b;
+    return {name:b.getAttribute('aria-label')||b.textContent.trim(),disabled:b.disabled,rect:r.toJSON(),modal:modal?.getBoundingClientRect().toJSON(),
+      viewport:{width:innerWidth,height:innerHeight},footer:footer?.height>0?footer.top:innerHeight,scrollY,
+      fieldScroll:document.querySelector('.document-editor-inspector-fields')?.scrollTop,
+      hit:hit(r.left+r.width/2,r.top+r.height/2),edges:[hit(r.left+r.width/2,r.top+1),hit(r.left+r.width/2,r.bottom-1),hit(r.left+1,r.top+r.height/2),hit(r.right-1,r.top+r.height/2)],overflow:document.documentElement.scrollWidth>innerWidth};})()`);
+  await Bun.write(join(evidence, `${label}-focus.json`), JSON.stringify(value, null, 2));
+  expect(value.name).toBe(name); expect(value.disabled).toBe(false); expect(value.overflow).toBe(false);
+  expect(value.rect.width).toBeGreaterThanOrEqual(44); expect(value.rect.height).toBeGreaterThanOrEqual(44);
+  expect(value.rect.left).toBeGreaterThanOrEqual(0); expect(value.rect.right).toBeLessThanOrEqual(value.viewport.width);
+  expect(value.rect.top).toBeGreaterThanOrEqual(Math.max(0, value.modal?.top ?? 0));
+  expect(value.rect.bottom).toBeLessThanOrEqual(Math.min(value.viewport.height, value.modal?.bottom ?? value.footer));
+  expect(value.hit).toBe(true); expect(value.edges).toEqual([true, true, true, true]);
+  return value;
+}
+async function nativeZoomAction(name: string, label: string, tabs = false, scope?: string) {
+  await browser('wait', '--fn', `Array.from(document.querySelectorAll(${JSON.stringify((scope ?? '') + ' button')})).some(button=>(button.getAttribute('aria-label')||button.textContent.trim())===${JSON.stringify(name)}&&!button.disabled)&&document.getAnimations().every(animation=>animation.playState!=='running'&&!animation.pending)`);
+  if (tabs) {
+    for (let count = 0; count < 45; count++) {
+      if (await evaluate(`document.activeElement?.tagName==='BUTTON'&&(document.activeElement.getAttribute('aria-label')||document.activeElement.textContent.trim())===${JSON.stringify(name)}`)) break;
+      await browser('press', 'Tab');
+    }
+  } else {
+    const snapshot = await browser('snapshot', '-i', ...(scope ? ['-s', scope] : []));
+    const ref = snapshot.split('\n').find(row => row.includes(`button ${JSON.stringify(name)} [`))?.match(/ref=(e\d+)/)?.[1];
+    if (!ref) throw Error(`Native editor action unavailable: ${name}`); await browser('focus', `@${ref}`);
+  }
+  const exposure = await evaluate(`(() => {const b=document.activeElement,r=b.getBoundingClientRect();return {name:b.getAttribute('aria-label')||b.textContent.trim(),modal:!!b.closest('[role=dialog]'),rect:r.toJSON(),scrollY}})()`);
+  let scrolls = 0, after = exposure;
+  // Native vertical scrolling is allowed at 200%; retain the strict full-target
+  // oracle after protocol focus exposes a fractional negative top edge.
+  while (!after.modal && after.rect.top < 0 && scrolls < 4) {
+    expect(after.name).toBe(name); await browser('press', 'ArrowUp'); scrolls++;
+    after = await evaluate(`(() => {const b=document.activeElement,r=b.getBoundingClientRect();return {name:b.getAttribute('aria-label')||b.textContent.trim(),modal:!!b.closest('[role=dialog]'),rect:r.toJSON(),scrollY}})()`);
+    expect(after.name).toBe(name);
+  }
+  await Bun.write(join(evidence, `${label}-native-scroll.json`), JSON.stringify({ before: exposure, after, scrolls }, null, 2));
+  await focusedZoomAction(name, label); await browser('press', 'Enter');
+}
+
+async function until(check: () => boolean | Promise<boolean>, label: string) {
+  const deadline = Date.now() + 7000;
+  while (!await check()) { if (Date.now() > deadline) throw Error(`Timed out: ${label}`); await Bun.sleep(15); }
+}
+function pointPeer(client: { cookie: string }, id: string, generation: number) {
+  const Socket = WebSocket as unknown as new (url: string, options: { headers: Record<string, string> }) => WebSocket;
+  class AuthSocket extends Socket { constructor(url: string) { super(url, { headers: { cookie: client.cookie, origin: server.url.origin } }); } }
+  const websocket = new HocuspocusProviderWebsocket({ url: `${server.url.origin.replace('http:', 'ws:')}/api/collaboration/${id}/${generation}`, WebSocketPolyfill: AuthSocket, maxAttempts: 1 });
+  const doc = new Y.Doc(); let status = 'initial';
+  const provider = new LocalAwarenessProvider({ websocketProvider: websocket, name: `draft:${id}:${generation}`, document: doc, token: '', flushDelay: false, onStatus: value => { status = value.status; } });
+  provider.attach();
+  return { doc, async ready() { await until(() => provider.isSynced && !provider.hasUnsyncedChanges, 'authorized point peer sync'); },
+    diagnostics: () => ({ status, synced: provider.isSynced, unsynced: provider.hasUnsyncedChanges }),
+    close() { provider.destroy(); websocket.destroy(); doc.destroy(); } };
+}
+function guidePoint(draft: ReturnType<typeof decodeDraft>, id: string) {
+  if (draft.kind !== 'demo') throw Error('Expected Demo');
+  const guide = draft.chapters.flatMap(chapter => chapter.screens.flatMap(screen => screen.overlays)).find(overlay => overlay.id === id);
+  if (guide?.type !== 'guide') throw Error('Expected captured Guide'); return guide.point;
+}
+async function savedPoint(s: Awaited<ReturnType<typeof savedDemo>>, revision: number, point: { x: number; y: number }, peer: ReturnType<typeof pointPeer>) {
+  await browser('wait', '--text', 'All changes saved');
+  await until(async () => (await pin(s.id)).draft[0].revision === revision, 'saved point revision');
+  await until(() => JSON.stringify(guidePoint(decodeDraft(Y.encodeStateAsUpdate(peer.doc)), s.guide)) === JSON.stringify(point), 'live peer point projection');
+  expect(peer.diagnostics()).toEqual({ status: 'connected', synced: true, unsynced: false }); return pin(s.id);
+}
+async function assertPointTransition(s: Awaited<ReturnType<typeof savedDemo>>, before: Awaited<ReturnType<typeof pin>>, state: Awaited<ReturnType<typeof pin>>, writes: number, point: { x: number; y: number }) {
+  const original = decodeDraft(new Uint8Array(before.draft[0].encoded_state)); if (original.kind !== 'demo') throw Error('Expected Demo');
+  const expected = { ...original, chapters: original.chapters.map(chapter => ({ ...chapter, screens: chapter.screens.map(screen => 'cardKind' in screen ? screen : ({ ...screen,
+    overlays: screen.overlays.map(overlay => overlay.id === s.guide && overlay.type === 'guide' ? { ...overlay, point } : overlay) })) })) };
+  expect(decodeDraft(new Uint8Array(state.draft[0].encoded_state))).toEqual(expected); expect(state.draft[0].projection).toEqual(expected);
+  for (const key of ['content', 'draft', 'project'] as const) expect(state[key][0].revision).toBe(before[key][0].revision + writes);
+  const stable = (row: Record<string, any>, keys: string[]) => Object.fromEntries(Object.entries(row).filter(([key]) => !keys.includes(key)));
+  for (const key of ['content', 'project'] as const) expect(stable(state[key][0], ['revision','updated_at'])).toEqual(stable(before[key][0], ['revision','updated_at']));
+  expect(stable(state.draft[0], ['revision','encoded_state','projection'])).toEqual(stable(before.draft[0], ['revision','encoded_state','projection']));
+  expect(state.history.length).toBe(before.history.length + writes); expect(state.audit.length).toBe(before.audit.length + writes);
+  expect(state.history.slice(0, before.history.length)).toEqual(before.history); expect(state.audit.slice(0, before.audit.length)).toEqual(before.audit);
+  const added = state.history.slice(before.history.length);
+  for (const row of added) {
+    const audit = state.audit.find((audit: any) => audit.id === row.audit_event_id);
+    expect(row.actor_id).toBe(owner.userId); expect(audit).toMatchObject({ actor_id: owner.userId, operation: 'content.draft.edited', target_id: s.id });
+    expect(audit.summary.changes.guidePositions).toBe(1); expect(decodeDraft(new Uint8Array(row.encoded_state))).toEqual(row.projection);
+  }
+  expect(added.at(-1)?.projection).toEqual(expected);
+  for (const key of ['media', 'publications', 'links'] as const) expect(state[key]).toEqual(before[key]);
+  const identity = (row: any) => `${row.asset_id}:${row.reference_kind}:${row.reference_id}`;
+  expect(state.references.filter((row: any) => before.references.some((old: any) => identity(old) === identity(row)))).toEqual(before.references);
+  expect(state.references.filter((row: any) => !before.references.some((old: any) => identity(old) === identity(row))))
+    .toEqual(added.map((row: any) => ({ asset_id: s.asset, project_id: project, reference_id: row.id, reference_kind: 'history' })).sort((a: any, b: any) => a.reference_id.localeCompare(b.reference_id)));
+  expect(await readFile(s.original)).toEqual(s.bytes); expect(await readFile(s.thumbnail)).toEqual(s.thumbnailBytes);
+}
+async function coordinates(x: string, y: string) {
+  await browser('snapshot', '-i'); await browser('find', 'label', 'X position (%)', 'fill', x);
+  await browser('find', 'label', 'Y position (%)', 'fill', y);
+}
+async function selectedGuide(label: string) {
+  await browser('wait', '--fn', `!document.querySelector('[role=dialog]')&&document.activeElement?.id==='demo-selected-heading'`);
+  const value = await evaluate(`(() => {const node=document.activeElement,r=node.getBoundingClientRect(),footer=document.querySelector('.workspace-compact-bottom')?.getBoundingClientRect();return {name:node.textContent,rect:r.toJSON(),footer:footer?.height>0?footer.top:innerHeight,height:innerHeight}})()`);
+  await Bun.write(join(evidence, `${label}-selected.json`), JSON.stringify(value,null,2));
+  expect(value.name).toContain('Theme177 captured Screen'); expect(value.rect.top).toBeGreaterThanOrEqual(0); expect(value.rect.bottom).toBeLessThanOrEqual(Math.min(value.footer,value.height));
+}
+async function previewPoint(point: { x: number; y: number }, label: string) {
+  await browser('wait', '--fn', `document.querySelector('.demo-private-preview .demo-screen-image img')?.naturalWidth===800`);
+  await responsiveGeometry();
+  const value = await evaluate(`(() => {const root=document.querySelector('.demo-private-preview'),img=root.querySelector('.demo-screen-image img'),r=img.getBoundingClientRect(),p=root.querySelector('.demo-guide-target .demo-guide-point')||root.querySelector('.demo-guide-point'),pr=p.getBoundingClientRect();return {image:r.toJSON(),point:pr.toJSON(),left:p.style.left,top:p.style.top,note:root.querySelector('[aria-label="Text note body: Theme177 Note"]')?.textContent,overflow:document.documentElement.scrollWidth>innerWidth}})()`);
+  await Bun.write(join(evidence, `${label}-point.json`),JSON.stringify(value,null,2));
+  expect(value.left).toBe(`${point.x*100}%`); expect(value.top).toBe(`${point.y*100}%`);
+  // The point span is the source-relative anchor inside the larger hit target.
+  expect(Math.abs(value.point.left + value.point.width/2 - value.image.left - point.x*value.image.width)).toBeLessThan(2);
+  expect(Math.abs(value.point.top + value.point.height/2 - value.image.top - point.y*value.image.height)).toBeLessThan(2);
+  expect(value.note).toContain('Literal saved theme177 caption.'); expect(value.overflow).toBe(false);
+  await browser('screenshot',join(evidence,`${label}.png`),'--full');
+}
+
+native('six-theme Demo Guide point Apply Undo Redo remain usable at actual 200% browser zoom', async () => {
+  let peer: ReturnType<typeof pointPeer> | undefined, changedZoom = false, seed: Awaited<ReturnType<typeof savedDemo>> | undefined;
+  const appearances = [], transitions = [];
+  try {
+    const s = await savedDemo(177); seed = s;
+    const member = await fixture.signup('zoom177-peer');
+    // Isolated fixture membership setup; the Project grant and selection use real APIs.
+    await fixture.db`INSERT INTO organization_memberships(organization_id,user_id,role) VALUES(${org},${member.userId},'member')`;
+    expect((await request(`/api/projects/${project}/members`, { userId: member.userId })).status).toBe(200);
+    expect((await fixture.request('/api/organizations/select',member.client,{organizationId:org})).status).toBe(200);
+    const initial = await pin(s.id), original = decodeDraft(new Uint8Array(initial.draft[0].encoded_state));
+    const published = await request(`/api/contents/${s.id}/publication-operations/${crypto.randomUUID()}`, {generation:initial.draft[0].generation,revision:initial.draft[0].revision,draftDigest:createHash('sha256').update(JSON.stringify(original)).digest('hex')});
+    expect(published.status).toBe(200);
+    expect((await request(`/api/contents/${s.id}/link-operations/${crypto.randomUUID()}`,{publicationId:published.data.operation.publication.id,name:'Original point177',slug:'original-point177',expiresAt:null})).status).toBe(200);
+    peer=pointPeer(member.client,s.id,initial.draft[0].generation); await peer.ready(); const before=await pin(s.id);
+    const visits=await fixture.db`SELECT * FROM demo_link_visits WHERE content_id=${s.id}`, events=await fixture.db`SELECT * FROM demo_link_events WHERE content_id=${s.id}`;
+    const orgBefore=(await fixture.db`SELECT * FROM organizations WHERE id=${org}`)[0];
+    if(browserStarted)await browser('close');activeSession=zoomSession;zoomProfile=await mkdtemp('/tmp/ossie-demo-zoom177-profile-');
+    await browser('--profile',zoomProfile,'open',server.url.origin+'/__auth');zoomIdentities=await observeBrowserZoomProfile(zoomProfile,evidence,'zoom177');
+    await browser('set','viewport','1280','800');const route=`/projects/${project}?view=demos&contentId=${s.id}&contentEdit=1`;
+    await open(route);await browser('wait','--text','All changes saved');const baselineZoom=await measureBrowserZoom({browser,evaluate},evidence,'zoom177-baseline100',1280);
+    await setBrowserPageZoom({browser,evaluate},evidence,'zoom177',200);changedZoom=true;
+    const presets: AppearancePresetId[]=['midnight-signal','atelier','quiet-current','confetti','citrus-field','ossie-pop'];
+    for(const [index,preset] of presets.entries()) {
+      appearances.push(await appearance('internal',preset));await open(route);await browser('wait','--text','All changes saved');await fonts(preset,'internal');
+      const metrics=await measureBrowserZoom({browser,evaluate},evidence,`${preset}-zoom177-editor`,640);expect(metrics.outerHeight).toBe(baselineZoom.outerHeight);
+      await browser('wait','--fn',`document.querySelector('.demo-screen-image img')?.naturalWidth===800`);
+      const canonical=decodeDraft(new Uint8Array((await pin(s.id)).draft[0].encoded_state));if(canonical.kind!=='demo')throw Error('Expected Demo');
+      const guide=canonical.chapters.flatMap(chapter=>chapter.screens.flatMap(screen=>screen.overlays)).find(overlay=>overlay.id===s.guide);if(guide?.type!=='guide')throw Error('Expected captured Guide');
+      await nativeZoomAction(`Guide 1: ${guide.accessibleText}`,`${preset}-zoom177-guide`);await browser('wait','--text','X position (%)');
+      const themeBefore=await pin(s.id),prior=guidePoint(canonical,s.guide);
+      await coordinates('101','30');await nativeZoomAction('Apply position',`${preset}-zoom177-invalid-apply`,true);
+      const invalid=await evaluate(`(() => {const input=document.querySelector('[role=dialog] #demo-guide-x'),error=document.getElementById('demo-guide-x-error');return {active:document.activeElement===input,invalid:input.getAttribute('aria-invalid'),associated:input.getAttribute('aria-describedby')?.split(' ').includes(error?.id),error:error?.textContent,disabled:Array.from(document.querySelectorAll('[role=dialog] button')).find(b=>b.textContent.trim()==='Apply position').disabled}})()`);
+      await Bun.write(join(evidence,`${preset}-zoom177-invalid.json`),JSON.stringify(invalid,null,2));await browser('screenshot',join(evidence,`${preset}-zoom177-invalid.png`));
+      expect(invalid).toEqual({active:true,invalid:'true',associated:true,error:'Use a number from 0 to 100.',disabled:true});expect(await pin(s.id)).toEqual(themeBefore);expect(guidePoint(decodeDraft(Y.encodeStateAsUpdate(peer.doc)),s.guide)).toEqual(prior);
+      const literal={x:` ${35+index*3} `,y:` ${40+index*2} `},point={x:(35+index*3)/100,y:(40+index*2)/100};await coordinates(literal.x,literal.y);
+      await browser('press','Escape');await selectedGuide(`${preset}-zoom177-candidate-closed`);expect(await pin(s.id)).toEqual(themeBefore);
+      await nativeZoomAction('Edit details',`${preset}-zoom177-reopen`,true);await browser('wait','--text','X position (%)');
+      expect(await evaluate(`({x:document.querySelector('[role=dialog] #demo-guide-x').value,y:document.querySelector('[role=dialog] #demo-guide-y').value})`)).toEqual(literal);expect(await pin(s.id)).toEqual(themeBefore);
+      await nativeZoomAction('Apply position',`${preset}-zoom177-apply`,true);const applied=await savedPoint(s,before.draft[0].revision+index*3+1,point,peer);await assertPointTransition(s,before,applied,index*3+1,point);
+      await nativeZoomAction('Done editing',`${preset}-zoom177-done`,true);await selectedGuide(`${preset}-zoom177-applied`);
+      await nativeZoomAction('Undo',`${preset}-zoom177-undo`);const undone=await savedPoint(s,before.draft[0].revision+index*3+2,prior,peer);await assertPointTransition(s,before,undone,index*3+2,prior);
+      await nativeZoomAction('Redo',`${preset}-zoom177-redo`);const redone=await savedPoint(s,before.draft[0].revision+index*3+3,point,peer);await assertPointTransition(s,before,redone,index*3+3,point);transitions.push({preset,point,revision:redone.draft[0].revision});
+      await nativeZoomAction('Preview Demo',`${preset}-zoom177-preview`);await browser('wait','--text','Saved Draft preview');await measureBrowserZoom({browser,evaluate},evidence,`${preset}-zoom177-preview`,640);await previewPoint(point,`${preset}-zoom177-preview`);
+      await nativeZoomAction('Back to editor',`${preset}-zoom177-back`,true);await browser('wait','--text','All changes saved');expect(await pin(s.id)).toEqual(redone);
+      expect(await evaluate(`document.querySelector('#demo-selected-heading')?.textContent`)).toContain('Theme177 captured Screen');
+      const old=await request('/api/public/links/theme149-organization/theme149-project/original-point177');expect(old.status).toBe(200);expect(old.data.draft).toEqual(original);
+      expect(await fixture.db`SELECT * FROM demo_link_visits WHERE content_id=${s.id}`).toEqual(visits);expect(await fixture.db`SELECT * FROM demo_link_events WHERE content_id=${s.id}`).toEqual(events);
+    }
+    const organization=(await fixture.db`SELECT * FROM organizations WHERE id=${org}`)[0],keys=['internal_theme','internal_font_pair','internal_appearance_saved_at','internal_appearance_actor_id','internal_appearance_actor_name','appearance_revision'];
+    const unchanged=(row:Record<string,any>)=>Object.fromEntries(Object.entries(row).filter(([key])=>!keys.includes(key)));
+    expect(unchanged(organization)).toEqual(unchanged(orgBefore));expect(Number(organization.appearance_revision)).toBe(Number(orgBefore.appearance_revision)+6);
+    const audits=await fixture.db`SELECT * FROM audit_events WHERE target_id=${org} AND operation='organization.appearance.changed' ORDER BY id`;
+    for(const receipt of appearances)expect(audits.find((row:any)=>row.id===receipt.auditId)).toMatchObject({actor_id:owner.userId,organization_id:org});
+    await Bun.write(join(evidence,'proof177.json'),JSON.stringify({contentId:s.id,assetId:s.asset,baselineZoom,appearances,transitions,expectedAuthorTransitions:18,peer:peer.diagnostics(),scope:'Actual App/HTTP/SQL/Hocuspocus/Settings200%; synthetic seed screenshots; no public browser navigation, capture permissions, Crop, touch or IME'},null,2));
+  }catch(error){
+    if(seed)await Bun.write(join(evidence,'failure177-state.json'),JSON.stringify({current:await pin(seed.id),peer:peer?.diagnostics(),peerCanonical:peer?decodeDraft(Y.encodeStateAsUpdate(peer.doc)):null},null,2));
+    await Bun.write(join(evidence,'failure177-snapshot.txt'),await browser('snapshot','-i').catch(()=>'Unavailable'));await browser('screenshot',join(evidence,'failure177.png'),'--full').catch(()=>{});throw error;
+  }finally{peer?.close();if(changedZoom){await setBrowserPageZoom({browser,evaluate},evidence,'zoom177',100);await open('/?tab=projects');await measureBrowserZoom({browser,evaluate},evidence,'zoom177-restored100',1280);}}
+},600000);
