@@ -1,8 +1,8 @@
 # Ossie documentation
 
-These documents specify the **new Ossie product**. They do not inherit the older repository's architecture or skills. Most detailed flows are design targets; foundation, local accounts/Organization invitation entry, Project identity/membership/lifecycle, Organization member administration, invitation collections, manual Project Media Library, independent extension sign-in/destinations, server immediate persistence/new-content Finish, typed Document/Demo creation and saved Draft inspection, and authenticated live label editing are implemented. See [implemented behavior and verification](implementation-status.md). Do not describe a frame or specification as shipped behavior.
+These documents specify the **new Ossie product**. They do not inherit the older repository's architecture or skills. Accounts, Organizations, Projects, media, capture protocol, collaborative Document/Demo authoring, immutable Publications, public Links/embeds, analytics, Document exports and appearance settings are implemented with bounded verification. See [implemented behavior and verification](implementation-status.md) for current evidence and limitations. Slice entries below describe their checkpoint date; their older remaining-work lists are historical. A specification or Doop frame alone does not establish shipped behavior or release readiness.
 
-Latest local analytics implementation: [per-Link Document analytics](../plans/077-document-link-analytics.md), the [Project Document rollup](../plans/078-project-document-analytics.md), and the [per-Document summary](../plans/079-document-analytics-summary.md). Their plans record actual HTTP/browser/source evidence, owned fixture cleanup and verification limits. Document reporting now connects Project, selected Document and individual Link cohorts; Demo summaries/analytics/distribution, remaining authoring/appearance and verified deployment are still required. No deployed service or GitHub push is claimed.
+Analytics connects Project, selected Document/Demo and individual Link cohorts. Document reporting is recorded in plans077–079; [Demo Link reporting/distribution](../plans/082-demo-public-links.md) and [combined Project/Demo summaries](../plans/083-demo-summary-project-analytics.md) record their own HTTP/browser evidence and limitations. Current release verification remains separate. No deployed service or GitHub push is claimed.
 
 Start with the plain-language [Start here guide](start-here.md): purpose, user journeys, roles, data rules, feature-to-spec-to-Doop map, and an ordered build sequence. Then read the smallest governing specification for the feature you are building.
 
@@ -23,12 +23,14 @@ The [2026-10-03 authoring clarification](accepted-decisions-2026-10-03.md) resol
 
 The [2026-10-07 capture clarification](accepted-decisions-2026-10-07.md) resolves
 Demo insertion continuation and one guarded batch Undo action for the inserting
-author. Existing-Draft capture integration remains in [slice088](../plans/088-existing-draft-capture.md).
+author. Existing-Draft capture Start/Finish integration is implemented in
+[slice088](../plans/088-existing-draft-capture.md); installed-extension
+recording-to-Finish acceptance remains unverified under the recorded permission boundary.
 
 The 2026-10-01 record settles initial sharing, public access, retention, and collection privacy. A stale **Open** label in an older document does not reopen it; update that document before implementing the affected feature. No AI product features are in scope.
 
 
-The latest verified Demo increment is [slice066: private historical playback](../plans/066-demo-historical-playback.md). Its acceptance record distinguishes verified selected-state playback and recovery from remaining Overlay/Screen authoring and distribution work.
+The latest verified Demo checkpoint is [slice183: Crop editor and playback](../plans/183-demo-crop-editor-playback.md). Actual App Save/Clear, guarded Undo/Redo, recovery, proposal retirement, Guide correction through Publish and private reading pass. Valid cropped public playback has mounted iframe acceptance. The plan records exact setup, viewport and cleanup qualifications; broader application/release acceptance remains.
 
 
 ## Guide bubble appearance — slice062
