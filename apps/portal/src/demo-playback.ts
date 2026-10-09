@@ -1,4 +1,5 @@
 import { resolveDemoGuideDestination, type DemoDraft } from "@ossie/shared";
+import { intersectDemoCropRectangle } from "./demo-crop-presentation";
 export type DemoPlaybackState = {
   screenId: string | null;
   /** Actual journey, including the current Screen and repeated visits. */
@@ -54,8 +55,10 @@ export function transitionDemoPlayback(
     const next = screens[index + 1];
     return next ? advance(next.id) : fail("This is the last Screen. Skip does not complete the Demo.");
   }
-  if (!current.overlays.some(guide => guide.id === action.guideId && (guide.type === "guide" || guide.type === "cta")))
-    return fail("This Guide is unavailable on the current Screen.");
+  const target = current.overlays.find(overlay => overlay.id === action.guideId && (overlay.type === "guide" || overlay.type === "cta"));
+  if (!target) return fail("This Guide is unavailable on the current Screen.");
+  if (target.type === "cta" && !("cardKind" in current) && !intersectDemoCropRectangle(target.rect, current.crop))
+    return fail("This CTA is outside the current crop.");
   const route = resolveDemoGuideDestination(draft, action.guideId);
   if (route.status === "external") return { state, externalUrl: route.url! };
   if (route.status === "finish")

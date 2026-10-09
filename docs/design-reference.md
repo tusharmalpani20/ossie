@@ -1,5 +1,13 @@
 # Ossie Doop design reference
 
+Accepted Crop rectangle companions (slice183): desktop `Rn4TGIdjX3` and narrow
+`g8lreXNaZi` supplement the unchanged070 candidate/failure/stale frames. Root
+personally screenshot/HTML reviewed both. Identical1440×900 source and
+432/90/864/675 crop show partial CTA/Highlight clipping, excluded Text note,
+retained Guide warning, precise fields and explicit Apply versus Save wording.
+Narrow comparison/footer fit; remaining fields and retention copy are in the
+scroll body. These are static accepted-rule targets, not shipped App evidence.
+
 The [Ossie Doop canvas](http://localhost:4300/c/nfLcJbOMIl) contains static product designs. They are **visual references**, not implemented behavior or settled sharing policy. Read the canvas guideline `ossie-design-reference` before editing frames. Earlier explorations use the now-superseded restrained cream/text-wordmark direction; all 141 unindexed older frames are named in the [historical frame inventory](historical-doop-frames.md). The original purple octopus, six Organization themes, component atlas, and richer publication/analytics/extension flows are the current direction. The later screenshot-reviewed frames are indexed in [Doop screen-map additions](doop-screen-map.md); the [coverage ledger](design-coverage-ledger.md) separates current coverage from remaining product and implementation boundaries.
 
 The canvas spans a very large area. Open the [START HERE frame](http://localhost:4300/c/nfLcJbOMIl?frame=U0jPN1RCle) directly, then open **Layers** on the left, find a flow by name, select a frame, and press **Enter** to zoom to it. **Fit** tries to include hundreds of widely spaced frames at its 8% minimum and can land on empty space; it is not a reliable navigation control for this canvas. The direct start-frame link was visually verified in the live browser.

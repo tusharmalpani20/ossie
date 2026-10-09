@@ -1,6 +1,25 @@
 # Demo Crop editor and playback integration
 
-Status: preparation. Accepted behavior is not yet a verified App capability.
+Status: first local playback activation checkpoint verified. Complete Crop App
+integration and browser acceptance remain unfinished; the whole goal stays active.
+
+## First checkpoint evidence
+
+The playback reducer rejects wholly excluded and edge-only CTA actions before
+destination resolution. Partial CTAs retain their Screen/URL/Finish action;
+clearing the crop restores excluded actions without changing saved geometry.
+One pure source-relative intersection helper is available for later stage/player
+visibility filtering. The existing presentation components still need integration.
+
+Owner recorded intended focused RED (3pass/3fail/13 assertions) against the old
+reducer: excluded CTAs navigated, returned URLs or completed. Final focused GREEN
+passes19/174 across playback and intersection tests; independent read-only review
+and root source/log review pass. Required workspace12823 exits0, with existing
+chunk-size advisories only. Logs: `/tmp/ossie-demo-crop183-playback-red.log`,
+`/tmp/ossie-demo-crop183-first-green.log`, and
+`/tmp/ossie-demo-crop183-first-workspace.log`. No browser, SQL or migration was
+run for this checkpoint, and no Crop playback/Publish blanket guard was removed.
+The unrelated user31-line shared test remains preserved.
 
 ## Contract
 
@@ -22,8 +41,14 @@ published playback 7kLrK0qqke/V_P_Ui8sU0, preserving the original Ossie brand,
 responsive stacked inspector and readable narrow instructions. Existing Crop070
 candidate X9zYkaGAJ6/4WgEIKysP6, failure ecEeV34s7w/oyJIdwMGdn and stale
 uFEsYJo6vh/jIw3OisQcB were previously inspected. New accepted-rule companion
-frames are being prepared independently; root review is required before adopting
-their presentation. Governing product, authoring, distribution, architecture,
+frames Rn4TGIdjX3/g8lreXNaZi are now independently prepared and personally
+screenshot/HTML reviewed by root. Both preserve exact source1440×900,
+crop432/90/864/675 and original Overlay coordinates; CTA left/Highlight right
+clipping and excluded Note/Guide are visible. Desktop fits the full review;
+narrow fits both comparison cards and fixed footer, with precise fields/retention
+in its scroll body. Fit, spacing, hierarchy, contrast, alignment, realistic copy
+and original brand pass. These are static targets, not App verification.
+Governing product, authoring, distribution, architecture,
 theme, atlas, inventory and design-reference sections were read during preparation.
 
 Use an extracted editor Crop owner rather than growing DemoDraftEditor beyond

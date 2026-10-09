@@ -132,3 +132,46 @@ test("Highlight targets cannot activate navigation; Highlight-only Screens remai
   expect(transitionDemoPlayback(draft, start, { type: "skip" }).state.screenId).toBe("b");
   expect(transitionDemoPlayback(draft, start, { type: "chapter", chapterId: "two" }).state.screenId).toBe("c");
 });
+
+for (const destination of [
+  { type: "screen", screenId: "c" },
+  { type: "url", url: "https://example.com/cropped-cta" },
+  { type: "finish" },
+] as const) {
+  test(`Cropped CTA ${destination.type} rejects excluded and edge-only targets; Clear restores activation without repairing the snapshot`, () => {
+    const draft = fixture(), screen = requireScreenshot(draft.chapters[0]!.screens[0]!);
+    screen.crop = { x: .25, y: .25, width: .5, height: .5 };
+    for (const rect of [
+      { x: 0, y: 0, width: .1, height: .1 },
+      { x: 0, y: .4, width: .25, height: .1 },
+      { x: .75, y: .4, width: .1, height: .1 },
+      { x: .4, y: 0, width: .1, height: .25 },
+      { x: .4, y: .75, width: .1, height: .1 },
+    ]) {
+      screen.overlays = [{ id: "cropped-cta", type: "cta", title: "Retained action", accessibleText: "Retained action", rect, trigger: "click", enabled: true, destination, style: "primary" }];
+      const before = structuredClone(draft), start = beginDemoPlayback(draft).state;
+      const result = transitionDemoPlayback(draft, start, { type: "guide", guideId: "cropped-cta" });
+      expect(result.state).toBe(start); expect(result.error).toBeTruthy(); expect(result.externalUrl).toBeUndefined();
+      expect(draft).toEqual(before);
+      const cleared = structuredClone(draft); delete requireScreenshot(cleared.chapters[0]!.screens[0]!).crop;
+      const restored = transitionDemoPlayback(cleared, start, { type: "guide", guideId: "cropped-cta" });
+      expect(restored.error).toBeUndefined();
+      if (destination.type === "screen") expect(restored.state.screenId).toBe("c");
+      else if (destination.type === "url") expect(restored.externalUrl).toBe(destination.url);
+      else expect(restored.state.complete).toBe(true);
+      expect(draft).toEqual(before);
+    }
+  });
+  test(`Cropped CTA ${destination.type} with positive partial visibility retains its original action and rectangle`, () => {
+    const draft = fixture(), screen = requireScreenshot(draft.chapters[0]!.screens[0]!);
+    screen.crop = { x: .25, y: .25, width: .5, height: .5 };
+    screen.overlays = [{ id: "partial-cta", type: "cta", title: "Partial action", accessibleText: "Partial action", rect: { x: .2, y: .2, width: .1, height: .1 }, trigger: "click", enabled: true, destination, style: "primary" }];
+    const before = structuredClone(draft), start = beginDemoPlayback(draft).state;
+    const result = transitionDemoPlayback(draft, start, { type: "guide", guideId: "partial-cta" });
+    expect(result.error).toBeUndefined();
+    if (destination.type === "screen") expect(result.state).toEqual({ screenId: "c", visited: ["a", "c"], complete: false });
+    else if (destination.type === "url") expect(result).toEqual({ state: start, externalUrl: destination.url });
+    else expect(result.state).toEqual({ ...start, complete: true });
+    expect(draft).toEqual(before);
+  });
+}
