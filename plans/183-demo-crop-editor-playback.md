@@ -317,8 +317,9 @@ Independent reporting-only source review corrects an earlier suspected recovery
 gap: a matching successful GET Check resolves the original pending Save promise,
 so the matching owner naturally retires. No extra success-settlement code is needed.
 The distinct confirmed-absence path retains the old proposal with an error and can
-re-enable Save despite its instruction to review current values first. Fresh review
-for that branch and actual recovery acceptance remain the next checkpoint.
+re-enable Save despite its instruction to review current values first. The source fresh-review
+guard for that branch is now verified below; actual recovery acceptance remains
+the next checkpoint.
 
 ## Recovery review guard checkpoint in progress
 
@@ -345,7 +346,18 @@ the rendered conflict stays false. The actual live getter suite passes8/35.
 Logs: `/tmp/ossie-demo-crop183-recovery-owner-red.log`,
 `/tmp/ossie-demo-crop183-recovery-integration-red.log`,
 `/tmp/ossie-demo-crop183-recovery-live-getter.log`.
-Implementation, final checks and actual-App recovery acceptance are still pending.
+Source is committed in93632e15 (live status) and88245fbd (latched local recovery
+requirement and truthful controls). Final affected owner/actions/controller/
+consequences/common guards pass51/307 across5files, Portal59903 exits0, and required
+workspace50054 exits0 with all types/builds passing (existing chunk advisory).
+Logs: `/tmp/ossie-demo-crop183-recovery-focused.log`,
+`/tmp/ossie-demo-crop183-recovery-types.log`,
+`/tmp/ossie-demo-crop183-recovery-workspace.log`.
+These pure tests establish exact GET absence/no automatic POST/native-byte
+conservation at the composed controller/actions/owner boundary, including stale
+rendered conflict, failed refresh and replacement-owner protection. They are not
+actual-App recovery, PostgreSQL/audit, original-file Retry or retirement acceptance.
+Those bounded browser/server gates remain pending before public Crop work.
 
 ## Contract
 

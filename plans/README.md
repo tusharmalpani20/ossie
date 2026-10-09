@@ -944,3 +944,13 @@ actual cached-image Publication Fix and visible review cancellation. Required
 check61219 and exact cleanup/main72/latest072/lease0 pass; root inspected actual
 settled desktop/390/320 captures against Doop. Complete design, mixed Crop,
 installed capture and broader device/release acceptance remain; goal stays active.
+
+
+[Plan183](183-demo-crop-editor-playback.md) locally connects protected Demo Crop
+review, local proposals and explicit Save/Clear to guarded actor history. Actual
+desktop/narrow acceptance verifies six exact saved/inverse transitions with
+original media and earlier immutable rows conserved. Contained comparison frames
+match the inspected Doop layout direction. Confirmed-absence/conflict fresh-review
+guards pass focused composed source tests and the required workspace check.
+Actual-App recovery, cropped publication/public reading, wider devices/themes and
+the complete application/release gates remain required; the whole goal continues.
