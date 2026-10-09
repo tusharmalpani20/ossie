@@ -1,6 +1,6 @@
 # Project creation owner lifetime
 
-Status: fixture prepared and source reviewed; production fix and native runtime
+Status: intended native product RED reproduced; production fix and final native
 verification remain.181 is verified; all owned runtime resources are closed.
 
 The separately selectable actual-App case now holds real201/422 responses after
@@ -37,6 +37,18 @@ and exact profile/storage absence. Production code and built App are unchanged.
 Reuse the checked App build for the corrected native RED; run required workspace
 check after the final production fix rather than rebuild unchanged App artifacts
 for browser-only instrumentation. The intended lifetime RED remains pending.
+
+Corrected native13115 exits1/47 assertions with the intended product failure.
+The original POST commits exactly one declared Project/Owner/Audit/receipt and is
+held at delivered0. Native Back retires the form to `/?tab=home` with Refresh
+overview focused. Releasing that real201 navigates to its Project route and loses
+the current focus. Root personally reviews both renders and before/after JSON in
+`/tmp/ossie-collection168-evidence-ilFBXS`. This supersedes the preceding pending
+RED statements, not the still-unrun422/narrow/Check paths. Positive15 browser
+identities retire to none; owner and root independent observers verify main72/
+latest072, leases0, collection schemas0 and exact profile/storage absence. The
+minimal shared form lifetime correction is released for source review; no
+production fix or final GREEN is claimed at this checkpoint.
 
 ## Purpose and contract
 
