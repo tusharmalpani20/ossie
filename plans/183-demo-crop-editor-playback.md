@@ -181,6 +181,22 @@ files stay below1,000 lines through meaningful responsibility extraction. Each n
 run uses disposable synthetic data and positively observed owned runtime identities,
 followed by owner and independent root cleanup observations.
 
+## Public readiness follow-up identified by source review
+
+Root and reporting-only review find that `demoNavigation` currently counts all
+retained CTA routes toward a reachable Finish, while playback rejects wholly
+cropped-out and edge-only CTA actions. This is a source-supported gap, not native
+verification. Before removing the publication Crop guards, make playable CTA
+visibility affect reachability while preserving validation of every retained
+destination, including broken routes on unreachable overlays. Use the existing
+`no-reachable-finish` issue; do not add a rectangle-only Publish failure.
+
+Bounded cases must cover a hidden or edge-only sole Finish, a partially visible
+Finish, a hidden route to the only Finish Screen, a separate visible route that
+still completes, and an excluded CTA whose broken destination remains named at
+its exact repair location. Assert unchanged crop, rectangles and destinations.
+This follow-up is unimplemented and unverified; current server guards remain.
+
 ## Contract
 
 Connect the existing protected Crop review, semantic Save/Clear operation and
