@@ -1,6 +1,6 @@
 # Actual browser zoom capability and acceptance
 
-Status: capability investigation in progress; no acceptance claim yet.
+Status: actual browser zoom capability verified; application acceptance in progress.
 
 The screen inventory requires usable flows at actual 200% browser zoom.
 Earlier CSS viewport and retina checks do not prove this, and the earlier
@@ -36,6 +36,12 @@ Owned Chrome152 Settings Page zoom selection200% is measured in
 at100% becomes640×400 at200%, DPR1 becomes2 and visualViewport.scale stays1.
 Root inspected both metric receipts and Settings screenshot. Capability uses
 synthetic loopback content; it is not application acceptance.
+Settings accessibility snapshot independently reports selected200%; the rendered
+probe keeps a100×44CSSpx button while doubling its physical rendering. Probe
+79114 exits0; cleanup.json reports exact probe156184 retirement, no owned
+processes, private profile absence and closed loopback41937. Root independently
+checked the receipt and absence of probe156184, Chromium156217 and exact profile
+with a host-scoped read. No application or SQL was used in this capability proof.
 
 Extend the existing organization collection fixture with a separate fourth
 opt-in native journey, preserving its three existing cases. Read product Project
