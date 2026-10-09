@@ -94,3 +94,27 @@ Root reviewed the read-only observer source and receipt: main72/latest072,
 zero leases and matching schemas, exact storage absent. Owner profilelPKqO2
 retires15 positive identities to remaining[] and is physically absent. Runtime
 is closed; a further source-reviewed diagnostic run is required.
+
+## Diagnostic outcome and fixture corrections
+
+Diagnostic35578 exits1 after452 assertions/15.36s. The desktop preparation now
+passes with one ArrowDown: actual scrollable ASIDE scrollTop458→467 moves the
+button bottom800.09375→791.09375 while window scrollY stays22. This supports
+checking native scrolling settlement before taking the final geometry snapshot;
+it does not justify tolerance or additional keys.
+
+The Midnight390 title receipt/render in
+`/tmp/ossie-demo-theme149-evidence-fDz5ri` has no character/Close overlap or8px
+gap failure. The test expectation incorrectly omitted the literal `Guide: ` prefix
+added by draft-editor-fields groups; root's earlier source review missed that
+formatting. Correct the expected title to the known prefix plus pinned canonical
+Guide title, independently of DOM text. Finally also measured100% at the retained
+780px physical narrow viewport and masked the earlier mismatch. Restore physical
+1280×800 before measuring100%, retaining both errors if restoration fails.
+Neither failure is the intended179 title RED; production remains unchanged.
+
+Root reviewed the exact read-only diagnostic cleanup observer and receipt:
+main72/latest072, leases0, schemas0 and storagek2Yn0t absent. Owner reports the
+owned profile retired to remaining[] and absent. Corrected Portal typecheck85664
+exits0. A bounded read-only native scroll settlement check is being source-reviewed
+before the next attempt; strict44px/full-bounds/five-hit assertions remain.
