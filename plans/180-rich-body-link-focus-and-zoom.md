@@ -37,6 +37,10 @@ and178/179 cases unchanged. Seed one valid Note and immutable Publication/Link;
 identify the literal native body and its fragment/paragraph ownership before
 interacting. Use native browser focus/keys to select existing text and open Link,
 without DOM selection/editor mutation that supplies the result under test.
+Read-confirm selection anchor/focus inside the intended Note contenteditable and
+exact selected prose. Pin before editor mount and prove readiness itself creates
+no writes. Scope input/actions to the active nested Add a link dialog, separately
+from its still-mounted inspector.
 
 First check ordinary1280×800 invalid URL Apply: record active input, exact retained
 string, associated error, full label/input/error geometry and native action context
@@ -45,6 +49,10 @@ focus defect is confirmed, fix only DocumentBodyEditor's invalid-submit ownershi
 after source/RED review. Retained invalid flags must not steal focus during later
 correction or unrelated renders; repeated invalid submission still needs focus.
 Opening/cancelling an unapplied Link proposal must not save body changes.
+Repeated same-error rejection can bail out of React rendering; a ref consumed only
+after setError is insufficient. Any confirmed correction must explicitly guarantee
+one commit per rejected Apply, fence current body/open/enabled state and retire
+requests on close/disposal, without changing shared Input or URL grammar.
 
 Then verify all six actual themes at measured640×400CSS/DPR2/scale1, unchanged
 physical bounds and Settings200%. Native toolbar/selection, invalid proposal,
@@ -58,6 +66,8 @@ return must retain the saved state. The nested Link dialog and containing inspec
 remain separately scoped. Assert actual44px targets, full relevant label/error and
 title clearance, keyboard reachability and no essential horizontal overflow;
 do not weaken bounds to obtain a pass.
+Preview must show the actual safe anchor href and selected label, not only caption
+text. Await actual saved grouping/peer convergence before assuming three deltas.
 
 ## Verification and ownership
 
