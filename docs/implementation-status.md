@@ -1,5 +1,14 @@
 # Implemented behavior
 
+[Slice181](../plans/181-protected-demo-crop-review.md) verifies actual-hook Crop
+review with protected originals1/509, correcting narrow focused-action clearance
+in `18ca9b0a`. Local candidates/history/validation/Cancel, genuine initial image
+failure/Retry and held-review disposal preserve SQL/peer/native/media/immutable
+state. Existing43/1,535 regressions, required check30805 and independent exact
+cleanup pass; root reviews actual renders and receipts. Failure viewport1280×577
+and narrow painted-result limits are qualified. App Crop Save/player/Publish,
+rectangle policy, installed capture and broader application/release gates remain.
+
 [Slice180](../plans/180-rich-body-link-focus-and-zoom.md) corrects rich-body Link
 validation focus in `0588dbee`. Actual desktop acceptance1/156 verifies repeated
 rejection, full visible error/address, correction focus and Cancel return without

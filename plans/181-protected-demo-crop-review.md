@@ -1,7 +1,8 @@
 # Protected-source Demo Crop review
 
-Status: protected-review fixture prepared; native acceptance pending.180 is
-verified; no181 browser/database fixture has run yet.
+Status: verified bounded protected-review integration. Actual native run55456
+passes1 test/509 assertions on frozen857c7502 source and check30805 assets. The
+full application and Crop Save/player/Publish remain unfinished.
 
 Root and independent review accepted the actual-hook harness and isolated native
 fixture. Existing Crop regressions43/1,535 and final Portal typecheck pass; required
@@ -16,18 +17,43 @@ matching the production editor; actual review still owns fresh native reads. Bot
 failed fixtures retired their15 owned browser identities and exact profiles/storage/
 schemas. Independent read-only observers confirm main72/latest072, leases0 and no
 Crop schemas. Corrected-source typecheck and required check54778 pass; native
-acceptance remains pending. This is a fixture correction, not a product regression.
+acceptance was pending at that checkpoint. This is a fixture correction, not a product regression.
 
 Corrected native execution reproduced a narrow focused-action defect: Update
 candidate's bottom edge was covered by the fixed footer (run57717,264 assertions).
 The owning scroll area now has8px native scroll padding (`18ca9b0a`); required
 check59386 passes. The unchanged strict rerun95848 verifies both-width candidate,
 local history, full validation-field exposure and Cancel with conserved saved data.
-Root inspected actual renders and five-point action hits. That entire case still
-fails (0 pass/1 fail,357 assertions): the later image-failure heading never appeared
-after prior healthy image loads. The fixture will exercise refusal on its genuine
-first image load and retain request diagnostics; no edited-candidate outage is
+Root inspected actual renders and five-point action hits. That entire rerun
+failed (0 pass/1 fail,357 assertions): the later image-failure heading never appeared
+after prior healthy image loads. The final fixture exercises refusal on its genuine
+first image load and retains request diagnostics; no edited-candidate outage is
 claimed. Exact owned cleanup and independent main72/lease0/schema0 checks pass.
+
+Final acceptance proves one controlled original503 followed by real same-asset200
+Retry with the initial full-image candidate retained. Healthy1280×800/390×844
+reviews verify literal30/10/60/75 projection, retained original Guide20/30 warning,
+local Undo/Redo, full invalid101 field/error exposure and Cancel. Every checkpoint
+conserves SQL Draft/History/Audit/media/Publication/Link/analytics and original/
+thumbnail bytes, with connected/synced peer and sampled Screen/map/order identity.
+No Crop POST or unexpected Apply occurs. Held authoritative GET disposal rejects
+the actual review promise with “The Draft room closed.” before the host guard;
+fresh authorized reopening succeeds. Root and independent reviewer inspected
+actual receipts; root inspected candidate-top, validation and failure/Retry renders.
+
+Evidence: `/tmp/ossie-demo-crop181-evidence-88dfqq/proof181.json`; native log
+`/tmp/ossie-demo-crop181-final-mounted.log`. The failure/Retry viewport is actual
+1280×577, not the later healthy desktop size. Narrow result loading/projection is
+DOM-verified; no separate full painted result capture is claimed. This controlled
+host does not prove App authentication removal/routing, generation retirement,
+Crop Save/player/Publish, touch, all themes or200% zoom. Known4003 closes accompany
+controlled retirement and teardown; no zero-console-error claim is made.
+
+All15 positive PID/start identities retire to remaining[]; exact profilebIyKxd,
+storage9Sh0Fz and schema2264448a are removed. Owner and independent root read-only
+observers confirm main72/latest072, leases0, Crop schemas0 and storage absence.
+Final typecheck, existing43/1,535 regressions and required check30805 pass; no
+code changed after that check. All checkpoints remain local.
 
 Demo Crop remains the principal unfinished feature. The existing review Dialog and
 read-only controller are implemented, but the saved App entry, coherent mixed

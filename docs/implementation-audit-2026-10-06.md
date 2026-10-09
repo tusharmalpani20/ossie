@@ -6,11 +6,11 @@ through commit `08eb870`, with Note acceptance updated through `5ecf6c5`. Plans 
 Older “scaffold”, “source only” and “still required” paragraphs sometimes describe
 historical checkpoints. No overall percentage is substantiated by this audit.
 
-Current full-goal gate check after180, before181 runtime acceptance:
+Current full-goal gate check after181 bounded runtime acceptance:
 
 | Gate | Verified progress | Still required |
 | --- | --- | --- |
-| Demo Crop | Server operations/inverses and client preparation exist; Guide-point retention is settled. | Coherent mounted editor Save, cropped stage/player and Publish integration; resolve the pending rectangular-Overlay rule.181 prepares protected-image review only. |
+| Demo Crop | Server operations/inverses and client preparation exist; Guide-point retention is settled.181 verifies real protected-image review/Retry/Cancel and controlled disposal, with a native focus-clearance correction. | Coherent mounted editor Save, cropped stage/player and Publish integration; resolve the pending rectangular-Overlay rule.181 does not mount that App path. |
 | Installed capture | Server, worker and mounted-component capture/recovery/Finish paths have bounded evidence. | Actual installed browser permission/acquisition and restart-to-Finish composition. Controlled adapters do not establish it. |
 | Design and accessibility | Recent176–180 verify bounded Document source, Demo Guide and rich-body Link editing across all six themes at actual200% zoom. | Remaining application states, contrast, keyboard/device and accessibility coverage against Doop. These journeys do not prove every surface. |
 | Supported release | Fresh locked installation/local HTTPS invitation entry and bounded startup/restore checks pass. | Remaining supported operator/release and export-capacity checks. Main72 and the fresh isolated73-migration fixture are separate deployment evidence; neither is a failed migration claim. |
@@ -18,6 +18,14 @@ Current full-goal gate check after180, before181 runtime acceptance:
 This gate summary supersedes older pending statements for those verified paths.
 Small checkpoints remain local under the recorded remote-write boundary; no
 deployment or whole-application completion is claimed.
+
+181 actual1/509, existing43/1,535 and required check30805 pass with unchanged
+durable source/media/immutable rows, live peer and independent exact cleanup
+(main72/latest072/leases0/schemas0). Root and independent review inspect receipts;
+root checks actual renders. Default1280×577 failure/Retry and healthy1280×800/
+390×844 are distinct; full narrow painted result, App auth routing/generation,
+Save/player/Publish, touch/all-theme/200% remain outside this proof. See181 for
+earlier qualified fixture failures and the unchanged full-goal limits.
 
 180 adds a verified desktop rich-body Link focus correction (`0588dbee`): first
 and repeated invalid Apply return focus to the retained address after the error

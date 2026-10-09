@@ -1,5 +1,13 @@
 # Plans
 
+[Plan181](181-protected-demo-crop-review.md) verifies real-hook protected-image
+Crop review1/509 and fixes native focus clearance in `18ca9b0a`. Both-width local
+candidate/history/validation/Cancel, true first-load refusal/Retry and controlled
+held-review disposal conserve durable data and original pixels. Existing43/1,535,
+required check and independent exact cleanup pass. Root reviews actual renders;
+the plan qualifies failure viewport and narrow painted-result coverage. This is
+review integration, not App Crop Save/player/Publish. Full-goal gates remain.
+
 [Plan180](180-rich-body-link-focus-and-zoom.md) corrects invalid rich-body Link
 focus in `0588dbee`, with desktop1/156, body-binding4/56, required check and exact
 cleanup verified. Repeated rejection and correction/Cancel focus preserve saved
