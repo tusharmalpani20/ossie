@@ -1,5 +1,12 @@
 # Plans
 
+[Plan166](166-fresh-source-dependency-install.md) verifies fresh source copying,
+empty-cache frozen installation of206 packages, native Sharp pixels and both
+application builds on Linux x64/Bun1.4.0. Root rechecks all1,051 source digests;
+final required check61496 and exact process/root cleanup pass. This closes158's
+dependency-install gap; startup/TLS, native extension and supported release remain
+separate. No new product feature or dependency was added.
+
 [Plan165](165-cropped-guide-repair-journey.md) extends real cropped-Guide repair
 through320px Apply and same-mounted1280px actor Undo/Redo, with exact canonical/
 crop/source conservation and durable History/Audit/media claims. Native1/97,

@@ -1,5 +1,13 @@
 # Implemented behavior
 
+[Slice166](../plans/166-fresh-source-dependency-install.md) verifies a fresh
+Linux x64/Bun1.4.0 source install/build with an empty private cache and206 locked
+packages, native Sharp pixel checks, four copied workspace typechecks and both
+builds. Font/data notices and generated assets are checked; source digests remain
+unchanged. Final original required check61496 passes and exact cleanup is verified.
+This closes the copied-dependency gap excluded by158; it adds no application
+feature, startup/TLS/native-extension or supported-release claim.
+
 [Slice165](../plans/165-cropped-guide-repair-journey.md) verifies the composed
 cropped-Guide repair through actual320px Apply and same-mounted1280px actor
 Undo/Redo. Exact point/crop/source conservation, three saved revisions with

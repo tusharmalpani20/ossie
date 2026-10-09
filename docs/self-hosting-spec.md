@@ -94,6 +94,17 @@ PDF additionally requires an operator-installed Chromium executable, selected by
 
 ## First start and upgrades
 
+[Plan166](../plans/166-fresh-source-dependency-install.md) independently verifies
+fresh dependency installation and build on Linux x64/Bun1.4.0: an allowlisted
+source copy with no dependencies/prebuilds and an empty private cache installs206
+locked packages, using frozen lockfile and ignored lifecycle scripts. Native Sharp
+pixels, all four typechecks, both builds and generated fonts/notices/assets pass.
+Original source/lock bytes stay unchanged; owned processes/files are removed.
+This current-host test requires absent global package config and a minimal child
+environment. It is not a general operator configuration recipe, clean OS proof,
+startup/TLS/native-extension check or supported self-hosted release. The separate
+158 startup proof below still uses provisioned dependencies.
+
 [Plan158](../plans/158-relocated-source-installation.md) verifies an explicit copied
 source workspace and provisioned dependencies on the current Linux/Bun machine.
 Its copied root entry starts against an empty dedicated PostgreSQL database,
