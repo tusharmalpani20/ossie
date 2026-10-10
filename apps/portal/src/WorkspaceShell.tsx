@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogFooter } f
 import type { Session } from './api';
 import { Brand } from './Entry';
 import { beforeNavigateEvent, navigate } from './navigation';
+import { WorkspaceOrganizationSwitcher } from './WorkspaceOrganizationSwitcher';
 
 type ShellProps = {
   user: NonNullable<Session['user']>;
@@ -136,10 +137,8 @@ function WorkspaceMenu({ user, organization, organizations, tab, projectId, pend
   const finalFocus = () => trigger.current?.isConnected && !trigger.current.disabled && trigger.current.getClientRects().length
     ? trigger.current : headerMenu.current;
   return <>
-    <Button variant="outline" className="workspace-current-organization" disabled={pending || inProjectSettings}
-      aria-label={`Choose Organization: ${organization?.name ?? 'no selection'}`} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? 'workspace-menu' : undefined} onClick={show}>
-      <span>{organization?.name ?? 'Choose Organization'}</span><ChevronDown aria-hidden="true" />
-    </Button>
+    <WorkspaceOrganizationSwitcher organization={organization} organizations={organizations} pending={pending} inProjectSettings={inProjectSettings}
+      query={query} onQueryChange={onQueryChange} onSelectOrganization={onSelectOrganization} onCreateOrganization={onCreateOrganization} />
     <Button ref={headerMenu} variant="outline" className="workspace-menu-trigger" aria-label={`Open account and workspace menu for ${user.name}`} title={user.name} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? 'workspace-menu' : undefined} onClick={show}>
       <span aria-hidden="true">{user.name.trim().split(/\s+/).map(part => [...part][0]).slice(0, 2).join('').toUpperCase() || '?'}</span>
     </Button>

@@ -1063,3 +1063,7 @@ existing guarded dialog.
 [Slice199: saved appearance cards](199-saved-appearance-cards.md)
 shows separate saved internal and published appearance cards with theme colors
 and font pairs.
+
+[Slice200: direct Organization dropdown](200-organization-switcher-dropdown.md)
+separates the Organization list from the account control while retaining guarded
+session transitions.

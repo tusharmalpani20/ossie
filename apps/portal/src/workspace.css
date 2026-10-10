@@ -219,6 +219,12 @@
 .workspace-menu-account span { font-size: 12px; color: var(--muted-ink); }
 .workspace-menu-account strong { overflow-wrap: anywhere; }
 .workspace-menu-notice { padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--secondary-background); font-size: 13px; line-height: 1.5; }
+.workspace-organization-dropdown { width: 320px; }
+.workspace-dropdown-organization { display: grid; gap: 3px; min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.workspace-dropdown-organization small { font-size: 12px; }
+.workspace-dropdown-search { padding: 8px 12px; }
+.workspace-dropdown-search label { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 700; }
+.workspace-dropdown-empty { padding: 12px; font-size: 13px; }
 @media (max-width: 850px) {
   .workspace-compact .workspace-compact-header { min-height: 56px; padding: 6px 12px; gap: 8px; }
   .workspace-compact-header .entry-brand { font-size: 20px; gap: 8px; margin-right: 0; flex-shrink: 0; }
