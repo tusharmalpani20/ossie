@@ -1031,3 +1031,11 @@ live; API health/readiness and actual Portal entry pass, anonymous signup/signin
 renders are inspected desktop/narrow. QA browser closed; app deliberately left
 available. Manual checklist distinguishes installed Chrome/PDF capacity/remote
 delivery boundaries; full-goal completion is not claimed.
+
+[Slice192: clean manual E2E setup](192-clean-manual-e2e-setup.md) creates a distinct
+empty local database/nonprivileged role and private media/config, preserving all
+existing main tables/media. Frozen install and required build pass; all73
+migrations, empty initial account state, readiness/discovery and anonymous
+desktop/narrow renders pass. One built server is deliberately live for the
+requested manual pass. The21-check [manual recipe](../docs/manual-e2e-checklist.md)
+records roles, expected outcomes, native Chrome/restart and start/stop boundaries.
