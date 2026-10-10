@@ -37,7 +37,7 @@ const invitations: NavigationItem = { tab: 'invitations', label: 'Invitations', 
 
 function NavigationButton({ item, tab, projectId }: { item: NavigationItem; tab: string; projectId?: string }) {
   const Icon = item.icon;
-  return <Button variant="ghost" className="workspace-nav-button" aria-label={item.label} title={item.label} aria-current={!projectId && tab === item.tab ? 'page' : undefined}
+  return <Button variant="ghost" className="workspace-nav-button" aria-label={item.label} aria-current={!projectId && tab === item.tab ? 'page' : undefined}
     onClick={() => navigate(`/?tab=${item.tab}`)}>
     <Icon aria-hidden="true" /><span className="workspace-nav-label">{item.label}</span>
   </Button>;

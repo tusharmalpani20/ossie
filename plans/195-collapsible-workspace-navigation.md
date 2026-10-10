@@ -33,3 +33,13 @@ Normal viewport restored and the clean E2E server deliberately remains live.
 No test accounts/data or theme preferences were changed. Other themes,
 Project-editor remount behavior and complete application acceptance were not
 independently browser-tested in this bounded visual change.
+
+Follow-up: user requested immediate themed icon labels. The existing navigation
+label now appears beside collapsed icons on hover or visible keyboard focus;
+expanded/mobile labels remain in normal flow. Native title removed to prevent
+an additional delayed duplicate. No new general-purpose primitive is introduced.
+Required check passes. Actual authenticated temporary IAB tab confirms Overview
+on Tab focus and mouse hover, with other icon labels hidden. Screenshot reviewed;
+DOM reports hovered label display:block. Temporary tab closed. The original IAB
+error document could not be refreshed through its URL policy after downtime;
+server HTTP200 and the new authenticated tab verify recovery independently.

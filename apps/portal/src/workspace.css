@@ -280,3 +280,23 @@
   .workspace-compact-header .entry-brand { font-size: 0; gap: 0; }
   .workspace-compact-header .workspace-current-organization { max-width: none; }
 }
+
+/* The existing label doubles as a supplemental visual tooltip in the icon rail.
+   The button's accessible name remains available without hover. */
+.workspace-rail-collapsed .workspace-compact-rail .workspace-nav-button { position: relative; }
+.workspace-rail-collapsed .workspace-compact-rail .workspace-nav-button:is(:hover, :focus-visible) .workspace-nav-label {
+  display: block;
+  position: absolute;
+  left: calc(100% + 12px);
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 40;
+  padding: 8px 12px;
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--foreground);
+  box-shadow: var(--shadow);
+  white-space: nowrap;
+  pointer-events: none;
+}
