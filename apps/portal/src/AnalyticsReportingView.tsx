@@ -80,9 +80,9 @@ export function AnalyticsReportingView<Q extends Query, R extends Receipt>(props
     const controller = props.adapter.create(props.projectId, props.contentId,
       () => { if (mounted) setView({ ...controller.view }); }, () => { if (mounted) callbacks.current.onAccessLost(); });
     runtime.current = controller; setViewScope(scopeKey); focusPageResults.current = false;
-    // A deep Link drilldown or tall Project page must not leave the new view
-    // scrolled past its heading, or keyboard focus on the removed control.
-    section.current?.scrollIntoView({ block: 'start' });
+    // Content drilldowns reveal their heading; sidebar navigation preserves the
+    // workspace position rather than scrolling the page past the app header.
+    if (!neutralProject) section.current?.scrollIntoView({ block: 'start' });
     heading.current?.focus({ preventScroll: true });
     setFrom(initial.from); setTo(initial.to); setStatus(initial.status); setKind(initial.kind ?? 'all'); setDateError('');
     void controller.load(initial);
@@ -96,7 +96,7 @@ export function AnalyticsReportingView<Q extends Query, R extends Receipt>(props
       window.removeEventListener('focus', refresh); window.removeEventListener('online', refresh); document.removeEventListener('visibilitychange', refresh);
       if (runtime.current === controller) runtime.current = null;
     };
-  }, [props.projectId, props.contentId, props.adapter]);
+  }, [props.projectId, props.contentId, props.adapter, neutralProject]);
 
   useEffect(() => {
     previousInitialKey.current=initialKey;
