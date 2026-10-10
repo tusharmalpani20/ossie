@@ -663,9 +663,6 @@ export function ProjectSettings({
           </Field>
           {canEdit && (
             <div className="project-settings-actions">
-              <Button type="submit" disabled={!dirty || blocked || slugOpen}>
-                {pending ? "Saving…" : "Save changes"}
-              </Button>
               <Button
                 type="button"
                 variant="neutral"
@@ -678,6 +675,9 @@ export function ProjectSettings({
                 }}
               >
                 Cancel changes
+              </Button>
+              <Button type="submit" disabled={!dirty || blocked || slugOpen}>
+                {pending ? "Saving…" : "Save changes"}
               </Button>
             </div>
           )}
@@ -772,9 +772,8 @@ export function ProjectSettings({
         >
           <DialogTitle>Change Project URL slug?</DialogTitle>
           <DialogDescription>
-            Change the URL segment for {current.name}. Existing bookmarks may
-            stop working. Project name, ownership, and content stay the same.
-            Review the new slug before confirming.
+            This slug will be used for new shared links. Existing shared links
+            keep their URLs.
           </DialogDescription>
           {recovery}
           <form onSubmit={saveSlug} noValidate>
