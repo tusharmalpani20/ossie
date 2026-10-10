@@ -1,8 +1,7 @@
 .organization-appearance { max-width: 1160px; min-width: 0; }
 .organization-appearance h1 { font-family: var(--font-display); font-size: clamp(1.6rem, 3vw, 2.2rem); margin: 0; }
 .organization-appearance h2 { font-family: var(--font-display); font-size: 1.1rem; margin: 0; }
-.appearance-intro, .appearance-current-summary { color: var(--muted-ink); margin: .55rem 0 1.25rem; }
-.appearance-current-summary { font-size: .9rem; }
+.appearance-intro { color: var(--muted-ink); margin: .55rem 0 1.25rem; }
 .appearance-scope-tabs { margin-bottom: 1rem; }
 .appearance-layout { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
 .appearance-picker, .appearance-preview-column { min-width: 0; }
@@ -59,14 +58,16 @@
 .appearance-footer-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
 .appearance-loading-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
 .appearance-skeleton { min-height: 140px; background: var(--secondary-background); border: 1px solid var(--border); border-radius: var(--radius); }
-.appearance-member-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1rem; }
-.appearance-member-summary article { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; }
+.appearance-current-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1.25rem; }
+.appearance-current-card { min-width: 0; min-height: 0; background: var(--background); color: var(--foreground); border: var(--border-width) solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 1rem; }
+.appearance-current-card p { margin: .2rem 0 0; overflow-wrap: anywhere; }
+.appearance-current-theme { font-family: var(--font-display); font-size: 1.3rem; }
 @media (max-width: 900px) { .appearance-layout { grid-template-columns: 1fr; } }
 @media (max-width: 540px) {
   .appearance-card { min-height: 104px; padding: .6rem; }
   .appearance-card-sample { display: none; }
   .appearance-card-mood { font-size: .68rem; }
-  .appearance-member-summary { grid-template-columns: 1fr; }
+  .appearance-current-cards { grid-template-columns: 1fr; }
   .appearance-footer { position: sticky; bottom: 0; padding-bottom: .6rem; z-index: 5; }
   .appearance-footer-actions { width: 100%; }
   .appearance-footer-actions > button { flex: 1; }

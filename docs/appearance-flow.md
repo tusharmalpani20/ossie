@@ -13,7 +13,7 @@ Status: **design target, not shipped behavior**. Read with [themes.md](themes.md
 
 ## Admin page anatomy
 
-1. Header identifies the Organization, `Organization settings / Appearance`, and the Admin role. Show the **saved internal choice** and **saved publication choice** separately from their staged previews. Never label an unsaved selection as active.
+1. Header identifies the Organization, `Organization settings / Appearance`, and the Admin role. Show the **saved internal choice** and **saved publication choice** separately from their staged previews. Never label an unsaved selection as active. The current implementation shows two read-only cards with scope, preset, color chips, display/body font names and saved metadata; both Admin and Member views use the same cards.
 2. Show six named preset cards in a consistent order. Each card includes mood, representative heading, Button, field or content surface, meaningful color chips, and a small separate theme-aware SVG illustration. The original purple octopus remains the Ossie mark in every preview; it is not the empty-state illustration.
 3. The chosen card has both a visible border/mark and text such as `Preview`; the saved card has a separate `Current` label. Keyboard focus has its own ring. A card can be selected with pointer, Enter, or Space. Arrow navigation is appropriate if implemented as a radio group; do not mix incompatible keyboard models.
 4. Each scope has a labeled Select containing the six approved **font pairs**, with a check on its selected pair and a sample line in each option. Selecting a pair stages it locally and updates that scope's preview. An incompatible or unloaded pair cannot be saved.

@@ -18,8 +18,12 @@ type Props = { organization: Organization; actorId: string; onBack: () => void; 
 const same = (a: AppearanceChoice, b: AppearanceChoice) => a.preset === b.preset && a.fontPair === b.fontPair;
 const scopeName = (scope: Scope) => scope === 'internal' ? 'Internal' : 'Publication';
 function SavedChoice({ scope, choice }: { scope: Scope; choice: SavedAppearanceChoice }) {
-  return <article><h2>{scopeName(scope)} · {appearancePresets[choice.preset].label}</h2>
-    <p>{appearanceFontPairs[choice.fontPair].label}</p>
+  const fonts = appearanceFontPairs[choice.fontPair];
+  return <article className="appearance-card appearance-current-card" data-ossie-theme={choice.preset} data-ossie-font-pair={choice.fontPair}>
+    <div className="appearance-card-heading"><h2>{scope === 'internal' ? 'Internal appearance' : 'Published appearance'}</h2><span className="appearance-card-state">✓ Current</span></div>
+    <strong className="appearance-current-theme">{appearancePresets[choice.preset].label}</strong>
+    <span className="appearance-color-chips" aria-hidden="true"><i /><i /><i /><i /></span>
+    <p>{fonts.display.family.replace(/ Variable$/, '')} / {fonts.body.family.replace(/ Variable$/, '')}</p>
     <p className="appearance-metadata">{choice.savedBy ? `Saved by ${choice.savedBy.name}` : 'Initial Organization appearance'} · <time dateTime={choice.savedAt}>{new Date(choice.savedAt).toLocaleString()}</time></p></article>;
 }
 
@@ -121,7 +125,7 @@ export function OrganizationAppearance(props: Props) {
   return <section className="organization-appearance" aria-label="Organization appearance" aria-busy={loading || pending}>
     <h1>Organization appearance</h1>
     <p className="appearance-intro">Separate choices for your workspace and public readers.</p>
-    {view?.current && <p className="appearance-current-summary">Current internal: {appearancePresets[view.current.internal.preset].label} · {appearanceFontPairs[view.current.internal.fontPair].label}<br />Current publication: {appearancePresets[view.current.publication.preset].label} · {appearanceFontPairs[view.current.publication.fontPair].label}</p>}
+    {view?.current && <div className="appearance-current-cards" aria-label="Current saved appearance"><SavedChoice scope="internal" choice={view.current.internal} /><SavedChoice scope="publication" choice={view.current.publication} /></div>}
     <Tabs className="appearance-scope-tabs" value={scope} onValueChange={value => setScope(value === 'publication' ? 'publication' : 'internal')}>
       <TabsList aria-label="Appearance scope"><TabsTrigger value="internal">Internal app</TabsTrigger><TabsTrigger value="publication">Publication</TabsTrigger></TabsList>
     </Tabs>
@@ -136,7 +140,6 @@ export function OrganizationAppearance(props: Props) {
     {deniedSave && !member && <div className="appearance-status"><p>Only an Organization Admin may save. Your preview is preserved.</p>{!locked && <Button variant="neutral" onClick={() => void runtime.current?.load()}>Reload saved appearance</Button>}</div>}
     {member && view?.current ? <>
       <p>View only · Organization Member. Ask an Organization Admin to change these choices.</p>
-      <div className="appearance-member-summary"><SavedChoice scope="internal" choice={view.current.internal} /><SavedChoice scope="publication" choice={view.current.publication} /></div>
       <AppearanceSurfacePreview key={scope} scope={scope} choice={view.current[scope]} />
       {fontFeedback}
       <p className="appearance-impact">Internal appearance styles the workspace, editor and extension. Publication appearance styles existing public Links and embeds without changing Publication content.</p>

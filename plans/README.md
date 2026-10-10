@@ -1059,3 +1059,7 @@ verification and limits.
 [Slice198: last-Admin warning at action time](198-last-admin-action-warning.md)
 keeps member actions visible and moves the protection explanation into the
 existing guarded dialog.
+
+[Slice199: saved appearance cards](199-saved-appearance-cards.md)
+shows separate saved internal and published appearance cards with theme colors
+and font pairs.
