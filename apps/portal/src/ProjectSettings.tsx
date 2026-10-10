@@ -585,19 +585,11 @@ export function ProjectSettings({
               : "View this Project's identity and Owner."}
           </p>
         </div>
-        <span className="role-badge">
-          {pending
-            ? "Saving / checking"
-            : attempt
-              ? "Update unconfirmed"
-              : dirty
-                ? "Unsaved changes"
-                : current.role === "admin"
-                  ? "Organization Admin"
-                  : current.role === "owner"
-                    ? "Project Owner"
-                    : "Project Member"}
-        </span>
+        {(pending || attempt || dirty) && (
+          <span className="role-badge">
+            {pending ? "Saving / checking" : attempt ? "Update unconfirmed" : "Unsaved changes"}
+          </span>
+        )}
       </header>
       {pending && (
         <p className="project-settings-note" role="status">
@@ -689,30 +681,8 @@ export function ProjectSettings({
               </Button>
             </div>
           )}
-        </form>
-        <div className="project-settings-side">
-          <section className="project-settings-card">
-            <h2>Ownership</h2>
-            <p>The Owner manages this Project's access and settings.</p>
-            <div className="project-settings-owner">
-              <strong>{current.owner.name}</strong>
-              <span className="role-badge">Owner</span>
-            </div>
-            <p className="project-settings-note">
-              An Organization Admin also has management access.
-            </p>
-            {canEdit && (
-              <Button
-                variant="neutral"
-                disabled={blocked}
-                onClick={onTransferOwnership}
-              >
-                Transfer ownership
-              </Button>
-            )}
-          </section>
-          <section className="project-settings-card">
-            <h2>Project URL</h2>
+          <section className="project-settings-url">
+            <h3>URL slug</h3>
             <p>Renaming never changes this saved slug.</p>
             <code className="project-settings-slug">{current.slug}</code>
             {canEdit && dirty && (
@@ -720,6 +690,7 @@ export function ProjectSettings({
             )}
             {canEdit && (
               <Button
+                type="button"
                 ref={slugRef}
                 variant="neutral"
                 disabled={blocked || dirty}
@@ -735,6 +706,29 @@ export function ProjectSettings({
               </Button>
             )}
           </section>
+        </form>
+        <div className="project-settings-side">
+          <section className="project-settings-card">
+            <h2>Ownership</h2>
+            <p>The Owner manages this Project's access and settings.</p>
+            <div className="project-settings-owner">
+              <strong>{current.owner.name}</strong>
+              <span className="role-badge">Owner</span>
+            </div>
+            <p className="project-settings-helper">
+              An Organization Admin also has management access.
+            </p>
+            {canEdit && (
+              <Button
+                variant="neutral"
+                disabled={blocked}
+                onClick={onTransferOwnership}
+              >
+                Transfer ownership
+              </Button>
+            )}
+          </section>
+
         </div>
       </div>
       {canEdit && (

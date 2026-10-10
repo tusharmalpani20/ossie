@@ -91,6 +91,31 @@
 .project-settings-owner .role-badge {
   flex-shrink: 0;
 }
+.project-settings-card > .project-settings-helper {
+  font-size: 13px;
+}
+.project-settings-url {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  border-top: 1px solid var(--border);
+  padding-top: 20px;
+}
+.project-settings-url h3,
+.project-settings-url p {
+  margin: 0;
+}
+.project-settings-url h3 {
+  font-size: 14px;
+}
+.project-settings-url p {
+  color: var(--muted-ink);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.project-settings-url > button {
+  justify-self: start;
+}
 .project-settings-slug {
   padding: 12px;
   background: var(--background);

@@ -13,7 +13,7 @@ const buttonVariants = cva(
         // Tertiary navigation follows shadcn's ghost treatment; selected shape
         // stays shared and theme-aware instead of being restyled by each shell.
         ghost: "bg-transparent text-foreground border-[length:var(--border-width)] border-transparent hover:bg-secondary-background aria-[current=page]:bg-secondary-background aria-[current=page]:border-border",
-        danger: "text-error-foreground bg-error border-[length:var(--border-width)] border-border shadow-shadow",
+        danger: "text-error-foreground bg-error border-[length:var(--border-width)] border-border shadow-shadow hover:translate-x-boxShadowX hover:translate-y-boxShadowY hover:shadow-none",
         default:
           "text-main-foreground bg-main border-[length:var(--border-width)] border-border shadow-shadow hover:translate-x-boxShadowX hover:translate-y-boxShadowY hover:shadow-none",
         noShadow: "text-main-foreground bg-main border-[length:var(--border-width)] border-border",
