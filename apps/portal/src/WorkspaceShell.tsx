@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ChevronDown, House, Folder, Users, Menu, Mail, Palette } from 'lucide-react';
+import { ChevronDown, House, Folder, Users, Menu, Mail, Palette, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { Button } from '@ossie/ui/components/button';
 import { Input } from '@ossie/ui/components/input';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@ossie/ui/components/select';
@@ -37,7 +37,7 @@ const invitations: NavigationItem = { tab: 'invitations', label: 'Invitations', 
 
 function NavigationButton({ item, tab, projectId }: { item: NavigationItem; tab: string; projectId?: string }) {
   const Icon = item.icon;
-  return <Button variant="ghost" className="workspace-nav-button" aria-current={!projectId && tab === item.tab ? 'page' : undefined}
+  return <Button variant="ghost" className="workspace-nav-button" aria-label={item.label} title={item.label} aria-current={!projectId && tab === item.tab ? 'page' : undefined}
     onClick={() => navigate(`/?tab=${item.tab}`)}>
     <Icon aria-hidden="true" /><span className="workspace-nav-label">{item.label}</span>
   </Button>;
@@ -46,22 +46,54 @@ function NavigationButton({ item, tab, projectId }: { item: NavigationItem; tab:
 export function WorkspaceShell(props: ShellProps) {
   const { user, organizations, organization, children } = props;
   const admin = organization?.role === 'admin';
-  const rail = [...primary, ...(admin ? [members, invitations] : []), appearance];
+  const rail = [...primary, ...(admin ? [members, invitations] : [])];
+  const [collapsed, setCollapsed] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const drawerTrigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const close = () => setDrawerOpen(false);
+    window.addEventListener('ossie:navigated', close);
+    return () => window.removeEventListener('ossie:navigated', close);
+  }, []);
+  useEffect(() => { setDrawerOpen(false); }, [user.id, organization?.id, admin]);
+  const navigation = <nav className="workspace-navigation" aria-label="Organization navigation">
+    <span className="workspace-navigation-group">Workspace</span>
+    {rail.map(item => <NavigationButton key={item.tab} item={item} tab={props.tab} projectId={props.projectId} />)}
+    <div className="workspace-navigation-settings">
+      <span className="workspace-navigation-group">Settings</span>
+      <NavigationButton item={appearance} tab={props.tab} projectId={props.projectId} />
+    </div>
+  </nav>;
   // Only ephemeral menu state resets after authority/context changes. The editor
   // subtree must retain its existing identity and unresolved proposals.
   const membership = organizations.map(item => [item.id, item.role]).sort((a, b) => a[0]!.localeCompare(b[0]!));
   const menuKey = JSON.stringify([user.id, organization?.id ?? null, membership]);
-  return <div className="workspace-shell workspace-compact">
+  return <div className={`workspace-shell workspace-compact${collapsed ? ' workspace-rail-collapsed' : ''}`}>
     <header className="workspace-header workspace-compact-header">
+      {organization && <Button ref={drawerTrigger} variant="ghost" className="workspace-drawer-trigger"
+        aria-label="Open navigation" aria-haspopup="dialog" aria-expanded={drawerOpen}
+        onClick={() => setDrawerOpen(true)}><Menu aria-hidden="true" /></Button>}
       <Brand onNavigate={() => navigate('/')} />
       <WorkspaceMenu key={menuKey} {...props} />
     </header>
     <div className={`workspace-frame${organization ? '' : ' workspace-frame-unselected'}`}>
       {organization && <aside className="workspace-sidebar workspace-compact-rail">
-        <nav className="workspace-navigation" aria-label="Organization navigation">
-          {rail.map(item => <NavigationButton key={item.tab} item={item} tab={props.tab} projectId={props.projectId} />)}
-        </nav>
+        <Button variant="ghost" className="workspace-collapse-trigger" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed}
+          onClick={() => setCollapsed(value => !value)}>
+          {collapsed ? <PanelLeftOpen aria-hidden="true" /> : <PanelLeftClose aria-hidden="true" />}
+          <span className="workspace-nav-label">Collapse sidebar</span>
+        </Button>
+        {navigation}
       </aside>}
+      {organization && <Dialog open={drawerOpen} onOpenChange={setDrawerOpen}>
+        <DialogContent className="workspace-navigation-drawer" finalFocus={() => drawerTrigger.current}>
+          <DialogTitle>Navigation</DialogTitle>
+          <DialogDescription>{organization.name}</DialogDescription>
+          {navigation}
+          <DialogFooter><Button variant="neutral" onClick={() => setDrawerOpen(false)}>Close navigation</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>}
       {children}
     </div>
   </div>;
@@ -109,9 +141,8 @@ function WorkspaceMenu({ user, organization, organizations, tab, projectId, pend
       aria-label={`Choose Organization: ${organization?.name ?? 'no selection'}`} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? 'workspace-menu' : undefined} onClick={show}>
       <span>{organization?.name ?? 'Choose Organization'}</span><ChevronDown aria-hidden="true" />
     </Button>
-    <span className="workspace-account-name">{user.name}</span>
-    <Button ref={headerMenu} variant="outline" className="workspace-menu-trigger" aria-label="Open Workspace menu" aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? 'workspace-menu' : undefined} onClick={show}>
-      <Menu aria-hidden="true" /><span>Menu</span>
+    <Button ref={headerMenu} variant="outline" className="workspace-menu-trigger" aria-label={`Open account and workspace menu for ${user.name}`} title={user.name} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? 'workspace-menu' : undefined} onClick={show}>
+      <span aria-hidden="true">{user.name.trim().split(/\s+/).map(part => [...part][0]).slice(0, 2).join('').toUpperCase() || '?'}</span>
     </Button>
     {organization && <nav className="workspace-compact-bottom" aria-label="Primary Organization navigation">
       {bottom.map(item => <NavigationButton key={item.tab} item={item} tab={tab} projectId={projectId} />)}

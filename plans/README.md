@@ -1045,3 +1045,8 @@ aligns embedded Projects/Recent work headings and adds the existing themed
 documents illustration to the recent empty state. Required check and actual
 authenticated desktop/narrow layout pass; standalone Projects/data behavior
 remain unchanged. Owned built test server restarted with current asset inventory.
+
+[Slice195: shared workspace navigation](195-collapsible-workspace-navigation.md)
+adds the avatar header, grouped desktop rail with collapse/expand, and a mobile
+navigation drawer using existing shared controls. Verification is recorded in
+the focused plan.
