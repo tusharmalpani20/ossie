@@ -75,7 +75,8 @@ test('failed upgrade rolls back every pending migration and refuses to listen; r
   expect(after.rows.capture_redaction_operations).toEqual([]);expect(after.rows.demo_screen_crop_operations).toEqual([]);
   for(const original of saved){const response=await fetch(`${origin}/api/contents/${original.id}`,{headers:{cookie:actor.client.cookie},signal:AbortSignal.timeout(2000)});expect(response.status).toBe(200);expect((await response.json()).draft).toEqual(original.draft);}
   await stop();expect(await fetch(`${origin}/api/health`,{signal:AbortSignal.timeout(500)}).then(()=>true,()=>false)).toBe(false);
-  const observer=new SQL({url:url.toString(),max:1});try{expect((await observer`SELECT count(*)::int AS total FROM pg_locks WHERE locktype='advisory' AND classid=0 AND objid=752063402 AND granted`)[0].total).toBe(0);}finally{await observer.close();}
+  // Other databases may have a live collaboration owner throughout this test.
+  const observer=new SQL({url:url.toString(),max:1});try{expect((await observer`SELECT count(*)::int AS total FROM pg_locks WHERE database=(SELECT oid FROM pg_database WHERE datname=current_database()) AND locktype='advisory' AND classid=0 AND objid=752063402 AND granted`)[0].total).toBe(0);}finally{await observer.close();}
   proof.repaired={origin,ready:200,ledger:migrations,savedContentConserved:true,listenerRetired:true,leaseRetired:true};
  }finally{try{await stop();}finally{const retired=!child&&identities.every(identity=>identity.retired);proof.processRetirementVerified=retired;try{if(retired){try{await fixture.teardown();proof.schemaDropped=true;}finally{await rm(root,{recursive:true,force:true});proof.rootRemoved=true;}}}finally{await writeFile(`${evidence}/proof.json`,JSON.stringify({...proof,identities},null,2),{mode:0o600});}}console.info('Closed failed-upgrade fixture:',JSON.stringify({schema:fixture.schema,root,evidence,identities}));}
 },30000);

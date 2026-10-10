@@ -1,5 +1,5 @@
 import {expect} from 'bun:test';
-import {mkdir, rm, writeFile} from 'node:fs/promises';
+import {mkdir, mkdtemp, rm, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import sharp from 'sharp';
@@ -73,6 +73,8 @@ export const CTA_LIFECYCLE_MIGRATIONS = [
     '059-document-block-duplication.sql',
     '060-content-duplication.sql',
     '061-demo-cta-operations.sql',
+    // Lifecycle edits also update CTA Save causality in the current server.
+    '062-demo-cta-saves.sql',
 ] as const;
 export const CTA_LIFECYCLE_MAX_MS=10*60*1000;
 export const canonical=(doc:Y.Doc)=>{
@@ -85,7 +87,7 @@ export function inverse(p:DemoCtaProposal,ctaId:string,source:string,latest:stri
  return {...p,ctaId,cta:null,expectedRevision:null,sourceOperationId:source,expectedOperationId:latest,action};
 }
 export function ctaLifecycleFixture(){
- let storageRoot='',artifactsRoot='',startedAt=0,deadline=0,expired=false,mediaCreated=false,setupEntered=false;
+ let storageRoot='',artifactsRoot='',startedAt=0,deadline=0,expired=false,mediaCreated=false,setupEntered=false,generatedRoot=false;
  let closing:Promise<void>|undefined;
  const stop=()=>{expired=true;void close().finally(()=>process.exit(1));};
  let timer:ReturnType<typeof setTimeout>|undefined,server:ReturnType<typeof Bun.serve>|undefined,service:Awaited<ReturnType<typeof createCollaboration>>|undefined;
@@ -99,13 +101,17 @@ export function ctaLifecycleFixture(){
  }
  async function setup(){
   startedAt=Date.now();
-  const scope=process.env.OSSIE_CTA_ACCEPTANCE_105_DIR,expires=process.env.OSSIE_CTA_ACCEPTANCE_105_DEADLINE;
-  if(scope!=='/tmp/ossie-cta-lifecycle-105-run'||!expires||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(expires))throw Error('Require the reviewed CTA105 scope and fixed deadline');
+  const configuredScope=process.env.OSSIE_CTA_ACCEPTANCE_105_DIR,configuredDeadline=process.env.OSSIE_CTA_ACCEPTANCE_105_DEADLINE;
+  const acceptance=configuredScope!==undefined||configuredDeadline!==undefined;
+  if(acceptance&&(configuredScope!=='/tmp/ossie-cta-lifecycle-105-run'||!configuredDeadline||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(configuredDeadline)))throw Error('Require the reviewed CTA105 scope and fixed deadline');
+  // Ordinary suite runs own a unique private root and a bounded lifetime; an
+  // explicitly configured acceptance run keeps its fixed harness deadline.
+  const expires=configuredDeadline??new Date(startedAt+CTA_LIFECYCLE_MAX_MS).toISOString();
   deadline=Date.parse(expires);
   if(!Number.isFinite(deadline)||deadline<=startedAt||deadline-startedAt>CTA_LIFECYCLE_MAX_MS)throw Error('CTA105 deadline must be future and within ten minutes');
   let database:URL;try{database=new URL(process.env.DATABASE_URL??'');}catch{throw Error('Require reviewed local CTA105 database');}
   if(!['postgres:','postgresql:'].includes(database.protocol)||database.hostname!=='127.0.0.1'||database.port!=='5432'||database.pathname!=='/ossie_rebuild')throw Error('Require reviewed local CTA105 database');
-  artifactsRoot=scope;storageRoot=join(artifactsRoot,'media');await mkdir(storageRoot,{mode:0o700});mediaCreated=true;
+  artifactsRoot=configuredScope??await mkdtemp('/tmp/ossie-cta-lifecycle-105-suite-');generatedRoot=!configuredScope;storageRoot=join(artifactsRoot,'media');await mkdir(storageRoot,{mode:0o700});mediaCreated=true;
   await writeFile(join(artifactsRoot,'fixture-identity.json'),JSON.stringify({pid:process.pid,schema:http.schema,schemaPrefix:'ossie_cta_lifecycle_105',selectedMigrationFiles:CTA_LIFECYCLE_MIGRATIONS,storageRoot,startedAt:new Date(startedAt).toISOString(),deadline:expires},null,2),{flag:'wx',mode:0o600});
   process.once('SIGTERM',stop);process.once('SIGINT',stop);
   // Never extend the root harness deadline; cleanup is restricted to this exact cohort.
@@ -127,6 +133,8 @@ export function ctaLifecycleFixture(){
    // Preserve reports; remove only the exact media directory created by this fixture.
    if(mediaCreated)try{await rm(storageRoot,{recursive:true,force:true});mediaCleanup=true;}catch{failures.push('owned media close');}
    if(artifactsRoot)await writeFile(join(artifactsRoot,'fixture-terminal.json'),JSON.stringify({pid:process.pid,schema:http.schema,deadline:new Date(deadline).toISOString(),closedAt:new Date().toISOString(),expired,schemaCleanup,mediaCleanup,closedListen,failures},null,2),{flag:'wx',mode:0o600});
+   // Ordinary runs remove their own entire temporary root; acceptance reports remain.
+   if(generatedRoot)try{await rm(artifactsRoot,{recursive:true,force:true});}catch{failures.push('owned artifact root close');}
    if(failures.length)throw Error(`CTA105 cleanup incomplete: ${failures.join(', ')}`);
   })();return closing;
  }

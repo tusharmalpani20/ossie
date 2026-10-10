@@ -6,7 +6,7 @@ import {commitDemoCtaSaveOperation} from './demo-cta-saves';
 import {commitCollaborationUpdate} from './collaboration-store';
 import {ctaSaveFixture,canonical,hash,inverse,nativeCta,type CtaSaveScenario} from './demo-cta-save-fixture';
 
-// Source preparation only. Root launches this cohort once with its reviewed fixed deadline.
+// Ordinary runs own their bounded fixture; explicit acceptance runs retain the harness deadline.
 const f=ctaSaveFixture();
 beforeAll(()=>f.setup());afterAll(()=>f.close());
 const expectedCounts=(revision:number,receipts:number,lifecycle_receipts=0)=>({revision,history:revision,audit:revision,receipts,lifecycle_receipts,draft_claims:1,history_claims:revision});

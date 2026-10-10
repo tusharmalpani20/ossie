@@ -372,7 +372,8 @@ test("pinned owner backend loss fails closed and permits an explicit new owner",
   let losses = 0; const lease = await acquireCollaborationLease(fixture.db,()=>{losses++;}); expect(lease).not.toBeNull();
   try {
     await lease!.check();
-    const owner = (await fixture.db`SELECT pid FROM pg_locks WHERE locktype='advisory' AND classid=0 AND objid=752063402 AND objsubid=1 AND granted`)[0];
+    // pg_locks spans the cluster; never target another database's running app.
+    const owner = (await fixture.db`SELECT pid FROM pg_locks WHERE database=(SELECT oid FROM pg_database WHERE datname=current_database()) AND locktype='advisory' AND classid=0 AND objid=752063402 AND objsubid=1 AND granted`)[0];
     expect(owner).toBeDefined(); await fixture.db`SELECT pg_terminate_backend(${owner.pid})`;
     await expect(lease!.check()).rejects.toThrow("temporarily unavailable"); expect(lease!.active).toBe(false); expect(losses).toBe(1);
     await expect(lease!.check()).rejects.toThrow("temporarily unavailable"); expect(losses).toBe(1);

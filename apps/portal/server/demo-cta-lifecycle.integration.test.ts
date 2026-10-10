@@ -5,7 +5,7 @@ import {commitDemoCtaOperation} from './demo-cta-operations';
 import {commitCollaborationUpdate} from './collaboration-store';
 import {ctaLifecycleFixture,canonical,hash,inverse,nativeCta,type CtaScenario} from './demo-cta-lifecycle-fixture';
 
-// Source preparation only until root launches the fixed, reviewed CTA105 harness.
+// Ordinary runs own their bounded fixture; explicit acceptance runs retain the harness deadline.
 const f=ctaLifecycleFixture();
 beforeAll(()=>f.setup());
 afterAll(()=>f.close());
