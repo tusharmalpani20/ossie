@@ -401,14 +401,10 @@ export function ContentLibrary({
     <section className="content-library">
       <div className="collection-heading">
         <div>
-          <Button variant="neutral" disabled={busy} onClick={onBack}>
-            Project overview
-          </Button>
-          <p className="content-context">{project.name}</p>
-          <h1 ref={heading} tabIndex={-1}>
+          <h1 className="workspace-page-title" ref={heading} tabIndex={-1}>
             {plural}
           </h1>
-          <p>
+          <p className="workspace-page-subtitle">
             {kind === "document"
               ? "Step by step guides"
               : "Guided screenshot workflows"}{" "}

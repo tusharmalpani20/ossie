@@ -308,13 +308,10 @@ export function MediaLibrary({
     <section className="media-library">
       <header className="media-heading">
         <div>
-          <Button variant="neutral" disabled={busy} onClick={onBack}>
-            Project overview
-          </Button>
-          <h1 id="media-library-title" tabIndex={-1}>
+          <h1 className="workspace-page-title" id="media-library-title" tabIndex={-1}>
             Media Library
           </h1>
-          <p>Every media asset belongs to {project.name}.</p>
+          <p className="workspace-page-subtitle">Every media asset belongs to {project.name}.</p>
         </div>
         {!trueEmpty && (
           <Button

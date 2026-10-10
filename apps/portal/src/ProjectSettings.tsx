@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowLeft } from "lucide-react";
 import { Button } from "@ossie/ui/components/button";
 import { Input } from "@ossie/ui/components/input";
 import { Textarea } from "@ossie/ui/components/textarea";
@@ -69,7 +68,7 @@ export function ProjectSettings({
   const permissionRefresh = useRef<() => void>(() => {});
   const requestedNavigation = useRef<(() => void) | null>(null);
   const allowNavigation = useRef(false);
-  const backRef = useRef<HTMLButtonElement | null>(null);
+  const headingRef = useRef<HTMLHeadingElement | null>(null);
   const slugRef = useRef<HTMLButtonElement | null>(null);
   const callbacks = useRef({ onProject, onAccessLost });
   callbacks.current = { onProject, onAccessLost };
@@ -460,13 +459,6 @@ export function ProjectSettings({
     setError("");
     setFields({});
   }
-  function leave() {
-    if (pending || lifecycleBusyRef.current) return;
-    if (dirty || slugDirty || attempt) {
-      requestedNavigation.current = onBack;
-      setDiscardOpen(true);
-    } else onBack();
-  }
   const recovery = (
     <>
       {error && (
@@ -561,7 +553,7 @@ export function ProjectSettings({
   if (loading)
     return (
       <section className="project-settings-state" aria-busy="true">
-        <h1>Project Settings</h1>
+        <h1 className="workspace-page-title" ref={headingRef} tabIndex={-1}>Project Settings</h1>
         <p role="status">Loading the latest Project details and Owner…</p>
         <div className="project-settings-skeleton" />
         <div className="project-settings-skeleton" />
@@ -586,18 +578,8 @@ export function ProjectSettings({
     <section className="project-settings">
       <header className="project-settings-heading">
         <div>
-          <Button
-            ref={backRef}
-            variant="neutral"
-            disabled={pending}
-            onClick={leave}
-          >
-            <ArrowLeft aria-hidden="true" />
-            Back to Project
-          </Button>
-          <p className="project-settings-context">{current.name} / Settings</p>
-          <h1>Project Settings</h1>
-          <p>
+          <h1 className="workspace-page-title" ref={headingRef} tabIndex={-1}>Project Settings</h1>
+          <p className="workspace-page-subtitle">
             {canEdit
               ? "Update this Project's identity."
               : "View this Project's identity and Owner."}
@@ -849,7 +831,7 @@ export function ProjectSettings({
           if (!open) dismissDiscard();
         }}
       >
-        <DialogContent className="project-settings-dialog" finalFocus={backRef}>
+        <DialogContent className="project-settings-dialog" finalFocus={headingRef}>
           <DialogTitle>Leave these settings?</DialogTitle>
           <DialogDescription>
             {attempt

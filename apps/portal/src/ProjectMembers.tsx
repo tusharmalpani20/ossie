@@ -228,11 +228,8 @@ export function ProjectMembers({
     <section className="project-members">
       <div className="collection-heading">
         <div>
-          <Button variant="neutral" onClick={onBack} disabled={busy}>
-            Project overview
-          </Button>
-          <h1>Project Members</h1>
-          <p>Choose who can work on {project.name} and who owns it.</p>
+          <h1 className="workspace-page-title">Project Members</h1>
+          <p className="workspace-page-subtitle">Choose who can work on {project.name} and who owns it.</p>
         </div>
         {canManage && (
           <Button

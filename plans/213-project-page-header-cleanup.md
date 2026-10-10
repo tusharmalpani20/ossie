@@ -1,0 +1,9 @@
+# Project page header cleanup
+
+Moved Refresh overview into the top action group alongside Capture workflow and New Document. Its pending/read lock, refresh and heading-focus behavior are preserved. Narrow layouts stack the action group above the overview cards.
+
+Removed normal section-header Project overview/Back to Project shortcuts from Documents, Demos, Media Library, Shared Links, Members, Settings and the Project analytics overview. The sidebar/drawer supplies these paths; dedicated unavailable/failure recovery actions and content-specific editor/analytics navigation remain. Removed standalone Project-name context above the Content libraries and Settings, and the Shared Links subtitle's duplicate Project-name prefix.
+
+Applied existing shared workspace page-title/subtitle styles throughout these section headers: 32px desktop, 28px mobile, 14px subtitle. Adjusted Media Library's header grid after removing its back-button row; removed the Members-specific top title margin. Settings uses its focusable heading as the unsaved-change dialog return target after removing the old back-button ref; sidebar navigation still uses the existing navigation guard.
+
+Verification: bun run check and git diff --check pass. Desktop browser computed styles show 32px/14px for Documents, Demos, Media Library, Shared Links, Members, Analytics and Settings. 390px checks show 28px/14px and reachable top overview actions. Desktop overview Refresh was exercised. A temporary unsaved Settings name proposal triggered Leave these settings through sidebar navigation; Keep editing restored heading focus, and the original name was restored locally without saving. No durable Project or membership mutation was submitted. Existing Doop references were compared with the user-approved simplification; full page redesigns and failure-state browser acceptance remain separate work.

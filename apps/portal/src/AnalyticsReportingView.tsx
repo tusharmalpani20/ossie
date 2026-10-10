@@ -157,9 +157,9 @@ export function AnalyticsReportingView<Q extends Query, R extends Receipt>(props
     </div>
   </section>;
   return <section ref={section} className="document-link-analytics project-document-analytics" aria-busy={view.loading}>
-    <header className="analytics-heading"><div><Button variant="neutral" onClick={props.onBack}>← {backLabel}</Button>
-      <h1 ref={heading} tabIndex={-1}>{documentScope ? data?.content?.title ?? `${contentLabel} analytics` : neutralProject ? 'Project analytics overview' : 'Document analytics overview'}</h1>
-      <p>{documentScope ? `Totals across this ${contentLabel}’s matching Links and embeds.` : neutralProject ? 'Project results from public Document and Demo Links and embeds.' : 'Project results from public Document Links and embeds.'}</p></div>
+    <header className="analytics-heading"><div>{!neutralProject && <Button variant="neutral" onClick={props.onBack}>← {backLabel}</Button>}
+      <h1 className={neutralProject ? "workspace-page-title" : undefined} ref={heading} tabIndex={-1}>{documentScope ? data?.content?.title ?? `${contentLabel} analytics` : neutralProject ? 'Project analytics overview' : 'Document analytics overview'}</h1>
+      <p className={neutralProject ? "workspace-page-subtitle" : undefined}>{documentScope ? `Totals across this ${contentLabel}’s matching Links and embeds.` : neutralProject ? 'Project results from public Document and Demo Links and embeds.' : 'Project results from public Document Links and embeds.'}</p></div>
       <div className="analytics-actions">{props.onProjectAnalytics && <Button variant="neutral" onClick={props.onProjectAnalytics}>Project analytics →</Button>}<Button variant="neutral" disabled={view.loading} onClick={() => void runtime.current?.load()}>Refresh analytics</Button>
         <Button variant="neutral" onClick={props.onContents}>{contentsLabel} →</Button></div>
     </header>

@@ -97,8 +97,8 @@ export function ProjectSharedLinksView(props: ProjectSharedLinksViewProps) {
  const filtersActive=!!query.q || query.kind!=='all' || query.status!=='all';
  const beyond=!!data && query.page>Math.max(1,Math.ceil(data.total/query.pageSize));
  return <section className="project-shared-links" aria-busy={view.loading}>
-  <header className="shared-links-heading"><div><Button variant="neutral" disabled={busy} onClick={props.onBack}>← Back to Project</Button>
-   <h1 id="project-shared-links-heading" tabIndex={-1}>Shared links</h1><p>{props.projectName} · Each Link serves one immutable Publication and keeps its own analytics.</p></div>
+  <header className="shared-links-heading"><div>
+   <h1 className="workspace-page-title" id="project-shared-links-heading" tabIndex={-1}>Shared links</h1><p className="workspace-page-subtitle">Each Link serves one immutable Publication and keeps its own analytics.</p></div>
    <div className="shared-links-heading-actions"><Button variant="neutral" disabled={locked || view.loading} onClick={props.onRefresh}>Refresh Links</Button>
     <Button disabled={actionLocked || !data?.canManage} onClick={props.onCreate}>+ Create Link</Button></div></header>
   <p className="shared-links-muted">All available Links in this Project, before search or filters:</p>
