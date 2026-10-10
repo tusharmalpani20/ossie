@@ -1078,3 +1078,5 @@ session profile page.
 - [204 · Direct shared validation messages](204-field-validation-copy.md)
 
 - [205 · Password modal and mobile drawer](205-password-dialog.md)
+
+- [206 · Standard suite failure investigation](206-standard-suite-failures.md)
