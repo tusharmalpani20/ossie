@@ -1039,3 +1039,9 @@ migrations, empty initial account state, readiness/discovery and anonymous
 desktop/narrow renders pass. One built server is deliberately live for the
 requested manual pass. The21-check [manual recipe](../docs/manual-e2e-checklist.md)
 records roles, expected outcomes, native Chrome/restart and start/stop boundaries.
+
+[Slice194: Organization overview panels](194-organization-overview-alignment.md)
+aligns embedded Projects/Recent work headings and adds the existing themed
+documents illustration to the recent empty state. Required check and actual
+authenticated desktop/narrow layout pass; standalone Projects/data behavior
+remain unchanged. Owned built test server restarted with current asset inventory.

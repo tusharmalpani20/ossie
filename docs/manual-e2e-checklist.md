@@ -13,7 +13,8 @@ Private configuration is ignored `.env.e2e.local` (0600); do not share or commit
 it. This is local HTTP development testing, not production TLS acceptance.
 The first account is deliberately left for your signup test.
 
-The server is running in Codex execution session40472. To stop this exact owned
+The prepared server's current identity is recorded in ignored
+`storage/e2e/ossie_e2e_20261010_a33f3e42/runtime.json`. To stop this exact owned
 server from your terminal, run from the repository:
 
 ```sh

@@ -52,12 +52,19 @@
 .organization-overview-columns>* {
   min-width:0
 }
+.organization-overview-columns>.projects-library,
 .organization-overview-recents,.organization-overview-loading,.organization-overview-state {
   padding:20px;
   border:var(--border-width) solid var(--border);
   border-radius:var(--radius);
   background:var(--surface);
   box-shadow:var(--shadow)
+}
+.organization-overview-columns>.projects-library>.collection-card {
+  padding:0;
+  border:0;
+  border-radius:0;
+  box-shadow:none
 }
 .organization-overview .projects-library .collection-heading h2,
 .organization-overview-recents h2,
@@ -67,6 +74,15 @@
   font-size:1.25rem;
   font-weight:800;
   line-height:1.3
+}
+.organization-overview .projects-library .collection-heading h2,
+.organization-overview-recents h2 {
+  margin:0 0 8px
+}
+.organization-overview-recents>p {
+  margin:0;
+  color:var(--muted-ink);
+  font-size:14px
 }
 .organization-overview-recents ul {
   padding:0;
@@ -96,10 +112,20 @@
   font-weight:400
 }
 .organization-overview-empty {
-  padding:16px;
+  display:grid;
+  justify-items:center;
+  gap:12px;
+  padding:24px 8px;
   margin-top:16px;
-  border:1px solid var(--border);
-  border-radius:var(--radius)
+  text-align:center
+}
+.organization-overview-empty>svg {
+  width:140px;
+  max-width:100%;
+  height:auto
+}
+.organization-overview-empty h3,.organization-overview-empty p {
+  margin:0
 }
 .organization-overview-state {
   display:grid;
@@ -149,6 +175,7 @@
 .organization-overview-total {
   padding:12px
 }
+.organization-overview-columns>.projects-library,
 .organization-overview-recents,.organization-overview-loading {
   padding:16px
 }
@@ -163,4 +190,3 @@
 }
 
 }
-
