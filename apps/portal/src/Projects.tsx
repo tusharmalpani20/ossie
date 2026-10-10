@@ -20,7 +20,6 @@ import {
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogTitle,
 } from "@ossie/ui/components/dialog";
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
@@ -619,9 +618,6 @@ export function CreateProject({
     >
       <DialogContent showCloseButton={!pending && !unknown}>
         <DialogTitle>Create Project</DialogTitle>
-        <DialogDescription>
-          Keep a workflow and its team in one place in {organization.name}.
-        </DialogDescription>
         <form className="entry-form" noValidate onSubmit={send}>
           {error && (
             <div className="ossie-alert" role="alert">
@@ -692,9 +688,6 @@ export function CreateProject({
               onChange={(e) => change("description", e.target.value)}
             />
           </Field>
-          <p className="invitation-note">
-            You'll be the Project Owner. Your Project starts empty.
-          </p>
           <div className="project-form-actions">
             <Button
               type="button"
