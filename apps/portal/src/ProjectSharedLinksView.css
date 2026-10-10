@@ -1,4 +1,4 @@
-.project-shared-links { width:100%; max-width:1200px; min-width:0; margin:0 auto; padding:1.5rem; color:var(--foreground); }
+.project-shared-links { width:100%; min-width:0; color:var(--foreground); }
 .shared-links-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:1.25rem; margin-bottom:1.25rem; }
 .shared-links-heading h1 { font-size:clamp(2rem,4vw,2.6rem); line-height:1.1; margin:.9rem 0 .6rem; }
 .shared-links-heading p { max-width:65ch; }
@@ -46,7 +46,6 @@
  .shared-links-row-actions { grid-column:1/-1; display:flex; flex-wrap:wrap; }
 }
 @media(max-width:600px) {
- .project-shared-links { padding:1rem; }
  .shared-links-heading { flex-direction:column; gap:.75rem; }
  .shared-links-heading-actions { width:100%; }
  .shared-links-heading-actions > * { flex:1; }
