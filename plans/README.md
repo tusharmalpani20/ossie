@@ -1082,3 +1082,5 @@ session profile page.
 - [206 · Standard suite failure investigation](206-standard-suite-failures.md)
 
 - [207 · Inline-only form validation](207-inline-only-form-validation.md)
+
+- [208 · Project dialog and pointer cursors](208-project-dialog-and-pointer-cursors.md)
