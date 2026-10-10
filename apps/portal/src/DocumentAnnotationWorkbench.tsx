@@ -554,20 +554,6 @@ export function DocumentAnnotationWorkbench({
           ) : null}
         </div>
       )}
-      {Object.keys(errors).length > 0 && (
-        <div className="form-error" role="alert">
-          Your drawn work is retained.{" "}
-          <button
-            type="button"
-            onClick={() =>
-              errors.label ? label.current?.focus() : alt.current?.focus()
-            }
-          >
-            Correct the screenshot description or annotation label before
-            saving.
-          </button>
-        </div>
-      )}
       {view?.phase === "pending" && (
         <p role="status" className="content-note">
           Saving staged annotations. Wait for the confirmed result before

@@ -14,7 +14,7 @@ This is the **single visual/behavior reference for agents building controls**. I
 
 ## Form anatomy and validation
 
-Field order: label + optional required mark → help/constraint → control → inline error or success. Submit row follows all fields. Validate required fields on submit and format after blur or a reasonable editing pause; never show red errors before the user interacts. On submit, focus the first invalid field and show a compact form-level error summary linking to invalid fields when there are several. Keep values and focus context on server errors. Show pending on the submit action and prevent duplicate submission without blanking the form.
+Field order: label + optional required mark → help/constraint → control → inline error or success. Submit row follows all fields. Validate required fields on submit and format after blur or a reasonable editing pause; never show red errors before the user interacts. On submit, focus the first invalid field. Explain each problem inline without a generic banner or duplicate list of the same field errors. Keep distinct server, connection, conflict and uncertain-result errors visible, with values and focus context preserved. Show pending on the submit action and prevent duplicate submission without blanking the form.
 
 | State | Treatment and copy example |
 | --- | --- |

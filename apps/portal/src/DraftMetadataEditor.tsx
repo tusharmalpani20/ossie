@@ -53,13 +53,6 @@ export function DraftMetadataEditor({ saved, metadata, disabled, focusInitially 
       {stale && !retired && <Button type="button" variant="neutral" disabled={disabled} onClick={metadata.reviewCurrent}>Review current metadata</Button>}
       <Button type="button" variant="neutral" onClick={discard}>Use current values</Button>
     </div>}
-    {localeError && tagsError && <div className="error-banner draft-metadata-errors" role="alert">
-      <strong>Check 2 fields before applying metadata.</strong>
-      <ul>
-        <li><a href={`#${id}-locale`} onClick={event => { event.preventDefault(); focusCurrent(language.current); }}>Language: {localeError}</a></li>
-        <li><a href={`#${id}-tags`} onClick={event => { event.preventDefault(); focusCurrent(tags.current); }}>Tags: {tagsError}</a></li>
-      </ul>
-    </div>}
     <div className="draft-metadata-fields">
       <Field id={`${id}-locale`} label="Language" help={localeHelp} error={localeError}>
         <Input ref={language} id={`${id}-locale`} value={locale} disabled={disabled || retired} autoComplete="off" spellCheck={false}

@@ -82,7 +82,6 @@ export function ContentLinkRenamePanel({ link, links, publication, url, onBack }
             aria-invalid={!!error} aria-describedby={fieldDescription("content-link-rename-name", "Use 1–255 characters.", error)}
             onChange={event => { setName(event.target.value); setError(""); }} />
         </Field>
-        {error && <p className="form-error" role="alert">The name could not be submitted. Correct the Link name to continue.</p>}
       </form>
       <section className="document-share-publication">
         <strong>What stays the same</strong>
