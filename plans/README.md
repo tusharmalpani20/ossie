@@ -1073,3 +1073,6 @@ replaces the combined workspace modal with an account menu and read-only
 session profile page.
 
 - [202 · Profile layout and display-name editing](202-profile-name-editing.md)
+
+- [203 · Password update and session revocation](203-profile-password-update.md)
+- [204 · Direct shared validation messages](204-field-validation-copy.md)

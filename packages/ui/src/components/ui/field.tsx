@@ -25,7 +25,7 @@ export function Field({
       {children}
       {error && (
         <p id={`${id}-error`} className="field-error">
-          Error: {error}
+          {error}
         </p>
       )}
     </div>
