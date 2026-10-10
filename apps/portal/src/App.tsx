@@ -348,28 +348,20 @@ export function App() {
               <OrganizationAppearance key={organization.id} organization={organization} actorId={session.user!.id}
                 onBack={() => navigate('/?tab=projects')} onSessionRefresh={() => void refresh()}
                 onAccessLost={() => forgetOrganization(organization.id)} />
-            ) : tab === "members" ? (
-              <OrganizationMembers
-                key={organization.id}
-                organization={organization}
-                onSessionRefresh={() => void refresh()}
-                onAccessLost={() => forgetOrganization(organization.id)}
-                onInvitations={() => navigate("/?tab=invitations")}
-                onOpenProject={(id) =>
-                  navigate(
-                    `/projects/${id}?view=members&memberAction=transfer&from=${encodeURIComponent(location.pathname + location.search)}`,
-                  )
-                }
-              />
-            ) : tab === "invitations" ? (
+            ) : tab === "members" || tab === "invitations" ? (
               <InvitationAdmin
-                key={organization.id}
+                key={`${session.user!.id}:${organization.id}`}
                 organizationId={organization.id}
                 organizationName={organization.name}
                 organizationRole={organization.role}
                 actorUserId={session.user!.id}
                 onSessionRefresh={() => void refresh()}
                 onAccessLost={() => forgetOrganization(organization.id)}
+                membersContent={<OrganizationMembers embedded organization={organization}
+                  onSessionRefresh={() => void refresh()}
+                  onAccessLost={() => forgetOrganization(organization.id)}
+                  onInvitations={() => navigate("/?tab=invitations")}
+                  onOpenProject={id => navigate(`/projects/${id}?view=members&memberAction=transfer&from=${encodeURIComponent(location.pathname + location.search)}`)} />}
               />
             ) : tab === "home" ? (
               <OrganizationOverview key={organization.id} organization={organization} actorUserId={session.user!.id}

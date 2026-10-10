@@ -3,7 +3,7 @@
   gap: 24px;
 }
 .invitation-admin h1,
-.invitation-admin h2,
+.invitation-admin .invitation-card h2,
 .invitation-acceptance h1 {
   margin: 0 0 12px;
   font-family: var(--font-display);
@@ -11,7 +11,7 @@
   letter-spacing: -0.035em;
 }
 .invitation-admin h1,
-.invitation-admin h2 {
+.invitation-admin .invitation-card h2 {
   font-size: 28px;
 }
 .invitation-admin p,
@@ -276,3 +276,11 @@
     padding-right: 12px;
   }
 }
+
+.invitation-create-dialog .invitation-create-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.invitation-create-dialog .invitation-card { padding: 0; border: 0; box-shadow: none; }
+.invitation-create-dialog .invitation-section-heading { font-family: var(--font-display); margin: 0 0 8px; }
+.invitation-create-dialog p { line-height: 1.55; margin: 8px 0; }
+.invitation-create-dialog .invitation-form { gap: 12px; }
+
+.invitation-admin .invitation-card h2 { font-size: 20px; }

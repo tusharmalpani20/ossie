@@ -34,7 +34,9 @@ export function OrganizationMembers({
   onAccessLost,
   onOpenProject,
   onInvitations,
+  embedded = false,
 }: {
+  embedded?: boolean;
   organization: Organization;
   onSessionRefresh: () => void;
   onAccessLost: () => void;
@@ -290,7 +292,7 @@ export function OrganizationMembers({
       : null;
   return (
     <section className="organization-members">
-      <div className="collection-heading">
+      {!embedded && <><div className="collection-heading">
         <div>
           <h1>Organization Members</h1>
           <p>Manage who belongs to {organization.name} across its Projects.</p>
@@ -303,7 +305,7 @@ export function OrganizationMembers({
         <strong>Copy links, send manually:</strong> Invitation links bring
         people into this Organization. Project Owners add them to a Project
         after they join.
-      </div>
+      </div></>}
       {notice && (
         <div className="org-members-note" role="status">
           {notice}
@@ -545,7 +547,7 @@ export function OrganizationMembers({
                 });
               }}
             />
-            {result.totalAll === 1 && !query && role === "all" && (
+            {!embedded && result.totalAll === 1 && !query && role === "all" && (
               <div className="org-member-first">
                 <EmptyStateIllustration
                   kind="members"

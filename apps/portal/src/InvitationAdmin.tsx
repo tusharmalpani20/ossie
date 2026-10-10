@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogFooter } from "@ossie/ui/components/dialog";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@ossie/ui/components/tabs";
 import { Button } from "@ossie/ui/components/button";
 import { Input } from "@ossie/ui/components/input";
 import { Field } from "@ossie/ui/components/field";
@@ -31,6 +33,7 @@ import {
 import "./invitations.css";
 
 export function InvitationAdmin({
+  membersContent,
   organizationId,
   organizationName,
   organizationRole,
@@ -38,6 +41,7 @@ export function InvitationAdmin({
   onSessionRefresh,
   onAccessLost,
 }: {
+  membersContent?: ReactNode;
   organizationId: string;
   organizationName: string;
   organizationRole: "admin" | "member";
@@ -83,7 +87,6 @@ export function InvitationAdmin({
   const [confirmedQuery, setConfirmedQuery] = useState("");
   const [focusVersion, setFocusVersion] = useState(0);
   const [resultFocusVersion, setResultFocusVersion] = useState(0);
-  const creationHeading = useRef<HTMLHeadingElement>(null);
   const creationResultHeading = useRef<HTMLHeadingElement>(null);
   const focusAfterPage = useRef(false);
   const [error, setError] = useState("");
@@ -106,6 +109,18 @@ export function InvitationAdmin({
     url: string | null;
     recovered?: boolean;
   } | null>(null);
+  const [creationOpen, setCreationOpen] = useState(() => !!readInvitationOperation(storageKey, organizationId));
+  const inviteTrigger = useRef<HTMLButtonElement>(null);
+  const membersTab = params.get("tab") !== "invitations";
+  function closeCreation() {
+    if (blocked.current) return;
+    setCreationOpen(false);
+    setCreated(value => value?.recovered && value.invitation.status === "ready" ? { ...value, url: null } : null);
+    setNotice(""); setActionError(""); setCopyFeedback("");
+  }
+  // Switching the shared page tab ends creation-only URL visibility just as
+  // leaving the previous standalone invitation screen did.
+  useEffect(() => { closeCreation(); }, [membersTab]);
   const [copyFeedback, setCopyFeedback] = useState("");
   const [revoke, setRevoke] = useState<Invitation | null>(null);
   const [navigationNotice, setNavigationNotice] = useState("");
@@ -129,17 +144,6 @@ export function InvitationAdmin({
     );
     return () => cancelAnimationFrame(frame);
   }, [resultFocusVersion, authority]);
-  useEffect(() => {
-    if (
-      !readInvitationOperation(storageKey, organizationId) ||
-      organizationRole !== "admin"
-    )
-      return;
-    const frame = requestAnimationFrame(() =>
-      focusHeading(creationHeading.current),
-    );
-    return () => cancelAnimationFrame(frame);
-  }, [storageKey, organizationId]);
   function clearOperation() {
     try {
       sessionStorage.removeItem(storageKey);
@@ -164,6 +168,7 @@ export function InvitationAdmin({
         }
         setResult(null);
         setCreated(null);
+        setCreationOpen(false);
         setRevoke(null);
         setNotice("");
         setError("");
@@ -291,6 +296,13 @@ export function InvitationAdmin({
           return;
         setConfirmedQuery(query);
         setResult(value);
+        // Only an explicitly returned row can resolve retained recovery state;
+        // absence from a filtered or paginated collection proves nothing.
+        setCreated(current => {
+          if (!current) return null;
+          const row = value.invitations.find(item => item.id === current.invitation.id);
+          return row && row.status !== "ready" ? null : current;
+        });
         if (focusAfterPage.current) {
           focusAfterPage.current = false;
           setFocusVersion((value) => value + 1);
@@ -515,11 +527,11 @@ export function InvitationAdmin({
         );
       }
       setCreated(
-        row
+        row?.status === "ready"
           ? {
               invitation: row,
               recovered: created.recovered,
-              url: row.status === "ready" ? created.url : null,
+              url: created.url,
             }
           : null,
       );
@@ -547,25 +559,30 @@ export function InvitationAdmin({
     <div className="invitation-admin">
       <header className="invitation-page-heading">
         <div>
-          <h1>Invitation links</h1>
-          <p>
-            Manage invitations for {organizationName}. Single use · seven days ·
-            fixed role.
-          </p>
+          <h1>Organization Members</h1>
+          <p>Manage members and invitation links for {organizationName}.</p>
         </div>
-        <Button
-          disabled={busy || unknown}
-          onClick={() => focusHeading(creationHeading.current)}
-        >
-          Create link
-        </Button>
+        <Button ref={inviteTrigger} disabled={busy || unknown} onClick={() => {
+          if (!created) { setNotice(""); setActionError(""); setCopyFeedback(""); }
+          setCreationOpen(true);
+        }}>Invite member</Button>
       </header>
+      <Tabs value={membersTab ? "members" : "invitations"} onValueChange={value => {
+        const next = new URLSearchParams(location.search);
+        next.set("tab", String(value));
+        navigate(`/?${next}`);
+      }}>
+        <TabsList aria-label="Member management">
+          <TabsTrigger value="members">Members</TabsTrigger>
+          <TabsTrigger value="invitations">Invitations</TabsTrigger>
+        </TabsList>
+      <TabsContent value={membersTab ? "members" : "invitations"}>
       {navigationNotice && (
         <p role="alert" className="form-error">
           {navigationNotice}
         </p>
       )}
-      <InvitationCollection
+      {membersTab && membersContent ? membersContent : <InvitationCollection
         result={result}
         loading={loading}
         stale={!!result && confirmedQuery !== query}
@@ -593,20 +610,17 @@ export function InvitationAdmin({
           focusAfterPage.current = true;
           updateQuery({ invitationsPageSize: value, invitationsPage: 1 });
         }}
-      />
-      <div className="invitation-create-grid">
-        <section className="invitation-card">
-          <h2
-            className="invitation-section-heading"
-            ref={creationHeading}
-            tabIndex={-1}
-          >
-            Create an invitation
-          </h2>
-          <p>
-            Create a URL, then copy and share it privately. URLs appear only at
-            creation and cannot be recovered from this collection.
-          </p>
+      />}
+      </TabsContent>
+      </Tabs>
+      <Dialog open={creationOpen} onOpenChange={value => { if (!value) closeCreation(); }}>
+        <DialogContent className="invitation-create-dialog" showCloseButton={!busy && !unknown}
+          finalFocus={() => inviteTrigger.current}>
+          <DialogTitle>Invite member</DialogTitle>
+          <DialogDescription>Create a single-use link, valid for seven days. Copy it before closing; the URL cannot be retrieved later. Send it privately—Ossie does not send email.</DialogDescription>
+          <div className="invitation-create-grid">
+
+        {!created && <section className="invitation-card">
           <form
             className="invitation-form"
             onSubmit={(event) => {
@@ -658,8 +672,8 @@ export function InvitationAdmin({
               {actionError}
             </p>
           )}
-        </section>
-        <section className="invitation-card" aria-label="Creation result">
+        </section>}
+        {(created || notice) && <section className="invitation-card" aria-label="Creation result">
           <h2
             className="invitation-section-heading"
             ref={creationResultHeading}
@@ -737,11 +751,19 @@ export function InvitationAdmin({
                 <Button
                   variant="neutral"
                   disabled={busy}
-                  onClick={(event) =>
-                    openRevoke(created.invitation, event.currentTarget)
-                  }
+                  onClick={() => {
+                    const id = created.invitation.id;
+                    closeCreation();
+                    const next = new URLSearchParams(location.search);
+                    next.set("tab", "invitations");
+                    next.set("invitationsQ", id);
+                    next.set("invitationsPage", "1");
+                    next.delete("invitationsRole");
+                    next.delete("invitationsStatus");
+                    navigate(`/?${next}`);
+                  }}
                 >
-                  Revoke this invitation
+                  Manage this invitation
                 </Button>
               )}
             </>
@@ -757,8 +779,11 @@ export function InvitationAdmin({
               </p>
             </>
           )}
-        </section>
-      </div>
+        </section>}
+          </div>
+          <DialogFooter><Button variant="neutral" disabled={busy || unknown} onClick={closeCreation}>Close</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
       {revoke && (
         <InvitationRevoke
           key={revoke.id}

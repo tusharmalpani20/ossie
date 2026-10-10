@@ -1050,3 +1050,8 @@ remain unchanged. Owned built test server restarted with current asset inventory
 adds the avatar header, grouped desktop rail with collapse/expand, and a mobile
 navigation drawer using existing shared controls. Verification is recorded in
 the focused plan.
+
+[Slice197: combined membership page](197-combined-members-invitations.md)
+combines the Members/Invitations collections under shared tabs and moves
+invitation creation/results into one guarded modal. The focused plan records
+verification and limits.

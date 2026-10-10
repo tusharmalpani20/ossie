@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ChevronDown, House, Folder, Users, Menu, Mail, Palette, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { ChevronDown, House, Folder, Users, Menu, Palette, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { Button } from '@ossie/ui/components/button';
 import { Input } from '@ossie/ui/components/input';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@ossie/ui/components/select';
@@ -33,11 +33,10 @@ const primary: NavigationItem[] = [
 ];
 const members: NavigationItem = { tab: 'members', label: 'Members', icon: Users };
 const appearance: NavigationItem = { tab: 'appearance', label: 'Appearance', icon: Palette };
-const invitations: NavigationItem = { tab: 'invitations', label: 'Invitations', icon: Mail };
 
 function NavigationButton({ item, tab, projectId }: { item: NavigationItem; tab: string; projectId?: string }) {
   const Icon = item.icon;
-  return <Button variant="ghost" className="workspace-nav-button" aria-label={item.label} aria-current={!projectId && tab === item.tab ? 'page' : undefined}
+  return <Button variant="ghost" className="workspace-nav-button" aria-label={item.label} aria-current={!projectId && (tab === item.tab || (item.tab === 'members' && tab === 'invitations')) ? 'page' : undefined}
     onClick={() => navigate(`/?tab=${item.tab}`)}>
     <Icon aria-hidden="true" /><span className="workspace-nav-label">{item.label}</span>
   </Button>;
@@ -46,7 +45,7 @@ function NavigationButton({ item, tab, projectId }: { item: NavigationItem; tab:
 export function WorkspaceShell(props: ShellProps) {
   const { user, organizations, organization, children } = props;
   const admin = organization?.role === 'admin';
-  const rail = [...primary, ...(admin ? [members, invitations] : [])];
+  const rail = [...primary, ...(admin ? [members] : [])];
   const [collapsed, setCollapsed] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const drawerTrigger = useRef<HTMLButtonElement>(null);
@@ -182,7 +181,7 @@ function WorkspaceMenu({ user, organization, organizations, tab, projectId, pend
         </section>
         {organization && <nav className="workspace-menu-options" aria-label="Organization options">
           <Button variant="neutral" onClick={() => navigate('/?tab=appearance')}>Appearance</Button>
-          {admin && <Button variant="neutral" onClick={() => navigate('/?tab=invitations')}>Invitations</Button>}
+          {admin && <Button variant="neutral" onClick={() => navigate('/?tab=members')}>Members</Button>}
         </nav>}
         <section className="workspace-menu-account" aria-label="Account">
           <div><span>Signed in as</span><strong>{user.name}</strong></div>
