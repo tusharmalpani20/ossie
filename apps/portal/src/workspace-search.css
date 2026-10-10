@@ -2,9 +2,11 @@
   flex: 1 1 280px;
   min-width: 44px;
   max-width: 430px;
+  margin-left: auto;
   justify-content: flex-start;
   color: var(--muted-ink);
 }
+.workspace-compact-header .workspace-search-trigger ~ .workspace-menu-trigger { margin-left: 0; }
 .workspace-search-trigger span { overflow: hidden; text-overflow: ellipsis; }
 .workspace-search-trigger kbd { font-size: 10px; margin-left: auto; white-space: nowrap; }
 .workspace-search-dialog { width: 680px; max-width: calc(100vw - 32px); }
