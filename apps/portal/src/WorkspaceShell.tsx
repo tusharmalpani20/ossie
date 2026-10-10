@@ -1,3 +1,4 @@
+import { WorkspaceSearch } from './WorkspaceSearch';
 import { ProjectNavigation, ProjectNavigationButton } from './ProjectNavigation';
 import { projectNavigationItems, type ProjectNavigationContext } from './project-navigation';
 import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from 'react';
@@ -122,6 +123,10 @@ function WorkspaceMenu(props: ShellProps & {navigationOpen: boolean; onOpenNavig
   return <>
     <WorkspaceOrganizationSwitcher organization={organization} organizations={organizations} pending={pending} inProjectSettings={inProjectSettings}
       query={query} onQueryChange={onQueryChange} onSelectOrganization={onSelectOrganization} onCreateOrganization={onCreateOrganization} />
+    {organization && <WorkspaceSearch key={JSON.stringify([user.id, organization.id, organization.role, props.projectId ?? null, props.project?.role, organizations.map(item => [item.id, item.role])])}
+      scope={props.projectId ? 'project' : 'organization'} scopeId={props.projectId ?? organization.id}
+      name={props.projectId ? props.project?.name ?? 'Project' : organization.name}
+      disabled={pending || !!props.loadError || (!!props.projectId && !props.project)} />}
     <WorkspaceAccountMenu {...accountProps} />
     {organization && <nav className="workspace-compact-bottom" aria-label={props.projectId ? "Primary Project navigation" : "Primary Organization navigation"}>
       {!props.projectId && bottom.map(item => <NavigationButton key={item.tab} item={item} tab={props.tab} projectId={props.projectId} />)}

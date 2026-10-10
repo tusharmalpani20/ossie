@@ -1,0 +1,38 @@
+.workspace-search-trigger {
+  flex: 1 1 280px;
+  min-width: 44px;
+  max-width: 430px;
+  justify-content: flex-start;
+  color: var(--muted-ink);
+}
+.workspace-search-trigger span { overflow: hidden; text-overflow: ellipsis; }
+.workspace-search-trigger kbd { font-size: 10px; margin-left: auto; white-space: nowrap; }
+.workspace-search-dialog { width: 680px; max-width: calc(100vw - 32px); }
+.workspace-search-form { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.workspace-search-field { position: relative; flex: 1; min-width: 0; }
+.workspace-search-field > svg { position: absolute; left: 12px; top: 14px; width: 16px; height: 16px; pointer-events: none; }
+.workspace-search-field > input::-webkit-search-cancel-button { appearance: none; }
+.workspace-search-field > input { padding-left: 36px; padding-right: 44px; }
+.workspace-search-field > button { position: absolute; right: 5px; top: 4px; }
+.workspace-search-status { margin: 0; font-size: 13px; color: var(--muted-ink); }
+.workspace-search-group { margin: 0 0 8px; font-size: 14px; font-weight: 700; }
+.workspace-search-result {
+  display: flex; align-items: flex-start; justify-content: flex-start; gap: 12px; text-align: left; width: 100%; height: auto; white-space: normal;
+  padding: 14px; background: var(--surface); color: var(--foreground);
+  border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer;
+}
+.workspace-search-result:hover { background: var(--secondary-background); }
+.workspace-search-result:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -3px; }
+.workspace-search-result > svg { flex-shrink: 0; width: 18px; height: 18px; margin-top: 2px; }
+.workspace-search-result > span { display: grid; gap: 5px; min-width: 0; overflow-wrap: anywhere; }
+.workspace-search-result small, .workspace-search-result span > span { font-size: 12px; line-height: 1.5; color: var(--muted-ink); }
+@media (max-width: 1050px) {
+  .workspace-search-trigger { flex: 0 0 44px; padding: 0; justify-content: center; }
+  .workspace-search-trigger span, .workspace-search-trigger kbd { display: none; }
+}
+@media (max-width: 600px) {
+  .workspace-search-dialog { padding: 18px; }
+  .workspace-search-form { flex-wrap: wrap; }
+  .workspace-search-form > button { width: 100%; }
+  .workspace-search-dialog { --virtual-list-max-height: 35dvh; }
+}

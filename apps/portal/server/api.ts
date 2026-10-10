@@ -1,6 +1,7 @@
 import type { CaptureFinishService } from './capture-finish';
 import { captureBatchRoutes, type CaptureBatchService } from './capture-batch-routes';
 import {projectOverviewRoutes} from './project-overview';
+import { scopedSearchRoutes } from './scoped-search';
 import {organizationOverviewRoutes} from './organization-overview';
 import {demoTextNoteSaveRoutes} from './demo-text-note-save-routes';
 import {demoTextNoteRoutes} from './demo-text-note-routes';
@@ -226,6 +227,8 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
       if (organizationMemberResponse) return organizationMemberResponse;
       const membershipResponse = await projectMembershipRoutes(db, request, auth, configuredOrigin);
       if (membershipResponse) return membershipResponse;
+      const searchResponse = await scopedSearchRoutes(db, request, auth);
+      if (searchResponse) return searchResponse;
       const overviewResponse = await organizationOverviewRoutes(db, request, auth);
       if (overviewResponse) return overviewResponse;
       const projectOverviewResponse = await projectOverviewRoutes(db, request, auth);

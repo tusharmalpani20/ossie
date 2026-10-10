@@ -182,3 +182,4 @@ export { STEP_SCREENSHOT_CAPTURE_HINT_ATTRIBUTE, validateStepScreenshotCaptureTa
   type StepScreenshotCaptureReturn, type StepScreenshotCaptureReturnScope, validateStepScreenshotCaptureOperation,
   type StepScreenshotCaptureOperation, type StepScreenshotCaptureOperationScope,
   validateStepScreenshotCaptureAttachmentDestination, type StepScreenshotCaptureAttachmentDestination } from './step-screenshot-capture';
+export { validateScopedSearchResult, SCOPED_SEARCH_MAX_QUERY, type ScopedSearchItem, type ScopedSearchResult } from './scoped-search';
