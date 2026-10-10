@@ -9,7 +9,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@ossie/ui/components/dialog";
-import { api, ApiError } from "./api";
+import { api, ApiError, formErrorMessage } from "./api";
 import { beforeNavigateEvent, type NavigationRequest } from "./navigation";
 import {
   mediaBytes,
@@ -310,7 +310,7 @@ export function MediaDetail({
         setError(
           unresolved
             ? "The save result is unconfirmed. Check saved metadata before retrying."
-            : mediaError(failure),
+            : failure instanceof ApiError ? formErrorMessage(failure) : mediaError(failure),
         );
     } finally {
       if (alive.current && epoch.current === generation) {

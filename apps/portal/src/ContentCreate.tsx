@@ -10,7 +10,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@ossie/ui/components/dialog";
-import { api, ApiError } from "./api";
+import { api, ApiError, formErrorMessage } from "./api";
 import "./content.css";
 import {
   contentDenied,
@@ -161,7 +161,7 @@ export function ContentCreate({
         );
       } else {
         clear();
-        setError(contentError(failure));
+        setError(failure instanceof ApiError ? formErrorMessage(failure) : contentError(failure));
         if (failure instanceof ApiError) {
           setFields(failure.fields);
           focusInvalid(failure.fields);

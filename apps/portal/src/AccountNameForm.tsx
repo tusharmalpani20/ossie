@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Button } from '@ossie/ui/components/button';
 import { Input } from '@ossie/ui/components/input';
 import { Field, fieldDescription } from '@ossie/ui/components/field';
-import { api, ApiError, type Session } from './api';
+import { api, ApiError, formErrorMessage, type Session } from './api';
 
 export type AccountFormState = { dirty: boolean; locked: boolean };
 export type AccountUser = NonNullable<Session['user']>;
@@ -41,7 +41,7 @@ export function AccountNameForm({ user, onSaved, onStateChange, onAccessLost }: 
     try { confirmed((await api<{ user: AccountUser }>('/api/account/profile', { name: next })).user); }
     catch (failure) {
       const problem = failure as ApiError;
-      setError(problem.message); setFieldError(problem.fields?.name ?? '');
+      setError(formErrorMessage(problem)); setFieldError(problem.fields?.name ?? '');
       setPhase(problem.status === 0 ? 'unknown' : 'idle');
       if (problem.status === 401) onAccessLost();
       if (problem.fields?.name) input.current?.focus();

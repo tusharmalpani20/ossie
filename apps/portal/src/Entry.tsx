@@ -4,7 +4,7 @@ import { Button } from "@ossie/ui/components/button";
 import { Input, PasswordInput } from "@ossie/ui/components/input";
 import { Field, fieldDescription } from "@ossie/ui/components/field";
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
-import { api, ApiError, type Session } from "./api";
+import { api, ApiError, formErrorMessage, type Session } from "./api";
 
 export function Brand({ onNavigate }: { onNavigate?: () => void } = {}) {
   return (
@@ -146,7 +146,7 @@ export function AccountEntry({
       );
     } catch (e) {
       const failure = e as ApiError;
-      setError(failure.message);
+      setError(formErrorMessage(failure));
       showFields(failure.fields || {});
       setUnknown(failure.status === 0 || failure.status >= 500);
     } finally {
@@ -229,16 +229,6 @@ export function AccountEntry({
             {error}
           </div>
         )}
-        {Object.keys(fields).length > 1 && (
-          <div className="ossie-alert" role="alert">
-            Check these fields:{" "}
-            {Object.keys(fields).map((id) => (
-              <a key={id} href={`#${id}`}>
-                {id === "confirmation" ? "Confirm password" : id}{" "}
-              </a>
-            ))}
-          </div>
-        )}
         {signUp && field("name", "Your name")}
         {field("email", "Email address", "email")}
         {field(
@@ -304,7 +294,7 @@ export function OrganizationEntry({
       onSession(await api<Session>("/api/organizations", { name, slug }));
     } catch (e) {
       const failure = e as ApiError;
-      setError(failure.message);
+      setError(formErrorMessage(failure));
       setFields(failure.fields || {});
       setUnknown(!failure.status || failure.status >= 500);
       requestAnimationFrame(() =>

@@ -23,6 +23,12 @@ export class ApiError extends Error {
     super(message);
   }
 }
+/** Forms explain validation beside each field; keep other failure context. */
+export function formErrorMessage(error: ApiError): string {
+  return Object.values(error.fields ?? {}).some(Boolean) &&
+    /^Check the highlighted fields?\.$/.test(error.message)
+    ? "" : error.message;
+}
 export async function api<T>(path: string, body?: unknown): Promise<T> {
   let response: Response;
   try {

@@ -10,7 +10,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@ossie/ui/components/dialog";
-import { api, ApiError } from "./api";
+import { api, ApiError, formErrorMessage } from "./api";
 import type { Project } from "./projects-api";
 import { beforeNavigateEvent, type NavigationRequest } from "./navigation";
 import "./project-settings.css";
@@ -325,7 +325,7 @@ export function ProjectSettings({
       setError(
         "The result is unconfirmed. Your proposal is preserved. Check the saved settings before trying again.",
       );
-    } else setError(errorMessage(failure));
+    } else setError(failure instanceof ApiError ? formErrorMessage(failure) : errorMessage(failure));
   }
   async function saveDetails(event: FormEvent) {
     event.preventDefault();
@@ -336,10 +336,7 @@ export function ProjectSettings({
     focusFields(validation);
     setError("");
     setNotice("");
-    if (Object.keys(validation).length) {
-      setError("Check the highlighted fields.");
-      return;
-    }
+    if (Object.keys(validation).length) return;
     const submitted: Attempt = {
       kind: "details",
       proposal: {

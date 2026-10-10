@@ -26,7 +26,7 @@ import {
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
 import { VirtualList } from "@ossie/ui/components/virtual-list";
 import { CollectionPagination } from "@ossie/ui/components/collection-pagination";
-import { api, ApiError, type Organization } from "./api";
+import { api, ApiError, formErrorMessage, type Organization } from "./api";
 import { type Project, type ProjectPage } from "./projects-api";
 import { navigate, useBrowserLocation } from "./navigation";
 import "./projects.css";
@@ -536,7 +536,7 @@ export function CreateProject({
     } catch (e) {
       if (!isCurrent()) return;
       const failure = e as ApiError;
-      setError(failure.message);
+      setError(formErrorMessage(failure));
       setFields(failure.fields || {});
       setUnknown(!failure.status || failure.status >= 500);
       if (failure.status && failure.status < 500) attempt.current = null;
@@ -587,7 +587,7 @@ export function CreateProject({
         setError(
           "No currently accessible Project was found for this attempt. You may retry with the same operation identity.",
         );
-      } else setError(failure.message);
+      } else setError(formErrorMessage(failure));
     } finally {
       if (isCurrent()) {
         current.pending = false;
