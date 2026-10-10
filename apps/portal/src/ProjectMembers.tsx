@@ -245,19 +245,6 @@ export function ProjectMembers({
           {notice}
         </div>
       )}
-      {current && !error && (
-        <div className="member-access">
-          <strong>Project access:</strong> Members can edit Draft Documents and
-          Demos. {current.owner.name} is the current Project Owner. Organization
-          Admins can manage this Project without a direct membership.
-          {current.role === "member" && (
-            <p>
-              You have Project Member access. Only the Owner or an Organization
-              Admin can manage membership.
-            </p>
-          )}
-        </div>
-      )}
       <div className="collection-card">
         <form
           className="member-search-form"
@@ -420,7 +407,7 @@ export function ProjectMembers({
                 />
               </div>
             )}
-            <CollectionPagination
+            {(result.total > result.pageSize || result.page > 1) && <CollectionPagination
               total={result.total}
               page={result.page}
               pageSize={result.pageSize}
@@ -433,44 +420,12 @@ export function ProjectMembers({
                 focusAfterPage.current = true;
                 update({ membersPageSize: String(next), membersPage: "1" });
               }}
-            />
-            {result.totalAll === 1 && !query && (
-              <div className="member-first">
-                <MemberIllustration />
-                <h2>
-                  {canManage
-                    ? "Add your first collaborator"
-                    : "One Project Owner"}
-                </h2>
-                <p>
-                  Choose an existing Organization member to collaborate on Draft
-                  Documents and Demos.
-                </p>
-                {canManage && (
-                  <Button
-                    disabled={busy || loading}
-                    onClick={() => openAction({ kind: "add" })}
-                  >
-                    Add Organization member
-                  </Button>
-                )}
-              </div>
-            )}
+            />}
           </>
         )}
       </div>
       {current && !error && (
-        <aside className="member-admin">
-          <strong>Organization Admin access</strong>
-          <p>
-            Admins can manage {current.name} even when they are not listed as
-            direct Project members.
-          </p>
-          <p>
-            This page adds existing Organization members. An Organization Admin
-            invites new people with a copied invitation link.
-          </p>
-        </aside>
+        <p className="member-admin-help">Organization Admins also have access.</p>
       )}
       {action && current && (
         <ProjectMemberAction

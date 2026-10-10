@@ -291,7 +291,7 @@ export function ProjectMemberAction({
             ? "Remove their direct membership. Organization Admins keep their inherited access."
             : action.kind === "transfer"
               ? `Choose an active Organization member to own ${project.name}. The Project must always have one Owner.`
-              : `Choose an existing Organization Member to edit Draft Documents and Demos in ${project.name}.`}
+              : "Choose a member from your Organization."}
         </DialogDescription>
         {action.kind === "transfer" && (
           <p className="member-owner-context">
@@ -453,7 +453,7 @@ export function ProjectMemberAction({
                     )}
                   />
                 )}
-                <CollectionPagination
+                {(result.total > result.pageSize || result.page > 1) && <CollectionPagination
                   total={result.total}
                   page={result.page}
                   pageSize={result.pageSize}
@@ -467,7 +467,7 @@ export function ProjectMemberAction({
                     setPageSize(size);
                     setPage(1);
                   }}
-                />
+                />}
               </>
             )}
           </div>

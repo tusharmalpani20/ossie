@@ -3,7 +3,6 @@
   gap: 22px;
   min-width: 0;
 }
-.member-access,
 .member-notice {
   padding: 14px 18px;
   border: 1px solid var(--main);
@@ -12,9 +11,6 @@
   color: var(--foreground);
   font-size: 13px;
   line-height: 1.6;
-}
-.member-access p {
-  margin: 8px 0 0;
 }
 .member-search-form {
   display: flex;
@@ -122,36 +118,10 @@
   min-height: 44px;
   font-size: 12px;
 }
-.member-admin {
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 18px;
-  background: var(--surface);
-  font-size: 13px;
-}
-.member-admin p {
-  color: var(--muted-ink);
-  margin: 8px 0 0;
-  line-height: 1.5;
-}
-.member-first {
-  margin-top: 22px;
-  padding: 24px;
-  border: 1px dashed var(--main);
-  border-radius: var(--radius);
-}
+.member-admin-help { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted-ink); }
 .member-illustration {
   width: 140px;
   margin: 0 auto 12px;
-}
-.member-first h2 {
-  font: 800 23px var(--font-display);
-  margin: 0;
-}
-.member-first p {
-  font-size: 13px;
-  color: var(--muted-ink);
-  margin: 12px 0;
 }
 .member-dialog {
   gap: 16px;
@@ -325,8 +295,5 @@
   }
   .member-dialog .member-candidates [role="list"] {
     max-height: 30dvh !important;
-  }
-  .member-first {
-    padding: 18px;
   }
 }
