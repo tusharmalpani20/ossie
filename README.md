@@ -23,6 +23,10 @@ The portal opens at `http://localhost:5173`. Its `/api` requests proxy to the Bu
 
 Run `bun run check` before committing.
 
+For the separately prepared empty local test instance and the ordered manual
+E2E checks, see [clean manual E2E testing](docs/manual-e2e-checklist.md). Its
+explicit `.env.e2e.local` configuration preserves the earlier database/media.
+
 The repository now includes browser recording and local capture recovery, Finish into new Documents/Demos, collaborative editors with actor Undo/history, private previews, immutable Publications, public Links/embeds, Document exports, analytics and Organization appearance. These paths have separate verification records and limits in [implementation status](docs/implementation-status.md); a passing build does not establish a supported release.
 
 The complete application remains in progress. Existing-Draft capture insertion and actor Undo, extension review/recents, Demo welcome/finish cards, content metadata, overview screens, and Content Delete/Restore have implemented paths with bounded database/browser evidence. Exact-position Document editor Capture handoff now has composed editor/Popup/HTTP/database insertion and Undo acceptance. These checks do not establish installed-extension recording, native permissions, or restart verification.
