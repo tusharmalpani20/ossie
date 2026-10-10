@@ -40,7 +40,7 @@
 }
 .project-overview-columns {
   display:grid;
-  grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);
+  grid-template-columns:minmax(0,1fr);
   gap:20px;
   align-items:start;
 }
@@ -81,8 +81,6 @@
   overflow-wrap:anywhere;
 }
 .project-overview-detail { font-weight:400;font-size:.85rem; }
-.project-overview-resources { display:grid;gap:12px;margin-top:16px; }
-.project-overview-resources button { min-height:44px;height:auto;white-space:normal; }
 .project-overview-state,.project-overview-empty { display:grid;justify-items:center;gap:16px;text-align:center; }
 .project-overview-state>svg,.project-overview-empty>svg { width:160px;max-width:100%;height:auto; }
 .project-overview-empty { padding:24px 8px; }
