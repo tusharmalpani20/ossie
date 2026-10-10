@@ -20,6 +20,9 @@ import {
   type InvitationPage,
 } from "./invitation-types";
 
+const statusLabels = { ready: "Ready to use", used: "Accepted", expired: "Expired", revoked: "Revoked" };
+const listDate = (date: string) => new Date(date).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+
 type Props = {
   result: InvitationPage | null;
   loading: boolean;
@@ -98,7 +101,7 @@ export function InvitationCollection({
             <Input
               id="invitation-search"
               type="search"
-              placeholder="Invitation ID or creator name/email"
+              placeholder="Creator name or email"
               value={draft}
               disabled={busy || unknown}
               onChange={(event) => onDraft(event.target.value)}
@@ -132,8 +135,8 @@ export function InvitationCollection({
           disabled={busy || unknown}
           choices={[
             ["all", "Any status"],
-            ["ready", "Ready"],
-            ["used", "Used"],
+            ["ready", statusLabels.ready],
+            ["used", statusLabels.used],
             ["expired", "Expired"],
             ["revoked", "Revoked"],
           ]}
@@ -162,7 +165,7 @@ export function InvitationCollection({
             {filterRole === "all"
               ? "Any role"
               : invitationRole(filterRole)} ·{" "}
-            {status === "all" ? "Any status" : status}
+            {status === "all" ? "Any status" : statusLabels[status as Invitation["status"]] ?? status}
           </p>
           <Button
             variant="neutral"
@@ -229,12 +232,7 @@ export function InvitationCollection({
         <>
           <p role="status">
             {loading || stale ? "Last confirmed: " : ""}
-            {result.total} matching invitation{result.total === 1 ? "" : "s"} ·{" "}
-            {result.invitations.length} on this page. Showing{" "}
-            {(result.page - 1) * result.pageSize + 1}–
-            {Math.min(result.page * result.pageSize, result.total)} of{" "}
-            {result.total} · Page {result.page} of{" "}
-            {Math.max(1, Math.ceil(result.total / result.pageSize))}.
+            {result.total} matching invitation{result.total === 1 ? "" : "s"}
           </p>
           <VirtualList
             items={result.invitations}
@@ -247,24 +245,21 @@ export function InvitationCollection({
               <article className="invitation-row">
                 <div>
                   <strong>{invitationRole(row.role)} invitation</strong>
-                  <p className="invitation-identity">{row.id}</p>
-                  <p>
-                    Created by {row.creator.name} · {row.creator.email}
-                  </p>
-                  <p>
-                    Created {invitationDate(row.createdAt)} · Expires{" "}
-                    {invitationDate(row.expiresAt)}
-                  </p>
+                  <dl className="invitation-row-details">
+                    <div><dt>Created by</dt><dd>{row.creator.name}</dd></div>
+                    <div><dt>Created</dt><dd><time dateTime={row.createdAt}>{listDate(row.createdAt)}</time></dd></div>
+                    <div><dt>Link expires</dt><dd><time dateTime={row.expiresAt}>{listDate(row.expiresAt)}</time></dd></div>
+                  </dl>
                 </div>
                 <span className="invitation-badge" data-status={row.status}>
-                  {row.status}
+                  {statusLabels[row.status]}
                 </span>
                 {row.status === "ready" && (
                   <Button
                     variant="neutral"
                     disabled={busy || unknown || loading}
                     onClick={(event) => openRevoke(row, event.currentTarget)}
-                    aria-label={`Revoke ${invitationRole(row.role)} invitation ${row.id}`}
+                    aria-label={`Revoke ${invitationRole(row.role)} invitation created by ${row.creator.name} on ${invitationDate(row.createdAt)}`}
                   >
                     Revoke invitation
                   </Button>
@@ -284,10 +279,6 @@ export function InvitationCollection({
           onPageSize={onPageSize}
         />
       )}
-      <p>
-        Revocation stops future acceptance of copied URLs. Existing Organization
-        memberships remain.
-      </p>
     </section>
   );
 }

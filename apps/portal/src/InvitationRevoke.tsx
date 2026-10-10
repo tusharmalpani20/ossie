@@ -162,7 +162,7 @@ export function InvitationRevoke({
           Revoke {invitationRole(invitation.role)} invitation?
         </DialogTitle>
         <DialogDescription>
-          Invitation {invitation.id}. Created by {invitation.creator.name} (
+          Created by {invitation.creator.name} (
           {invitation.creator.email}) on {invitationDate(invitation.createdAt)}.
           Revocation stops future acceptance of copied URLs. Existing
           Organization memberships remain.

@@ -1088,3 +1088,5 @@ session profile page.
 - [209 · Remove redundant workspace context](209-redundant-workspace-context.md)
 
 - [210 · Invitation dialog cleanup](210-invitation-dialog-cleanup.md)
+
+- [211 · Invitation list presentation](211-invitation-list-presentation.md)

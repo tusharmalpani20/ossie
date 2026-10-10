@@ -75,6 +75,10 @@
   margin: 6px 0 0;
   font-size: 13px;
 }
+.invitation-row-details { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 20px; margin: 12px 0 0; }
+.invitation-row-details dt { font-size: 11px; font-weight: 700; color: var(--muted-ink); }
+.invitation-row-details dd { margin: 4px 0 0; font-size: 13px; overflow-wrap: anywhere; }
+@media (max-width: 640px) { .invitation-row-details { grid-template-columns: repeat(2, minmax(0, 1fr)); } .invitation-row-details > :first-child { grid-column: 1 / -1; } }
 .invitation-badge {
   display: inline-block;
   border: 1px solid var(--border);
@@ -290,3 +294,7 @@
 .invitation-create-dialog [role="status"] { margin: 0; }
 
 .invitation-admin .invitation-card h2 { font-size: 20px; }
+@media (max-width: 640px) {
+  .invitation-row { grid-template-columns: minmax(0, 1fr); }
+  .invitation-row > .invitation-badge { justify-self: start; }
+}
