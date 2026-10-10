@@ -1055,3 +1055,7 @@ the focused plan.
 combines the Members/Invitations collections under shared tabs and moves
 invitation creation/results into one guarded modal. The focused plan records
 verification and limits.
+
+[Slice198: last-Admin warning at action time](198-last-admin-action-warning.md)
+keeps member actions visible and moves the protection explanation into the
+existing guarded dialog.

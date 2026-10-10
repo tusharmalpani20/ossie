@@ -356,8 +356,7 @@ export function OrganizationMemberAction({
         {soleAdmin && (
           <div className="org-members-guard" role="status">
             <strong>{member.name} is the last Admin.</strong> Appoint another
-            Organization Admin before demoting or removing {member.name}. The
-            server rechecks this guard on every change.
+            Organization Admin before demoting or removing {member.name}.
           </div>
         )}
         {kind === "role" && (

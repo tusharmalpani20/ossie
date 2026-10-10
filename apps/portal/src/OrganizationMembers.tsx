@@ -286,10 +286,6 @@ export function OrganizationMembers({
         </div>
       </section>
     );
-  const soleAdmin =
-    result?.adminCount === 1
-      ? result.items.find((member) => member.role === "admin")
-      : null;
   return (
     <section className="organization-members">
       {!embedded && <><div className="collection-heading">
@@ -424,12 +420,6 @@ export function OrganizationMembers({
                   ? "Updating members…"
                   : `${result.total} matching member${result.total === 1 ? "" : "s"}${query ? ` for “${query}”` : ""} · ${result.items.length} on this page`}
             </p>
-            {soleAdmin && (
-              <div className="org-members-guard">
-                <strong>{soleAdmin.name} is the only Admin.</strong> Appoint
-                another Admin before demoting or removing {soleAdmin.name}.
-              </div>
-            )}
             {result.total === 0 ? (
               <OrganizationState
                 kind="members"
@@ -500,31 +490,24 @@ export function OrganizationMembers({
                         {member.ownedProjectCount} Project
                         {member.ownedProjectCount === 1 ? "" : "s"} owned
                       </span>
-                      {member.role === "admin" && result.adminCount === 1 ? (
-                        <p className="org-member-protected">
-                          {member.name} is the last Admin. Appoint another Admin
-                          before changing their role or removing them.
-                        </p>
-                      ) : (
-                        <div className="org-member-row-actions">
-                          <Button
-                            variant="neutral"
-                            disabled={busy || loading}
-                            onClick={() => openAction("role", member)}
-                          >
-                            Manage role
-                          </Button>
-                          <Button
-                            variant="neutral"
-                            disabled={busy || loading}
-                            onClick={() => openAction("remove", member)}
-                          >
-                            {member.ownedProjectCount > 0
-                              ? "Transfer before removal"
-                              : "Remove"}
-                          </Button>
-                        </div>
-                      )}
+                      <div className="org-member-row-actions">
+                        <Button
+                          variant="neutral"
+                          disabled={busy || loading}
+                          onClick={() => openAction("role", member)}
+                        >
+                          Manage role
+                        </Button>
+                        <Button
+                          variant="neutral"
+                          disabled={busy || loading}
+                          onClick={() => openAction("remove", member)}
+                        >
+                          {member.ownedProjectCount > 0
+                            ? "Transfer before removal"
+                            : "Remove"}
+                        </Button>
+                      </div>
                     </article>
                   )}
                 />
