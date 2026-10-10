@@ -106,7 +106,7 @@ export function ProjectLinkTargetPicker(props: ProjectLinkTargetPickerProps) {
       {data.page > Math.max(1, Math.ceil(data.total / 25)) ? <div className="document-share-publication">
         <p>Page {data.page} is beyond the available results. There are {data.total} matching targets.</p>
         <Button type="button" variant="neutral" disabled={locked} onClick={() => pageTo(Math.max(1, Math.ceil(data.total / 25)))}>{data.total ? 'View last available page' : 'Return to first page'}</Button>
-      </div> : <CollectionPagination total={data.total} page={data.page} pageSize={25} disabled={locked || draft !== view.query.q} onPage={pageTo} />}
+      </div> : data.total > 0 && <CollectionPagination total={data.total} page={data.page} pageSize={25} disabled={locked || draft !== view.query.q} onPage={pageTo} />}
     </>}
   </section>;
 }
