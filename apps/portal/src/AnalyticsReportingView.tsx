@@ -240,9 +240,9 @@ export function AnalyticsReportingView<Q extends Query, R extends Receipt>(props
       </div>
     </section>
     <section className="analytics-definitions" aria-label="About these metrics">
-      <div className="analytics-panel"><div className="analytics-definition-heading"><h2>Views</h2><MetricIllustration kind="views" /></div><p>Views count visits, not unique people. Private previews and known automated loads are excluded.</p></div>
-      <div className="analytics-panel"><div className="analytics-definition-heading"><h2>Completion</h2><MetricIllustration kind="completion" /></div><p>{neutralProject ? 'Completed means reaching a Document’s final Step or choosing Finish Guide in a Demo.' : demoScope ? 'Completed means choosing Finish Guide in a Demo.' : 'Completed means reaching the Document’s final Step.'} Completion rate compares completed visits with visits that started a {neutralProject ? 'Step or Screen' : unit}.</p></div>
-      <div className="analytics-panel"><div className="analytics-definition-heading"><h2>Link status</h2><MetricIllustration kind="links" /></div><p>{documentScope ? 'Total and active Links' : neutralProject ? 'Active Links and linked content' : 'Active Links and linked Documents'} reflect current status filters. The date range applies to visits.</p></div>
+      <div className="analytics-panel"><div className="analytics-definition-heading"><h2>Views</h2><MetricIllustration kind="views" /></div><p>Each recorded visit counts as a view. Repeat visits count again.</p></div>
+      <div className="analytics-panel"><div className="analytics-definition-heading"><h2>Completion</h2><MetricIllustration kind="completion" /></div><p>{neutralProject ? 'A visit finishes at the last Document Step or when Finish Guide is selected in a Demo.' : demoScope ? 'A visit finishes when Finish Guide is selected.' : 'A visit finishes at the last Document Step.'} The rate shows how many started visits finished.</p></div>
+      <div className="analytics-panel"><div className="analytics-definition-heading"><h2>Link status</h2><MetricIllustration kind="links" /></div><p>{documentScope ? 'Link counts use' : 'Link and content counts use'} the status filter. Dates only filter visits.</p></div>
     </section>
   </section>;
 }
