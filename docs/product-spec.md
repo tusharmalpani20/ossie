@@ -6,7 +6,7 @@ Status: design target for the new Ossie repository. The current application is a
 
 Ossie records browser workflows and turns their captured steps into a readable **Document** or a guided, clickable **Demo**. A single self-hostable deployment serves multiple Organizations. Each Project owns its content, media, membership, and sharing links. Saved capture assets enter the Project media library. Storage is local at first. Later storage backends must preserve the same Project ownership and access rules.
 
-The first experience starts empty. No migration from the older Ossie database. Registration, sign-in, organization creation, invitations, and project creation happen in the UI. Invitations are copied links sent manually by an Organization Admin; Ossie does not send email. Profiles, password reset, edit locking, and AI are later work. Live co-editing and presence in Document and Demo editors are accepted initial targets; see [authoring](authoring-spec.md) and the [2026-10-01 decisions](accepted-decisions-2026-10-01.md).
+The first experience starts empty. No migration from the older Ossie database. Registration, sign-in, organization creation, invitations, and project creation happen in the UI. Invitations are copied links sent manually by an Organization Admin; Ossie does not send email. Profile editing, password reset, edit locking, and AI are later work. The account dropdown includes a read-only profile showing session identity and the current Organization role. Live co-editing and presence in Document and Demo editors are accepted initial targets; see [authoring](authoring-spec.md) and the [2026-10-01 decisions](accepted-decisions-2026-10-01.md).
 
 ## Vocabulary and relationships
 

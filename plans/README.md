@@ -1067,3 +1067,7 @@ and font pairs.
 [Slice200: direct Organization dropdown](200-organization-switcher-dropdown.md)
 separates the Organization list from the account control while retaining guarded
 session transitions.
+
+[Slice201: account dropdown and profile](201-account-dropdown-profile.md)
+replaces the combined workspace modal with an account menu and read-only
+session profile page.

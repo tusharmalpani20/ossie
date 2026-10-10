@@ -16,4 +16,4 @@ Ossie is a simple tool for capturing a workflow and turning it into a step-by-st
 
 - Start with an empty new database. Do not migrate old Ossie content.
 - Publish creates an immutable Publication. A separate public Link, with an editable Project-unique readable slug, points to one Publication. Active Links use the Organization's current publication theme. Expiry and revocation stop access; Draft saves never update a Publication or Link target.
-- Editing locks, profiles, password reset, AI features, and video export are later work. Live collaboration and minimal per-Link analytics are initial targets.
+- Editing locks, profile editing, password reset, AI features, and video export are later work. The account menu provides a read-only profile showing current session details. Live collaboration and minimal per-Link analytics are initial targets.

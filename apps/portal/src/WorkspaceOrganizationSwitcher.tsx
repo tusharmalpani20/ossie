@@ -39,7 +39,7 @@ export function WorkspaceOrganizationSwitcher({ organization, organizations, pen
       <span>{organization?.name ?? 'Choose Organization'}</span><ChevronDown aria-hidden="true" />
     </MenuTrigger>
     <MenuContent className="workspace-organization-dropdown" aria-label="Your Organizations"
-      finalFocus={() => handingOff.current ? false : trigger.current}>
+      finalFocus={() => handingOff.current && document.querySelector('[role="dialog"], [role="alertdialog"]') ? false : trigger.current}>
       <MenuGroup><MenuLabel>Your Organizations</MenuLabel>
         {(organizations.length > 5 || query) && <div className="workspace-dropdown-search">
           <label htmlFor="workspace-organization-search">Find an Organization</label>

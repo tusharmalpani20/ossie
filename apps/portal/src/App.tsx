@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import { Button } from "@ossie/ui/components/button";
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
 import { WorkspaceShell } from "./WorkspaceShell";
+import { AccountProfile } from "./AccountProfile";
 import { ProjectsLibrary, ProjectScreen } from "./Projects";
 import { OrganizationOverview } from "./OrganizationOverview";
 import { OrganizationMembers } from "./OrganizationMembers";
@@ -318,7 +319,7 @@ export function App() {
             {error}
           </div>
         )}
-        {organization ? (
+        {tab === "profile" && !projectId ? <AccountProfile user={session.user} organization={organization} /> : organization ? (
           <>
             <div className="organization-heading">
               <h2>{organization.name}</h2>
@@ -393,7 +394,7 @@ export function App() {
         ) : (
           <section className="workspace-card">
             <h1>Choose your Organization</h1>
-            <p>Open the workspace menu to choose an Organization.</p>
+            <p>Use the Organization dropdown in the header to choose an Organization.</p>
           </section>
         )}
       </main>

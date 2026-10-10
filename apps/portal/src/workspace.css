@@ -210,21 +210,26 @@
 .workspace-compact-rail .workspace-navigation { margin-top: 0; gap: 6px; }
 .workspace-compact-rail .workspace-nav-button { width: 100%; justify-content: flex-start; padding-inline: 12px; }
 .workspace-compact-bottom { display: none; }
-.workspace-menu-dialog .organization-picker { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 8px; }
-.workspace-menu-dialog .organization-picker > button { width: 100%; }
-.workspace-menu-options { display: flex; gap: 12px; }
-.workspace-menu-options > button { flex: 1; min-width: 0; }
-.workspace-menu-account { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid var(--border); padding-top: 16px; margin-top: 8px; }
-.workspace-menu-account > div { min-width: 0; display: grid; gap: 4px; }
-.workspace-menu-account span { font-size: 12px; color: var(--muted-ink); }
-.workspace-menu-account strong { overflow-wrap: anywhere; }
-.workspace-menu-notice { padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--secondary-background); font-size: 13px; line-height: 1.5; }
 .workspace-organization-dropdown { width: 320px; }
 .workspace-dropdown-organization { display: grid; gap: 3px; min-width: 0; flex: 1; overflow-wrap: anywhere; }
 .workspace-dropdown-organization small { font-size: 12px; }
 .workspace-dropdown-search { padding: 8px 12px; }
 .workspace-dropdown-search label { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 700; }
 .workspace-dropdown-empty { padding: 12px; font-size: 13px; }
+.workspace-account-dropdown { width: 288px; }
+.workspace-dropdown-identity { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 8px 10px; padding: 12px; margin: 4px; background: var(--secondary-background); border-radius: var(--radius); overflow-wrap: anywhere; }
+.workspace-dropdown-avatar { display: grid; place-items: center; width: 44px; height: 44px; background: var(--eyebrow); color: var(--highlight-foreground); border: var(--border-width) solid var(--border); border-radius: var(--radius); font-weight: 800; }
+.workspace-dropdown-person { display: grid; gap: 4px; align-content: center; min-width: 0; }
+.workspace-dropdown-person strong { font-family: var(--font-display); font-size: 16px; }
+.workspace-dropdown-person > span, .workspace-dropdown-context { font-size: 12px; font-weight: 400; color: var(--muted-ink); }
+.workspace-dropdown-role { grid-column: 2; width: fit-content; padding: 3px 6px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); font-size: 11px; font-weight: 700; }
+.workspace-dropdown-context { grid-column: 2; }
+.workspace-dropdown-setting-help { display: block; font-size: 12px; }
+.workspace-profile { max-width: 700px; }
+.workspace-profile h1 { font-family: var(--font-display); }
+.workspace-profile dl { display: grid; gap: 20px; }
+.workspace-profile dt { font-size: 13px; font-weight: 700; color: var(--muted-ink); }
+.workspace-profile dd { margin: 5px 0 0; overflow-wrap: anywhere; }
 @media (max-width: 850px) {
   .workspace-compact .workspace-compact-header { min-height: 56px; padding: 6px 12px; gap: 8px; }
   .workspace-compact-header .entry-brand { font-size: 20px; gap: 8px; margin-right: 0; flex-shrink: 0; }
@@ -239,13 +244,11 @@
   .workspace-compact-bottom { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; position: fixed; inset: auto 0 0; z-index: 30; background: var(--surface); border-top: 1px solid var(--border); padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); }
   .workspace-compact-bottom .workspace-nav-button { flex-direction: column; gap: 2px; padding: 3px 2px; min-width: 0; }
   .workspace-compact-bottom .workspace-nav-label { font-size: 11px; }
-  .workspace-menu-dialog .organization-picker { gap: 14px; }
 }
 @media (max-width: 360px) {
   .workspace-compact-header .workspace-current-organization { max-width: 130px; }
   .workspace-compact-header .entry-brand { font-size: 18px; gap: 6px; }
   .workspace-compact-header .workspace-menu-trigger { padding-inline: 8px; }
-  .workspace-menu-options { flex-direction: column; }
 }
 
 /* Shared authenticated navigation; geometry follows the existing theme tokens. */
