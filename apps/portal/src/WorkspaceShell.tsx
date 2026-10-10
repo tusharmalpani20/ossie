@@ -1,6 +1,6 @@
 import { ProjectNavigation, ProjectNavigationButton } from './ProjectNavigation';
 import { projectNavigationItems, type ProjectNavigationContext } from './project-navigation';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from 'react';
 import { House, Folder, Users, Menu, Palette, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { Button } from '@ossie/ui/components/button';
 import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogFooter } from '@ossie/ui/components/dialog';
@@ -37,6 +37,17 @@ const primary: NavigationItem[] = [
 ];
 const members: NavigationItem = { tab: 'members', label: 'Members', icon: Users };
 const appearance: NavigationItem = { tab: 'appearance', label: 'Appearance', icon: Palette };
+
+function positionRailLabel(event: SyntheticEvent<HTMLElement>) {
+  const rail = event.currentTarget;
+  const button = event.type === 'scroll'
+    ? rail.querySelector('.workspace-nav-button:is(:hover, :focus-visible)')
+    : (event.target as Element).closest('.workspace-nav-button');
+  if (!button || !rail.contains(button)) return;
+  const bounds = button.getBoundingClientRect();
+  // Fixed labels escape the scroll clip but must follow their actual button.
+  rail.style.setProperty('--workspace-rail-label-top', `${bounds.top + bounds.height / 2}px`);
+}
 
 function NavigationButton({ item, tab, projectId }: { item: NavigationItem; tab: string; projectId?: string }) {
   const Icon = item.icon;
@@ -80,7 +91,8 @@ export function WorkspaceShell(props: ShellProps) {
       <WorkspaceMenu key={menuKey} {...props} navigationOpen={drawerOpen} onOpenNavigation={trigger => { drawerTrigger.current = trigger; setDrawerOpen(true); }} />
     </header>
     <div className={`workspace-frame${organization ? '' : ' workspace-frame-unselected'}`}>
-      {organization && <aside className="workspace-sidebar workspace-compact-rail">
+      {organization && <aside className="workspace-sidebar workspace-compact-rail"
+        onMouseOver={positionRailLabel} onFocusCapture={positionRailLabel} onScroll={positionRailLabel}>
         <Button variant="ghost" className="workspace-collapse-trigger" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed}
           onClick={() => setCollapsed(value => !value)}>

@@ -170,6 +170,9 @@
 /* Compact authenticated shell only: entry/invitation/restricted headers retain
    their existing layout and private-context boundaries. */
 .workspace-compact .workspace-compact-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
   min-height: 64px;
   padding: 8px 22px;
   gap: 12px;
@@ -182,6 +185,19 @@
 .workspace-compact .workspace-frame { grid-template-columns: 205px minmax(0, 1fr); min-height: calc(100dvh - 64px); }
 .workspace-compact .workspace-frame-unselected { grid-template-columns: minmax(0, 1fr); }
 .workspace-compact .workspace-compact-rail { padding: 24px 12px; }
+@media (min-width: 851px) {
+  .workspace-compact .workspace-compact-rail {
+    position: sticky;
+    top: 64px;
+    align-self: start;
+    height: calc(100dvh - 64px);
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+}
+/* Keep focused fields clear of the persistent header without changing the
+   document's scroll owner or reserving a new page scrollbar. */
+html:has(.workspace-compact) { scroll-padding-top: 76px; }
 .workspace-compact-rail .workspace-navigation { margin-top: 0; gap: 6px; }
 .workspace-compact-rail .workspace-nav-button { width: 100%; justify-content: flex-start; padding-inline: 12px; }
 .workspace-compact-bottom { display: none; }
@@ -268,7 +284,7 @@
 .workspace-navigation-settings { margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--border); }
 .workspace-rail-collapsed .workspace-frame { grid-template-columns: 64px minmax(0, 1fr); }
 .workspace-rail-collapsed .workspace-frame-unselected { grid-template-columns: minmax(0, 1fr); }
-.workspace-rail-collapsed .workspace-compact-rail { padding-inline: 8px; }
+.workspace-rail-collapsed .workspace-compact-rail { padding-inline: 4px; scrollbar-width: thin; }
 .workspace-rail-collapsed .workspace-compact-rail .workspace-nav-label,
 .workspace-rail-collapsed .workspace-compact-rail .workspace-navigation-group { display: none; }
 .workspace-rail-collapsed .workspace-compact-rail :is(.workspace-nav-button, .workspace-collapse-trigger) { justify-content: center; padding-inline: 0; }
@@ -292,9 +308,10 @@
 .workspace-rail-collapsed .workspace-compact-rail .workspace-nav-button { position: relative; }
 .workspace-rail-collapsed .workspace-compact-rail .workspace-nav-button:is(:hover, :focus-visible) .workspace-nav-label {
   display: block;
-  position: absolute;
-  left: calc(100% + 12px);
-  top: 50%;
+  /* The shell updates this position on hover, focus and rail scrolling. */
+  position: fixed;
+  left: 72px;
+  top: var(--workspace-rail-label-top);
   transform: translateY(-50%);
   z-index: 40;
   padding: 8px 12px;
