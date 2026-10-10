@@ -1,5 +1,58 @@
 # Clean local E2E testing
 
+## Current review progress — 10 October 2026
+
+Checked items below mean the requested change is implemented and its recorded
+checks passed. They do not mark an entire end-to-end test row complete. The
+21-row sequence below remains the full manual test recipe. Detailed evidence and
+limits are in [plans 194–205](../plans/README.md).
+
+### Completed in the current page review
+
+- [x] Overview: align Projects/Recent work panels and add the themed recent-work empty illustration; desktop/narrow layout checked.
+- [x] Workspace navigation: compact header, grouped sidebar, collapse/expand control, and dismissible mobile drawer.
+- [x] Collapsed navigation: show item names on hover and keyboard focus.
+- [x] Members/Invitations: combine both collections into one page with two tabs and one sidebar entry.
+- [x] Invitations: move creation and copy result into an Invite member modal; remove permanent creation/share and duplicate first-teammate panels.
+- [x] Member actions: expose Manage role and Remove; show last-Admin protection inside the action dialog rather than repeated roster warnings.
+- [x] Appearance: replace thin saved-choice text with Internal/Published cards showing preset, colors, fonts and saved metadata; preview/cancel distinction checked.
+- [x] Organization switcher: separate anchored list with current Organization/role and Create Organization; multi-Organization search/keyboard behavior checked in a component harness.
+- [x] Account menu: separate anchored dropdown with styled identity, role, Profile, Settings and Sign out; navigation and discard-confirmation focus checked.
+- [x] Profile: identity, Account details and Organization membership cards; editable display name with save/cancel and navigation guards.
+- [x] Display-name API: authorization, validation, identity propagation and atomic audit verified with isolated HTTP tests.
+- [x] Shared inline validation: remove the redundant Error prefix; red message and invalid border verified.
+- [x] Password API: current-password verification, new-password validation, session/extension revocation and concurrency boundaries verified with isolated HTTP tests.
+- [x] Password UI: compact Change password action, desktop modal/mobile drawer, inline-only validation, cancellation, clean reopening and focus checked.
+- [x] Required workspace checks passed for these code changes; work committed in focused local chunks.
+
+### Pending verification within those pages
+
+- [ ] Overview with a populated Project/recent-work dataset in this manual pass.
+- [ ] Real multi-Organization switching and creation, beyond the component harness.
+- [ ] Invitation creation/copy/acceptance/revocation and uncertain-result recovery in the manual multi-account flow.
+- [ ] Successful role changes/removal for eligible members; non-Admin restrictions and access refresh in the manual flow.
+- [ ] All six appearance presets, actual Save/reload, publication-theme propagation and a separate Member view.
+- [ ] Display-name Save/reload and cross-session visual propagation in the manual browser flow; HTTP behavior is already tested.
+- [ ] User-performed password change and sign-in/session-revocation journey in the browser; HTTP behavior is already tested.
+- [ ] Complete keyboard/200% zoom and failure-state coverage across the reviewed pages.
+
+### Next page review and broader manual checks
+
+- [ ] Projects: library/search/create, Project home, membership, ownership, settings and lifecycle.
+- [ ] Media: library/upload/details/usages and protected deletion.
+- [ ] Documents: editor, screenshots/annotations, history, collaboration and preview.
+- [ ] Demos: editor, Chapters/Screens/Overlays, navigation and playback.
+- [ ] Distribution: Publish, public Links, Embed, exports and unavailable states.
+- [ ] Analytics: Project/content/per-Link metrics and permissions.
+- [ ] Installed Chrome extension: connection, new/existing Draft capture, one-shot capture and native restart recovery.
+- [ ] Remaining entry/isolation/offline/reload/sign-out flows in the 21-row recipe.
+- [ ] Proposed Organization-wide search: scope/design discussion only; not implemented.
+- [ ] Remote Git delivery (separate approval) and the isolated PDF temporary-capacity fault test.
+
+These pending review items do not mean the features are absent: much of the
+application already has implementation and earlier automated evidence. They
+remain open for this manual review or for the specific verification limits above.
+
 ## Prepared instance
 
 Open **http://127.0.0.1:4000/**. This serves the freshly built Portal, API and
