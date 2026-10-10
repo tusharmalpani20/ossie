@@ -1,3 +1,4 @@
+import type { ProjectNavigationContext } from './project-navigation';
 import { appearancePresetIds, validateAppearanceChoice } from "@ossie/shared";
 import { appearancePresets } from "@ossie/ui/lib/appearance";
 import { useEffect, useState, useCallback, useRef } from "react";
@@ -40,6 +41,10 @@ export function App() {
     : "/?tab=projects";
   const tab = new URLSearchParams(route.split("?")[1]).get("tab") || "home";
   const [session, setSession] = useState<Session | null>(null);
+  const [projectNavigation, setProjectNavigation] = useState<{actorId: string; project: ProjectNavigationContext} | null>(null);
+  const acceptProjectNavigation = useCallback((project: ProjectNavigationContext | null) => {
+    setProjectNavigation(project && session?.user ? {actorId: session.user.id, project} : null);
+  }, [session?.user?.id]);
   const [unavailableProject, setUnavailableProject] = useState<string | null>(null);
   const projectRestricted = !!projectId && unavailableProject === projectId;
   const safeProjectRecovery = useRef<HTMLButtonElement>(null);
@@ -292,6 +297,8 @@ export function App() {
       organization={organization}
       tab={tab}
       projectId={projectId}
+      project={projectRestricted || projectNavigation?.actorId !== session.user.id || projectNavigation?.project.id !== projectId || projectNavigation?.project.organizationId !== organization?.id ? null : projectNavigation.project}
+      projectView={new URLSearchParams(route.split("?")[1]).get("view") ?? "overview"}
       pending={pending}
       inProjectSettings={inProjectSettings}
       query={query}
@@ -336,6 +343,7 @@ export function App() {
                 id={projectId}
                 actorUserId={session.user!.id}
                 onContext={ensureProjectContext}
+            onNavigationContext={acceptProjectNavigation}
                 onBack={() => navigate(returnPath)}
                 onAccessLost={projectAccessLost}
               />
@@ -382,6 +390,7 @@ export function App() {
             id={projectId}
             actorUserId={session.user!.id}
             onContext={ensureProjectContext}
+            onNavigationContext={acceptProjectNavigation}
             onBack={() => navigate(returnPath)}
             onAccessLost={projectAccessLost}
           />

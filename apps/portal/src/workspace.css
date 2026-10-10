@@ -329,3 +329,5 @@
 @media (max-width: 760px) {
   .workspace-content .workspace-page-title { font-size: 28px; }
 }
+
+.workspace-project-name { font-family: var(--font-display); font-size: 14px; color: var(--foreground); overflow-wrap: anywhere; }

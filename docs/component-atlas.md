@@ -4,6 +4,8 @@ This is the **single visual/behavior reference for agents building controls**. I
 
 ## Shared foundations
 
+- Inside a loaded Project, the workspace sidebar and mobile drawer use Project navigation, its verified name and selected section. All Projects returns to the Organization Project list. Mobile shortcuts use Overview/Documents/Demos plus More for the full drawer. Project Settings is a management shortcut; Members, Shared Links and Analytics remain visible to Project Members with their existing permissions.
+
 - Workspace route titles use the shared `workspace-page-title` style: 32px desktop, 28px at widths up to 760px, display font, weight 800, line height 1.2. Their `workspace-page-subtitle` uses the body font at 14px, weight 400, line height 1.55, muted ink and an 8px title gap. Dialog, section and authored-content headings retain their own hierarchy.
 
 - Control height: compact 36px, default 44px, large 52px; touch targets at least 44×44px even if the visible icon is smaller. Field width follows layout, never a fixed desktop width on narrow screens.

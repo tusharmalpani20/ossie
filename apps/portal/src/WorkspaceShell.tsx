@@ -1,3 +1,5 @@
+import { ProjectNavigation, ProjectNavigationButton } from './ProjectNavigation';
+import { projectNavigationItems, type ProjectNavigationContext } from './project-navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { House, Folder, Users, Menu, Palette, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { Button } from '@ossie/ui/components/button';
@@ -14,6 +16,8 @@ type ShellProps = {
   organization: Session['organizations'][number] | undefined;
   tab: string;
   projectId?: string;
+  project?: ProjectNavigationContext | null;
+  projectView: string;
   pending: boolean;
   inProjectSettings: boolean;
   query: string;
@@ -55,7 +59,7 @@ export function WorkspaceShell(props: ShellProps) {
     return () => window.removeEventListener('ossie:navigated', close);
   }, []);
   useEffect(() => { setDrawerOpen(false); }, [user.id, organization?.id, admin]);
-  const navigation = <nav className="workspace-navigation" aria-label="Organization navigation">
+  const navigation = props.projectId ? <ProjectNavigation project={props.project} selected={props.projectView}/> : <nav className="workspace-navigation" aria-label="Organization navigation">
     <span className="workspace-navigation-group">Workspace</span>
     {rail.map(item => <NavigationButton key={item.tab} item={item} tab={props.tab} projectId={props.projectId} />)}
     <div className="workspace-navigation-settings">
@@ -73,7 +77,7 @@ export function WorkspaceShell(props: ShellProps) {
         aria-label="Open navigation" aria-haspopup="dialog" aria-expanded={drawerOpen}
         onClick={() => setDrawerOpen(true)}><Menu aria-hidden="true" /></Button>}
       <Brand onNavigate={() => navigate('/')} />
-      <WorkspaceMenu key={menuKey} {...props} />
+      <WorkspaceMenu key={menuKey} {...props} navigationOpen={drawerOpen} onOpenNavigation={trigger => { drawerTrigger.current = trigger; setDrawerOpen(true); }} />
     </header>
     <div className={`workspace-frame${organization ? '' : ' workspace-frame-unselected'}`}>
       {organization && <aside className="workspace-sidebar workspace-compact-rail">
@@ -87,8 +91,8 @@ export function WorkspaceShell(props: ShellProps) {
       </aside>}
       {organization && <Dialog open={drawerOpen} onOpenChange={setDrawerOpen}>
         <DialogContent className="workspace-navigation-drawer" finalFocus={() => drawerTrigger.current}>
-          <DialogTitle>Navigation</DialogTitle>
-          <DialogDescription>{organization.name}</DialogDescription>
+          <DialogTitle>{props.projectId ? "Project navigation" : "Navigation"}</DialogTitle>
+          <DialogDescription>{props.project?.name ?? organization.name}</DialogDescription>
           {navigation}
           <DialogFooter><Button variant="neutral" onClick={() => setDrawerOpen(false)}>Close navigation</Button></DialogFooter>
         </DialogContent>
@@ -98,7 +102,7 @@ export function WorkspaceShell(props: ShellProps) {
   </div>;
 }
 
-function WorkspaceMenu(props: ShellProps) {
+function WorkspaceMenu(props: ShellProps & {navigationOpen: boolean; onOpenNavigation: (trigger: HTMLButtonElement) => void}) {
   const { user, organization, organizations, pending, inProjectSettings, query,
     onQueryChange, onSelectOrganization, onCreateOrganization, onSignout } = props;
   const bottom = [...primary, ...(organization?.role === 'admin' ? [members] : [])];
@@ -107,9 +111,10 @@ function WorkspaceMenu(props: ShellProps) {
     <WorkspaceOrganizationSwitcher organization={organization} organizations={organizations} pending={pending} inProjectSettings={inProjectSettings}
       query={query} onQueryChange={onQueryChange} onSelectOrganization={onSelectOrganization} onCreateOrganization={onCreateOrganization} />
     <WorkspaceAccountMenu {...accountProps} />
-    {organization && <nav className="workspace-compact-bottom" aria-label="Primary Organization navigation">
-      {bottom.map(item => <NavigationButton key={item.tab} item={item} tab={props.tab} projectId={props.projectId} />)}
-      <WorkspaceAccountMenu {...accountProps} mobile />
+    {organization && <nav className="workspace-compact-bottom" aria-label={props.projectId ? "Primary Project navigation" : "Primary Organization navigation"}>
+      {!props.projectId && bottom.map(item => <NavigationButton key={item.tab} item={item} tab={props.tab} projectId={props.projectId} />)}
+      {props.projectId && props.project && projectNavigationItems(props.project.role).slice(0, 3).map(section => <ProjectNavigationButton key={section.view} project={props.project!} section={section} selected={props.projectView}/>)}
+      {props.projectId ? <Button variant="ghost" className="workspace-nav-button" aria-label="More Project navigation" aria-haspopup="dialog" aria-expanded={props.navigationOpen} onClick={event => props.onOpenNavigation(event.currentTarget)}><Menu aria-hidden="true"/><span className="workspace-nav-label">More</span></Button> : <WorkspaceAccountMenu {...accountProps} mobile />}
     </nav>}
   </>;
 }

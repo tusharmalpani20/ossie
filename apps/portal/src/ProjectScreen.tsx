@@ -23,6 +23,7 @@ import { contentAnalyticsQuery, projectAnalyticsQuery, projectAnalyticsParams, c
 
 export function ProjectScreen({
   onContext,
+  onNavigationContext,
   id,
   onBack,
   onAccessLost,
@@ -31,6 +32,7 @@ export function ProjectScreen({
   id: string;
   actorUserId: string;
   onContext: (organizationId: string) => Promise<void>;
+  onNavigationContext: (project: Project | null) => void;
   onBack: () => void;
   onAccessLost: () => void;
 }) {
@@ -81,6 +83,13 @@ export function ProjectScreen({
   accessRef.current = onAccessLost;
   const contextRef = useRef(onContext);
   contextRef.current = onContext;
+  const navigationContextRef = useRef(onNavigationContext);
+  navigationContextRef.current = onNavigationContext;
+  // The shell never derives identity or management authority from a route hint.
+  useEffect(() => {
+    navigationContextRef.current(!loading && !denied && !error && !lifecycle ? project : null);
+  }, [project, loading, denied, error, lifecycle]);
+  useEffect(() => () => navigationContextRef.current(null), []);
   const overviewProject = useRef(project);
   overviewProject.current = project;
   useEffect(() => {
