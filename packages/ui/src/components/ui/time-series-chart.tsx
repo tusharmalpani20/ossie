@@ -28,7 +28,7 @@ export function TimeSeriesChart({ points, label }: { points: readonly DailyChart
       instance.setOption({
         animation: !motion.matches, animationDuration: 160, animationDurationUpdate: 160,
         textStyle: { fontFamily: token('--font-body'), color: ink },
-        aria: { enabled: true, label: { description: `${label}. ${points.length} daily values in UTC. Use the arrow keys or the data table for exact counts.` } },
+        aria: { enabled: true, label: { description: `${label}. ${points.length} daily values in UTC. Use the arrow keys for exact counts.` } },
         grid: { left: 8, right: 16, top: 20, bottom: 16, containLabel: true },
         tooltip: { trigger: 'axis', renderMode: 'richText', backgroundColor: token('--surface'), borderColor: token('--border'), textStyle: { color: ink }, confine: true },
         xAxis: { type: 'category', boundaryGap: points.length === 1, data: points.map(point => point.date),
@@ -67,8 +67,8 @@ export function TimeSeriesChart({ points, label }: { points: readonly DailyChart
       style={{ borderRadius: 'var(--radius)' }} className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
       <div ref={host} style={{ width: '100%', height: 260 }} />
     </div>
-    <p aria-live="polite" aria-atomic="true" style={{ minHeight: '1.5em', color: 'var(--muted-ink)', fontSize: 13 }}>
-      {point ? `${dateLabel(point.date)} (UTC): ${point.views.toLocaleString()} ${point.views === 1 ? 'view' : 'views'}` : 'Hover or use the arrow keys for daily counts.'}
+    <p className={point ? undefined : "sr-only"} aria-live="polite" aria-atomic="true" style={{ color: 'var(--muted-ink)', fontSize: 13 }}>
+      {point ? `${dateLabel(point.date)} (UTC): ${point.views.toLocaleString()} ${point.views === 1 ? 'view' : 'views'}` : ''}
     </p>
   </div>;
 }

@@ -15,12 +15,12 @@ import './project-document-analytics.css';
 
 const TimeSeriesChart = lazy(() => import('@ossie/ui/components/time-series-chart').then(module => ({ default: module.TimeSeriesChart })));
 
-// Chart loading is optional presentation: its failure must not hide verified totals or the table.
+// Chart loading is optional presentation: its failure must not hide verified totals.
 class ChartBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
   render() {
-    return this.state.failed ? <p role="status">The chart is unavailable. View the data table below for daily counts.</p> : this.props.children;
+    return this.state.failed ? <p role="status">The daily views chart is unavailable.</p> : this.props.children;
   }
 }
 
@@ -209,10 +209,10 @@ export function AnalyticsReportingView<Q extends Query, R extends Receipt>(props
       {data ? <>
         {data.dailyViews.every(day => day.views === 0) && <p className="analytics-zero">No views in this period.</p>}
         <ChartBoundary key={`${data.from}-${data.to}`}><Suspense fallback={<p role="status">Loading chart…</p>}><TimeSeriesChart points={data.dailyViews} label="Daily public views" /></Suspense></ChartBoundary>
-        <details className="analytics-disclosure"><summary>View data table</summary><div className="analytics-daily" tabIndex={0} role="region" aria-label={`${documentScope ? contentLabel : 'Project'} daily views table`}><table>
+        <div className="sr-only"><table>
         <caption>Views from {data.from} through {data.to} (UTC)</caption><thead><tr><th scope="col">UTC date</th><th scope="col">Views</th></tr></thead>
         <tbody>{data.dailyViews.map(day => <tr key={day.date}><th scope="row">{day.date}</th><td>{count(day.views)}</td></tr>)}</tbody>
-      </table></div></details>
+      </table></div>
       </> : <p>{view.loading ? 'Loading daily views…' : 'Daily views are unavailable.'}</p>}
     </section>
     <section className="analytics-panel"><h2 ref={resultsHeading} tabIndex={-1}>{view.loading && documentScope ? 'Loading Link results' : 'Results by Link'}</h2><p>Open a Link for its own views, {neutralProject ? 'Step or Screen' : unit} progress and completion.</p>
@@ -239,12 +239,9 @@ export function AnalyticsReportingView<Q extends Query, R extends Receipt>(props
       </div>
     </section>
     <details className="analytics-panel analytics-disclosure"><summary>About these metrics</summary>
-      <p className="project-analytics-help">{neutralProject ? 'Document and Demo totals add independent visits across matching Links; they do not count identified people. Each Link keeps its own Step or Screen progress.' : `${contentLabel} activity only. Totals add independent visits across ${documentScope ? `this ${contentLabel}’s ` : ''}matching Links; they do not count identified people. Each Link keeps its own ${unit} progress.${demoScope ? ' Only an explicit Finish Guide completes a Demo; last-Screen reach and Skip do not.' : ' Demo activity is excluded.'}`}</p>
-      <p>{neutralProject ? 'Started means a visit reached any Step or Screen. A Document completes at its final Step; a Demo completes only through an explicit Finish Guide.' : `Started means a visit reached any ${unit}. ${demoScope ? 'Only an explicit Finish Guide completes a visit. The last Screen and Skip alone do not.' : 'Completed means it reached the final Step.'}`} Completion rate divides total completed visits by total started visits, rather than averaging Link percentages.</p>
-      <p>{data ? `${count(data.completed)} completed / ${count(data.started)} started visits${data.completionRate === null ? ' · No started visits to compare.' : ` · ${(data.completionRate * 100).toLocaleString(undefined, { maximumFractionDigits: 1 })}% completion.`}` : 'Completion totals are unavailable.'}</p>
-      <p>{documentScope ? 'Total and active Links' : neutralProject ? 'Active Links and Linked content' : 'Active Links and Linked Documents'} follow the selected status filter, independently of visit dates. Deleted {neutralProject ? 'Documents and Demos' : `${contentLabel}s`} are excluded.</p>
-      {data && <p>Status and current Link totals confirmed as of <time dateTime={data.asOf}>{new Date(data.asOf).toLocaleString(undefined, { timeZone: 'UTC' })} UTC</time>.</p>}
-      <p>Counts are estimates. Private previews, known crawlers, prefetches and blocked loads are excluded. Analytics do not retain IP addresses, typed input, referrers or persistent visitor profiles.</p>
+      <p>Views count visits, not unique people. Private previews and known automated loads are excluded.</p>
+      <p>{neutralProject ? 'Completed means reaching a Document’s final Step or choosing Finish Guide in a Demo.' : demoScope ? 'Completed means choosing Finish Guide in a Demo.' : 'Completed means reaching the Document’s final Step.'} Completion rate compares completed visits with visits that started a {neutralProject ? 'Step or Screen' : unit}.</p>
+      <p>{documentScope ? 'Total and active Links' : neutralProject ? 'Active Links and linked content' : 'Active Links and linked Documents'} reflect current status filters. The date range applies to visits.</p>
     </details>
   </section>;
 }
