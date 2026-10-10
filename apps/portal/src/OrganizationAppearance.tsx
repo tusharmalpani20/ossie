@@ -147,7 +147,7 @@ export function OrganizationAppearance(props: Props) {
     </> : <>
       <div className="appearance-layout">
         <div className="appearance-picker">
-          <div className="appearance-section-heading"><h2>{scopeName(scope)} preset</h2><span>{currentChoice ? `Current: ${appearancePresets[currentChoice.preset].label}` : 'Current unconfirmed'}</span></div>
+          <div className="appearance-section-heading"><span>{currentChoice ? `Current: ${appearancePresets[currentChoice.preset].label}` : 'Current unconfirmed'}</span></div>
           {selected ? <AppearancePresetCards scope={scope} choice={selected} current={currentChoice} editable disabled={locked || loading || deniedSave} onSelect={stage} />
             : <div className="appearance-loading-grid" aria-hidden="true">{Array.from({ length: 6 }, (_, index) => <div className="appearance-skeleton" key={index} />)}</div>}
           <div className="appearance-font-field">
