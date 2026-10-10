@@ -188,6 +188,8 @@
 @media (min-width: 851px) {
   .workspace-compact .workspace-compact-rail {
     position: sticky;
+    /* Keep rail tooltips above chart rendering, below the header and dialogs. */
+    z-index: 20;
     top: 64px;
     align-self: start;
     height: calc(100dvh - 64px);

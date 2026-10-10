@@ -89,7 +89,7 @@ Undo, and image failure/stale review retains candidates without enabling Apply.
 
 Daily public views use the shared ECharts time-series component in `packages/ui`, with resolved Organization colors and fonts, SVG rendering, responsive sizing and reduced motion. Arrow keys and Home/End expose exact UTC daily counts; a visually hidden native data table preserves screen-reader access to all counts. Load only the line chart, grid, tooltip, accessibility and SVG modules. The Neobrutalism and official shadcn chart controls use Recharts; the explicitly selected ECharts engine requires this small shared adapter instead.
 
-Rollup analytics places the daily trend before Link results and collapses detailed metric definitions under “About these metrics”. Loading, unavailable and measured-zero states remain distinct. Authenticated workspace headers stay visible; desktop navigation sticks beneath the header and scrolls within short viewports.
+Rollup analytics places the daily trend before Link results and explains metrics in three compact cards: Views, Completion and Link status. The cards stack on narrow screens. Loading, unavailable and measured-zero states remain distinct. Authenticated workspace headers stay visible; desktop navigation sticks beneath the header and scrolls within short viewports.
 
 ## Scoped workspace search
 

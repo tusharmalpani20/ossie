@@ -50,7 +50,10 @@
 .analytics-label-skeleton { height: .9rem; width: 60%; margin-bottom: .5rem; }
 .analytics-row-skeleton { height: .7rem; width: 100%; }
 
-.analytics-disclosure > summary { cursor: pointer; font-weight: 700; font-size: .875rem; border-radius: var(--radius); }
-.analytics-disclosure > summary:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 4px; }
-.analytics-disclosure[open] > summary { margin-bottom: 1rem; }
+.analytics-definitions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.analytics-definitions h2 { font-size: 1rem; }
+.analytics-definitions p { margin-bottom: 0; }
+@media (max-width: 760px) {
+  .analytics-definitions { grid-template-columns: minmax(0, 1fr); }
+}
 .analytics-zero { font-weight: 700; }

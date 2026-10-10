@@ -238,10 +238,10 @@ export function AnalyticsReportingView<Q extends Query, R extends Receipt>(props
           <Button variant="neutral" disabled={!data || view.loading || data.page * 25 >= data.totalLinks || data.page >= 1000000} onClick={() => load({ ...view.query, page: view.query.page + 1 })}>Next</Button></div>
       </div>
     </section>
-    <details className="analytics-panel analytics-disclosure"><summary>About these metrics</summary>
-      <p>Views count visits, not unique people. Private previews and known automated loads are excluded.</p>
-      <p>{neutralProject ? 'Completed means reaching a Document’s final Step or choosing Finish Guide in a Demo.' : demoScope ? 'Completed means choosing Finish Guide in a Demo.' : 'Completed means reaching the Document’s final Step.'} Completion rate compares completed visits with visits that started a {neutralProject ? 'Step or Screen' : unit}.</p>
-      <p>{documentScope ? 'Total and active Links' : neutralProject ? 'Active Links and linked content' : 'Active Links and linked Documents'} reflect current status filters. The date range applies to visits.</p>
-    </details>
+    <section className="analytics-definitions" aria-label="About these metrics">
+      <div className="analytics-panel"><h2>Views</h2><p>Views count visits, not unique people. Private previews and known automated loads are excluded.</p></div>
+      <div className="analytics-panel"><h2>Completion</h2><p>{neutralProject ? 'Completed means reaching a Document’s final Step or choosing Finish Guide in a Demo.' : demoScope ? 'Completed means choosing Finish Guide in a Demo.' : 'Completed means reaching the Document’s final Step.'} Completion rate compares completed visits with visits that started a {neutralProject ? 'Step or Screen' : unit}.</p></div>
+      <div className="analytics-panel"><h2>Link status</h2><p>{documentScope ? 'Total and active Links' : neutralProject ? 'Active Links and linked content' : 'Active Links and linked Documents'} reflect current status filters. The date range applies to visits.</p></div>
+    </section>
   </section>;
 }
