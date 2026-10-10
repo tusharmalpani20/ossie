@@ -282,5 +282,11 @@
 .invitation-create-dialog .invitation-section-heading { font-family: var(--font-display); margin: 0 0 8px; }
 .invitation-create-dialog p { line-height: 1.55; margin: 8px 0; }
 .invitation-create-dialog .invitation-form { gap: 12px; }
+.invitation-create-dialog .invitation-card { background: transparent; display: grid; gap: 16px; }
+.invitation-create-dialog .invitation-created-summary { padding: 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--secondary-background); }
+.invitation-create-dialog .invitation-created-summary p { margin-bottom: 0; font-size: 13px; }
+.invitation-create-dialog .invitation-actions { margin-top: 0; }
+.invitation-create-dialog .invitation-actions > button { width: 100%; }
+.invitation-create-dialog [role="status"] { margin: 0; }
 
 .invitation-admin .invitation-card h2 { font-size: 20px; }

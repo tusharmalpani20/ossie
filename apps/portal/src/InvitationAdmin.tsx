@@ -616,8 +616,10 @@ export function InvitationAdmin({
       <Dialog open={creationOpen} onOpenChange={value => { if (!value) closeCreation(); }}>
         <DialogContent className="invitation-create-dialog" showCloseButton={!busy && !unknown}
           finalFocus={() => inviteTrigger.current}>
-          <DialogTitle>Invite member</DialogTitle>
-          <DialogDescription>Create a single-use link, valid for seven days. Copy it before closing; the URL cannot be retrieved later. Send it privately—Ossie does not send email.</DialogDescription>
+          <DialogTitle>{created?.url ? "Invitation link ready" : "Invite member"}</DialogTitle>
+          <DialogDescription>{created?.url
+            ? "Copy and share this link privately before closing. It won't be shown again."
+            : "Create a single-use link valid for seven days, then share it privately."}</DialogDescription>
           <div className="invitation-create-grid">
 
         {!created && <section className="invitation-card">
@@ -675,7 +677,7 @@ export function InvitationAdmin({
         </section>}
         {(created || notice) && <section className="invitation-card" aria-label="Creation result">
           <h2
-            className="invitation-section-heading"
+            className={created?.url ? "sr-only" : "invitation-section-heading"}
             ref={creationResultHeading}
             tabIndex={-1}
           >
@@ -687,18 +689,13 @@ export function InvitationAdmin({
                   : "Invitation identity"
                 : "Share privately"}
           </h2>
-          {notice && <p role="status">{notice}</p>}
+          {notice && !created?.url && <p role="status">{notice}</p>}
           {created ? (
             <>
+              <div className="invitation-created-summary">
               <strong>
                 {invitationRole(created.invitation.role)} invitation
               </strong>
-              <p className="invitation-identity">{created.invitation.id}</p>
-              <p>
-                Created by {created.invitation.creator.name} (
-                {created.invitation.creator.email}) ·{" "}
-                {invitationDate(created.invitation.createdAt)}
-              </p>
               <p>
                 Expires {invitationDate(created.invitation.expiresAt)} ·{" "}
                 <span
@@ -708,9 +705,11 @@ export function InvitationAdmin({
                   {created.invitation.status}
                 </span>
               </p>
+              </div>
+              {!created.url && <p className="invitation-identity">{created.invitation.id}</p>}
               {created.url ? (
                 <>
-                  <Field id="created-invitation-url" label="Invitation URL">
+                  <Field id="created-invitation-url" label="Invitation link">
                     <Input
                       id="created-invitation-url"
                       ref={urlInput}
@@ -721,20 +720,7 @@ export function InvitationAdmin({
                   </Field>
                   <div className="invitation-actions">
                     <Button disabled={busy} onClick={() => void copy()}>
-                      Copy URL
-                    </Button>
-                    <Button
-                      variant="neutral"
-                      disabled={busy}
-                      onClick={() => {
-                        setCreated({ ...created, url: null });
-                        setCopyFeedback("");
-                        setNotice(
-                          "URL hidden. It cannot be retrieved later. Copied URLs remain usable until accepted, expired or revoked.",
-                        );
-                      }}
-                    >
-                      Hide URL
+                      Copy invitation link
                     </Button>
                   </div>
                   {copyFeedback && <p role="status">{copyFeedback}</p>}
@@ -763,7 +749,7 @@ export function InvitationAdmin({
                     navigate(`/?${next}`);
                   }}
                 >
-                  Manage this invitation
+                  View invitation
                 </Button>
               )}
             </>
@@ -781,7 +767,7 @@ export function InvitationAdmin({
           )}
         </section>}
           </div>
-          <DialogFooter><Button variant="neutral" disabled={busy || unknown} onClick={closeCreation}>Close</Button></DialogFooter>
+          <DialogFooter><Button variant="neutral" disabled={busy || unknown} onClick={closeCreation}>{created?.url ? "Done" : "Cancel"}</Button></DialogFooter>
         </DialogContent>
       </Dialog>
       {revoke && (

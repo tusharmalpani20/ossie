@@ -1086,3 +1086,5 @@ session profile page.
 - [208 · Project dialog and pointer cursors](208-project-dialog-and-pointer-cursors.md)
 
 - [209 · Remove redundant workspace context](209-redundant-workspace-context.md)
+
+- [210 · Invitation dialog cleanup](210-invitation-dialog-cleanup.md)
