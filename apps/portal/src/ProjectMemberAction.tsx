@@ -453,7 +453,7 @@ export function ProjectMemberAction({
                     )}
                   />
                 )}
-                {(result.total > result.pageSize || result.page > 1) && <CollectionPagination
+                {result.total > 0 && <CollectionPagination
                   total={result.total}
                   page={result.page}
                   pageSize={result.pageSize}

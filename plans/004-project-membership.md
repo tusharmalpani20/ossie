@@ -29,3 +29,9 @@ Local fixtures are synthetic and not production seed data. Organization role/rem
 Removed the repeated access banner and owner-only collaborator block; retained one small inherited-admin helper line and the header Add action. Shortened Add dialog guidance. Roster and Add/Transfer candidate pagination stays available for multiple pages and later-page recovery but is hidden for one-page and empty lists. Existing authorization, mutation review, ownership safeguards and uncertain-operation handling are unchanged. This user-directed cleanup supersedes the banner/promotion in older Doop frames.
 
 Verification: `bun run check` passed. Compared populated, owner-only narrow, search-empty and failed-read Doop references. Live desktop/mobile checks on temporary port 4001 confirmed the owner row, management actions, compact helper, shorter dialog copy, and no pager for either empty Add or Transfer candidates. The mobile dialog fit without horizontal overflow, with no captured browser errors. No membership/ownership mutations were submitted. Test tab/server closed; port 4000 untouched. Multiple-page behavior was retained in code but not separately exercised with a large live roster.
+
+## Pagination scope correction (2026-10-10)
+
+Per clarified user intent, the roster always retains pagination, including one-member and filtered-empty results. Add/Transfer popups retain pagination when any candidates exist and hide it only for zero candidates. Removed the inherited-admin helper from the Members page; placement elsewhere is deferred.
+
+Correction verification: `bun run check` passed. Live desktop/mobile checks confirmed roster pagination for the sole Owner and removal of the admin helper. Both zero-candidate dialogs had no pager. No horizontal overflow or captured browser errors. Positive candidate pagination is retained by the total > 0 condition; no live candidate data was added. Temporary server/tab closed; port 4000 unchanged.

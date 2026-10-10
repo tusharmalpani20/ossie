@@ -407,7 +407,7 @@ export function ProjectMembers({
                 />
               </div>
             )}
-            {(result.total > result.pageSize || result.page > 1) && <CollectionPagination
+            <CollectionPagination
               total={result.total}
               page={result.page}
               pageSize={result.pageSize}
@@ -420,13 +420,10 @@ export function ProjectMembers({
                 focusAfterPage.current = true;
                 update({ membersPageSize: String(next), membersPage: "1" });
               }}
-            />}
+            />
           </>
         )}
       </div>
-      {current && !error && (
-        <p className="member-admin-help">Organization Admins also have access.</p>
-      )}
       {action && current && (
         <ProjectMemberAction
           key={action.kind}

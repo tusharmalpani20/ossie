@@ -6,7 +6,7 @@ This is the **single visual/behavior reference for agents building controls**. I
 
 - Inside a loaded Project, the workspace sidebar and mobile drawer use Project navigation, its verified name and selected section. All Projects returns to the Organization Project list. Mobile shortcuts use Overview/Documents/Demos plus More for the full drawer. Project Settings is a management shortcut; Members, Shared Links and Analytics remain visible to Project Members with their existing permissions.
 
-- Project Members keeps one Add action in the heading, the searchable roster, and a small helper line for inherited Organization Admin access. The repeated access banner and owner-only collaborator promotion are removed. Roster and candidate pagination appears only for multiple pages or a later page requiring recovery; empty Add/Transfer candidate lists have no pager. The Add dialog description is “Choose a member from your Organization.”
+- Project Members keeps one Add action in the heading, and the searchable roster. The repeated access banner, admin helper line and owner-only collaborator promotion are removed. The roster always shows pagination, including one-member and filtered-empty results. Add/Transfer candidate lists show pagination whenever there are candidates; only zero-candidate popups hide it. The Add dialog description is “Choose a member from your Organization.”
 
 - Workspace route titles use the shared `workspace-page-title` style: 32px desktop, 28px at widths up to 760px, display font, weight 800, line height 1.2. Their `workspace-page-subtitle` uses the body font at 14px, weight 400, line height 1.55, muted ink and an 8px title gap. Dialog, section and authored-content headings retain their own hierarchy.
 
