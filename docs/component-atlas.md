@@ -84,3 +84,13 @@ an active gesture before Dialog dismissal. Plan070 records native Demo/Document
 component checks and the under88px stage limitation; full editor/theme/device
 acceptance remains separate. Demo's local review history does not reach author
 Undo, and image failure/stale review retains candidates without enabling Apply.
+
+## Analytics charts
+
+Daily public views use the shared ECharts time-series component in `packages/ui`, with resolved Organization colors and fonts, SVG rendering, responsive sizing and reduced motion. Arrow keys and Home/End expose exact UTC daily counts; an optional native data table remains available. Load only the line chart, grid, tooltip, accessibility and SVG modules. The Neobrutalism and official shadcn chart controls use Recharts; the explicitly selected ECharts engine requires this small shared adapter instead.
+
+Rollup analytics places the daily trend before Link results and collapses detailed metric definitions under “About these metrics”. Loading, unavailable and measured-zero states remain distinct. Authenticated workspace headers stay visible; desktop navigation sticks beneath the header and scrolls within short viewports.
+
+## Scoped workspace search
+
+The authenticated header offers search of the current verified Project, or the selected Organization outside a Project. Project search never expands to another Project or the Organization. The dialog groups Projects/Documents/Demos (Documents/Demos only within Projects), displays Project context, and uses shared windowed results and server pagination. Only authorized current visible authored text is searchable; metadata and retained hidden content are excluded. Query and result state reset with actor/scope/authority changes. The search shortcut is Cmd/Ctrl+K; narrow headers use an accessible search icon. Result navigation follows unsaved-editor guards.

@@ -49,3 +49,8 @@
 .analytics-loading-rows { display: grid; gap: 1.1rem; padding-top: .5rem; }
 .analytics-label-skeleton { height: .9rem; width: 60%; margin-bottom: .5rem; }
 .analytics-row-skeleton { height: .7rem; width: 100%; }
+
+.analytics-disclosure > summary { cursor: pointer; font-weight: 700; font-size: .875rem; border-radius: var(--radius); }
+.analytics-disclosure > summary:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 4px; }
+.analytics-disclosure[open] > summary { margin-bottom: 1rem; }
+.analytics-zero { font-weight: 700; }
