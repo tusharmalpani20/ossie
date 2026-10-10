@@ -49,11 +49,22 @@ test.each(['document','demo'] as const)('%s controller rejects widened, forged, 
         expect(await f.controller.publish()).toBeNull();expect(f.calls()).toBe(1);f.controller.destroy();
     }
 });
-test('Demo crop blocker remains mandatory beside a distinct named cover issue',async()=>{
+test('supported Demo crop retains the cover blocker and requires exact excluded-Guide repair issues',async()=>{
     const f=await fixture('demo');if(f.review.draft.kind!=='demo')throw Error();
     requireScreenshot(f.review.draft.chapters[0]!.screens[0]!).crop={x:0,y:0,width:.5,height:.5};
     f.review.source.draftDigest=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(f.review.draft))))].map(x=>x.toString(16).padStart(2,'0')).join('');
-    expect(await f.controller.review()).toBeNull();expect(f.controller.view.review).toBeNull();f.controller.destroy();
+    const result=await f.controller.review();
+    expect<unknown>(result).toEqual(f.review);expect<unknown>(result!.readiness.issues).toEqual([f.coverIssue]);
+    expect(await f.controller.publish()).toBeNull();expect(f.calls()).toBe(1);
+    // Moving the right edge before the saved Guide introduces a separate repair.
+    const screen=requireScreenshot(f.review.draft.chapters[0]!.screens[0]!);
+    screen.crop!.width=.4;
+    f.review.source.draftDigest=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(f.review.draft))))].map(x=>x.toString(16).padStart(2,'0')).join('');
+    expect(await f.controller.review()).toBeNull();expect(f.controller.view.review).toBeNull();
+    f.review.readiness.issues.push({code:'guide-outside-crop',location:{field:'point',chapterId:f.review.draft.chapters[0]!.id,screenId:screen.id,overlayId:screen.overlays[0]!.id}});
+    const repairedReview=await f.controller.review();
+    expect<unknown>(repairedReview).toEqual(f.review);expect(repairedReview!.readiness.issues).toHaveLength(2);
+    expect(await f.controller.publish()).toBeNull();expect(f.calls()).toBe(3);f.controller.destroy();
 });
 test.each(['document','demo'] as const)('%s cover review never survives current read-authority loss',async kind=>{
     const f=await fixture(kind);expect(await f.controller.review()).not.toBeNull();f.deny();

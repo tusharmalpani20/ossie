@@ -99,10 +99,11 @@ test('publication media bounds admit one distinct cover and reject additional or
       }
     }
     await accepts(tx => publication(tx, 3));
-    await accepts(tx => publication(tx, kind === 'document' ? 0 : 1));
+    // Welcome/Finish card-only Demos, like text-only Documents, need no media.
+    await accepts(tx => publication(tx, 0));
+    if (kind === 'demo') await accepts(tx => publication(tx, 1));
     await rejects(tx => publication(tx, 4));
-    await rejects(tx => publication(tx, kind === 'document' ? -1 : 0));
-    if (kind === 'demo') await rejects(tx => publication(tx, -1));
+    await rejects(tx => publication(tx, -1));
   }
 });
 

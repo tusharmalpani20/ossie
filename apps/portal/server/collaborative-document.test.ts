@@ -116,7 +116,8 @@ test("valid but unsupported Step identity/assets/type/removal/order and common T
   const steps = first.blocks.filter(block => block.type === "step"), texts = first.blocks.filter(block => block.type === "text");
   const mutations: ((doc: Y.Doc) => void)[] = [
     doc => ((doc.getMap("draft").get("blocks") as Y.Map<Y.Map<unknown>>).get(steps[0]!.id)!).set("assetId", s.assets[1]),
-    doc => ((doc.getMap("draft").get("blocks") as Y.Map<Y.Map<unknown>>).get(steps[0]!.id)!).set("sourceUrl", "https://example.test/changed"),
+    // Source URLs are editable; Crop still requires its guarded Save boundary.
+    doc => ((doc.getMap("draft").get("blocks") as Y.Map<Y.Map<unknown>>).get(steps[0]!.id)!).set("crop", { x: 0, y: 0, width: .5, height: .5 }),
     doc => { const block = (doc.getMap("draft").get("blocks") as Y.Map<Y.Map<unknown>>).get(steps[0]!.id)!; for (const field of ["title", "sourceUrl", "assetId", "altText", "annotations"]) block.delete(field); block.set("type", "text"); },
     doc => { const root = doc.getMap("draft"), order = ((root.get("sections") as Y.Map<Y.Map<unknown>>).get(first.id)!).get("blockOrder") as Y.Array<string>; order.delete(order.toArray().indexOf(steps[0]!.id), 1); (root.get("blocks") as Y.Map<unknown>).delete(steps[0]!.id); },
     doc => { const order = (((doc.getMap("draft").get("sections") as Y.Map<Y.Map<unknown>>).get(first.id)!).get("blockOrder")) as Y.Array<string>; const ids = order.toArray(), left = ids.indexOf(steps[0]!.id), right = ids.indexOf(steps[1]!.id); [ids[left], ids[right]] = [ids[right]!, ids[left]!]; order.delete(0, order.length); order.insert(0, ids); },

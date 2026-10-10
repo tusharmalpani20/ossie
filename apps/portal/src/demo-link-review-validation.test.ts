@@ -178,7 +178,7 @@ test("Demo review validates strict Publication counts, source fences and latest 
   const f = fixture();
   for (const publication of [
     {...f.raw.publication,screenCount:0},
-    {...f.raw.publication,mediaCount:2},
+    {...f.raw.publication,mediaCount:3},
     {...f.raw.publication,source:{...f.raw.publication.source,draftDigest:"not-a-digest"}},
     {...f.raw.publication,publishedBy:{...f.raw.publication.publishedBy,name:" "}},
     {...f.raw.publication,contentId:createId()},
@@ -187,6 +187,11 @@ test("Demo review validates strict Publication counts, source fences and latest 
   }
   expect(() => validateDemoLinkReview({...f.raw,publication:{...f.raw.publication,title:"another copy"}},f.contentId,f.projectId)).toThrow();
   expect(() => validateDemoLinkReview({...f.raw,publication:null},f.contentId,f.projectId)).toThrow();
+  // One Screenshot original plus a distinct cover is a valid immutable copy.
+  const covered = {...f.raw.publication, mediaCount:2};
+  const result = validateDemoLinkReview({...f.raw, publication:covered, publications:[covered]}, f.contentId, f.projectId);
+  expect(result.publication).toEqual(covered);
+  expect(result.publications).toEqual([covered]);
 });
 
 test("Demo explicit candidates bind immutable source and kind even without a review", () => {

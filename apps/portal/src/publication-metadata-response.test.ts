@@ -24,6 +24,11 @@ test('Document public and selected-copy responses retain strict literal language
     expect(result.draft.tags).not.toBe(value.draft.tags);expect(result.draft.cover).not.toBe(value.draft.cover);
     value.draft.tags.push('later');value.draft.cover!.altText='later';
     expect(result.draft.tags).toEqual(['हिन्दी','Literal <tag>']);expect(result.draft.cover!.altText).toBe(cover.altText);
+    const authored=documentPayload();authored.draft.icon='🐙';
+    expect(validatePublicDocumentPayload(authored).draft.icon).toBe('🐙');
+    const linked=validatePublicLinkPayload({kind:'document',...authored});
+    if(linked.draft.kind!=='document')throw Error('Expected Document payload');
+    expect(linked.draft.icon).toBe('🐙');
     const decorative=documentPayload();decorative.draft.cover={assetId:cover.assetId,altText:'',decorative:true};
     expect(validatePublicLinkPayload({kind:'document',...decorative}).draft.cover).toEqual(decorative.draft.cover);
 });
@@ -35,8 +40,8 @@ test('Demo selected-copy guard and neutral public response admit strict cover wh
     const decorative=demoPayload();decorative.draft.cover={assetId:cover.assetId,altText:'',decorative:true};
     expect(validatePublicLinkPayload(decorative).draft.cover).toEqual(decorative.draft.cover);
 });
-test('Document response rejects invalid and widened metadata without relaxing block identity or unsupported icon guards',()=>{
-    for(const patch of [{locale:'HI-in'},{locale:'en_US'},{tags:['same','same']},{tags:[' padded ']},{tags:Array(21).fill('tag')},{tags:['\ud800']},{icon:'🐙'},{locale:'hi-IN',privateMetadata:true}]){
+test('Document response rejects invalid and widened metadata without relaxing block identity or strict emoji icon guards',()=>{
+    for(const patch of [{locale:'HI-in'},{locale:'en_US'},{tags:['same','same']},{tags:[' padded ']},{tags:Array(21).fill('tag')},{tags:['\ud800']},{icon:'not an emoji'},{icon:' 🐙'},{icon:'🐙🐙'},{locale:'hi-IN',privateMetadata:true}]){
         const value=documentPayload();Object.assign(value.draft,patch);expect(()=>validatePublicDocumentPayload(value)).toThrow();
     }
     const duplicate=documentPayload();duplicate.draft.sections[0]!.blocks.push(structuredClone(duplicate.draft.sections[0]!.blocks[0]!));
@@ -49,9 +54,9 @@ test('both public response kinds reject invalid or widened cover fields before r
         expect(()=>validatePublicDocumentPayload(document)).toThrow();expect(()=>validatePublicLinkPayload(demo)).toThrow();
     }
 });
-test('metadata acceptance does not allow a mounted immutable Document response to change language, tags or cover',async()=>{
-    for(const field of ['locale','tags','cover'] as const){
-        const original=documentPayload(),changed=structuredClone(original);changed.draft[field]=({locale:'fr',tags:['different'],cover:{...cover,altText:'Different'}}[field]) as never;
+test('metadata acceptance does not allow a mounted immutable Document response to change language, tags, icon or cover',async()=>{
+    for(const field of ['locale','tags','icon','cover'] as const){
+        const original=documentPayload(),changed=structuredClone(original);changed.draft[field]=({locale:'fr',tags:['different'],icon:'🐙',cover:{...cover,altText:'Different'}}[field]) as never;
         let calls=0;const controller=new PublicDocumentReaderController('/public',()=>{},(async()=>new Response(JSON.stringify(++calls===1?original:changed),{headers:{'Content-Type':'application/json'}})) as unknown as typeof fetch);
         await controller.refresh();const saved=controller.view.payload!.draft;await controller.refresh();
         expect(controller.view.payload!.draft).toBe(saved);expect(controller.view.error).toBeTruthy();controller.dispose();

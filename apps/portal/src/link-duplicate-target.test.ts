@@ -113,12 +113,26 @@ test("matching hashes cannot excuse invalid canonical grammar, readiness, counts
         const screen = requireScreenshot(draft.chapters[0]!.screens[0]!);
         if (corruption === "duplicate") screen.id = draft.chapters[0]!.id;
         if (corruption === "not-ready") requireGuide(screen.overlays[0]!).destination = { type: "screen", screenId: screen.id };
-        if (corruption === "crop") screen.crop = { x: 0, y: 0, width: 1, height: 1 };
+        if (corruption === "crop") screen.crop = { x: 0, y: 0, width: 1.1, height: 1 };
       }
       if (corruption !== "digest") f.detail.publication.source.draftDigest = await publicationDraftDigest(JSON.stringify(draft));
       await expect(readLinkDuplicateTarget(f.descriptor, new AbortController().signal, f.request)).rejects.toThrow();
     }
   }
+});
+
+test("a supported crop preserves the immutable target while excluded Guide points still fail readiness", async () => {
+  const f = await fixture("demo");
+  if (f.detail.draft.kind !== "demo") throw Error("Expected Demo fixture");
+  const screen = requireScreenshot(f.detail.draft.chapters[0]!.screens[0]!);
+  // The saved Guide at (.5, .5) lies on the included bottom-right crop edge.
+  screen.crop = { x: 0, y: 0, width: .5, height: .5 };
+  f.detail.publication.source.draftDigest = await publicationDraftDigest(JSON.stringify(f.detail.draft));
+  const verified = await readLinkDuplicateTarget(f.descriptor, new AbortController().signal, f.request);
+  expect<unknown>(verified.publication).toEqual(f.detail.publication);
+  screen.crop.width = .4;
+  f.detail.publication.source.draftDigest = await publicationDraftDigest(JSON.stringify(f.detail.draft));
+  await expect(readLinkDuplicateTarget(f.descriptor, new AbortController().signal, f.request)).rejects.toThrow();
 });
 
 test("repeated image occurrences derive distinct-original counts rather than trusting metadata", async () => {
