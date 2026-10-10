@@ -13,7 +13,7 @@ Private configuration is ignored `.env.e2e.local` (0600); do not share or commit
 it. This is local HTTP development testing, not production TLS acceptance.
 The first account is deliberately left for your signup test.
 
-The server is running in Codex execution session23357. To stop this exact owned
+The server is running in Codex execution session40472. To stop this exact owned
 server from your terminal, run from the repository:
 
 ```sh
@@ -31,6 +31,11 @@ it does not reset it. Use `.env.e2e.local` explicitly, not `.env.local` or plain
 `bun run dev`, which target the earlier configuration. Do not delete/reset the
 existing database or media. Ask for another isolated instance if you want to
 repeat first-run from empty after this pass.
+
+Stop the built server before rebuilding, then restart it. Bun's directory asset
+routes retain the inventory from startup; a new build changes hashed filenames.
+Rebuilding while it runs can leave the new page requesting assets absent from
+that old inventory, producing a blank page. Restart loads the current inventory.
 
 ## Browser and accounts
 

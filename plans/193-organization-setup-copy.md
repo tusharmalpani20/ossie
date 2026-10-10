@@ -17,3 +17,14 @@ User's active setup form is not reloaded automatically, preserving unsaved input
 refresh loads the rebuilt copy. Screenshot/layout proof for a fresh submitted
 Organization is not inferred from artifact checking. No new tests for this
 reversible copy-only deletion. Unrelated capture-choice test remains unstaged.
+
+Follow-up: rebuilding while192's built server remained live replaced hashed
+assets, but Bun directory routes retained startup inventory. User reported a
+blank page; root observes current entry JS404 despite health/ready200. Root
+stops only the proven192 process (session23357 exits143), restarts same isolated
+config in40472, verifies manifest JS/CSS200 and reloads user's referenced tab.
+Actual authenticated Organization overview renders, retaining saved account/
+Organization. Private stop script/runtime receipt updated to new PID/start;
+manual guide now requires stop→build→restart. No source/database change or
+complete asset-readiness claim. Prior recommendation to refresh without restart
+was insufficient for this built-server topology.
