@@ -33,19 +33,6 @@
   font-size: 13px;
   font-weight: 700;
 }
-.organization-heading {
-  display: flex;
-  gap: 20px;
-  align-items: center;
-  flex-wrap: wrap;
-}
-.organization-heading h2 {
-  font-size: 38px;
-  line-height: 1.15;
-  margin: 0;
-  letter-spacing: -0.04em;
-  overflow-wrap: anywhere;
-}
 .role-badge {
   padding: 5px 10px;
   border: 1px solid var(--border);
@@ -97,9 +84,6 @@
     align-items: stretch;
     gap: 14px;
   }
-  .organization-heading h2 {
-    font-size: 30px;
-  }
   .workspace-card {
     padding: 20px;
   }
@@ -142,16 +126,6 @@
   display: grid;
   align-content: start;
   gap: 24px;
-}
-.workspace-content .organization-heading h2 {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 700;
-}
-.workspace-content .organization-heading .role-badge {
-  background: var(--secondary-background);
-  color: var(--foreground);
-  font-size: 11px;
 }
 @media (max-width: 850px) {
   /* The footer overlays the document viewport, not the content's scroll box. */

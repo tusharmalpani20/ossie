@@ -323,14 +323,6 @@ export function App() {
           onAccessLost={() => void refresh()}
           onUserSaved={user => setSession(current => current?.user?.id === user.id ? { ...current, user } : current)} /> : organization ? (
           <>
-            <div className="organization-heading">
-              <h2>{organization.name}</h2>
-              <span className="role-badge">
-                {organization.role === "admin"
-                  ? "Organization Admin"
-                  : "Organization Member"}
-              </span>
-            </div>
             {inProjectSettings && (
               <p className="field-help">
                 Return from Project settings to switch Organizations or sign

@@ -1,7 +1,6 @@
 /* Override the compact shell grid after its rail is hidden for private playback. */
 .workspace-shell .workspace-frame:has(.demo-private-preview) { grid-template-columns: minmax(0, 1fr); }
-.workspace-frame:has(.demo-private-preview) > .workspace-sidebar,
-.workspace-content:has(.demo-private-preview) > .organization-heading { display: none; }
+.workspace-frame:has(.demo-private-preview) > .workspace-sidebar { display: none; }
 .demo-private-preview { display: grid; gap: 12px; width: 100%; max-width: 1180px; margin-inline: auto; min-width: 0; }
 .demo-preview-header, .demo-preview-title, .demo-preview-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
 .demo-private-preview h1 { font-size: 30px; line-height: 1.2; margin: 0; font-weight: 700; }

@@ -1084,3 +1084,5 @@ session profile page.
 - [207 · Inline-only form validation](207-inline-only-form-validation.md)
 
 - [208 · Project dialog and pointer cursors](208-project-dialog-and-pointer-cursors.md)
+
+- [209 · Remove redundant workspace context](209-redundant-workspace-context.md)
