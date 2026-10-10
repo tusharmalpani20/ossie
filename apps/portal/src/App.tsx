@@ -330,13 +330,6 @@ export function App() {
           onAccessLost={() => void refresh()}
           onUserSaved={user => setSession(current => current?.user?.id === user.id ? { ...current, user } : current)} /> : organization ? (
           <>
-            {inProjectSettings && (
-              <p className="field-help">
-                Return from Project settings to switch Organizations or sign
-                out.
-              </p>
-            )}
-
             {projectId ? (
               <ProjectScreen
                 key={`${session.user!.id}:${projectId}`}
