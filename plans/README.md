@@ -1076,3 +1076,5 @@ session profile page.
 
 - [203 · Password update and session revocation](203-profile-password-update.md)
 - [204 · Direct shared validation messages](204-field-validation-copy.md)
+
+- [205 · Password modal and mobile drawer](205-password-dialog.md)

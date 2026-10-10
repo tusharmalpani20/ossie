@@ -3,7 +3,7 @@ import { Button } from '@ossie/ui/components/button';
 import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogFooter } from '@ossie/ui/components/dialog';
 import type { Session } from './api';
 import { AccountNameForm, type AccountFormState, type AccountUser } from './AccountNameForm';
-import { AccountPasswordForm } from './AccountPasswordForm';
+import { AccountPasswordDialog } from './AccountPasswordDialog';
 import { beforeNavigateEvent, type NavigationRequest } from './navigation';
 
 export function AccountProfile({ user, organization, onUserSaved, onAccessLost }: {
@@ -49,7 +49,7 @@ export function AccountProfile({ user, organization, onUserSaved, onAccessLost }
         </dl>
         <p>Your Organization Admin manages membership and roles.</p>
       </section>
-      <AccountPasswordForm key={formVersion} onStateChange={setPasswordState} onAccessLost={onAccessLost} />
+      <AccountPasswordDialog key={formVersion} onStateChange={setPasswordState} onAccessLost={onAccessLost} />
     </div>
     <Dialog open={!!navigation} onOpenChange={open => { if (!open) setNavigation(null); }}>
       <DialogContent><DialogTitle>Discard your profile changes?</DialogTitle>
