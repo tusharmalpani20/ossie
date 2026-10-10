@@ -50,8 +50,11 @@
 .analytics-label-skeleton { height: .9rem; width: 60%; margin-bottom: .5rem; }
 .analytics-row-skeleton { height: .7rem; width: 100%; }
 
-.analytics-definitions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.analytics-definitions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 1rem; }
 .analytics-definitions h2 { font-size: 1rem; }
+.analytics-definition-heading { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: .75rem; }
+.analytics-definition-heading h2 { margin: 0; }
+.analytics-definition-heading svg { width: 80px; height: auto; flex-shrink: 0; }
 .analytics-definitions p { margin-bottom: 0; }
 @media (max-width: 760px) {
   .analytics-definitions { grid-template-columns: minmax(0, 1fr); }
