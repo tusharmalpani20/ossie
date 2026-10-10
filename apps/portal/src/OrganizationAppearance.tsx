@@ -121,10 +121,10 @@ export function OrganizationAppearance(props: Props) {
     {fontReloading && <p role="status">Reloading installed fonts… Your preview is preserved.</p>}
   </>;
 
-  if (view?.accessDenied) return <section className="organization-appearance"><EmptyStateIllustration kind="permission" /><h1>Organization appearance is unavailable</h1><p>Your current access could not be confirmed.</p><Button onClick={props.onBack}>Back to Projects</Button></section>;
+  if (view?.accessDenied) return <section className="organization-appearance"><EmptyStateIllustration kind="permission" /><h1 className="workspace-page-title">Organization appearance is unavailable</h1><p>Your current access could not be confirmed.</p><Button onClick={props.onBack}>Back to Projects</Button></section>;
   return <section className="organization-appearance" aria-label="Organization appearance" aria-busy={loading || pending}>
-    <h1>Organization appearance</h1>
-    <p className="appearance-intro">Separate choices for your workspace and public readers.</p>
+    <h1 className="workspace-page-title">Organization appearance</h1>
+    <p className="appearance-intro workspace-page-subtitle">Separate choices for your workspace and public readers.</p>
     {view?.current && <div className="appearance-current-cards" aria-label="Current saved appearance"><SavedChoice scope="internal" choice={view.current.internal} /><SavedChoice scope="publication" choice={view.current.publication} /></div>}
     <Tabs className="appearance-scope-tabs" value={scope} onValueChange={value => setScope(value === 'publication' ? 'publication' : 'internal')}>
       <TabsList aria-label="Appearance scope"><TabsTrigger value="internal">Internal app</TabsTrigger><TabsTrigger value="publication">Publication</TabsTrigger></TabsList>

@@ -201,8 +201,6 @@
 .workspace-dropdown-context { grid-column: 2; }
 .workspace-dropdown-setting-help { display: block; font-size: 12px; }
 .workspace-profile { max-width: 1000px; display: grid; gap: 20px; }
-.workspace-profile h1 { font-family: var(--font-display); font-size: 32px; line-height: 1.2; margin: 0; }
-.workspace-profile > p { margin: -8px 0 0; color: var(--muted-ink); }
 .workspace-profile h2 { font-family: var(--font-display); font-size: 20px; font-weight: 700; margin: 0; }
 .workspace-profile dl { display: grid; gap: 20px; }
 .workspace-profile dt { font-size: 13px; font-weight: 700; color: var(--muted-ink); }
@@ -228,7 +226,7 @@
   .account-password-dialog[data-slot="dialog-content"] { transform: none; padding: 24px 16px max(20px, env(safe-area-inset-bottom)); }
   .account-password-dialog .account-actions { flex-direction: column; }
 }
-@media (max-width: 760px) { .account-profile-grid { grid-template-columns: minmax(0, 1fr); } .workspace-profile h1 { font-size: 28px; } }
+@media (max-width: 760px) { .account-profile-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 850px) {
   .workspace-compact .workspace-compact-header { min-height: 56px; padding: 6px 12px; gap: 8px; }
   .workspace-compact-header .entry-brand { font-size: 20px; gap: 8px; margin-right: 0; flex-shrink: 0; }
@@ -307,4 +305,27 @@
   box-shadow: var(--shadow);
   white-space: nowrap;
   pointer-events: none;
+}
+
+/* Opt in route headings only; authored content and dialog titles keep their own scale. */
+.workspace-content .workspace-page-title {
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.04em;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.workspace-content .workspace-page-subtitle {
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.55;
+  color: var(--muted-ink);
+  margin: 8px 0 0;
+}
+.workspace-profile > .workspace-page-subtitle { margin-top: -12px; }
+@media (max-width: 760px) {
+  .workspace-content .workspace-page-title { font-size: 28px; }
 }

@@ -4,6 +4,8 @@ This is the **single visual/behavior reference for agents building controls**. I
 
 ## Shared foundations
 
+- Workspace route titles use the shared `workspace-page-title` style: 32px desktop, 28px at widths up to 760px, display font, weight 800, line height 1.2. Their `workspace-page-subtitle` uses the body font at 14px, weight 400, line height 1.55, muted ink and an 8px title gap. Dialog, section and authored-content headings retain their own hierarchy.
+
 - Control height: compact 36px, default 44px, large 52px; touch targets at least 44×44px even if the visible icon is smaller. Field width follows layout, never a fixed desktop width on narrow screens.
 - Labels are above controls and never replaced by placeholder text. Required indicator is text/symbol with accessible explanation. Help appears below label or field; errors appear directly below the affected control and are linked with `aria-describedby`. Group errors anchor to the group legend.
 - All text and interactive states use semantic theme tokens: surface, foreground, muted, border, focus, accent, success, warning, danger, disabled, and shadow. Theme recipes may change border/radius/shadow character, but states and affordances remain recognizable.

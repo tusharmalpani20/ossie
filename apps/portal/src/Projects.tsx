@@ -180,10 +180,10 @@ export function ProjectsLibrary({
     <section className="projects-library">
       <div className="collection-heading">
         <div>
-          <Heading ref={heading} tabIndex={-1}>
+          <Heading className={embedded ? undefined : "workspace-page-title"} ref={heading} tabIndex={-1}>
             {status === "deleted" ? "Deleted Projects" : "Projects"}
           </Heading>
-          <p>
+          <p className={embedded ? undefined : "workspace-page-subtitle"}>
             {status === "deleted"
               ? "Find Projects you own or manage and review their recovery deadlines."
               : "Find the work your Organization is building."}

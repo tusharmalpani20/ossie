@@ -1,7 +1,6 @@
 .organization-appearance { max-width: 1160px; min-width: 0; }
-.organization-appearance h1 { font-family: var(--font-display); font-size: clamp(1.6rem, 3vw, 2.2rem); margin: 0; }
 .organization-appearance h2 { font-family: var(--font-display); font-size: 1.1rem; margin: 0; }
-.appearance-intro { color: var(--muted-ink); margin: .55rem 0 1.25rem; }
+.workspace-content .organization-appearance > .appearance-intro { margin-bottom: 20px; }
 .appearance-scope-tabs { margin-bottom: 1rem; }
 .appearance-layout { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
 .appearance-picker, .appearance-preview-column { min-width: 0; }

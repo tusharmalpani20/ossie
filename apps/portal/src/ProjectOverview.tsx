@@ -69,9 +69,9 @@ export function ProjectOverview({project,actorUserId,onBack,onAccessLost,onView,
   void read();return()=>{active=false;window.clearTimeout(timer);controller.abort();};
  },[key,project.id]);
  const finalFocus=()=>createButton.current?.isConnected?createButton.current:heading.current;
- if(view.status==="denied")return <section className="project-overview-panel project-overview-state" role="alert"><EmptyStateIllustration kind="permission"/><h1 ref={heading} tabIndex={-1}>This Project is unavailable</h1><p>Choose a Project you can access. No Project name, counts or recent work are shown.</p><Button variant="neutral" onClick={onBack}>Back to Projects</Button></section>;
+ if(view.status==="denied")return <section className="project-overview-panel project-overview-state" role="alert"><EmptyStateIllustration kind="permission"/><h1 className="workspace-page-title" ref={heading} tabIndex={-1}>This Project is unavailable</h1><p className="workspace-page-subtitle">Choose a Project you can access. No Project name, counts or recent work are shown.</p><Button variant="neutral" onClick={onBack}>Back to Projects</Button></section>;
  return <section className="project-overview-panel" aria-busy={view.status==="loading"}>
-  <div className="collection-heading"><div><h1 ref={heading} tabIndex={-1}>{project.name}</h1><p>{project.description||"Documents, Demos and captured media from this Project."}</p></div>
+  <div className="collection-heading"><div><h1 className="workspace-page-title" ref={heading} tabIndex={-1}>{project.name}</h1><p className="workspace-page-subtitle">{project.description||"Documents, Demos and captured media from this Project."}</p></div>
    <div className="project-overview-actions"><Button ref={captureButton} disabled={busy} onClick={()=>setCaptureScope(ownerKey)}>Capture workflow</Button><Button ref={createButton} variant="neutral" disabled={busy} onClick={()=>setCreateScope(ownerKey)}>New blank Document</Button></div>
   </div>
   {view.status==="failed"?<div className="project-overview-state" role="alert"><EmptyStateIllustration kind="offline"/><h2>We couldn't get the latest overview</h2><p>Project totals and recent work are unavailable. This failed read did not change your work.</p><Button disabled={busy} onClick={()=>{focusAfter.current=true;refresh();}}>Retry loading</Button></div>:<>

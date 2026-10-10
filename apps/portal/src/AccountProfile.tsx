@@ -32,8 +32,8 @@ export function AccountProfile({ user, organization, onUserSaved, onAccessLost }
   }, []);
   const initials = user.name.trim().split(/\s+/).map(part => [...part][0]).slice(0, 2).join('').toUpperCase() || '?';
   return <section className="workspace-profile" aria-label="My profile">
-    <h1>My profile</h1>
-    <p>Manage your account details and Organization membership.</p>
+    <h1 className="workspace-page-title">My profile</h1>
+    <p className="workspace-page-subtitle">Manage your account details and Organization membership.</p>
     <div className="workspace-card account-identity">
       <span className="account-avatar" aria-hidden="true">{initials}</span>
       <div><h2>{user.name}</h2><p>{user.email}</p></div>
