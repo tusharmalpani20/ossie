@@ -434,7 +434,6 @@ export function OrganizationEntry({
                 Cancel
               </Button>
             )}
-            <small>Nothing is published yet.</small>
           </form>
         </section>
         <aside className="setup-preview">
