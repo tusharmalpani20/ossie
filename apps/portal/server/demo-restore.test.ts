@@ -183,6 +183,11 @@ test("Demo Restore deduplicates an original but verifies each retained geometry 
   try {
     Y.applyUpdate(doc,s.state);
     const maps = doc.getMap('draft').get('screens') as Y.Map<Y.Map<unknown>>;
+    // Retained record IDs must not determine the human-facing Screen order.
+    const chapters = doc.getMap('draft').get('chapters') as Y.Map<Y.Map<unknown>>;
+    const populated = [...chapters.values()].find(chapter => (chapter.get('screenOrder') as Y.Array<string>).length > 0)!;
+    const order = populated.get('screenOrder') as Y.Array<string>;
+    order.delete(0, order.length); order.push([...maps.keys()].sort().reverse());
     const screens = [...maps.values()];
     for (const screen of screens) {
       screen.set('assetId',first.id);

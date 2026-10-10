@@ -9,6 +9,11 @@ export async function verifyDemoRestoreMedia(tx: TransactionSQL, storage: MediaS
   historyId: string, snapshot: ReturnType<typeof collaborationScratch>): Promise<DemoRestoreMedia> {
   if (snapshot.draft.kind !== "demo") throw unavailableContent();
   const chapters = snapshot.chapters;
+  const positions = new Map<string, readonly [number, number]>();
+  chapters.forEach((parent, chapter) => parent.chapter.screens.forEach((screen, index) => positions.set(screen.id, [chapter, index])));
+  function position(record: (typeof snapshot.screens)[number]) {
+    return positions.get(record.id) ?? [chapters.length, snapshot.screens.indexOf(record)] as const;
+  }
   function label(record: (typeof snapshot.screens)[number]) {
     const chapter = chapters.find(parent => parent.chapter.screens.some(screen => screen.id === record.id));
     const title = `“${record.screen.title}”`;
@@ -37,7 +42,10 @@ export async function verifyDemoRestoreMedia(tx: TransactionSQL, storage: MediaS
         available = screens.every(record => !('cardKind' in record.screen) && record.screen.width === original.width && record.screen.height === original.height);
       } catch { /* Return only authorized Screen labels, never storage paths. */ }
     }
-    if (!available) missing.push({ assetId, screenTitles: [...(snapshot.draft.cover?.assetId === assetId ? ["Demo cover"] : []), ...screens.map(label)] });
+    // Native records are ID-sorted; report missing originals in their retained
+    // Chapter/Screen order instead of the random order of generated identities.
+    if (!available) missing.push({ assetId, screenTitles: [...(snapshot.draft.cover?.assetId === assetId ? ["Demo cover"] : []),
+      ...[...screens].sort((a, b) => { const left = position(a), right = position(b); return left[0] - right[0] || left[1] - right[1]; }).map(label)] });
   }
   return { required: locations.size, available: locations.size - missing.length, missing };
 }
