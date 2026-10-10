@@ -319,7 +319,9 @@ export function App() {
             {error}
           </div>
         )}
-        {tab === "profile" && !projectId ? <AccountProfile user={session.user} organization={organization} /> : organization ? (
+        {tab === "profile" && !projectId ? <AccountProfile key={session.user.id} user={session.user} organization={organization}
+          onAccessLost={() => void refresh()}
+          onUserSaved={user => setSession(current => current?.user?.id === user.id ? { ...current, user } : current)} /> : organization ? (
           <>
             <div className="organization-heading">
               <h2>{organization.name}</h2>

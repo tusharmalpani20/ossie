@@ -67,6 +67,7 @@ import { mediaStorageConfig, type MediaStorageOptions } from "./media-storage";
 import { extensionRoutes } from "./extension-auth";
 import { createHash, randomBytes } from "node:crypto";
 import { readPortalSession } from "./portal-session";
+import { accountProfileRoutes } from './account-profile';
 
 const cookieName = "ossie_session";
 const tokenPattern = /^[A-Za-z0-9_-]{43}$/;
@@ -230,6 +231,8 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
       if (projectOverviewResponse) return projectOverviewResponse;
       const projectResponse = await projectRoutes(db, request, auth, configuredOrigin);
       if (projectResponse) return projectResponse;
+      const profileResponse = await accountProfileRoutes(db, request, auth, configuredOrigin);
+      if (profileResponse) return profileResponse;
       if (request.method === "GET" && path === "/api/session") {
         if (!auth) return respond(await state(null));
         return respond(await authenticatedMutation(auth, async tx => {

@@ -1071,3 +1071,5 @@ session transitions.
 [Slice201: account dropdown and profile](201-account-dropdown-profile.md)
 replaces the combined workspace modal with an account menu and read-only
 session profile page.
+
+- [202 · Profile layout and display-name editing](202-profile-name-editing.md)

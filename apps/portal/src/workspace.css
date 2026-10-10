@@ -225,11 +225,26 @@
 .workspace-dropdown-role { grid-column: 2; width: fit-content; padding: 3px 6px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); font-size: 11px; font-weight: 700; }
 .workspace-dropdown-context { grid-column: 2; }
 .workspace-dropdown-setting-help { display: block; font-size: 12px; }
-.workspace-profile { max-width: 700px; }
-.workspace-profile h1 { font-family: var(--font-display); }
+.workspace-profile { max-width: 1000px; display: grid; gap: 20px; }
+.workspace-profile h1 { font-family: var(--font-display); font-size: 32px; line-height: 1.2; margin: 0; }
+.workspace-profile > p { margin: -8px 0 0; color: var(--muted-ink); }
+.workspace-profile h2 { font-family: var(--font-display); font-size: 20px; margin: 0; }
 .workspace-profile dl { display: grid; gap: 20px; }
 .workspace-profile dt { font-size: 13px; font-weight: 700; color: var(--muted-ink); }
 .workspace-profile dd { margin: 5px 0 0; overflow-wrap: anywhere; }
+.account-identity { display: flex; align-items: center; gap: 16px; background: var(--secondary-background); }
+.account-identity p { margin: 6px 0 0; overflow-wrap: anywhere; }
+.account-identity > div { min-width: 0; }
+.account-avatar { display: grid; place-items: center; flex-shrink: 0; width: 64px; height: 64px; background: var(--eyebrow); color: var(--highlight-foreground); border: var(--border-width) solid var(--border); border-radius: var(--radius); font-size: 22px; font-weight: 800; }
+.account-profile-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 20px; align-items: start; }
+.account-form { display: grid; gap: 20px; min-width: 0; }
+.account-detail-label { font-size: 13px; font-weight: 700; }
+.account-email { margin: 6px 0 0; overflow-wrap: anywhere; color: var(--muted-ink); }
+.account-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.account-membership { display: grid; gap: 20px; }
+.account-membership dl, .account-membership p { margin: 0; }
+.account-membership p { font-size: 13px; color: var(--muted-ink); }
+@media (max-width: 760px) { .account-profile-grid { grid-template-columns: minmax(0, 1fr); } .workspace-profile h1 { font-size: 28px; } }
 @media (max-width: 850px) {
   .workspace-compact .workspace-compact-header { min-height: 56px; padding: 6px 12px; gap: 8px; }
   .workspace-compact-header .entry-brand { font-size: 20px; gap: 8px; margin-right: 0; flex-shrink: 0; }
