@@ -1,3 +1,4 @@
+import { lockAccountPassword } from "./account-password";
 import { stepScreenshotCaptureRoutes } from './step-screenshot-capture-routes';
 import {recentContentRoutes} from './recent-contents';
 import { captureFinishReviewRoutes, readCaptureFinishReview } from './capture-finish-review';
@@ -41,7 +42,12 @@ async function exchange(db: SQL, request: Request, instanceId: string, origin: s
   const codeDigest = extensionDigest(body.code);
   const challenge = extensionChallenge(body.codeVerifier);
   const credentialDigest = extensionDigest(body.credential);
+  const actors = await db`SELECT actor_id::text FROM extension_authorizations WHERE code_digest=${codeDigest}`;
+  if (!actors[0]) throw unavailableCode();
   return await db.begin(async tx => {
+    // Password changes fence both new exchanges and exact recovery. Re-read the
+    // grant under its own lock after waiting; the lookup only selects the actor.
+    await lockAccountPassword(tx, actors[0].actor_id);
     // Unknown activation GET uses this same candidate lock before lookup.
     // Grant→session below has no inverse: sign-out deletes only the child session.
     await candidateLock(tx, credentialDigest);

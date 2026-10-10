@@ -67,7 +67,8 @@
   font-size: 25px;
   margin: 0 0 8px;
 }
-.workspace-card p {
+/* Card copy must not override shared validation and alert colors. */
+.workspace-card p:where(:not(.field-error, .ossie-alert, .ossie-alert *)) {
   color: var(--muted-ink);
   line-height: 1.5;
 }
@@ -228,7 +229,7 @@
 .workspace-profile { max-width: 1000px; display: grid; gap: 20px; }
 .workspace-profile h1 { font-family: var(--font-display); font-size: 32px; line-height: 1.2; margin: 0; }
 .workspace-profile > p { margin: -8px 0 0; color: var(--muted-ink); }
-.workspace-profile h2 { font-family: var(--font-display); font-size: 20px; margin: 0; }
+.workspace-profile h2 { font-family: var(--font-display); font-size: 20px; font-weight: 700; margin: 0; }
 .workspace-profile dl { display: grid; gap: 20px; }
 .workspace-profile dt { font-size: 13px; font-weight: 700; color: var(--muted-ink); }
 .workspace-profile dd { margin: 5px 0 0; overflow-wrap: anywhere; }
@@ -244,6 +245,9 @@
 .account-membership { display: grid; gap: 20px; }
 .account-membership dl, .account-membership p { margin: 0; }
 .account-membership p { font-size: 13px; color: var(--muted-ink); }
+.account-security h2 { display: flex; align-items: center; gap: 8px; }
+.account-security h2 svg { width: 20px; height: 20px; }
+.account-security-description { margin: 0; color: var(--muted-ink); font-size: 13px; }
 @media (max-width: 760px) { .account-profile-grid { grid-template-columns: minmax(0, 1fr); } .workspace-profile h1 { font-size: 28px; } }
 @media (max-width: 850px) {
   .workspace-compact .workspace-compact-header { min-height: 56px; padding: 6px 12px; gap: 8px; }

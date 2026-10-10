@@ -3,6 +3,7 @@ import { Button } from '@ossie/ui/components/button';
 import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogFooter } from '@ossie/ui/components/dialog';
 import type { Session } from './api';
 import { AccountNameForm, type AccountFormState, type AccountUser } from './AccountNameForm';
+import { AccountPasswordForm } from './AccountPasswordForm';
 import { beforeNavigateEvent, type NavigationRequest } from './navigation';
 
 export function AccountProfile({ user, organization, onUserSaved, onAccessLost }: {
@@ -12,11 +13,14 @@ export function AccountProfile({ user, organization, onUserSaved, onAccessLost }
   onAccessLost: () => void;
 }) {
   const [nameState, setNameState] = useState<AccountFormState>({ dirty: false, locked: false });
+  const [passwordState, setPasswordState] = useState<AccountFormState>({ dirty: false, locked: false });
   const [navigation, setNavigation] = useState<NavigationRequest['detail'] | null>(null);
   const [notice, setNotice] = useState('');
   const [formVersion, setFormVersion] = useState(0);
-  const live = useRef(nameState); live.current = nameState;
-  useEffect(() => { if (!nameState.locked) setNotice(''); }, [nameState.locked]);
+  const locked = nameState.locked || passwordState.locked;
+  const dirty = nameState.dirty || passwordState.dirty;
+  const live = useRef({ dirty, locked }); live.current = { dirty, locked };
+  useEffect(() => { if (!locked) setNotice(''); }, [locked]);
   useEffect(() => {
     const guard = (event: Event) => {
       if (live.current.locked) { event.preventDefault(); setNotice('Wait for the update or check its result before leaving.'); }
@@ -45,12 +49,13 @@ export function AccountProfile({ user, organization, onUserSaved, onAccessLost }
         </dl>
         <p>Your Organization Admin manages membership and roles.</p>
       </section>
+      <AccountPasswordForm key={formVersion} onStateChange={setPasswordState} onAccessLost={onAccessLost} />
     </div>
     <Dialog open={!!navigation} onOpenChange={open => { if (!open) setNavigation(null); }}>
       <DialogContent><DialogTitle>Discard your profile changes?</DialogTitle>
         <DialogDescription>Your unsaved changes will be cleared. Saved account details stay unchanged.</DialogDescription>
         <DialogFooter><Button variant="neutral" onClick={() => setNavigation(null)}>Keep editing</Button>
-          <Button onClick={() => { const next = navigation; setNavigation(null); setFormVersion(value => value + 1); setNameState({ dirty: false, locked: false }); next?.proceed(); }}>Discard changes</Button></DialogFooter>
+          <Button onClick={() => { const next = navigation; setNavigation(null); setFormVersion(value => value + 1); setNameState({ dirty: false, locked: false }); setPasswordState({ dirty: false, locked: false }); next?.proceed(); }}>Discard changes</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   </section>;

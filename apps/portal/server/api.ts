@@ -68,6 +68,7 @@ import { extensionRoutes } from "./extension-auth";
 import { createHash, randomBytes } from "node:crypto";
 import { readPortalSession } from "./portal-session";
 import { accountProfileRoutes } from './account-profile';
+import { accountPasswordRoutes, lockAccountPassword } from './account-password';
 
 const cookieName = "ossie_session";
 const tokenPattern = /^[A-Za-z0-9_-]{43}$/;
@@ -233,6 +234,8 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
       if (projectResponse) return projectResponse;
       const profileResponse = await accountProfileRoutes(db, request, auth, configuredOrigin);
       if (profileResponse) return profileResponse;
+      const passwordResponse = await accountPasswordRoutes(db, request, auth, configuredOrigin);
+      if (passwordResponse) return passwordResponse;
       if (request.method === "GET" && path === "/api/session") {
         if (!auth) return respond(await state(null));
         return respond(await authenticatedMutation(auth, async tx => {
@@ -286,12 +289,17 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
         if (!users[0] || !valid) throw new ApiError(401, "The email or password is incorrect.");
         const user = users[0];
         const credential = randomCredential();
-        const sessionId = await db.begin(async tx => {
-          const rows = await tx`INSERT INTO sessions(user_id,credential_digest) VALUES (${user.id},${digest(credential)}) RETURNING id::text`;
-          await audit(tx, user.id, null, rows[0].id, "session.created");
-          return rows[0].id;
+        const signed = await db.begin(async tx => {
+          // Fence session creation against password changes, then recheck the
+          // locked hash: the initial verification may precede a password update.
+          await lockAccountPassword(tx, user.id);
+          const current = (await tx`SELECT id::text,name,email,password_hash FROM users WHERE id=${user.id} FOR UPDATE`)[0];
+          if (!current || !await Bun.password.verify(password, current.password_hash)) throw new ApiError(401, "The email or password is incorrect.");
+          const rows = await tx`INSERT INTO sessions(user_id,credential_digest) VALUES (${current.id},${digest(credential)}) RETURNING id::text`;
+          await audit(tx, current.id, null, rows[0].id, "session.created");
+          return { id: rows[0].id, user_id: current.id, name: current.name, email: current.email, active_organization_id: null };
         });
-        return respond(await state({ id: sessionId, user_id: user.id, name: user.name, email: user.email, active_organization_id: null }), 200, { "Set-Cookie": cookie(request, credential, false, configuredOrigin) });
+        return respond(await state(signed), 200, { "Set-Cookie": cookie(request, credential, false, configuredOrigin) });
       }
       if (!auth) throw new ApiError(401, "Sign in to continue.");
       if (path === "/api/auth/signout") {
