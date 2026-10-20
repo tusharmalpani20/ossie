@@ -196,6 +196,17 @@
   background: var(--secondary-background);
   padding: 20px;
   text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+}
+.media-drop-zone p {
+  margin: 0;
+}
+.media-drop-zone .media-upload-formats,
+.media-upload-dialog .media-upload-retention {
+  font-size: 13px;
+  margin: 0;
 }
 .media-upload-row {
   padding: 14px 0;

@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@ossie/ui/components/button";
-import { Input } from "@ossie/ui/components/input";
 import {
   Dialog,
   DialogContent,
@@ -78,6 +77,7 @@ export function MediaUploads({
   const epoch = useRef(0);
   const active = useRef<{ id: string; xhr: XMLHttpRequest } | null>(null);
   const picker = useRef<HTMLInputElement>(null);
+  const browse = useRef<HTMLButtonElement>(null);
   const callbacks = useRef({ onBusy, onSaved, checkAuthority });
   callbacks.current = { onBusy, onSaved, checkAuthority };
   const base = `/api/projects/${encodeURIComponent(projectId)}/media/uploads`;
@@ -301,12 +301,12 @@ export function MediaUploads({
       <DialogContent
         className="media-upload-dialog"
         showCloseButton={!blocked}
+        initialFocus={browse}
         finalFocus={finalFocus}
       >
-        <DialogTitle>Upload to {projectName}</DialogTitle>
+        <DialogTitle>Upload images</DialogTitle>
         <DialogDescription>
-          PNG, JPEG, WebP or GIF · {mediaBytes(maxFileBytes)} per file on this
-          instance. Successful uploads remain in the Project.
+          Add images to {projectName}.
         </DialogDescription>
         {authorityError && (
           <div className="ossie-alert" role="alert">
@@ -327,9 +327,21 @@ export function MediaUploads({
             choose(event.dataTransfer.files);
           }}
         >
-          <p>Drop images here or choose from your device.</p>
-          <Input
+          <p>Drop images here</p>
+          <Button
+            ref={browse}
+            type="button"
+            disabled={!!authorityError}
+            onClick={() => picker.current?.click()}
+          >
+            Choose files
+          </Button>
+          <p className="media-upload-formats">
+            PNG, JPEG, WebP or GIF · {mediaBytes(maxFileBytes)} per file
+          </p>
+          <input
             ref={picker}
+            hidden
             type="file"
             multiple
             accept="image/png,image/jpeg,image/webp,image/gif"
@@ -341,11 +353,14 @@ export function MediaUploads({
             }}
           />
         </div>
-        <p role="status">
-          {rows.length} selected ·{" "}
-          {rows.filter((row) => row.state === "done").length} saved ·{" "}
-          {rows.filter(unresolved).length} awaiting confirmation
-        </p>
+        {rows.length > 0 && (
+          <p role="status">
+            {rows.filter((row) => row.state === "done").length} of {rows.length}{" "}
+            saved
+            {rows.some(unresolved) &&
+              ` · ${rows.filter(unresolved).length} awaiting confirmation`}
+          </p>
+        )}
         {rows.length > 0 && (
           <VirtualList
             items={rows}
@@ -432,10 +447,13 @@ export function MediaUploads({
             )}
           />
         )}
-        <p>
-          Aborting a request cannot prove server cancellation. Check unconfirmed
-          results before retrying or leaving.
-        </p>
+        {rows.some(unresolved) && (
+          <p>
+            Stopping an upload may not cancel it. Check unconfirmed uploads before
+            retrying or leaving.
+          </p>
+        )}
+        <p className="media-upload-retention">Saved images stay in this Project.</p>
         <div className="media-actions">
           <Button variant="neutral" disabled={blocked} onClick={onClose}>
             Done
