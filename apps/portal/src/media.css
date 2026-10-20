@@ -3,6 +3,9 @@
   gap: 20px;
   min-width: 0;
 }
+.media-collection { display: grid; gap: 16px; min-width: 0; }
+.media-collection > .media-state { border: 0; box-shadow: none; background: transparent; }
+.media-collection-note { margin: 0; font-size: 13px; }
 .media-heading,
 .media-actions,
 .media-applied {
@@ -128,7 +131,7 @@
 .media-true-empty .media-empty-copy {
   max-width: 48ch;
 }
-.media-true-empty h2 {
+.media-state.media-true-empty h2 {
   margin: 0 0 8px;
   font-size: 20px;
   line-height: 1.25;

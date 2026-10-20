@@ -343,7 +343,7 @@ export function MediaLibrary({
           Unconfirmed uploads need review. Loading this instance's upload limit…
         </p>
       )}
-      {!trueEmpty && (
+      <div className="workspace-card media-collection" aria-busy={loading}>
         <div className="media-controls">
           <div>
             <label htmlFor="media-search">Search media</label>
@@ -385,138 +385,138 @@ export function MediaLibrary({
             onChange={(value) => update({ mediaSort: value, mediaPage: 1 })}
           />
         </div>
-      )}
-      {filtered && !trueEmpty && (
-        <div className="media-applied">
-          <p>
-            Search {q ? `“${q}” · ` : ""}
-            {filters.find((item) => item.value === filter)?.label}
-          </p>
-          <Button
-            variant="neutral"
-            disabled={busy}
-            onClick={() =>
-              update({ mediaQ: null, mediaFilter: null, mediaPage: 1 })
-            }
-          >
-            Clear search and filters
-          </Button>
-        </div>
-      )}
-      {error ? (
-        <div className="media-state">
-          <EmptyStateIllustration kind="offline" />
-          <h2>We couldn't show your media</h2>
-          <p className="form-error" role="alert">
-            {error}
-          </p>
-          <Button onClick={() => setRetry((v) => v + 1)}>Retry loading</Button>
-        </div>
-      ) : !result ? (
-        <div
-          className="collection-skeleton"
-          role="status"
-          aria-label="Loading Project media"
-        >
-          <div />
-          <div />
-          <div />
-        </div>
-      ) : (
-        <>
-          {!trueEmpty && (
-            <h2 ref={heading} tabIndex={-1} id="media-results-heading">
-              {result.totalAll} asset{result.totalAll === 1 ? "" : "s"} in this
-              Project
-            </h2>
-          )}
-          {!trueEmpty && (
-            <p role="status">
-              {loading || stale ? "Updating media… Last confirmed: " : ""}
-              {result.total} matching asset{result.total === 1 ? "" : "s"} ·{" "}
-              {result.items.length} on this page
+        {filtered && (
+          <div className="media-applied">
+            <p>
+              Search {q ? `“${q}” · ` : ""}
+              {filters.find((item) => item.value === filter)?.label}
             </p>
-          )}
-          {!result.items.length ? (
-            <div
-              className={
-                trueEmpty ? "media-state media-true-empty" : "media-state"
+            <Button
+              variant="neutral"
+              disabled={busy}
+              onClick={() =>
+                update({ mediaQ: null, mediaFilter: null, mediaPage: 1 })
               }
             >
-              <div className="media-empty-art">
-                <EmptyStateIllustration kind="media" />
-              </div>
-              <div className="media-empty-copy">
-                <h2
-                  ref={trueEmpty ? heading : undefined}
-                  tabIndex={trueEmpty ? -1 : undefined}
-                  id={trueEmpty ? "media-results-heading" : undefined}
-                >
-                  {filtered && !trueEmpty
-                    ? "No media matches this search"
-                    : "No media yet"}
-                </h2>
-                <p>
-                  {filtered && !trueEmpty
-                    ? "Change the search or filters to find your saved media."
-                    : "Upload images or save a capture to start your library."}
-                </p>
-                {!trueEmpty && !filtered && (
-                  <Button
-                    disabled={busy || !!authorityError}
-                    onClick={(event) => {
-                      trigger.current = event.currentTarget;
-                      setUploadOpen(true);
-                    }}
+              Clear search and filters
+            </Button>
+          </div>
+        )}
+        {error ? (
+          <div className="media-state">
+            <EmptyStateIllustration kind="offline" />
+            <h2>We couldn't show your media</h2>
+            <p className="form-error" role="alert">
+              {error}
+            </p>
+            <Button onClick={() => setRetry((v) => v + 1)}>Retry loading</Button>
+          </div>
+        ) : !result ? (
+          <div
+            className="collection-skeleton"
+            role="status"
+            aria-label="Loading Project media"
+          >
+            <div />
+            <div />
+            <div />
+          </div>
+        ) : (
+          <>
+            {!trueEmpty && (
+              <h2 ref={heading} tabIndex={-1} id="media-results-heading">
+                {result.totalAll} asset{result.totalAll === 1 ? "" : "s"} in this
+                Project
+              </h2>
+            )}
+            {!trueEmpty && (
+              <p role="status">
+                {loading || stale ? "Updating media… Last confirmed: " : ""}
+                {result.total} matching asset{result.total === 1 ? "" : "s"} ·{" "}
+                {result.items.length} on this page
+              </p>
+            )}
+            {!result.items.length ? (
+              <div
+                className={
+                  trueEmpty ? "media-state media-true-empty" : "media-state"
+                }
+              >
+                <div className="media-empty-art">
+                  <EmptyStateIllustration kind="media" />
+                </div>
+                <div className="media-empty-copy">
+                  <h2
+                    ref={trueEmpty ? heading : undefined}
+                    tabIndex={trueEmpty ? -1 : undefined}
+                    id={trueEmpty ? "media-results-heading" : undefined}
                   >
-                    <Upload aria-hidden="true" />
-                    Upload files
-                  </Button>
-                )}
+                    {filtered && !trueEmpty
+                      ? "No media matches this search"
+                      : "No media yet"}
+                  </h2>
+                  <p>
+                    {filtered && !trueEmpty
+                      ? "Change the search or filters to find your saved media."
+                      : "Upload images or save a capture to start your library."}
+                  </p>
+                  {!trueEmpty && !filtered && (
+                    <Button
+                      disabled={busy || !!authorityError}
+                      onClick={(event) => {
+                        trigger.current = event.currentTarget;
+                        setUploadOpen(true);
+                      }}
+                    >
+                      <Upload aria-hidden="true" />
+                      Upload files
+                    </Button>
+                  )}
+                </div>
               </div>
-            </div>
-          ) : (
-            <VirtualList
-              items={result.items}
-              getKey={(asset) => asset.id}
+            ) : (
+              <VirtualList
+                items={result.items}
+                getKey={(asset) => asset.id}
+                total={result.total}
+                offset={(result.page - 1) * result.pageSize}
+                label="Media assets"
+                resetKey={`${confirmedQuery}:${result.page}`}
+                renderItem={(asset) => (
+                  <MediaCard
+                    asset={asset}
+                    path={path}
+                    disabled={busy || !!authorityError || loading || stale}
+                    onOpen={(button) => {
+                      trigger.current = button;
+                      update({ mediaAsset: asset.id });
+                    }}
+                    checkAuthority={checkAuthority}
+                  />
+                )}
+              />
+            )}
+            <CollectionPagination
               total={result.total}
-              offset={(result.page - 1) * result.pageSize}
-              label="Media assets"
-              resetKey={`${confirmedQuery}:${result.page}`}
-              renderItem={(asset) => (
-                <MediaCard
-                  asset={asset}
-                  path={path}
-                  disabled={busy || !!authorityError || loading || stale}
-                  onOpen={(button) => {
-                    trigger.current = button;
-                    update({ mediaAsset: asset.id });
-                  }}
-                  checkAuthority={checkAuthority}
-                />
-              )}
+              page={result.page}
+              pageSize={result.pageSize}
+              disabled={busy || !!authorityError || loading || stale}
+              onPage={(value) => {
+                focusPage.current = true;
+                update({ mediaPage: value });
+              }}
+              onPageSize={(value) => {
+                focusPage.current = true;
+                update({ mediaPageSize: value, mediaPage: 1 });
+              }}
             />
-          )}
-          <CollectionPagination
-            total={result.total}
-            page={result.page}
-            pageSize={result.pageSize}
-            disabled={busy || !!authorityError || loading || stale}
-            onPage={(value) => {
-              focusPage.current = true;
-              update({ mediaPage: value });
-            }}
-            onPageSize={(value) => {
-              focusPage.current = true;
-              update({ mediaPageSize: value, mediaPage: 1 });
-            }}
-          />
-        </>
-      )}
-      <p>
-        Original uploads stay intact. Updating titles or alt text changes only
-        metadata.
-      </p>
+          </>
+        )}
+        <p className="media-collection-note">
+          Original uploads stay intact. Updating titles or alt text changes only
+          metadata.
+        </p>
+      </div>
       {uploadOpen && result && (
         <MediaUploads
           projectId={project.id}
