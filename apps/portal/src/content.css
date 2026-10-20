@@ -29,7 +29,7 @@
   margin-bottom: 16px;
 }
 .content-filters > div,
-.content-create-form > div {
+.content-create-form > div:not([data-slot="dialog-footer"]) {
   display: grid;
   gap: 8px;
   min-width: 0;
@@ -132,6 +132,13 @@
   display: grid;
   gap: 18px;
 }
+.content-create-form > .content-create-actions {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.content-create-actions > button { min-width: 0; height: auto; min-height: 44px; white-space: normal; }
 .content-empty {
   display: grid;
   justify-items: center;

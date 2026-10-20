@@ -241,8 +241,7 @@ export function ContentCreate({
             : `New blank ${kind === "document" ? "Document" : "Demo"}`}
         </DialogTitle>
         <DialogDescription>
-          Create a private Draft in this Project, then open its editor. Publishing
-          creates a separate immutable copy; creating a Draft does not share it.
+          Create a private draft and start editing.
         </DialogDescription>
         <form
           onSubmit={(event) => {
@@ -309,7 +308,7 @@ export function ContentCreate({
               {error}
             </p>
           )}
-          <DialogFooter>
+          <DialogFooter className="content-create-actions">
             <Button
               type="button"
               variant="neutral"
