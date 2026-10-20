@@ -98,10 +98,9 @@ export function ProjectSharedLinksView(props: ProjectSharedLinksViewProps) {
  const beyond=!!data && query.page>Math.max(1,Math.ceil(data.total/query.pageSize));
  return <section className="project-shared-links" aria-busy={view.loading}>
   <header className="shared-links-heading"><div>
-   <h1 className="workspace-page-title" id="project-shared-links-heading" tabIndex={-1}>Shared links</h1><p className="workspace-page-subtitle">Each Link serves one immutable Publication and keeps its own analytics.</p></div>
+   <h1 className="workspace-page-title" id="project-shared-links-heading" tabIndex={-1}>Shared links</h1><p className="workspace-page-subtitle">Manage public links to your Documents and Demos.</p></div>
    <div className="shared-links-heading-actions"><Button variant="neutral" disabled={locked || view.loading} onClick={props.onRefresh}>Refresh Links</Button>
     <Button disabled={actionLocked || !data?.canManage} onClick={props.onCreate}>+ Create Link</Button></div></header>
-  <p className="shared-links-muted">All available Links in this Project, before search or filters:</p>
   <ul className="shared-links-counts" aria-label="Whole Project Link counts">
    {(['total','active','expired','revoked'] as const).map(label=><li key={label}><strong>{data ? number(data.counts[label]) : '—'}</strong> {label==='total'?'Links':label}</li>)}
   </ul>
@@ -134,9 +133,8 @@ export function ProjectSharedLinksView(props: ProjectSharedLinksViewProps) {
     <h2>We couldn’t get the latest Links</h2><p>{view.error}</p><p>Unavailable counts do not mean zero. Your Links and Publications were not changed by this failed read.</p>
     <div className="shared-links-state-actions"><Button disabled={locked} onClick={props.onRefresh}>Retry loading</Button><Button variant="neutral" disabled={busy} onClick={props.onBack}>Project overview</Button></div>
    </div></div> : !data ? <div className="shared-links-loading" role="status"><span>Loading shared Links…</span><div aria-hidden="true">{[1,2,3].map(n=><div key={n} className="shared-links-skeleton"><span/><span/><span/></div>)}</div></div>
-   : data.counts.total===0 ? <div className="shared-links-state"><EmptyStateIllustration kind="links" /><div><h2>Share your first Publication</h2>
-    <p>This Project has no Shared Links. Publish a Document or Demo, then create an independently named Link.</p><div className="shared-links-state-actions">
-     {data.canManage && <Button disabled={locked} onClick={props.onCreate}>+ Create first Link</Button>}
+   : data.counts.total===0 ? <div className="shared-links-state"><EmptyStateIllustration kind="links" /><div><h2>No shared links yet</h2>
+    <p>Publish a Document or Demo, then create a link.</p><div className="shared-links-state-actions">
      <Button variant="neutral" disabled={busy} onClick={()=>props.onContents('document')}>Browse Documents</Button><Button variant="neutral" disabled={busy} onClick={()=>props.onContents('demo')}>Browse Demos</Button></div></div></div>
    : data.total===0 ? <div className="shared-links-state"><EmptyStateIllustration kind="links" /><div><h2>{query.q?`No Links match “${query.q}”`:'No Links match these filters'}</h2>
     <p>{number(data.counts.total)} Links exist in this Project. Try another name, content title or filter.</p><div className="shared-links-state-actions">
@@ -153,9 +151,9 @@ export function ProjectSharedLinksView(props: ProjectSharedLinksViewProps) {
       <div className="shared-links-row-identity"><h3>{link.name}</h3><p className="shared-links-slug">Slug: /{link.slug}</p><p className="shared-links-muted">Created {utc(link.createdAt)} · {link.createdBy.name}</p></div>
       <div className="shared-links-row-publication"><p><strong>Current {link.kind==='document'?'Document':'Demo'}:</strong> {item.contentTitle}</p><p>Publication: {utc(item.publishedAt)}</p>
        <p><span className="shared-links-badge">{status}</span> · {link.expiresAt?`Expires ${utc(link.expiresAt)}`:'No expiry'}</p><p>{number(item.views)} all-time {item.views===1?'view':'views'} · Estimate</p></div>
-      <div className="shared-links-row-actions"><Button variant="neutral" disabled={actionLocked} onClick={event=>{if(allowed(item))props.onDetails(item,event.currentTarget);}}>Details</Button>
+      <div className="shared-links-row-actions"><Button variant="neutral" disabled={actionLocked} onClick={()=>void copyLink(item)}>Copy link</Button>
        <Button variant="neutral" disabled={actionLocked} onClick={()=>{if(allowed(item))props.onAnalytics(item);}}>Analytics</Button>
-       <Button variant="neutral" disabled={actionLocked} onClick={()=>void copyLink(item)}>Copy</Button>
+       <Button variant="neutral" disabled={actionLocked} onClick={event=>{if(allowed(item))props.onDetails(item,event.currentTarget);}}>{data.canManage?'Manage link':'Details'}</Button>
        <Button variant="neutral" disabled={actionLocked} nativeButton={false} render={<a href={actionLocked?undefined:url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" />}
         onClick={event=>{if(!allowed(item))event.preventDefault();}}>Open ↗</Button></div>
       {feedback && <div className="shared-links-copy"><p role="status">{feedback.message}</p><Field id={`${id}-${link.kind}-${link.id}-url`} label="Full public URL">
