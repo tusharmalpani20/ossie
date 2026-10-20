@@ -65,3 +65,11 @@ Native desktop/390px inspection verified compact copy, hidden native input, init
 Media search/filter/sort, result states, result range/page controls and the original-upload helper now share one workspace-card container, matching Documents/Demos. The inner media state loses its redundant border/shadow within that container; permission screens outside the collection retain their own presentation. Search controls remain visible for a verified empty Project, and applied queries/filters keep Clear search and filters available even when no underlying media exists. Loading/failure/read-authority guards, VirtualList, media operations and pagination callbacks are unchanged.
 
 Native preview checks at1100×954 and390×844 confirmed search, helper and pager are descendants of the same card, with no nested state border. The empty heading remains20px. Search/Enter updated mediaQ, Clear removed the filter summary, and page size50 focused “No media yet.” Narrow width375px fits390px with pager and helper inside the card. No browser errors were recorded. Populated/failure branches were source-reviewed; no assets were uploaded or changed. Temporary preview/tab were closed and the user's server/tab preserved. Required `bun run check` and `git diff --check` pass, with existing bundle-size warnings. A restart of the built server is needed for changed asset filenames.
+
+## Right-aligned upload completion action, 2026-10-20
+
+The upload dialog's Done action now uses shared DialogFooter with an explicit horizontal, end-aligned row. It sits on the right at desktop and narrow widths without inheriting the media-action row's distributed/mobile-stretch treatment. Its blocked state, close callback, shared Button and upload processing are unchanged.
+
+Native checks at1100×954 and390×844 confirmed the Done button's right edge matches its footer's right edge and computed alignment is flex-end. Done closes the dialog and returns focus to Upload files; no browser errors or uploads occurred. Temporary preview/tab were closed and the user's server/tab were preserved.
+
+Required `bun run check` and `git diff --check` pass; existing bundle-size warnings remain.

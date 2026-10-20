@@ -4,6 +4,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogTitle,
 } from "@ossie/ui/components/dialog";
 import { VirtualList } from "@ossie/ui/components/virtual-list";
@@ -454,11 +455,11 @@ export function MediaUploads({
           </p>
         )}
         <p className="media-upload-retention">Saved images stay in this Project.</p>
-        <div className="media-actions">
+        <DialogFooter className="flex-row justify-end">
           <Button variant="neutral" disabled={blocked} onClick={onClose}>
             Done
           </Button>
-        </div>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );
