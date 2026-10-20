@@ -307,13 +307,13 @@ export function MediaLibrary({
   return (
     <section className="media-library">
       <header className="media-heading">
-        <div>
+        <div className="media-heading-copy">
           <h1 className="workspace-page-title" id="media-library-title" tabIndex={-1}>
             Media Library
           </h1>
-          <p className="workspace-page-subtitle">Every media asset belongs to {project.name}.</p>
+          <p className="workspace-page-subtitle">Images and GIFs used in this Project.</p>
         </div>
-        {!trueEmpty && (
+        <div className="media-heading-actions">
           <Button
             aria-label="Upload files"
             disabled={busy || !!authorityError || !result}
@@ -323,10 +323,10 @@ export function MediaLibrary({
             }}
           >
             <Upload aria-hidden="true" />
-            <span className="media-upload-long">Upload files</span>
-            <span className="media-upload-short">Upload</span>
+            Upload files
           </Button>
-        )}
+          <p className="media-upload-help">PNG, JPEG, WebP or GIF</p>
+        </div>
       </header>
       {notice && <p role="status">{notice}</p>}
       {authorityError && (
@@ -424,10 +424,12 @@ export function MediaLibrary({
         </div>
       ) : (
         <>
-          <h2 ref={heading} tabIndex={-1} id="media-results-heading">
-            {result.totalAll} asset{result.totalAll === 1 ? "" : "s"} in this
-            Project
-          </h2>
+          {!trueEmpty && (
+            <h2 ref={heading} tabIndex={-1} id="media-results-heading">
+              {result.totalAll} asset{result.totalAll === 1 ? "" : "s"} in this
+              Project
+            </h2>
+          )}
           {!trueEmpty && (
             <p role="status">
               {loading || stale ? "Updating media… Last confirmed: " : ""}
@@ -445,7 +447,11 @@ export function MediaLibrary({
                 <EmptyStateIllustration kind="media" />
               </div>
               <div className="media-empty-copy">
-                <h2>
+                <h2
+                  ref={trueEmpty ? heading : undefined}
+                  tabIndex={trueEmpty ? -1 : undefined}
+                  id={trueEmpty ? "media-results-heading" : undefined}
+                >
                   {filtered && !trueEmpty
                     ? "No media matches this search"
                     : "No media yet"}
@@ -453,9 +459,9 @@ export function MediaLibrary({
                 <p>
                   {filtered && !trueEmpty
                     ? "Change the search or filters to find your saved media."
-                    : "Upload PNG, JPEG, WebP or GIF to start your Project's library."}
+                    : "Upload images or save a capture to start your library."}
                 </p>
-                {(trueEmpty || !filtered) && (
+                {!trueEmpty && !filtered && (
                   <Button
                     disabled={busy || !!authorityError}
                     onClick={(event) => {
@@ -491,22 +497,20 @@ export function MediaLibrary({
               )}
             />
           )}
-          {result.total > 0 && (
-            <CollectionPagination
-              total={result.total}
-              page={result.page}
-              pageSize={result.pageSize}
-              disabled={busy || !!authorityError || loading || stale}
-              onPage={(value) => {
-                focusPage.current = true;
-                update({ mediaPage: value });
-              }}
-              onPageSize={(value) => {
-                focusPage.current = true;
-                update({ mediaPageSize: value, mediaPage: 1 });
-              }}
-            />
-          )}
+          <CollectionPagination
+            total={result.total}
+            page={result.page}
+            pageSize={result.pageSize}
+            disabled={busy || !!authorityError || loading || stale}
+            onPage={(value) => {
+              focusPage.current = true;
+              update({ mediaPage: value });
+            }}
+            onPageSize={(value) => {
+              focusPage.current = true;
+              update({ mediaPageSize: value, mediaPage: 1 });
+            }}
+          />
         </>
       )}
       <p>
