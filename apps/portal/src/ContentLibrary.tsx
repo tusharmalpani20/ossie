@@ -342,7 +342,7 @@ export function ContentLibrary({
   // lifecycle controller can own the navigation guard, including on a cold URL.
   if (recoveryView && !createOpen && !recoveringRestore) return <ContentRecovery key={`${actorUserId}:${project.organizationId}:${project.id}:${kind}`}
     project={project} actorId={actorUserId} query={{ kind, q, sort, page, pageSize: pageSize as 25 | 50 | 100 }}
-    checkAuthority={checkAuthority} onBack={onBack}
+    checkAuthority={checkAuthority}
     onBusy={value => { blocked.current = value; setBusy(value); }}
     onActive={() => update({ [`${prefix}Status`]: null, contentId: null })}
     onQuery={next => update({ [`${prefix}Q`]: next.q, [`${prefix}Sort`]: next.sort, [`${prefix}Page`]: next.page, [`${prefix}PageSize`]: next.pageSize }, true)} />;
@@ -446,8 +446,7 @@ export function ContentLibrary({
           </Button>
         </div>
       )}
-      {!underlyingEmpty && (
-        <div className="workspace-card content-collection" aria-busy={loading}>
+      <div className="workspace-card content-collection" aria-busy={loading}>
           <form
             className="content-filters"
             onSubmit={(event) => {
@@ -509,7 +508,32 @@ export function ContentLibrary({
               </Button>
             </div>
           )}
-          {loading && !result ? (
+          {underlyingEmpty ? (
+            <>
+              <div className="collection-state content-empty">
+                <EmptyStateIllustration
+                  kind={kind === "document" ? "documents" : "demos"}
+                />
+                <div>
+                  <h2>No {plural} yet</h2>
+                  <p>
+                    {kind === "document"
+                      ? "Create a step-by-step guide or capture a workflow."
+                      : "Create an interactive guide or capture a workflow."}
+                  </p>
+                  <details className="content-capture-help">
+                    <summary>How to capture</summary>
+                    <p>
+                      Use the Ossie extension to capture a browser workflow. Connect to
+                      this instance, sign in, choose this Organization and Project, then
+                      start a new Document or Demo capture.
+                    </p>
+                  </details>
+                </div>
+              </div>
+              {pagination}
+            </>
+          ) : loading && !result ? (
             <>
               <p role="status">
                 Loading {plural.toLowerCase()}… Counts are not yet confirmed.
@@ -607,34 +631,7 @@ export function ContentLibrary({
               {pagination}
             </>
           )}
-        </div>
-      )}
-      {underlyingEmpty && (
-        <div className="workspace-card content-empty-collection">
-          <div className="collection-state content-empty">
-            <EmptyStateIllustration
-              kind={kind === "document" ? "documents" : "demos"}
-            />
-            <div>
-              <h2>No {plural} yet</h2>
-              <p>
-                {kind === "document"
-                  ? "Create a step-by-step guide or capture a workflow."
-                  : "Create an interactive guide or capture a workflow."}
-              </p>
-              <details className="content-capture-help">
-                <summary>How to capture</summary>
-                <p>
-                  Use the Ossie extension to capture a browser workflow. Connect to
-                  this instance, sign in, choose this Organization and Project, then
-                  start a new Document or Demo capture.
-                </p>
-              </details>
-            </div>
-          </div>
-          {pagination}
-        </div>
-      )}
+      </div>
       {createOpen && (
         <ContentCreate
           projectId={project.id}

@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { Search } from 'lucide-react';
 import type { ContentRecoveryPage, ContentRecoveryQuery } from '@ossie/shared';
 import { Button } from '@ossie/ui/components/button';
 import { Input } from '@ossie/ui/components/input';
@@ -13,7 +14,7 @@ import { readContentRecovery } from './content-recovery-api';
 
 type Props = {
   project: Project; actorId: string; query: ContentRecoveryQuery;
-  onQuery(query: ContentRecoveryQuery): void; onActive(): void; onBack(): void;
+  onQuery(query: ContentRecoveryQuery): void; onActive(): void;
   checkAuthority(): Promise<boolean>; onBusy(value: boolean): void;
 };
 const date = (value: string) => new Date(value).toLocaleString('en-GB', { timeZone: 'UTC', dateStyle: 'medium', timeStyle: 'short' }) + ' UTC';
@@ -120,9 +121,8 @@ export function ContentRecovery(props: Props) {
   }
   return <section className="content-library content-recovery">
     <div className="collection-heading"><div>
-      <Button variant="neutral" disabled={busy} onClick={props.onBack}>Project overview</Button>
-      <p className="content-context">{project.name}</p><h1 tabIndex={-1} ref={heading}>{plural}</h1>
-      <p>Manage this Project’s saved instructions.</p>
+      <h1 className="workspace-page-title" tabIndex={-1} ref={heading}>{plural}</h1>
+      <p className="workspace-page-subtitle">{query.kind === 'document' ? 'Step-by-step guides in this Project.' : 'Interactive guides in this Project.'}</p>
     </div></div>
     <div className="content-recovery-tabs"><Button variant="neutral" disabled={busy} onClick={props.onActive}>Active</Button>
       <Button aria-pressed disabled={busy}>Deleted{visible ? ` (${visible.totalAll})` : ''}</Button></div>
@@ -132,8 +132,9 @@ export function ContentRecovery(props: Props) {
       <Button variant="neutral" disabled={busy} onClick={props.onActive}>Back to active</Button>
     </div> : <>
       {!online && <p role="status">You’re offline. Reconnect to review current recovery deadlines.</p>}
-      <div className="collection-card"><div className="content-filters">
-        <div><label htmlFor={searchId}>Search deleted {plural}</label><Input id={searchId} value={draft} maxLength={2000}
+      <div className="workspace-card content-collection"><div className="content-filters">
+        <div><label htmlFor={searchId}>Search deleted {plural.toLowerCase()}</label><div className="content-search">
+          <Search aria-hidden="true" /><Input id={searchId} value={draft} maxLength={2000}
           disabled={busy || !!target} placeholder="Search by title" onChange={event => setDraft(event.target.value)}
           onCompositionStart={() => { composing.current = true; setComposing(true); }}
           onCompositionEnd={event => { composing.current = false; setDraft(event.currentTarget.value); setComposing(false); }}
@@ -141,7 +142,7 @@ export function ContentRecovery(props: Props) {
             if (event.key === 'Enter' && !event.nativeEvent.isComposing && !composing.current && !busy && !target) {
               event.preventDefault(); props.onQuery({ ...query, q: draft, page: 1 });
             }
-          }} /></div>
+          }} /></div></div>
         <div><label htmlFor={sortId}>Sort</label><Select value={query.sort} disabled={disabled}
           onValueChange={value => { if (value === 'newest' || value === 'name') change({ sort: value, page: 1 }); }}>
           <SelectTrigger id={sortId}><SelectValue>{query.sort === 'newest' ? 'Recently deleted' : 'Name'}</SelectValue></SelectTrigger>
@@ -161,11 +162,13 @@ export function ContentRecovery(props: Props) {
           <Button disabled={disabled || !item.canRestore}
             onClick={event => { trigger.current = event.currentTarget; sequence.current++; request.current?.abort(); setTarget(item.content.id); }}>
             Restore {singular}</Button>
-        </article>} /> : visible && !loading && !error ? <div className="collection-state">
+        </article>} /> : visible && !loading && !error ? <div className="collection-state content-empty">
           <EmptyStateIllustration kind={visible.totalAll ? 'history' : query.kind === 'document' ? 'documents' : 'demos'} />
-          <h2>{visible.totalAll ? `No matching deleted ${plural}` : `No deleted ${plural}`}</h2>
-          <p>{visible.totalAll ? `No titles match this search. There ${visible.totalAll === 1 ? 'is' : 'are'} ${visible.totalAll} deleted ${visible.totalAll === 1 ? singular : plural} in this recovery view; each recovery deadline still applies.` : `No deleted ${plural} are available in this recovery view. Your active ${plural} are available in the Active view.`}</p>
+          <div>
+          <h2>{visible.totalAll ? `No matching deleted ${plural.toLowerCase()}` : `No deleted ${plural.toLowerCase()} yet`}</h2>
+          <p>{visible.totalAll ? `No titles match this search. There ${visible.totalAll === 1 ? 'is' : 'are'} ${visible.totalAll} deleted ${visible.totalAll === 1 ? singular : plural} in this recovery view; each recovery deadline still applies.` : `Deleted ${plural.toLowerCase()} will appear here.`}</p>
           <Button onClick={() => visible.totalAll ? props.onQuery({ ...query, q: '', page: 1 }) : props.onActive()}>{visible.totalAll ? 'Clear search' : 'Back to active'}</Button>
+          </div>
         </div> : null}
       {pagination && <CollectionPagination total={pagination.total} page={pagination.page} pageSize={pagination.pageSize} disabled={paginationDisabled}
         onPage={page => pageChange({ page })} onPageSize={pageSize => pageChange({ page: 1, pageSize: pageSize as 25 | 50 | 100 })} />}
