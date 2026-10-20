@@ -397,6 +397,15 @@ export function ContentLibrary({
       !!result && result.totalAll === 0 && !loading && !error,
     filtered = !!q;
   const Icon = kind === "document" ? FileText : Play;
+  const pagination = result && <CollectionPagination
+    total={result.total} page={result.page} pageSize={result.pageSize}
+    disabled={loading || busy || !!error}
+    onPage={pageTo}
+    onPageSize={(size) => {
+      focusPage.current = true;
+      update({ [`${prefix}PageSize`]: size, [`${prefix}Page`]: 1 });
+    }}
+  />;
   return (
     <section className="content-library">
       <div className="collection-heading">
@@ -406,25 +415,22 @@ export function ContentLibrary({
           </h1>
           <p className="workspace-page-subtitle">
             {kind === "document"
-              ? "Step by step guides"
-              : "Guided screenshot workflows"}{" "}
-            saved in this Project.
+              ? "Step-by-step guides in this Project."
+              : "Interactive guides in this Project."}
           </p>
         </div>
-        {!underlyingEmpty && (
-          <Button
-            disabled={busy || !!authorityError || loading}
-            onClick={openCreate}
-          >
-            New blank {singular}
-          </Button>
-        )}
+        <Button
+          disabled={busy || !!authorityError || loading}
+          onClick={openCreate}
+        >
+          New {singular}
+        </Button>
       </div>
       {project.role !== 'member' && <div className="content-recovery-tabs">
         <Button aria-pressed disabled={busy}>Active</Button><Button variant="neutral" disabled={busy || createOpen || !!lifecycleTarget}
           onClick={() => update({ [`${prefix}Status`]: 'deleted', [`${prefix}Page`]: 1, contentId: null })}>Deleted</Button>
       </div>}
-      {result && (
+      {result && !underlyingEmpty && (
         <p className="content-badge">
           {result.totalAll} saved Draft{result.totalAll === 1 ? "" : "s"}
         </p>
@@ -598,48 +604,35 @@ export function ContentLibrary({
                   </Button>
                 </div>
               ) : null}
-              {result && (
-                <CollectionPagination
-                  total={result.total}
-                  page={result.page}
-                  pageSize={result.pageSize}
-                  disabled={loading || busy || !!error}
-                  onPage={pageTo}
-                  onPageSize={(size) => {
-                    focusPage.current = true;
-                    update({
-                      [`${prefix}PageSize`]: size,
-                      [`${prefix}Page`]: 1,
-                    });
-                  }}
-                />
-              )}
+              {pagination}
             </>
           )}
         </div>
       )}
       {underlyingEmpty && (
-        <div className="collection-state content-empty">
-          <EmptyStateIllustration
-            kind={kind === "document" ? "documents" : "demos"}
-          />
-          <div>
-            <h2>No {plural} yet</h2>
-            <p>
-              {kind === "document"
-                ? "Create the first step by step guide"
-                : "Start the first guided screenshot workflow"}{" "}
-              with a blank Draft.
-            </p>
-            <Button disabled={busy || !!authorityError} onClick={openCreate}>
-              New blank {singular}
-            </Button>
-            <p>
-              Use the Ossie extension to capture a browser workflow. Connect to
-              this instance, sign in, choose this Organization and Project, then
-              start a new Document or Demo capture.
-            </p>
+        <div className="workspace-card content-empty-collection">
+          <div className="collection-state content-empty">
+            <EmptyStateIllustration
+              kind={kind === "document" ? "documents" : "demos"}
+            />
+            <div>
+              <h2>No {plural} yet</h2>
+              <p>
+                {kind === "document"
+                  ? "Create a step-by-step guide or capture a workflow."
+                  : "Create an interactive guide or capture a workflow."}
+              </p>
+              <details className="content-capture-help">
+                <summary>How to capture</summary>
+                <p>
+                  Use the Ossie extension to capture a browser workflow. Connect to
+                  this instance, sign in, choose this Organization and Project, then
+                  start a new Document or Demo capture.
+                </p>
+              </details>
+            </div>
           </div>
+          {pagination}
         </div>
       )}
       {createOpen && (
