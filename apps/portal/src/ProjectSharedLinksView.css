@@ -31,6 +31,11 @@
 .shared-links-state > div { max-width:60ch; }
 .shared-links-state h2 { font-size:1.5rem; line-height:1.25; margin-bottom:.75rem; }
 .shared-links-state p { margin-bottom:1rem; }
+.shared-links-state.shared-links-empty { min-height:0; flex-direction:column; gap:.75rem; margin-top:1rem; padding:1.5rem 1rem; text-align:center; }
+.shared-links-state.shared-links-empty > svg { width:96px; }
+.shared-links-empty > div { max-width:48ch; }
+.shared-links-empty h2 { font-size:1.25rem; margin-bottom:.5rem; }
+.shared-links-empty .shared-links-state-actions { justify-content:center; }
 .shared-links-failed { border:1px solid var(--border); border-radius:var(--radius-base); background:var(--secondary-background); }
 .shared-links-notice { border:1px solid var(--border); border-radius:var(--radius-base); background:var(--secondary-background); padding:.85rem; margin-bottom:1rem; }
 .shared-links-loading { min-height:300px; }

@@ -95,6 +95,7 @@ export function ProjectSharedLinksView(props: ProjectSharedLinksViewProps) {
   <div className="shared-links-panel shared-links-state"><EmptyStateIllustration kind="permission" /><div><h2>These Links aren’t available to this account</h2>
    <p>Choose a Project you can access.</p><Button disabled={busy} onClick={props.onBack}>Back</Button></div></div></section>;
  const filtersActive=!!query.q || query.kind!=='all' || query.status!=='all';
+ const emptyProject=!!data && data.counts.total===0;
  const beyond=!!data && query.page>Math.max(1,Math.ceil(data.total/query.pageSize));
  return <section className="project-shared-links" aria-busy={view.loading}>
   <header className="shared-links-heading"><div>
@@ -126,14 +127,14 @@ export function ProjectSharedLinksView(props: ProjectSharedLinksViewProps) {
      <Button type="button" variant="neutral" disabled={locked || !searchValue} onClick={()=>{setSearch({projectId,confirmed:query.q,value:''});issue({...query,q:'',page:1});}}>Clear search</Button></div>
    </form>
    {searchPending && <p className="shared-links-notice" role="status">Edited search has not been applied yet. Row and page actions are paused until the matching results are confirmed.</p>}
-   <h2 className="shared-links-results-heading" ref={resultsHeading} tabIndex={-1}>Shared Link results</h2>
+   {!emptyProject && <><h2 className="shared-links-results-heading" ref={resultsHeading} tabIndex={-1}>Shared Link results</h2>
    <p className="shared-links-result-summary" role="status">{data ? `${number(data.total)} matching ${data.total===1?'Link':'Links'}` : view.loading ? 'Loading Links and counts…' : 'Links and counts are unavailable.'}
-    {query.q && ` · Search: “${query.q}”`} · {kinds.find(k=>k.value===query.kind)?.label} · {statuses.find(s=>s.value===query.status)?.label}</p>
+    {query.q && ` · Search: “${query.q}”`} · {kinds.find(k=>k.value===query.kind)?.label} · {statuses.find(s=>s.value===query.status)?.label}</p></>}
    {view.error ? <div className="shared-links-state shared-links-failed" role="alert"><EmptyStateIllustration kind="offline" /><div>
     <h2>We couldn’t get the latest Links</h2><p>{view.error}</p><p>Unavailable counts do not mean zero. Your Links and Publications were not changed by this failed read.</p>
     <div className="shared-links-state-actions"><Button disabled={locked} onClick={props.onRefresh}>Retry loading</Button><Button variant="neutral" disabled={busy} onClick={props.onBack}>Project overview</Button></div>
    </div></div> : !data ? <div className="shared-links-loading" role="status"><span>Loading shared Links…</span><div aria-hidden="true">{[1,2,3].map(n=><div key={n} className="shared-links-skeleton"><span/><span/><span/></div>)}</div></div>
-   : data.counts.total===0 ? <div className="shared-links-state"><EmptyStateIllustration kind="links" /><div><h2>No shared links yet</h2>
+   : emptyProject ? <div className="shared-links-state shared-links-empty"><EmptyStateIllustration kind="links" /><div><h2 ref={resultsHeading} tabIndex={-1}>No shared links yet</h2>
     <p>Publish a Document or Demo, then create a link.</p><div className="shared-links-state-actions">
      <Button variant="neutral" disabled={busy} onClick={()=>props.onContents('document')}>Browse Documents</Button><Button variant="neutral" disabled={busy} onClick={()=>props.onContents('demo')}>Browse Demos</Button></div></div></div>
    : data.total===0 ? <div className="shared-links-state"><EmptyStateIllustration kind="links" /><div><h2>{query.q?`No Links match “${query.q}”`:'No Links match these filters'}</h2>

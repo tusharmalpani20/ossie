@@ -78,3 +78,11 @@ The page subtitle now says “Manage public links to your Documents and Demos.�
 `bun run check` and `git diff --check` pass. Native browser inspection confirmed the empty state, one header Create button, no duplicate Create action, retained zero-result main-page pager, desktop and390px fit, both Browse destinations and no console errors. This Project has no Links, so populated-row labels were source-reviewed rather than tested against persisted Links. The live Doop reference required sign-in; documented Shared links frame guidance was read, but fresh frame comparison was unavailable.
 
 The already-running port4000 server showed a blank shell after rebuilding changed asset filenames. Verification used a temporary Vite frontend on5175 with its existing API proxy to4000; that preview and owned test tabs were closed. The user's server and original browser tab were preserved. Port4000 needs a restart to serve the rebuilt assets. No Link, Publication or other stored content was created or changed.
+
+## Compact true-empty collection, 2026-10-20
+
+The verified zero-Link Project now uses a smaller96px illustration above centered heading/copy/actions, content-sized height and tighter padding. Only this true-empty branch changes; filtered no-match, failure and permission presentations retain their existing layouts. The repeated results heading and matching-count summary are omitted only when the whole Project count is confirmed zero. Pagination remains visible; its page-change focus target moves to the empty-state heading rather than disappearing with the results heading.
+
+Native frontend verification against the running backend confirmed the centered247px desktop state (previous minimum340px), no repeated results heading, retained pager, and correct heading focus after changing page size to50. Desktop1100×954 and narrow390×844 were inspected; narrow document width375px fits without horizontal overflow, with both Browse buttons and pagination reachable. No console errors were recorded. Only the existing empty Project was inspected; no content or public Links were created. The temporary frontend preview and browser tab were closed. Live Doop sign-in and built-server asset-restart limitations remain as recorded above.
+
+Required `bun run check` and `git diff --check` pass for this increment; only existing bundle-size warnings remain.
