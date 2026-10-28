@@ -1,0 +1,39 @@
+# Later independent re-audit
+
+This is a future instruction; it has not been executed. Preserve baseline observations and put fresh captures in a separate re-audit directory.
+
+> Re-audit the implementation-checklist.md from this audit run. Read the original findings and baseline evidence, verify the actual served build and implementation commits, and rerun each original reproduction and task-specific acceptance criterion. Use the same role/fixture relationships, desktop/tablet viewports, themes and controlled loading conditions. Repeat relevant motion, interruption and reduced-motion scenarios, with fresh dynamic evidence where supported. Recreate missing disposable fixtures through supported flows. Audit only; do not fix defects or trust checked boxes. Capture new evidence and inspect affected sibling surfaces for regressions. Mark each task VERIFIED, PARTIAL, FAILED, BLOCKED or NOT RETESTED, with criterion results, build/date, evidence and residual issues. Check independent-verification boxes only after observed success. Reopen failed tasks, link regressions to new finding IDs, and update the summary and outstanding checklist without overwriting the original audit. Keep installed-extension testing excluded.
+
+Only VERIFIED closes a task. PARTIAL, FAILED, BLOCKED and NOT RETESTED remain open. Even if the same audit agent performs this later pass, it must reproduce behavior afresh and record independent observations. This requires an explicit later launch after fixes; no automatic follow-up is scheduled.
+
+| Task | Original finding IDs | Implementation commits | Tested build | Criterion-level results | New evidence IDs | Verifier/date | Outcome | Remaining action |
+|---|---|---|---|---|---|---|---|---|
+| TASK-001 | UX-001 | pending | not yet tested | not yet tested | — | — | NOT RETESTED | Implement, then independently verify |
+| TASK-002 | UX-002 | pending | not yet tested | not yet tested | — | — | NOT RETESTED | Implement, then independently verify |
+| TASK-003 | UX-003 | pending | not yet tested | not yet tested | — | — | NOT RETESTED | Implement, then independently verify |
+| TASK-004 | UX-004 | pending | not yet tested | not yet tested | — | — | NOT RETESTED | Implement, then independently verify |
+| TASK-005 | UX-005 | pending | not yet tested | not yet tested | — | — | NOT RETESTED | Implement, then independently verify |
+| TASK-006 | UX-006 | pending | not yet tested | not yet tested | — | — | NOT RETESTED | Implement, then independently verify |
+| TASK-007 | UX-007 | pending | not yet tested | not yet tested | — | — | NOT RETESTED | Implement, then independently verify |
+| TASK-008 | UX-008 | pending | not yet tested | not yet tested | — | — | NOT RETESTED | Implement, then independently verify |
+| TASK-009 | UX-009 | pending | not yet tested | not yet tested | — | — | NOT RETESTED | Implement, then independently verify |
+| TASK-010 | UX-010 | pending | not yet tested | not yet tested | — | — | NOT RETESTED | Implement, then independently verify |
+| TASK-011 | UX-011 | pending | not yet tested | not yet tested | — | — | NOT RETESTED | Implement, then independently verify |
+| TASK-012 | UX-012 | pending | not yet tested | not yet tested | — | — | NOT RETESTED | Implement, then independently verify |
+| TASK-013 | UX-013 | pending | not yet tested | not yet tested | — | — | NOT RETESTED | Implement, then independently verify |
+| TASK-014 | UX-014 | pending | not yet tested | not yet tested | — | — | NOT RETESTED | Implement, then independently verify |
+| TASK-015 | UX-015 | pending | not yet tested | not yet tested | — | — | NOT RETESTED | Implement, then independently verify |
+| TASK-016 | UX-016 | pending | not yet tested | not yet tested | — | — | NOT RETESTED | Implement, then independently verify |
+| TASK-017 | UX-017 | pending | not yet tested | not yet tested | — | — | NOT RETESTED | Implement, then independently verify |
+| TASK-018 | UX-018 | pending | not yet tested | not yet tested | — | — | NOT RETESTED | Implement, then independently verify |
+| TASK-019 | UX-019 | pending | not yet tested | not yet tested | — | — | NOT RETESTED | Implement, then independently verify |
+| TASK-020 | UX-020 | pending | not yet tested | not yet tested | — | — | NOT RETESTED | Implement, then independently verify |
+| TASK-021 | UX-021 | pending | not yet tested | not yet tested | — | — | NOT RETESTED | Implement, then independently verify |
+| TASK-022 | UX-022 | pending | not yet tested | not yet tested | — | — | NOT RETESTED | Implement, then independently verify |
+| TASK-023 | UX-023 | pending | not yet tested | not yet tested | — | — | NOT RETESTED | Implement, then independently verify |
+| TASK-024 | UX-024 | pending | not yet tested | not yet tested | — | — | NOT RETESTED | Implement, then independently verify |
+| TASK-025 | UX-025 | pending | not yet tested | not yet tested | — | — | NOT RETESTED | Implement, then independently verify |
+| TASK-026 | UX-026 | pending | not yet tested | not yet tested | — | — | NOT RETESTED | Implement, then independently verify |
+| TASK-027 | UX-027 | pending | not yet tested | not yet tested | — | — | NOT RETESTED | Implement, then independently verify |
+| TASK-028 | UX-028 | pending | not yet tested | not yet tested | — | — | NOT RETESTED | Implement, then independently verify |
+| TASK-029 | UX-029 | pending | not yet tested | not yet tested | — | — | NOT RETESTED | Implement, then independently verify |

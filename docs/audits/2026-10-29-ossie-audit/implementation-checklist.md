@@ -1,0 +1,429 @@
+# Implementation checklist (audit only)
+
+All tasks begin OPEN. No product changes were made during this audit. Findings are historical observations.
+
+Priority: medium-friction TASK-009, TASK-017, TASK-020, TASK-021, TASK-023, TASK-024, TASK-025 and TASK-028 first; then the remaining Low tasks. Within those groups, select small coherent chunks by shared surface and dependency. Severity describes observed user impact, not implementation effort.
+
+### TASK-001 — Remove repeated signup explanation
+Priority/severity: Low. Findings/evidence: UX-001, E-001. Affected surface: signup. User problem and requested change: the lower paragraph repeats the Organization choice. Exact copy: REMOVE “Creating an account lets you join an Organization or create one. Publishing and sharing stay under your control.” Dependencies/decisions: product copy owner should confirm the publishing-control sentence is not required guidance; otherwise rewrite it without repeating the Organization choice.
+Acceptance criteria:
+- [ ] Anonymous user sees a concise signup form and can identify the invitation path on desktop and both tablet widths.
+- [ ] Signup validation and keyboard focus remain usable; verify the default entry theme. Other themes are irrelevant if entry is not theme-swappable.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+### TASK-002 — Make the selected overview sort legible
+Priority/severity: Low. Findings/evidence: UX-002, E-006, E-007, E-010. Affected surfaces: Organization overview Project toolbar, Projects library, and Shared Links Content type control at 1024, plus equivalent collection toolbars. User problem and requested change: closed Sort truncates “Recently updated” at 1440; allocate sufficient width and wrap the toolbar when needed, preserving the existing full-label convention in Projects.
+Dependencies/decisions: review sibling toolbar layouts before choosing a shared change.
+Acceptance criteria:
+- [ ] Admin sees complete selected “Recently updated”, “Name”, “Active Projects” and “Shared with me” values in empty and populated overview and Projects library, and “Documents & Demos” in Shared Links, at desktop and both tablet widths, without blocking search or horizontal overflow.
+- [ ] Keyboard operation and focus remain usable; relevant themes and error/loading states retain legible controls. Permission behavior is unchanged.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+### TASK-003 — Align profile action order with the shared form convention
+Priority/severity: Low. Findings/evidence: UX-003, E-008, E-009. Affected surfaces: profile account details and comparable side-by-side forms. User problem and requested change: profile places Save before Cancel while Create Project uses the reverse. Place Cancel before the primary action, preserving keyboard order and responsive behavior.
+Dependencies/decisions: inventory other comparable forms to avoid conflicting conventions; no colored footer band.
+Acceptance criteria:
+- [ ] In profile, Cancel precedes Save changes side by side at desktop and both tablet widths; narrow wrapping remains clear.
+- [ ] Editing then Cancel restores the saved value; Save persists after reload; focus and keyboard order follow the visual order.
+- [ ] Relevant themes and invalid/pending/error states remain usable. Permission boundaries are unaffected.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+### TASK-004 — Describe the first Step position once
+Priority/severity: Low. Findings/evidence: UX-004, E-019. Affected surface: Document Add Step proposal. User problem and requested change: an empty Section says both “at the start” and “at the end”; use “Proposed Step ‘New Step’ in ‘Workflow’, as the first Step.” with actual names.
+Dependencies/decisions: retain accurate descriptions for nonempty positions.
+Acceptance criteria:
+- [ ] An author sees “as the first Step” for an empty Section and accurate start, middle and end descriptions when Steps exist, on desktop and both tablet layouts.
+- [ ] Adding/cancelling remains correct and keyboard accessible across relevant themes; no permission or loading behavior changes.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+### TASK-005 — Make screenshot attachment confirmation describe success
+Priority/severity: Low. Findings/evidence: UX-005, E-020. Affected surface: Document Step screenshot attachment confirmation. User problem and requested change: success retains instructions for a screenshot-less Step. Replace them with “Screenshot attached to [Step title].”
+Dependencies/decisions: preserve guidance appropriate to choose, review, cancel and replace states.
+Acceptance criteria:
+- [ ] After attaching an image, an author sees the Step title and success text with no instruction to attach an image to an empty Step, at desktop and both tablet widths.
+- [ ] Cancel, replacement, return to editor, focus and persisted image work in relevant themes and error/loading states; permission checks remain intact.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+### TASK-006 — Use count-aware publication summaries
+Priority/severity: Low. Findings/evidence: UX-006, E-021, E-022. Affected surfaces: Document publish review and confirmation, and Project recent work. User problem and requested change: singular counts use plural nouns. For one, show “1 Step in Document order. Prose and supporting blocks are included.” and “1 Section · 1 block · 1 Step · 1 image”; use plurals for other counts.
+Dependencies/decisions: check sibling publication summaries for shared formatter opportunities.
+Acceptance criteria:
+- [ ] One-item and multiple-item counts display grammatically correct nouns in review, confirmation and Project recent work on desktop and both tablet layouts; check zero where valid.
+- [ ] Published content, theme and permissions are unchanged; loading/error and keyboard behavior remain usable.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+### TASK-007 — Retain main collection pagination at zero results
+Priority/severity: Low. Findings/evidence: UX-007, E-018, E-023, E-024. Affected surfaces: Projects and Organization Invitations collections; inspect other sibling main collections before choosing shared implementation. User problem and requested change: pagination and page size vanish in true-empty and filtered-zero states. Keep them visible within the collection card with truthful zero status and disabled unavailable navigation; preserve the chosen size. Zero-result popup lists retain their separate hide-pagination convention.
+Dependencies/decisions: inspect each consumer; avoid duplicate shared-component fixes.
+Acceptance criteria:
+- [ ] An Admin and an ordinary Member can inspect/change page size in zero, one and populated Projects and Invitations states at desktop and both tablet layouts; disabled page controls accurately reflect availability.
+- [ ] Filtering to zero and clearing retains the chosen page size and correct results; first/next/last pages and reload/back behavior work with a dataset over one page.
+- [ ] Relevant themes, loading/error/empty states and permission boundaries remain correct; popup no-match lists continue hiding pagination.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+### TASK-008 — Simplify ordinary public Demo guidance
+Priority/severity: Low. Findings/evidence: UX-008, E-028. Affected surface: public Demo reader final Screen. User problem and requested change: normal crop-fit status adds implementation detail and two statements repeat the completion rule. Remove “Screenshot fits the stage without cropping.” in the normal fit state; replace overlapping completion text with “Choose Finish Demo to complete this Demo.” Preserve meaningful image errors and navigation semantics.
+Dependencies/decisions: inspect multi-Screen navigation and error states before finalizing copy; do not remove necessary guidance.
+Acceptance criteria:
+- [ ] Anonymous viewer can understand and complete one- and multi-Screen Demos on desktop and both tablet layouts without redundant completion text.
+- [ ] Skip, Chapter navigation, Finish, restart and failure states remain understandable and usable with keyboard and relevant publication themes; completion analytics and permission boundaries remain correct.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+### TASK-009 — Restore shell actions on clean Project settings
+Priority/severity: Medium. Findings/evidence: UX-009, E-027, E-030. Affected surfaces: Project Settings, Organization switcher and account menu. User problem and requested change: switching Organization and signing out are disabled even after saved settings reload. Enable both when clean; for dirty state use a clear unsaved-change guard with Stay/Discard and focus return. Preserve pending-save behavior.
+Dependencies/decisions: independently replay original behavior and audit existing settings navigation guards before implementation; don't relax authorization.
+Acceptance criteria:
+- [ ] Owner and Organization Admin can switch Organization and sign out from clean Project Settings on desktop and both tablet layouts; selected context updates and session is revoked as appropriate.
+- [ ] With an unsaved edit, each action offers a clear Stay/Discard choice; Stay retains the edit and focus, Discard continues without committing; pending or failed save is handled explicitly.
+- [ ] Keyboard, focus, relevant themes, permission boundaries and settings validation/error states remain correct; sibling navigation and browser back are checked for lost work.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+## Investigation queue (not implementation instructions)
+
+- Investigate Projects pagination intermediate state: E-039 captures page 1 highlighted while the previous page's count/row remain, then E-040 shows the ready result. Timing and sustained behavior are unmeasured. Reproduce with a supported scoped delay and inspect updating/announcement behavior before accepting a finding or prescribing a change. See LOAD-002.
+
+### TASK-010 — Align history search icons with their inputs
+Priority/severity: Low. Findings/evidence: UX-010, B-EV-088, B-EV-089, B-EV-076. Affected surfaces: Document and Demo history; Media Library supplies the contained-icon convention. User problem and requested change: magnifier floats above history search field; use one shared contained alignment.
+Dependencies/decisions: inspect shared input styles and both consumers.
+Acceptance criteria:
+- [ ] In both histories, icon is contained and aligned with the text field at desktop and both tablet sizes, including focus and long query.
+- [ ] Search, empty/error/loading states, accessible label and keyboard interaction work across relevant themes; authorization remains unchanged.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+### TASK-011 — Suppress duplicate history row descriptions
+Priority/severity: Low. Findings/evidence: UX-011, B-EV-088, B-EV-089. Affected surfaces: Document and Demo history. User problem and requested change: event summaries exactly repeat headings. Omit summaries only when equivalent apart from punctuation; retain informative change details and actor/time.
+Dependencies/decisions: check other event types before sharing formatting.
+Acceptance criteria:
+- [ ] Duplicate events show one useful description; move events retain meaningful positions and all events retain actor/time, on desktop and both tablet widths.
+- [ ] Search, accessible reading order and permission boundaries remain correct in relevant themes and loading/empty/error states.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+### TASK-012 — Omit optional screenshot absence from public Document reading
+Priority/severity: Low. Findings/evidence: UX-012, E-059–E-064. Affected surfaces: Document reader and embed. User problem and requested change: intentionally absent optional image displays “This Step has no screenshot.” to readers. Remove this notice for intentional absence; retain useful failure/retry for an expected image that cannot load.
+Dependencies/decisions: distinguish absent media from load failure.
+Acceptance criteria:
+- [ ] Anonymous reader sees text-only Steps without the absence notice in readers and embeds on desktop and both tablet layouts.
+- [ ] Expected-image failure remains distinguishable and recoverable; accessibility, publication themes and public/private permission boundaries remain correct.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+### TASK-013 — Theme the public Document progress indicator
+Priority/severity: Low. Findings/evidence: UX-013, E-059–E-064. Affected surfaces: Document public reader and embed. User problem and requested change: progress fill stays green across unrelated palettes. Use semantic theme-aware fill and retain value text and accessible progress semantics.
+Dependencies/decisions: inspect shared progress control and contrast for each theme.
+Acceptance criteria:
+- [ ] Progress fill follows all six publication themes in one- and multi-Step readers and embeds on desktop and both tablet sizes, with sufficient contrast and visible numeric progress.
+- [ ] Keyboard, screen-reader semantics, reduced-motion and permission behavior are preserved; actual progress continues to update correctly.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+### TASK-014 — Describe filter-only Media results accurately
+Priority/severity: Low. Findings/evidence: UX-014, B-EV-096. Affected surface: Media Library filtered empty state. User problem and requested change: a blank-query Screenshots filter is labeled as a search. Show “Filter: Screenshots” for that summary and “No matching media” for the empty heading; retain search/filter recovery guidance.
+Dependencies/decisions: preserve distinct true-empty state.
+Acceptance criteria:
+- [ ] With blank query and Screenshots filter, an Owner sees the filter named and “No matching media”; query-only and combined cases are accurate on desktop and both tablet sizes.
+- [ ] Clearing filters restores results; true-empty, loading/error states, keyboard and relevant themes remain usable; Member access is unchanged.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+### TASK-015 — Show extension code guidance only when applicable
+Priority/severity: Low. Findings/evidence: UX-015, E-074, E-075. Affected surface: portal `/extension/connect` invalid request. User problem and requested change: error state refers to approval and a code that are absent. Hide the approval/copy instruction and code-specific footer for incomplete or invalid requests; retain invalid-request recovery and show code security/expiry guidance when an actual code is issued.
+Dependencies/decisions: preserve valid approval and token security behavior; installed-extension testing remains separate.
+Acceptance criteria:
+- [ ] Signed-in user with invalid or incomplete request sees correct recovery without references to a nonexistent code on desktop and both tablet layouts; Back returns to workspace.
+- [ ] Valid approval and issued-code states retain applicable security/expiry text; keyboard, focus, error/retry and permission behavior remain correct in relevant themes. Native extension is explicitly out of this re-audit scope.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+### TASK-016 — Remove duplicate reset action in empty Members results
+Priority/severity: Low. Findings/evidence: UX-016, E-083. Affected surface: Organization Members filtered zero. User problem and requested change: two identical Clear filters buttons appear in the same card. Retain the toolbar Clear filters and remove the redundant centered action when both have the same effect.
+Dependencies/decisions: both actions cleared a search-only query; verify role-only and combined criteria. Projects toolbar Clear may mean search-only and must not be conflated without checking.
+Acceptance criteria:
+- [ ] Admin sees one clearly reachable reset for search-only, role-only and combined zero states on desktop and both tablet sizes; selecting it clears the intended criteria and restores results.
+- [ ] Keyboard focus, true-empty and error/loading states, relevant themes and membership permissions remain correct; Projects and popup reset semantics remain intact.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+### TASK-017 — Replace stale deletion status after successful Undo
+Priority/severity: Medium. Findings/evidence: UX-017, E-084, E-085, B-EV-121. Affected surfaces: Document Step delete/Undo; inspect other block types and Demo sibling operations. User problem and requested change: restored Step coexists with “Step deleted. Your Undo can restore it.” Replace with “Step restored.” or clear the prior status only after confirmed Undo; preserve truthful pending, failed and unknown feedback.
+Dependencies/decisions: check operation lifecycle and actor-scoped Undo semantics before changing shared feedback.
+Acceptance criteria:
+- [ ] Member and Owner delete a disposable Step then Undo and see restored content plus accurate non-stale status after saving/reload on desktop and both tablet sizes.
+- [ ] Redo, failed/uncertain Undo and peer edits never falsely report success; focus, accessible status announcement, relevant themes and permission boundaries remain correct.
+- [ ] Check sibling Document block/Section and Demo deletion/Undo flows without regressing their existing feedback.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+### TASK-018 — Clarify over-limit Media size validation
+Priority/severity: Low. Findings/evidence: UX-018, E-086. Affected surface: Media upload queue. User problem and requested change: rounded actual size equals the displayed limit in an exceeds message. Use “This file exceeds the 25.0 MiB limit. Resize and choose it again.” with the actual configured limit.
+Dependencies/decisions: retain server-side enforcement and truthful configured limits.
+Acceptance criteria:
+- [ ] For one byte over a configured limit, the Owner and Member see a non-contradictory message on desktop and both tablet sizes; at-limit and much-larger files have correct outcomes.
+- [ ] Valid retry, invalid types, queue feedback, accessible errors, relevant themes and permission boundaries remain correct; server enforcement is separately verified.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+### TASK-019 — Show each callout label once
+Priority/severity: Low. Findings/evidence: UX-019, E-094. Affected surfaces: Document Tip and Alert private preview; investigate published reader. User problem and requested change: repeated outer and inner labels compete. Remove duplicate outer “Tip” and “Alert” headings while preserving inner labels, icons, content and semantic navigation.
+Dependencies/decisions: confirm public reader and accessible heading/outline behavior before changing a shared rendering pattern.
+Acceptance criteria:
+- [ ] A Document with Tip and Alert shows each label once per callout in private preview and published reader, without losing content or meaning.
+- [ ] Outline navigation and assistive-technology labels remain understandable; verify desktop, both tablet widths and relevant themes.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+### TASK-020 — Make Document metadata fields readable in the inspector
+Priority/severity: Medium. Findings/evidence: UX-020, E-095–E-097. Affected surface: Document Draft details metadata inspector. User problem and requested change: side-by-side columns squeeze the Language input, label and error. Stack Language and Tags at full available width, keeping each field's help and error adjacent.
+Dependencies/decisions: preserve validation, unapplied status, current-value conflict handling, Apply and Discard.
+Acceptance criteria:
+- [ ] At 1440×1000, 1280×800 and both tablet widths, language/tag labels, input values, help and errors are legible without mid-word fragmentation caused by the layout; inspector remains scrollable.
+- [ ] Invalid entries show associated errors and remain unapplied; valid language and multiline tags persist after Apply and reload; Discard restores current values.
+- [ ] Keyboard focus and accessible error associations work; check themes and 200% native zoom when available.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+### TASK-021 — Identify the account accepting an invitation
+Priority/severity: Medium. Findings/evidence: UX-021, E-124. Affected surface: signed-in invitation review. User problem and requested change: users cannot see which account will accept. Display “Signed in as [email]” near Accept and retain Sign out.
+Dependencies/decisions: use the authenticated user's own account identity; preserve existing-member role and invitation semantics.
+Acceptance criteria:
+- [ ] Existing-account invitation review displays the signed-in email before Accept and accurately updates after sign-out/sign-in as another synthetic account.
+- [ ] Existing-member role remains unchanged, consequences remain visible, and keyboard/focus and both tablet layouts work.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+### TASK-022 — Simplify read-only Link sharing
+Priority/severity: Low. Findings/evidence: UX-022, E-125. Affected surface: published Document Share for a direct Project Member without management permission. User problem and requested change: unavailable Link creation fields consume space; hide the creation form and retain the role explanation and permitted existing-Link actions.
+Dependencies/decisions: preserve existing role policy and Owner/Admin form.
+Acceptance criteria:
+- [ ] Member sees the read-only explanation and permitted existing-Link actions without an unusable creation form; test both existing and zero Links.
+- [ ] Owner/Admin can still create and manage Links; access enforcement, keyboard behavior and desktop/tablet layouts remain correct.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+### TASK-023 — Associate duplicate Link slug errors with the field
+Priority/severity: Medium. Findings/evidence: UX-023, E-129, E-112, B-EV-189/B-EV-190. Affected surface: Document Share Link creation (check Demo sibling). User problem and requested change: duplicate response is at the top of a long dialog and slug remains programmatically valid. Show “This public Link slug or URL has already been used.” beside the slug, mark it invalid, associate the message and focus the field; preserve useful alert and values.
+Dependencies/decisions: apply to confirmed duplicate responses only; retain distinct network/uncertain outcomes.
+Acceptance criteria:
+- [ ] Creating with an already-used synthetic slug leaves existing Links unchanged, shows the duplicate error adjacent to the field, sets accessible invalid/error association, and focuses the field.
+- [ ] Correcting the slug allows creation; syntax errors, failure/retry, keyboard and screen-reader use work at desktop and both tablet widths, including Demo Share if shared.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+### TASK-024 — Make overlapping Demo CTAs safe to navigate by keyboard
+Priority/severity: Medium. Findings/evidence: UX-024, E-133–E-135, B-EV-200/B-EV-203. Affected surfaces: Demo authoring and private/public playback. User problem and requested change: two default-position CTAs overlap; focus appears on one label while Enter activates another. Prevent silent overlap on creation or provide a clear authoring resolution, and ensure focused action remains visibly distinguishable even for saved overlapping layouts.
+Dependencies/decisions: preserve intentional positioning and accessible names; test existing saved Demos rather than assuming all overlaps can be removed.
+Acceptance criteria:
+- [ ] Two synthetic CTAs with identical and partially overlapping rectangles and distinct destinations have unambiguous visible keyboard focus; Enter activates the action identified by that focus.
+- [ ] New CTA creation avoids or clearly identifies overlapping defaults; author can resolve positioning without losing content.
+- [ ] Verify Tab/Shift+Tab, pointer, private/public readers, both tablet sizes and relevant themes; preserve keyboard and screen-reader access.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+### TASK-025 — Keep saved Document actions in view for long text
+Priority/severity: Medium. Findings/evidence: UX-025, E-136–E-138, B-EV-206/B-EV-208. Affected surface: saved Document Draft detail; inspect Demo sibling. User problem and requested change: long unbroken title/summary expand the document and push actions offscreen. Constrain the content column and wrap long text; keep actions reachable inside viewport.
+Dependencies/decisions: preserve full user content and accessible names; isolate title and summary contributions.
+Acceptance criteria:
+- [ ] Maximum-length unbroken title and summary, individually and together, do not cause page-level horizontal overflow at 1440×1000, 1280×800 or both tablet widths; Edit, History, Analytics and Duplicate remain visible/reachable.
+- [ ] Short, Unicode and multiline text remain readable; keyboard focus, 200% zoom and relevant themes work. Check saved Demo and other equivalent detail layouts for regressions.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+### TASK-026 — Make Link analytics Back match its destination
+Priority/severity: Low. Findings/evidence: UX-026, E-145/E-146, B-EV-233/B-EV-234. Affected surface: Link analytics reached from Document Share; inspect Demo Share sibling. User problem and requested change: “Back to Links” opens saved Document instead. Restore the originating Share Link list; if it cannot be restored, label the actual destination accurately and offer a clear route to Links.
+Dependencies/decisions: preserve the correctly working Project Shared Links origin; handle unavailable content safely.
+Acceptance criteria:
+- [ ] From a synthetic Document Share Link, View analytics → Back returns to a Links surface consistent with its label and preserves context; keyboard focus is clear.
+- [ ] From Project Shared Links, Back still returns to that list; test Demo Share and deleted/unavailable contexts at desktop and both tablet widths.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+### TASK-027 — Name the correct object in stale Demo destination errors
+Priority/severity: Low. Findings/evidence: UX-027, B-EV-243–246. Affected surface: Demo publication review, missing CTA Screen destination. User problem and requested change: CTA locator is followed by Guide-specific copy. Use “This CTA’s destination Screen no longer exists.” and “Fix CTA destination”; retain Guide wording for actual Guides.
+Dependencies/decisions: preserve publication guard, locator and repair destination.
+Acceptance criteria:
+- [ ] A CTA pointing to a removed Screen shows CTA-specific text and repair opens the correct CTA; publishing remains blocked until repaired.
+- [ ] Equivalent Guide errors retain accurate Guide wording; verify Screen/Chapter targets, keyboard and desktop/tablet layouts.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+### TASK-028 — Make copied invitations distinguishable for management
+Priority/severity: Medium. Findings/evidence: UX-028, E-167–E-169. Affected surfaces: invitation creation confirmation, Organization Invitations list and revoke review. User problem and requested change: same-minute invitations look identical. Show a stable non-secret reference consistently at creation, in the list, accessible action name and confirmation; never expose an invitation bearer token.
+Dependencies/decisions: establish a non-secret identifier safe for display; optional free-text labels require a separate storage/privacy decision and are not required by this task. Preserve invitation acceptance and authorization semantics.
+Acceptance criteria:
+- [ ] An Admin can create two same-role invitations within a minute and associate each copied Link with a distinct visible reference in the creation and list/revoke contexts; same-second records are distinguishable too.
+- [ ] Keyboard and screen-reader action names identify the intended invitation; revoking one synthetic Link leaves the other usable. No bearer token appears in the list or report.
+- [ ] Verify desktop and both tablet widths, expiry/revoked states, and existing invitation flows.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+### Investigation — dialog aria-hidden focus review
+
+The axe 4.12.1 sample on the invalid Create Project dialog returned `aria-hidden-focus` as incomplete (three nodes) in each internal theme (E-188–E-193). This is not a confirmed violation. Settled forward and reverse Tab cycles in one default-theme dialog stayed inside it, and Escape returned focus (E-142); inspect affected nodes and remaining screen-reader behavior and other themes. Record fresh evidence before deciding whether any implementation task is needed.
+
+### TASK-029 — Display Guide coordinates without floating-point noise
+Priority/severity: Low. Findings/evidence: UX-029, B-EV-267/B-EV-268/B-EV-270. Affected surface: Demo Guide position inspector; inspect sibling coordinate controls. User problem and requested change: a saved 55% value displays `55.00000000000001`. Format equivalent values concisely without silently changing stored coordinates or valid input precision.
+Dependencies/decisions: preserve at least the advertised 0.1% Shift+Arrow increments; don't infer actual geometry drift.
+Acceptance criteria:
+- [ ] Enter 55%, apply and reload: the field presents a concise equivalent and the rendered position remains unchanged.
+- [ ] Fractional and boundary values, keyboard increments and precise valid input survive editing/reload; inspect sibling position controls and both tablet widths.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+### Investigation — embedded reader scrolling at a short viewport
+
+On a 768×1024 host with a 752×423 CSS 16:9 iframe, the final-Step notice and footer initially left only the Step heading visible. A clicked the Step and pressed Page Down to reveal its body, then Home returned to the top (TAB-A-E050–E057, TAB-A-EMBED). Tool-generated wheel attempts did not visibly move the embedded reader, but delivery across the frame was not verified; do not call this a confirmed wheel or touch defect. Recheck with a physical mouse and touch device, varied host dimensions and long content before deciding whether a change is needed.
