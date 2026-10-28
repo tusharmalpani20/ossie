@@ -1,0 +1,337 @@
+# Findings
+
+Historical observations; severity reflects user impact, not implementation effort. IDs are stable. These observations do not certify untested application behavior.
+
+## Entry
+
+### UX-001 — Repeated signup explanation competes with the form
+
+- Category: copy / usability judgment. Severity: Low; the primary task remains clear. Effort: small, subject to copy review.
+- Task and impact: a new user scans the account form; the text beneath the primary button repeats the Organization choice already explained under the heading.
+- Route/state: signup `/`; actor anonymous; viewport 1440×1000 CSS, default theme; fixture none.
+- Steps: open the signup page and compare the introductory sentence with the copy below Create account.
+- Expected: essential guidance is concise and located where it supports the choice. Actual: the introduction says “Start with your own Organization, or accept an invitation after signing up.” Below the button it says “Creating an account lets you join an Organization or create one. Publishing and sharing stay under your control.”
+- Evidence: E-001 (local-only), inspected full page; independent Reviewer A also noted the repetition. This is a screenshot-only editorial judgment, not a functional failure. Confidence: medium; no user research was performed.
+- Proposal: REMOVE the sentence beneath the button. The invitation path remains explained above the form; review the publishing-control statement separately if it is required product guidance.
+- Related: none yet. Future verification: open signup on desktop and both tablet sizes and ensure the invitation path and primary action remain clear without the repeated sentence.
+
+## Organization overview
+
+### UX-002 — Selected Project filter and sort values are truncated at desktop widths
+
+- Category: visual / usability. Severity: Low; opening the menu reveals the full selection. Effort: small, contingent on shared layout review.
+- Task and impact: an Admin scans the current ordering of Projects. The closed Sort control hides the end of its selected label, so the ordering cannot be read without opening it. On the Projects library at 1280, Status also truncates “Active Projects” and Role truncates “Shared with me”.
+- Route/state: Organization overview, empty Projects; actors A and C, each an Admin of a different synthetic Organization; 1440×1000 CSS, default theme.
+- Steps: create/open an empty Organization overview; inspect Sort; open the menu. Reviewer B spotted it in A's screenshot and the coordinator reproduced it independently in Gamma.
+- Expected: the selected value “Recently updated” is readable at desktop width. Actual: the closed control shows “Recently u…”; the menu displays “Recently updated” in full.
+- Evidence: E-006 (local-only) and E-007 (local-only), both visually inspected. E-067 (local-only) shows the same truncation on populated Gamma at 1280×800. Direct visual observation, high confidence for tested desktop states; tablet remains unverified. E-072 (local-only) also shows Status and Sort truncation in the Projects library at 1280×800; E-076 (local-only) shows the Role label truncated at that width.
+- Proposal: give the Sort control enough width for its selected value, allowing the toolbar to wrap when needed. Preserve accessible names, input space, and menu behavior. Check equivalent collection toolbars before choosing a shared convention.
+- Related: potential search placeholder clipping in the same toolbar is an unverified separate observation. Future verification: inspect selected options at desktop and both tablet widths, in empty and populated views, and check keyboard and theme variations.
+
+### UX-003 — Profile action order differs from the Create Project dialog
+
+- Category: consistency / visual. Severity: Low; both actions are labelled. Effort: small, subject to shared form review.
+- Task and impact: a user edits profile details or creates a Project. Changing the relative position of Cancel and the primary action makes repeated form interactions less predictable.
+- Route/state: My profile, pristine; Create Project dialog; actor A, Alpha Admin; 1440×1000 CSS, default theme. Synthetic profile and Project.
+- Steps: open My profile and inspect Account details actions; open Create Project and compare the action row. Reviewer B identified the difference; coordinator inspected both contextual screenshots.
+- Expected: where actions sit side by side, Cancel precedes the primary action. Actual: profile places “Save changes” before “Cancel”; Create Project places “Cancel” before “Create Project”.
+- Evidence: E-008 (local-only) and E-009 (local-only). Observed visual inconsistency; high confidence in these states, no claim that either action fails.
+- Proposal: place Cancel before Save changes in the profile action row; adopt the same convention for comparable side-by-side forms. Preserve logical keyboard order and responsive layout. Do not introduce a colored footer band.
+- Related: inspect other forms before selecting a shared implementation. Future verification: edit then cancel and save on desktop and both tablet layouts; verify action order, focus and persistence.
+
+## Document authoring and publication
+
+### UX-004 — First-Step position repeats both ends
+
+- Category: copy. Severity: Low; placement remains unambiguous in an empty Section. Effort: small.
+- Task/impact: an author adds the first Step and reads the proposed position; redundant boundary wording is awkward.
+- Route/state: Document editor, Add a Step in an empty Section; B, Project Owner; 1440×1000 default; synthetic Document `01M61YAW2T8BZ71Z9VGXE4Z7HZ`.
+- Steps: create a Document, choose Add first Step in its empty Workflow Section and inspect the proposal. Reviewer A spotted this in B's initial screenshots; B reproduced on a second Document.
+- Expected: describe the single position once. Actual: “Proposed Step ‘New Step’ in ‘Workflow’, at the start, at the end.”
+- Evidence: E-019 (local-only), directly observed in reproduced state and inspected by coordinator; confidence high. No functional insertion failure claimed.
+- Proposal: “Proposed Step ‘New Step’ in ‘Workflow’, as the first Step.” Substitute actual Step/Section names. Related: UX-005–006 share the Document authoring copy review. Future verification: first, middle and last positions with multiple Steps at desktop and tablet widths.
+
+### UX-005 — Attachment success retains instructions for an empty Step
+
+- Category: copy / usability. Severity: Low; success text and preview still indicate completion. Effort: small.
+- Task/impact: after attaching an image, an author sees an instruction to choose an image for a screenshot-less Step, conflicting with the confirmation.
+- Route/state: screenshot attachment confirmation; B, Project Owner; 1440×1000 default; synthetic Document `01M61YAW2T8BZ71Z9VGXE4Z7HZ` and uploaded image.
+- Steps: add a Step without an image, choose a Library image, review and attach it; inspect the confirmation. A identified the conflict and B reproduced on a second Document.
+- Expected: confirmation describes the completed attachment. Actual: “Reproduction step · Choose or upload a Project image, then review it for this screenshot-less Step.” appears above “The Step now uses the selected screenshot.”
+- Evidence: E-020 (local-only), visually inspected; high confidence for this state. No attachment failure claimed.
+- Proposal: replace the obsolete instruction with “Screenshot attached to Reproduction step.”, using the actual Step title. Related: UX-004 and UX-006. Future verification: attach, replace and cancel on desktop/tablet, ensuring each state gives accurate guidance and return action remains usable.
+
+### UX-006 — Singular publication counts use plural labels
+
+- Category: copy. Severity: Low; numeric counts remain understandable. Effort: small.
+- Task/impact: author checks a one-Step publication before and after publishing; incorrect grammar distracts from review.
+- Route/state: Document publish review and confirmation; B, Project Owner; 1440×1000 default; synthetic one-Section/one-Step Document `01M61YAW2T8BZ71Z9VGXE4Z7HZ`.
+- Steps: publish a Document with one Section, one block, one Step and one image; inspect review and confirmation. A identified the copy and B reproduced it on a second Document.
+- Expected: count-aware singular and plural labels. Actual: “1 Steps in Document order. Prose and supporting blocks are included.” and “1 Sections · 1 blocks · 1 Steps · 1 images”. Project recent work also shows “Document · 1 Steps · Has Publication” for B’s one-Step Document (E-070).
+- Evidence: E-021 (local-only), E-022 (local-only), inspected by coordinator; high confidence for one-item values. No publication failure claimed.
+- Proposal: “1 Step in Document order. Prose and supporting blocks are included.” and “1 Section · 1 block · 1 Step · 1 image”; use plurals for other counts. Related: UX-004–005; include Project recent work. Future verification: zero where allowed, one and multiple items, review/confirmation and both tablet layouts.
+
+## Projects
+
+### UX-007 — Projects pagination disappears when there are no results
+
+- Category: consistency / usability. Severity: Low; clearing filters restores results and the previously selected page size. Effort: assess shared collection implementation.
+- Task/impact: a user filters Projects to zero matches or opens an empty Organization. The main collection hides page size and pagination, contrary to the requested main-page convention, so the current pagination setting cannot be inspected or adjusted in this state.
+- Route/state: Projects, true-empty Gamma and filtered-zero Alpha; C and A, Organization Admins; 1440×1000 default; Gamma zero Projects, Alpha three Projects.
+- Steps: in Alpha Projects set Per page to 50, search `audit-no-match-zzzz` and submit; inspect the card, then clear filters. Separately switch to empty Gamma Projects. A performed the filtered scenario; coordinator inspected both states.
+- Expected: main collection pagination and page-size controls remain present at zero as well as one or more results. Actual: both zero states omit them; after clearing the filter the three rows and Per page 50 return.
+- Evidence: E-018 (local-only), E-023 (local-only), E-024 (local-only), all inspected. Observed in Projects at that checkpoint; high confidence for tested desktop states. Subsequent sibling observation below.
+- Proposal: retain the main collection pagination area and current page size in true and filtered empty states, with unavailable navigation disabled and truthful zero-result status. Popup zero-result lists follow the separate convention to hide pagination. Related: inspect shared collection consumers before combining tasks. Future verification: zero, one, multi-page and filtered-zero results, size changes, reload and both tablet layouts.
+
+## Demo playback
+
+### UX-008 — Public Demo repeats completion guidance and exposes crop-fit detail
+
+- Category: copy / usability judgment. Severity: Low; the Finish action is available and works in the tested one-Screen Demo. Effort: small, subject to multi-Screen review.
+- Task/impact: a public viewer follows a Demo. Normal image-fit status and two similar completion explanations add reading without a viewer action for the image-fit detail.
+- Route/state: anonymous public Demo, final Screen; B's synthetic one-Screen published Demo `01M61Y8MD447Z5PZ9D6Z0424Y5`; 1440×1000 default. Reviewer A identified the copy; B reopened and restarted the reader and confirmed it; coordinator inspected the capture.
+- Steps: open the synthetic published Demo and inspect text beneath the image and navigation. Actual text includes “Screenshot fits the stage without cropping.”, “The last Screen needs an explicit Finish action to complete the Demo.” and “Skip and Chapter navigation browse this saved copy. Only an explicit Finish action completes the journey.”
+- Expected: concise task-relevant guidance while retaining meaningful error/status information. Evidence: E-028 (local-only); observed text is confirmed, redundancy is an editorial judgment. Confidence high for this one-Screen state; multi-Screen and error states unverified.
+- Proposal: REMOVE the normal “Screenshot fits the stage without cropping.” status; replace the overlapping completion explanations with one concise instruction, “Choose Finish Demo to complete this Demo.” Preserve meaningful image errors and ensure multi-Screen navigation remains understandable. Related: none yet. Future verification: one- and multi-Screen readers, restart, Finish, skip/chapter navigation, error states and desktop/tablet layouts.
+
+## Shell and Project settings
+
+### UX-009 — Saved Project settings disables Organization switching and sign-out
+
+- Category: usability friction. Severity: Medium: two common shell actions are unavailable on a clean settings screen, with a navigation workaround. Effort: assess existing dirty-state guards.
+- Task/impact: a multi-Organization Project Owner wants to switch Organizations or sign out after saving settings. The switcher is disabled without an explanation; Sign out is disabled with an instruction to leave Project settings first.
+- Route/state: Project Settings, saved/reloaded with no pending edits; C, Alpha Member and Project Owner plus Gamma Admin; 1440×1000 default; C's synthetic Member Project.
+- Steps: open Project Settings, save a description, reload, try the disabled Organization switcher, then open the account menu. Navigate to a different Project page to use these actions. The coordinator observed this directly; A independently reproduced it on Boundary and confirmed both actions are enabled on Project Overview.
+- Expected: shell actions work when the settings form is clean; if there are unsaved changes, protect them with a clear discard/stay decision. Actual: switcher remains disabled with no visible explanation and account menu says “Return from Project settings to sign out.” with disabled Sign out, despite saved state.
+- Evidence: E-027 (local-only), E-030 (local-only), E-031 (local-only), E-032 (local-only), visually inspected. Source inspection indicates these controls are disabled while on the settings route, but the user-facing behavior is the browser observation. High confidence in the observed state; dirty-state behavior remains pending.
+- Proposal: enable switch and sign-out for a clean form; route dirty actions through the existing unsaved-change guard with explicit stay/discard and focus return. Preserve pending-save and authorization behavior. Related: UX-003, shared form-navigation consistency. Future verification: clean, dirty, saving and failure states, switch/sign-out and browser navigation on desktop/tablet, with both owner and Admin roles.
+
+## History
+
+### UX-010 — History search icon is detached from its field
+
+- Category: visual consistency. Severity: Low; search works in both tested histories. Effort: likely shared component/layout, confirm both consumers.
+- Task/impact: authors search Document or Demo history. The magnifier sits above and partly touches the field instead of aligning inside it, making the control look unfinished.
+- Route/state: Document and Demo history with `duplicated` search; B, Project Owner; 1440×1000 default; synthetic Document and Demo. A noticed the issue and B repeated both searches; coordinator inspected screenshots.
+- Steps: open each history, search `duplicated` and inspect the search field; compare Media Library search. Expected: icon aligns inside the input as in Media. Actual: icon floats above both history inputs; search still returns one matching event in each.
+- Evidence: B-EV-088 (local-only), B-EV-089 (local-only), B-EV-076 (local-only). Direct visual observation; high confidence for these desktop states. No search malfunction claimed.
+- Proposal: use the Media Library's contained search-icon anatomy for both history surfaces, maintaining input label, focus ring and keyboard behavior. Related: UX-011. Future verification: Document and Demo history at desktop/tablet, with long query, focus, error/empty states and relevant themes.
+
+### UX-011 — History rows repeat identical event descriptions
+
+- Category: copy / usability judgment. Severity: Low; audit information remains visible. Effort: small, subject to meaningful-summary preservation.
+- Task/impact: authors scan history, where repeated text adds noise without information.
+- Route/state: Document and Demo history filtered to `duplicated`; B, Project Owner; 1440×1000 default; synthetic content.
+- Steps: search each history for `duplicated`. Actual examples: heading “Step duplicated” followed by “Step duplicated.”; “Demo Screen duplicated” followed by “Demo Screen duplicated.” A identified the repetition and B reproduced both. Expected: retain descriptions that add information without duplicating the heading.
+- Evidence: B-EV-088 (local-only), B-EV-089 (local-only); observed copy, editorial judgment, high confidence for these rows. No missing audit event asserted.
+- Proposal: omit the summary only when it duplicates the heading apart from punctuation; retain meaningful details such as the before/after position in move events. Related: UX-010. Future verification: duplicate and move events in both histories, including actor/time, search and accessible reading order.
+
+## Public Document reader
+
+### UX-012 — Optional screenshot absence is presented to readers as a status
+
+- Category: copy / usability judgment. Severity: Low; text-only content remains readable. Effort: small, but distinguish absent media from failed media.
+- Task/impact: an anonymous reader sees an authoring detail despite having no action to take when a Step intentionally has no image.
+- Route/state: Gamma public Document with one intentionally screenshot-less Step; anonymous; 1440×1000 in six publication themes. Coordinator created and published the synthetic Document; A independently reviewed screenshots.
+- Steps: open the local Link to the text-only Step. Actual: “This Step has no screenshot.” appears beneath the body. Expected: present the authored text without an unnecessary empty-media notice when the image is optional.
+- Evidence: E-059 (local-only) through E-064 (local-only); direct text observation; recommendation is editorial judgment. High confidence for this optional absence; failed image states are not tested.
+- Proposal: REMOVE the notice for intentionally absent optional media; retain a distinct useful error/retry treatment when an expected image fails. Related: UX-008 removes normal implementation details from Demo playback. Future verification: optional absence, genuine image failure, Document reader/embed and desktop/tablet themes.
+
+### UX-013 — Public Document progress fill ignores theme palette
+
+- Category: visual consistency. Severity: Low; numeric “Step 1 of 1” remains visible. Effort: assess shared progress styling and contrast.
+- Task/impact: a reader sees a vivid green progress bar across visually distinct publication themes, including purple, pink, plum and blue themes.
+- Route/state: same Gamma one-Step public Document; anonymous; 1440×1000 across six publication presets. Coordinator changed the saved publication theme and reloaded the existing Link; A independently compared screenshots.
+- Expected: progress treatment follows the current semantic theme and communicates its value without color alone. Actual: the fill appears the same green in all captures; text gives the current step.
+- Evidence: E-059 (local-only), E-060 (local-only), E-061 (local-only), E-063 (local-only), E-064 (local-only). Observed visual inconsistency, not a measured contrast or accessibility failure. High confidence for shown themes/state; multi-Step behavior remains untested.
+- Proposal: use a theme-aware semantic progress fill with sufficient contrast, preserving value text and accessible progress semantics. Related: six-theme consistency review. Future verification: all six themes, one and multi-Step Document readers and embeds on desktop/tablet; measure contrast where applicable.
+
+## Media Library
+
+### UX-014 — Filter-only empty state describes a search that was not entered
+
+- Category: copy / usability. Severity: Low; changing or clearing filters remains available. Effort: small.
+- Task/impact: an author filters Media by Screenshots without entering a search term. The summary and empty state refer to a search, making it less clear why results are empty.
+- Route/state: Media Library, Screenshots filter, blank query; B, Project Owner; 1440×1000 default; Project with 104 manual-upload assets and no captured Screenshots. B reproduced at 101 and 104 assets; coordinator inspected the latter capture.
+- Steps: open Media Library, leave Search media blank and choose Screenshots. Expected: state names the active filter and describes no matches. Actual: “Search Screenshots” and “No media matches this search.” appear even though no search was entered; support text says “Change the search or filters to find your saved media.”
+- Evidence: B-EV-096 (local-only); directly observed copy and filter state, high confidence. No filter malfunction claimed.
+- Proposal: show “Filter: Screenshots” for the filter-only summary and “No matching media” for the empty heading; retain the existing search-or-filter recovery text. Related: UX-007 covers another collection's zero-result presentation. Future verification: filter-only, query-only, both and true-empty states with cleared filters, on desktop/tablet and themes.
+
+## Portal extension connection
+
+### UX-015 — Invalid connection request retains instructions for a nonexistent code
+
+- Category: copy / usability. Severity: Low; the error and Back action provide a recovery path. Effort: small, but preserve security guidance when a code actually exists.
+- Task/impact: a signed-in user opens the portal connection route without a valid request. The page directs them to approve and copy a code and warns about “this code”, although the error state provides neither an approval action nor a code.
+- Route/state: `/extension/connect` without request parameters; C signed in; 1280×800 default; no installed extension involved.
+- Steps: open the route directly, inspect the invalid-request message and below-fold guidance, then select Back to Ossie. Actual: “Approve access to this instance, then copy the one-time code into the extension.” and “Do not share this code. It works only for the extension request you approved and expires after five minutes.” remain alongside “This extension request is incomplete or invalid. Return to the extension and open a new sign-in request.” Back returns the workspace.
+- Expected: show the invalid-request recovery guidance without referring to an absent code. Evidence: E-074 (local-only), E-075 (local-only); coordinator interacted and A independently reviewed the screenshot. High confidence for this invalid route; valid approval/code states and native extension are untested/excluded.
+- Proposal: REMOVE the approval/copy instruction and code-specific footer only for incomplete/invalid requests; retain the invalid-request recovery text and show security guidance when an actual code is issued. Related: state-specific messaging. Future verification: invalid, expired, valid approval and issued-code portal states, keyboard and desktop/tablet; native extension remains a separate manual pass.
+
+## Organization Members
+
+### UX-016 — Filtered-empty Members repeats the same clear action
+
+- Category: visual consistency / usability judgment. Severity: Low; either visible action provides an apparent recovery path. Effort: small.
+- Task/impact: an Admin filters Members to no results and sees two identically labelled “Clear filters” buttons in the same collection card, creating redundant choices.
+- Route/state: Alpha Organization Members, `audit-no-match-zzzz` query and Members role filter; A, Admin; 1440×1000 default; three synthetic members. A drove the scenario; B independently reviewed the screenshot and coordinator inspected it.
+- Steps: enter a no-match query, select Members role and submit. Compare the toolbar action with the centered empty-state action. Expected: one clear, discoverable reset control. Actual: both are labelled “Clear filters” and visible simultaneously.
+- Evidence: E-083 (local-only). Screenshot-based redundancy judgment; coordinator separately tested both actions on Gamma search-only and each cleared the query and restored the member (E-091, E-092). The centered action also cleared combined search and role; toolbar combined and role-only equivalence remain untested. Projects has a separate toolbar “Clear” plus centered “Clear filters”, whose semantics must be checked before applying a shared convention.
+- Proposal: retain the toolbar “Clear filters” and remove the duplicate centered action when the toolbar is present, keeping the no-match guidance and keyboard-reachable recovery. Related: UX-007 addresses zero-result pagination in Projects. Future verification: test search-only, filter-only, combined and narrow layouts, keyboard focus and clear behavior.
+
+### UX-007 — Subsequent sibling observation
+
+A later checked Alpha Organization Invitations: with six synthetic invitations and Per page 50, a no-match search hid pagination in this main collection; clearing restored six rows and the 50 selection. E-131 (local-only) shows the zero state. This extends the same convention issue to Invitations, not all collections; tablet and true-empty Invitations remain untested.
+
+## Document editing feedback
+
+### UX-017 — Undo restores a Step while the status still says it is deleted
+
+- Category: functional feedback / usability. Severity: Medium: the restored content is present but the persistent contradictory status leaves an author unsure whether recovery succeeded. No data loss was observed. Effort: inspect shared operation feedback and related Undo states.
+- Task/impact: author deletes a Step and immediately undoes the deletion. The Step returns, while the page still tells the author it was deleted and Undo can restore it.
+- Route/state: Document editor after Step deletion then Undo; B, Project Owner and D, Project Member on separate synthetic Documents; 1440×1000 default. B reproduced twice; A independently reproduced on D's Document and observed the message for 5.5 seconds.
+- Steps: add a Step, delete it through confirmation, click Undo, observe the outline and status. Expected: restored Step and feedback agree. Actual: Step reappears while “Step deleted. Your Undo can restore it.” remains; Redo becomes available. A's before/after captures show the restored Step and the unchanged status.
+- Evidence: E-084 (local-only), E-085 (local-only), B-EV-121 (local-only). Directly observed and independently reproduced; high confidence for this Step flow. A sampled Demo card deletion/Undo did not show the same stale notice; other deletion types and failed/unknown Undo are untested.
+- Proposal: on confirmed successful Undo replace the deletion status with “Step restored.” or clear it; keep truthful pending/error/unknown states and do not claim restoration before confirmation. Related: loading/operation feedback audit. Future verification: delete/Undo/Redo, failed and uncertain Undo, peer changes, keyboard and both tablet layouts; inspect sibling block and Demo operations.
+
+## Media upload feedback
+
+### UX-018 — Rounded file size makes the over-limit error appear self-contradictory
+
+- Category: copy / validation clarity. Severity: Low; the oversized file is rejected and the limit is stated. Effort: small.
+- Task/impact: author uploads an image one byte larger than the 25 MiB limit. Both file size and limit round to 25.0 MiB, so the error appears to say equal values exceed one another.
+- Route/state: Media upload queue; B, Project Owner; 1440×1000 default; synthetic 26,214,401-byte PNG fixture. B performed the upload; coordinator inspected screenshot.
+- Steps: choose a valid-type image one byte above 25 MiB. Expected: clear limit explanation. Actual: “25.0 MiB exceeds this instance's 25.0 MiB limit. Resize and choose it again.”
+- Evidence: E-086 (local-only), with exact byte size in B's fixture record. Observed client rejection and text; high confidence for this boundary. Server-side limit enforcement was not tested.
+- Proposal: “This file exceeds the 25.0 MiB limit. Resize and choose it again.” Substitute the actual configured limit. Related: Media upload validation. Future verification: exactly-at and one-byte-over boundary, larger file, varying configured limits, retry and desktop/tablet; verify server enforcement separately.
+
+## Document callouts
+
+### UX-019 — Tip and Alert labels repeat inside their own cards
+
+- Category: copy / visual simplification. Severity: Low; the content is readable, but repeated headings add visual noise. Effort: small.
+- Task/impact: a reader scans Tip and Alert callouts in a Document preview and encounters the same label twice immediately adjacent to each callout.
+- Route/state: private Draft preview, Document `01M61YAW2T8BZ71Z9VGXE4Z7HZ` “Audit B copy reproduction”; B, Project Owner; 1440×1000, Ossie Pop. B drove; A and coordinator independently reviewed the screenshot.
+- Steps: add Tip and Alert blocks, populate their text, save and open the private preview. Expected: each callout has one clear semantic label. Actual: outer card heading “Tip” repeats the inner “Tip”; outer “Alert” repeats inner “Alert”.
+- Evidence: E-094 (local-only). Screenshot-based editorial judgment; high confidence for this preview. Public reader, accessibility tree and other themes are not established by this still.
+- Proposal: REMOVE the duplicate outer “Tip” and “Alert” card headings when the callout already carries its label; retain the inner visible label, icon, content and accessible semantics. Check reader and outline navigation before implementation. Related: UX-011 repeated history headings. Future verification: preview and published reader for both blocks at desktop and both tablet widths, screen-reader heading/label behavior and outline navigation across themes.
+
+## Document metadata inspector
+
+### UX-020 — Metadata fields are squeezed into unreadable columns
+
+- Category: layout / usability. Severity: Medium: correction is unnecessarily difficult, although the fields can be edited and the user can scroll their values. Effort: small layout change with responsive regression checks.
+- Task/impact: an author enters a language and tags, then corrects invalid metadata. The narrow Language field shows only a fragment of the value and its label and validation text break mid-word, making the error hard to read.
+- Route/state: Document Draft details inspector, `Audit Gamma offline recovery` `01M620GJWFN8SAJRAK65VCKVT8`; C, Gamma Owner; Ossie Pop at 1280×800 and 1440×1000 CSS. A independently reviewed 1280 screenshot.
+- Steps: open Draft details, enter `not valid!` in Language and two tags with surrounding space, then Apply metadata. Expected: readable labels, input values and associated errors. Actual: side-by-side columns squeeze Language to roughly 60 pixels; “Language” and the error wrap mid-word, and only part of the value is visible. Both validation errors appeared and no invalid values were applied. Corrected `hi-IN` and two tags were saved and survived reload.
+- Evidence: E-095 (local-only), E-096 (local-only), E-097 (local-only). Observed visual layout and valid persistence; no keyboard or server validation failure asserted. A compared the single-column Profile form (`desktop/profile-before-1440.png`); high confidence at tested widths, tablet and other themes untested.
+- Proposal: stack Language and Tags vertically at usable inspector width, keep help/error text associated with its field, preserve entered values, and allow inspector scrolling. Preserve truthful unapplied status and Apply/Discard behavior. Related: UX-002 cramped controls. Future verification: valid/invalid/dirty states, focus and screen-reader associations at desktop and both tablet sizes, all themes and zoom.
+
+## Invitation account context and read-only sharing
+
+### UX-021 — Invitation review omits the signed-in account
+
+- Category: task clarity / account context. Severity: Medium: a person with multiple accounts cannot identify which account is about to use the invitation on this screen; a user can leave the review to check their account or sign out and sign in as the intended account (these workarounds were not separately tested). No unauthorized acceptance or role escalation was observed. Effort: small UI clarification.
+- Task/impact: an existing signed-in user reviews and accepts an Organization invitation. The Organization and offered role are visible, but the screen only offers “Sign out” and does not identify the current account.
+- Route/state: existing-account invitation review for Alpha; D, already an Alpha Member offered Admin; 1440×1000, Ossie Pop. A drove and verified identity separately; B independently reviewed the screenshot and coordinator inspected it.
+- Steps: sign in as D, open a fresh Alpha Admin invitation in the same session, review before accepting. Expected: enough context to confirm which account will use the invitation. Actual: no name or email in the screen/accessibility snapshot. The screen explicitly says the existing role remains unchanged; after acceptance D remained Member and Alpha retained one Admin.
+- Evidence: E-124 (local-only), `desktop/invitation-existing-role-outcome.md`. Directly observed account context omission and driver-confirmed unchanged role; high confidence for this existing-member state. Other invite states untested; no permission defect asserted.
+- Proposal: show “Signed in as [email]” near the acceptance action, with the existing Sign out action available to change account. Preserve offered-role and existing-member consequences; do not expose another person's identity. Related: multi-Organization clarity. Future verification: existing/new account, already-member and different-account invite flows, sign out/re-entry, keyboard, both tablet widths and relevant themes.
+
+### UX-022 — Read-only Share displays an unavailable creation form
+
+- Category: visual simplification / consistency. Severity: Low: the read-only reason and disabled actions are visible, but a form that cannot be used adds clutter. Effort: small conditional layout change.
+- Task/impact: a Project Member opens sharing to inspect an existing Link and sees “Create another Link” and its disabled fields below a read-only explanation.
+- Route/state: published Document Share, D direct Project Member, Boundary Document `01M61Z1YCGX5PJWJKVQ8224Y42`; 1440×1000, Ossie Pop. A drove; B and coordinator independently reviewed screenshot.
+- Steps: as D open Share on a published Document with an existing Link. Expected: existing Link actions and clear explanation of unavailable management. Actual: read-only explanation is present, creation/management fields and actions disabled, but the full creation form remains in view. A confirmed name, expiry, slug and Create are disabled.
+- Evidence: E-125 (local-only), A's `desktop/member-document-outcome.md`. This is an editorial simplification, not a permission failure; high confidence for this state. Empty-Link and other roles untested.
+- Proposal: REMOVE the unavailable creation form for read-only users and retain the concise “Read-only. A Project Owner or Organization Admin can create, rename and revoke Links.” explanation and permitted Link actions. Related: consistent read-only publication review. Future verification: Owner/Admin creation, Member existing/empty Links, focus and analytics/copy access at both tablet widths.
+
+## Link creation validation
+
+### UX-023 — Duplicate slug error is detached from the field
+
+- Category: validation / accessibility / usability. Severity: Medium: users must locate the slug field in a long dialog after a failed submission and the field is not programmatically marked invalid; the alert provides a workaround. No duplicate Link or data loss was observed. Effort: small targeted form feedback change.
+- Task/impact: an author creates a Link using a slug already assigned in the Project and needs to correct it. The error appears near the top of a long Share dialog while the slug is below the fold.
+- Route/state: Project Shared Links → Create → select a published Document; B Project Owner and independently C Gamma Owner; 1440×1000, Ossie Pop. B reproduced twice on its fixture; coordinator repeated with the existing Gamma Link.
+- Steps: choose an existing Publication, enter a name and an already-used slug, and select Create Link. Expected: duplicate error visibly and programmatically associated with the slug field, with a clear correction path. Actual: the top-level alert says “This public Link slug or URL has already been used.”; focus returns to “Share document”; slug `aria-invalid` is `false` and its description references syntax help only. The field is below the initial view. Malformed slug syntax instead receives inline red feedback. Closing/reloading retained the original Link and no new one was created.
+- Evidence: E-129 (local-only), E-112 (local-only), B-EV-189 (local-only), B-EV-190 (local-only); sanitized coordinator DOM observation in `duplicate-slug-outcome.md`. High confidence for duplicate Link creation. The top-level error is `role=alert`; no claim that screen readers fail to announce it.
+- Proposal: retain the alert if useful, display the same duplicate message next to the slug, set its invalid state and associate its description with the error, and move focus to the field after the server response. Preserve entered values and existing Link. Related: UX-020 form readability. Future verification: duplicate active/revoked/expired slugs where fixtures permit, malformed syntax, success, keyboard/focus, screen reader, both tablet layouts, and network/unknown outcomes.
+
+## Demo keyboard navigation
+
+### UX-024 — Overlapping CTAs make focus appear to select the wrong action
+
+- Category: accessibility / functional usability. Severity: Medium: a keyboard user can activate a different destination from the visible focused label, with alternative controls or author repositioning as workarounds. No external navigation occurred in the reproduction. Effort: address placement and focus presentation together.
+- Task/impact: a keyboard reader navigates a Demo Screen whose author added two CTAs at the offered default rectangle. Focus falls on the lower CTA, but the visible label belongs to the upper CTA; Enter invokes the hidden one.
+- Route/state: private saved Draft preview, B Demo `01M61Y8MD447Z5PZ9D6Z0424Y5`, Screen 1; B Owner and independently C Project Member; 1440×1000, Ossie Pop. Two CTAs occupy the same default rectangle.
+- Steps: add two CTAs without moving their defaults, save and preview. Tab through the Screen until the visible “Jump to review” shows a focus outline; inspect focused element and press Enter. Expected: visible focus clearly identifies the action activated. Actual: focused accessible name “Continue to next screen” is underneath; Enter opens “Copied finish card”. B and C measured identical bounds for the two controls.
+- Evidence: E-133 (local-only), E-134 (local-only), E-135 (local-only), B-EV-200 (local-only), B-EV-203 (local-only). Independently reproduced; high confidence for this exact overlap. Public playback, partial overlap and touch remain untested.
+- Proposal: prevent silent default overlap when adding CTAs or clearly flag and help resolve it in authoring, and ensure any focused CTA is visually distinguishable and corresponds to the action activated even if authored rectangles overlap. Preserve intentional positioning, accessible names and available actions. Related: CTA placement and keyboard navigation. Future verification: two identical and partially overlapping CTAs with different destinations, keyboard Tab/Shift+Tab/Enter, pointer, public/private readers and both tablet layouts.
+
+## Saved Document layout
+
+### UX-025 — Long unbroken Document text pushes saved-view actions offscreen
+
+- Category: responsive layout / usability. Severity: Medium: common actions are initially outside the viewport and require horizontal scrolling, although they remain reachable. Effort: constrain and wrap content in the saved view, then check sibling layouts.
+- Task/impact: a user opens a saved Document with a long title and summary and looks for Edit, History, Analytics or Duplicate; those controls are beyond the right edge.
+- Route/state: saved Draft view of B's synthetic Document `01M621ZWK6MGARV3C24WK43878`, 120-character title and 241-character summary containing Unicode plus long unbroken ASCII; B Owner and independently C Project Member; 1440×1000 CSS, Ossie Pop. A independently reviewed the screenshots.
+- Steps: create the synthetic title and summary, save/reload, open the saved Document view. Expected: text and actions fit or wrap inside the available page width. Actual: document width 2010px at a 1440px viewport; all four actions begin at x≈1774. Horizontal scrolling to x=570 reveals them. Editor and collection screenshots fit at the same width. The title and summary were not isolated, so the exact trigger is long content rather than Unicode specifically.
+- Evidence: E-136 (local-only), E-137 (local-only), E-138 (local-only), B-EV-206 (local-only), B-EV-208 (local-only). Independently observed and measured; high confidence in this saved view. Tablet, other themes and individual text contributions are untested.
+- Proposal: permit long unbroken text to wrap within a shrinkable content column and keep the action group within the viewport, preserving readable full title/summary and keyboard access. Check equivalent Demo and saved content layouts. Related: UX-020 narrow metadata fields. Future verification: maximum-length unbroken and Unicode title/summary independently and combined, normal short text, both tablet widths, 200% zoom, keyboard and relevant themes.
+
+### UX-025 — Subsequent isolation
+
+B duplicated the synthetic Document for a controlled comparison. The long title with a short summary fit 1440px; a short title with the original long unbroken summary alone produced a 2010px document and offscreen actions. B-EV-215 (local-only) and B-EV-216 (local-only). The long summary is sufficient in this sample; this does not establish a universal title or script boundary. The original two-actor observation remains unchanged.
+
+## Link analytics navigation
+
+### UX-026 — “Back to Links” returns to a Document instead of Links
+
+- Category: navigation / copy. Severity: Low: the destination remains reachable through Share or Shared Links, but the label predicts the wrong place. Effort: small navigation/context correction.
+- Task/impact: an author inspects analytics for a Link from the Document Share dialog, then selects “Back to Links” expecting the Link list.
+- Route/state: Document editor → Share → existing Link → View analytics; B Owner and independently C Gamma Owner; 1440×1000, Ossie Pop; synthetic B and Gamma Documents.
+- Steps: open a published Document's Share dialog, select View analytics on an existing Link, then click “← Back to Links”. Expected: return to a Links surface. Actual: Share closes and the saved Document view appears with “Back to Documents”. B reproduced twice; C repeated on a separate Gamma Document. From the Project Shared Links collection, B observed “Back to Shared Links” return correctly.
+- Evidence: E-145 (local-only), E-146 (local-only), B-EV-233 (local-only), B-EV-234 (local-only). Directly observed, high confidence for Document Share origin. Demo Share and other deep-link entries untested.
+- Proposal: restore the originating Share dialog's Link list when “Back to Links” is selected; if restoring context is unavailable, use an accurate destination label and preserve a clear route back to Links. Keep the correct Project Shared Links return behavior. Related: navigation consistency. Future verification: both Share and collection origins, keyboard/focus, deleted/unavailable context, Demo sibling and both tablet layouts.
+
+## Demo publication validation
+
+### UX-027 — Missing CTA destination is described as a Guide
+
+- Category: copy / task clarity. Severity: Low: the issue locator identifies the CTA and repair opens it correctly, but mismatched terminology makes the next action less predictable. Effort: small type-specific copy correction.
+- Task/impact: an author reviews a Demo whose CTA points to a removed Screen. The issue identifies the CTA but calls it a Guide in the explanatory text and repair button.
+- Route/state: B Demo `01M61Y8MD447Z5PZ9D6Z0424Y5`, publication review after deleting a synthetic destination Screen; B Owner, 1440×1000, Ossie Pop. B drove; A and coordinator independently reviewed screenshots.
+- Steps: set CTA “Jump to review” to a specific Screen, delete that Screen, then Review & publish. Expected: issue and action consistently identify the CTA. Actual: locator names `CTA 5 “Jump to review”`, while the message is “This Guide’s destination Screen no longer exists.” and action is “Fix Guide destination”. B reports the action opened the correct CTA editor; Undo restored the Screen and readiness, and the original destination was restored without publishing.
+- Evidence: B-EV-243 (local-only), B-EV-244 (local-only), B-EV-245 (local-only), B-EV-246 (local-only). Copy directly observed and independently reviewed; functional repair attributed to B. One CTA-to-Screen deletion only, other destination types and Guides untested.
+- Proposal: replace with “This CTA’s destination Screen no longer exists.” and “Fix CTA destination”; retain Guide wording for actual Guide issues, locator, publish guard and repair behavior. Related: exact error terminology. Future verification: broken CTA and Guide Screen/Chapter targets, repair navigation, readiness, keyboard and both tablet widths.
+
+## Invitation management
+
+### UX-028 — Same-minute invitation rows cannot be distinguished visually
+
+- Category: administrative usability / action targeting. Severity: Medium: an Admin may struggle to identify which copied invitation to revoke; reviewing each confirmation is a partial workaround for links created in different seconds. No incorrect revocation or permission failure was observed. Effort: provide a stable non-secret reference in creation and management contexts.
+- Task/impact: an Admin creates two Member invitations and later needs to identify one in the list. The UI-created links have the same role, creator, displayed creation minute, expiry minute and status.
+- Route/state: Slug Lab Organization → Members → Invitations; A Admin, 1440×1000, Ossie Pop. A created two separate synthetic Member invitations through UI at 1:56:04 and 1:56:13; B and coordinator independently reviewed screenshots.
+- Steps: create two Member invitations within the same displayed minute, open Invitations and compare the two rows; open each Revoke confirmation without confirming. Expected: each invitation can be identified before choosing an action. Actual: visible rows are indistinguishable; accessible Revoke names and confirmation text distinguish their creation seconds, but the list does not connect either invitation to an intended recipient. Neither invitation was revoked. A bulk-created same-second set also had identical accessible names, but that timing is a fixture boundary rather than a demonstrated UI creation rate.
+- Evidence: E-167 (local-only), E-168 (local-only), E-169 (local-only), `desktop/project-sort-invitation-pagination-outcome.md`. Direct UI observation and screenshot review; high confidence for this same-minute pair. No claim that invitation links are intended for named recipients or that a wrong link was revoked.
+- Proposal: show a stable, non-secret invitation reference at creation and consistently in the list, accessible action name and confirmation, so an Admin can record and identify the copied link without exposing its bearer URL. Consider an optional admin label only after resolving storage/privacy design; do not treat a label as a recipient authorization rule. Related: UX-021 invitation context. Future verification: two same-minute and same-second invitations, screen-reader action names, correctly targeted revoke, clipboard flows when available, both tablet widths and preservation of token secrecy.
+
+## Subsequent six-theme visual review
+
+The coordinator and A independently reviewed contact sheets of the same synthetic Document History across all six internal themes at 1440×1000; the search icon remains above the field in those samples (UX-010, E-150/E-153/E-156/E-159/E-162/E-165). The same synthetic Document iframe under all six publication themes retains green progress while surrounding accents change (UX-013, E-194–E-199) and repeats the screenshot-less Step message (UX-012). These are screenshot-only observations; contact sheets do not establish contrast compliance, interaction behavior or other layouts.
+
+## Demo Guide position
+
+### UX-029 — A simple Guide coordinate displays a long floating-point value
+
+- Category: input clarity / polish. Severity: Low: the Guide remains positioned, but a simple entered value becomes hard to read and appears unexpectedly changed. No meaningful geometry drift was established. Effort: small display-formatting change with precision safeguards.
+- Task/impact: an author enters an exact Guide position and revisits it after saving; the narrow Y field displays an unnecessarily long decimal.
+- Route/state: B Demo `01M61Y8MD447Z5PZ9D6Z0424Y5`, Guide position inspector; B Owner, 1440×1000, Ossie Pop. B drove and repeated; A and coordinator independently reviewed the screenshot.
+- Steps: set X to 45 and Y to 55, Apply, reload; repeat after changing Y to 50 and back to 55. Expected: a concise representation of the chosen coordinate. Actual: the Y input value is `55.00000000000001` each time, visually clipped in its field; X shows `45`. The Guide position appeared preserved. B restored original Guide settings after the test.
+- Evidence: B-EV-267 (local-only), B-EV-268 (local-only), B-EV-270 (local-only), `desktop/demo-guide-precision-independent-review.md`. Exact value from B's input inspection; screenshot shows the clipped prefix. High confidence in display behavior for this value, no geometry failure asserted.
+- Proposal: display a concise equivalent such as `55` or `55.0` without silently altering stored geometry or discarding supported precision; preserve at least the advertised 0.1% Shift+Arrow step and valid user input. Related: inspector readability UX-020. Future verification: 55, fractional and boundary coordinates, keyboard increments, reload and actual geometry, both tablet widths.
+
+### UX-002 — Subsequent tablet and sibling observations
+
+At 1024×768 and 768×1024, A observed the Projects selected Status and Sort labels truncated (TAB-A-E016/TAB-A-E041). In B’s 1024×768 Shared Links, the Content type control abbreviates “Documents & Demos” while the result summary spells it out (B-TE-011); at 768×1024 the stacked control displays the full value. B exercised filtering separately; no interaction failure or touch claim is inferred. Include Shared Links and both tablet widths in TASK-002.

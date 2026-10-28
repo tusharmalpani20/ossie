@@ -1,0 +1,30 @@
+# Consistency matrix (working)
+
+| Pattern | Observed surfaces | Recommendation | Evidence / limits |
+|---|---|---|---|
+| Selected Sort | Organization overview truncates “Recently updated”; Projects library displays it in full | Make selected values legible; wrap toolbar as necessary | E-006, E-007, E-010; desktop default theme only; UX-002 |
+| Cancel / primary | Profile places Save changes then Cancel; Create Project places Cancel then Create Project | Cancel precedes primary where side by side; preserve focus order | E-008, E-009; desktop screenshots; UX-003 |
+| Entry fields and primary buttons | Signup and sign-in use similar field/button anatomy | Retain pattern | E-001, E-003; screenshot review only |
+| Main collection pagination | Projects shows pagination with rows, hides it at true/filtered zero | Keep main-page pagination and page size at zero; hide it for zero-result popup lists | E-018, E-023, E-024; only Projects tested; UX-007 |
+| Search icon | Document and Demo history icons sit above inputs; Media Library places it inside | Use contained shared input anatomy | B-EV-088, B-EV-089, B-EV-076; UX-010 |
+| History event row | Both histories repeat some heading/summary pairs | Suppress only equivalent summaries; retain informative details | B-EV-088, B-EV-089; UX-011 |
+| Reader progress | Document progress remains green across all six publication presets | Use semantic themed fill with value text and adequate contrast | E-059–E-064; UX-013, no measured contrast claim |
+| Clear controls in filtered empty | Members shows two Clear filters actions; Projects shows toolbar Clear and centered Clear filters | One clear-all action when effects are equivalent; first verify Projects search-only semantics | E-083, E-023; UX-016; visual judgment |
+
+- **Callout labels:** Tip and Alert private preview both repeat their outer heading inside the callout (UX-019, E-094). Retain one consistent labeled callout; verify the published reader and outline/accessibility semantics before changing shared rendering.
+
+- **Form field width:** Document metadata places Language and Tags in cramped side-by-side columns; Profile uses full-width stacked fields (UX-020). Use readable stacked fields in the inspector while preserving validation and semantics.
+
+- **Read-only sharing:** Document publication review replaces publishing with read-only guidance; Share retains a disabled creation form below its role explanation (UX-022, E-125). Keep available actions and permission explanation, and omit unusable creation inputs for this state; preserve management controls for authorized users.
+
+- **Slug validation:** malformed syntax marks the slug inline, while duplicate server response appears at dialog top and leaves the field valid (UX-023). Associate both field-specific errors with the field while preserving a top-level alert if helpful.
+
+- **Long content:** the saved Document view expands past the viewport for long unbroken title and summary (UX-025), while A’s long-text Project Overview/list and B’s Document editor/list samples wrap within 1440 CSS pixels. Use shrinkable, wrapping content and keep saved-view actions reachable; other detail surfaces require verification.
+
+- **Link analytics Back:** Project Shared Links origin returns to that list; Document Share origin says “Back to Links” but returns to saved Document (UX-026). Restore or accurately label each destination while preserving origin context.
+
+- **Main collection pagination:** Projects and Organization Invitations hide pagination in tested zero-result states (UX-007); the populated Document and Demo collections retained it on A's no-match searches. Preserve a consistent main-collection convention while keeping popup-list behavior separate.
+
+- **Invitation identity:** two same-minute copied invitations have identical visible rows, while confirmations expose distinct seconds (UX-028). Provide a stable non-secret reference throughout creation, list and confirmation; never reveal bearer URLs.
+
+- **Coordinate presentation:** Guide X displays `45` while Y entered as `55` returns a clipped long decimal (UX-029). Use a consistent concise representation without sacrificing valid precision or modifying stored geometry.

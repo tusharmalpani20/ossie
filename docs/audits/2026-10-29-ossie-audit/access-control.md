@@ -1,0 +1,23 @@
+# Access-control observations
+
+Expected permissions are from `docs/product-spec.md`; observations below do not prove other boundaries. Sessions must be independently identified immediately before each check.
+
+| Actor | Resource / action | Expected | Observed | Evidence and limitations |
+|---|---|---|---|---|
+| Reviewer B: Beta-only Organization Admin, session identity checked before test | A's synthetic Alpha Project One, private UI and details GET | Deny without leaking Project metadata | Generic unavailable UI; reviewer reports GET 404 with generic error | E-011 and E-214; sanitized request/outcome record. Only one Project read, not other reads or writes. |
+
+| Coordinator C: Alpha Member excluded from Project One; Gamma Admin | Alpha Project UI and details GET | Deny without disclosing Project metadata | Generic unavailable screen and 404 generic response | E-014, E-015. Identity and both roles checked immediately beforehand; other reads/writes remain untested. |
+| C: Alpha Member | Create and own its own Alpha Project | Allowed | Created via UI; roster after reload lists C as Project Owner | E-016. Other owner management actions untested. |
+| C: Alpha Member excluded from A's disposable Boundary Project | POST Project settings with unchanged name, synthetic proposed description and baseline revision | Deny and preserve state | Generic 404; A's owner GET shows original name, description and revision 1 | E-015, E-025, E-026. Only this operation and checked fields; no inference about other writes. |
+| A: sole Admin of disposable Guard Organization | Demote self to Member | Reject and retain at least one Admin | 409 with explanation; subsequent owner GET still one Admin and A Admin | E-029. Self-demotion only, not removal/concurrency. |
+| C: Alpha Member and Owner of C Project | Save Project description | Allow | Changed description persists after reload | E-027. Other Owner management operations remain untested. |
+| C: B Project direct Member | Project analytics UI | Allow | Populated analytics rendered | E-071; synthetic traffic from multiple tests, no assertion that aggregate is a controlled single visit. Direct request/filter boundaries remain untested. |
+| D: Alpha Member and direct Boundary Member, separate session | Organization members/invitations collection GET | Deny management to non-Admin | Both returned 403; no collection data returned | `desktop/member-org-admin-read-outcome.md`; base reads only. |
+| D: Alpha Member | Attempt self-promotion to Admin | Deny and preserve roles | 403; A's owner-side detail still showed D Member and one Admin | `desktop/member-role-write-outcome.md`; one attempted write. |
+| D: existing Alpha Member | Accept fresh Alpha Admin invitation | Existing membership role remains unchanged | Review explained existing role; D remained Member and A roster retained one Admin | `desktop/invitation-existing-role-outcome.md`, E-124; one existing-member case. |
+| D: direct Project Member | Share a published Document | Inspect allowed Link actions; management restricted | Read-only explanation and disabled creation/management; A reports mutation denial | E-125 and `desktop/member-document-outcome.md`; one Document and Link. |
+| Anonymous reader and D Project Member | Active synthetic Link and Project while Boundary deleted/restored | Deny while deleted; restore access for active Link and retained membership | Link generic unavailable and D Project GET 404 during deletion; after restore Link rendered and D GET 200 Member | `desktop/project-active-link-lifecycle.md`; one active unexpired Link, not revoked/expired or embed. |
+| Anonymous reader | New Publication with synthetic redacted PNG | Render the new derivative; preserve earlier immutable Publication | Central sample of 230,400 pixels opaque black; earlier Publication visibly retained original image | `reviewer-b/redaction-pixel-result.md`; one still PNG; no original destruction, full edge, animation or export guarantee. |
+| A: sole Admin of disposable Guard Organization | Remove self as last Admin | Reject and retain an Admin | UI review disabled removal; supported mutation returned 409; roster and GET retained A as sole active Admin | `desktop/guard-last-admin-removal-review.png`, `desktop/guard-sole-admin-after-removal.png`; one self-removal case, not concurrent removal. |
+
+These are bounded observations, not a complete authorization matrix. Additional protected search/counts, media, downloads, export delivery, collaboration, unauthorized writes, revocation, expiry and public/embed comparisons remain unverified; use separate identified sessions and verify owner state when continuing.

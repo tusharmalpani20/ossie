@@ -1,0 +1,7 @@
+# Local evidence manifest
+
+The complete ignored audit directory on the machine that performed the run is `storage/audits/2026-10-29-ossie-audit/`. It is not included in Git and will not follow a clone. The committed text findings preserve reproduction steps and stable evidence IDs; do not assume an ID's file is available on another machine.
+
+In the local directory, `evidence.csv` maps IDs to relative screenshot, recording and sanitized transcript paths; `inventory.csv` maps discovered controls to `coverage.csv` cases. `theme-viewport-matrix.csv`, `loading-states.csv`, `motion-review.csv`, `progress.md` and the `desktop/` and `reviewer-b/` bundles describe scope and limitations. PNGs and videos are observations, not mockups. Credentials, bearer Links and restricted originals are in separate mode-0600 files within mode-0700 `private/` directories; they are not report attachments. Preserve those restrictions and independently screen any evidence before sharing it.
+
+The portal was tested from source HEAD `2ba729ccb6a0193659f7fd6bf4c58c8efb9d1611` with served index SHA-256 `56f55c5d0ef119993172e58815333b6fbb41d756e13a4f4839d9a1c0b30fa444`. At closure, all indexed PNGs decoded, representative captures were reviewed, and OCR heuristically screened images; full independent semantic review and a guarantee of secret absence were not established. See [README](README.md) for counts, limits and follow-up.

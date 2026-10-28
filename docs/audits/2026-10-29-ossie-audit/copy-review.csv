@@ -1,0 +1,22 @@
+surface,exact_current_text,proposed_text_or_removal,rationale,finding_id,evidence
+signup,"Creating an account lets you join an Organization or create one. Publishing and sharing stay under your control.",REMOVE,"Repeats the Organization choice already stated above the form; editorial judgment pending product review.",UX-001,E-001
+Document first Step,"Proposed Step ‘New Step’ in ‘Workflow’, at the start, at the end.","Proposed Step ‘New Step’ in ‘Workflow’, as the first Step.","Avoid redundant boundary descriptions in an empty Section.",UX-004,E-019
+Document attachment,"Reproduction step · Choose or upload a Project image, then review it for this screenshot-less Step.","Screenshot attached to Reproduction step.","Confirmation should describe the completed attachment.",UX-005,E-020
+Document publish review,"1 Steps in Document order. Prose and supporting blocks are included.","1 Step in Document order. Prose and supporting blocks are included.","Use singular for one Step.",UX-006,E-021
+Document publication confirmation,"1 Sections · 1 blocks · 1 Steps · 1 images","1 Section · 1 block · 1 Step · 1 image","Use count-aware singular and plural labels.",UX-006,E-022
+Demo reader,"Screenshot fits the stage without cropping.",REMOVE,"Normal fit is implementation detail without a reader action; retain meaningful errors.",UX-008,E-028
+Demo reader,"The last Screen needs an explicit Finish action to complete the Demo. / Skip and Chapter navigation browse this saved copy. Only an explicit Finish action completes the journey.","Choose Finish Demo to complete this Demo.","The completion rule is repeated; verify multi-Screen context before applying.",UX-008,E-028
+Document history,"Step duplicated / Step duplicated.","Step duplicated","Omit only the summary that repeats the heading; retain meaningful details.",UX-011,B-EV-088
+Demo history,"Demo Screen duplicated / Demo Screen duplicated.","Demo Screen duplicated","Omit only the summary that repeats the heading; retain meaningful details.",UX-011,B-EV-089
+Public Document reader,"This Step has no screenshot.",REMOVE,"Intentional optional absence requires no reader action; preserve actual image failure feedback.",UX-012,E-059
+Media filter,"Search Screenshots","Filter: Screenshots","The query is empty; identify the active filter accurately.",UX-014,B-EV-096
+Media empty state,"No media matches this search.","No matching media","Applies to search and filter-only zero states.",UX-014,B-EV-096
+Portal extension invalid request,"Approve access to this instance, then copy the one-time code into the extension.",REMOVE for invalid request,"No approval or code exists in this state; retain guidance in valid states.",UX-015,E-074
+Portal extension invalid request,"Do not share this code. It works only for the extension request you approved and expires after five minutes.",REMOVE for invalid request,"No code exists; retain this security guidance when a code is issued.",UX-015,E-074
+Document Step Undo,"Step deleted. Your Undo can restore it.","Step restored.","After confirmed Undo the deletion message contradicts the restored Step; retain truthful pending and failure feedback.",UX-017,E-085
+Media oversize,"25.0 MiB exceeds this instance's 25.0 MiB limit. Resize and choose it again.","This file exceeds the 25.0 MiB limit. Resize and choose it again.","Rounded actual size appears equal to the limit; substitute configured limit.",UX-018,E-086
+Document private preview Tip and Alert,Outer “Tip” and “Alert” headings repeated beside inner labels,REMOVE duplicate outer labels,"Retain inner labels, icon, content and accessible semantics; verify public reader",UX-019,E-094
+Existing-account invitation review,No signed-in identity shown,Signed in as [email],Show the current user before a single-use invitation is accepted,UX-021,E-124
+Read-only Document Share,Create another Link and disabled creation form,REMOVE form for read-only users,Retain explanation and permitted existing-Link actions,UX-022,E-125
+Document Link analytics from Share,← Back to Links,Restore Share Link list; otherwise label actual destination,Current action returns to saved Document instead,UX-026,E-145 E-146
+Demo publication review missing CTA Screen,This Guide’s destination Screen no longer exists. / Fix Guide destination,This CTA’s destination Screen no longer exists. / Fix CTA destination,Match CTA locator while retaining Guide wording for Guides,UX-027,B-EV-243
