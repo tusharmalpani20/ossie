@@ -390,6 +390,57 @@ browser/platform and acknowledge that this is not cross-browser certification.
 
 ## What to critique
 
+### Loading states and missing skeletons
+
+Audit loading deliberately, rather than inferring behavior from fast local page
+loads. Inventory initial route loads, in-page navigation, lazy tabs, collections,
+detail panels, dialogs/pickers, editor initialization, media thumbnails, analytics,
+private/public readers, and background refreshes. Include search/filter/pagination
+transitions and Organization switches. Map each to its actual asynchronous data
+dependency. Use supported, narrowly scoped request delays or network throttling
+on task-owned sessions to reveal pending states; record the method and actual
+observed duration. Capture the first pending frame, a sustained pending state,
+loaded result and error/retry transition where feasible. Restore normal networking
+after each scenario. If tools cannot expose the state, mark it unverified rather
+than claiming that a skeleton is missing based on source alone.
+
+For each surface decide whether its current treatment is adequate, missing,
+misleading or inconsistent. Recommend the appropriate treatment, not a skeleton
+everywhere:
+
+- First load of an unknown collection/detail: a skeleton matching its actual
+  layout, with realistic heading, toolbar, row/card and image placeholders.
+- Project/Organization overview and analytics: placeholders matching summary
+  cards, chart areas and list sections; never fabricated metric values.
+- Media and reader/editor initialization: stable image/canvas/content aspect
+  ratios and surrounding controls where useful; never a fake editable document.
+- Background refresh, pagination and search: preserve safe already-loaded content
+  with a clear updating state when appropriate, instead of flashing a blank page.
+  Never retain another Organization's or a now-unauthorized user's private data.
+- Short button submissions: local pending feedback and duplicate-action handling;
+  long uploads/exports: truthful progress or indeterminate feedback. Use these
+  instead of replacing an entire page with a skeleton unnecessarily.
+
+For every proposed skeleton specify exact route/trigger, placeholder structure,
+placement, dimensions/aspect ratios, which existing elements remain visible,
+interaction policy, appearance in each theme, reduced-motion behavior, accessible
+loading announcement and transition to ready/error/empty/denied. Check layout
+shift, flashing on fast responses, indefinite skeletons, duplicate spinners,
+premature empty-state messages, stale counts and focus loss. Do not invent a
+fixed minimum delay just to make an animation visible. Treat failed loading as an
+error with recovery, not an endlessly animated placeholder. Recommend reuse of
+existing shared loading components where appropriate; do not implement them.
+
+Create loading-states.csv with:
+`loading_id,route_or_state,trigger,data_dependency,viewport,theme,delay_method,
+observed_treatment,assessment,recommended_treatment,placeholder_structure,
+ready_empty_error_behavior,accessibility_requirements,evidence_ids,finding_ids,
+verification_status`.
+Link each missing/inadequate state to a finding and an actionable checklist item.
+Report how many loading states were observed, adequate, deficient and unverified.
+
+### General usability and consistency
+
 For each surface assess: task clarity, information hierarchy, terminology,
 unnecessary eyebrow labels, repeated project/Organization context, excessive
 explanations, redundant buttons, technical implementation text, useful empty
@@ -440,6 +491,12 @@ Required output under the run directory:
 - screenshots/: indexed descriptive filenames linked from the above documents.
 - progress.md: checkpoints, owned runtime resources, worker results, completed
   areas, blockers, remaining tests and exact continuation instructions.
+- loading-states.csv: observed loading treatments, missing skeletons, specific
+  recommendations, accessibility and state-transition requirements, and evidence.
+- implementation-checklist.md: agent-ready tasks linked to findings, with explicit
+  acceptance criteria and separate implementation/reverification checkboxes.
+- re-audit.md: repeatable verification instructions and a result table for later
+  implementation checks; leave future result fields unexecuted during this audit.
 
 Every finding must include ID; category; severity and rationale; title; user task
 and impact; route/state; actor; viewport/theme; fixture; reproducible steps;
@@ -527,3 +584,71 @@ A complete report may accurately document incomplete verification. In that case
 label it **Report complete; verification incomplete**, and name the gaps. Do not
 call the entire application verified merely because every checklist row received
 a status or because the allotted run ended.
+
+## Implementation checklist and later independent re-audit
+
+The audit must deliver work another agent can execute without rediscovering the
+problem. Convert each accepted recommendation into a stable task ID linked to its
+finding(s), evidence, affected surfaces and loading-state IDs where applicable.
+Group related tasks into small coherent implementation/commit chunks and record
+dependencies and priority. Avoid duplicate tasks for one shared-component change;
+list every affected consumer and regression case. Keep hypotheses or unresolved
+product decisions in a clearly separate investigation/decision queue, not as
+unconditional implementation instructions. Do not apply these fixes in this run.
+
+Use this repeatable Markdown task format in implementation-checklist.md:
+
+```markdown
+### TASK-001 — Concrete outcome
+Priority/severity: ...
+Findings/evidence: ...
+Affected routes/components: ...
+User problem and requested change: ...
+Exact replacement copy or skeleton structure, if applicable: ...
+Dependencies/decisions: ...
+Acceptance criteria (observable, individually checkable):
+- [ ] Criterion with actor, fixture, action and expected result.
+- [ ] Desktop and both tablet layouts pass the affected scenarios.
+- [ ] Relevant themes, loading/empty/error states and permission boundaries pass.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending
+Verifier, build, date and evidence: not yet verified
+Result: OPEN
+```
+
+Refine the generic criteria per task; remove irrelevant criteria explicitly rather
+than leaving vague boilerplate. Original audit findings are immutable historical
+observations: add status/history instead of rewriting them to imply the defect
+never existed. All implementation and independent-verification boxes begin
+unchecked. An implementation commit or implementer's checkbox cannot by itself
+close the finding. Any selected application-code verification must include the
+repository's required checks, as well as actual browser verification.
+
+In re-audit.md provide a ready-to-run follow-up instruction:
+
+> Re-audit the implementation-checklist.md from this audit run. Read the original
+> findings and baseline evidence, verify the actual served build and implementation
+> commits, and rerun each original reproduction and task-specific acceptance
+> criterion. Use the same role/fixture relationships, desktop/tablet viewports,
+> themes and controlled loading conditions. Recreate missing disposable fixtures
+> through supported flows. Audit only; do not fix defects or trust checked boxes.
+> Capture new evidence and inspect affected sibling surfaces for regressions.
+> Mark each task VERIFIED, PARTIAL, FAILED, BLOCKED or NOT RETESTED, with criterion
+> results, build/date, evidence and residual issues. Check independent-verification
+> boxes only after observed success. Reopen failed tasks, link regressions to new
+> finding IDs, and update the summary and outstanding checklist without overwriting
+> the original audit. Keep installed-extension testing excluded.
+
+Include a re-audit table with task ID, original finding IDs, implementation commits,
+tested build, criterion-level results, new evidence IDs, verifier/date, outcome and
+remaining action. Keep baseline and re-audit screenshots in separate directories.
+Only VERIFIED closes a task; PARTIAL/FAILED/BLOCKED/NOT RETESTED remain open.
+If the same audit agent performs the later verification, it must still reproduce
+the behavior afresh and record independent observations rather than accept an
+implementer's account. That later pass requires an explicit launch after fixes;
+do not start an automatic overnight follow-up or imply fixes already exist.
