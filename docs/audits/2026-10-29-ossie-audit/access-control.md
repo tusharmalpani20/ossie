@@ -21,3 +21,17 @@ Expected permissions are from `docs/product-spec.md`; observations below do not 
 | A: sole Admin of disposable Guard Organization | Remove self as last Admin | Reject and retain an Admin | UI review disabled removal; supported mutation returned 409; roster and GET retained A as sole active Admin | `desktop/guard-last-admin-removal-review.png`, `desktop/guard-sole-admin-after-removal.png`; one self-removal case, not concurrent removal. |
 
 These are bounded observations, not a complete authorization matrix. Additional protected search/counts, media, downloads, export delivery, collaboration, unauthorized writes, revocation, expiry and public/embed comparisons remain unverified; use separate identified sessions and verify owner state when continuing.
+
+Resumed excluded-Member read checks: C's identified Alpha Member session received error-only 404 responses for the Boundary Document detail/history/Links/analytics and Project search/count, Media list, Shared Links and analytics. Equivalent valid query shapes succeeded against C-owned Gamma; A's Owner session confirmed Boundary and D's Document exist and are active. E-311 records exact scope and initial invalid-query correction. These eight reads add bounded evidence; other derivatives, collaboration, writes, other roles and filters remain unverified.
+
+A uploaded a synthetic Boundary PNG and confirmed Owner 200 on its original, thumbnail and original download route. Excluded Alpha Member C received 404 JSON from each same route. E-352 records this same-asset comparison; other derivatives, exports and access states remain untested.
+
+For the same Boundary Document, excluded C received 404 on export review and a valid HTML preparation request; A Owner received 200 and C's equivalent owned Document returned 200. Response bodies were canceled. E-355 limits this to one Publication and format, without a native-download or revocation claim.
+
+A separate anonymous session received 401 on the synthetic private Project, Document, history, export review/preparation and three media binary routes; a direct private Document URL rendered signup without its title/body. Owner controls for those fixtures succeeded. E-362/E-363; scope is one private fixture and not a global cache or endpoint guarantee.
+
+
+After a separate identified D Member session prepared one HTML export while directly authorized, A removed D's direct Boundary membership. The Project became unavailable and the export panel disappeared before a Download click; no delivery attempt occurred. A restored D's direct membership and verified access in a fresh D session. This observation does not establish server-side denial of a prepared file after revocation. See DESK-E210–214 and `desktop/export-revocation-outcome.md`.
+
+
+A temporary synthetic account joined Gamma, was promoted to Admin and returned to Member, was added to and removed from empty Page 101, and then removed from Gamma. C's owner/admin reads and the account's separate session confirmed C remains sole Gamma Admin and Page 101 Owner while the account retains Admin membership in its two own Organizations (E-438). The simulated response-loss operations check UI reconciliation for those two successful changes only; no transfer, lost removal response, race or broader authorization guarantee follows.

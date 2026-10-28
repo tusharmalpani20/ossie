@@ -335,3 +335,40 @@ The coordinator and A independently reviewed contact sheets of the same syntheti
 ### UX-002 — Subsequent tablet and sibling observations
 
 At 1024×768 and 768×1024, A observed the Projects selected Status and Sort labels truncated (TAB-A-E016/TAB-A-E041). In B’s 1024×768 Shared Links, the Content type control abbreviates “Documents & Demos” while the result summary spells it out (B-TE-011); at 768×1024 the stacked control displays the full value. B exercised filtering separately; no interaction failure or touch claim is inferred. Include Shared Links and both tablet widths in TASK-002.
+
+## Document Contents keyboard navigation
+
+### UX-030 — Reverse Tab stops twice on the same Contents row
+
+- Category: keyboard accessibility / navigation. Severity: Low: the dialog remains operable and focus remains contained, but reverse traversal adds redundant stops for repeated rows. Effort: assess the shared roving-list and nested action implementation; severity is not an implementation estimate.
+- Task and impact: a keyboard user moves backward through Draft Contents to select a Section or Step. The focused child button and its focusable parent list item receive consecutive Shift+Tab stops with the same visible row label, increasing the number of stops and making the focused action less predictable.
+- Route/state: Document editor → Draft Contents; C, Gamma Project Owner, one-Step synthetic Document `01M61Z7228SFD70FXF3274JZWA`; 1024×768 and 768×1024 CSS, Ossie Pop. B independently reproduced with a separate owned Document at both widths.
+- Steps: open Draft Contents; Tab forward through the rows to Close; press Shift+Tab repeatedly. Observe the Step button, then the containing `role=listitem` DIV with the same Step label as consecutive focused elements. Continue backward: equivalent duplicate stops appear for other rows. B pressed Enter on the parent and opened the same Step details.
+- Expected: reverse traversal reaches each actionable row predictably without an additional same-label stop, while arrow-key list navigation and activation remain available. Actual: reverse Tab reaches both the nested Button and its focusable parent for a row. Focus stayed inside the dialog in the sampled sequences; Escape returned focus to Open Contents.
+- Evidence: E-373 records both C focus sequences; E-374/E-375 show consecutive focus rings for the same Step in portrait, and E-376 describes the procedure. B-TE-064–073 and B-TE-996 record B's independent tablet reproduction and parent Enter activation. This is direct keyboard and DOM-focus observation, high confidence for the two tested Documents and tablet widths. At this tablet checkpoint, screen-reader announcements, desktop widths and other lists had not been established; the later desktop observation is recorded below.
+- Proposal: coordinate the roving row and nested button tab stops so each row has one predictable sequential focus stop in both directions, retaining Up/Down and Home/End navigation, Enter activation, visible focus, dialog containment and Escape return. Review equivalent Contents and picker lists before choosing a shared fix; do not remove functional actions.
+- Related: no confirmed focus-trap failure. Future verification: repeat forward and reverse traversal on Documents with one and many rows, both desktop and tablet widths, keyboard-only activation and a screen reader; check sibling roving lists and relevant themes.
+
+### UX-007 — Subsequent tablet Deleted Projects observation
+
+At 1024×768 and 768×1024, C selected Deleted Projects in Gamma with zero deleted Projects; the recovery collection also showed no main pagination or page-size control (E-387/E-394). Selecting Shared with me on the active collection likewise showed zero and omitted pagination (E-390/E-397). These extend the same zero-result convention issue; each filter option itself worked in this sample. TASK-007 should include Deleted Projects when reviewing the shared pattern.
+
+### UX-004 — Subsequent Demo Capture handoff observation
+
+B's portal-only Capture handoff for an empty Demo Chapter similarly says “Workflow · at the start, at the end. Preparation only. Recording has not started.” (B-EV-417/B-EV-418). This repeats the two boundaries for the one available position, as in the first-Step proposal. Use “Workflow · as the first Screen. Preparation only. Recording has not started.” with the actual Chapter name; preserve accurate positions in nonempty Chapters and keep the explicit preparation/recording distinction. No installed-extension action or recording was tested.
+
+### UX-030 — Subsequent desktop inline Contents observation
+
+C directly focused the Step button in the inline Contents list and pressed Shift+Tab once at 1440×1000 and 1280×800; focus moved to the same-label parent `role=listitem` at both widths (E-409–E-413). This extends the observed duplicate stop beyond the tablet dialog. It does not establish a full desktop keyboard journey or screen-reader speech.
+
+## Invitation recovery copy
+
+### UX-031 — Invitation recovery repeats guidance and retains a question after revocation
+
+- Category: administrative copy / state clarity. Severity: Low: the correct next action and current status remain visible, but repeated instructions add reading and the resolved dialog still sounds like a pending decision. No functional or authorization failure was observed. Effort: small copy/state presentation change.
+- Task/impact: an Admin checks an unconfirmed invitation creation, then checks an unconfirmed revocation. The recovered creation result repeats that its URL cannot be retrieved and it should be revoked before replacement; the revoke dialog continues to ask “Revoke Member invitation?” after showing “Current status: revoked” and only Close.
+- Route/state: Gamma → Members → Invitations; C Admin, 1280×800 CSS DPR 1, Ossie Pop; synthetic Member invitation `01M62BNDXB7SG10T0Z0QKDF60Y`. C drove; A and B independently reviewed screenshots.
+- Steps: simulate a lost creation response after the server commits and select Check creation status; inspect the recovered Ready result. Open its Revoke review, simulate a lost revocation response after commit, select Check invitation status and inspect the resolved dialog. Expected: give the replacement instruction once and identify the resolved dialog as a status. Actual: the same instruction appears in two paragraphs, and the resolved dialog retains the question-form heading.
+- Evidence: E-424 and E-426 show the copy; E-427 records the scoped client-side simulation and owner GETs. A/B's independent screenshot-only judgments are in `desktop/invitation-response-loss-independent-review.md` and `reviewer-b/invitation-response-loss-independent-review.md`. High confidence in the displayed copy for this one Ready-to-Revoked sequence; screenshots alone do not establish the request sequence. No physical network failure or other invitation state is inferred.
+- Proposal: consolidate the recovered result to “This invitation is ready, but its link can no longer be retrieved. Revoke it before creating a replacement.” Retain the non-secret invitation reference, role and expiration. Use a neutral “Invitation status” heading when the revocation check resolves; retain “Current status: revoked” and Close, without attributing who revoked it. Related: UX-001 and UX-011 concern redundant text on other surfaces; UX-017 concerns a contradictory Undo status, not this resolved heading.
+- Future verification: Ready, revoked, expired and already-used outcomes, pending and failure states, no retrievable bearer URL, correct revoke targeting, keyboard/focus behavior and both tablet widths.

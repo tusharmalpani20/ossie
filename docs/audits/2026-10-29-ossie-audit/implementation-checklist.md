@@ -47,9 +47,10 @@ Independent re-audit:
 Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
 
 ### TASK-004 — Describe the first Step position once
-Priority/severity: Low. Findings/evidence: UX-004, E-019. Affected surface: Document Add Step proposal. User problem and requested change: an empty Section says both “at the start” and “at the end”; use “Proposed Step ‘New Step’ in ‘Workflow’, as the first Step.” with actual names.
-Dependencies/decisions: retain accurate descriptions for nonempty positions.
+Priority/severity: Low. Findings/evidence: UX-004, E-019, B-EV-417/B-EV-418. Affected surfaces: Document Add Step proposal and Demo Capture handoff for an empty Chapter. User problem and requested change: an empty Section says both “at the start” and “at the end”; use “Proposed Step ‘New Step’ in ‘Workflow’, as the first Step.” with actual names.
+For the Demo handoff use “Workflow · as the first Screen. Preparation only. Recording has not started.” with the actual Chapter name; preserve the explicit preparation/recording distinction. Dependencies/decisions: retain accurate descriptions for nonempty positions.
 Acceptance criteria:
+- [ ] An empty Demo Chapter Capture handoff describes the first Screen once and retains the preparation-only message; start, middle and end positions remain accurate.
 - [ ] An author sees “as the first Step” for an empty Section and accurate start, middle and end descriptions when Steps exist, on desktop and both tablet layouts.
 - [ ] Adding/cancelling remains correct and keyboard accessible across relevant themes; no permission or loading behavior changes.
 Implementation:
@@ -92,6 +93,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 Priority/severity: Low. Findings/evidence: UX-007, E-018, E-023, E-024. Affected surfaces: Projects and Organization Invitations collections; inspect other sibling main collections before choosing shared implementation. User problem and requested change: pagination and page size vanish in true-empty and filtered-zero states. Keep them visible within the collection card with truthful zero status and disabled unavailable navigation; preserve the chosen size. Zero-result popup lists retain their separate hide-pagination convention.
 Dependencies/decisions: inspect each consumer; avoid duplicate shared-component fixes.
 Acceptance criteria:
+- [ ] The Deleted Projects recovery collection retains its main pagination and page-size control in its zero-result state at desktop and tablet widths.
 - [ ] An Admin and an ordinary Member can inspect/change page size in zero, one and populated Projects and Invitations states at desktop and both tablet layouts; disabled page controls accurately reflect availability.
 - [ ] Filtering to zero and clearing retains the chosen page size and correct results; first/next/last pages and reload/back behavior work with a dataset over one page.
 - [ ] Relevant themes, loading/error/empty states and permission boundaries remain correct; popup no-match lists continue hiding pagination.
@@ -427,3 +429,33 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 ### Investigation — embedded reader scrolling at a short viewport
 
 On a 768×1024 host with a 752×423 CSS 16:9 iframe, the final-Step notice and footer initially left only the Step heading visible. A clicked the Step and pressed Page Down to reveal its body, then Home returned to the top (TAB-A-E050–E057, TAB-A-EMBED). Tool-generated wheel attempts did not visibly move the embedded reader, but delivery across the frame was not verified; do not call this a confirmed wheel or touch defect. Recheck with a physical mouse and touch device, varied host dimensions and long content before deciding whether a change is needed.
+
+### TASK-030 — Avoid duplicate reverse-Tab stops in Draft Contents
+Priority/severity: Low. Findings/evidence: UX-030, E-373–E-376, E-409–E-413, B-TE-064–073 and B-TE-996. Affected surfaces: inline Document Contents, Draft Contents dialog and equivalent roving lists with nested actions. User problem and requested change: reverse Tab focuses both a row's child button and same-label parent list item; coordinate sequential and roving focus so each action has one predictable stop in each direction.
+Dependencies/decisions: preserve row arrow-key navigation and Enter activation, accessible names, visible focus, dialog containment and return; review equivalent shared list consumers before changing a shared primitive.
+Acceptance criteria:
+- [ ] On a one-Step and a multi-Section/Step Document, forward and reverse Tab each reach each intended Contents action once per cycle, on both desktop widths and both tablet widths.
+- [ ] Up/Down and Home/End move among rows and Enter opens the intended item; focus is visible, remains in the open dialog, and returns to Open Contents after Escape.
+- [ ] Check a screen reader for intelligible names and position, and inspect equivalent picker/list consumers in relevant themes for navigation regressions; preserve permission behavior.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+### TASK-031 — Clarify recovered invitation and resolved revocation copy
+Priority/severity: Low. Findings/evidence: UX-031, E-424, E-426, E-427. Affected surfaces: recovered invitation creation and resolved invitation revocation status. User problem and requested change: the recovered result repeats the unavailable-link/revoke instruction; the revoked-state dialog keeps a pending-action question heading. Use “This invitation is ready, but its link can no longer be retrieved. Revoke it before creating a replacement.” once, and use “Invitation status” for the resolved status while retaining “Current status: revoked” and Close.
+Dependencies/decisions: preserve non-secret reference, role, expiry, invitation secrecy and all permission and state-check behavior; do not imply who revoked the invitation.
+Acceptance criteria:
+- [ ] Recovered Ready creation presents the reference, role, expiry and replacement instruction once, with no retrievable URL; pending and error states remain accurate.
+- [ ] A resolved revocation check has a status-oriented heading and accurate current status; Ready, revoked, expired and used outcomes remain distinguishable and correctly targeted.
+- [ ] Check keyboard and focus behavior, access boundaries and relevant themes on desktop and both tablet widths.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
