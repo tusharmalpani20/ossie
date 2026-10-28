@@ -575,6 +575,40 @@ coverage counts and unresolved gaps, not a blanket assertion that everything wor
 
 ## Persistence, completion and Git
 
+### Unattended execution and decision authority
+
+The user will be asleep and unavailable. Do not wait for answers to routine
+questions or stop at a plan. Decide ordinary test order, synthetic names/data,
+fixture volumes, owned browser/session allocation, free local ports, evidence
+organization, reviewer assignments and equivalent supported tooling independently.
+Choose the simplest reversible option consistent with this prompt and record
+meaningful assumptions in progress.md. Continue until the audit deliverables are
+ready for an implementation agent to work from, subject to actual tool access.
+
+Do not ask the user to choose between cosmetic recommendations during the audit:
+recommend one approach with rationale and alternatives only where useful. If a
+product/security decision is explicitly unresolved, document it in the decision
+queue without changing policy; finish all independent verification. If a tool or
+feature is unavailable, try a bounded supported alternative, record the precise
+limitation, and continue other areas. Do not repeatedly retry or wait for a reply
+that will not arrive. Checkpoint before potentially blocking operations.
+
+This authority does not bypass required tool/sandbox approvals or authorize
+destructive changes to existing data, production/external actions, dependency or
+permission changes, or product fixes. Do not change approval settings to keep the
+run moving. If required approval blocks an action, preserve the exact requirement
+and its affected cases, take an already-authorized safe alternative if possible,
+and complete the remaining work. If core browser/environment access is entirely
+blocked, produce the best honest blocked-run report and launch/resume instructions;
+do not disguise a source-only review as the requested interactive audit.
+
+The desired morning outcome is a completed, reviewed audit report and actionable
+implementation checklist, not a modified or repaired application. Keep improving
+the report until coverage is reconciled, evidence is validated and the checklist
+is ready to execute. Do not promise a deadline, fabricate completion or fix the
+application to make the morning result look successful. No user response is needed
+for routine progress within the authorized audit scope.
+
 Continue autonomously through desktop, tablet and report review. Do not stop after
 the first batch of findings or merely produce a plan. Handle routine fixture and
 navigation decisions independently. A blocked area does not block unrelated work.
