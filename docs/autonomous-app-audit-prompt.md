@@ -390,6 +390,57 @@ browser/platform and acknowledge that this is not cross-browser certification.
 
 ## What to critique
 
+### Transitions, animation and interaction feedback
+
+Audit motion on desktop and both tablet layouts: page/tab transitions, sidebar
+collapse, dropdowns/selects, dialogs/drawers, expand/collapse sections, hover/focus/
+pressed feedback, toasts, loading-to-ready changes, upload/export progress, list
+insertion/removal/reordering, editor selection/panels, and Demo playback/navigation.
+Include browser back/forward and interrupted or rapidly repeated interactions.
+Distinguish a missing animation from a missing state change or absent feedback;
+the latter may be a functional or usability defect even without a motion proposal.
+
+For each meaningful transition assess continuity, clarity, consistency, perceived
+speed, easing, distance, sequencing, layout stability, scroll/focus preservation,
+pointer/keyboard responsiveness and whether motion communicates the action.
+Identify abrupt changes that need orientation, animation that hides or delays
+essential actions, flicker, jitter, dropped frames, repeated entrance effects,
+accidental animation of unrelated elements and inconsistent equivalent controls.
+Check rapid open/close, cancellation and navigation during animation for stuck
+overlays, blocked clicks, stale content or motion that continues after dismissal.
+
+Recommend adding motion only where it improves orientation or feedback. A stable
+instant update or subtle opacity change may be better than movement. Avoid
+decorative animation everywhere, forced waiting, dramatic zoom/parallax, and
+animated layout shifts in dense editors. Prefer one shared convention for
+equivalent transitions; identify current shared components/tokens to reuse without
+implementing changes. Label duration/easing measurements versus visual estimates;
+proposed timings are design recommendations, not measured existing behavior.
+
+For each recommendation specify trigger, affected elements, starting/ending state,
+property/direction/distance, proposed duration/easing, interruption behavior,
+interaction/focus policy, theme/tablet considerations, and a reduced-motion
+alternative that preserves status and usability. Verify the actual implemented
+reduced-motion setting when supported; do not claim it works from source alone.
+Check that keyboard/touch users receive equivalent feedback and no essential
+information is conveyed only through animation. Do not claim performance profiling
+or frame-rate measurements when only visual observation was possible.
+
+Static screenshots alone cannot prove timing or smoothness. Where supported,
+capture short local recordings or timestamped before/during/after observations;
+record the tool, viewport and interaction sequence. Keep videos local/private and
+indexed with the same secret-handling requirements as screenshots. If dynamic
+evidence cannot be captured, record the observed behavior and evidence limitation
+explicitly. Do not invent intermediate frames or substitute mockups for evidence.
+
+Create motion-review.csv with:
+`motion_id,surface,trigger,viewport,theme,input_method,observed_transition,
+assessment,recommendation,proposed_duration_easing,interruption_behavior,
+reduced_motion_behavior,evidence_ids,finding_ids,task_ids,verification_status`.
+Include adequate existing motion as well as deficiencies so the report distinguishes
+reviewed behavior from omitted review. Turn each justified addition, simplification
+or consistency fix into a checklist task with repeatable verification conditions.
+
 ### Loading states and missing skeletons
 
 Audit loading deliberately, rather than inferring behavior from fast local page
@@ -493,6 +544,9 @@ Required output under the run directory:
   areas, blockers, remaining tests and exact continuation instructions.
 - loading-states.csv: observed loading treatments, missing skeletons, specific
   recommendations, accessibility and state-transition requirements, and evidence.
+- motion-review.csv: transitions/animation audit, useful missing feedback,
+  unnecessary motion, consistency recommendations, reduced-motion requirements,
+  dynamic evidence or explicit limitations, and linked implementation tasks.
 - implementation-checklist.md: agent-ready tasks linked to findings, with explicit
   acceptance criteria and separate implementation/reverification checkboxes.
 - re-audit.md: repeatable verification instructions and a result table for later
@@ -605,6 +659,7 @@ Findings/evidence: ...
 Affected routes/components: ...
 User problem and requested change: ...
 Exact replacement copy or skeleton structure, if applicable: ...
+Motion specification and reduced-motion alternative, if applicable: ...
 Dependencies/decisions: ...
 Acceptance criteria (observable, individually checkable):
 - [ ] Criterion with actor, fixture, action and expected result.
@@ -618,7 +673,7 @@ Independent re-audit:
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
 Implementation notes/commit(s): pending
 Verifier, build, date and evidence: not yet verified
-Result: OPEN
+Initial task status: OPEN (independent verification has not run)
 ```
 
 Refine the generic criteria per task; remove irrelevant criteria explicitly rather
@@ -635,7 +690,9 @@ In re-audit.md provide a ready-to-run follow-up instruction:
 > findings and baseline evidence, verify the actual served build and implementation
 > commits, and rerun each original reproduction and task-specific acceptance
 > criterion. Use the same role/fixture relationships, desktop/tablet viewports,
-> themes and controlled loading conditions. Recreate missing disposable fixtures
+> themes and controlled loading conditions. Repeat relevant motion, interruption
+> and reduced-motion scenarios, with fresh dynamic evidence where supported.
+> Recreate missing disposable fixtures
 > through supported flows. Audit only; do not fix defects or trust checked boxes.
 > Capture new evidence and inspect affected sibling surfaces for regressions.
 > Mark each task VERIFIED, PARTIAL, FAILED, BLOCKED or NOT RETESTED, with criterion
