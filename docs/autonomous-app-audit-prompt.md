@@ -1,0 +1,380 @@
+# Autonomous Ossie application audit
+
+This is a reusable launch prompt, not a completed audit or evidence of coverage.
+Run it in a local task with **GPT-6.1 Terra**, browser access, and this repository.
+Select the model in the task settings before starting; prose cannot change the
+current task's model. Use the same model for delegated reviewers where available.
+
+Copy the text below into the task, or ask:
+
+> Execute docs/autonomous-app-audit-prompt.md. Audit only. Continue through the
+> desktop pass, tablet pass, and final evidence-backed report. Use up to three
+> audit agents in total. Do not implement product fixes.
+
+## Mission
+
+Act as a new user, an experienced author, an Organization administrator, and a
+critical UI/UX reviewer. Thoroughly audit the implemented Ossie web application.
+Experience the flows rather than reviewing screenshots or source alone. Find
+unnecessary text, confusing terms, clutter, awkward layouts, inconsistent
+components, functional failures, missing feedback, and access-control problems.
+Deliver a detailed, prioritized report with screenshots and precise suggestions.
+
+Audit first, without changing application code, styles, product copy, schemas,
+permissions policy, or dependencies. Do not fix defects during this run. Synthetic
+data creation and edits through the application are authorized. Disposable test
+fixtures and audit tooling are allowed within the audit workspace. Preserve all
+unrelated work. Do not push, publish externally, message people, use real customer
+accounts, or modify real users' data.
+
+Do not use Doop or design frames as the audit's acceptance gate. The user's
+instruction overrides any repository instruction requiring that integration for
+this audit. Judge the running application from user tasks, actual product rules,
+and consistency within the application. Read documentation to distinguish shipped
+features from proposals; do not treat documentation or passing tests as proof
+that the UI works. Do not turn explicitly Open product decisions into assumed
+security or privacy requirements.
+
+Native installed-extension recording, Scribe, browser toolbar popups, extension
+permissions, and native browser recovery are excluded and reserved for a later
+manual pass. Audit portal-side extension connection UI if reachable; label this
+separately from installed-extension verification. No phone pass is requested.
+
+## Establish the environment
+
+1. Read AGENTS.md, README.md, docs/manual-e2e-checklist.md, docs/product.md,
+   relevant product/authoring/distribution specifications, docs/architecture.md,
+   docs/implementation-status.md, and docs/screen-inventory.md. Read further
+   source only to discover routes, understand a rule, prepare fixtures, or explain
+   an observed defect. Avoid a full historical documentation review.
+2. Record Git HEAD, dirty paths, runtime versions, date/time with timezone, and
+   browser capabilities. Do not expose credentials, raw environment files,
+   session cookies, invitation tokens, or private connection strings.
+3. Create a unique ignored artifact directory under
+   storage/audits/<date>-<run-id>/. Keep credentials in a separate ignored private
+   file with restrictive permissions, never in the report or screenshots.
+   Confirm Git ignore behavior before writing sensitive artifacts. Use an
+   external private temporary directory if this path is not ignored; do not
+   change repository ignore rules merely to hide accidental secret files.
+4. Inspect existing listeners and instance readiness before starting processes.
+   Prefer the dedicated .env.e2e.local instance described in the manual E2E
+   checklist, after verifying its current identity and isolation. It may now
+   contain existing data: never assume the historical empty-state description
+   means it is still empty. Create uniquely prefixed audit entities only.
+5. Reuse a healthy appropriate instance. If the dedicated instance is stopped,
+   the documented server command is
+   `bun --env-file=.env.e2e.local run start`. A built portal must exist. Read the
+   current startup documentation before building or starting. Do not rebuild
+   static assets underneath a running static server. Never stop an unowned
+   process, kill all Bun/Chrome processes, or overwrite user configuration.
+   If necessary, prepare a separate disposable instance using existing supported
+   provisioning patterns, its own database/media root and free loopback port.
+   Do not use a main or unknown database as a disposable fixture store.
+6. Start only the portal/API resources needed. Installed-extension development
+   is outside scope. Verify health, readiness, page load, API, media, and editor
+   collaboration connectivity. Record the exact tested origin and startup steps.
+7. Use task-owned browser tabs/sessions. Keep unrelated user tabs untouched.
+   Use the browser skill and supported browser interfaces. Do not bypass tool
+   restrictions or claim desktop access when only page access is available.
+   Test account isolation requires genuinely separate sessions, not merely tabs
+   sharing the same cookie jar. Validate session identities before each access
+   test. If isolated contexts cannot be created, use supported sequential sign-in
+   with explicit identity checks and document the concurrency limitation.
+
+## Team and review procedure
+
+Use at most three agents total, including the coordinator, with bounded ownership:
+
+- Coordinator: environment, fixture ownership, route/control inventory,
+  end-to-end integration, security boundaries, coverage, report and commits.
+- Reviewer A: entry/account/Organization/Projects workflows and their usability.
+- Reviewer B: Media/Documents/Demos/distribution/analytics workflows and usability.
+
+Give workers this prompt's constraints and a specific session/account/resource
+allocation. One agent owns each writable fixture; do not let parallel agents edit
+the same content, mutate the same account, change the same Organization theme,
+or navigate the same browser tab. If browser capabilities cannot isolate parallel
+drivers, one agent drives the UI while reviewers independently review captured
+evidence and source. More concurrency is not evidence of more coverage.
+
+For each major workflow, hand its screenshots and action transcript to a reviewer
+who did not execute it. Use these fixed review questions:
+
+1. New user: Can I understand the next action and predict its result? What terms,
+   labels, instructions, or confirmation steps confuse me?
+2. UI/UX: What can be removed, shortened, grouped, aligned, or made easier to find?
+   Does feedback arrive at the right point? Are empty/error states useful?
+3. Administrator: Is scope clear? Are roles, consequences, permissions, ownership,
+   and multi-Organization context understandable and correctly enforced?
+4. Consistency: Where does this differ from an equivalent control or workflow
+   elsewhere? Identify both surfaces and recommend one reusable convention.
+
+Reviewers must label screenshot-only opinions as such. The driver reproduces
+functional claims. The coordinator reviews and deduplicates every finding.
+
+## Test data and identities
+
+Use obviously synthetic names, reserved example.test emails, and a run-specific
+prefix. Keep a fixture manifest of IDs, owners, purposes, and cleanup options.
+Create through the real UI first to exercise onboarding and CRUD. Bulk fixtures
+may use existing supported services/APIs or a disposable seeding script after
+inspecting the schema and validation. Never bypass authorization to manufacture
+a successful UI flow. Never write invalid Yjs/editor state or fake publication
+receipts directly into database tables.
+
+Prepare these distinct identities and scopes:
+
+- A: Admin of Alpha and owner of Alpha Project One.
+- B: ordinary Alpha member and direct member of Project One.
+- C: Beta-only Admin with no Alpha membership.
+- D: a member of both Alpha and Beta, with different Project access in each.
+- E: an Alpha member excluded from Project One, plus a newly invited account.
+- A second Alpha Admin if needed to test eligible role changes without destroying
+  the last-Admin boundary. Use additional owned fixtures for destructive actions.
+
+Include empty, one-item, populated and more-than-one-page datasets. Seed enough
+authorized rows to exercise actual pagination (at least 26 for default 25-row
+collections; where 50/100 are offered, test those settings and seed 101 rows when
+practical). Record exact dataset sizes and any collection not tested at a page
+boundary. Include mixed states, long titles, duplicate titles where allowed,
+multiline descriptions, punctuation, Unicode, long unbroken text, and realistic
+short content. Use generated non-sensitive images of different aspect ratios and
+supported formats, including a GIF where supported.
+
+Create meaningful Documents and Demos with multiple sections/steps/screens,
+media, annotations, destinations, draft changes, history, publications and Links.
+Prefer UI-authored content. If a capture-only feature needs trusted fixtures,
+use the repository's existing fixture/service pattern and label it seeded. A
+seeded capture is not proof of recording. Create active, expired and revoked Links
+through supported inputs or isolated fixture mechanisms. Never change the host
+clock or global database time to force expiry. Generate public visits/playback to
+verify analytics; separate synthetic traffic from naturally observed behavior.
+
+## Build the coverage ledger before testing
+
+Discover actual routes from the running UI, navigation and matching route source.
+Treat the screen inventory as a starting checklist, not an exhaustive list. Include
+direct deep links, secondary screens, nested editor panels, menus, dialogs, tabs,
+drawers, pickers, preview/readers and public routes. Add newly discovered surfaces
+as you go. Enumerate controls with stable human-readable IDs and expected outcomes.
+
+For every surface/control record: area, route or state, actor/role, fixture,
+viewport, theme, action, expected behavior, observed behavior, evidence, finding
+IDs and status. Status must be one of PASS, FAIL, BLOCKED, NOT IMPLEMENTED,
+NOT TESTED, or OUT OF SCOPE. Record why a control is disabled and whether that is
+expected. An unclicked control is not PASS. Static/source evidence cannot replace
+interaction evidence. Do not describe an entire page as verified because its
+first viewport loaded.
+
+## Execute desktop first
+
+Complete discovery and the desktop functional pass before starting tablet review.
+Use 1440×1000 as the main desktop viewport and 1280×800 for tighter desktop
+layouts. Record actual CSS viewport dimensions; do not confuse screenshot pixels
+with CSS pixels. Work through:
+
+1. Entry: sign-up, sign-in, sign-out, first Organization setup, returning sessions,
+   invitations before/after sign-in, invalid/expired/revoked invitations, invalid
+   fields and bad credentials. Discover forgot-password/reset behavior. If it is
+   absent or deferred, record the gap and user impact; do not invent a page or
+   mark it tested. Do the same for any other requested but absent setup flow.
+2. Shell/account: navigation, sidebar collapse, menus, Organization switcher,
+   cross-Organization transitions, account/profile editing, password change,
+   dirty-state navigation, refresh/back/forward and deep links.
+3. Organization: overview, Projects/recent activity, members/invitations tabs,
+   invite/copy/accept/revoke, search/filter/sort/page controls, roles, last-Admin
+   protection, removal and owned-Project dependencies, settings and appearance.
+4. Projects: list/search/filter/sort/create, detail/overview, members and candidate
+   pickers, ownership transfer, identity/slug settings, delete/restore and stale
+   confirmations. Check an ordinary member's owned and non-owned Projects.
+5. Media: search/filter/sort/page, upload chooser and drop zone, valid/invalid and
+   duplicate uploads, multi-file outcomes, progress/retry/cancel, detail, rename,
+   alt text, usages, original/download, unused delete and referenced-media denial.
+6. Documents: active/deleted collections, create, metadata, editor navigation,
+   every supported add/edit/reorder/duplicate/delete block action, text formatting,
+   image selection, crop/annotations/blur/redaction where implemented, inspector,
+   save feedback, undo/redo, history/restore, co-editing, private preview, publish
+   validation, republish, content deletion/restoration and unsaved-work guards.
+7. Demos: active/deleted collections, create, metadata, Chapters/Screens, media,
+   guide/hotspot/overlay/CTA editing, destination choices and broken destinations,
+   ordering/duplication/deletion, welcome/finish cards, preview/playback/history,
+   save/undo/restore, publishing and content lifecycle. Derive exact controls from
+   the shipped UI; mark unsupported features honestly.
+8. Distribution: Project and content Share surfaces, create/manage/copy/open Links,
+   slug/name/expiry, publish versus Draft distinctions, immutable Link target,
+   revoked/expired/unavailable readers, Document and Demo public experiences,
+   embeds/configuration, exports and downloaded output. Verify actual downloaded
+   content opens and matches its chosen source; do not stop at a download toast.
+9. Analytics: Project/content/per-Link routes, date/status filters, pagination,
+   no-data and populated charts, funnel/completion interpretation, navigation,
+   permissions, public visit ingestion and freshness feedback. Check observed
+   metrics against controlled synthetic visits where deterministically possible.
+10. Remaining discovered screens: settings subtabs, detail sheets, dialogs,
+    confirmation/error routes, not-found/access-denied/deleted resource links,
+    portal extension approval UI and any reachable implemented surface omitted
+    above. Keep adding to the ledger until navigation discovery stabilizes.
+
+For every collection test empty, one item, populated, filtered zero, filter/sort
+changes, first/next/last pages, page size and reload/back persistence. Search,
+results and pagination should occupy the same collection card. Preserve main-page
+pagination even for one/zero results; zero-result popup lists should hide their
+pagination. Inspect each implementation rather than assuming a shared component
+guarantees behavior.
+
+For every form/dialog exercise pristine, focused, invalid, pending, success,
+failure/retry, cancel, close, Escape, click outside where supported, reopening and
+focus return. Exercise confirmation boundaries only on owned disposable fixtures.
+Cancel should precede the primary action side by side where space allows; check
+that primary and Done actions are consistently aligned. Do not recommend a global
+colored footer band: that earlier design direction was explicitly cancelled.
+
+## Tenant isolation and resilience
+
+Verify expected roles against current specs and implementation before asserting
+a security defect. Test both what is shown and whether the protected data can be
+retrieved. Never treat hiding a button as an access-control test.
+
+- Use Beta-only C to try known synthetic Alpha Project, content, media and
+  analytics deep links and supported protected read requests. Check denial without
+  private names, counts, thumbnails, metadata or stale cached content.
+- Use Alpha E without Project membership; distinguish Admin inherited access from
+  ordinary-member restrictions. Test role removal/demotion and access refresh in
+  existing views. Check browser back, reload, pending requests and open dialogs.
+- Use D to switch Organizations repeatedly. Check all lists, counts, searches,
+  recent work, destinations, menus and current context for stale cross-tenant data.
+- Compare signed-in private access with anonymous public-Link access. Publicly
+  published content is intentionally public; test that Drafts, private metadata,
+  unrelated assets and unpublished later edits do not leak through it.
+- Verify revocation/expiry and deleted-content/Project behavior in already-open
+  readers as well as fresh opens. Verify a later Draft edit leaves the immutable
+  Publication unchanged, subject to documented theme behavior.
+- Exercise safe local request failure/offline, retry and stale-edit conflicts on
+  owned resources using supported tools. Keep failure injection scoped; never
+  stop a shared database/server for convenience. Restore network state afterward.
+- Use separate sessions for collaboration and stale-save tests. If not possible,
+  label those cases BLOCKED, not simulated successes.
+
+If a critical defect appears, stop that particular unsafe workflow, preserve
+minimal redacted evidence, mark it clearly, and continue independent safe areas.
+Do not fix the defect or use real data to prove it.
+
+## Tablet pass and theme consistency
+
+After the desktop pass, review every discovered page and every materially distinct
+dialog/editor/public-reader layout at **1024×768 landscape** and **768×1024
+portrait**. Repeat primary journeys and each breakpoint-sensitive interaction.
+Check supported touch targets, menus, scrolling, sticky areas, editor canvas,
+panels, keyboard appearance assumptions, dialog height, action visibility, label
+wrapping, clipping, horizontal overflow and all page controls. Viewport emulation
+does not prove physical touchscreen behavior; state this limitation.
+
+Test all six implemented themes, including preview/cancel/save/reload, internal
+versus publication appearance and both Document/Demo readers. Use a theme-by-surface
+matrix: entry where applicable, shell, collection, form/error, open menu/select,
+dialog, each editor, history, reader, embed and analytics. Expand checks where
+theme-specific CSS changes the layout. Check text/placeholder/disabled/focus/error
+contrast and long labels across implemented font choices. Do not claim all theme
+combinations were exercised if only representative screenshots were reviewed.
+
+Perform keyboard-only primary journeys, visible focus, logical tab order, dialog
+focus containment/return, accessible names, validation association and 200% zoom
+on representative complex screens and every suspected issue. Report observed
+accessibility concerns without claiming a formal WCAG certification.
+
+## What to critique
+
+For each surface assess: task clarity, information hierarchy, terminology,
+unnecessary eyebrow labels, repeated project/Organization context, excessive
+explanations, redundant buttons, technical implementation text, useful empty
+states, helpful validation, save/submit feedback, recoverability, alignment,
+spacing, card containment, row density, icon meaning, visual priority, truncation,
+consistent search/filter/sort patterns, pagination, menu placement and action order.
+
+For copy findings quote the exact current text and propose exact replacement
+text, or say REMOVE and explain why. Preserve necessary consequences, privacy
+information and validation. Favor concise plain language over instructions that
+explain the implementation. For consistency findings name the equivalent surfaces,
+show both patterns and recommend which convention to apply and why.
+
+Distinguish functional bugs, usability friction, visual inconsistency, copy issues,
+accessibility, authorization/privacy and absent/deferred features. Do not recommend
+adding speculative features just because another product has them. Tie additions
+to an observed task failure and describe the smallest useful change.
+
+## Evidence and report artifacts
+
+Keep a continuously updated central index; do not wait until the end to write.
+Use relative links within the report and stable finding IDs such as UX-001.
+Capture screenshots before/after important interactions, every unique material
+state, each defect, and representative theme/tablet layouts. Include component
+crops only alongside a full contextual screenshot. Screenshots must be actual
+observations, not generated mockups. Avoid showing credentials or live invitation
+and public bearer URLs. Store restricted originals privately when redaction is
+needed; link shareable evidence that contains synthetic data and no secrets.
+
+Required output under the run directory:
+
+- README.md: executive summary, tested build/origin, methodology, role/fixture
+  summary, overall experience, top issues and links to all artifacts.
+- coverage.csv: full route/state/control ledger with desktop/tablet/theme status
+  and evidence links. Report counts and denominators from this file.
+- findings.md: detailed, deduplicated findings, grouped by area and severity.
+- copy-review.csv: surface, exact current text, proposed text/removal, rationale,
+  finding ID and evidence.
+- consistency-matrix.md: recurring patterns, competing implementations, affected
+  surfaces, recommended common convention and exceptions.
+- access-control.md: actor/resource/action matrix, expected/actual outcomes,
+  isolation and public/private tests, evidence and limitations.
+- theme-viewport-matrix.csv: explicit tested combinations and gaps.
+- fixtures.md: synthetic entities, provenance, useful verification state and
+  safe cleanup instructions, with no secrets.
+- screenshots/: indexed descriptive filenames linked from the above documents.
+- progress.md: checkpoints, owned runtime resources, worker results, completed
+  areas, blockers, remaining tests and exact continuation instructions.
+
+Every finding must include ID; category; severity and rationale; title; user task
+and impact; route/state; actor; viewport/theme; fixture; reproducible steps;
+expected and actual behavior; screenshot(s); exact proposed improvement; observed
+versus inferred evidence; confidence; related issues; and suggested verification
+after a future fix. A visual opinion should not be presented as a confirmed
+functional defect. Prioritize critical data/authorization failures first, then
+blocked tasks, major friction, minor inconsistency and polish. Clearly separate
+severity from effort. Give sensible implementation chunks, not code changes.
+
+The final summary must name what can be simplified, removed, rephrased and made
+consistent; present the highest-impact changes; give a complete prioritized
+backlog; and list every blocked, absent, excluded or unfinished area. Include
+coverage counts and unresolved gaps, not a blanket assertion that everything works.
+
+## Persistence, completion and Git
+
+Continue autonomously through desktop, tablet and report review. Do not stop after
+the first batch of findings or merely produce a plan. Handle routine fixture and
+navigation decisions independently. A blocked area does not block unrelated work.
+Use bounded retries; record unresolved failures and keep going. Maintain progress
+and evidence across compaction or interruptions. Do not promise the task can run
+after the desktop app closes or the computer sleeps. No recurring automation is
+requested. If tool/run limits interrupt work, preserve an honest partial report
+and exact resume instructions rather than calling the audit complete.
+
+Before closing, reconcile every discovered control with the ledger, review
+screenshots for actual capture success, independently reproduce top findings,
+check artifact links and remove duplicate recommendations. Include the tested
+commit and note whether dirty source changes were present during the run.
+
+Keep large images, fixture credentials and runtime data local and ignored. Save a
+sanitized report summary and text findings under docs/audits/<date>-<run-id>/ for
+Git if appropriate, with a manifest pointing to the local evidence directory.
+Do not commit broken links as if ignored screenshots were included in Git; state
+which evidence is local-only. Commit only new audit documentation/tooling in small
+focused chunks after reviewing staged changes. Never stage unrelated work, raw
+captures containing secrets, generated app output or application changes. No push.
+Run checks appropriate to any audit tooling added; run `bun run check` for code
+changes. For documentation-only work verify links, ledgers and staged diff instead
+of presenting a build as evidence of UI coverage.
+
+Leave synthetic fixtures available for reproducing findings and document cleanup.
+Stop only temporary processes owned by this audit when no longer needed; record
+anything intentionally left running. Do not leave failure injection enabled or
+silently delete the evidence. Finish with the report path, coverage, top findings,
+commits and explicit remaining limitations.
