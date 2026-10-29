@@ -431,7 +431,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 On a 768×1024 host with a 752×423 CSS 16:9 iframe, the final-Step notice and footer initially left only the Step heading visible. A clicked the Step and pressed Page Down to reveal its body, then Home returned to the top (TAB-A-E050–E057, TAB-A-EMBED). Tool-generated wheel attempts did not visibly move the embedded reader, but delivery across the frame was not verified; do not call this a confirmed wheel or touch defect. Recheck with a physical mouse and touch device, varied host dimensions and long content before deciding whether a change is needed.
 
 ### TASK-030 — Avoid duplicate Tab stops in editor and image lists
-Priority/severity: Low. Findings/evidence: UX-030, E-373–E-376, E-409–E-413, B-TE-064–073 and B-TE-996. Affected surfaces: inline Document Contents, Draft Contents dialog, Demo outline, Project image chooser and equivalent roving lists with nested actions. User problem and requested change: reverse Tab focuses both a row's child button and same-label parent list item; coordinate sequential and roving focus so each action has one predictable stop in each direction.
+Priority/severity: Low. Findings/evidence: UX-030, E-373–E-376, E-409–E-413, B-TE-064–073, B-TE-996 and B-DME-005/B-DME-006. Affected surfaces: inline Document Contents, Draft Contents dialog, Demo outline, Project image chooser and equivalent roving lists with nested actions. User problem and requested change: reverse Tab focuses both a row's child button and same-label parent list item; coordinate sequential and roving focus so each action has one predictable stop in each direction.
 Dependencies/decisions: preserve row arrow-key navigation and Enter activation, accessible names, visible focus, dialog containment and return; review equivalent shared list consumers before changing a shared primitive.
 Acceptance criteria:
 - [ ] On a one-Step and a multi-Section/Step Document, forward and reverse Tab each reach each intended Contents action once per cycle, on both desktop widths and both tablet widths.
@@ -561,10 +561,10 @@ Independent re-audit:
 Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
 
 ### TASK-039 — Return keyboard focus to the Document Preview trigger
-Priority/severity: Low. Findings/evidence: UX-039, DESK-E254–DESK-E260 and B-DKE-002–B-DKE-004/B-DKE-008–B-DKE-010. Affected surface: private Document Draft preview opened from the editor. User problem and requested change: Back to editor focuses Review & publish instead of the invoking Preview Document button. Restore focus to Preview when present and enabled, with a meaningful visible fallback otherwise.
+Priority/severity: Low. Findings/evidence: UX-039, DESK-E254–DESK-E260, B-DKE-002–B-DKE-004/B-DKE-008–B-DKE-010, E-529–E-532 and reviewed-preview baseline E-533–E-536. Affected surface: private Document Draft preview opened from the editor. User problem and requested change: Back to editor and Escape focus Review & publish instead of the invoking Preview Document button. Restore focus to Preview when present and enabled, with a meaningful visible fallback otherwise.
 Dependencies/decisions: preserve review/publish and Share return focus, current content and authorization; do not activate controls or infer that the separate Demo heading focus is defective.
 Acceptance criteria:
-- [ ] Keyboard Preview → Back returns visible focus to the initiating Preview control at desktop and both tablet widths; repeat without modifying Draft content.
+- [ ] Keyboard Preview → Back and Preview → Escape return visible focus to the initiating Preview control at desktop and both tablet widths; repeat without modifying Draft content.
 - [ ] Verify missing/disabled trigger fallback, reviewed Publication preview, Share/review dialogs, focus visibility and actual screen-reader announcement.
 Implementation:
 - [ ] Change implemented; commit(s) and implementing agent recorded.
