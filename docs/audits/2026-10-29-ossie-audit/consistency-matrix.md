@@ -60,3 +60,5 @@
 - **UX-002 Media sibling:** At both tablet widths the selected “Recently added” Sort value truncates in four Internal presets; Citrus Field truncates at portrait only and Atelier fits in both sampled states (B-TMM-E001–E030). Preserve full selected values across collection toolbars rather than relying on opening the menu.
 
 - **UX-014/UX-016 Members sibling:** Search-only no-match at portrait shows a role-filter suggestion while Any role is selected and two “Clear filters” buttons in all six Internal presets (B-OTM-E001–E030). Describe active criteria accurately and retain one tested reset; landscape full simultaneous visibility and the reset actions were not established in this sweep.
+
+- **UX-027 Finish sibling:** A CTA-only self-Chapter loop showed Guide-only Finish-repair guidance, while changing the CTA to Finish produced a ready fresh review (A-DFR-E001–E014). Name applicable Guide or CTA actions without weakening stale-review or publication validation.

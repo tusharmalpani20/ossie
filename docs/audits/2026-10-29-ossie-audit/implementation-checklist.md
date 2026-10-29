@@ -136,7 +136,6 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ## Investigation queue (not implementation instructions)
 
-- Demo Finish repair copy: a separate CTA-only looping Demo displayed “Repair the Guide destinations.” in a below-fold interactive snapshot (A-DNF-E009–E014). Inspect actual guide/CTA graph semantics and reproduce relevant states before selecting copy; the operator-described fixture and snapshot do not establish a broken guard.
 - Project search destination focus: four tablet keyboard runs reached a saved Document, but at the 700 ms sample focus was back on Search this project rather than the destination heading (A-TSK-E001–E013). An earlier exploratory sample briefly observed the heading. Compare normal navigation and dialog-close focus timing, keyboard and actual screen-reader announcements before deciding whether destination focus needs a change; do not infer a focus trap or force focus solely from this sample.
 - Projects pagination loading: the earlier E-039 mismatch interpretation was incorrect; the screenshot shows ready page 1 and 1–100. Two controlled page-2 → page-1 response holds at 100/page retained a coherent last-confirmed page-2 row/range and explicit updating status before showing page 1 (E-439–E-443). This does not cover other timings, filters, errors or screen-reader announcements. See LOAD-002; no defect or implementation task is established by this sample.
 
@@ -381,12 +380,12 @@ Independent re-audit:
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
 Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
 
-### TASK-027 — Name the correct object in stale Demo destination errors
-Priority/severity: Low. Findings/evidence: UX-027, B-EV-243–246. Affected surface: Demo publication review, missing CTA Screen destination. User problem and requested change: CTA locator is followed by Guide-specific copy. Use “This CTA’s destination Screen no longer exists.” and “Fix CTA destination”; retain Guide wording for actual Guides.
+### TASK-027 — Name applicable actions in Demo navigation guidance
+Priority/severity: Low. Findings/evidence: UX-027, B-EV-243–246. Affected surfaces: Demo publication review missing CTA Screen destination, and the Finish-path repair panel (A-DFR-E001–E014). For the missing CTA use “This CTA’s destination Screen no longer exists.” and “Fix CTA destination”; retain Guide wording for actual Guides. For the sampled CTA-only unreachable-Finish panel use “No Finish can be reached from the Demo start. Add or change a Guide or CTA to reach Finish.” and “The Draft is retained. Add or move Screens, or change a Guide or CTA destination, to repair its navigation.”
 Dependencies/decisions: preserve publication guard, locator and repair destination.
 Acceptance criteria:
 - [ ] A CTA pointing to a removed Screen shows CTA-specific text and repair opens the correct CTA; publishing remains blocked until repaired.
-- [ ] Equivalent Guide errors retain accurate Guide wording; verify Screen/Chapter targets, keyboard and desktop/tablet layouts.
+- [ ] Equivalent Guide errors retain accurate Guide wording; CTA-only, Guide-only and mixed unreachable-Finish graphs receive applicable recovery guidance, while all validation and stale-review guards remain intact. Verify Screen/Chapter targets, keyboard and desktop/tablet layouts.
 Implementation:
 - [ ] Change implemented; commit(s) and implementing agent recorded.
 - [ ] Relevant tests/checks completed; commands and results recorded.
@@ -608,7 +607,7 @@ Independent re-audit:
 Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
 
 ### TASK-042 — Defer the dependent Finish issue until a starting Screen exists
-Priority/severity: Low. Findings/evidence: UX-042, A-EDR-E001–E014 and A-DNF-E001–E014. Affected surface: empty Demo Review & publish issue list. User problem and requested change: zero Screens produce two review issues that lead to the same empty Chapter. For that state, retain “The first Chapter needs a Screen to start the Demo.” and Review first Chapter, and defer “The Demo’s starting Screen needs a path to a Guide with a Finish destination.” until a start Screen exists.
+Priority/severity: Low. Findings/evidence: UX-042, A-EDR-E001–E014, A-DNF-E001–E014 and A-DFR-E001–E014. Affected surface: empty Demo Review & publish issue list. User problem and requested change: zero Screens produce two review issues that lead to the same empty Chapter. For that state, retain “The first Chapter needs a Screen to start the Demo.” and Review first Chapter, and defer “The Demo’s starting Screen needs a path to a Guide with a Finish destination.” until a start Screen exists.
 Dependencies/decisions: this is an editorial judgment. Never weaken the Publish guard or suppress a genuine unreachable-Finish or other independent destination issue once a start Screen exists. Do not infer server-side authorization from the sampled UI.
 Acceptance criteria:
 - [ ] With a single empty Chapter and zero Screens, the review shows the first-Chapter issue and Review first Chapter, omits the dependent Finish-path issue, and does not offer publication.
