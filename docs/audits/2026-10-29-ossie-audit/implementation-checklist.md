@@ -547,11 +547,25 @@ Independent re-audit:
 Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
 
 ### TASK-038 — Keep saved and editor views consistent across refresh
-Priority/severity: Low. Findings/evidence: UX-038, E-518–E-522, DESK-E245–DESK-E251 and B-VRE-001–B-VRE-006. Affected surfaces: saved Demo and Document editor route transitions. User problem and requested change: after changing modes, the address may still encode the prior mode, and reload reopens that prior view. Synchronize route state with the actual saved or editor view after successful transitions.
+Priority/severity: Low. Findings/evidence: UX-038, E-518–E-526, DESK-E245–DESK-E251 and B-VRE-001–B-VRE-006. Affected surfaces: saved Demo and Document editor route transitions. User problem and requested change: after changing modes, the address may still encode the prior mode, and reload reopens that prior view. Synchronize route state with the actual saved or editor view after successful transitions.
 Dependencies/decisions: preserve capture return and existing deep links, authorization, current Draft and unsaved-work guards; choose browser history behavior deliberately and do not silently reset editor state.
 Acceptance criteria:
 - [ ] For saved→editor and editor→saved, creation and collection entry, a refresh and copied address restore the selected view in both Document and Demo.
 - [ ] Verify browser Back/Forward, direct and capture return links, focus, dirty/saving/disconnected states and desktop/tablet widths without losing content or bypassing access checks.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+### TASK-039 — Return keyboard focus to the Document Preview trigger
+Priority/severity: Low. Findings/evidence: UX-039, DESK-E254–DESK-E260 and B-DKE-002–B-DKE-004/B-DKE-008–B-DKE-010. Affected surface: private Document Draft preview opened from the editor. User problem and requested change: Back to editor focuses Review & publish instead of the invoking Preview Document button. Restore focus to Preview when present and enabled, with a meaningful visible fallback otherwise.
+Dependencies/decisions: preserve review/publish and Share return focus, current content and authorization; do not activate controls or infer that the separate Demo heading focus is defective.
+Acceptance criteria:
+- [ ] Keyboard Preview → Back returns visible focus to the initiating Preview control at desktop and both tablet widths; repeat without modifying Draft content.
+- [ ] Verify missing/disabled trigger fallback, reviewed Publication preview, Share/review dialogs, focus visibility and actual screen-reader announcement.
 Implementation:
 - [ ] Change implemented; commit(s) and implementing agent recorded.
 - [ ] Relevant tests/checks completed; commands and results recorded.
