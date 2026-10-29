@@ -1,3 +1,4 @@
+import { HistoryEventSummary } from "./HistoryEventSummary";
 import { useEffect, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { Button } from "@ossie/ui/components/button";
@@ -464,7 +465,7 @@ export function DemoHistory({
                   }
                 >
                   <strong>{event.label}</strong>
-                  <span>{event.summary}</span>
+                  <HistoryEventSummary label={event.label} summary={event.summary} />
                   <small>
                     {event.actor.name} ·{" "}
                     <time dateTime={event.createdAt}>

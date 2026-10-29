@@ -177,12 +177,12 @@ Acceptance criteria:
 - [ ] Duplicate events show one useful description; move events retain meaningful positions and all events retain actor/time, on desktop and both tablet widths.
 - [ ] Search, accessible reading order and permission boundaries remain correct in relevant themes and loading/empty/error states.
 Implementation:
-- [ ] Change implemented; commit(s) and implementing agent recorded.
-- [ ] Relevant tests/checks completed; commands and results recorded.
+- [x] Change implemented; included in the same commit as this checklist update.
+- [x] Relevant checks completed; scoped results recorded below.
 Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
-Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+Implementation notes: a shared renderer omits History summaries that duplicate the heading apart from sentence-edge punctuation; meaningful details, actor/time and underlying search data remain. GPT-6.1 Sol implementation reviewed by coordinator. `bun run check` passed (Vite size warnings); focused suites passed (68 tests, 330 assertions). Task-owned browser checks covered seven real event cases across three desktop/tablet sizes and six theme previews (126 row checks), including Document move detail, duplicate events, actor/time, keyboard, search and sampled loading/error Retry; anonymous access was denied. The sampled Demo Chapter move summary contained no position detail to retain. Temporary evidence: `/tmp/task011-evidence/`; four reused Drafts unchanged, session signed out and browser/server stopped. Live Doop and actual assistive technology remain unverified; independent re-audit remains outstanding. Status: OPEN (implemented; NOT RETESTED).
 
 ### TASK-012 — Omit optional screenshot absence from public Document reading
 Priority/severity: Low. Findings/evidence: UX-012, E-059–E-064. Affected surfaces: Document reader and embed. User problem and requested change: intentionally absent optional image displays “This Step has no screenshot.” to readers. Remove this notice for intentional absence; retain useful failure/retry for an expected image that cannot load.
