@@ -279,6 +279,9 @@ function DocumentDraftEditor({
   const sourceDisabled = moving || collaboration.stale || collaboration.invalidLabels || collaboration.pending > 0 ||
     Object.keys(proposals).length > 0 || !collaboration.connected || !collaboration.synced || !!collaboration.error ||
     stagedDialog || publication.overlayOpen || publication.blocked || screenshotFlow.preparing;
+  const coverBlocked = sourceDisabled || source.pending || metadata.pending || icon.pending;
+  const iconBlocked = sourceDisabled || source.pending || metadata.pending || cover.pending;
+  const metadataBlocked = sourceDisabled || source.pending || cover.pending || icon.pending;
   const openStep = (anchor: DocumentBlockPlacement) => { collaboration.boundary(); stepCreation.open(anchor); };
   const openGif = (anchor: DocumentBlockPlacement) => { collaboration.boundary(); gifCreation.open(anchor); };
   const openDivider = (anchor: DocumentBlockPlacement) => { collaboration.boundary(); dividerCreation.open(anchor); };
@@ -811,9 +814,9 @@ function DocumentDraftEditor({
           <DraftEditorInspector title={active?.id === "draft" ? "Draft details" : selectedStep ? "Step details" : selectedBlock ? `${documentBlockKindName(selectedBlock.type)} details` : "Section details"}
             open={inspectorOpen} onOpenChange={setInspectorOpen} trigger={inspectorTrigger} focusMetadata={active?.id === "draft" && metadata.pending} focusCreatedTitle={createdTitle === active?.id}
             suspended={stagedDialog || publication.overlayOpen || screenshotFlow.preparing || lifecycleOpen} connectionNotice={!collaboration.connected || collaboration.error ? status : undefined}>
-            {ready && active?.id === "draft" && <DraftCoverEditor saved={collaboration.getCover()} cover={cover} projectId={receipt.content.projectId} contentLanguage={documentDraft?.locale} disabled={sourceDisabled || source.pending || metadata.pending || icon.pending || !collaboration.sourceReady} onFailure={mediaFailure} />}
-            {ready && active?.id === "draft" && <DraftIconEditor saved={collaboration.getIcon()} icon={icon} disabled={sourceDisabled || source.pending || metadata.pending || cover.pending || !collaboration.sourceReady} />}
-            {ready && active?.id === "draft" && <DraftMetadataEditor saved={collaboration.getMetadata()} metadata={metadata} focusInitially={metadata.pending} disabled={sourceDisabled || source.pending || cover.pending || icon.pending || !collaboration.sourceReady} />}
+            {ready && active?.id === "draft" && <DraftCoverEditor saved={collaboration.getCover()} cover={cover} projectId={receipt.content.projectId} contentLanguage={documentDraft?.locale} disabled={coverBlocked || !collaboration.sourceReady} readiness={{ checking: collaboration.checkingAccess, otherBlocked: coverBlocked }} onFailure={mediaFailure} />}
+            {ready && active?.id === "draft" && <DraftIconEditor saved={collaboration.getIcon()} icon={icon} disabled={iconBlocked || !collaboration.sourceReady} readiness={{ checking: collaboration.checkingAccess, otherBlocked: iconBlocked }} />}
+            {ready && active?.id === "draft" && <DraftMetadataEditor saved={collaboration.getMetadata()} metadata={metadata} focusInitially={metadata.pending} disabled={metadataBlocked || !collaboration.sourceReady} readiness={{ checking: collaboration.checkingAccess, otherBlocked: metadataBlocked }} />}
             {active?.gif && <Button variant="danger" disabled={insertionDisabled} onClick={() => { collaboration.boundary(); void gifDeletion.open(active.id); }}>Delete GIF</Button>}
             {active?.divider && <Button variant="danger" disabled={insertionDisabled} onClick={() => { collaboration.boundary(); void dividerDeletion.open(active.id); }}>Delete Divider</Button>}
             {active?.headerTitle !== undefined && <Button variant="danger" disabled={insertionDisabled} onClick={() => { collaboration.boundary(); void headerDeletion.open(active.id); }}>Delete Header</Button>}

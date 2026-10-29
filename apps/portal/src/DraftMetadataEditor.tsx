@@ -1,3 +1,4 @@
+import { draftControlReadinessMessage, type DraftControlReadiness } from "./draft-control-readiness";
 import { useEffect, useId, useRef } from "react";
 import { Button } from "@ossie/ui/components/button";
 import { Field, fieldDescription } from "@ossie/ui/components/field";
@@ -7,8 +8,8 @@ import type { DraftMetadataReview } from "./draft-metadata-actions";
 import { sameMetadataReview, type useDraftMetadata } from "./useDraftMetadata";
 import "./draft-metadata.css";
 
-export function DraftMetadataEditor({ saved, metadata, disabled, focusInitially = false }: {
-  saved: DraftMetadataReview | null; metadata: ReturnType<typeof useDraftMetadata>; disabled: boolean; focusInitially?: boolean;
+export function DraftMetadataEditor({ saved, metadata, disabled, focusInitially = false, readiness }: {
+  saved: DraftMetadataReview | null; metadata: ReturnType<typeof useDraftMetadata>; disabled: boolean; focusInitially?: boolean; readiness?: DraftControlReadiness;
 }) {
   const id = useId(), language = useRef<HTMLInputElement>(null), tags = useRef<HTMLTextAreaElement>(null);
   const proposal = metadata.proposal;
@@ -70,6 +71,6 @@ export function DraftMetadataEditor({ saved, metadata, disabled, focusInitially 
       <Button type="submit" disabled={disabled || stale || !proposal}>Apply metadata</Button>
       {proposal && <Button type="button" variant="neutral" onClick={discard}>Discard metadata proposal</Button>}
     </div>
-    {disabled && <p className="content-note">Wait until the Draft is connected and saved and other actions are complete.</p>}
+    {disabled && <p className="content-note" role={readiness?.checking ? "status" : undefined}>{draftControlReadinessMessage("metadata", readiness)}</p>}
   </form>;
 }

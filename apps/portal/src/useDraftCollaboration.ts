@@ -167,6 +167,7 @@ export function useDraftCollaboration(
     let lastReadableDraft: Draft | null = null;
     let initialized = false;
     let authorityConfirmed = false;
+    let checkingAccess = false;
     let invalidLabels = false;
     const invalidMessage =
       "Some Draft content exceeds its limits or is incomplete. Correct the text below, then reconnect to save.";
@@ -208,6 +209,7 @@ export function useDraftCollaboration(
         setView(previous => ({
           ...previous,
           sourceReady: false,
+          checkingAccess: false,
           captureBatch: generationOperationView(captureBatches, initial.captureBatch),
           captureBatchSource: { ...initial.captureBatchSource },
           demoScreen: generationOperationView(demoScreens, initial.demoScreen),
@@ -275,6 +277,7 @@ export function useDraftCollaboration(
         connected,
         synced,
         sourceReady: active && connected && synced && authorityConfirmed && !invalidLabels && !error,
+        checkingAccess,
         pending: provider.unsyncedChanges,
         error,
         undo: history.undo.length,
@@ -326,6 +329,7 @@ export function useDraftCollaboration(
       if (!active || runtime.current?.denied) return;
       // Retire already-started reads before they can publish a generation change.
       authoritySequence++;
+      checkingAccess = false;
       if (runtime.current) runtime.current.denied = true;
       captureBatchIntake?.destroy();
       captureBatches?.destroy();
@@ -359,6 +363,7 @@ export function useDraftCollaboration(
       if (!active || runtime.current?.denied) return;
       const sequence = ++authoritySequence;
       authorityConfirmed = false;
+      checkingAccess = true;
       publish();
       try {
         const current = await api<ContentReceipt>(
@@ -409,6 +414,7 @@ export function useDraftCollaboration(
             ...previous,
             connected: false,
             sourceReady: false,
+            checkingAccess: false,
             stale: true,
             presence: [],
             captureBatch, captureBatchSource: { ...initial.captureBatchSource },
@@ -457,6 +463,12 @@ export function useDraftCollaboration(
         else {
           error =
             "We couldn't confirm Draft access. Your local changes remain here. Retry connecting.";
+          publish();
+        }
+      } finally {
+        // Only the latest read in this live room owns its pending indicator.
+        if (active && sequence === authoritySequence && !runtime.current?.denied) {
+          checkingAccess = false;
           publish();
         }
       }

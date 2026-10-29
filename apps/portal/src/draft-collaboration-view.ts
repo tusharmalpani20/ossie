@@ -7,6 +7,7 @@ export type DraftCollaborationView = {
   connected: boolean;
   synced: boolean;
   sourceReady: boolean;
+  checkingAccess: boolean;
   pending: number;
   error: string;
   undo: number;
@@ -54,6 +55,7 @@ export const initialDraftCollaborationView: DraftCollaborationView = {
   connected: false,
   synced: false,
   sourceReady: false,
+  checkingAccess: false,
   pending: 0,
   error: "",
   undo: 0,

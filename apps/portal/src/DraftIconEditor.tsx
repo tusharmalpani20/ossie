@@ -1,3 +1,4 @@
+import { draftControlReadinessMessage, type DraftControlReadiness } from "./draft-control-readiness";
 import { useId, useRef } from 'react';
 import { Button } from '@ossie/ui/components/button';
 import { Field, fieldDescription } from '@ossie/ui/components/field';
@@ -6,8 +7,8 @@ import type { DraftIconReview } from './draft-icon-actions';
 import { sameIconReview, type useDraftIcon } from './useDraftIcon';
 import './draft-metadata.css';
 
-export function DraftIconEditor({ saved, icon, disabled }: {
-  saved: DraftIconReview | null; icon: ReturnType<typeof useDraftIcon>; disabled: boolean;
+export function DraftIconEditor({ saved, icon, disabled, readiness }: {
+  saved: DraftIconReview | null; icon: ReturnType<typeof useDraftIcon>; disabled: boolean; readiness?: DraftControlReadiness;
 }) {
   const id = useId(), input = useRef<HTMLInputElement>(null), heading = useRef<HTMLHeadingElement>(null);
   const currentScope = useRef('');
@@ -53,6 +54,6 @@ export function DraftIconEditor({ saved, icon, disabled }: {
       {value !== null && <Button type="button" variant="neutral" disabled={disabled || retired} onClick={icon.clear}>Clear icon</Button>}
       {proposal && <Button type="button" variant="neutral" onClick={discard}>Discard icon proposal</Button>}
     </div>
-    {disabled && <p>Wait until the Draft is connected and saved and other actions are complete.</p>}
+    {disabled && <p role={readiness?.checking ? "status" : undefined}>{draftControlReadinessMessage("icon", readiness)}</p>}
   </form>;
 }

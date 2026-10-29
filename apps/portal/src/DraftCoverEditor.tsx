@@ -1,3 +1,4 @@
+import { draftControlReadinessMessage, type DraftControlReadiness } from "./draft-control-readiness";
 import { useId, useRef, useState } from 'react';
 import { Button } from '@ossie/ui/components/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@ossie/ui/components/dialog';
@@ -11,9 +12,9 @@ import { sameCoverReview, type useDraftCover } from './useDraftCover';
 import './draft-metadata.css';
 import './screenshot-replacement.css';
 
-export function DraftCoverEditor({saved,cover,projectId,disabled,onFailure,contentLanguage}: {
+export function DraftCoverEditor({saved,cover,projectId,disabled,onFailure,contentLanguage,readiness}: {
   saved:DraftCoverReview|null;cover:ReturnType<typeof useDraftCover>;projectId:string;disabled:boolean;
-  onFailure:(reason:unknown)=>Promise<boolean>;contentLanguage?:string;
+  onFailure:(reason:unknown)=>Promise<boolean>;contentLanguage?:string;readiness?:DraftControlReadiness;
 }){
   const id=useId(),description=useRef<HTMLTextAreaElement>(null),chooser=useRef<HTMLButtonElement>(null);
   const [picker,setPicker]=useState<string|null>(null),[candidate,setCandidate]=useState<{scope:string;asset:MediaAsset}|null>(null);
@@ -73,7 +74,7 @@ export function DraftCoverEditor({saved,cover,projectId,disabled,onFailure,conte
       if(!current()||locked)return;
       if(!cover.apply(imageReady?value?.assetId:undefined))requestAnimationFrame(()=>{if(current())description.current?.focus();});
     }}>Apply cover</Button>{proposal&&<Button type="button" variant="neutral" onClick={discard}>Discard cover proposal</Button>}</div>
-    {disabled&&<p>Wait until the Draft is connected and saved and other actions are complete.</p>}
+    {disabled&&<p role={readiness?.checking?'status':undefined}>{draftControlReadinessMessage('cover',readiness)}</p>}
     <Dialog open={picker===scope&&!locked} onOpenChange={open=>{if(!open&&current())setPicker(null);}}>
       <DialogContent className="screenshot-replacement-dialog" finalFocus={()=>!current()?false:chosenFocus.current&&description.current?.isConnected?description.current:chooser.current}><DialogTitle>Choose cover from Project Library</DialogTitle><DialogDescription>Selection is a local proposal. Review the original image and its description before applying.</DialogDescription>
         <ProjectMediaPicker key={scope} projectId={projectId} mode="image" targetName="Cover" currentAssetId={value?.assetId??null} selected={chosen} disabled={locked} onFailure={reason=>current()?onFailure(reason):Promise.resolve(false)}
