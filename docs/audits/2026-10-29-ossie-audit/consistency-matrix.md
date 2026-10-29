@@ -49,3 +49,5 @@
 - **UX-039:** Direct private Document Preview → Back focused Review & publish in repeated keyboard samples at desktop and tablet; return to the invoking Preview control when available. A separate Demo preview returned to its selected Chapter heading and used a different entry method, so it is not automatically classified as defective (DESK-E254–E260, B-DKE-002–010, E-527/E-528).
 
 - **Export error copy (reviewer judgment):** a simulated pre-dispatch tablet HTML export failure displayed “Failed to fetch” beneath the contextual heading and offered Refresh source review; recovery reached a ready state (B-EFE-001–004). Consider plain-language guidance for this error while preserving distinct uncertain-result and authorization guidance. The injected text is not proof of every browser’s real failure wording.
+
+- **Initial collaboration wording (reviewer judgment):** a synthetic socket held before any connection produced “Connection lost” alongside an accurate waiting status and guarded controls (E-547–E549). Consider distinguishing initial connection from a lost established connection; this instrumented sample does not establish natural timing or a real outage.
