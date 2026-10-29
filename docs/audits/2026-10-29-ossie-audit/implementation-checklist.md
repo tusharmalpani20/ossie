@@ -17,11 +17,11 @@ Independent re-audit:
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
 Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
 
-### TASK-002 — Make the selected overview sort legible
-Priority/severity: Low. Findings/evidence: UX-002, E-006, E-007, E-010. Affected surfaces: Organization overview Project toolbar, Projects library, and Shared Links Content type control at 1024, plus equivalent collection toolbars. User problem and requested change: closed Sort truncates “Recently updated” at 1440; allocate sufficient width and wrap the toolbar when needed, preserving the existing full-label convention in Projects.
+### TASK-002 — Make selected collection values legible
+Priority/severity: Low. Findings/evidence: UX-002, E-006, E-007, E-010. Affected surfaces: Organization overview Project toolbar, Projects library, Shared Links Content type and Media Library Sort, plus equivalent collection toolbars (B-TMM-E001–E030). User problem and requested change: closed controls truncate selected values; allocate sufficient width and wrap toolbars when needed so the current value remains legible.
 Dependencies/decisions: review sibling toolbar layouts before choosing a shared change.
 Acceptance criteria:
-- [ ] Admin sees complete selected “Recently updated”, “Name”, “Active Projects” and “Shared with me” values in empty and populated overview and Projects library, and “Documents & Demos” in Shared Links, at desktop and both tablet widths, without blocking search or horizontal overflow.
+- [ ] Admin sees complete selected “Recently updated”, “Name”, “Active Projects” and “Shared with me” values in empty and populated overview and Projects library, “Documents & Demos” in Shared Links, and “Recently added” in populated and no-match Media Library states across all six Internal themes, at desktop and both tablet widths, without blocking search or horizontal overflow.
 - [ ] Keyboard operation and focus remain usable; relevant themes and error/loading states retain legible controls. Permission behavior is unchanged.
 Implementation:
 - [ ] Change implemented; commit(s) and implementing agent recorded.
@@ -598,6 +598,21 @@ Dependencies/decisions: evaluate the actual composited foreground on each input 
 Acceptance criteria:
 - [ ] Project and Media search placeholders measure at least 4.5:1 as normal text against their actual backgrounds in all six Internal presets at desktop and both tablet widths.
 - [ ] Check shared Input consumers and light/dark surfaces, alpha compositing, focus/error states, entered values, explicit labels and keyboard/screen-reader behavior; record fresh evidence and retain visual hierarchy.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+### TASK-042 — Defer the dependent Finish issue until a starting Screen exists
+Priority/severity: Low. Findings/evidence: UX-042, A-EDR-E001–E014. Affected surface: empty Demo Review & publish issue list. User problem and requested change: zero Screens produce two review issues that lead to the same empty Chapter. For that state, retain “The first Chapter needs a Screen to start the Demo.” and Review first Chapter, and defer “The Demo’s starting Screen needs a path to a Guide with a Finish destination.” until a start Screen exists.
+Dependencies/decisions: this is an editorial judgment. Never weaken the Publish guard or suppress a genuine unreachable-Finish or other independent destination issue once a start Screen exists. Do not infer server-side authorization from the sampled UI.
+Acceptance criteria:
+- [ ] With a single empty Chapter and zero Screens, the review shows the first-Chapter issue and Review first Chapter, omits the dependent Finish-path issue, and does not offer publication.
+- [ ] With a real starting Screen, a missing or unreachable Finish remains a blocking issue with a working Review Finish navigation action; a reachable Finish clears only the corresponding issue. Independently broken destinations remain visible and blocking as appropriate.
+- [ ] Verify issue navigation, saved Draft state, desktop and both tablet widths, keyboard focus, screen-reader announcements, permission boundaries and failed/stale review states.
 Implementation:
 - [ ] Change implemented; commit(s) and implementing agent recorded.
 - [ ] Relevant tests/checks completed; commands and results recorded.

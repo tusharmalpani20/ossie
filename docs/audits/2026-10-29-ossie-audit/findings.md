@@ -343,6 +343,10 @@ The coordinator and A independently reviewed contact sheets of the same syntheti
 
 At 1024×768 and 768×1024, A observed the Projects selected Status and Sort labels truncated (TAB-A-E016/TAB-A-E041). In B’s 1024×768 Shared Links, the Content type control abbreviates “Documents & Demos” while the result summary spells it out (B-TE-011); at 768×1024 the stacked control displays the full value. B exercised filtering separately; no interaction failure or touch claim is inferred. Include Shared Links and both tablet widths in TASK-002.
 
+### Subsequent tablet Media theme observation — UX-002
+
+B captured populated and no-match Media Library states at 1024×768 and 768×1024 in all six saved Internal presets (B-TMM-E001–E030). The selected “Recently added” Sort value was visibly ellipsized in both states for Ossie Pop, Confetti, Midnight Signal and Quiet Current at both widths, and for Citrus Field at portrait; it fit for Citrus Field at landscape and Atelier at both widths. A independently reviewed all 24 contexts and Sort crops, not the theme-save sequence. This is a static visual sibling, not evidence that Sort selection, touch, speech or contrast fails. Include Media Library and these theme/width cases in TASK-002.
+
 ## Document Contents keyboard navigation
 
 ### UX-030 — Nested list rows create duplicate Tab stops
@@ -515,3 +519,14 @@ C independently created a separate empty Gamma Demo through the UI and observed 
 - Evidence: E-572–E-583 and B-PC-E001–B-PC-E004 record screenshots, style chains, calculations and scope; A independently checked the six supplied calculations and B recaptured the Ossie Pop pair. High confidence in the sampled computed-color comparisons, with an independent Ossie Pop recapture. This covers one placeholder, viewport and browser; it does not establish contrast for every input, focus indicator, disabled control or surface.
 - Additional observation: B independently measured the Media Library “Files and titles” placeholder at 1024×768 and 768×1024 in Ossie Pop; the same computed composite yielded 3.396:1 at both widths, and its explicit “Search media” label remained visible (B-MPC-E001–E005). A independently checked the images and calculation; this does not establish other themes or Media controls.
 - Proposal: use a theme-aware placeholder foreground that reaches at least 4.5:1 against the actual input surface while preserving the explicit label and readable entered text. Review the shared Input and other consumers, including dark surfaces and alpha compositing. Verify all six themes, relevant surfaces, widths, focus/error/disabled states and actual keyboard/screen-reader behavior with fresh evidence.
+
+## Empty Demo publication review
+
+### UX-042 — An empty Demo shows a dependent Finish issue before a starting Screen exists
+
+- Category: copy / task clarity. Severity: Low: the publication guard remains in place and both Review actions open the empty Chapter, but two issues point to the same first step. Effort: distinguish missing-start from reachable-Finish validation without weakening either guard.
+- Task/impact: an author reviews a Demo with one empty Chapter and zero Screens. The review lists “The first Chapter needs a Screen to start the Demo.” and “The Demo’s starting Screen needs a path to a Guide with a Finish destination.” The second describes a dependency on a starting Screen that is not present yet.
+- Route/state: synthetic Slug Lab Demo `01M622APDG3Q5J9YJTC83W6MSA`, revision 5, A Organization Admin, 1440×1000, 1024×768 and 768×1024 CSS; active theme not independently verified.
+- Steps: open the empty saved Demo, select Edit Demo → Review & publish and inspect the two issues. At desktop, select Review first Chapter, reopen review and select Review Finish navigation. Expected: identify the actionable first prerequisite without repeating a dependent issue that leads to the same place. Actual: both issue cards appear; each reviewed action returns to the empty Workflow Chapter, and no Publish action is offered in the sampled dialog.
+- Evidence: A-EDR-E001–E014 include three contextual review screenshots, two after-navigation captures, interactive snapshots, sanitized driver observations and independent review. High confidence in the shown messages and bounded navigation; deferring an issue is an editorial/usability judgment, not a demonstrated failed validation or authorization. No Screen was added, and behavior for an actual starting Screen without a reachable Finish was not tested.
+- Proposal: when there is no starting Screen, show only the existing first-Chapter issue and its “Review first Chapter” action; defer the dependent Finish-path issue until a starting Screen exists. Keep publishing blocked and preserve validation, issue text and navigation for a real start Screen with no reachable Finish, as well as other independent destination issues. Related: UX-004 concerns repeated boundary wording, not publication validation. Future verification: zero Screens, a start with no Finish, unreachable and reachable Finish paths, independent broken destinations, desktop/tablet, keyboard and screen-reader announcements.

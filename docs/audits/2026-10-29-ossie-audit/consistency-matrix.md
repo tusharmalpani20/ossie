@@ -54,3 +54,7 @@
 
 - **Placeholder contrast:** Project-search placeholder resolved below 4.5:1 in five sampled Internal presets, with Midnight Signal above; its explicit label remained visible (UX-041, E-572–E-583). B independently measured the Ossie Pop Project pair and the Media search placeholder at both tablet widths (B-MPC-E001–E005). Inspect shared Input consumers and surface colors before changing a shared token.
 - **History keyboard return:** a tablet error/retry/detail path ended with BODY focus on return to saved Demo, whereas a distinct no-failure repeat returned focus to the Demo heading (B-HKR-E001–E015). The paths differ and no uniform focus defect is inferred; repeat comparable paths and assistive-technology announcements.
+
+- **UX-042:** A zero-Screen Demo review shows both the first-Screen prerequisite and a dependent Finish-path issue, with both sampled Review actions leading to the same empty Chapter (A-EDR-E001–E014). Prefer the actionable first prerequisite until a starting Screen exists, while retaining all blocking validation for an actual Screen and independent destinations.
+
+- **UX-002 Media sibling:** At both tablet widths the selected “Recently added” Sort value truncates in four Internal presets; Citrus Field truncates at portrait only and Atelier fits in both sampled states (B-TMM-E001–E030). Preserve full selected values across collection toolbars rather than relying on opening the menu.
