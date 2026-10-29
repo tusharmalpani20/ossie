@@ -478,11 +478,11 @@ Independent re-audit:
 Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
 
 ### TASK-033 — Keep primary dialog content and actions visible
-Priority/severity: Low. Findings/evidence: UX-033, E-485 and E-489–E-491. Affected surfaces: Document HTML/PDF Export ready panels, Demo publication review and Create Project and Document metadata validation at short effective heights/200% zoom (A-ZA-E007, A-ZA-E009, A-ZA-E016–E021; A-ZPV-E001–E027; A-ZMD-E001–E028; A-ZKM-E001–E022; A-THR-E001–E020; B-TPP-E001–E025). A ready heading appears while Download starts below the visible dialog body; keep the ready status and next action visible together. In the sampled zoomed review and tablet History restore review, action context or controls start below the visible body; reflow or compact the footer so issue context and a corrective action are visible where space permits, retaining access to every action. After invalid Create Project or Document metadata submission, keep the focused field label and its error visible together where space permits, preserving correct focus and associations.
+Priority/severity: Low. Findings/evidence: UX-033, E-485 and E-489–E-491. Affected surfaces: Document HTML/PDF Export ready panels, Demo publication review and Create Project and Document metadata validation at short effective heights/200% zoom (A-ZA-E007, A-ZA-E009, A-ZA-E016–E021; A-ZPV-E001–E027; A-ZMD-E001–E028; A-ZKM-E001–E022; A-THR-E001–E020; B-TPP-E001–E025; B-STE-E001–E018). A ready heading appears while Download starts below the visible dialog body; keep the ready status and next action visible together. In the sampled zoomed review and tablet History restore review, action context or controls start below the visible body; reflow or compact the footer so issue context and a corrective action are visible where space permits, retaining access to every action. After invalid Create Project or Document metadata submission, keep the focused field label and its error visible together where space permits, preserving correct focus and associations.
 Dependencies/decisions: preserve access to settings, avoid unexpected focus movement and preserve truthful preparation and authorization behavior. Do not claim a broken export or infer a universal scroll failure.
 Acceptance criteria:
 - [ ] Ready status and Download are visible together at desktop and both tablet widths, without unexpected focus changes; full settings remain reachable.
-- [ ] At 200% browser zoom and short effective heights, the Demo review and History restore review show actionable context and reachable controls without hiding footer actions, and the focused invalid Create Project and Document metadata fields retain their visible labels and errors where space permits; keyboard focus and scrolling still reach every action. Check pending status and Cancel, HTML/PDF/Markdown, short and long content, pointer/keyboard scrolling and screen-reader behavior.
+- [ ] At 200% browser zoom and short effective heights, the Demo review and History restore review show actionable context and reachable controls without hiding footer actions, and the focused invalid Create Project and Document metadata fields retain their visible labels and errors where space permits; keyboard focus and scrolling still reach every action. Keep a stale export source explanation and recovery discoverable near disabled preparation; check pending status and Cancel, HTML/PDF/Markdown, short and long content, pointer/keyboard scrolling and screen-reader behavior.
 Implementation:
 - [ ] Change implemented; commit(s) and implementing agent recorded.
 - [ ] Relevant tests/checks completed; commands and results recorded.
@@ -658,6 +658,35 @@ Acceptance criteria:
 - [ ] With the first collaboration handshake held, the editor describes connecting and does not claim a prior loss or changes; guarded actions remain unavailable until ready.
 - [ ] On initial failure, a named error and Retry are available; recovery reaches a confirmed editor without discarding local work. For a loss after an established connection, preserve accurate loss and unconfirmed-change feedback where applicable.
 - [ ] Verify fast and held startup, repeated failure/Retry, established-connection loss with and without edits, desktop and both tablet widths, keyboard, screen-reader announcements and relevant themes.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+### TASK-046 — Clear an obsolete ownership proposal after refresh
+Priority/severity: Low. Findings/evidence: UX-046, A-SOR-E001–E015. Affected surface: Project ownership transfer after a stale current-Owner conflict. User problem and requested change: after Review current Owner, the newly current Owner remains selected as Proposed Owner even though that person is absent from the eligible list. Clear or explicitly revalidate an ineligible selection against the refreshed state, and disable Continue until an eligible replacement is selected.
+Dependencies/decisions: preserve server-side Owner/revision/eligibility validation and the conflict recovery; the original test did not submit the obsolete proposal, so do not treat it as an established authorization failure.
+Acceptance criteria:
+- [ ] With A→D reviewed in one session and D made Owner in another, stale confirmation reports the conflict; after Review current Owner, D is not retained as a proposed Owner and Continue is disabled until an eligible candidate is chosen.
+- [ ] Selecting an eligible candidate updates the review and can complete a valid transfer; a candidate who becomes ineligible is revalidated, and concurrent or stale requests remain rejected server-side.
+- [ ] Verify same/different accounts, desktop and both tablet widths, keyboard/focus, screen-reader announcements and error/retry states.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+### TASK-047 — Remove the duplicate ownership-conflict warning
+Priority/severity: Low. Findings/evidence: UX-047, A-SOR-E005 and A-SOR-E010–E015. Affected surface: stale Project ownership transfer confirmation. User problem and requested change: two adjacent alerts repeat the changed-Owner review instruction. REMOVE “The Project Owner changed. Review the current Owner before transferring.” on this conflict path; keep the detailed previous/current Owner message, review instruction and Review current Owner action.
+Dependencies/decisions: coordinate with TASK-046 on the same flow. Preserve server conflict validation, meaningful error announcement and recovery; this is a copy judgment, not a failed authorization check.
+Acceptance criteria:
+- [ ] A stale ownership confirmation shows one clear detailed previous/current Owner warning and Review current Owner without the generic duplicate; a new eligible selection can still be reviewed.
+- [ ] Verify screen-reader conflict announcement and keyboard focus, plus ordinary/conflict/error states on desktop and both tablet widths.
 Implementation:
 - [ ] Change implemented; commit(s) and implementing agent recorded.
 - [ ] Relevant tests/checks completed; commands and results recorded.

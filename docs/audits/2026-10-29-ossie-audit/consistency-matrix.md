@@ -74,3 +74,7 @@
 - **UX-044:** The Analytics date inputs show clipped or low-prominence picker glyphs in the scoped theme captures (B-TAE-E001–E030). Address spacing and theme-aware styling in the shared control while preserving date and picker behavior; contrast and interaction remain unmeasured.
 
 - **UX-045:** An initial pending collaboration connection uses the same loss/unconfirmed-change warning as a later interrupted session (B-THC-E001–E013). Distinguish first connection, initial failure and established-connection loss while retaining guarded operations and truthful local-change feedback.
+
+- **UX-046:** After a stale ownership conflict, the refreshed candidate panel retains the new current Owner as its old proposal (A-SOR-E001–E015). Clear or revalidate stale selection against the refreshed eligible list, while preserving server checks; subsequent activation of that obsolete proposal was not tested.
+
+- **UX-047:** The ownership conflict renders a generic warning immediately before a detailed warning and action (A-SOR-E005/A-SOR-E010–E015). Keep the detailed explanation and a meaningful announcement while removing the duplicate generic text.
