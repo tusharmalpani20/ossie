@@ -136,6 +136,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ## Investigation queue (not implementation instructions)
 
+- Private preview error focus: one settled portrait keyboard sample reported BODY after a simulated appearance-read failure, then Tab reached Retry; pending and ready samples reported a dialog DIV (A-PRA-E010–E020). Compare equivalent successful and error entry paths, timing, keyboard and actual assistive-technology announcements before deciding whether focus needs a change; no focus trap is established.
 - Project search destination focus: four tablet keyboard runs reached a saved Document, but at the 700 ms sample focus was back on Search this project rather than the destination heading (A-TSK-E001–E013). An earlier exploratory sample briefly observed the heading. Compare normal navigation and dialog-close focus timing, keyboard and actual screen-reader announcements before deciding whether destination focus needs a change; do not infer a focus trap or force focus solely from this sample.
 - Projects pagination loading: the earlier E-039 mismatch interpretation was incorrect; the screenshot shows ready page 1 and 1–100. Two controlled page-2 → page-1 response holds at 100/page retained a coherent last-confirmed page-2 row/range and explicit updating status before showing page 1 (E-439–E-443). This does not cover other timings, filters, errors or screen-reader announcements. See LOAD-002; no defect or implementation task is established by this sample.
 
