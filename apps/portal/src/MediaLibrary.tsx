@@ -347,7 +347,7 @@ export function MediaLibrary({
         <div className="media-controls collection-toolbar">
           <div>
             <label htmlFor="media-search">Search media</label>
-            <div className="media-search">
+            <div className="collection-search">
               <Search aria-hidden="true" />
               <Input
                 id="media-search"

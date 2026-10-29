@@ -163,12 +163,12 @@ Acceptance criteria:
 - [ ] In both histories and the Project image chooser, the icon is contained and aligned with the text field at desktop and both tablet sizes, including focus and long query.
 - [ ] Search, empty/error/loading states, accessible label and keyboard interaction work across relevant themes; authorization remains unchanged.
 Implementation:
-- [ ] Change implemented; commit(s) and implementing agent recorded.
-- [ ] Relevant tests/checks completed; commands and results recorded.
+- [x] Change implemented; included in the same commit as this checklist update.
+- [x] Relevant checks completed; scoped results recorded below.
 Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
-Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+Implementation notes: History, image chooser and Media use one contained search-icon style; chooser applied-query text wraps to avoid long-query overflow. GPT-6.1 Sol implementation reviewed by coordinator. `bun run check` passed (Vite size warnings). Strengthened task-owned browser replay passed 66 geometry samples including 54 History/chooser width/theme cells at 1440×1000, 1024×768 and 768×1024, input/dialog and summary bounds, focus and long-query checks; sampled search/Clear, loading/error Retry and Media sibling checks passed. An initial long-query overflow was observed and corrected before the final replay. Temporary evidence: `/tmp/task010-evidence/` and `/tmp/task010-wrap-evidence/`. Reused Drafts remained unchanged; browser and server stopped. Live Doop, physical touch, actual assistive technology, true-empty datasets and new authorization-loss cases remain unverified; independent re-audit remains outstanding. Status: OPEN (implemented; NOT RETESTED).
 
 ### TASK-011 — Suppress duplicate history row descriptions
 Priority/severity: Low. Findings/evidence: UX-011, B-EV-088, B-EV-089. Affected surfaces: Document and Demo history. User problem and requested change: event summaries exactly repeat headings. Omit summaries only when equivalent apart from punctuation; retain informative change details and actor/time.

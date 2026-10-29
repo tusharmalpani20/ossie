@@ -47,21 +47,6 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
 }
-.media-search {
-  position: relative;
-}
-.media-search svg {
-  position: absolute;
-  top: 50%;
-  left: 12px;
-  transform: translateY(-50%);
-  width: 18px;
-  height: 18px;
-  pointer-events: none;
-}
-.media-search input {
-  padding-left: 40px;
-}
 .media-card {
   display: grid;
   grid-template-columns: 190px minmax(0, 1fr);

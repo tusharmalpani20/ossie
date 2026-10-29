@@ -15,3 +15,21 @@
   flex: 2 1 16rem;
   min-width: min(100%, 16rem);
 }
+
+/* Keep the magnifier inside its input without intercepting pointer focus. */
+.collection-search {
+  position: relative;
+  min-width: 0;
+}
+.collection-search > svg {
+  position: absolute;
+  top: 50%;
+  inset-inline-start: 12px;
+  transform: translateY(-50%);
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+}
+.collection-search > input {
+  padding-inline-start: 40px;
+}
