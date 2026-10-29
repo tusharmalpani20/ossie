@@ -363,7 +363,7 @@ The coordinator and A independently reviewed contact sheets of the same syntheti
 
 ### Subsequent tablet and sibling observations — UX-002
 
-At 1024×768 and 768×1024, A observed the Projects selected Status and Sort labels truncated (TAB-A-E016/TAB-A-E041). In B’s 1024×768 Shared Links, the Content type control abbreviates “Documents & Demos” while the result summary spells it out (B-TE-011); at 768×1024 the stacked control displays the full value. B exercised filtering separately; no interaction failure or touch claim is inferred. Include Shared Links and both tablet widths in TASK-002.
+At 1024×768 and 768×1024, A observed the Projects selected Status and Sort labels truncated (TAB-A-E016/TAB-A-E041). In B’s 1024×768 Shared Links, the Content type control abbreviates “Documents & Demos” while the result summary spells it out (a later no-match capture B-TSL-E003; the original B-TE-011 was restricted because it displayed a complete synthetic Link slug); at 768×1024 the stacked control displays the full value. B exercised filtering separately; no interaction failure or touch claim is inferred. Include Shared Links and both tablet widths in TASK-002.
 
 ### Subsequent tablet Media theme observation — UX-002
 
