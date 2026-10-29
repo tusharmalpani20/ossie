@@ -205,12 +205,12 @@ Acceptance criteria:
 - [ ] Progress fill follows all six publication themes in one- and multi-Step readers and embeds on desktop and both tablet sizes, with sufficient contrast and visible numeric progress.
 - [ ] Keyboard, screen-reader semantics, reduced-motion and permission behavior are preserved; actual progress continues to update correctly.
 Implementation:
-- [ ] Change implemented; commit(s) and implementing agent recorded.
-- [ ] Relevant tests/checks completed; commands and results recorded.
+- [x] Change implemented; included in the same commit as this checklist update.
+- [x] Relevant checks completed; scoped results recorded below.
 Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
-Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+Implementation notes: native progress track/value explicitly use semantic theme colors while retaining the native element and written count. GPT-6.1 Sol implementation reviewed by coordinator. `bun run check` passed (Vite size warnings); focused suites passed (25 tests, 150 assertions). Task-owned Chromium reader/iframe checks recorded 108 native progress samples across one/two Steps, six theme previews, desktop/tablet sizes and normal/reduced motion; sampled painted fill/track contrast was 4.20–5.17:1, with native accessible range/name and keyboard navigation observed. Temporary evidence: `/tmp/task013-evidence/`; restricted Link addresses must not be published. Two Links revoked, session signed out and browser/server stopped. Firefox painting, live Doop and actual screen-reader speech remain unverified; independent re-audit remains outstanding. Status: OPEN (implemented; NOT RETESTED).
 
 ### TASK-014 — Describe active search and filter states accurately
 Priority/severity: Low. Findings/evidence: UX-014, B-EV-096. Affected surfaces: Media Library filtered empty state and Organization Members search-only no-match guidance (B-OTM-E001–E030). A blank-query Screenshots filter is labeled as a search; show “Filter: Screenshots” and “No matching media”. When Members has a query and Any role, replace “Try another name or email, or clear the role filter.” with “Try another name or email, or clear your filters.”; retain the clear action.
