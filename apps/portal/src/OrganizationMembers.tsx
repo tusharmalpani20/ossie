@@ -251,6 +251,8 @@ export function OrganizationMembers({
     };
   }, [path, query, role, sort, page, pageSize, retry, authority]);
 
+  const showToolbarReset = !!(query || search || role !== "all");
+
   if (authority === "denied")
     return (
       <OrganizationState
@@ -365,7 +367,7 @@ export function OrganizationMembers({
           >
             Search
           </Button>
-          {(query || search || role !== "all") && (
+          {showToolbarReset && (
             <Button
               type="button"
               variant="neutral"
@@ -426,19 +428,21 @@ export function OrganizationMembers({
                 title="No matching Organization members"
                 copy="Try another name or email, or clear your filters."
               >
-                <Button
-                  variant="neutral"
-                  onClick={() => {
-                    setSearch("");
-                    update({
-                      orgMembersQ: "",
-                      orgMembersRole: "all",
-                      orgMembersPage: "1",
-                    });
-                  }}
-                >
-                  Clear filters
-                </Button>
+                {!showToolbarReset && (
+                  <Button
+                    variant="neutral"
+                    onClick={() => {
+                      setSearch("");
+                      update({
+                        orgMembersQ: "",
+                        orgMembersRole: "all",
+                        orgMembersPage: "1",
+                      });
+                    }}
+                  >
+                    Clear filters
+                  </Button>
+                )}
               </OrganizationState>
             ) : (
               <div aria-busy={loading || busy}>

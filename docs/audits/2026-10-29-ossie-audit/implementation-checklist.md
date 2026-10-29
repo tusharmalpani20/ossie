@@ -247,12 +247,12 @@ Acceptance criteria:
 - [ ] Admin sees one clearly reachable reset for search-only, role-only and combined zero states on desktop and both tablet sizes; selecting it clears the intended criteria and restores results.
 - [ ] Keyboard focus, true-empty and error/loading states, relevant themes and membership permissions remain correct; Projects and popup reset semantics remain intact.
 Implementation:
-- [ ] Change implemented; commit(s) and implementing agent recorded.
-- [ ] Relevant tests/checks completed; commands and results recorded.
+- [x] Change implemented; included in the same commit as this checklist update.
+- [x] Relevant checks completed; scoped results recorded below.
 Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
-Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+Implementation notes: Members retains the toolbar reset and suppresses the duplicate centered action when both would appear; the fallback remains when no toolbar reset is present. GPT-6.1 Sol implementation reviewed by coordinator. `bun run check` passed (Vite size warnings). Task-owned browser checks passed search-only, role-only and combined zero states at 1280×800, 1024×768, 768×1024 and 390×844, including keyboard activation and restoring results; 18 temporary theme-preview geometry checks passed. A controlled read failure and unfiltered-zero fallback were sampled; ordinary Member access remained restricted. Temporary evidence: `/tmp/task016-evidence/`; no membership changes, session signed out and browser/server stopped. Live Doop, actual assistive technology, post-reset focus destination and Projects/popup browser regression remain unverified; independent re-audit remains outstanding. Status: OPEN (implemented; NOT RETESTED).
 
 ### TASK-017 — Replace stale deletion status after successful Undo
 Priority/severity: Medium. Findings/evidence: UX-017, E-084, E-085, B-EV-121. Affected surfaces: Document Step delete/Undo; inspect other block types and Demo sibling operations. User problem and requested change: restored Step coexists with “Step deleted. Your Undo can restore it.” Replace with “Step restored.” only after confirmed Undo (approved by the user); preserve truthful pending, failed and unknown feedback.
