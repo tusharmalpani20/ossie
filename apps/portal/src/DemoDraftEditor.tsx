@@ -1,3 +1,4 @@
+import { overlappingDemoCtas } from "./demo-cta-overlap";
 import { preserveDraftHistoryFocus } from "./draft-history-focus";
 import { demoEditorActionPending, demoEditorStatus, DemoEditorOperationStatus } from "./DemoEditorOperationStatus";
 import { useDemoCropOwner } from "./useDemoCropOwner";
@@ -735,8 +736,8 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
         {notePlacement ? <DemoCtaPlacementPanel kind="Text note" rect={notePlacement.rect} disabled={moving||collaboration.stale||!collaboration.connected||!collaboration.synced||loadedScreen!==notePlacement.screenId}
           onCancel={cancelNotePlacement} onReview={()=>setNoteReview(true)} /> : highlightSettings ? <DemoCtaPlacementPanel kind="Highlight" rect={highlightSettings.rect} editingTitle={highlight?.title??"Highlight"} disabled={moving||!collaboration.connected||!collaboration.synced||loadedScreen!==highlightSettings.screenId}
           onCancel={cancelHighlightSettings} onReview={()=>setHighlightSettingsReview(true)} /> : highlightPlacement ? <DemoCtaPlacementPanel kind="Highlight" rect={highlightPlacement.rect} disabled={moving||!collaboration.connected||!collaboration.synced||loadedScreen!==highlightPlacement.screenId}
-          onCancel={cancelHighlightPlacement} onReview={()=>setHighlightReview(true)} /> : ctaSettings && screen && !('cardKind' in screen) ? <DemoCtaPlacementPanel rect={ctaSettings.rect} editingTitle={cta?.title??"CTA"} disabled={moving||!collaboration.connected||!collaboration.synced||loadedScreen!==ctaSettings.screenId}
-          onCancel={cancelCtaSettings} onReview={()=>setCtaSettingsReview(true)} /> : ctaPlacement ? <DemoCtaPlacementPanel rect={ctaPlacement.rect} disabled={moving||!collaboration.connected||!collaboration.synced||loadedScreen!==ctaPlacement.screenId}
+          onCancel={cancelHighlightPlacement} onReview={()=>setHighlightReview(true)} /> : ctaSettings && screen && !('cardKind' in screen) ? <DemoCtaPlacementPanel rect={ctaSettings.rect} overlaps={overlappingDemoCtas(screen.overlays, ctaSettings.rect, ctaSettings.ctaId)} editingTitle={cta?.title??"CTA"} disabled={moving||!collaboration.connected||!collaboration.synced||loadedScreen!==ctaSettings.screenId}
+          onCancel={cancelCtaSettings} onReview={()=>setCtaSettingsReview(true)} /> : ctaPlacement ? <DemoCtaPlacementPanel rect={ctaPlacement.rect} overlaps={overlappingDemoCtas(screen?.overlays ?? [], ctaPlacement.rect)} disabled={moving||!collaboration.connected||!collaboration.synced||loadedScreen!==ctaPlacement.screenId}
           onCancel={cancelCtaPlacement} onReview={()=>setCtaReview(true)} /> : guidePlacement ? <DemoGuidePlacementPanel point={guidePlacement.point} disabled={moving || !collaboration.connected || !collaboration.synced || loadedScreen !== guidePlacement.screenId}
           onCancel={cancelGuidePlacement} onReview={() => setGuideReview(true)} /> : <DemoGuideDestinationOwner
           key={`${actorUserId}:${receipt.content.projectId}:${receipt.content.id}:${receipt.content.generation}:${collaboration.getMetadata()?.roomIdentity ?? "unavailable"}`}
@@ -868,7 +869,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
         focusDeleted.current=true;setNotice("CTA removed from the Draft. Its full content remains in Undo and history.");
       }} onCheck={()=>void collaboration.checkDemoCta()} onReview={collaboration.dismissDemoCta} onClose={()=>{collaboration.dismissDemoCta();setDeletingCta(null);}} />}
     {ctaReview&&ctaPlacement&&draft&&<DemoCtaInsertDialog draft={draft} screenId={ctaPlacement.screenId} rect={ctaPlacement.rect} state={collaboration.demoCta} stale={collaboration.stale} connected={collaboration.connected&&collaboration.synced&&loadedScreen===ctaPlacement.screenId}
-      onPrepare={collaboration.reviewDemoCtaInsertion} onCreate={async(input,anchor,revision)=>{
+      onRect={rect=>setCtaPlacement(previous=>previous?{...previous,rect}:null)} onPrepare={collaboration.reviewDemoCtaInsertion} onCreate={async(input,anchor,revision)=>{
         const id=await collaboration.createDemoCta(input,anchor,revision);
         ownCtas.current.set(id,anchor.screenId);setSelected(id);focusInserted.current={id,type:"cta"};setNotice("CTA added at the reviewed rectangle and position.");
       }} onCheck={()=>void collaboration.checkDemoCta()} onReview={collaboration.dismissDemoCta} onClose={()=>{collaboration.dismissDemoCta();setCtaReview(false);setCtaPlacement(null);}} />}

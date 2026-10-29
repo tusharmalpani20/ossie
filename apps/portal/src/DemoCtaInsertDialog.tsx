@@ -1,3 +1,6 @@
+import { overlappingDemoCtas } from "./demo-cta-overlap";
+import { DemoCtaOverlapNotice } from "./DemoCtaOverlapNotice";
+import { ctaRectFields, ctaRectPercentages, parseCtaRectPercentages, type CtaRectField, type CtaRectInput } from "./demo-cta-save-input";
 import "./demo-cta-dialog.css";
 import { useEffect, useRef, useState } from "react";
 import { createId, validateDemoCtaInput, validateDemoGuideDestination, type DemoCta, type DemoCtaInput, type DemoCtaPlacement, type DemoDraft, type DemoScreen } from "@ossie/shared";
@@ -11,8 +14,9 @@ import type { StructureView } from "./draft-structure-controller";
 import { DemoCtaDestinationInput, type CtaDestinationProposal } from "./DemoCtaDestinationInput";
 import { demoCtaInsertionContext, describeNewDemoCta } from "./demo-cta-insertion-context";
 
-export function DemoCtaInsertDialog({ draft, screenId, rect, state, stale, connected, onPrepare, onCreate, onCheck, onReview, onClose }: {
+export function DemoCtaInsertDialog({ draft, screenId, rect, state, stale, connected, onRect, onPrepare, onCreate, onCheck, onReview, onClose }: {
   draft:DemoDraft;screenId:string;rect:DemoCta["rect"];state:StructureView;stale:boolean;connected:boolean;
+  onRect:(rect:DemoCta["rect"])=>void;
   onPrepare:(placement:DemoCtaPlacement)=>Promise<{draft:DemoDraft;screen:DemoScreen;placement:DemoCtaPlacement;revision:number}>;
   onCreate:(input:DemoCtaInput,placement:DemoCtaPlacement,revision:number)=>Promise<void>;
   onCheck:()=>void;onReview:()=>void;onClose:()=>void;
@@ -23,7 +27,10 @@ export function DemoCtaInsertDialog({ draft, screenId, rect, state, stale, conne
   const [title,setTitle]=useState(""),[accessibleText,setAccessibleText]=useState("");
   const [style,setStyle]=useState<DemoCta["style"]>("primary");
   const [destination,setDestination]=useState<CtaDestinationProposal>(()=>({type:demoCtaInsertionContext(draft,screenId).destination.type,target:""}));
-  const [errors,setErrors]=useState<{title?:string;accessibleText?:string;destination?:string}>({});
+  const [numbers,setNumbers]=useState<CtaRectInput>(()=>ctaRectPercentages(rect));
+  const baseRect=useRef({...rect});
+  const parsed=parseCtaRectPercentages(numbers,baseRect.current);
+  const [errors,setErrors]=useState<Partial<Record<"title"|"accessibleText"|"destination"|CtaRectField,string>>>({});
   const [error,setError]=useState(""),[working,setWorking]=useState(false);
   const alive=useRef(true),busy=useRef(false),confirmed=useRef(false),localId=useRef(createId());
   const connectionEpoch=useRef(0),isConnected=useRef(connected);isConnected.current=connected;
@@ -50,14 +57,20 @@ export function DemoCtaInsertDialog({ draft, screenId, rect, state, stale, conne
   useEffect(()=>{alive.current=true;void prepare();return()=>{alive.current=false;};},[]);
   useEffect(()=>{if(!connected){connectionEpoch.current++;if(!state.unknown&&!state.pending)setRevision(null);}},[connected,state.unknown,state.pending]);
   useEffect(()=>{if(locked)heading.current?.focus();},[locked]);
+  function changeRect(key:CtaRectField,value:string){
+    if(locked||stale)return;
+    const next={...numbers,[key]:value};setNumbers(next);setErrors(previous=>({...previous,[key]:undefined}));
+    const geometry=parseCtaRectPercentages(next,baseRect.current);
+    if(geometry.rect)onRect(geometry.rect);
+  }
   function submit(){
     if(locked||busy.current||stale||!connected||changed||state.conflict||!current.screen||!placement||revision===null)return;
     const valid=(text:string)=>!!text.trim()&&text.length<=1000&&!text.includes("\0")&&!/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(text);
-    const next={...(!valid(title)?{title:"Enter button text using 1–1,000 characters without unsupported characters."}:{}),...(!valid(accessibleText)?{accessibleText:"Enter an accessible name using 1–1,000 characters without unsupported characters."}:{}),...(destinationError?{destination:destinationError}:{})};
+    const next={...parsed.errors,...(!valid(title)?{title:"Enter button text using 1–1,000 characters without unsupported characters."}:{}),...(!valid(accessibleText)?{accessibleText:"Enter an accessible name using 1–1,000 characters without unsupported characters."}:{}),...(destinationError?{destination:destinationError}:{})};
     setErrors(next);
-    if(Object.keys(next).length){if(next.title)titleInput.current?.focus();else if(next.accessibleText)accessibleInput.current?.focus();else document.getElementById(destination.type==="url"?"demo-new-cta-url":"demo-new-cta-target")?.focus();return;}
+    if(Object.keys(next).length){if(next.title)titleInput.current?.focus();else if(next.accessibleText)accessibleInput.current?.focus();else if(next.destination)document.getElementById(destination.type==="url"?"demo-new-cta-url":"demo-new-cta-target")?.focus();else document.getElementById(`demo-new-cta-${ctaRectFields.find(key=>next[key])}`)?.focus();return;}
     let input:DemoCtaInput;
-    try{input=validateDemoCtaInput({title,accessibleText,rect:{...rect},style,destination:description!.route.destination});}
+    try{input=validateDemoCtaInput({title,accessibleText,rect:{...parsed.rect!},style,destination:description!.route.destination});}
     catch{setError("Review the CTA rectangle and fields before adding.");return;}
     busy.current=true;setWorking(true);setError("");
     void onCreate(input,{...placement},revision).then(()=>{if(alive.current){confirmed.current=true;onClose();}}).catch(reason=>{if(alive.current)setError(reason instanceof Error?reason.message:"The CTA could not be added.");}).finally(()=>{busy.current=false;if(alive.current)setWorking(false);});
@@ -75,6 +88,8 @@ export function DemoCtaInsertDialog({ draft, screenId, rect, state, stale, conne
         <label>Button style<Select items={[{value:"primary",label:"Primary"},{value:"neutral",label:"Neutral"}]} value={style} disabled={disabled} onValueChange={value=>{if(value==="primary"||value==="neutral")setStyle(value);}}><SelectTrigger aria-label="CTA button style"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="primary">Primary</SelectItem><SelectItem value="neutral">Neutral</SelectItem></SelectContent></Select></label>
         <DemoCtaDestinationInput draft={snapshot} value={destination} disabled={disabled} error={errors.destination??(destination.target?destinationError:"")} onChange={value=>{setDestination(value);setErrors(previous=>({...previous,destination:undefined}));}}/>
       </div>
+      <DemoCtaOverlapNotice overlaps={overlappingDemoCtas(current.screen?.overlays ?? [], rect)} />
+      <div className="demo-cta-coordinate-fields">{ctaRectFields.map(key=><Field key={key} id={`demo-new-cta-${key}`} label={`${key==='x'?'X':key==='y'?'Y':key==='width'?'Width':'Height'} (%)`} help={key==='width'||key==='height'?'Greater than 0; keep the rectangle within the image.':'From 0 to 100.'} error={errors[key]}><Input id={`demo-new-cta-${key}`} inputMode="decimal" value={numbers[key]} disabled={disabled} aria-invalid={!!errors[key]} aria-describedby={`demo-new-cta-${key}-help${errors[key]?` demo-new-cta-${key}-error`:''}`} onChange={event=>changeRect(key,event.target.value)} /></Field>)}</div>
       <div className="demo-reviewed-gap"><strong>Proposed rectangle</strong><p>X {(rect.x*100).toFixed(1)}% · Y {(rect.y*100).toFixed(1)}% · Width {(rect.width*100).toFixed(1)}% · Height {(rect.height*100).toFixed(1)}%</p></div>
       {description&&<div className="demo-reviewed-gap"><strong>Resolved destination</strong><p>{description.choice} → {description.target}</p>{description.error&&<p className="form-error">{description.error}</p>}</div>}
       {gap(reviewed,changed?"Originally reviewed order":"Reviewed Overlay position")}

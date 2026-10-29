@@ -362,12 +362,12 @@ Acceptance criteria:
 - [ ] New CTA creation avoids or clearly identifies overlapping defaults; author can resolve positioning without losing content.
 - [ ] Verify Tab/Shift+Tab, pointer, private/public readers, both tablet sizes and relevant themes; preserve keyboard and screen-reader access.
 Implementation:
-- [ ] Change implemented; commit(s) and implementing agent recorded.
-- [ ] Relevant tests/checks completed; commands and results recorded.
+- [x] Change implemented; included in the same commit as this checklist update.
+- [x] Relevant checks completed; scoped results recorded below.
 Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
-Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+Implementation notes: focused CTAs rise above overlapping siblings with a visible inset focus ring. Authoring names overlaps and permits position adjustment during new-CTA review without losing proposal fields; intentional overlap remains allowed. GPT-6.1 Sol implementation reviewed by coordinator. `bun run check` passed (Vite size warnings); 15 focused test files passed (78 tests, 549 assertions). Task-owned browser checks passed 79 assertions across 1440×1000, 1024×768 and 768×1024, private/public readers, identical/partial CTA pairs, keyboard, pointer and six temporary theme previews. The created Link was revoked, source screenshot bytes unchanged, and browser/server stopped; synthetic Demo, Publication and revoked Link remain. Local temporary evidence: `/tmp/task024-evidence/`; restricted Link secrets must not be published. Live Doop, actual assistive technology/touch/zoom, cropped-edge and very-long-label cases, and saved-theme matrix remain unverified; independent re-audit remains outstanding. Status: OPEN (implemented; NOT RETESTED).
 
 ### TASK-025 — Keep saved Document actions in view for long text
 Priority/severity: Medium. Findings/evidence: UX-025, E-136–E-138, B-EV-206/B-EV-208. Affected surface: saved Document Draft detail; inspect Demo sibling. User problem and requested change: long unbroken title/summary expand the document and push actions offscreen. Constrain the content column and wrap long text; keep actions reachable inside viewport.
