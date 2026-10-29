@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { demoCardPositionLabels } from './insertion-position-copy';
 import * as Y from 'yjs';
 import { ySyncPluginKey } from '@tiptap/y-tiptap';
 import {
@@ -183,7 +184,6 @@ export function DemoCardInsertDialog({ draft, cardKind, placement, state, stale,
   const chosenAt = chosen && chosen.chapterId === chapterChoice ? chosen.nextScreenId === null ? chosenChapter?.screens.length : chosenChapter?.screens.findIndex(screen => screen.id === chosen.nextScreenId) : null;
   const position = reviewing ? reviewed : chosen;
   const reviewedChapter = snapshot.chapters.find(chapter => chapter.id === position?.chapterId);
-  const previous = reviewedChapter?.screens.find(screen => screen.id === position?.previousScreenId), following = reviewedChapter?.screens.find(screen => screen.id === position?.nextScreenId);
   const fields = <div className="demo-card-fields">
     <Field id="demo-card-title" label="Card title (required)" error={errors.title}><Input id="demo-card-title" ref={titleInput} required maxLength={1000} disabled={disabled} value={title} aria-invalid={!!errors.title} aria-describedby={errors.title ? 'demo-card-title-error' : undefined} onChange={event => { if (isCurrentRender() && !disabled && !busy.current) setTitle(event.target.value); }} /></Field>
     <div id="demo-card-body" role="group" aria-label="Card body" aria-describedby={errors.body || bodyError ? 'demo-card-body-error' : undefined}><DocumentBodyEditor fragment={local.fragment} awareness={null} blockId={identity.current.screenId} caretsEnabled={false} manager={local.manager} disabled={disabled} focusInitially={false} accessibleLabel={`${kindName} card body`} helpText="Paragraphs, headings, lists and links. This body stays local until you add the card." onBoundary={() => { if (isCurrentRender()) local.manager.stopCapturing(); }} onFocus={() => {}} onUndo={() => { if (isCurrentRender() && !disabled && !busy.current) local.manager.undo(); }} onRedo={() => { if (isCurrentRender() && !disabled && !busy.current) local.manager.redo(); }} />
@@ -205,8 +205,8 @@ export function DemoCardInsertDialog({ draft, cardKind, placement, state, stale,
       <div className="demo-ordering-heading"><DialogTitle ref={heading} tabIndex={-1}>{state.unknown ? 'Card insertion not confirmed' : reviewing ? `Review ${kindName} card` : `Add ${kindName} card`}</DialogTitle><DialogDescription>Local proposal. Review the content, named position and action before adding.</DialogDescription></div>
       <div className="demo-card-insert-scroll" ref={scrollArea}>
         <div className="demo-card-insert-layout">{fields}<div className="demo-card-review">
-          <div className="demo-reviewed-gap"><strong>{reviewing ? 'Reviewed' : 'Proposed'} Screen position</strong><p>{reviewedChapter?.title ?? 'Choose a Chapter'}</p><p>{previous ? `After “${previous.title}”` : 'At the start of the Chapter'}</p><p>{following ? `Before “${following.title}”` : 'At the end of the Chapter'}</p>
-            {position && snapshot.chapters[0]?.id === position.chapterId && position.previousScreenId === null && <small>This card will be the first Screen and start the Demo.</small>}</div>
+          <div className="demo-reviewed-gap"><strong>{reviewing ? 'Reviewed' : 'Proposed'} Screen position</strong><p>{reviewedChapter?.title ?? 'Choose a Chapter'}</p>{demoCardPositionLabels(reviewedChapter, position).map(label => <p key={label}>{label}</p>)}
+            {position && snapshot.chapters[0]?.id === position.chapterId && position.previousScreenId === null && <small>This card will start the Demo.</small>}</div>
           <section className="demo-card-local-preview" aria-label="Local card preview"><h2>{title || `${kindName} card title`}</h2><DocumentBodyRenderer body={body} /><span className={`demo-card-action-preview ${buttonVariants({variant:style === 'neutral' ? 'neutral' : 'default'})}`} aria-hidden="true">{actionTitle || 'Button label'}</span></section>
           <div className="demo-reviewed-gap" role="status"><strong>{reviewing ? 'Reviewed' : 'Proposed'} destination</strong><p>{resolved ? `${resolved.choice} → ${resolved.target}` : 'Complete the fields and choose the action to preview its destination.'}</p>{destinationError && (reviewing || errors.destination) && <p className="form-error">{destinationError}</p>}<small>The viewer activates the button. There is no automatic advance.</small></div>
           <p><strong>Accessible name:</strong> {accessible || 'Enter the name readers will hear.'}</p>

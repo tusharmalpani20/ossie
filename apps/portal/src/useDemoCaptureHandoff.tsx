@@ -4,6 +4,7 @@ import type { DemoCaptureHandoffScope } from './demo-capture-handoff';
 import { DemoCapturePreparation, type DemoCapturePreparationView } from './demo-capture-preparation';
 import { demoCaptureGapPresent } from './demo-capture-gap';
 import { DocumentCaptureHandoffDialog } from './DocumentCaptureHandoffDialog';
+import { demoCapturePosition } from './insertion-position-copy';
 const empty: DemoCapturePreparationView = { pending: false, hint: null, error: '' };
 
 /** Own the proposal outside the Dialog; unconfirmed edits or a changed original gap retire its hint. */
@@ -28,8 +29,7 @@ export function useDemoCaptureHandoff({ scope, scopeKey, draft, allowed, canPrep
   open(anchor: DemoScreenPlacement, returnFocus?: () => HTMLElement | null) {
    boundary(); if (controller.current || !draft || !valid(scopeKey)) return false;
    const chapter = draft.chapters.find(row => row.id === anchor.chapterId); if (!chapter) return false;
-   const name = (id: string | null) => chapter.screens.find(row => row.id === id)?.title;
-   const position = `${chapter.title} · ${anchor.previousScreenId ? `after ${name(anchor.previousScreenId) ?? 'the preceding Screen'}` : 'at the start'}${anchor.nextScreenId ? `, before ${name(anchor.nextScreenId) ?? 'the following Screen'}` : ', at the end'}.`;
+   const position = demoCapturePosition(chapter, anchor);
    const current = new DemoCapturePreparation(scope, anchor, () => valid(scopeKey),
     () => { if (controller.current === current && mounted.current === scopeKey) setView({ ...current.view }); },
     () => { if (valid(scopeKey)) latest.current.onAccessLost(); });

@@ -1,4 +1,5 @@
 import { documentBlockName } from "./document-block-name";
+import { documentStepProposal } from "./insertion-position-copy";
 import { useRef, useState } from "react";
 import {
   normalizeDocumentStepTitle,
@@ -49,8 +50,6 @@ export function DocumentStepCreateDialog({
     (placement.previousBlockId !== null &&
       !current.blocks.some(block => block.id === placement.previousBlockId));
   const locked = state.pending || state.unknown;
-  const previous = snapshot?.blocks.find(block => block.id === reviewed.previousBlockId);
-  const next = snapshot?.blocks.find(block => block.id === reviewed.nextBlockId);
   let invalidTitle = false;
   try { normalizeDocumentStepTitle(title); } catch { invalidTitle = true; }
   return (
@@ -108,9 +107,7 @@ export function DocumentStepCreateDialog({
           )}
           <small id="new-step-help">Required · Up to 1,000 characters.</small>
           <p className="content-note" role="status">
-            Proposed Step “{title.trim() || "New Step"}” in “{snapshot?.title || "the reviewed Section"}”,{" "}
-            {previous ? `after “${previous.title}”` : "at the start"}
-            {next ? ` and before “${next.title}”` : ", at the end"}.
+            {documentStepProposal(title, snapshot, reviewed)}
           </p>
           {changed && (
             <p className="form-error" role="alert">

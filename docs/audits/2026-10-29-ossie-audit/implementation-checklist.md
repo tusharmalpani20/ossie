@@ -56,12 +56,12 @@ Acceptance criteria:
 - [ ] An author sees “as the first Step” for an empty Section and accurate start, middle and end descriptions when Steps exist, on desktop and both tablet layouts.
 - [ ] Adding/cancelling remains correct and keyboard accessible across relevant themes; no permission or loading behavior changes.
 Implementation:
-- [ ] Change implemented; commit(s) and implementing agent recorded.
-- [ ] Relevant tests/checks completed; commands and results recorded.
+- [x] Change implemented; included in the same commit as this checklist update.
+- [x] Relevant checks completed; scoped results recorded below.
 Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
-Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+Implementation notes: empty Section/Chapter positions now use first-Step/first-Screen wording; nonempty neighbor descriptions and the preparation-only recording distinction remain. GPT-6.1 Sol implementation reviewed by coordinator. `bun run check` passed (Vite size warnings); five focused suites passed (45 tests, 251 assertions). Task-owned browser checks recorded 108 copy observations across 1440×1000, 1024×768 and 768×1024 and six theme previews, including empty and populated Document positions, empty Demo handoff and Finish-card review; no recording was started. Actual Finish addition and populated Demo positions remain browser gaps, with text branches unit-tested. Temporary evidence: `/tmp/task004-evidence/`. Synthetic Document `01M64F4DG1X6ERRE2D9VY5Z7J1` retains two Steps and Demo `01M64F4DGR8F32AS8PZAAA8KYJ` remains empty; browser and server stopped. Live Doop and actual screen-reader speech remain unverified; independent re-audit remains outstanding. Status: OPEN (implemented; NOT RETESTED).
 
 ### TASK-005 — Make screenshot attachment confirmation describe success
 Priority/severity: Low. Findings/evidence: UX-005, E-020. Affected surface: Document Step screenshot attachment confirmation. User problem and requested change: success retains instructions for a screenshot-less Step. Replace them with “Screenshot attached to [Step title].”
