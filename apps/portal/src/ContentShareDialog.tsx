@@ -37,6 +37,7 @@ import { DocumentExportPanel } from "./DocumentExportPanel";
 import { publicationTimestamp } from "./publication-timestamp";
 import "./document-share.css";
 import { navigate } from "./navigation";
+import { shareLinkAnalyticsParams } from "./shared-links-navigation";
 function timestamp(value: string) {
   return (
     new Date(value).toLocaleString("en-GB", {
@@ -616,8 +617,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
                           onClick={() => {
                             props.onClose();
                             if (props.onAnalytics) { props.onAnalytics(link.id); return; }
-                            const params=new URLSearchParams({view:'analytics',contentId:props.contentId,linkId:link.id});
-                            if (props.contentKind === 'demo') params.set('analyticsKind', 'demo');
+                            const params=shareLinkAnalyticsParams({contentId:props.contentId,linkId:link.id,kind:props.contentKind});
                             navigate(`/projects/${props.projectId}?${params}`);
                           }}>View analytics</Button>
                         <Button

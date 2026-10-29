@@ -66,7 +66,7 @@ export function ContentLinkAnalytics(props: ContentLinkAnalyticsCommonProps & { 
   }
   if (view.denied) return <section className="document-link-analytics">
     <h1>Analytics unavailable</h1>
-    <div className="analytics-panel analytics-unavailable"><EmptyStateIllustration kind="permission" /><h2>Analytics aren’t available to this account</h2><p>We can’t show this page or its Link details with your current access.</p><Button onClick={props.onBack}>Back to Project</Button></div>
+    <div className="analytics-panel analytics-unavailable"><EmptyStateIllustration kind="permission" /><h2>Analytics aren’t available to this account</h2><p>We can’t show this page or its Link details with your current access.</p><Button onClick={props.onBack}>{props.backLabel ?? '← Back to Shared Links'}</Button></div>
   </section>;
   const unavailable = view.loading ? 'Loading analytics' : view.error ? 'Temporarily unavailable' : '';
   const metrics = [

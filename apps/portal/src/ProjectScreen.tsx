@@ -18,7 +18,8 @@ import type { ProjectAnalyticsQuery, ProjectDocumentAnalyticsQuery } from "@ossi
 import { ProjectAnalyticsOverview } from "./ProjectAnalyticsOverview";
 import { DemoAnalyticsSummary } from "./DemoAnalyticsSummary";
 import { ProjectSharedLinks } from "./ProjectSharedLinks";
-import { sharedLinksQuery, sharedLinksParams, sharedLinksAnalyticsParams, sharedLinksContentAnalyticsParams, sharedLinksReturnQuery } from "./shared-links-navigation";
+import { sharedLinksQuery, sharedLinksParams, sharedLinksAnalyticsParams, sharedLinksContentAnalyticsParams, sharedLinksReturnQuery,
+  defaultSharedLinksQuery, shareLinkAnalyticsParams, shareLinkAnalyticsReturn, sharedLinksShareParams, sharedLinksShareEntry } from "./shared-links-navigation";
 import { contentAnalyticsQuery, projectAnalyticsQuery, projectAnalyticsParams, contentAnalyticsParams, linkAnalyticsParams } from "./analytics-navigation";
 
 export function ProjectScreen({
@@ -54,6 +55,7 @@ export function ProjectScreen({
     if (view !== "analytics" && view !== "links") {
       for (const key of ["linksQ", "linksKind", "linksStatus", "linksSort", "linksPage", "linksPageSize"]) next.delete(key);
     }
+    if (view !== "links") for (const key of ['shareContentId', 'shareLinkId', 'shareKind', 'linksUnavailable']) next.delete(key);
     if (transfer) next.set("memberAction", "transfer");
     else next.delete("memberAction");
     navigate(`/projects/${id}${next.size ? `?${next}` : ""}`, replace);
@@ -293,12 +295,13 @@ export function ProjectScreen({
       // A route hint selects a fixed receipt validator; it never grants access.
       const LinkAnalytics = isDemo ? DemoLinkAnalytics : DocumentLinkAnalytics;
       const summarySource = source === "summary" || source === "document" || source === "demo";
+      const shareReturn = shareLinkAnalyticsReturn(detailParams);
       return <LinkAnalytics key={`${kind}:${id}:${contentId}:${detailParams.get("linkId")}:${selectedQuery?.from}:${selectedQuery?.to}`}
         projectId={id} contentId={contentId ?? ""} linkId={detailParams.get("linkId") ?? ""}
         initialRange={selectedQuery && { from: selectedQuery.from, to: selectedQuery.to }}
-        backLabel={source === "links" && linksReturn ? "← Back to Shared Links" : source === "project" ? "← Back to Project analytics" : summarySource ? `← Back to ${isDemo ? "Demo" : "Document"} analytics` : undefined}
-        onBack={() => source === "links" && linksReturn ? go(sharedLinksParams(linksReturn)) : source === "project" ? overviewRoute(selectedProjectQuery) : summarySource ? summaryRoute(selectedQuery) : detailRoute(isDemo ? "demos" : "documents")}
-        onAccessLost={accessLost} />;
+        backLabel={shareReturn ? "← Back to Sharing Links" : source === "links" && linksReturn ? "← Back to Shared Links" : source === "project" ? "← Back to Project analytics" : summarySource ? `← Back to ${isDemo ? "Demo" : "Document"} analytics` : "← Back to Shared Links"}
+        onBack={() => shareReturn ? go(sharedLinksShareParams(shareReturn)) : source === "links" && linksReturn ? go(sharedLinksParams(linksReturn)) : source === "project" ? overviewRoute(selectedProjectQuery) : summarySource ? summaryRoute(selectedQuery) : go(sharedLinksParams(defaultSharedLinksQuery()))}
+        onAccessLost={shareReturn ? () => { const next = sharedLinksParams(defaultSharedLinksQuery()); next.set('linksUnavailable', '1'); go(next, true); lifecycleAccessLost(); } : accessLost} />;
     }
     if (!contentId) return <ProjectAnalyticsOverview key={id} projectId={id} initialQuery={selectedProjectQuery}
       onBack={() => detailRoute(null)} onContents={() => detailRoute(null)} onAccessLost={accessLost}
@@ -323,13 +326,16 @@ export function ProjectScreen({
   }
   if (sharedLinks) {
     const query = sharedLinksQuery(detailParams);
+    const initialShare = sharedLinksShareEntry(detailParams);
     const go = (params: URLSearchParams, replace = false) => navigate(`/projects/${id}?${params}`, replace);
-    return <ProjectSharedLinks key={id} project={project} query={query}
+    return <ProjectSharedLinks key={`${id}:${initialShare?.kind}:${initialShare?.contentId}:${initialShare?.linkId}`} project={project} query={query}
+      initialShare={initialShare} returnUnavailable={detailParams.get('linksUnavailable') === '1'}
+      onShareReturnClose={unavailable => { const next = sharedLinksParams(query); if (unavailable) next.set('linksUnavailable', '1'); go(next, true); }}
       onQuery={next => go(sharedLinksParams(next), true)} onBack={() => detailRoute(null)}
       onContents={kind => detailRoute(kind === "demo" ? "demos" : "documents")}
       onAccessLost={lifecycleAccessLost}
       onAnalytics={(contentId, kind, linkId) => go(linkId
-        ? sharedLinksAnalyticsParams(contentId, linkId, kind, query)
+        ? initialShare ? shareLinkAnalyticsParams({contentId,linkId,kind}) : sharedLinksAnalyticsParams(contentId, linkId, kind, query)
         : sharedLinksContentAnalyticsParams(contentId, kind, query))} />;
   }
   if (content)

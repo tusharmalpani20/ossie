@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { defaultSharedLinksQuery, sharedLinksQuery, sharedLinksParams,
   sharedLinksAnalyticsParams, sharedLinksReturnQuery } from './shared-links-navigation';
-import { sharedLinksContentAnalyticsParams } from './shared-links-navigation';
+import { sharedLinksContentAnalyticsParams, shareLinkAnalyticsParams, shareLinkAnalyticsReturn, sharedLinksShareParams, sharedLinksShareEntry } from './shared-links-navigation';
 import { linkAnalyticsParams, contentAnalyticsParams } from './analytics-navigation';
 
 const query = { q: 'Safety & %_ check', kind: 'demo' as const, status: 'revoked' as const,
@@ -54,4 +54,34 @@ test('Partial, duplicate or invalid collection hints cannot invent a typed analy
   const params = sharedLinksAnalyticsParams('document-id', 'other-link', 'document', query);
   params.set('returnUrl', 'https://example.invalid/another-project');
   expect(sharedLinksParams(sharedLinksReturnQuery(params)!).has('returnUrl')).toBe(false);
+});
+
+test.each(['document', 'demo'] as const)('Share %s analytics restores its exact Link context over a clean collection', kind => {
+  const context = { contentId: '01M64P4F0FZSZW4ZWQB3F1CF3G', linkId: '01M64PBERC2EEW93EAX307BTP6', kind };
+  const analytics = shareLinkAnalyticsParams(context);
+  expect(analytics.get('analyticsSource')).toBe('share');
+  expect(shareLinkAnalyticsReturn(analytics)).toEqual(context);
+  const back = sharedLinksShareParams(context);
+  expect(sharedLinksQuery(back)).toEqual(defaultSharedLinksQuery());
+  expect(sharedLinksShareEntry(back)).toEqual(context);
+  expect(back.has('analyticsSource')).toBe(false);
+  expect(back.has('contentEdit')).toBe(false);
+});
+
+test('Share restoration refuses missing, duplicate and invalid scope hints', () => {
+  const context = { contentId: '01M64P4F0FZSZW4ZWQB3F1CF3G', linkId: '01M64PBERC2EEW93EAX307BTP6', kind: 'document' as const };
+  for (const field of ['contentId', 'linkId', 'analyticsKind', 'analyticsSource']) {
+    const missing = shareLinkAnalyticsParams(context); missing.delete(field);
+    expect(shareLinkAnalyticsReturn(missing)).toBeUndefined();
+    const duplicate = shareLinkAnalyticsParams(context); duplicate.append(field, duplicate.get(field)!);
+    expect(shareLinkAnalyticsReturn(duplicate)).toBeUndefined();
+  }
+  const wrongKind = shareLinkAnalyticsParams(context); wrongKind.set('analyticsKind', 'other');
+  expect(shareLinkAnalyticsReturn(wrongKind)).toBeUndefined();
+  const unsafe = shareLinkAnalyticsParams(context); unsafe.set('contentId', 'https://example.invalid/another-project');
+  expect(shareLinkAnalyticsReturn(unsafe)).toBeUndefined();
+  const back = sharedLinksShareParams(context); back.append('shareLinkId', context.linkId);
+  expect(sharedLinksShareEntry(back)).toBeUndefined();
+  const clean = sharedLinksParams(defaultSharedLinksQuery());
+  expect(sharedLinksShareEntry(clean)).toBeUndefined();
 });

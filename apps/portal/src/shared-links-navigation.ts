@@ -52,3 +52,29 @@ export function sharedLinksReturnQuery(params: URLSearchParams): ProjectSharedLi
     || params.getAll('summarySource').length === 1 && params.get('summarySource') === 'links')
     ? readQuery(params) : undefined;
 }
+
+export type ShareLinkEntry = { contentId: string; linkId: string; kind: 'document' | 'demo' };
+function shareEntry(params: URLSearchParams, content: string, link: string, kind: string): ShareLinkEntry | undefined {
+  if ([content, link, kind].some(key => params.getAll(key).length !== 1)) return undefined;
+  const contentId = params.get(content)!, linkId = params.get(link)!, selectedKind = params.get(kind);
+  const id = /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/;
+  return id.test(contentId) && id.test(linkId) && (selectedKind === 'document' || selectedKind === 'demo')
+    ? { contentId, linkId, kind: selectedKind } : undefined;
+}
+/** A return hint selects a fresh Share review, never an external destination or authority. */
+export function shareLinkAnalyticsParams(entry: ShareLinkEntry): URLSearchParams {
+  return new URLSearchParams({ view: 'analytics', contentId: entry.contentId, linkId: entry.linkId,
+    analyticsKind: entry.kind, analyticsSource: 'share' });
+}
+export function shareLinkAnalyticsReturn(params: URLSearchParams): ShareLinkEntry | undefined {
+  return params.getAll('analyticsSource').length === 1 && params.get('analyticsSource') === 'share'
+    ? shareEntry(params, 'contentId', 'linkId', 'analyticsKind') : undefined;
+}
+export function sharedLinksShareParams(entry: ShareLinkEntry): URLSearchParams {
+  const params = sharedLinksParams(defaultSharedLinksQuery());
+  params.set('shareContentId', entry.contentId); params.set('shareLinkId', entry.linkId); params.set('shareKind', entry.kind);
+  return params;
+}
+export function sharedLinksShareEntry(params: URLSearchParams): ShareLinkEntry | undefined {
+  return shareEntry(params, 'shareContentId', 'shareLinkId', 'shareKind');
+}

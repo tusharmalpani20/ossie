@@ -390,12 +390,12 @@ Acceptance criteria:
 - [ ] From a synthetic Document Share Link, View analytics → Back returns to a Links surface consistent with its label and preserves context; keyboard focus is clear.
 - [ ] From Project Shared Links, Back still returns to that list; test Demo Share and deleted/unavailable contexts at desktop and both tablet widths.
 Implementation:
-- [ ] Change implemented; commit(s) and implementing agent recorded.
-- [ ] Relevant tests/checks completed; commands and results recorded.
+- [x] Change implemented; included in the same commit as this checklist update.
+- [x] Relevant checks completed; scoped results recorded below.
 Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
-Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+Implementation notes: Share-origin analytics uses validated internal IDs to reopen a fresh Share review for the same Link over Shared Links; unavailable context gets a generic collection fallback. Collection-origin query and Project/summary access-loss behavior remain. GPT-6.1 Sol implementation reviewed by coordinator. `bun run check` passed (Vite size warnings); navigation/analytics suites passed (25 tests, 235 assertions). Task-owned browser checks covered 18 Owner/Member Document/Demo origin and viewport cases, exact collection query return, six actual deletion/fallback/restoration cases, malformed/foreign hints, unsaved metadata guard and removed Project membership privacy. Temporary evidence: `/tmp/task026-evidence/`; Link secrets must not be published. Synthetic Links revoked, sessions signed out, browser/server stopped and isolated schema/media removed. Collection browser coverage used page 1/size 50; other pagination is unit-tested. Live Doop, other themes and actual assistive technology remain unverified; independent re-audit remains outstanding. Status: OPEN (implemented; NOT RETESTED).
 
 ### TASK-027 — Name applicable actions in Demo navigation guidance
 Priority/severity: Low. Findings/evidence: UX-027, B-EV-243–246. Affected surfaces: Demo publication review missing CTA Screen destination, and the Finish-path repair panel (A-DFR-E001–E014). For the missing CTA use “This CTA’s destination Screen no longer exists.” and “Fix CTA destination”; retain Guide wording for actual Guides. For the sampled CTA-only unreachable-Finish panel use “No Finish can be reached from the Demo start. Add or change a Guide or CTA to reach Finish.” and “The Draft is retained. Add or move Screens, or change a Guide or CTA destination, to repair its navigation.”

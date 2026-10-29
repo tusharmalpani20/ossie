@@ -7,12 +7,16 @@ import { DocumentShareDialog } from './DocumentShareDialog';
 import { DemoShareDialog } from './DemoShareDialog';
 import type { VerifiedLinkDuplicateTarget } from './link-duplicate-target';
 import type { Project } from './projects-api';
+import type { ShareLinkEntry } from './shared-links-navigation';
 
 type Props = {
   project: Project; query: ProjectSharedLinksQuery;
   onQuery(query: ProjectSharedLinksQuery): void; onBack(): void;
   onContents(kind: 'document' | 'demo'): void; onAccessLost(): void;
   onAnalytics(contentId: string, kind: 'document' | 'demo', linkId?: string): void;
+  initialShare?: ShareLinkEntry;
+  onShareReturnClose?(unavailable: boolean): void;
+  returnUnavailable?: boolean;
 };
 type ShareEntry = { contentId: string; kind: 'document' | 'demo'; linkId: string }
   | { contentId: string; kind: 'document' | 'demo'; target: VerifiedLinkDuplicateTarget };
@@ -23,7 +27,7 @@ export function ProjectSharedLinks(props: Props) {
   const [view, setView] = useState<CollectionView>({ query: props.query, data: null, loading: true, verified: false, denied: false, error: '' });
   const [online, setOnline] = useState(() => navigator.onLine);
   const network = useRef(online); network.current = online;
-  const [entry, setEntry] = useState<ShareEntry | null>(null), [shareOpen, setShareOpen] = useState(false), [pickerOpen, setPickerOpen] = useState(false);
+  const [entry, setEntry] = useState<ShareEntry | null>(props.initialShare ?? null), [shareOpen, setShareOpen] = useState(!!props.initialShare), [pickerOpen, setPickerOpen] = useState(false);
   const [busy, setBusy] = useState(false), busyRef = useRef(false);
   const pickerRef = useRef(pickerOpen); pickerRef.current = pickerOpen;
   const invoker = useRef<HTMLElement | null>(null);
@@ -31,6 +35,7 @@ export function ProjectSharedLinks(props: Props) {
   const currentView = JSON.stringify(view.query) === queryKey ? view
     : { query: props.query, data: null, loading: true, verified: false, denied: view.denied, error: '' };
   useEffect(() => {
+    if (!props.initialShare) document.getElementById('project-shared-links-heading')?.focus();
     let alive = true;
     const current = new ProjectSharedLinksController(props.project.id,
       () => { if (alive) setView({ ...current.view }); },
@@ -48,7 +53,7 @@ export function ProjectSharedLinks(props: Props) {
     return () => { window.removeEventListener('online', update); window.removeEventListener('offline', update); };
   }, []);
   function refresh() { if (!busyRef.current) void controller.current?.load(latest.current.query); }
-  function closeShare() { if (!busyRef.current) { setShareOpen(false); refresh(); } }
+  function closeShare() { if (!busyRef.current) { setShareOpen(false); refresh(); if (props.initialShare) props.onShareReturnClose?.(false); } }
   function details(item: ProjectSharedLinkItem, target: HTMLElement) {
     if (busyRef.current || !currentView.verified || currentView.loading || currentView.data?.projectId !== props.project.id) return;
     invoker.current = target;
@@ -64,12 +69,13 @@ export function ProjectSharedLinks(props: Props) {
   const shared = entry && {
     projectId: props.project.id, contentId: entry.contentId, open: shareOpen,
     initialLinkId: 'linkId' in entry ? entry.linkId : undefined,
-    onClose: closeShare, onAccessLost: () => { setShareOpen(false); setEntry(null); refresh(); },
+    onClose: closeShare, onAccessLost: () => { setShareOpen(false); setEntry(null); refresh(); if (props.initialShare) props.onShareReturnClose?.(true); },
     onBusyChange: (value: boolean) => { busyRef.current = value; setBusy(value); },
     finalFocus: () => invoker.current?.isConnected ? invoker.current : document.getElementById('project-shared-links-heading'),
     onAnalytics: (linkId?: string) => props.onAnalytics(entry.contentId, entry.kind, linkId),
   };
   return <>
+    {props.returnUnavailable && <p role="status" className="shared-links-notice">That Link or its content is unavailable. Browse the Shared Links you can access.</p>}
     <ProjectSharedLinksView projectId={props.project.id} projectName={props.project.name} view={currentView} online={online} busy={busy}
       onQuery={query => { if (!busyRef.current) props.onQuery(query); }} onRefresh={refresh}
       onBack={() => { if (!busyRef.current) props.onBack(); }} onContents={kind => { if (!busyRef.current) props.onContents(kind); }}
