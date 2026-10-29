@@ -50,3 +50,4 @@ Only VERIFIED closes a task. PARTIAL, FAILED, BLOCKED and NOT RETESTED remain op
 | TASK-040 | UX-040 | pending | not yet tested | not yet tested | — | — | NOT RETESTED | Implement, then independently verify |
 | TASK-041 | UX-041 | pending | not yet tested | not yet tested | — | — | NOT RETESTED | Implement, then independently verify |
 | TASK-042 | UX-042 | pending | not yet tested | not yet tested | — | — | NOT RETESTED | Implement, then independently verify |
+| TASK-043 | UX-043 | pending | not yet tested | not yet tested | — | — | NOT RETESTED | Implement, then independently verify |

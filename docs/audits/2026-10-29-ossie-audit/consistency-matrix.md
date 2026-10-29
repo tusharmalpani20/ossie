@@ -66,3 +66,5 @@
 - **UX-033 zoom sibling:** At a 1024×768 emulated output and verified 200% browser zoom, the Demo review heading and persistent footer are visible while the issue starts below the scroll region; Tab brings its action into view (A-ZA-E007/A-ZA-E009). Reflow short dialogs to keep actionable context visible while preserving all actions and focus behavior.
 
 - **UX-033 validation sibling:** At a 1024×768 emulated output and native 200% browser zoom, Create Project validation focused the name field while its visible label was above the dialog viewport in two sessions; its inline error still named the field (A-ZPV-E001–E027). Preserve visible label/error context when scrolling focused invalid fields, without changing focus or accessible associations.
+
+- **UX-043:** Matched reviewed Document preview trials sampled different next-Tab starting points after direct success versus failure/Retry (A-PFC-E001–E047). Choose a consistent reader-ready focus target without stealing user-moved focus, while preserving Escape return and access guards; actual screen-reader speech remains unverified.

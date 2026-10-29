@@ -136,7 +136,6 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ## Investigation queue (not implementation instructions)
 
-- Private preview error focus: one settled portrait keyboard sample reported BODY after a simulated appearance-read failure, then Tab reached Retry; pending and ready samples reported a dialog DIV (A-PRA-E010–E020). Compare equivalent successful and error entry paths, timing, keyboard and actual assistive-technology announcements before deciding whether focus needs a change; no focus trap is established.
 - Project search destination focus: four tablet keyboard runs reached a saved Document, but at the 700 ms sample focus was back on Search this project rather than the destination heading (A-TSK-E001–E013). An earlier exploratory sample briefly observed the heading. Compare normal navigation and dialog-close focus timing, keyboard and actual screen-reader announcements before deciding whether destination focus needs a change; do not infer a focus trap or force focus solely from this sample.
 - Projects pagination loading: the earlier E-039 mismatch interpretation was incorrect; the screenshot shows ready page 1 and 1–100. Two controlled page-2 → page-1 response holds at 100/page retained a coherent last-confirmed page-2 row/range and explicit updating status before showing page 1 (E-439–E-443). This does not cover other timings, filters, errors or screen-reader announcements. See LOAD-002; no defect or implementation task is established by this sample.
 
@@ -614,6 +613,21 @@ Acceptance criteria:
 - [ ] With a single empty Chapter and zero Screens, the review shows the first-Chapter issue and Review first Chapter, omits the dependent Finish-path issue, and does not offer publication.
 - [ ] With a real starting Screen, a missing or unreachable Finish remains a blocking issue with a working Review Finish navigation action; a reachable Finish clears only the corresponding issue. Independently broken destinations remain visible and blocking as appropriate.
 - [ ] Verify issue navigation, saved Draft state, desktop and both tablet widths, keyboard focus, screen-reader announcements, permission boundaries and failed/stale review states.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+### TASK-043 — Make private preview ready focus consistent after Retry
+Priority/severity: Low. Findings/evidence: UX-043, A-PFC-E001–E047. Affected surface: private reviewed Document preview after appearance-read recovery and direct successful load. User problem and requested change: matched ready paths place the next Tab at different locations. Choose a consistent meaningful reader heading or landmark as the reader-ready focus target when the user has not already moved focus; do not override deliberate user focus.
+Dependencies/decisions: retain named error and Retry, authorization and stale-review guards, accessible reader controls and Escape return to the review context. This is a focus-consistency judgment, not a confirmed trap or screen-reader failure.
+Acceptance criteria:
+- [ ] From the same reviewed Document, direct load and simulated appearance failure/Retry present a consistent, visible reader-ready focus target; Tab and Shift+Tab follow a predictable sequence.
+- [ ] If a user moves focus while the response is pending, completion does not steal it; Escape returns to an appropriate review context and all reader actions remain keyboard reachable.
+- [ ] Verify slow/fast success, repeated failure/Retry, denied access, desktop and both tablet widths, relevant themes and actual screen-reader announcements with fresh evidence.
 Implementation:
 - [ ] Change implemented; commit(s) and implementing agent recorded.
 - [ ] Relevant tests/checks completed; commands and results recorded.
