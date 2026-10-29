@@ -466,6 +466,8 @@ A portrait-tablet Publication PDF ready capture likewise showed the ready headin
 
 Two tablet stale saved-Draft export reviews similarly placed the disabled Prepare PDF action at the bottom of the scrollable body while the changed-source explanation and recovery action were above the visible region (B-STE-E001–E018). Programmatic scrolling exposed the explanation and recovery; accepting the portrait current Draft and downloading HTML succeeded, with the selected revision's marker in the ZIP. A independently reviewed the screenshots, records and ZIP without UI replay. This is a short-height orientation judgment, not proof of an inaccessible action or failed export; one initial offscreen automation click did not change state and its cause is unknown.
 
+A fresh no-Link synthetic Document independently reproduced the ready-heading/offscreen Download layout at desktop and both tablet widths (B-XSV-E001–E022). Programmatic focus revealed Download in desktop and landscape captures. The original portrait focused capture was identical to ready despite a DOM scroll/focus sample; a separate 500 ms repeat showed Download in view, without establishing the discrepancy’s cause. No Download was activated, and Internal theme was not independently verified.
+
 ## Initial collection-read errors
 
 ### UX-034 — Initial list errors describe an unspecified result
