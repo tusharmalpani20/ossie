@@ -39,3 +39,5 @@ Only VERIFIED closes a task. PARTIAL, FAILED, BLOCKED and NOT RETESTED remain op
 | TASK-029 | UX-029 | pending | not yet tested | not yet tested | — | — | NOT RETESTED | Implement, then independently verify |
 | TASK-030 | UX-030 | pending | not yet tested | not yet tested | — | — | NOT RETESTED | Implement, then independently verify |
 | TASK-031 | UX-031 | pending | not yet tested | not yet tested | — | — | NOT RETESTED | Implement, then independently verify |
+| TASK-032 | UX-032 | pending | not yet tested | not yet tested | — | — | NOT RETESTED | Implement, then independently verify |
+| TASK-033 | UX-033 | pending | not yet tested | not yet tested | — | — | NOT RETESTED | Implement, then independently verify |

@@ -6,7 +6,7 @@
 | Cancel / primary | Profile places Save changes then Cancel; Create Project places Cancel then Create Project | Cancel precedes primary where side by side; preserve focus order | E-008, E-009; desktop screenshots; UX-003 |
 | Entry fields and primary buttons | Signup and sign-in use similar field/button anatomy | Retain pattern | E-001, E-003; screenshot review only |
 | Main collection pagination | Projects shows pagination with rows, hides it at true/filtered zero | Keep main-page pagination and page size at zero; hide it for zero-result popup lists | E-018, E-023, E-024; only Projects tested; UX-007 |
-| Search icon | Document and Demo history icons sit above inputs; Media Library places it inside | Use contained shared input anatomy | B-EV-088, B-EV-089, B-EV-076; UX-010 |
+| Search icon | Document/Demo history and Project image chooser icons sit above inputs; Media Library places it inside | Use contained shared input anatomy | B-EV-088, B-EV-089, B-EV-076; UX-010 |
 | History event row | Both histories repeat some heading/summary pairs | Suppress only equivalent summaries; retain informative details | B-EV-088, B-EV-089; UX-011 |
 | Reader progress | Document progress remains green across all six publication presets | Use semantic themed fill with value text and adequate contrast | E-059–E-064; UX-013, no measured contrast claim |
 | Clear controls in filtered empty | Members shows two Clear filters actions; Projects shows toolbar Clear and centered Clear filters | One clear-all action when effects are equivalent; first verify Projects search-only semantics | E-083, E-023; UX-016; visual judgment |
@@ -29,8 +29,14 @@
 
 - **Coordinate presentation:** Guide X displays `45` while Y entered as `55` returns a clipped long decimal (UX-029). Use a consistent concise representation without sacrificing valid precision or modifying stored geometry.
 
-- **Sequential and roving focus:** Document Contents offers arrow-key row navigation, but reverse Tab also visits a nested Button and parent row for the same label (UX-030). Coordinate sequential and roving focus while retaining arrow keys, activation, focus visibility and dialog return; inspect sibling lists before applying a shared convention.
+- **Sequential and roving focus:** Document Contents reverse Tab and Demo outline/image chooser forward Tab visit a nested Button and parent row for the same label (UX-030). Coordinate sequential and roving focus while retaining arrow keys, activation, focus visibility and dialog return; inspect sibling lists before applying a shared convention.
 
 - **Invitation recovery:** recovered creation repeats the unavailable-link/revoke guidance, while a resolved revoked dialog retains a pending question heading (UX-031, E-424/E-426). Present the instruction once and use a neutral status heading; preserve the reference and authorization behavior.
 
 - **Publication response uncertainty:** the sampled Document dialog presents Check publication status as its only visible action, while the Demo dialog also shows Back to editor and an explanation that the result can be checked later (DESK-E220/DESK-E222). This is a visual comparison, not proof of a focus trap or equivalent persistence rules; inspect dismissal and recovery behavior before deciding whether to standardize it.
+
+- **Receipt-dependent readiness:** Document cover can remain disabled with generic prerequisite copy while saved status is shown and receipt checks are held (UX-032, E-479–E-483). Show the actual pending state when reliably known; preserve guarded writes and distinct failure feedback.
+
+- **UX-032:** In repeated controlled receipt holds, both saved Document and Demo editors show generic disabled-cover guidance alongside “All changes saved”; after release, Choose cover becomes enabled. This is a copy-clarity observation, not proof of failed save or authorization. E-479–E-483; DESK-E226–DESK-E230.
+- **UX-010:** The Project image chooser magnifier is visibly above its field in all six sampled internal themes at both tablet widths (B-THE-001–B-THE-012); selections, contrast and touch were not evaluated in that sweep.
+- **UX-033:** In sampled HTML export ready states, the heading appears above the fixed footer while Download starts below the displayed dialog region; programmatic focus scrolls the action into view (E-485, E-489–E-491). Other formats and widths remain to be checked.

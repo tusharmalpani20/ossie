@@ -136,13 +136,13 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ## Investigation queue (not implementation instructions)
 
-- Investigate Projects pagination intermediate state: E-039 captures page 1 highlighted while the previous page's count/row remain, then E-040 shows the ready result. Timing and sustained behavior are unmeasured. Reproduce with a supported scoped delay and inspect updating/announcement behavior before accepting a finding or prescribing a change. See LOAD-002.
+- Projects pagination loading: the earlier E-039 mismatch interpretation was incorrect; the screenshot shows ready page 1 and 1–100. Two controlled page-2 → page-1 response holds at 100/page retained a coherent last-confirmed page-2 row/range and explicit updating status before showing page 1 (E-439–E-443). This does not cover other timings, filters, errors or screen-reader announcements. See LOAD-002; no defect or implementation task is established by this sample.
 
-### TASK-010 — Align history search icons with their inputs
-Priority/severity: Low. Findings/evidence: UX-010, B-EV-088, B-EV-089, B-EV-076. Affected surfaces: Document and Demo history; Media Library supplies the contained-icon convention. User problem and requested change: magnifier floats above history search field; use one shared contained alignment.
+### TASK-010 — Align history and image chooser search icons
+Priority/severity: Low. Findings/evidence: UX-010, B-EV-088, B-EV-089, B-EV-076. Affected surfaces: Document and Demo history and Project image chooser; Media Library supplies the contained-icon convention. User problem and requested change: magnifier floats above history search field; use one shared contained alignment.
 Dependencies/decisions: inspect shared input styles and both consumers.
 Acceptance criteria:
-- [ ] In both histories, icon is contained and aligned with the text field at desktop and both tablet sizes, including focus and long query.
+- [ ] In both histories and the Project image chooser, the icon is contained and aligned with the text field at desktop and both tablet sizes, including focus and long query.
 - [ ] Search, empty/error/loading states, accessible label and keyboard interaction work across relevant themes; authorization remains unchanged.
 Implementation:
 - [ ] Change implemented; commit(s) and implementing agent recorded.
@@ -430,11 +430,12 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 On a 768×1024 host with a 752×423 CSS 16:9 iframe, the final-Step notice and footer initially left only the Step heading visible. A clicked the Step and pressed Page Down to reveal its body, then Home returned to the top (TAB-A-E050–E057, TAB-A-EMBED). Tool-generated wheel attempts did not visibly move the embedded reader, but delivery across the frame was not verified; do not call this a confirmed wheel or touch defect. Recheck with a physical mouse and touch device, varied host dimensions and long content before deciding whether a change is needed.
 
-### TASK-030 — Avoid duplicate reverse-Tab stops in Draft Contents
-Priority/severity: Low. Findings/evidence: UX-030, E-373–E-376, E-409–E-413, B-TE-064–073 and B-TE-996. Affected surfaces: inline Document Contents, Draft Contents dialog and equivalent roving lists with nested actions. User problem and requested change: reverse Tab focuses both a row's child button and same-label parent list item; coordinate sequential and roving focus so each action has one predictable stop in each direction.
+### TASK-030 — Avoid duplicate Tab stops in editor and image lists
+Priority/severity: Low. Findings/evidence: UX-030, E-373–E-376, E-409–E-413, B-TE-064–073 and B-TE-996. Affected surfaces: inline Document Contents, Draft Contents dialog, Demo outline, Project image chooser and equivalent roving lists with nested actions. User problem and requested change: reverse Tab focuses both a row's child button and same-label parent list item; coordinate sequential and roving focus so each action has one predictable stop in each direction.
 Dependencies/decisions: preserve row arrow-key navigation and Enter activation, accessible names, visible focus, dialog containment and return; review equivalent shared list consumers before changing a shared primitive.
 Acceptance criteria:
 - [ ] On a one-Step and a multi-Section/Step Document, forward and reverse Tab each reach each intended Contents action once per cycle, on both desktop widths and both tablet widths.
+- [ ] On Demo outline and Project image chooser, forward and reverse Tab each reach intended actions once; image selection and cancellation remain correct at both tablet widths and desktop.
 - [ ] Up/Down and Home/End move among rows and Enter opens the intended item; focus is visible, remains in the open dialog, and returns to Open Contents after Escape.
 - [ ] Check a screen reader for intelligible names and position, and inspect equivalent picker/list consumers in relevant themes for navigation regressions; preserve permission behavior.
 Implementation:
@@ -452,6 +453,35 @@ Acceptance criteria:
 - [ ] Recovered Ready creation presents the reference, role, expiry and replacement instruction once, with no retrievable URL; pending and error states remain accurate.
 - [ ] A resolved revocation check has a status-oriented heading and accurate current status; Ready, revoked, expired and used outcomes remain distinguishable and correctly targeted.
 - [ ] Check keyboard and focus behavior, access boundaries and relevant themes on desktop and both tablet widths.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+### TASK-032 — Explain pending Draft control readiness
+Priority/severity: Low. Findings/evidence: UX-032, E-479–E-483 and DESK-E226–DESK-E230. Affected surfaces: Document and Demo Draft cover and equivalent icon/metadata controls where the same readiness logic applies. User problem and requested change: during a held receipt check the Draft says All changes saved while the disabled cover action lists several possible prerequisites without identifying the active pending state. When the pending check is reliably distinguishable, use “Checking whether cover changes are available.”; preserve accurate separate feedback for connection, unsaved, conflict, failed or denied states.
+Dependencies/decisions: do not weaken permission checks, infer an unconfirmed reason, expose sensitive details, or promise eventual availability. Preserve disabled control behavior and other actions.
+Acceptance criteria:
+- [ ] A known pending readiness check has a truthful, concise explanation; a completed check enables appropriate controls only when all actual prerequisites are satisfied.
+- [ ] Disconnected, unsaved, pending other action, failed and denied cases have accurate distinct feedback, including combined blockers, without implying authorization success.
+- [ ] Check keyboard and screen-reader announcement and focus, relevant themes and both tablet widths; exercise Document and Demo cover, icon and metadata separately where they share the readiness condition.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+### TASK-033 — Keep the prepared export action visible
+Priority/severity: Low. Findings/evidence: UX-033, E-485 and E-489–E-491. Affected surface: Document HTML Export ready panel, with related pending and other-format states to inspect. User problem and requested change: a ready heading appears while the Download action starts below the visible dialog body and fixed footer. Keep the ready status and next action visible together when preparation finishes.
+Dependencies/decisions: preserve access to settings, avoid unexpected focus movement and preserve truthful preparation and authorization behavior. Do not claim a broken export or infer a universal scroll failure.
+Acceptance criteria:
+- [ ] Ready status and Download are visible together at desktop and both tablet widths, without unexpected focus changes; full settings remain reachable.
+- [ ] Check pending status and Cancel, HTML/PDF/Markdown, short and long content, pointer/keyboard scrolling and screen-reader behavior.
 Implementation:
 - [ ] Change implemented; commit(s) and implementing agent recorded.
 - [ ] Relevant tests/checks completed; commands and results recorded.
