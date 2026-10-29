@@ -72,3 +72,5 @@
 - **UX-002 Shared Links sibling:** All six sampled Internal themes truncated “Documents & Demos” at landscape tablet width in populated and no-match states; Quiet Current also truncated status and sort values. The sampled portrait controls showed them in full (B-TSL-E001–E031). Preserve full selected values without relying on the results summary or open menus.
 
 - **UX-044:** The Analytics date inputs show clipped or low-prominence picker glyphs in the scoped theme captures (B-TAE-E001–E030). Address spacing and theme-aware styling in the shared control while preserving date and picker behavior; contrast and interaction remain unmeasured.
+
+- **UX-045:** An initial pending collaboration connection uses the same loss/unconfirmed-change warning as a later interrupted session (B-THC-E001–E013). Distinguish first connection, initial failure and established-connection loss while retaining guarded operations and truthful local-change feedback.

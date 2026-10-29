@@ -478,7 +478,7 @@ Independent re-audit:
 Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
 
 ### TASK-033 — Keep primary dialog content and actions visible
-Priority/severity: Low. Findings/evidence: UX-033, E-485 and E-489–E-491. Affected surfaces: Document HTML Export ready panel, Demo publication review and Create Project and Document metadata validation at short effective heights/200% zoom (A-ZA-E007, A-ZA-E009, A-ZA-E016–E021; A-ZPV-E001–E027; A-ZMD-E001–E028). A ready heading appears while Download starts below the visible dialog body; keep the ready status and next action visible together. In the sampled zoomed review, the issue starts below a persistent footer; reflow or compact the footer so issue context and a corrective action are visible where space permits, retaining access to every action. After invalid Create Project or Document metadata submission, keep the focused field label and its error visible together where space permits, preserving correct focus and associations.
+Priority/severity: Low. Findings/evidence: UX-033, E-485 and E-489–E-491. Affected surfaces: Document HTML Export ready panel, Demo publication review and Create Project and Document metadata validation at short effective heights/200% zoom (A-ZA-E007, A-ZA-E009, A-ZA-E016–E021; A-ZPV-E001–E027; A-ZMD-E001–E028; A-ZKM-E001–E022). A ready heading appears while Download starts below the visible dialog body; keep the ready status and next action visible together. In the sampled zoomed review, the issue starts below a persistent footer; reflow or compact the footer so issue context and a corrective action are visible where space permits, retaining access to every action. After invalid Create Project or Document metadata submission, keep the focused field label and its error visible together where space permits, preserving correct focus and associations.
 Dependencies/decisions: preserve access to settings, avoid unexpected focus movement and preserve truthful preparation and authorization behavior. Do not claim a broken export or infer a universal scroll failure.
 Acceptance criteria:
 - [ ] Ready status and Download are visible together at desktop and both tablet widths, without unexpected focus changes; full settings remain reachable.
@@ -643,6 +643,21 @@ Acceptance criteria:
 - [ ] Both date-picker glyphs are visible without clipping and distinguishable in all six Internal themes at 1024×768 and 768×1024 and relevant desktop and zoom sizes.
 - [ ] Confirm date typing, picker, keyboard and screen-reader behavior and UTC filter semantics; check supported browsers and measured contrast against applicable requirements.
 - [ ] Verify populated, zero-view, loading and failure states with fresh evidence.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+### TASK-045 — Describe initial collaboration connection accurately
+Priority/severity: Low. Findings/evidence: UX-045, B-THC-E001–E013 and E-547–E549; LOAD-C-009. Affected surface: Demo editor initial collaboration waiting and failure feedback. User problem and requested change: a first pending connection is described as lost, with unsaved-change wording despite no edit. While initially pending use “Connecting to the shared Draft…”; for a failed initial attempt use “Couldn't connect to the shared Draft. Check your connection and try again.” with a named Retry.
+Dependencies/decisions: retain the existing guarded Preview/Publish behavior and loading affordance until authorization and synchronization are confirmed; preserve truthful connection-loss and unconfirmed-local-change messages for applicable later states. Do not invent a fixed minimum loading delay or change access policy.
+Acceptance criteria:
+- [ ] With the first collaboration handshake held, the editor describes connecting and does not claim a prior loss or changes; guarded actions remain unavailable until ready.
+- [ ] On initial failure, a named error and Retry are available; recovery reaches a confirmed editor without discarding local work. For a loss after an established connection, preserve accurate loss and unconfirmed-change feedback where applicable.
+- [ ] Verify fast and held startup, repeated failure/Retry, established-connection loss with and without edits, desktop and both tablet widths, keyboard, screen-reader announcements and relevant themes.
 Implementation:
 - [ ] Change implemented; commit(s) and implementing agent recorded.
 - [ ] Relevant tests/checks completed; commands and results recorded.
