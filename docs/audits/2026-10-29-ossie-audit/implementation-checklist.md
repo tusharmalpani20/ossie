@@ -26,12 +26,12 @@ Acceptance criteria:
 - [ ] Admin sees complete selected “Recently updated”, “Name”, “Active Projects” and “Shared with me” values in empty and populated overview and Projects library, “Documents & Demos”, “All statuses” and “Newest first” in populated and no-match Shared Links (B-TSL-E003–E031; populated captures E001/E002/E005/E006/E009/E010/E013/E014/E017/E018/E021/E022 restricted after slug detection), and “Recently added” in populated and no-match Media Library states across all six Internal themes, at desktop and both tablet widths, without blocking search or horizontal overflow.
 - [ ] Keyboard operation and focus remain usable; relevant themes and error/loading states retain legible controls. Permission behavior is unchanged.
 Implementation:
-- [ ] Change implemented; commit(s) and implementing agent recorded.
-- [ ] Relevant tests/checks completed; commands and results recorded.
+- [x] Change implemented; included in the same commit as this checklist update.
+- [x] Relevant checks completed; scoped results recorded below.
 Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
-Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+Implementation notes: one shared wrapping toolbar style allocates selected values sufficient width across Projects/Overview, Shared Links, Media and Document/Demo libraries; the Select primitive and permissions remain unchanged. GPT-6.1 Sol implementation reviewed by coordinator. `bun run check` passed (Vite size warnings); Shared Links suites passed (10 tests, 118 assertions). Corrected task-owned browser matrix passed 324 measurements across 18 populated/empty/no-match states, six non-persisted theme previews and 1440×1000, 1024×768 and 768×1024; 48 keyboard and 24 controlled loading/failure checks passed in their sampled states. An initial 200px width failed the Links measurement and was increased; initial misidentified Overview samples were excluded and replaced by actual Overview observations. Temporary evidence: `/tmp/task002-evidence/`; Link-bearing screenshots are masked. No fixtures created; session signed out and server/browser stopped. Live Doop, physical touch, actual screen-reader output, native 200% zoom and real permission-change flows remain unverified; independent re-audit remains outstanding. Status: OPEN (implemented; NOT RETESTED).
 
 ### TASK-003 — Align profile action order with the shared form convention
 Priority/severity: Low. Findings/evidence: UX-003, E-008, E-009. Affected surfaces: profile account details and comparable side-by-side forms. User problem and requested change: profile places Save before Cancel while Create Project uses the reverse. Place Cancel before the primary action, preserving keyboard order and responsive behavior.

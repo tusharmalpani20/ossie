@@ -23,9 +23,6 @@
   font-weight: 700;
 }
 .content-filters {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(180px, 220px);
-  gap: 16px;
   margin-bottom: 16px;
 }
 .content-filters > div,
@@ -256,9 +253,6 @@
   color: var(--muted-ink);
 }
 @media (max-width: 700px) {
-  .content-filters {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .content-filter-summary {
     align-items: start;
     flex-direction: column;

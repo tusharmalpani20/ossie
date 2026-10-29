@@ -9,6 +9,7 @@
 @import "@fontsource-variable/newsreader/wght.css";
 @import "@fontsource-variable/work-sans/wght.css";
 @import "./themes.css";
+@import "./collection-toolbar.css";
 @import "tailwindcss";
 
 @source "../../../../apps/portal/src";

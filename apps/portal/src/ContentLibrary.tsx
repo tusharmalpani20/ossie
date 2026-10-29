@@ -448,7 +448,7 @@ export function ContentLibrary({
       )}
       <div className="workspace-card content-collection" aria-busy={loading}>
           <form
-            className="content-filters"
+            className="content-filters collection-toolbar"
             onSubmit={(event) => {
               event.preventDefault();
               update({ [`${prefix}Q`]: draft, [`${prefix}Page`]: 1 });

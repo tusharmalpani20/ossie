@@ -36,12 +36,6 @@
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
-.media-controls {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  align-items: end;
-}
 .media-controls label {
   display: block;
   font-size: 13px;
@@ -230,12 +224,6 @@
   font-size: 13px;
 }
 @media (max-width: 640px) {
-  .media-controls {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .media-controls > :first-child {
-    grid-column: 1/-1;
-  }
   .media-card {
     grid-template-columns: 84px minmax(0, 1fr);
     gap: 12px;

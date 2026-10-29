@@ -344,7 +344,7 @@ export function MediaLibrary({
         </p>
       )}
       <div className="workspace-card media-collection" aria-busy={loading}>
-        <div className="media-controls">
+        <div className="media-controls collection-toolbar">
           <div>
             <label htmlFor="media-search">Search media</label>
             <div className="media-search">

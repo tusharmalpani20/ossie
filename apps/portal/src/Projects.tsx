@@ -204,7 +204,7 @@ export function ProjectsLibrary({
       ) : (
         <div className="collection-card">
           <form
-            className="project-search-controls"
+            className="project-search-controls collection-toolbar"
             onSubmit={(e) => {
               e.preventDefault();
               update({ q: search, page: "1" });

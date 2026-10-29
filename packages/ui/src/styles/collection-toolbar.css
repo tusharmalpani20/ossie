@@ -1,0 +1,17 @@
+/* Collection fields wrap before their selected values become unreadable. Keep
+ * the Select's general truncation behavior for genuinely unbounded labels. */
+.collection-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+  min-width: 0;
+}
+.collection-toolbar > :has([data-slot="select-trigger"]) {
+  flex: 1 1 15rem;
+  min-width: min(100%, 15rem);
+}
+.collection-toolbar > :first-child:has(input) {
+  flex: 2 1 16rem;
+  min-width: min(100%, 16rem);
+}
