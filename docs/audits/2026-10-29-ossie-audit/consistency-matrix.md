@@ -62,3 +62,5 @@
 - **UX-014/UX-016 Members sibling:** Search-only no-match at portrait shows a role-filter suggestion while Any role is selected and two “Clear filters” buttons in all six Internal presets (B-OTM-E001–E030). Describe active criteria accurately and retain one tested reset; landscape full simultaneous visibility and the reset actions were not established in this sweep.
 
 - **UX-027 Finish sibling:** A CTA-only self-Chapter loop showed Guide-only Finish-repair guidance, while changing the CTA to Finish produced a ready fresh review (A-DFR-E001–E014). Name applicable Guide or CTA actions without weakening stale-review or publication validation.
+
+- **UX-033 zoom sibling:** At a 1024×768 emulated output and verified 200% browser zoom, the Demo review heading and persistent footer are visible while the issue starts below the scroll region; Tab brings its action into view (A-ZA-E007/A-ZA-E009). Reflow short dialogs to keep actionable context visible while preserving all actions and focus behavior.

@@ -477,12 +477,12 @@ Independent re-audit:
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
 Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
 
-### TASK-033 — Keep the prepared export action visible
-Priority/severity: Low. Findings/evidence: UX-033, E-485 and E-489–E-491. Affected surface: Document HTML Export ready panel, with related pending and other-format states to inspect. User problem and requested change: a ready heading appears while the Download action starts below the visible dialog body and fixed footer. Keep the ready status and next action visible together when preparation finishes.
+### TASK-033 — Keep primary dialog content and actions visible
+Priority/severity: Low. Findings/evidence: UX-033, E-485 and E-489–E-491. Affected surfaces: Document HTML Export ready panel and Demo publication review at short effective heights/200% zoom (A-ZA-E007, A-ZA-E009, A-ZA-E016–E021). A ready heading appears while Download starts below the visible dialog body; keep the ready status and next action visible together. In the sampled zoomed review, the issue starts below a persistent footer; reflow or compact the footer so issue context and a corrective action are visible where space permits, retaining access to every action.
 Dependencies/decisions: preserve access to settings, avoid unexpected focus movement and preserve truthful preparation and authorization behavior. Do not claim a broken export or infer a universal scroll failure.
 Acceptance criteria:
 - [ ] Ready status and Download are visible together at desktop and both tablet widths, without unexpected focus changes; full settings remain reachable.
-- [ ] Check pending status and Cancel, HTML/PDF/Markdown, short and long content, pointer/keyboard scrolling and screen-reader behavior.
+- [ ] At 200% browser zoom and short effective heights, the Demo review shows actionable issue context without hiding footer actions; keyboard focus and scrolling still reach every action. Check pending status and Cancel, HTML/PDF/Markdown, short and long content, pointer/keyboard scrolling and screen-reader behavior.
 Implementation:
 - [ ] Change implemented; commit(s) and implementing agent recorded.
 - [ ] Relevant tests/checks completed; commands and results recorded.
