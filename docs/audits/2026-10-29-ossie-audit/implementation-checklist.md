@@ -504,11 +504,11 @@ Independent re-audit:
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
 Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
 
-### TASK-035 — Orient the reviewed Document preview while appearance loads
-Priority/severity: Low. Findings/evidence: UX-035, LOAD-C-010, E-497–E-501. Affected surface: private reviewed Document Draft preview waiting on current publication appearance. User problem and requested change: the reader is otherwise blank beneath a truthful loading line. Preserve the status and Back control; show neutral decorative placeholders for title/summary, mode controls, Contents rail and main reader card, with a stacked narrow layout.
+### TASK-035 — Orient saved and reviewed views during loading
+Priority/severity: Low. Findings/evidence: UX-035, LOAD-C-010, E-497–E-501. Affected surfaces: private reviewed Document Draft preview waiting on current publication appearance and the separate saved Demo inspection view (B-DCE-001–B-DCE-003). User problem and requested change: the reader is otherwise blank beneath a truthful loading line. Preserve the status and Back control; show neutral decorative placeholders for title/summary, mode controls, Contents rail and main reader card, with a stacked narrow layout. For the saved Demo view, use neutral title/action and content-area placeholders appropriate to that separate layout.
 Dependencies/decisions: never show invented or unauthorized content, interactive fake controls, forced focus, misleading success or a fixed minimum delay; use existing semantic tokens and reduced-motion behavior.
 Acceptance criteria:
-- [ ] Controlled pending state has the named status, `aria-busy`, available Back and appropriate neutral placeholders at desktop and both tablet widths; placeholders are hidden from assistive technology.
+- [ ] Both controlled pending states have truthful named status and appropriate neutral placeholders at desktop and both tablet widths; retain `aria-busy` and Back where already present, and hide decorative placeholders from assistive technology.
 - [ ] Ready, empty, denied and failure/Retry transitions preserve correct access and focus; test fast responses, themes, reduced motion and actual screen-reader announcement.
 Implementation:
 - [ ] Change implemented; commit(s) and implementing agent recorded.
@@ -519,11 +519,25 @@ Independent re-audit:
 Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
 
 ### TASK-036 — Provide recovery for an unavailable thumbnail
-Priority/severity: Low. Findings/evidence: UX-036, LOAD-C-014, DESK-E237–DESK-E239. Affected surface: Media Library asset thumbnail; inspect picker/detail siblings. User problem and requested change: “Preview unavailable” gives no visible way to recover; provide an accessible “Retry preview” action when safe, or explicit reload guidance if in-place retry is unavailable.
+Priority/severity: Low. Findings/evidence: UX-036, LOAD-C-014, DESK-E237–DESK-E242. Affected surface: Media Library asset thumbnail; inspect picker/detail siblings. User problem and requested change: “Preview unavailable” gives no visible way to recover; provide an accessible “Retry preview” action when safe, or explicit reload guidance if in-place retry is unavailable.
 Dependencies/decisions: preserve asset metadata, media permissions and the distinction between preview failure and lost original; avoid nested controls and unbounded automatic retry.
 Acceptance criteria:
 - [ ] A transient failed thumbnail exposes a clear keyboard-accessible recovery path and restores the preview after the response succeeds; repeated failure remains understandable.
 - [ ] Verify denied access, multiple assets, focus and screen-reader announcement, picker/detail siblings, desktop and both tablet widths; do not imply asset deletion.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+### TASK-037 — Tailor empty saved Draft guidance to the content type
+Priority/severity: Low. Findings/evidence: UX-037, B-DCE-002, B-ECE-001–B-ECE-003. Affected surfaces: saved empty Demo and Document inspection views. User problem and requested change: the Demo receives Document Text block advice and both kinds mention Section and Chapter. For one empty Chapter use “1 empty Chapter saved. Open Edit Demo to add a Screen.” For one empty Section use “1 empty Section saved. Open Edit Document to add a Step or Text block.”
+Dependencies/decisions: preserve the correct saved-state meaning, authorization, Edit action and existing content; use correct dynamic singular/plural counts.
+Acceptance criteria:
+- [ ] Empty saved Demo uses Chapter/Screen guidance and empty saved Document uses Section/Step or Text guidance; neither shows the other content kind's terms.
+- [ ] Verify zero, one and multiple empty containers, permitted actions, desktop and both tablet widths, and screen-reader reading order.
 Implementation:
 - [ ] Change implemented; commit(s) and implementing agent recorded.
 - [ ] Relevant tests/checks completed; commands and results recorded.
