@@ -1,3 +1,4 @@
+import { focusFieldContext } from "@ossie/ui/lib/field-focus";
 import { draftControlReadinessMessage, type DraftControlReadiness } from "./draft-control-readiness";
 import { useEffect, useId, useRef } from "react";
 import { Button } from "@ossie/ui/components/button";
@@ -24,8 +25,10 @@ export function DraftMetadataEditor({ saved, metadata, disabled, focusInitially 
   const generationChanged = !!proposal && proposal.review.generation !== saved.generation;
   const roomChanged = !!proposal && proposal.review.roomIdentity !== saved.roomIdentity;
   const retired = generationChanged || roomChanged;
-  function focusCurrent(element: HTMLInputElement | HTMLTextAreaElement | null) {
-    if (metadata.isCurrentScope() && element?.isConnected && !element.disabled) element.focus();
+  function focusCurrent(element: HTMLInputElement | HTMLTextAreaElement | null, showContext = false) {
+    if (metadata.isCurrentScope() && element?.isConnected && !element.disabled) {
+      if (showContext) focusFieldContext(element); else element.focus();
+    }
   }
   function discard() {
     if (!metadata.isCurrentScope()) return;
@@ -42,7 +45,7 @@ export function DraftMetadataEditor({ saved, metadata, disabled, focusInitially 
       if (!metadata.isCurrentScope()) return;
       const invalid = language.current?.getAttribute("aria-invalid") === "true" ? language.current :
         tags.current?.getAttribute("aria-invalid") === "true" ? tags.current : language.current;
-      focusCurrent(invalid);
+      focusCurrent(invalid, true);
     });
   }}>
     <h2>Document metadata</h2>

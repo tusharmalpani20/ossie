@@ -1,3 +1,4 @@
+import { focusFieldContext } from "@ossie/ui/lib/field-focus";
 import {
   useCallback,
   useEffect,
@@ -549,7 +550,7 @@ export function CreateProject({
         const input = field === "name" ? nameInput.current
           : field === "slug" ? slugInput.current
           : field === "description" ? descriptionInput.current : null;
-        if (input?.isConnected && !input.disabled && !input.readOnly) input.focus();
+        if (input?.isConnected && !input.disabled && !input.readOnly) focusFieldContext(input);
       });
     } finally {
       if (isCurrent()) {

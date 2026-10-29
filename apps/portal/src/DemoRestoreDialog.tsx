@@ -98,6 +98,7 @@ export function DemoRestoreDialog({
         initialFocus={heading}
         finalFocus={finalFocus}
       >
+        <div className="document-restore-body">
         <DialogTitle ref={heading} tabIndex={-1}>
           {title}
         </DialogTitle>
@@ -245,6 +246,7 @@ export function DemoRestoreDialog({
           changes the Working Draft. Existing Publications and shared Links are
           unchanged.
         </p>
+        </div>
         <div className="document-restore-actions">
           {view.phase === "pending" ? (
             <Button disabled>Restore in progress…</Button>

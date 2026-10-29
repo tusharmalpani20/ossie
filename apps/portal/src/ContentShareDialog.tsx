@@ -74,6 +74,7 @@ export type ContentShareDialogProps = ContentShareDialogCommonProps & (
 export function ContentShareDialog(props: ContentShareDialogProps) {
   const contentLabel = props.contentKind === "document" ? "Document" : "Demo";
   const [tab, setTab] = useState("link");
+  const [exportActions, setExportActions] = useState<HTMLDivElement | null>(null);
   const links = props.links;
   const { review, view } = links;
   const duplicateRuntime = useLinkDuplicate({ contentId: props.contentId, projectId: props.projectId,
@@ -783,12 +784,13 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
           </TabsContent>
           {props.contentKind === "document" && <TabsContent value="export" keepMounted>
             {!view.accessDenied && <DocumentExportPanel key={`${props.projectId}:${props.contentId}`} contentId={props.contentId} projectId={props.projectId}
-              publications={documentCandidates} initialPublicationId={exportPublicationId}
+              publications={documentCandidates} initialPublicationId={exportPublicationId} actionContainer={exportActions}
               active={props.open && !rename && !duplicate && tab === "export" && (!props.initialLinkId || !!exportPublicationId)} busy={busy} onAccessLost={props.onAccessLost} />}
           </TabsContent>}
           </Tabs>
         </div>
         <footer className="document-share-footer">
+          <div className="document-export-footer" ref={setExportActions} hidden={tab !== "export" || view.accessDenied} />
           <Button
             variant="neutral"
             disabled={busy}

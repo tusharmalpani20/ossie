@@ -181,3 +181,9 @@
   flex: 1;
 }
 .document-share-default[hidden] { display: none; }
+/* Export status and its next action share the existing non-scrolling footer. */
+.document-share-footer:has(.document-export-footer:not([hidden]):not(:empty)) {
+  max-height: 50dvh;
+  overflow-y: auto;
+  scroll-padding-block: 8px;
+}

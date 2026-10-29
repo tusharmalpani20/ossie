@@ -21,3 +21,13 @@
   }
   .document-editor-inspector-fields { overflow-y: auto; overscroll-behavior: contain; padding: 4px; scroll-padding-block: 16px; }
 }
+/* At short effective heights, preserve room for a field's label and error. */
+@media (max-width: 1049px) and (max-height: 600px) {
+  .document-editor-inspector-sheet[data-slot="dialog-content"] {
+    max-height: calc(100dvh - 8px);
+    padding: 12px;
+    gap: 8px;
+  }
+  .document-editor-inspector-sheet > [data-slot="dialog-description"] { font-size: 13px; line-height: 1.4; }
+  .document-editor-inspector-fields { gap: 12px; scroll-padding-block: 8px; }
+}
