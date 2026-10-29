@@ -21,7 +21,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 Priority/severity: Low. Findings/evidence: UX-002, E-006, E-007, E-010. Affected surfaces: Organization overview Project toolbar, Projects library, Shared Links Content type and Media Library Sort, plus equivalent collection toolbars (B-TMM-E001–E030). User problem and requested change: closed controls truncate selected values; allocate sufficient width and wrap toolbars when needed so the current value remains legible.
 Dependencies/decisions: review sibling toolbar layouts before choosing a shared change.
 Acceptance criteria:
-- [ ] Admin sees complete selected “Recently updated”, “Name”, “Active Projects” and “Shared with me” values in empty and populated overview and Projects library, “Documents & Demos” in Shared Links, and “Recently added” in populated and no-match Media Library states across all six Internal themes, at desktop and both tablet widths, without blocking search or horizontal overflow.
+- [ ] Admin sees complete selected “Recently updated”, “Name”, “Active Projects” and “Shared with me” values in empty and populated overview and Projects library, “Documents & Demos”, “All statuses” and “Newest first” in populated and no-match Shared Links (B-TSL-E001–E031), and “Recently added” in populated and no-match Media Library states across all six Internal themes, at desktop and both tablet widths, without blocking search or horizontal overflow.
 - [ ] Keyboard operation and focus remain usable; relevant themes and error/loading states retain legible controls. Permission behavior is unchanged.
 Implementation:
 - [ ] Change implemented; commit(s) and implementing agent recorded.
@@ -577,7 +577,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 
 ### TASK-040 — Restore and confirm Demo collaboration after reconnect
-Priority/severity: Medium. Findings/evidence: UX-040, E-553–E-559 and contrasting A-OFF-E001–A-OFF-E008/A-OFR-E001–A-OFR-E008/A-GMR-E001–A-GMR-E008/A-GMC-E001–A-GMC-E008. Affected surface: Demo editor after an offline edit and restored connectivity. User problem and requested change: one editor remained sync-unconfirmed after two reconnect attempts even though a saved read contained the synthetic edit; investigate and reliably reconcile connection and saved state without losing local work.
+Priority/severity: Medium. Findings/evidence: UX-040, E-553–E-559 and contrasting A-OFF-E001–A-OFF-E008/A-OFR-E001–A-OFR-E008/A-GMR-E001–A-GMR-E008/A-GMC-E001–A-GMC-E008 and controlled proxy recovery A-PRX-E001–E011. Affected surface: Demo editor after an offline edit and restored connectivity. User problem and requested change: one editor remained sync-unconfirmed after two reconnect attempts even though a saved read contained the synthetic edit; investigate and reliably reconcile connection and saved state without losing local work.
 Dependencies/decisions: preserve current authorization checks, uncertainty messaging, unsaved edits and undo boundaries; do not infer that the sampled marker was lost or assume the cause of A’s successful recovery.
 Acceptance criteria:
 - [ ] Reproduce C’s offline-edit sequence and A’s successful variant with instrumented connection and saved-state observations; reconnect confirms a persisted Draft without requiring an unsafe reload.

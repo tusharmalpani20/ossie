@@ -68,3 +68,5 @@
 - **UX-033 validation sibling:** At a 1024×768 emulated output and native 200% browser zoom, Create Project validation focused the name field while its visible label was above the dialog viewport in two sessions; its inline error still named the field (A-ZPV-E001–E027). Preserve visible label/error context when scrolling focused invalid fields, without changing focus or accessible associations.
 
 - **UX-043:** Matched reviewed Document preview trials sampled different next-Tab starting points after direct success versus failure/Retry (A-PFC-E001–E047). Choose a consistent reader-ready focus target without stealing user-moved focus, while preserving Escape return and access guards; actual screen-reader speech remains unverified.
+
+- **UX-002 Shared Links sibling:** All six sampled Internal themes truncated “Documents & Demos” at landscape tablet width in populated and no-match states; Quiet Current also truncated status and sort values. The sampled portrait controls showed them in full (B-TSL-E001–E031). Preserve full selected values without relying on the results summary or open menus.
