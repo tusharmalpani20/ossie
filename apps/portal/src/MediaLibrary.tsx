@@ -22,6 +22,7 @@ import {
 } from "./navigation";
 import { MediaUploads } from "./MediaUploads";
 import { MediaDetail } from "./MediaDetail";
+import { MediaThumbnailPreview } from "./MediaThumbnailPreview";
 import {
   mediaBytes,
   mediaOrigin,
@@ -604,24 +605,10 @@ function MediaCard({
   onOpen: (button: HTMLButtonElement) => void;
   checkAuthority: () => Promise<boolean>;
 }) {
-  const [failed, setFailed] = useState(false);
   return (
     <article className="media-card">
-      <div className="media-card-preview">
-        {failed ? (
-          <span>Preview unavailable</span>
-        ) : (
-          <img
-            src={`${path}/${asset.id}/thumbnail`}
-            alt=""
-            loading="lazy"
-            onError={() => {
-              setFailed(true);
-              void checkAuthority();
-            }}
-          />
-        )}
-      </div>
+      <MediaThumbnailPreview key={`${path}/${asset.id}`} src={`${path}/${asset.id}/thumbnail`}
+        name={asset.title || asset.filename} disabled={disabled} checkAuthority={checkAuthority} />
       <div>
         <button
           className="project-name"

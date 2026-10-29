@@ -264,10 +264,7 @@ export function ProjectMediaPicker({
                   aria-pressed={selected?.id === asset.id}
                   onClick={() => onChoose(asset)}
                 >
-                  <img
-                    src={`/api/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(asset.id)}/thumbnail`}
-                    alt=""
-                  />
+                  <PickerThumbnail key={asset.id} projectId={projectId} assetId={asset.id} />
                   <span>
                     <strong>{asset.title}</strong>
                     <span>
@@ -308,4 +305,12 @@ export function ProjectMediaPicker({
       )}
     </section>
   );
+}
+
+/** The candidate is already a Button: recovery guidance avoids a nested action. */
+function PickerThumbnail({ projectId, assetId }: { projectId: string; assetId: string }) {
+  const [failed, setFailed] = useState(false);
+  return failed ? <span className="replacement-preview-unavailable">Preview unavailable. Reload this page to retry the preview.</span>
+    : <img src={`/api/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(assetId)}/thumbnail`}
+      alt="" onError={() => setFailed(true)} />;
 }

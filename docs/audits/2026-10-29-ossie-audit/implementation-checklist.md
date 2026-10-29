@@ -537,12 +537,12 @@ Acceptance criteria:
 - [ ] A transient failed thumbnail exposes a clear keyboard-accessible recovery path and restores the preview after the response succeeds; repeated failure remains understandable.
 - [ ] Verify denied access, multiple assets, focus and screen-reader announcement, picker/detail siblings, desktop and both tablet widths; do not imply asset deletion.
 Implementation:
-- [ ] Change implemented; commit(s) and implementing agent recorded.
-- [ ] Relevant tests/checks completed; commands and results recorded.
+- [x] Change implemented; implementing agent: task016; included in the same commit as this record.
+- [x] Relevant tests/checks completed; results recorded below.
 Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
-Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+Implementation notes: Library offers keyboard-accessible manual preview retry with status and retained focus; picker provides reload guidance without nested controls; Detail retains its existing retry. Access checks guard retries; original media and metadata remain unchanged. Implementing agent task016; coordinator reviewed changes. `bun run check` passed (chunk-size warnings); mounted tests passed 5 tests/28 assertions and native media suite passed 16 tests/248 assertions. Browser checks covered repeated and recovered failures, two assets, keyboard focus, Detail and picker, deleted assets, denied Member access, and 1280/1024/768/390 widths. Temporary local evidence: `/tmp/task036-evidence/`, `/tmp/task036-mounted-final.log`, `/tmp/task036-check-final.log`. Final failed-refresh-after-success correction and delayed-response cases were tested mounted only. Actual screen-reader speech, tablet keyboard sweep and live Doop comparison remain unverified. Independent re-audit remains outstanding. Status: OPEN (implemented; NOT RETESTED).
 
 ### TASK-037 — Tailor empty saved Draft guidance to the content type
 Priority/severity: Low. Findings/evidence: UX-037, B-DCE-002, B-ECE-001–B-ECE-003. Affected surfaces: saved empty Demo and Document inspection views. User problem and requested change: the Demo receives Document Text block advice and both kinds mention Section and Chapter. For one empty Chapter use “1 empty Chapter saved. Open Edit Demo to add a Screen.” For one empty Section use “1 empty Section saved. Open Edit Document to add a Step or Text block.”

@@ -116,3 +116,6 @@
     bottom: -16px;
   }
 }
+
+.replacement-media-row > .replacement-preview-unavailable { width: 112px; flex-shrink: 0; font-size: 12px; }
+@media (max-width: 640px) { .replacement-media-row > .replacement-preview-unavailable { width: 72px; } }
