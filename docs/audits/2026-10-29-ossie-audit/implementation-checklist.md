@@ -466,12 +466,12 @@ Acceptance criteria:
 - [ ] A resolved revocation check has a status-oriented heading and accurate current status; Ready, revoked, expired and used outcomes remain distinguishable and correctly targeted.
 - [ ] Check keyboard and focus behavior, access boundaries and relevant themes on desktop and both tablet widths.
 Implementation:
-- [ ] Change implemented; commit(s) and implementing agent recorded.
-- [ ] Relevant tests/checks completed; commands and results recorded.
+- [x] Change implemented; included in the same commit as this checklist update.
+- [x] Relevant checks completed; scoped results recorded below.
 Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
-Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+Implementation notes: recovered Ready invitation guidance appears once; resolved checks/revocation use Invitation status while retaining role, reference and current status. GPT-6.1 Sol implementation reviewed by coordinator. `bun run check` passed (Vite size warnings); mounted component tests passed (3 tests, 35 assertions), and authenticated invitation HTTP tests passed (8 tests, 189 assertions). Task-owned portal checks covered recovered Ready at 1280×800, 1024×768 and 768×1024, Ready/revoked/expired/used checks, pending/failed recovery, normal revoke and keyboard focus; expired/used were synthetic database transitions. Member browser permission follow-up timed out and was interrupted by teardown; HTTP authority tests passed. Temporary evidence: `/tmp/task031-evidence/`; no bearer URLs/tokens retained in evidence. Owner signed out, browsers/server stopped and isolated schema/media removed; Member signout was not verified. Live Doop, alternate themes and actual screen-reader speech remain unverified; independent re-audit remains outstanding. Status: OPEN (implemented; NOT RETESTED).
 
 ### TASK-032 — Explain pending Draft control readiness
 Priority/severity: Low. Findings/evidence: UX-032, LOAD-C-008, E-479–E-483 and DESK-E226–DESK-E230. Affected surfaces: Document and Demo Draft cover and equivalent icon/metadata controls where the same readiness logic applies. User problem and requested change: during a held receipt check the Draft says All changes saved while the disabled cover action lists several possible prerequisites without identifying the active pending state. When the pending check is reliably distinguishable, use “Checking whether cover changes are available.”; preserve accurate separate feedback for connection, unsaved, conflict, failed or denied states.

@@ -37,6 +37,7 @@ export function InvitationRevoke({
   const [checking, setChecking] = useState(false);
   const [unknown, setUnknown] = useState(false);
   const [needsReview, setNeedsReview] = useState(false);
+  const [statusConfirmed, setStatusConfirmed] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const alive = useRef(true);
@@ -64,6 +65,7 @@ export function InvitationRevoke({
       setCurrent(result.invitation);
       setUnknown(false);
       setNeedsReview(false);
+      setStatusConfirmed(true);
       onResolved(result.invitation);
       setNotice(
         !result.invitation
@@ -109,6 +111,7 @@ export function InvitationRevoke({
       if (!alive.current) return;
       const row = { ...current, status: "revoked" as const };
       setCurrent(row);
+      setStatusConfirmed(true);
       onResolved(row);
       setNotice("Revocation confirmed. Copied URLs can no longer be accepted.");
     } catch (failure) {
@@ -159,9 +162,10 @@ export function InvitationRevoke({
         showCloseButton={!pending && !unknown}
       >
         <DialogTitle>
-          Revoke {invitationRole(invitation.role)} invitation?
+          {statusConfirmed ? "Invitation status" : `Revoke ${invitationRole(invitation.role)} invitation?`}
         </DialogTitle>
         <DialogDescription>
+          {statusConfirmed && <>{invitationRole(invitation.role)} invitation. </>}
           Reference: <span className="invitation-identity">{invitation.id}</span>.{" "}
           Created by {invitation.creator.name} (
           {invitation.creator.email}) on {invitationDate(invitation.createdAt)}.

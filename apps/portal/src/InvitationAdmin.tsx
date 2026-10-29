@@ -405,7 +405,7 @@ export function InvitationAdmin({
       setNotice(
         value.url
           ? "Invitation created. Copy the URL now; it cannot be retrieved later."
-          : "Creation recovered. The URL cannot be retrieved. Revoke this Ready invitation before creating a replacement.",
+          : "Creation recovered.",
       );
     } catch (failure) {
       if (!alive.current || epoch.current !== generation) return;
@@ -462,7 +462,7 @@ export function InvitationAdmin({
       );
       setNotice(
         value.invitation
-          ? `Creation confirmed: ${invitationRole(value.invitation.role)} invitation ${value.invitation.id} is ${value.invitation.status}. Its URL cannot be retrieved.${value.invitation.status === "ready" ? " Revoke it before creating a replacement." : ""}`
+          ? `Creation confirmed: ${invitationRole(value.invitation.role)} invitation ${value.invitation.id} is ${value.invitation.status}.`
           : "No invitation was created for this operation. You can review the role and create a new invitation.",
       );
     } catch (failure) {
@@ -727,10 +727,9 @@ export function InvitationAdmin({
                 </>
               ) : (
                 <p>
-                  This URL is no longer available.{" "}
                   {created.recovered && created.invitation.status === "ready"
-                    ? "Revoke this Ready invitation before creating a replacement."
-                    : "Copied URLs remain usable until accepted, expired or revoked."}
+                    ? "This invitation is ready, but its link can no longer be retrieved. Revoke it before creating a replacement."
+                    : "This URL is no longer available. Copied URLs remain usable until accepted, expired or revoked."}
                 </p>
               )}
               {created.invitation.status === "ready" && (
