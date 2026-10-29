@@ -2,7 +2,7 @@
 
 All tasks begin OPEN. No product changes were made during this audit. Findings are historical observations.
 
-Priority: medium-friction TASK-009, TASK-017, TASK-020, TASK-021, TASK-023, TASK-024, TASK-025, TASK-028, TASK-040 and TASK-050 first; then the remaining Low tasks. Within those groups, select small coherent chunks by shared surface and dependency. Severity describes observed user impact, not implementation effort.
+Priority: medium-friction TASK-009, TASK-017, TASK-020, TASK-021, TASK-023, TASK-024, TASK-025, TASK-028, TASK-040, TASK-050 and TASK-052 first; then the remaining Low tasks. Within those groups, select small coherent chunks by shared surface and dependency. Severity describes observed user impact, not implementation effort.
 
 ## Implementation tasks
 
@@ -743,6 +743,37 @@ Acceptance criteria:
 - [ ] In fresh anonymous sessions, Tab and Shift+Tab visibly identify Sign in on signup and Create account after switching to sign-in, against the header at 100% and 200% browser zoom on desktop and both tablet-sized outputs; the focused treatment is distinguishable from the unfocused state and is not clipped.
 - [ ] Enter activates each mode switch, and return/navigation and subsequent form focus remain usable; pointer operation and non-focused styling remain correct.
 - [ ] Check relevant entry backgrounds, supported themes where applicable, keyboard and actual screen-reader behavior; verify sibling header controls using the same focus style without altering permission behavior.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+### TASK-051 — Display nonzero small export sizes accurately
+Priority/severity: Low. Findings/evidence: UX-051, B-MDO-E001–E015. Affected surface: Document export ready file-size display. User problem and requested change: nonempty ZIPs of approximately 4.3 KiB are labeled `0.00 MB`. Use an appropriate unit and precision so a nonzero file is distinguishable from an empty file; retain clear, consistent unit labels.
+Dependencies/decisions: inspect existing shared size formatting and coordinate with TASK-018 without changing export contents, access checks or download behavior. Do not infer data loss or impose a minimum file size.
+Acceptance criteria:
+- [ ] A nonempty small Markdown ZIP displays a nonzero, understandable size at desktop and both tablet widths; a true zero-byte file remains accurately represented.
+- [ ] Verify byte values around display and unit boundaries, larger sizes, and other affected export formats; rounding and unit labels remain consistent and do not imply a nonzero file is empty.
+- [ ] Download, format options and accessible ready-state information remain usable; compare keyboard and actual screen-reader output where the size is announced.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+### TASK-052 — Allow valid card-only Demo duplication reviews
+Priority/severity: Medium. Findings/evidence: UX-052, C-DDR-E001–E017. Affected surface: saved Demo duplication review and shared validation. User problem and requested change: a saved Demo containing a Finish Screen but no media receives a valid review response, yet the UI rejects it and disables duplication. Allow valid card-only zero-media reviews without weakening validation of source identity, authority or actual media references.
+Dependencies/decisions: inspect the shared review and server copy contract for Screen types, media counts and missing originals; preserve stale-source, permission, idempotency and uncertain-result recovery safeguards. Other card combinations and server duplication were not established by this audit.
+Acceptance criteria:
+- [ ] An Owner reviews and duplicates a saved Demo with a Finish card and no media through the UI; the separate Draft preserves the card and source remains unchanged in scoped reads.
+- [ ] Empty, Welcome-only and mixed card/image Demos review and copy when valid; an actually unavailable referenced original produces truthful, actionable failure rather than silently copying incomplete content.
+- [ ] Unauthorized and stale reviews remain rejected, duplicate-operation recovery stays safe, and existing image-bearing Demo duplication continues to work.
+- [ ] Verify desktop and both tablet widths, relevant themes, keyboard and focus behavior, and actual assistive-technology feedback.
 Implementation:
 - [ ] Change implemented; commit(s) and implementing agent recorded.
 - [ ] Relevant tests/checks completed; commands and results recorded.
