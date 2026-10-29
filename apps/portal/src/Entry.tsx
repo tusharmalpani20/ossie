@@ -258,7 +258,7 @@ export function AccountEntry({
         )}
         <small>
           {signUp
-            ? "Creating an account lets you join an Organization or create one. Publishing and sharing stay under your control."
+            ? "Publishing and sharing stay under your control."
             : "Need access to a team? Ask its Admin for an invitation link."}
         </small>
       </form>
