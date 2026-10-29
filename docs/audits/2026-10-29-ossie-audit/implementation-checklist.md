@@ -136,6 +136,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ## Investigation queue (not implementation instructions)
 
+- Project search destination focus: four tablet keyboard runs reached a saved Document, but at the 700 ms sample focus was back on Search this project rather than the destination heading (A-TSK-E001–E013). An earlier exploratory sample briefly observed the heading. Compare normal navigation and dialog-close focus timing, keyboard and actual screen-reader announcements before deciding whether destination focus needs a change; do not infer a focus trap or force focus solely from this sample.
 - Projects pagination loading: the earlier E-039 mismatch interpretation was incorrect; the screenshot shows ready page 1 and 1–100. Two controlled page-2 → page-1 response holds at 100/page retained a coherent last-confirmed page-2 row/range and explicit updating status before showing page 1 (E-439–E-443). This does not cover other timings, filters, errors or screen-reader announcements. See LOAD-002; no defect or implementation task is established by this sample.
 
 ### TASK-010 — Align history and image chooser search icons
@@ -430,12 +431,12 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 On a 768×1024 host with a 752×423 CSS 16:9 iframe, the final-Step notice and footer initially left only the Step heading visible. A clicked the Step and pressed Page Down to reveal its body, then Home returned to the top (TAB-A-E050–E057, TAB-A-EMBED). Tool-generated wheel attempts did not visibly move the embedded reader, but delivery across the frame was not verified; do not call this a confirmed wheel or touch defect. Recheck with a physical mouse and touch device, varied host dimensions and long content before deciding whether a change is needed.
 
-### TASK-030 — Avoid duplicate Tab stops in editor and image lists
-Priority/severity: Low. Findings/evidence: UX-030, E-373–E-376, E-409–E-413, B-TE-064–073, B-TE-996 and B-DME-005/B-DME-006. Affected surfaces: inline Document Contents, Draft Contents dialog, Demo outline, Project image chooser and equivalent roving lists with nested actions. User problem and requested change: reverse Tab focuses both a row's child button and same-label parent list item; coordinate sequential and roving focus so each action has one predictable stop in each direction.
+### TASK-030 — Avoid duplicate Tab stops in roving lists
+Priority/severity: Low. Findings/evidence: UX-030, E-373–E-376, E-409–E-413, B-TE-064–073, B-TE-996, B-DME-005/B-DME-006 and A-TSK-E001–E013. Affected surfaces: inline Document Contents, Draft Contents dialog, Demo outline, Project image chooser, Project search results and equivalent roving lists with nested actions. User problem and requested change: reverse Tab focuses both a row's child button and same-label parent list item; coordinate sequential and roving focus so each action has one predictable stop in each direction.
 Dependencies/decisions: preserve row arrow-key navigation and Enter activation, accessible names, visible focus, dialog containment and return; review equivalent shared list consumers before changing a shared primitive.
 Acceptance criteria:
 - [ ] On a one-Step and a multi-Section/Step Document, forward and reverse Tab each reach each intended Contents action once per cycle, on both desktop widths and both tablet widths.
-- [ ] On Demo outline and Project image chooser, forward and reverse Tab each reach intended actions once; image selection and cancellation remain correct at both tablet widths and desktop.
+- [ ] On Demo outline, Project image chooser and Project search results, forward and reverse Tab each reach intended actions once; image selection, cancellation and search-result navigation remain correct at both tablet widths and desktop.
 - [ ] Up/Down and Home/End move among rows and Enter opens the intended item; focus is visible, remains in the open dialog, and returns to Open Contents after Escape.
 - [ ] Check a screen reader for intelligible names and position, and inspect equivalent picker/list consumers in relevant themes for navigation regressions; preserve permission behavior.
 Implementation:

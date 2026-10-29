@@ -227,8 +227,12 @@ A later checked Alpha Organization Invitations: with six synthetic invitations a
 - Task/impact: an author enters a language and tags, then corrects invalid metadata. The narrow Language field shows only a fragment of the value and its label and validation text break mid-word, making the error hard to read.
 - Route/state: Document Draft details inspector, `Audit Gamma offline recovery` `01M620GJWFN8SAJRAK65VCKVT8`; C, Gamma Owner; Ossie Pop at 1280×800 and 1440×1000 CSS. A independently reviewed 1280 screenshot.
 - Steps: open Draft details, enter `not valid!` in Language and two tags with surrounding space, then Apply metadata. Expected: readable labels, input values and associated errors. Actual: side-by-side columns squeeze Language to roughly 60 pixels; “Language” and the error wrap mid-word, and only part of the value is visible. Both validation errors appeared and no invalid values were applied. Corrected `hi-IN` and two tags were saved and survived reload.
-- Evidence: E-095 (local-only), E-096 (local-only), E-097 (local-only). Observed visual layout and valid persistence; no keyboard or server validation failure asserted. A compared the single-column Profile form (`desktop/profile-before-1440.png`); high confidence at tested widths, tablet and other themes untested.
+- Evidence: E-095 (local-only), E-096 (local-only), E-097 (local-only). Observed visual layout and valid persistence; no keyboard or server validation failure asserted. A compared the single-column Profile form (`desktop/profile-before-1440.png`); high confidence at tested widths; tablet and other themes were untested at this desktop checkpoint, with a later tablet comparison below.
 - Proposal: stack Language and Tags vertically at usable inspector width, keep help/error text associated with its field, preserve entered values, and allow inspector scrolling. Preserve truthful unapplied status and Apply/Discard behavior. Related: UX-002 cramped controls. Future verification: valid/invalid/dirty states, focus and screen-reader associations at desktop and both tablet sizes, all themes and zoom.
+
+### Subsequent tablet metadata comparison — UX-020
+
+A separately entered invalid Language and duplicate Tags in a synthetic Roles Lab Document at 768×1024 and 1024×768. In both tablet screenshots Draft details appeared as a wide dialog, the Language value and field-specific errors were visible, and the desktop mid-word wrapping did not recur (A-TMR-E001–E005). B independently reviewed the images; exact widths, DOM attributes, Discard and saved revision are operator observations rather than a retained machine trace. The original desktop inspector finding remains valid for its recorded fixture and widths; this comparison does not establish all tablet states, themes, zoom or screen-reader behavior.
 
 ## Invitation account context and read-only sharing
 
@@ -384,6 +388,10 @@ At 1024×768 and 768×1024, B's keyboard-only Demo editor journey reached the fo
 A subsequent 1024×768 keyboard journey through a separate Demo recorded paired reverse Tab stops on sampled outline rows (B-DME-005/B-DME-006), consistent with UX-030. The trace and key sequence are driver observations; A and C independently inspected the contextual screenshots. No screen-reader speech or focus trap is established.
 
 The image chooser's magnifier sits above its search field at both widths (B-TE-080/B-TE-083), visually extending UX-010. B also captured the populated chooser with Media type open in all six saved internal presets at both widths; the same alignment appears in all 12 images (B-THE-001–B-THE-012). A independently inspected those images. These samples do not verify menu selection, contrast or touch. No search malfunction is inferred. Include the chooser in TASK-010 and the Demo outline and image chooser in TASK-030.
+
+### Subsequent tablet Project search observation — UX-030
+
+A repeated a keyboard Project search twice at each tablet width. In all four trials, Tab reached the matching result's `role=listitem` parent and its nested button as consecutive stops; Enter on the button opened the saved Document (A-TSK-E001–E013). B independently reviewed the screenshots, driver and focus trace, not a replay. Escape returned to Search this project; after selection, the same trigger was focus-visible at the 700 ms sample. Earlier exploratory navigation briefly sampled the destination heading, so intermediate timing and screen-reader speech remain unknown. Treat the destination focus choice as an investigation rather than a demonstrated trap or categorical accessibility failure. Include Project search in TASK-030.
 
 ## Document and Demo receipt-dependent readiness
 

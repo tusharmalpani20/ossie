@@ -29,7 +29,7 @@
 
 - **Coordinate presentation:** Guide X displays `45` while Y entered as `55` returns a clipped long decimal (UX-029). Use a consistent concise representation without sacrificing valid precision or modifying stored geometry.
 
-- **Sequential and roving focus:** Document Contents reverse Tab and Demo outline/image chooser forward Tab visit a nested Button and parent row for the same label (UX-030). Coordinate sequential and roving focus while retaining arrow keys, activation, focus visibility and dialog return; inspect sibling lists before applying a shared convention.
+- **Sequential and roving focus:** Document Contents reverse Tab and Demo outline, image chooser and Project search results forward Tab visit a nested Button and parent row for the same label (UX-030; A-TSK-E001–E013 for Project search). Coordinate sequential and roving focus while retaining arrow keys, activation, focus visibility and dialog return; inspect sibling lists before applying a shared convention.
 
 - **Invitation recovery:** recovered creation repeats the unavailable-link/revoke guidance, while a resolved revoked dialog retains a pending question heading (UX-031, E-424/E-426). Present the instruction once and use a neutral status heading; preserve the reference and authorization behavior.
 
