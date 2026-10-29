@@ -55,6 +55,14 @@ function Playback(props: Props) {
   const actions = overlays.filter((item): item is Extract<DemoOverlay, {type:"guide"|"cta"}> => item.type === "guide" || item.type === "cta" && (!current || "cardKind" in current.screen || !!intersectDemoCropRectangle(item.rect,crop)));
   const guide = actions.find(item => item.id === selectedGuide) ?? actions[0];
   const destination = guide ? resolveDemoGuideDestination(draft, guide.id) : null;
+  const finishLabels = [...new Set(actions
+    .filter(action => resolveDemoGuideDestination(draft, action.id).status === "finish")
+    .map(action => action.type === "cta" ? action.title : "Finish Demo"))];
+  const publicFinishHint = context === "public-link"
+    ? finishLabels.length
+      ? `Choose ${new Intl.ListFormat("en", { type: "disjunction" }).format(finishLabels)} to complete this Demo.`
+      : "Use a Finish action to complete this Demo."
+    : null;
   const ready = verified && loadedScreen === current?.screen.id;
   useEffect(() => {
     onScreenReady?.(ready && !result.state.complete ? current?.screen.id ?? null : null);
@@ -120,10 +128,10 @@ function Playback(props: Props) {
     <div className={`demo-preview-navigation${props.chrome ? " viewer-chrome" : ""}`} data-embed-chrome={props.chrome}>
       <div className="demo-preview-actions"><Button variant="neutral" disabled={!verified || (!result.state.complete && result.state.visited.length < 2)} onClick={() => act({ type: "previous" })}>Previous</Button>
         {!result.state.complete && <Button variant="neutral" disabled={!verified || index < 0 || index >= sequence.length - 1} onClick={() => act({ type: "skip" })}>Skip Screen</Button>}</div>
-      {!result.state.complete && index === sequence.length - 1 && index >= 0 && <p>The last Screen needs an explicit Finish action to complete the Demo.</p>}
+      {!publicFinishHint && !result.state.complete && index === sequence.length - 1 && index >= 0 && <p>The last Screen needs an explicit Finish action to complete the Demo.</p>}
       <label htmlFor="demo-preview-chapter">Chapter navigation</label><Select open={verified && !result.state.complete && chapterOpen} onOpenChange={setChapterOpen} items={draft.chapters.map(chapter => ({ value: chapter.id, label: `${chapter.title}${chapter.screens.length ? "" : " · Empty"}` }))} disabled={!verified || result.state.complete} value={current?.chapter.id ?? null} onValueChange={value => { if (value) act({ type: "chapter", chapterId: value }); }}>
         <SelectTrigger id="demo-preview-chapter"><SelectValue placeholder="Choose a Chapter" /></SelectTrigger><SelectContent {...scope} hidden={!verified}>{draft.chapters.map(chapter => <SelectItem key={chapter.id} value={chapter.id}>{chapter.title}{chapter.screens.length ? "" : " · Empty"}</SelectItem>)}</SelectContent>
-      </Select><p>{readOnly ? "Skip and Chapter navigation browse this saved copy. Only an explicit Finish action completes the journey." : "Skip and Chapter navigation browse Screens; they do not repair or validate Guide destinations."}</p>
+      </Select>{!(context === "public-link" && result.state.complete) && <p>{publicFinishHint ?? (readOnly ? "Skip and Chapter navigation browse this saved copy. Only an explicit Finish action completes the journey." : "Skip and Chapter navigation browse Screens; they do not repair or validate Guide destinations.")}</p>}
     </div>
   </>;
 }

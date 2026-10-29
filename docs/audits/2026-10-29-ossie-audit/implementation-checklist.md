@@ -114,12 +114,12 @@ Acceptance criteria:
 - [ ] Anonymous viewer can understand and complete one- and multi-Screen Demos on desktop and both tablet layouts without redundant completion text.
 - [ ] Skip, Chapter navigation, Finish, restart and failure states remain understandable and usable with keyboard and relevant publication themes; completion analytics and permission boundaries remain correct.
 Implementation:
-- [ ] Change implemented; commit(s) and implementing agent recorded.
-- [ ] Relevant tests/checks completed; commands and results recorded.
+- [x] Change implemented; included in the same commit as this checklist update.
+- [x] Relevant checks completed; scoped results recorded below.
 Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
-Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+Implementation notes: public playback uses one Finish instruction, names current Finish actions when present and otherwise uses neutral guidance; normal public screenshot-fit text is suppressed while errors/loading and private guidance remain. GPT-6.1 Sol implementation reviewed by coordinator. `bun run check` passed (Vite size warnings); focused suites passed (37 tests, 304 assertions). Task-owned anonymous browser checks covered one/multi-Screen keyboard Finish, restart, Skip, Chapter and Previous at 1440×1000, 1024×768 and 768×1024, custom Finish label, controlled image failure/Retry and sampled analytics; scoped Draft and image bytes remained unchanged. Temporary evidence: `/tmp/task008-evidence/`; restricted Link addresses must not be published. Two synthetic Links were revoked; Demo, image and two Publications remain; session signed out and browser/server stopped. Live multiple-Finish combinations, crop/GIF/private regression, physical touch, actual screen-reader speech and Doop remain unverified; independent re-audit remains outstanding. Status: OPEN (implemented; NOT RETESTED).
 
 ### TASK-009 — Restore shell actions on clean Project settings
 Priority/severity: Medium. Findings/evidence: B-CSS-E001–E011;  UX-009, E-027, E-030 and C-SDS-E001–E016. Affected surfaces: Project Settings, Organization switcher and account menu. User problem and requested change: switching Organization and signing out are disabled even after saved settings reload. Enable both when clean; for dirty state use a clear unsaved-change guard with Stay/Discard and focus return. Preserve pending-save behavior.
