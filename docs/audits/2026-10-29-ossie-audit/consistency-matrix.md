@@ -79,4 +79,4 @@
 
 - **UX-047:** The ownership conflict renders a generic warning immediately before a detailed warning and action (A-SOR-E005/A-SOR-E010–E015). Keep the detailed explanation and a meaningful announcement while removing the duplicate generic text.
 
-- **UX-048:** In the sampled stale Member-add denial, the resulting read-only roster had no visible explanation at approximately one second (A-SMA-E001–E011). Keep a contextual, perceivable result while preserving the authorization denial; transient and screen-reader feedback are unverified.
+- **UX-048:** In sampled stale Member-add and Settings-save denials, the read-only results had no visible explanation of the rejected action at approximately one second (A-SMA-E001–E011/A-SSA-E001–E011). Keep a contextual, perceivable result while preserving the authorization denial; transient and screen-reader feedback are unverified.
