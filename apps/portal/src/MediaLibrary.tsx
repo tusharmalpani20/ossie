@@ -24,6 +24,7 @@ import { MediaDetail } from "./MediaDetail";
 import {
   mediaBytes,
   mediaOrigin,
+  mediaFilterDescription,
   mediaError,
   mediaUUID,
   type MediaAsset,
@@ -388,8 +389,7 @@ export function MediaLibrary({
         {filtered && (
           <div className="media-applied">
             <p>
-              Search {q ? `“${q}” · ` : ""}
-              {filters.find((item) => item.value === filter)?.label}
+              {mediaFilterDescription(q, filter === "all" ? null : filters.find((item) => item.value === filter)?.label ?? null)}
             </p>
             <Button
               variant="neutral"
@@ -452,7 +452,7 @@ export function MediaLibrary({
                     id={trueEmpty ? "media-results-heading" : undefined}
                   >
                     {filtered && !trueEmpty
-                      ? "No media matches this search"
+                      ? "No matching media"
                       : "No media yet"}
                   </h2>
                   <p>

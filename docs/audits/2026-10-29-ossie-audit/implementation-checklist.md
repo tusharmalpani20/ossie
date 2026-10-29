@@ -219,12 +219,12 @@ Acceptance criteria:
 - [ ] With blank query and Screenshots filter, an Owner sees the filter named and “No matching media”; query-only and combined cases are accurate on desktop and both tablet sizes.
 - [ ] Members search-only guidance does not imply an active role filter; verify role-only and combined states, correct clear behavior, true-empty/loading/error states, keyboard and relevant themes. Member access is unchanged.
 Implementation:
-- [ ] Change implemented; commit(s) and implementing agent recorded.
-- [ ] Relevant tests/checks completed; commands and results recorded.
+- [x] Change implemented; included in the same commit as this checklist update.
+- [x] Relevant checks completed; scoped results recorded below.
 Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
-Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+Implementation notes: Media labels active search/filter states accurately and uses “No matching media”; Members uses the approved generic clear-filters guidance. True-empty, clear and permission logic remain. GPT-6.1 Sol implementation reviewed by coordinator. `bun run check` passed (Vite size warnings); seven focused copy cases passed. Task-owned browser checks covered 126 size/theme cells for query-only/filter-only/combined/no-match and true-empty states, clear/page-size behavior, controlled loading/error Retry and sampled Member access. Initial Members error interception used the wrong Organization and was excluded; a corrected bounded supplement passed. Temporary evidence: `/tmp/task014-evidence/`; no fixtures or data changed, session signed out and browser/server stopped. Live Doop and actual assistive technology remain unverified; independent re-audit remains outstanding. Status: OPEN (implemented; NOT RETESTED).
 
 ### TASK-015 — Show extension code guidance only when applicable
 Priority/severity: Low. Findings/evidence: UX-015, E-074, E-075. Affected surface: portal `/extension/connect` invalid request. User problem and requested change: error state refers to approval and a code that are absent. Hide the approval/copy instruction and code-specific footer for incomplete or invalid requests; retain invalid-request recovery and show code security/expiry guidance when an actual code is issued.

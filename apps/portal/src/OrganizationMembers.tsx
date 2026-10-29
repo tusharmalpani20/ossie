@@ -424,7 +424,7 @@ export function OrganizationMembers({
               <OrganizationState
                 kind="members"
                 title="No matching Organization members"
-                copy="Try another name or email, or clear the role filter."
+                copy="Try another name or email, or clear your filters."
               >
                 <Button
                   variant="neutral"

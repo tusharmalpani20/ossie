@@ -44,3 +44,8 @@ export const mediaOrigin = (sourceType: string) =>
     : sourceType === "capture"
       ? "Browser capture"
       : "Manual upload";
+
+export function mediaFilterDescription(query: string, filterLabel: string | null): string {
+  return [query ? `Search “${query}”` : null, filterLabel ? `Filter: ${filterLabel}` : null]
+    .filter(Boolean).join(" · ");
+}
