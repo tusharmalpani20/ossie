@@ -43,7 +43,9 @@ export function useDemoPreview({ receipt, eligible, canEnter, onDenied, onGenera
   }, [requested, eligible, controller]);
   function changeRoute(open: boolean) {
     const url = new URL(location.href);
-    if (open) { url.searchParams.set("contentEdit", "1"); url.searchParams.set("demoPreview", "1"); }
+    // Preview-only deep links also return to the editor after closing Preview.
+    url.searchParams.set("contentEdit", "1");
+    if (open) url.searchParams.set("demoPreview", "1");
     else url.searchParams.delete("demoPreview");
     navigate(url.pathname + url.search);
   }

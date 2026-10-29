@@ -17,6 +17,7 @@ import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustr
 import { api, ApiError } from "./api";
 import type { Project } from "./projects-api";
 import {
+  acceptedBrowserHref,
   beforeNavigateEvent,
   navigate,
   useBrowserLocation,
@@ -70,7 +71,7 @@ export function ContentLibrary({
     : 25;
   const recoveryView = params.get(`${prefix}Status`) === 'deleted';
   const selected = params.get("contentId");
-  const screenshotCaptureReturn = selected ? parseDocumentScreenshotReturn(window.location.href, { origin: window.location.origin, projectId: project.id, contentId: selected, kind }) : null;
+  const screenshotCaptureReturn = selected ? parseDocumentScreenshotReturn(acceptedBrowserHref(), { origin: window.location.origin, projectId: project.id, contentId: selected, kind }) : null;
   // A manually reopened saved/editor URL must resolve the same pending operation
   // before it can mount a new collaboration room.
   const recoveryScope = useRef<string | null>(null);
@@ -176,6 +177,7 @@ export function ContentLibrary({
   function update(
     values: Record<string, string | number | null>,
     replace = false,
+    accepted?: () => void,
   ) {
     if (blocked.current || !authorized.current) return;
     if (Object.hasOwn(values, "history")) recoveryScope.current = null;
@@ -192,7 +194,7 @@ export function ContentLibrary({
       if (value === null || value === "") next.delete(name);
       else next.set(name, String(value));
     }
-    navigate(`/projects/${project.id}?${next}`, replace);
+    navigate(`/projects/${project.id}?${next}`, replace, accepted);
   }
   function pageTo(next: number) {
     focusPage.current = true;
@@ -386,6 +388,11 @@ export function ContentLibrary({
         initialEditing={!!screenshotCaptureReturn || params.get("contentEdit") === "1" || (kind === "demo" && params.get("demoPreview") === "1")}
         checkAuthority={checkAuthority}
         onAccessLost={loseAccess}
+        onEditingChange={(editing, accepted) => update({
+          contentEdit: editing ? 1 : null, demoPreview: null,
+          // Keep strict capture-return deep links intact until the user leaves.
+          ...(!editing ? { stepId: null, captureOperationId: null } : {}),
+        }, false, accepted)}
         onAnalytics={() => navigate(`/projects/${project.id}?${new URLSearchParams({ view: "analytics", contentId: selected, analyticsKind: kind })}`)}
         onHistory={() => update({ history: 1, contentEdit: null, demoPreview: null })}
         onBack={() => { focusPage.current = true; update({ contentId: null }); }}

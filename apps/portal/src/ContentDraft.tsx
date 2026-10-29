@@ -76,6 +76,7 @@ export function ContentDraft({
   onHistory,
   onAnalytics,
   initialEditing = false,
+  onEditingChange,
   screenshotCaptureReturn,
   checkAuthority,
   onAccessLost,
@@ -91,6 +92,7 @@ export function ContentDraft({
   onHistory: () => void;
   onAnalytics?: () => void;
   initialEditing?: boolean;
+  onEditingChange?: (editing: boolean, accepted: () => void) => void;
   screenshotCaptureReturn?: StepScreenshotCaptureReturn;
   checkAuthority: () => Promise<boolean>;
   onAccessLost: () => void;
@@ -98,8 +100,8 @@ export function ContentDraft({
   onDuplicate?: (invoker: HTMLButtonElement) => void;
   lifecycleOpen?: boolean;
 }) {
-  const [editing, setEditing] = useState(initialEditing);
-  useEffect(() => { if (screenshotCaptureReturn && kind === "document") setEditing(true); }, [screenshotCaptureReturn?.captureOperationId, screenshotCaptureReturn?.stepId, kind]);
+  const requestedEditing = initialEditing || !!(screenshotCaptureReturn && kind === "document");
+  const [editing, setEditing] = useState(requestedEditing);
   const [result, setResult] = useState<ContentReceipt | null>(null),
     [loading, setLoading] = useState(true),
     [error, setError] = useState(""),
@@ -170,6 +172,22 @@ export function ContentDraft({
     }
   }
   loader.current = load;
+  // Same-content Back/Forward changes the accepted route without replacing this
+  // component. Unrelated query changes keep the current editor and its proposals.
+  useEffect(() => {
+    const leaving = editingRef.current && !requestedEditing;
+    setEditing(requestedEditing);
+    if (leaving) { first.current = true; void loader.current(); }
+  }, [requestedEditing]);
+  function changeEditing(next: boolean) {
+    const accepted = () => {
+      if (!alive.current) return;
+      setEditing(next);
+      if (!next) { first.current = true; void loader.current(); }
+    };
+    if (onEditingChange) onEditingChange(next, accepted);
+    else accepted();
+  }
   useEffect(() => {
     alive.current = true;
     first.current = true;
@@ -233,10 +251,7 @@ export function ContentDraft({
           setEditing(false);
           void load();
         }}
-        onBack={() => {
-          setEditing(false);
-          void load();
-        }}
+        onBack={() => changeEditing(false)}
       />
     );
   const { content, draft } = result;
@@ -266,7 +281,7 @@ export function ContentDraft({
           <Button variant="neutral" onClick={onHistory}>
             {draft.kind === "document" ? "Document history" : "Demo history"}
           </Button>
-          <Button onClick={() => setEditing(true)}>
+          <Button onClick={() => changeEditing(true)}>
             {draft.kind === "document" ? "Edit Document" : "Edit Demo"}
           </Button>
         </div>

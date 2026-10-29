@@ -565,12 +565,12 @@ Acceptance criteria:
 - [ ] For saved→editor and editor→saved, creation and collection entry, a refresh and copied address restore the selected view in both Document and Demo.
 - [ ] Verify browser Back/Forward, direct and capture return links, focus, dirty/saving/disconnected states and desktop/tablet widths without losing content or bypassing access checks.
 Implementation:
-- [ ] Change implemented; commit(s) and implementing agent recorded.
-- [ ] Relevant tests/checks completed; commands and results recorded.
+- [x] Change implemented; implementing agent: task016; included in the same commit as this record.
+- [x] Relevant tests/checks completed; results recorded below.
 Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
-Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+Implementation notes: Accepted saved/editor switches push a history entry and synchronize the address and view; guarded Back/Forward, capture returns, Demo Preview and unrelated query state are preserved. Coordinator reviewed task016 implementation. `bun run check` passed (chunk-size warnings); focused tests passed 6 tests/26 assertions. Native full-App browser checks passed 6 tests/39 assertions and the corrected dirty-proposal test passed separately (1 test/6 assertions). Coverage included both kinds at desktop/tablet widths, refresh and copied links, history, creation/collection, focus, capture URL handling, held save, disconnection and Member access loss. Temporary local logs: `/tmp/task038-check-final.log`, `/tmp/task038-mounted-final.log`, `/tmp/task038-dirty-final.log`. Final seven tests were not rerun as one suite; successful extension attachment delivery, actual screen-reader speech and live Doop comparison remain unverified. Independent re-audit remains outstanding. Status: OPEN (implemented; NOT RETESTED).
 
 ### TASK-039 — Return keyboard focus to the Document Preview trigger
 Priority/severity: Low. Findings/evidence: UX-039, DESK-E254–DESK-E260, B-DKE-002–B-DKE-004/B-DKE-008–B-DKE-010, E-529–E-532 and reviewed-preview baseline E-533–E-536. Affected surface: private Document Draft preview opened from the editor. User problem and requested change: Back to editor and Escape focus Review & publish instead of the invoking Preview Document button. Restore focus to Preview when present and enabled, with a meaningful visible fallback otherwise.

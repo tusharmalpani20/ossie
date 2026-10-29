@@ -8,6 +8,7 @@ export type NavigationRequest = CustomEvent<{
 const acceptedEvent = "ossie:navigated";
 const currentPath = () => location.pathname + location.search;
 let acceptedPath = currentPath();
+let acceptedHref = location.href;
 let currentIndex = Number(history.state?.ossieNavigationIndex) || 0;
 let restoring = false;
 let resumeAfterRestore: (() => void) | null = null;
@@ -17,8 +18,11 @@ history.replaceState(
   "",
 );
 
+/** Full accepted URL, including hash, for strict deep-link parsers. */
+export const acceptedBrowserHref = () => acceptedHref;
 function publish() {
   acceptedPath = currentPath();
+  acceptedHref = location.href;
   window.dispatchEvent(new Event(acceptedEvent));
 }
 function permitted(destination: string, action: () => void) {
