@@ -576,7 +576,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 
 ### TASK-040 — Restore and confirm Demo collaboration after reconnect
-Priority/severity: Medium. Findings/evidence: UX-040, E-553–E-559 and contrasting A-OFF-E001–A-OFF-E008/A-OFR-E001–A-OFR-E008/A-GMR-E001–A-GMR-E008. Affected surface: Demo editor after an offline edit and restored connectivity. User problem and requested change: one editor remained sync-unconfirmed after two reconnect attempts even though a saved read contained the synthetic edit; investigate and reliably reconcile connection and saved state without losing local work.
+Priority/severity: Medium. Findings/evidence: UX-040, E-553–E-559 and contrasting A-OFF-E001–A-OFF-E008/A-OFR-E001–A-OFR-E008/A-GMR-E001–A-GMR-E008/A-GMC-E001–A-GMC-E008. Affected surface: Demo editor after an offline edit and restored connectivity. User problem and requested change: one editor remained sync-unconfirmed after two reconnect attempts even though a saved read contained the synthetic edit; investigate and reliably reconcile connection and saved state without losing local work.
 Dependencies/decisions: preserve current authorization checks, uncertainty messaging, unsaved edits and undo boundaries; do not infer that the sampled marker was lost or assume the cause of A’s successful recovery.
 Acceptance criteria:
 - [ ] Reproduce C’s offline-edit sequence and A’s successful variant with instrumented connection and saved-state observations; reconnect confirms a persisted Draft without requiring an unsafe reload.
@@ -591,11 +591,11 @@ Independent re-audit:
 Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
 
 
-### TASK-041 — Improve Project-search placeholder contrast
-Priority/severity: Low. Findings/evidence: UX-041, E-572–E-583 and B-PC-E001–B-PC-E004. Affected surface: empty Project search and potentially other shared Input consumers. User problem and requested change: visible placeholder guidance measures below 4.5:1 against its input background in five sampled themes. Adjust the shared theme-aware placeholder foreground and preserve the visible, programmatically associated field label.
+### TASK-041 — Improve search placeholder contrast
+Priority/severity: Low. Findings/evidence: UX-041, E-572–E-583, B-PC-E001–B-PC-E004 and B-MPC-E001–B-MPC-E005. Affected surfaces: empty Project and Media Library search and potentially other shared Input consumers. User problem and requested change: visible placeholder guidance measures below 4.5:1 against its input background in five sampled themes. Adjust the shared theme-aware placeholder foreground and preserve the visible, programmatically associated field label.
 Dependencies/decisions: evaluate the actual composited foreground on each input surface; avoid changing entered text, disabled treatment or focus indicators without separate review.
 Acceptance criteria:
-- [ ] Project-search placeholder measures at least 4.5:1 as normal text against its actual background in all six Internal presets at desktop and both tablet widths.
+- [ ] Project and Media search placeholders measure at least 4.5:1 as normal text against their actual backgrounds in all six Internal presets at desktop and both tablet widths.
 - [ ] Check shared Input consumers and light/dark surfaces, alpha compositing, focus/error states, entered values, explicit labels and keyboard/screen-reader behavior; record fresh evidence and retain visual hierarchy.
 Implementation:
 - [ ] Change implemented; commit(s) and implementing agent recorded.
