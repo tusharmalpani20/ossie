@@ -517,3 +517,17 @@ Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
 Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+### TASK-036 — Provide recovery for an unavailable thumbnail
+Priority/severity: Low. Findings/evidence: UX-036, LOAD-C-014, DESK-E237–DESK-E239. Affected surface: Media Library asset thumbnail; inspect picker/detail siblings. User problem and requested change: “Preview unavailable” gives no visible way to recover; provide an accessible “Retry preview” action when safe, or explicit reload guidance if in-place retry is unavailable.
+Dependencies/decisions: preserve asset metadata, media permissions and the distinction between preview failure and lost original; avoid nested controls and unbounded automatic retry.
+Acceptance criteria:
+- [ ] A transient failed thumbnail exposes a clear keyboard-accessible recovery path and restores the preview after the response succeeds; repeated failure remains understandable.
+- [ ] Verify denied access, multiple assets, focus and screen-reader announcement, picker/detail siblings, desktop and both tablet widths; do not imply asset deletion.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
