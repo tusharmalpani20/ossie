@@ -58,3 +58,5 @@
 - **UX-042:** A zero-Screen Demo review shows both the first-Screen prerequisite and a dependent Finish-path issue, with both sampled Review actions leading to the same empty Chapter (A-EDR-E001–E014). Prefer the actionable first prerequisite until a starting Screen exists, while retaining all blocking validation for an actual Screen and independent destinations.
 
 - **UX-002 Media sibling:** At both tablet widths the selected “Recently added” Sort value truncates in four Internal presets; Citrus Field truncates at portrait only and Atelier fits in both sampled states (B-TMM-E001–E030). Preserve full selected values across collection toolbars rather than relying on opening the menu.
+
+- **UX-014/UX-016 Members sibling:** Search-only no-match at portrait shows a role-filter suggestion while Any role is selected and two “Clear filters” buttons in all six Internal presets (B-OTM-E001–E030). Describe active criteria accurately and retain one tested reset; landscape full simultaneous visibility and the reset actions were not established in this sweep.

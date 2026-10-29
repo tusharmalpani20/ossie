@@ -136,6 +136,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ## Investigation queue (not implementation instructions)
 
+- Demo Finish repair copy: a separate CTA-only looping Demo displayed “Repair the Guide destinations.” in a below-fold interactive snapshot (A-DNF-E009–E014). Inspect actual guide/CTA graph semantics and reproduce relevant states before selecting copy; the operator-described fixture and snapshot do not establish a broken guard.
 - Project search destination focus: four tablet keyboard runs reached a saved Document, but at the 700 ms sample focus was back on Search this project rather than the destination heading (A-TSK-E001–E013). An earlier exploratory sample briefly observed the heading. Compare normal navigation and dialog-close focus timing, keyboard and actual screen-reader announcements before deciding whether destination focus needs a change; do not infer a focus trap or force focus solely from this sample.
 - Projects pagination loading: the earlier E-039 mismatch interpretation was incorrect; the screenshot shows ready page 1 and 1–100. Two controlled page-2 → page-1 response holds at 100/page retained a coherent last-confirmed page-2 row/range and explicit updating status before showing page 1 (E-439–E-443). This does not cover other timings, filters, errors or screen-reader announcements. See LOAD-002; no defect or implementation task is established by this sample.
 
@@ -195,12 +196,12 @@ Independent re-audit:
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
 Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
 
-### TASK-014 — Describe filter-only Media results accurately
-Priority/severity: Low. Findings/evidence: UX-014, B-EV-096. Affected surface: Media Library filtered empty state. User problem and requested change: a blank-query Screenshots filter is labeled as a search. Show “Filter: Screenshots” for that summary and “No matching media” for the empty heading; retain search/filter recovery guidance.
+### TASK-014 — Describe active search and filter states accurately
+Priority/severity: Low. Findings/evidence: UX-014, B-EV-096. Affected surfaces: Media Library filtered empty state and Organization Members search-only no-match guidance (B-OTM-E001–E030). A blank-query Screenshots filter is labeled as a search; show “Filter: Screenshots” and “No matching media”. When Members has a query and Any role, replace “Try another name or email, or clear the role filter.” with “Try another name or email, or clear your filters.”; retain the clear action.
 Dependencies/decisions: preserve distinct true-empty state.
 Acceptance criteria:
 - [ ] With blank query and Screenshots filter, an Owner sees the filter named and “No matching media”; query-only and combined cases are accurate on desktop and both tablet sizes.
-- [ ] Clearing filters restores results; true-empty, loading/error states, keyboard and relevant themes remain usable; Member access is unchanged.
+- [ ] Members search-only guidance does not imply an active role filter; verify role-only and combined states, correct clear behavior, true-empty/loading/error states, keyboard and relevant themes. Member access is unchanged.
 Implementation:
 - [ ] Change implemented; commit(s) and implementing agent recorded.
 - [ ] Relevant tests/checks completed; commands and results recorded.
@@ -224,7 +225,7 @@ Independent re-audit:
 Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
 
 ### TASK-016 — Remove duplicate reset action in empty Members results
-Priority/severity: Low. Findings/evidence: UX-016, E-083. Affected surface: Organization Members filtered zero. User problem and requested change: two identical Clear filters buttons appear in the same card. Retain the toolbar Clear filters and remove the redundant centered action when both have the same effect.
+Priority/severity: Low. Findings/evidence: UX-016, E-083 and B-OTM-E001–E030. Affected surface: Organization Members filtered zero. User problem and requested change: two identical Clear filters buttons appear in the same card. Retain the toolbar Clear filters and remove the redundant centered action when both have the same effect.
 Dependencies/decisions: both actions cleared a search-only query; verify role-only and combined criteria. Projects toolbar Clear may mean search-only and must not be conflated without checking.
 Acceptance criteria:
 - [ ] Admin sees one clearly reachable reset for search-only, role-only and combined zero states on desktop and both tablet sizes; selecting it clears the intended criteria and restores results.
@@ -607,7 +608,7 @@ Independent re-audit:
 Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
 
 ### TASK-042 — Defer the dependent Finish issue until a starting Screen exists
-Priority/severity: Low. Findings/evidence: UX-042, A-EDR-E001–E014. Affected surface: empty Demo Review & publish issue list. User problem and requested change: zero Screens produce two review issues that lead to the same empty Chapter. For that state, retain “The first Chapter needs a Screen to start the Demo.” and Review first Chapter, and defer “The Demo’s starting Screen needs a path to a Guide with a Finish destination.” until a start Screen exists.
+Priority/severity: Low. Findings/evidence: UX-042, A-EDR-E001–E014 and A-DNF-E001–E014. Affected surface: empty Demo Review & publish issue list. User problem and requested change: zero Screens produce two review issues that lead to the same empty Chapter. For that state, retain “The first Chapter needs a Screen to start the Demo.” and Review first Chapter, and defer “The Demo’s starting Screen needs a path to a Guide with a Finish destination.” until a start Screen exists.
 Dependencies/decisions: this is an editorial judgment. Never weaken the Publish guard or suppress a genuine unreachable-Finish or other independent destination issue once a start Screen exists. Do not infer server-side authorization from the sampled UI.
 Acceptance criteria:
 - [ ] With a single empty Chapter and zero Screens, the review shows the first-Chapter issue and Review first Chapter, omits the dependent Finish-path issue, and does not offer publication.
