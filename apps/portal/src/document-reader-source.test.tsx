@@ -37,3 +37,30 @@ test.each(['draft-preview', 'publication', 'public-link'] as const)(
             expect(render(fixture(source), context)).not.toContain('class="document-reader-source"');
         }
     });
+
+test.each(['draft-preview', 'publication', 'public-link'] as const)(
+    'reader %s distinguishes an intentional text-only Step from expected media', context => {
+        const draft = fixture('https://example.test/source'), step = draft.sections[0]!.blocks[0]!;
+        if (step.type !== 'step') throw Error('Expected Step');
+        step.assetId = null;
+        step.body = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Read and confirm these settings.' }] }] };
+        const before = JSON.stringify(draft), html = render(draft, context);
+        expect(html).toContain('Read and confirm these settings.');
+        expect(html).toContain('Open captured source: https://example.test/source');
+        if (context === 'public-link') expect(html).not.toContain('This Step has no screenshot.');
+        else expect(html).toContain('This Step has no screenshot.');
+        expect(html).not.toContain('Loading screenshot…');
+        expect(html).not.toContain('Zoom screenshot:');
+        expect(JSON.stringify(draft)).toBe(before);
+    });
+
+test('public expected screenshot retains its image, alternative, loading and zoom controls', () => {
+    const draft = fixture(null), step = draft.sections[0]!.blocks[0]!;
+    if (step.type !== 'step') throw Error('Expected Step');
+    const html = render(draft, 'public-link');
+    expect(html).toContain(`/media/${step.assetId}?readerRetry=0`);
+    expect(html).toContain('alt="Synthetic page"');
+    expect(html).toContain('Loading screenshot…');
+    expect(html).toContain('Zoom screenshot:');
+    expect(html).not.toContain('This Step has no screenshot.');
+});

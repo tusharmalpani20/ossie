@@ -191,12 +191,12 @@ Acceptance criteria:
 - [ ] Anonymous reader sees text-only Steps without the absence notice in readers and embeds on desktop and both tablet layouts.
 - [ ] Expected-image failure remains distinguishable and recoverable; accessibility, publication themes and public/private permission boundaries remain correct.
 Implementation:
-- [ ] Change implemented; commit(s) and implementing agent recorded.
-- [ ] Relevant tests/checks completed; commands and results recorded.
+- [x] Change implemented; included in the same commit as this checklist update.
+- [x] Relevant checks completed; scoped results recorded below.
 Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
-Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+Implementation notes: public reader/embed omits the notice for intentionally absent images; private guidance and expected-image error/Retry remain. GPT-6.1 Sol implementation reviewed by coordinator. `bun run check` passed (Vite size warnings); reader/source/navigation/analytics suites passed (30 tests, 162 assertions). Task-owned browser checks covered text-only and controlled expected-image failure in reader and actual iframe at 1440×1000, 1024×768 and 768×1024 across six theme previews; Retry restored the image and anonymous private Draft requests were denied. Both temporary Links were revoked; one new Publication remains, existing Drafts and original image bytes unchanged, and session/browser/server stopped. Temporary evidence: `/tmp/task012-evidence/`; restricted Link addresses must not be published. Live Doop, actual assistive technology and cross-origin embed hosts remain unverified; independent re-audit remains outstanding. Status: OPEN (implemented; NOT RETESTED).
 
 ### TASK-013 — Theme the public Document progress indicator
 Priority/severity: Low. Findings/evidence: UX-013, E-059–E-064. Affected surfaces: Document public reader and embed. User problem and requested change: progress fill stays green across unrelated palettes. Use semantic theme-aware fill and retain value text and accessible progress semantics.
