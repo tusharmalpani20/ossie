@@ -143,6 +143,17 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 - Project navigation selection during loading: two CDP source frames show a Documents loading view with Overview highlighted (C-NAV-E011; `desktop-normal-0024.jpg` and `desktop-reduced-0010.jpg`). The frames were received about 32 ms after each Forward command began, but command and paint clocks were not calibrated, so exact visible timing and persistence are unknown. A separate controlled Documents response hold and a repeat with requestAnimationFrame DOM sampling showed matching route/heading/selection in all sampled pending, ready and callback states (B-NAV-E001–E028). Those samples cannot account for every painted frame or explain the earlier transient. Repeat with synchronized paint/route instrumentation before deciding whether any change is needed; do not treat this as a confirmed defect.
 
+
+### Investigation — dialog aria-hidden focus review
+
+The axe 4.12.1 sample on the invalid Create Project dialog returned `aria-hidden-focus` as incomplete (three nodes) in each internal theme (E-188–E-193). This is not a confirmed violation. Settled forward and reverse Tab cycles in one default-theme dialog stayed inside it, and Escape returned focus (E-142); inspect affected nodes and remaining screen-reader behavior and other themes. Record fresh evidence before deciding whether any implementation task is needed.
+
+### Investigation — embedded reader scrolling at a short viewport
+
+On a 768×1024 host with a 752×423 CSS 16:9 iframe, the final-Step notice and footer initially left only the Step heading visible. A clicked the Step and pressed Page Down to reveal its body, then Home returned to the top (TAB-A-E050–E057, TAB-A-EMBED). Tool-generated wheel attempts did not visibly move the embedded reader, but delivery across the frame was not verified; do not call this a confirmed wheel or touch defect. Recheck with a physical mouse and touch device, varied host dimensions and long content before deciding whether a change is needed.
+
+A later instrumented repeat confirmed that the CLI wheel events in that run reached the parent at (0,0), not the embedded document. Direct browser-protocol wheel events at two measured iframe points changed its scrollTop 0→75→0 and exposed the Step body (C-EWC-E001–E037). This resolves the bounded browser-generated wheel scenario; it does not establish what happened to earlier events or verify a physical mouse, touch, other hosts/content or assistive technology.
+
 ## Implementation tasks (continued)
 
 ### TASK-010 — Align history and image chooser search icons
@@ -415,9 +426,6 @@ Independent re-audit:
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
 Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
 
-### Investigation — dialog aria-hidden focus review
-
-The axe 4.12.1 sample on the invalid Create Project dialog returned `aria-hidden-focus` as incomplete (three nodes) in each internal theme (E-188–E-193). This is not a confirmed violation. Settled forward and reverse Tab cycles in one default-theme dialog stayed inside it, and Escape returned focus (E-142); inspect affected nodes and remaining screen-reader behavior and other themes. Record fresh evidence before deciding whether any implementation task is needed.
 
 ### TASK-029 — Display Guide coordinates without floating-point noise
 Priority/severity: Low. Findings/evidence: UX-029, B-EV-267/B-EV-268/B-EV-270. Affected surface: Demo Guide position inspector; inspect sibling coordinate controls. User problem and requested change: a saved 55% value displays `55.00000000000001`. Format equivalent values concisely without silently changing stored coordinates or valid input precision.
@@ -433,9 +441,6 @@ Independent re-audit:
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
 Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
 
-### Investigation — embedded reader scrolling at a short viewport
-
-On a 768×1024 host with a 752×423 CSS 16:9 iframe, the final-Step notice and footer initially left only the Step heading visible. A clicked the Step and pressed Page Down to reveal its body, then Home returned to the top (TAB-A-E050–E057, TAB-A-EMBED). Tool-generated wheel attempts did not visibly move the embedded reader, but delivery across the frame was not verified; do not call this a confirmed wheel or touch defect. Recheck with a physical mouse and touch device, varied host dimensions and long content before deciding whether a change is needed.
 
 ### TASK-030 — Avoid duplicate Tab stops in roving lists
 Priority/severity: Low. Findings/evidence: UX-030, E-373–E-376, E-409–E-413, B-TE-064–073, B-TE-996, B-DME-005/B-DME-006 and A-TSK-E001–E013. Affected surfaces: inline Document Contents, Draft Contents dialog, Demo outline, Project image chooser, Project search results and equivalent roving lists with nested actions. User problem and requested change: reverse Tab focuses both a row's child button and same-label parent list item; coordinate sequential and roving focus so each action has one predictable stop in each direction.
