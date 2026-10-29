@@ -454,6 +454,8 @@ A subsequent 200% keyboard metadata journey from an already-open editor reached 
 
 A later tablet History restore review with differing current and requested Summaries showed the comparison at 1024×768 while the action row was below the initial screenshot viewport (A-THR-E001–E020); its shorter unchanged-Draft review showed the actions, and Restore was subsequently activated successfully. At 768×1024 the action row was visible. B independently reviewed selected images and the record, not a replay. This extends the short-height orientation concern to one History dialog without demonstrating an unreachable action, failed restore, focus trap or screen-reader failure.
 
+A portrait-tablet Publication PDF ready capture likewise showed the ready heading while Download was below the visible scrolled region (B-TPP-E001–E025). A later browser automation download succeeded, but intermediate scrolling was not captured. A independently reviewed screenshots and the downloaded PDFs without UI replay. This is another scoped UX-033 visual orientation observation, not proof of an inaccessible or failed Download.
+
 ## Initial collection-read errors
 
 ### UX-034 — Initial list errors describe an unspecified result
