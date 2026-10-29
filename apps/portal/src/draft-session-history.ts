@@ -957,6 +957,7 @@ export class DraftSessionHistory {
       else if (direction === 'redo') to.splice(Math.min(undoPosition, to.length), 0, entry);
       else to.push(entry);
       this.trim();
+      return entry;
     } catch (reason) {
       if (entry.type !== "native" && from.at(-1) === entry)
         this.unavailable = `${reason instanceof Error ? reason.message : "The Draft action cannot be reversed."} The action remains in history; you can explicitly skip it.`;

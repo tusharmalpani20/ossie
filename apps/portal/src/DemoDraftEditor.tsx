@@ -1,3 +1,4 @@
+import { preserveDraftHistoryFocus } from "./draft-history-focus";
 import { demoEditorActionPending, demoEditorStatus, DemoEditorOperationStatus } from "./DemoEditorOperationStatus";
 import { useDemoCropOwner } from "./useDemoCropOwner";
 import { DemoCropSurface } from "./DemoCropSurface";
@@ -137,7 +138,9 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
   const repairFocus = useRef<{ scope: string; issue: DemoPublicationReviewIssue } | null>(null);
   const [proposals, setProposals] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [notice, setNotice] = useState("");
+  const [notice, setNoticeState] = useState("");
+  const [historyNotice, setHistoryNotice] = useState("");
+  function setNotice(message: string) { setHistoryNotice(""); setNoticeState(message); }
   const [discard, setDiscard] = useState(false);
   const [placement, setPlacement] = useState<DemoScreenPlacement | null>(null);
   const [screenChoice, setScreenChoice] = useState<DemoScreenChoice|null>(null);
@@ -468,8 +471,13 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
   async function runHistory(direction: "undo" | "redo") {
     if (cover.hasProposals()) return;
     if (lifecycleOpen || noteSettings || notePlacement) return;
+    setNotice("");
     const before = collaboration.currentDraft();
-    await collaboration.runHistory(direction);
+    const finishFocus = preserveDraftHistoryFocus(direction);
+    try {
+      const message = await collaboration.runHistory(direction);
+      if (message) setHistoryNotice(message);
+    } finally { finishFocus(); }
     const after = collaboration.currentDraft();
     if (before?.kind !== "demo" || after?.kind !== "demo") return;
     const previous = new Set(before.chapters.flatMap(chapter => chapter.screens.flatMap(screen => screen.overlays.map(guide => guide.id))));
@@ -606,7 +614,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
       status={<DemoEditorOperationStatus collaboration={collaboration} summary={status} panels={{guide:!!guide,guideReview,deletingGuide:!!deletingGuide,noteSettingsReview,noteReview,deletingNote:!!deletingNote,highlightReview,deletingHighlight:!!deletingHighlight,highlightSettingsReview,ctaReview,deletingCta:!!deletingCta,ctaSettingsReview,replacingScreen:!!replacingScreen,cropReview:crop.view?.phase==="review"}} />}
       presence={<div className="draft-editor-presence"><span>{collaboration.presence.length ? collaboration.presence.map(person => `${person.name} · ${person.field ? "editing a label" : "here"}`).join("; ")
       : collaboration.connected && collaboration.synced ? "No other editors connected" : "Presence unavailable until connected"}</span>
-      <div>{(["undo", "redo"] as const).map(direction => <Button key={direction} variant="neutral"
+      <div>{(["undo", "redo"] as const).map(direction => <Button key={direction} variant="neutral" data-history-direction={direction}
         disabled={capture.isOpen || cover.pending || moving || !draft || collaboration.stale || !collaboration[direction] || Object.keys(proposals).length > 0 || guidePosition.dirty || guideAppearance.dirty || destinationDirty || (!!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings)}
         onClick={() => { setNotice(""); setHistoryDirection(direction); void runHistory(direction); }}>{direction === "undo" ? "Undo" : "Redo"}</Button>)}</div>
       <small>Your Undo: {collaboration.undo}/100 grouped actions. Only your edits; held in this browser’s memory.</small>
@@ -644,6 +652,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
       {publication.toolbar}
     </DraftEditorHeader>
     {collaboration.stale && <Button className="draft-editor-reopen" variant="neutral" disabled={moving || publication.blocked} onClick={() => setDiscard(true)}>Discard old proposals and reopen current Draft</Button>}
+    {historyNotice && !collaboration.error && <p className="content-note" role="status">{historyNotice}</p>}
     {(notice || collaboration.error) && <p role="alert" className="form-error">{notice || collaboration.error}</p>}
     {collaboration.demoTextNoteSave.error && !noteSettingsReview && !collaboration.historyUnavailable && <div role="alert" className="form-error"><p>{collaboration.demoTextNoteSave.error}</p>{!moving&&<Button variant="neutral" onClick={collaboration.dismissDemoTextNoteSave}>Dismiss Text note position error</Button>}</div>}
     {collaboration.demoTextNote.error && !noteReview && !deletingNote && !collaboration.historyUnavailable && <div role="alert" className="form-error"><p>{collaboration.demoTextNote.error}</p>{!moving && <Button variant="neutral" onClick={collaboration.dismissDemoTextNote}>Dismiss Text note error</Button>}</div>}

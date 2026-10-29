@@ -1,3 +1,4 @@
+import { preserveDraftHistoryFocus } from "./draft-history-focus";
 import { useStepScreenshotCaptureReturn } from "./useStepScreenshotCaptureReturn";
 import { DraftEditorHeader } from "./DraftEditorHeader";
 import { useDraftCapturePreparation } from "./useDraftCapturePreparation";
@@ -117,6 +118,15 @@ function DocumentDraftEditor({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [discard, setDiscard] = useState(false);
   const [notice, setNotice] = useState("");
+  async function runHistory(direction: "undo" | "redo") {
+    const finishFocus = preserveDraftHistoryFocus(direction);
+    try {
+      setNotice("");
+      setSectionNotice("");
+      const message = await collaboration.runHistory(direction);
+      if (message) setSectionNotice(message);
+    } finally { finishFocus(); }
+  }
   const [insertionProposal, setInsertionProposal] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const retryFocus = useRef<string | null>(null), retryScope = `${actorUserId}:${receipt.content.id}:${receipt.content.generation}`;
@@ -475,8 +485,9 @@ function DocumentDraftEditor({
               onClick={() => {
                 if (source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) return;
                 setHistoryDirection("undo");
-                void collaboration.runHistory("undo");
+                void runHistory("undo");
               }}
+              data-history-direction="undo"
             >
               Undo
             </Button>
@@ -492,8 +503,9 @@ function DocumentDraftEditor({
               onClick={() => {
                 if (source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) return;
                 setHistoryDirection("redo");
-                void collaboration.runHistory("redo");
+                void runHistory("redo");
               }}
+              data-history-direction="redo"
             >
               Redo
             </Button>
@@ -748,12 +760,12 @@ function DocumentDraftEditor({
                 onUndo={() => {
                   if (source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) return;
                   setHistoryDirection("undo");
-                  if (!Object.keys(proposals).length) void collaboration.runHistory("undo");
+                  if (!Object.keys(proposals).length) void runHistory("undo");
                 }}
                 onRedo={() => {
                   if (source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) return;
                   setHistoryDirection("redo");
-                  if (!Object.keys(proposals).length) void collaboration.runHistory("redo");
+                  if (!Object.keys(proposals).length) void runHistory("redo");
                 }}
                 onFocus={focused => collaboration.focusBody(focused ? active!.blockId! : null)} />}
               {active && (

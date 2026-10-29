@@ -1,3 +1,4 @@
+import { confirmedDeletionFeedback } from "./draft-history-feedback";
 import { StepScreenshotCaptureIdentities } from './step-screenshot-capture-identity';
 import { runDraftSemanticHistory } from "./draft-semantic-history-dispatch";
 import { DraftDemoScreenCropController } from "./draft-demo-screen-crop-controller";
@@ -910,7 +911,7 @@ export function useDraftCollaboration(
       try {
         current.undo.stopCapturing();
         current.provider.flushPendingUpdates();
-        await runDraftSemanticHistory(current, direction,
+        const completed = await runDraftSemanticHistory(current, direction,
           (entry, direction, latest) => submitSection(current, {
             sectionId: entry.sectionId,
             source: direction === "undo" ? entry.after : entry.before,
@@ -919,6 +920,8 @@ export function useDraftCollaboration(
           (entry, direction, latest) => inverseSection(current, entry, direction, latest),
         );
         current.provider.flushPendingUpdates();
+        if (runtime.current === current && !current.denied && !current.stale)
+          return confirmedDeletionFeedback(completed, direction, decodeDraft(Y.encodeStateAsUpdate(current.doc)));
       } catch (reason) {
         // A semantic conflict already has a persistent history message and Skip.
         if (

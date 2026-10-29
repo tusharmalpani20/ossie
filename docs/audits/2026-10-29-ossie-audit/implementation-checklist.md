@@ -262,12 +262,12 @@ Acceptance criteria:
 - [ ] Redo, failed/uncertain Undo and peer edits never falsely report success; focus, accessible status announcement, relevant themes and permission boundaries remain correct.
 - [ ] Check sibling Document block/Section and Demo deletion/Undo flows without regressing their existing feedback.
 Implementation:
-- [ ] Change implemented; commit(s) and implementing agent recorded.
-- [ ] Relevant tests/checks completed; commands and results recorded.
+- [x] Change implemented; included in the same commit as this checklist update.
+- [x] Relevant checks completed; scoped results recorded below.
 Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
-Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+Implementation notes: completed semantic deletion history now provides feedback only after confirmed inverse and matching current target visibility; stale notices clear for history actions. Keyboard focus recovers after the toolbar control is disabled only if the user has not moved it. GPT-6.1 Sol implementation reviewed by coordinator. `bun run check` passed (Vite size warnings); 14 focused test files passed (70 tests, 768 assertions). Task-owned browser checks reported 45 status assertions and four focus assertions: Owner and Member at 1440×1000, 1024×768 and 768×1024, persisted Undo/Redo/reload, held/lost/rejected responses and keyboard/theme samples. Evidence is local and temporary in `/tmp/task017-evidence/`. Synthetic restored Documents `01M6473X78313F4BN1R1M60HTW` and `01M647C2YKV6F4C9SDCPHCWQJM` remain in the isolated audit database. Browser and server stopped. Live Doop, actual assistive technology and full sibling browser journeys remain unverified; independent re-audit remains outstanding. Status: OPEN (implemented; NOT RETESTED).
 
 ### TASK-018 — Clarify over-limit Media size validation
 Priority/severity: Low. Findings/evidence: UX-018, E-086. Affected surface: Media upload queue. User problem and requested change: rounded actual size equals the displayed limit in an exceeds message. Use “This file exceeds the 25.0 MiB limit. Resize and choose it again.” with the actual configured limit.

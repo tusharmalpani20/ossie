@@ -170,3 +170,36 @@ test("native Undo corrects invalid active Step prose but refuses hidden Step pay
     expect(Y.encodeStateAsUpdate(doc)).toEqual(before);
   } finally { history.destroy(); actor.destroy(); doc.destroy(); }
 });
+
+test("deleted Step history reports completion only after its confirmed inverse and preserves deletion across Redo", async () => {
+  const doc = new Y.Doc();
+  Y.applyUpdate(doc, buildBlankDraft("document", "Guide", "").state);
+  const actor = new ActorDraftUndo(doc), history = new DraftSessionHistory(actor, () => {});
+  const operation = {
+    operationId: crypto.randomUUID(), action: "delete" as const, stepId: createId(),
+    placement: { sectionId: createId(), previousBlockId: null, nextBlockId: null },
+    stepDigest: "a".repeat(64), sourceOperationId: null, generation: 1, revision: 2,
+  };
+  try {
+    history.confirmStep(operation);
+    let resolve!: (value: typeof operation) => void;
+    let completed = false;
+    const receipt = new Promise<typeof operation>(accept => { resolve = accept; });
+    const run = (inverse: () => Promise<typeof operation>, direction: "undo" | "redo" = "undo") => history.run(direction,
+      async () => { throw new Error("Unexpected move"); }, undefined, undefined, undefined,
+      undefined, undefined, undefined, undefined, undefined, inverse);
+    const pending = run(() => receipt).then(result => { completed = true; return result; });
+    await Promise.resolve();
+    expect(completed).toBe(false);
+    expect(history.busy).toBe(true);
+    resolve({ ...operation, operationId: crypto.randomUUID(), revision: 3 });
+    const restored = await pending;
+    expect(restored?.type).toBe("step");
+    expect(restored?.type === "step" && restored.step.action).toBe("delete");
+    const redone = await run(async () => ({ ...operation, operationId: crypto.randomUUID(), revision: 4 }), "redo");
+    expect(redone?.type === "step" && redone.step.action).toBe("delete");
+    await expect(run(async () => { throw new Error("A peer changed this Step"); })).rejects.toThrow("A peer changed");
+    expect(history.undo).toHaveLength(1);
+    expect(history.unavailable).toContain("remains in history");
+  } finally { history.destroy(); actor.destroy(); doc.destroy(); }
+});
