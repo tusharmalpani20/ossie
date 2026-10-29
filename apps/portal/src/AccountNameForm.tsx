@@ -76,9 +76,9 @@ export function AccountNameForm({ user, onSaved, onStateChange, onAccessLost }: 
     {notice && <p role="status">{notice}</p>}
     {phase === 'unknown' && <p>Check the saved name before retrying this update.</p>}
     <div className="account-actions">
+      <Button type="button" variant="neutral" disabled={!dirty || locked} onClick={() => { setName(baseline); setError(''); setFieldError(''); setNotice(''); }}>Cancel</Button>
       {phase === 'unknown' || phase === 'checking' ? <Button type="button" disabled={phase === 'checking'} onClick={() => void check()}>{phase === 'checking' ? 'Checking…' : 'Check saved name'}</Button>
         : <Button type="submit" disabled={!dirty || locked}>{phase === 'saving' ? 'Saving…' : 'Save changes'}</Button>}
-      <Button type="button" variant="neutral" disabled={!dirty || locked} onClick={() => { setName(baseline); setError(''); setFieldError(''); setNotice(''); }}>Cancel</Button>
     </div>
   </form>;
 }

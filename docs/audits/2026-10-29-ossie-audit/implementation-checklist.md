@@ -41,12 +41,12 @@ Acceptance criteria:
 - [ ] Editing then Cancel restores the saved value; Save persists after reload; focus and keyboard order follow the visual order.
 - [ ] Relevant themes and invalid/pending/error states remain usable. Permission boundaries are unaffected.
 Implementation:
-- [ ] Change implemented; commit(s) and implementing agent recorded.
-- [ ] Relevant tests/checks completed; commands and results recorded.
+- [x] Change implemented; included in the same commit as this checklist update.
+- [x] Relevant checks completed; scoped results recorded below.
 Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
-Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+Implementation notes: Profile name and password action DOM order now places Cancel before the primary action, matching visual and keyboard order. GPT-6.1 Sol implementation reviewed by coordinator. `bun run check` passed (Vite size warnings); isolated Profile/password suites passed (10 tests, 89 assertions). Task-owned browser checks passed 72 assertions and 65 layout observations across desktop, tablet and narrow widths and six theme previews, including Cancel, Save/reload, invalid/pending/error/unknown recovery and password-form validation without a password update. The temporary synthetic name was restored and verified after reload; session signed out and server/browser stopped. Temporary evidence: `/tmp/task003-evidence/`. Live Doop and actual screen-reader output remain unverified; independent re-audit remains outstanding. Status: OPEN (implemented; NOT RETESTED).
 
 ### TASK-004 — Describe the first Step position once
 Priority/severity: Low. Findings/evidence: UX-004, E-019, B-EV-417/B-EV-418 and B-DKA-E001–E024. Affected surfaces: Document Add Step proposal, Demo Capture handoff and first Finish-card review for an empty Chapter. User problem and requested change: an empty Section says both “at the start” and “at the end”; use “Proposed Step ‘New Step’ in ‘Workflow’, as the first Step.” with actual names.

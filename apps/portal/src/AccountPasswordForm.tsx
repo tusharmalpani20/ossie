@@ -70,8 +70,8 @@ export function AccountPasswordForm({ onStateChange, onAccessLost, onSuccess, on
     {field('confirmation', 'Confirm new password')}
     {error && <p className="ossie-alert" role="alert">{error}</p>}
     <div className="account-actions">
-      <Button type="submit" disabled={pending}>{pending ? 'Updating…' : 'Update password'}</Button>
       <Button type="button" variant="neutral" disabled={pending} onClick={onCancel}>Cancel</Button>
+      <Button type="submit" disabled={pending}>{pending ? 'Updating…' : 'Update password'}</Button>
     </div>
   </form>;
 }
