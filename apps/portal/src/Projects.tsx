@@ -396,22 +396,22 @@ export function ProjectsLibrary({
                       </article>
                     )}
                   />
-                  <CollectionPagination
-                    total={result.total}
-                    page={result.page}
-                    pageSize={result.pageSize}
-                    disabled={loading}
-                    onPage={(next) => {
-                      focusAfterPage.current = true;
-                      update({ page: String(next) });
-                    }}
-                    onPageSize={(next) => {
-                      focusAfterPage.current = true;
-                      update({ pageSize: String(next), page: "1" });
-                    }}
-                  />
                 </div>
               )}
+              <CollectionPagination
+                total={result.total}
+                page={result.page}
+                pageSize={result.pageSize}
+                disabled={loading}
+                onPage={(next) => {
+                  focusAfterPage.current = true;
+                  update({ page: String(next) });
+                }}
+                onPageSize={(next) => {
+                  focusAfterPage.current = true;
+                  update({ pageSize: String(next), page: "1" });
+                }}
+              />
             </>
           )}
         </div>

@@ -270,7 +270,7 @@ export function InvitationCollection({
           />
         </>
       )}
-      {result && result.total > 0 && (
+      {result && (
         <CollectionPagination
           total={result.total}
           page={result.page}

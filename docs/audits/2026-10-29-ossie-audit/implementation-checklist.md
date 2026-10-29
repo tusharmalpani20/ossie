@@ -100,12 +100,12 @@ Acceptance criteria:
 - [ ] Filtering to zero and clearing retains the chosen page size and correct results; first/next/last pages and reload/back behavior work with a dataset over one page.
 - [ ] Relevant themes, loading/error/empty states and permission boundaries remain correct; popup no-match lists continue hiding pagination.
 Implementation:
-- [ ] Change implemented; commit(s) and implementing agent recorded.
-- [ ] Relevant tests/checks completed; commands and results recorded.
+- [x] Change implemented; included in the same commit as this checklist update.
+- [x] Relevant checks completed; scoped results recorded below.
 Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
-Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+Implementation notes: Projects and Invitations retain their existing shared pager for confirmed zero results; Deleted Projects benefits from the same Projects change. Popup guards remain unchanged. GPT-6.1 Sol implementation reviewed by coordinator. `bun run check` passed (Vite size warnings); zero-result Invitation render regressions passed (3 tests, 19 assertions). Task-owned browser checks covered true-empty, filtered, single and populated collections at desktop/tablet widths, page-size persistence, real multi-page Projects navigation, Member denial and popup no-match behavior. The Invitations fixture contained 15 records, so multi-page Invitation navigation was not exercised. Temporary evidence: `/tmp/task007-outcome.md` and related logs. No fixtures or Links created; session signed out and browser/server stopped. Live Doop, physical touch and actual screen-reader output remain unverified; independent re-audit remains outstanding. Status: OPEN (implemented; NOT RETESTED).
 
 ### TASK-008 — Simplify ordinary public Demo guidance
 Priority/severity: Low. Findings/evidence: UX-008, E-028. Affected surface: public Demo reader final Screen. User problem and requested change: normal crop-fit status adds implementation detail and two statements repeat the completion rule. Remove “Screenshot fits the stage without cropping.” in the normal fit state; replace overlapping completion text with “Choose Finish Demo to complete this Demo.” Preserve meaningful image errors and navigation semantics.
