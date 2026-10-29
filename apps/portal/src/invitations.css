@@ -298,3 +298,5 @@
   .invitation-row { grid-template-columns: minmax(0, 1fr); }
   .invitation-row > .invitation-badge { justify-self: start; }
 }
+
+.invitation-account { overflow-wrap: anywhere; }

@@ -17,17 +17,18 @@ const roleLabel = (role: string) => (role === "admin" ? "Admin" : "Member");
 
 export function InvitationAcceptance({
   token,
-  authenticated,
+  user,
   onSession,
   onDecline,
   onAuthenticate,
 }: {
   token: string;
-  authenticated: boolean;
+  user: Session["user"];
   onSession: (session: Session) => void;
   onDecline: () => void;
   onAuthenticate: () => void;
 }) {
+  const authenticated = !!user;
   const [preview, setPreview] = useState<Preview | null>(null);
   const [loading, setLoading] = useState(true);
   const [unavailable, setUnavailable] = useState(false);
@@ -55,7 +56,7 @@ export function InvitationAcceptance({
   useEffect(() => {
     setUnconfirmed(false);
     void load();
-  }, [load, authenticated]);
+  }, [load, user?.id]);
   async function accept() {
     if (pending || unconfirmed) return;
     setPending(true);
@@ -158,6 +159,7 @@ export function InvitationAcceptance({
                 {error}
               </div>
             )}
+            {user && <p className="invitation-account">Signed in as <strong>{user.email}</strong></p>}
             <div className="invitation-actions">
               {unconfirmed ? (
                 <Button disabled={pending} onClick={() => void reconcile()}>

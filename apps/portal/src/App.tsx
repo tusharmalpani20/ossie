@@ -213,9 +213,9 @@ export function App() {
           )}
         </header>
         <InvitationAcceptance
-          key={inviteToken}
+          key={`${inviteToken}:${session.user?.id ?? "anonymous"}`}
           token={inviteToken}
-          authenticated={!!session.user}
+          user={session.user}
           onSession={(next) => {
             acceptSession(next);
             leaveInvite();

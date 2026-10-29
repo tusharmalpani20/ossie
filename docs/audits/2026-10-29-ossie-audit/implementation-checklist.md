@@ -319,12 +319,12 @@ Acceptance criteria:
 - [ ] Existing-account invitation review displays the signed-in email before Accept and accurately updates after sign-out/sign-in as another synthetic account.
 - [ ] Existing-member role remains unchanged, consequences remain visible, and keyboard/focus and both tablet layouts work.
 Implementation:
-- [ ] Change implemented; commit(s) and implementing agent recorded.
-- [ ] Relevant tests/checks completed; commands and results recorded.
+- [x] Change implemented; included in the same commit as this checklist update.
+- [x] Relevant checks completed; scoped results recorded below.
 Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
-Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+Implementation notes: invitation review displays the authenticated account email and resets its preview when the actor changes; long emails wrap. GPT-6.1 Sol implementation reviewed by coordinator. `bun run check` passed (Vite size warnings); isolated invitation HTTP suite passed (28 tests, 537 assertions). Task-owned browser replay passed 33 assertions at 1440×1000, 1024×768 and 768×1024, including sign-out/account switching, signup acceptance, keyboard, existing-member role preservation and used-invitation privacy. Local temporary evidence: `/tmp/task021-evidence/`; secret invitation material is restricted locally and must not be published. Two synthetic invitations were consumed and a new synthetic Gamma Member retained; browser signed out and server stopped. Live Doop and actual screen-reader testing remain unverified; independent re-audit remains outstanding. Status: OPEN (implemented; NOT RETESTED).
 
 ### TASK-022 — Simplify read-only Link sharing
 Priority/severity: Low. Findings/evidence: UX-022, E-125. Affected surface: published Document Share for a direct Project Member without management permission. User problem and requested change: unavailable Link creation fields consume space; hide the creation form and retain the role explanation and permitted existing-Link actions.
