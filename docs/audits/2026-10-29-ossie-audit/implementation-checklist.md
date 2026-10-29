@@ -491,7 +491,7 @@ Independent re-audit:
 Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
 
 ### TASK-034 — Name the collection in initial read errors
-Priority/severity: Low. Findings/evidence: UX-034, DESK-E231–DESK-E233, B-PKE-001–B-PKE-004. Affected surfaces: Organization Invitations and Project image chooser initial reads. User problem and requested change: generic “confirm the result” language leaves an initial read unclear. Use “Couldn't load invitations. Try again.” and “Couldn't load Project media. Try again.” respectively; retain the contextual Retry controls.
+Priority/severity: Low. Findings/evidence: UX-034, DESK-E231–DESK-E233, B-PKE-001–B-PKE-004 and B-DHR-E001–B-DHR-E004. Affected surfaces: Organization Invitations, Project image chooser and Demo History initial reads. User problem and requested change: generic “confirm the result” language leaves an initial read unclear. Use “Couldn't load invitations. Try again.”, “Couldn't load Project media. Try again.” and “Couldn't load Demo history. Try again.” respectively; retain the contextual Retry controls.
 Dependencies/decisions: distinguish read failures from uncertain mutations; do not weaken access or misrepresent an authorization denial as a retryable network error.
 Acceptance criteria:
 - [ ] Each sampled initial read error names the collection and its Retry restores the correct authorized results.
@@ -576,7 +576,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 
 ### TASK-040 — Restore and confirm Demo collaboration after reconnect
-Priority/severity: Medium. Findings/evidence: UX-040, E-553–E-559 and contrasting A-OFF-E001–A-OFF-E008. Affected surface: Demo editor after an offline edit and restored connectivity. User problem and requested change: one editor remained sync-unconfirmed after two reconnect attempts even though a saved read contained the synthetic edit; investigate and reliably reconcile connection and saved state without losing local work.
+Priority/severity: Medium. Findings/evidence: UX-040, E-553–E-559 and contrasting A-OFF-E001–A-OFF-E008/A-OFR-E001–A-OFR-E008. Affected surface: Demo editor after an offline edit and restored connectivity. User problem and requested change: one editor remained sync-unconfirmed after two reconnect attempts even though a saved read contained the synthetic edit; investigate and reliably reconcile connection and saved state without losing local work.
 Dependencies/decisions: preserve current authorization checks, uncertainty messaging, unsaved edits and undo boundaries; do not infer that the sampled marker was lost or assume the cause of A’s successful recovery.
 Acceptance criteria:
 - [ ] Reproduce C’s offline-edit sequence and A’s successful variant with instrumented connection and saved-state observations; reconnect confirms a persisted Draft without requiring an unsafe reload.
