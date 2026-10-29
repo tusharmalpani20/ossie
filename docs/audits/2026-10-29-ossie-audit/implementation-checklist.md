@@ -775,9 +775,13 @@ Acceptance criteria:
 - [ ] Unauthorized and stale reviews remain rejected, duplicate-operation recovery stays safe, and existing image-bearing Demo duplication continues to work.
 - [ ] Verify desktop and both tablet widths, relevant themes, keyboard and focus behavior, and actual assistive-technology feedback.
 Implementation:
-- [ ] Change implemented; commit(s) and implementing agent recorded.
-- [ ] Relevant tests/checks completed; commands and results recorded.
+- [x] Change implemented; commit(s) and implementing agent recorded.
+- [x] Relevant tests/checks completed; commands and results recorded.
 Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
-Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+Implementation notes/commit(s): `3a75f37f`, Codex, 2026-10-29. Shared review validation now accepts zero-media Demo cards, including Welcome actions. Regression test first failed on the original validator; focused shared/controller/source/route/validation suite passes (34 tests, 414 assertions). `bun test packages/shared/src/draft-duplication.test.ts` also passes (10 tests, 147 assertions). `bun run check` passes (workspace typechecks and portal/extension production builds; Vite chunk-size warnings remain). The 34-test command was `bun test packages/shared/src/content-duplication.test.ts apps/portal/src/content-duplication-controller.test.ts apps/portal/server/content-duplication-source.test.ts apps/portal/server/content-duplication-validation.test.ts apps/portal/server/content-duplication-routes.test.ts`. Exact scope/version/digest/count checks remain; server copy still enumerates and verifies actual originals. This is an implementation only: successful browser copies, source preservation, missing-original server behavior, desktop/tablet/theme/focus and actual assistive-technology acceptance still require fresh re-audit. No independent verification boxes checked. Status: OPEN (implemented; NOT RETESTED).
+
+## Implementation investigation notes — 2026-10-29
+
+TASK-040: Read-only investigation found that explicit Retry runs the HTTP authority check and `provider.connect()` (`apps/portal/src/useDraftCollaboration.ts:949`). Pinned Hocuspocus 4.7 websocket connect returns early when already Connected, so this cannot restart an apparently connected stalled handshake. This is a plausible recovery limitation, **not the established cause** of the historical failure. Before fixing, trace socket open/close/status, synchronized events, outstanding updates, authority-check ordering and scoped persisted revision. Preserve Y.Doc, local proposals and Undo; HTTP success alone must not establish synchronized/saved state. No code change or verification claim for TASK-040.
