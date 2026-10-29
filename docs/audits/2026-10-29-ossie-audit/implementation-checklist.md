@@ -122,7 +122,7 @@ Independent re-audit:
 Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
 
 ### TASK-009 — Restore shell actions on clean Project settings
-Priority/severity: Medium. Findings/evidence: UX-009, E-027, E-030 and C-SDS-E001–E016. Affected surfaces: Project Settings, Organization switcher and account menu. User problem and requested change: switching Organization and signing out are disabled even after saved settings reload. Enable both when clean; for dirty state use a clear unsaved-change guard with Stay/Discard and focus return. Preserve pending-save behavior.
+Priority/severity: Medium. Findings/evidence: B-CSS-E001–E011;  UX-009, E-027, E-030 and C-SDS-E001–E016. Affected surfaces: Project Settings, Organization switcher and account menu. User problem and requested change: switching Organization and signing out are disabled even after saved settings reload. Enable both when clean; for dirty state use a clear unsaved-change guard with Stay/Discard and focus return. Preserve pending-save behavior.
 Dependencies/decisions: independently replay original behavior and audit existing settings navigation guards before implementation; don't relax authorization.
 Acceptance criteria:
 - [ ] Owner and Organization Admin can switch Organization and sign out from clean Project Settings on desktop and both tablet layouts; selected context updates and session is revoked as appropriate.

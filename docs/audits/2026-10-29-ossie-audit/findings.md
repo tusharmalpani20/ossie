@@ -110,6 +110,8 @@ A later populated Gamma Project collection again omitted pagination for a confir
 
 A later same-Project comparison captured clean and unsaved Description states at 1440×1000, 1024×768 and 768×1024 CSS (C-SDS-E001–E016). The switcher was disabled and the account menu's Sign out had `aria-disabled=true` in both states at every sampled width; the menu retained the instruction to return from Project Settings. Cancel changes restored the input and a protected Project read matched the original fields and revision 2. A independently reviewed the images and record, not a replay. This extends the observed disablement to tablet and dirty forms; it does not test a dirty switch/sign-out guard because those actions remained disabled, or establish pending-save or failure behavior.
 
+B independently reproduced the clean Settings behavior on a newly created synthetic B Project at 1440×1000, 1024×768 and 768×1024 CSS pixels (B-CSS-E001–E011). Recorded DOM states show the Organization switcher disabled and Sign out `aria-disabled=true` in clean Settings, while both were enabled on that Project’s Overview; A reviewed the evidence without replay. No Organization switch was attempted. The sampled Project response matched before/after at revision 1. Overview signout returned a recorded 200, while the entry-view and wrapper-restoration equality observations were operator-attributed without retained snapshots or wrapper code. This does not establish that every signout path is blocked, or behavior on physical devices or actual screen readers.
+
 ## History
 
 ### UX-010 — History search icon is detached from its field
