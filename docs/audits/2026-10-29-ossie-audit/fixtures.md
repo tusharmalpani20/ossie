@@ -275,3 +275,7 @@ Created Project `01M63W7HFW32YNXXEEQC7MAQEX` in isolated Alpha. It is active aft
 # Retained fixtures and cleanup
 
 B Project 01M61Y16ZPP87YZR95VXA1D0WR retains private Demo copies 01M63VG93HS2KQEKRJHKWD6CHE and 01M63VSBZ6NSG90ENC9WW1M7AN, each revision 2, for audit review. Preserve them while dependencies remain; review Owner cleanup after the audit. Source Demo 01M63143R11RTCCZFH98PGMA21 and both copies had matching pre/post Draft hashes, revision, generation, Project ID and sampled lifecycle dependencies. These are scoped observations, not a full database comparison. Both task sessions signed out and the browser closed; the shared server was left running. No route intercepts, new Links or publications were created by this check.
+
+# Later crop and restore fixtures
+
+B Project `01M61Y16ZPP87YZR95VXA1D0WR` retains private cropped Demo `01M63WQZJF09M0ZXBWW0KAJTWH`, revision 4, with no Links or Publications in sampled lifecycle counts. The source Demo remained unchanged in sampled Draft and lifecycle checks. A first historical-restore setup retains Alpha Project `01M63WRCJJC281AZZTX13DMAEE` and Document `01M63WRCKFYPKKQMGV7DRTC5PQ` with D as direct Member; the Header operation outcome is unknown. A second Project-create attempt produced no retained ID or response, so possible side effects are unknown. Preserve fixtures for review; use supported Owner flows for any later cleanup. Task sessions signed out and the task-owned browser closed.
