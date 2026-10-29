@@ -25,6 +25,7 @@ import { DocumentBodyRenderer } from "./DocumentBodyRenderer";
 import { DraftEditor } from "./DraftEditor";
 import { api, ApiError } from "./api";
 import { contentError, type ContentReceipt } from "./content-types";
+import { SavedDemoLoadingPlaceholder } from "./ReadingLoadingPlaceholder";
 
 type Item = {
   id: string;
@@ -192,8 +193,8 @@ export function ContentDraft({
   if (loading && !result)
     return (
       <div className="workspace-card" aria-busy="true">
-        <p role="status">Loading saved Draft…</p>
-        <div className="content-skeleton" />
+        <p role="status">{kind === "demo" ? "Loading saved Demo…" : "Loading saved Draft…"}</p>
+        {kind === "demo" ? <SavedDemoLoadingPlaceholder /> : <div className="content-skeleton" />}
       </div>
     );
   if (missing)

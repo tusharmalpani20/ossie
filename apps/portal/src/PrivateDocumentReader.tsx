@@ -7,6 +7,7 @@ import type { DocumentReaderMediaProps } from './DocumentReaderMedia';
 import { Brand } from './Entry';
 import { PublicationAppearanceScope, usePublicationAppearanceScope } from './PublicationAppearanceScope';
 import { usePublicationAppearance, type PublicationAppearanceState } from './usePublicationAppearance';
+import { DocumentReaderLoadingPlaceholder } from './ReadingLoadingPlaceholder';
 
 type Props = DocumentReaderMediaProps & {
   contentId: string; projectId: string; draft: DocumentDraft;
@@ -38,7 +39,9 @@ function ReaderDialog(props: Props & { appearance: PublicationAppearanceState })
       {!ready ? <div className="document-reader" aria-busy={props.appearance.phase === 'loading'}>
         {props.appearance.phase === 'failed' ? <><p className="form-error" role="alert">{props.appearance.error}</p>
           <Button variant="neutral" onClick={props.appearance.retry}>Retry publication appearance</Button></>
+          : props.appearance.phase === 'denied' ? <p role="status">This Document is unavailable.</p>
           : <p role="status">Loading current publication appearance…</p>}
+        {props.appearance.phase === 'loading' && <DocumentReaderLoadingPlaceholder />}
       </div> : <>
         {props.publicationAppearance && props.appearance.fontPhase === 'loading' && <p role="status">Loading publication fonts…</p>}
         {props.publicationAppearance && props.appearance.fontPhase === 'failed' && <div role="alert">

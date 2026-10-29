@@ -523,12 +523,12 @@ Acceptance criteria:
 - [ ] Both controlled pending states have truthful named status and appropriate neutral placeholders at desktop and both tablet widths; retain `aria-busy` and Back where already present, and hide decorative placeholders from assistive technology.
 - [ ] Ready, empty, denied and failure/Retry transitions preserve correct access and focus; check layout shift and fast responses, all six themes, reduced motion and actual screen-reader announcement.
 Implementation:
-- [ ] Change implemented; commit(s) and implementing agent recorded.
-- [ ] Relevant tests/checks completed; commands and results recorded.
+- [x] Change implemented; included in the same commit as this checklist update.
+- [x] Relevant checks completed; scoped results recorded below.
 Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
-Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+Implementation notes: static, decorative, aria-hidden reader and saved-Demo placeholders render only during their actual loading branches; no content or controls are fabricated. Confirmed denied appearance now says unavailable. GPT-6.1 Sol implementation reviewed by coordinator. `bun run check` passed (Vite size warnings); focused tests passed (9 tests, 51 assertions), and mounted tests passed (3 tests, 362 assertions). Task-owned portal checks covered held reads at 1280×800, 1024×768, 768×1024 and 390×844, 503 Retry, ready states and actual Member access removal without private content exposure. One initial untraced ready sample found focus on the dialog container; a settled traced repeat retained Back with no automatic focus call, so its cause remains unknown. Temporary evidence: `/tmp/task035-evidence/`; sessions signed out, browser/server stopped and isolated schema/media removed. Live Doop, screen-reader speech, numeric layout-shift measurement, actual Organization theme saves and nonempty saved-Demo ready state remain unverified; independent re-audit remains outstanding. Status: OPEN (implemented; NOT RETESTED).
 
 ### TASK-036 — Provide recovery for an unavailable thumbnail
 Priority/severity: Low. Findings/evidence: UX-036, LOAD-C-014, DESK-E237–DESK-E242. Affected surface: Media Library asset thumbnail; inspect picker/detail siblings. User problem and requested change: “Preview unavailable” gives no visible way to recover; provide an accessible “Retry preview” action when safe, or explicit reload guidance if in-place retry is unavailable.
